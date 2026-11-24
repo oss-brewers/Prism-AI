@@ -21,7 +21,7 @@ The web client is a **React single-page application written in TypeScript**, bui
 
 ## 2. Workspace layout
 
-npm workspaces are declared at the repository root; the lock file is committed.
+npm workspaces are declared at the solution root (`Prism-RAG/`); the lock file is committed.
 
 ```
 package.json                     workspaces: src/Web/prismrag-web, src/Clients/prismrag-client-ts

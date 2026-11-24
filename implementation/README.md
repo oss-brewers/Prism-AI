@@ -24,21 +24,22 @@ The plan contains no product source code. It is written so that an engineer or a
 | 11 | [Phase 10 — Enterprise hardening](11-phase-10-enterprise-hardening.md) | Provisioning, fine-grained permissions, quotas, extra provider plugins, migration toolkit → **R5** |
 | 12 | [Traceability matrix](12-traceability-matrix.md) | Requirement → work package → proving tests; reference behaviour map |
 | 13 | [Docker Compose specification](13-docker-compose.md) | Compose files for development, the Minimal profile and the Standard profile with optional service profiles; environment variables, secrets, operations, security rules and tests |
+| — | [Implementation status](STATUS.md) | Where every work package stands, a record per started work package, and the log of deviations from this plan |
 
 ## How to execute a work package
 
-Every work package follows the same loop. The commands are defined in document 00, section 6.
+Every work package follows the same loop. The commands are defined in document 00, section 6, and are run from the solution root, `Prism-RAG/`.
 
 | Step | Action | Command |
 |---|---|---|
-| 1 | Confirm the dependencies listed under **Depends on** are merged | — |
+| 1 | Confirm the dependencies listed under **Depends on** are merged; set the work package to *In progress* in [STATUS.md](STATUS.md) | — |
 | 2 | Create the test classes listed under **Tests** with every listed case as a failing test | `./build.ps1 test-unit -Project <test project>` → red |
 | 3 | Create the types listed under **Code**, implementing until the tests pass | → green |
 | 4 | Refactor; add cases discovered while implementing | → green |
 | 5 | Run the tier(s) named in **Verify** | `./build.ps1 <targets>` |
 | 6 | Check coverage for the affected projects | `./build.ps1 coverage-gate -Projects <projects>` |
 | 7 | Run the checks that guard the whole solution | `./build.ps1 verify` (format, analyzers, architecture, contracts) |
-| 8 | Update the traceability matrix rows and documentation | — |
+| 8 | Update the traceability matrix rows, the documentation, and the work package's row and record in [STATUS.md](STATUS.md); log any deviation from the plan there and correct the plan | `./build.ps1 status` |
 | 9 | Open a pull request; the pull-request pipeline must be green | — |
 
 A work package is **done** when its own "Done when" list holds *and* the general definition of done in `../design/10-test-strategy-and-quality-gates.md`, section 11, holds.

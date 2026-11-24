@@ -194,7 +194,7 @@ Each record gives the context, the decision, the alternatives weighed and the co
 
 **Consequences.**
 
-- A second toolchain (Node.js, npm workspaces, TypeScript, Vite, Vitest, ESLint) joins the build and CI; the repository root carries a `package.json` and lock file.
+- A second toolchain (Node.js, npm workspaces, TypeScript, Vite, Vitest, ESLint) joins the build and CI; the solution root (`Prism-RAG/`) carries a `package.json` and lock file.
 - Contract safety between UI and API comes from generated types plus a drift check in CI, instead of shared C# types.
 - The TypeScript client is exercised by the UI on every build, so FR-API-031 is proven continuously.
 - The canvas risk drops from a spike with a fallback to a short validation of performance and keyboard operation (WP-0.8).

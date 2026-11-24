@@ -6,15 +6,28 @@ It is designed for .NET 10 on [Microsoft Agent Framework](https://github.com/mic
 
 ## Status
 
-**Specification stage: this repository holds no product source code yet.** It holds the product specification, the design and the implementation plan, each at Draft v1.0 (November 2026).
+**Implementation has started.** The specifications are complete at Draft v1.0 (November 2026), and the code is being built one work package at a time in [`Prism-RAG/`](Prism-RAG/). [Implementation status](implementation/STATUS.md) shows where each of the 128 work packages stands, what has been verified, and where the build has had to differ from the plan.
 
 | Folder | Answers | Start with |
 |---|---|---|
 | [`product/`](product/README.md) | What the product does, and how well it must do it | [Vision and scope](product/01-vision-and-scope.md) |
 | [`design/`](design/README.md) | How it is built, and why | [Architecture overview](design/01-architecture-overview.md) |
-| [`implementation/`](implementation/README.md) | What to build in which order, with the code, tests and coverage for each step | [Implementation plan](implementation/README.md) |
+| [`implementation/`](implementation/README.md) | What to build in which order, with the code, tests and coverage for each step | [Implementation plan](implementation/README.md), [status](implementation/STATUS.md) |
+| [`Prism-RAG/`](Prism-RAG/) | The code: the .NET solution and the web workspaces | The section below |
 
-Nothing can be built or run yet. The first executable step is work package WP-0.1 in [Phase 0](implementation/01-phase-0-foundations.md), which creates the solution from the commands in [Solution structure and bootstrap](implementation/00-solution-structure-and-bootstrap.md).
+## Building
+
+The code needs the .NET SDK 10.0.400, Node.js 22.22.2 or later and PowerShell 7. Run the build from the `Prism-RAG/` folder:
+
+```powershell
+cd Prism-RAG
+./build.ps1              # lists every target, and marks those that do not exist yet
+./build.ps1 restore      # NuGet packages, npm packages and local tools, exactly as locked
+./build.ps1 verify       # formatting, lint, build with warnings as errors, and the consistency checks
+./build.ps1 test-unit    # .NET and web unit tests with coverage
+```
+
+Until the first release there is no product to run: the hosts build and start, and the features arrive in the order the plan gives.
 
 ## Where to start
 
@@ -77,11 +90,12 @@ Identifiers are stable across the three folders:
 ```
 product/          product specification
 design/           architecture and design
-implementation/   implementation plan
+implementation/   implementation plan and status
+Prism-RAG/        the code: solution, build scripts, src/, tests/
 references/       local reference material; git-ignored (see below)
 ```
 
-Work package WP-0.1 adds the solution itself (`src/`, `tests/`, `build/`, `deploy/`, `docs/`). The full planned layout is in [Solution structure and bootstrap](implementation/00-solution-structure-and-bootstrap.md#2-repository-layout).
+Paths in the implementation plan are relative to `Prism-RAG/`. The full layout is in [Solution structure and bootstrap](implementation/00-solution-structure-and-bootstrap.md#2-repository-layout).
 
 ## Reference material
 

@@ -418,8 +418,8 @@ A React single-page application in TypeScript (ADR-016). Versions were verified 
 
 | Concern | Choice | Version |
 |---|---|---|
-| Framework and language | `react`, `react-dom`; `typescript` (strict) | 19.3.1; 7.0.2 |
-| Build | `vite` with `@vitejs/plugin-react`; npm workspaces; Node.js 22 LTS or later | 8.3.8; 6.3.0 |
+| Framework and language | `react`, `react-dom`; `typescript` (strict) | 19.3.1; 5.9.3 (held below 7 until `typescript-eslint` and `openapi-typescript` support it) |
+| Build | `vite` with `@vitejs/plugin-react`; npm workspaces; Node.js 22.22.2 or later | 8.3.8; 6.3.0 |
 | Components | Fluent UI React (`@fluentui/react-components`, `@fluentui/react-icons`) | 9.75.2; 2.0.347 |
 | Routing | `react-router` | 8.5.2 |
 | Server state / local state | `@tanstack/react-query` / `zustand` | 5.108.4 / 5.1.0 |
@@ -433,7 +433,7 @@ A React single-page application in TypeScript (ADR-016). Versions were verified 
 | Lists | `@tanstack/react-virtual` | 3.14.28 |
 | Localisation | `i18next`, `react-i18next` | 27.2.6; 18.0.3 |
 | Sanitising HTML previews | `dompurify` | 3.5.0 |
-| Lint and format | `eslint` with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`; `prettier` | 10.15.0; 8.74.0; 7.1.1; 6.10.2; 3.10.1 |
+| Lint and format | `eslint` with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`; `prettier` | 9.39.5 (held below 10 until `eslint-plugin-jsx-a11y` supports it); 8.74.0; 7.1.1; 6.10.2; 3.10.1 |
 
 The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrators) is generated separately with Kiota 2.2.0 from the same OpenAPI description.
 
@@ -441,7 +441,7 @@ The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrat
 
 | Concern | Choice | Version |
 |---|---|---|
-| Test framework and runner | xUnit v3 on Microsoft.Testing.Platform | 4.0.3 |
+| Test framework and runner | xUnit v3 on Microsoft.Testing.Platform 2 (package `xunit.v3.mtp-v2`) | 4.0.3 |
 | Coverage | `Microsoft.Testing.Extensions.CodeCoverage` + ReportGenerator | 18.12.0, 5.6.1 |
 | Assertions, substitutes | AwesomeAssertions, NSubstitute | 9.6.0, 6.2.0 |
 | Snapshots | Verify | 33.7.2 |
