@@ -40,7 +40,7 @@ Every work package follows the same loop. The commands are defined in document 0
 | 6 | Check coverage for the affected projects | `./build.ps1 coverage-gate -Projects <projects>` |
 | 7 | Run the checks that guard the whole solution | `./build.ps1 verify` (format, analyzers, architecture, contracts) |
 | 8 | Update the traceability matrix rows, the documentation, and the work package's row and record in [STATUS.md](STATUS.md); log any deviation from the plan there and correct the plan | `./build.ps1 status` |
-| 9 | Open a pull request; the pull-request pipeline must be green | — |
+| 9 | Commit to `master` and push; the pipeline that runs on `master` must be green | — |
 
 A work package is **done** when its own "Done when" list holds *and* the general definition of done in `../design/10-test-strategy-and-quality-gates.md`, section 11, holds.
 

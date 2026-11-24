@@ -177,12 +177,12 @@ function Test-Tracker($plan, $tracked) {
                 elseif ((Test-IsoDate $row.Started) -and (Test-IsoDate $row.Completed) -and ([string]::CompareOrdinal($row.Completed, $row.Started) -lt 0)) {
                     $problems.Add("${name}: Completed is earlier than Started.")
                 }
-                if (-not $row.Evidence) { $problems.Add("${name}: a done work package needs evidence (pull request or commit, and the verification that passed).") }
+                if (-not $row.Evidence) { $problems.Add("${name}: a done work package needs evidence (the commit and the checks that passed).") }
             }
             default {
                 if (-not $row.Started) { $problems.Add("${name}: status '$($row.Status)' needs a Started date.") }
                 if ($row.Completed) { $problems.Add("${name}: only a done work package has a Completed date.") }
-                if ($row.Status -eq 'In review' -and -not $row.Evidence) { $problems.Add("${name}: a work package in review needs evidence (the pull request).") }
+                if ($row.Status -eq 'In review' -and -not $row.Evidence) { $problems.Add("${name}: a work package in review needs evidence (the branch or pull request under review).") }
             }
         }
 
@@ -269,7 +269,7 @@ function New-TrackerSkeleton {
     return @"
 # Implementation Status
 
-Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same pull request that changes a work package's state.
+Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
 **Last updated:** $(Get-Date -Format 'yyyy-MM-dd')
 
@@ -278,15 +278,15 @@ Tracks every work package of the [implementation plan](README.md). The phase fil
 | Status | Meaning |
 |---|---|
 | Not started | No work yet |
-| In progress | A branch exists; the work package's "Done when" list does not hold yet |
-| In review | A pull request is open and every check the work package lists has passed |
-| Done | Merged; "Done when" holds and so does the general definition of done |
+| In progress | Work has started; the work package's "Done when" list does not hold yet |
+| In review | Every check the work package lists has passed and the work waits for a review before it is committed to ``master``. Used only when a review is asked for |
+| Done | Committed to ``master``; "Done when" holds and so does the general definition of done |
 | Blocked | Cannot proceed; the reason is in the work package's record below |
 
 1. Edit only the **Status**, **Started**, **Completed** and **Evidence** cells of a row. Everything else in the tables, and the summary, is regenerated from the phase files by ``./build.ps1 status``.
-2. Dates are written ``yyyy-MM-dd``. Evidence names the pull request or commit and must not contain a ``|`` character.
+2. Dates are written ``yyyy-MM-dd``. Evidence names the commit and the checks that passed, and must not contain a ``|`` character.
 3. A work package cannot be in progress, in review or done while one it depends on is not started or blocked, and it cannot be done before its dependencies are done.
-4. When the work differs from the plan, add a row to the deviations log and correct the plan document in the same pull request.
+4. When the work differs from the plan, add a row to the deviations log and correct the plan document in the same commit.
 5. ``./build.ps1 status -Check`` fails when this file is stale or breaks one of these rules. It runs as part of ``./build.ps1 verify``.
 
 ## Summary
@@ -305,7 +305,7 @@ One entry per work package that has been started: what was delivered, how it was
 
 ## Deviations and decisions log
 
-Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same pull request, so the plan and the code agree.
+Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
 
 | Date | Work package | The plan said | What was done | Why |
 |---|---|---|---|---|

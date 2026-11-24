@@ -432,4 +432,4 @@ One workflow file per pipeline under `build/ci`, each a thin sequence of `build.
 | Web: state | Server state in the query cache; editor and stream state in Zustand stores with narrow selectors; no global mutable singletons |
 | Web: strings | Every user-visible string through the localisation function with a key in the feature's resource file; no string concatenation for sentences |
 | Web: tests | Query by role and accessible name; interact through `user-event`; mock the network with Mock Service Worker handlers typed from the API schema; one behaviour per test |
-| Commits and branches | Trunk-based; short-lived branches named `wp-<p>-<n>-<slug>`; one work package per pull request where practical |
+| Commits and branches | Trunk-based: work packages are committed directly to `master` once `./build.ps1 verify` and `./build.ps1 test-unit` pass locally, one work package per commit or short series of commits, with the work package named in the subject. A branch named `wp-<p>-<n>-<slug>` and a pull request are used only when a review is asked for |
