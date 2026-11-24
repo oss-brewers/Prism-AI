@@ -129,3 +129,5 @@ dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1508.severity = none
 # Tests use a type through its interface on purpose, to exercise the contract.
 dotnet_diagnostic.CA1859.severity = none
+# Tests hand disposables to the object under test, which then owns them; the rule cannot see that.
+dotnet_diagnostic.CA2000.severity = none

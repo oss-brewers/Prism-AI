@@ -2,7 +2,7 @@
 
 Prism-RAG builds no agent loop, graph engine, checkpoint mechanism or tool-calling protocol of its own. Those come from **Microsoft Agent Framework for .NET** and **`Microsoft.Extensions.AI`**. This document specifies the thin layer Prism-RAG adds (`PrismRag.AI` and the Models and Agents modules) and how product concepts map onto framework types.
 
-Framework type and member names below were read from the framework source at tag `dotnet-1.16.0` and checked against an extracted public-API inventory of the 1.22.0 core packages (all types present; all public members present; the protected override points of the two provider base classes are confirmed in source only). The pinned version is 1.28.0, which has not itself been inspected; section 14 lists every member Prism-RAG depends on, for verification by the probe in WP-0.6.
+Framework type and member names below were read from the framework source at tag `dotnet-1.16.0` and checked against an extracted public-API inventory of the 1.22.0 core packages (all types present; all public members present; the protected override points of the two provider base classes are confirmed in source only). The pinned version is 1.28.0. The probe of WP-0.6 has since compiled and run against it: every member in section 14 exists with the assumed shape, and three behaviours that the design had taken for granted are recorded at the end of that section.
 
 ## 1. Concept map
 
@@ -447,4 +447,12 @@ WP-0.6 compiles a small probe project against 1.28.0 that references each member
 | `Microsoft.Extensions.AI` | `IChatClient`, `ChatClientBuilder` (`UseOpenTelemetry`, `UseFunctionInvocation`, `Use`), `IEmbeddingGenerator<,>`, `AIFunction`, `AIFunctionFactory`, `ChatOptions`, `ChatResponseFormat.ForJsonSchema`, `TextReasoningContent`, `FunctionCallContent`, `FunctionResultContent`, `UsageDetails` |
 | `ModelContextProtocol` | Client creation over HTTP transports, tool listing as `AIFunction`s; server registration and endpoint mapping in `ModelContextProtocol.AspNetCore` |
 
-If a member differs at 1.28.0, the adapter in `PrismRag.AI` absorbs the difference; module code depends only on `PrismRag.AI` and `PrismRag.Abstractions.Agents`.
+If a member differs at a later version, the adapter in `PrismRag.AI` absorbs the difference; module code depends only on `PrismRag.AI` and `PrismRag.Abstractions.Agents`.
+
+**What the probe found at 1.28.0.** All of the above is present. Three behaviours shape the adapter layer, and each is pinned down by a test in `tests/PrismRag.FrameworkProbe` (the full record is `ProbeFindings.md` in that project):
+
+| Finding | Consequence for the design |
+|---|---|
+| The compaction provider and its strategies are marked experimental (diagnostic `MAAI001`) although they ship in a stable package | `PrismRag.AI` reaches compaction only through an interface of its own; the suppression lives in that one adapter file. Sections 1 and 3.4 name the framework types, but no module or node may reference them directly |
+| An executor may yield only the output types it has declared | `NodeExecutor` declares its yielded types when it configures its protocol, and the canvas compiler derives them from the node's output ports (section 5) |
+| Workflow state is private to the executor that wrote it unless a scope name is given; a read without one returns the default value silently | `VariableStore` always reads and writes under a named scope for the run, and takes the scope as a required argument (section 5) |

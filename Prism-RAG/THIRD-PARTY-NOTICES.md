@@ -221,7 +221,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (43)
+### NuGet packages (45)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -230,22 +230,21 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Microsoft.Agents.AI | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Abstractions | 1.28.0 | MIT |
+| Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Workflows | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
-| Microsoft.Extensions.AI | 10.11.0 | MIT |
-| Microsoft.Extensions.AI.Abstractions | 10.11.0 | MIT |
+| Microsoft.Extensions.AI | 11.0.1 | MIT |
+| Microsoft.Extensions.AI.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 10.11.0 | MIT |
-| Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Caching.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 10.10.0 | MIT |
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.0 | MIT |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
-| Microsoft.Extensions.FileSystemGlobbing | 10.0.12 | MIT |
-| Microsoft.Extensions.Logging.Abstractions | 10.0.13 | MIT |
-| Microsoft.Extensions.ObjectPool | 10.0.12 | MIT |
-| Microsoft.Extensions.Primitives | 10.0.13 | MIT |
+| Microsoft.Extensions.Logging.Abstractions | 11.0.0 | MIT |
+| Microsoft.Extensions.Primitives | 11.0.0 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
@@ -256,9 +255,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Testing.Platform | 2.5.3 | MIT |
 | Microsoft.Testing.Platform.MSBuild | 2.5.2 | MIT |
 | Microsoft.Win32.Registry | 5.0.0 | MIT |
+| ModelContextProtocol | 2.4.0 | Apache-2.0 |
+| ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
+| ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
-| System.Numerics.Tensors | 10.0.13 | MIT |
+| System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
 | xunit.v3.assert | 4.0.3 | Apache-2.0 |

@@ -66,7 +66,7 @@ $targets = [ordered]@{
     'test-ui'          = @{ Does = 'Browser journeys against the Aspire test host'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline'; From = 'WP-4.11' }
     'test-build'       = @{ Does = 'Tests of these build scripts'; From = 'WP-0.2' }
-    'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.10' }
+    'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.6' }
     'openapi-check'    = @{ Does = 'Diff the generated OpenAPI description against openapi/v1.json'; From = 'WP-0.2' }
     'api-check'        = @{ Does = 'Verify the public-API baselines'; From = 'WP-0.2' }
     'coverage'         = @{ Does = 'Merge all coverage reports into one Cobertura file and an HTML report'; From = 'WP-0.2' }
