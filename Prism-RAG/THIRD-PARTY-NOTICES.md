@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (98)
+### NuGet packages (97)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -76,7 +76,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.ServiceDiscovery.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | 11.0.1 | MIT |
-| Microsoft.NET.ILLink.Tasks | 10.0.11 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |

@@ -12,7 +12,8 @@ if ($Context.Update) {
 }
 else {
     Write-Step 'Restoring NuGet packages (locked mode)'
-    Invoke-Tool dotnet restore $Context.Solution --locked-mode
+    # LockedRestore turns on locked mode for every project that has a lock file (see Directory.Build.props).
+    Invoke-Tool dotnet restore $Context.Solution '-p:LockedRestore=true'
 
     Write-Step 'Installing npm packages from package-lock.json'
     Invoke-Tool npm ci --no-fund --no-audit

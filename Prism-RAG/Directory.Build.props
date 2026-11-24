@@ -47,8 +47,15 @@
 
   <PropertyGroup Label="Packages">
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+    <!--
+      Every project has a lock file, except the AOT-compatible ones. Those get the trimming analyzers as an
+      implicit package whose version comes from the SDK that builds them, not from this repository, so
+      their lock files would differ from one machine to the next. Their other packages are still pinned
+      exactly in Directory.Packages.props.
+    -->
+    <RestorePackagesWithLockFile Condition="'$(IsAotCompatible)' != 'true'">true</RestorePackagesWithLockFile>
+    <!-- ./build.ps1 restore passes LockedRestore; the command-line switch would also force the projects that have no lock file. -->
+    <RestoreLockedMode Condition="'$(IsAotCompatible)' != 'true' And ('$(LockedRestore)' == 'true' Or '$(ContinuousIntegrationBuild)' == 'true')">true</RestoreLockedMode>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <!-- Known-vulnerability findings stay visible as warnings. The scan target is the gate for them,
