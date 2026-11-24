@@ -181,7 +181,7 @@ SDK `10.0.400` with `rollForward: latestFeature`; test runner `Microsoft.Testing
 | `EnforceCodeStyleInBuild` | `true` |
 | `GenerateDocumentationFile` | `true` for `src` |
 | `ManagePackageVersionsCentrally` | `true` |
-| `RestorePackagesWithLockFile`, `RestoreLockedMode` | `true`; locked mode in CI |
+| `RestorePackagesWithLockFile`, `RestoreLockedMode` | `true`, with locked mode in CI and in `./build.ps1 restore`. The AOT-compatible projects are the exception and have no lock file: their implicit trimming-analyzer package takes its version from the SDK on the machine |
 | `Deterministic`, `ContinuousIntegrationBuild` | `true` in CI |
 | `InvariantGlobalization` | `false` (localisation is required) |
 | `IsAotCompatible` | `true` for `SharedKernel`, `Abstractions`, `Client` |
