@@ -1,0 +1,48 @@
+# The weekly run: a report of packages that have newer versions. It changes nothing; upgrading is a decision.
+# Load tests, chaos tests and the live-model tier join this workflow with the work packages that deliver them.
+name: weekly
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-freshness:
+    name: dependency freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      - name: Restore
+        run: ./build.ps1 restore
+
+      - name: Report outdated packages
+        run: |
+          $report = @('## Outdated NuGet packages', '', '```')
+          $report += dotnet list PrismRag.slnx package --outdated
+          $report += @('```', '', '## Outdated npm packages', '', '```')
+          # npm exits with 1 when anything is outdated; that is the report, not a failure.
+          $report += npm outdated --workspaces --include-workspace-root
+          $global:LASTEXITCODE = 0
+          $report += '```'
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

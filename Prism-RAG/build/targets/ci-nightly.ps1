@@ -1,0 +1,14 @@
+# The nightly run: everything in ci-pr, then the suites that are too slow for every change.
+param([Parameter(Mandatory)][hashtable]$Context)
+. (Join-Path $PSScriptRoot '_common.ps1')
+
+Invoke-Target -Name 'ci-pr' -Context $Context
+
+Invoke-TargetSequence -Context $Context -Steps @(
+    @{ Name = 'test-conformance'; Context = (Copy-Context $Context @{ Changed = $false }) },
+    @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $false }) },
+    @{ Name = 'test-ui' },
+    @{ Name = 'test-eval' },
+    @{ Name = 'bench' },
+    @{ Name = 'mutation'; Context = (Copy-Context $Context @{ Changed = $false }) }
+)

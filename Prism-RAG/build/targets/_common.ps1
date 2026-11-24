@@ -61,6 +61,60 @@ function Copy-Context([hashtable]$Context, [hashtable]$Overrides) {
     return $copy
 }
 
+<#
+    Runs a list of targets in order. Each step is @{ Name = '...'; Context = <context> }. A step whose target
+    does not exist yet is not run; it is listed at the end with the work package that delivers it, so that a
+    composite target grows stricter as the plan is executed and never passes by accident.
+#>
+function Invoke-TargetSequence {
+    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][hashtable[]]$Steps)
+
+    $skipped = @()
+    foreach ($step in $Steps) {
+        $stepContext = if ($step.ContainsKey('Context')) { $step.Context } else { $Context }
+        if (Test-TargetAvailable $step.Name) {
+            Invoke-Target -Name $step.Name -Context $stepContext
+        }
+        else {
+            $skipped += "$($step.Name) (arrives with $($Context.Targets[$step.Name].From))"
+        }
+    }
+
+    if ($skipped.Count -gt 0) {
+        Write-Step 'Steps not run because their targets do not exist yet'
+        foreach ($item in $skipped) { Write-Host "  - $item" -ForegroundColor Yellow }
+    }
+}
+
+<#
+    Runs the tests of one tier (Component, Conformance, Integration, E2E, Security) with coverage and TRX output
+    under artifacts/test/<tier>. A tier without any test yet is reported and passes.
+#>
+function Invoke-TestTier {
+    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string]$Tier, [string[]]$ExtraFilter = @())
+
+    $folder = $Tier.ToLowerInvariant()
+    $results = Join-Path $Context.ArtifactsRoot "test/$folder"
+    $arguments = @(
+        '--configuration', $Context.Configuration,
+        '--filter-trait', "Category=$Tier"
+    ) + $ExtraFilter + @(
+        '--coverage', '--coverage-output-format', 'cobertura',
+        '--results-directory', $results,
+        '--report-trx',
+        # Exit code 8 means that no test matched the filter. A tier that has no tests yet is not a failure.
+        '--ignore-exit-code', '8'
+    )
+
+    Write-Step "Running the $Tier tests"
+    if ($Context.Project) {
+        Invoke-Tool dotnet test --project (Resolve-TestProject $Context $Context.Project) @arguments
+    }
+    else {
+        Invoke-Tool dotnet test --solution $Context.Solution @arguments
+    }
+}
+
 <# Finds a test project file by project name. #>
 function Resolve-TestProject([hashtable]$Context, [string]$Name) {
     $path = Join-Path $Context.SolutionRoot "tests/$Name/$Name.csproj"

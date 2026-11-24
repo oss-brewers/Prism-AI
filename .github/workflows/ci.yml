@@ -1,0 +1,86 @@
+# Runs on every push to master and on every pull request: the same ./build.ps1 ci-pr that developers run
+# locally. The targets live in Prism-RAG/build/targets; this file only prepares the machine and publishes
+# the results.
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  ci-pr:
+    name: ci-pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # Changed-line coverage compares with an earlier commit, so the history is needed.
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          # The exact SDK the lock files were written with. A different patch changes the version of the
+          # trimming analyzers that the SDK adds, and a locked restore would then fail.
+          dotnet-version: '10.0.400'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: ci-pr
+        run: ./build.ps1 ci-pr -Configuration Release
+        env:
+          # The commit to measure changed-line coverage against: the base of a pull request, or the commit
+          # that master pointed to before this push.
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      - name: Comment the coverage table on the pull request
+        if: always() && github.event_name == 'pull_request' && hashFiles('Prism-RAG/artifacts/coverage/gate.md') != ''
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file artifacts/coverage/gate.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            Prism-RAG/artifacts/test/**/*.trx
+            Prism-RAG/artifacts/test/build/results.xml
+            Prism-RAG/artifacts/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

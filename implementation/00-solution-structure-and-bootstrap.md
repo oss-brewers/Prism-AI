@@ -22,6 +22,7 @@ The repository holds the specifications at its root and the code in the `Prism-R
 <repository root>
 ├─ README.md  LICENSE                   Apache License 2.0
 ├─ .gitignore  .gitattributes           apply to the whole repository
+├─ .github/workflows/                   pipeline definitions (the location GitHub requires)
 ├─ product/  design/  implementation/   specifications (this material); implementation/STATUS.md tracks the work packages
 ├─ references/                          local clones of upstream source used for analysis; git-ignored, never committed
 └─ Prism-RAG/                           the solution root
@@ -40,8 +41,9 @@ The repository holds the specifications at its root and the code in the `Prism-R
    │  ├─ analyzers/                     banned-API lists
    │  ├─ eslint/                        local lint rules (feature boundary)
    │  ├─ coverage-thresholds.json
+   │  ├─ permitted-licences.txt         licences a shipped npm package may carry
    │  ├─ targets/*.ps1                  one script per build target
-   │  └─ ci/                            pipeline definitions
+   │  └─ lib/*.psm1                     the logic of the gates, kept apart so that it can be tested
    ├─ openapi/v1.json                   committed API description
    ├─ deploy/                           Compose files, generated Kubernetes assets, dashboards, alert rules
    ├─ docs/                             user, operator and developer documentation
@@ -53,6 +55,7 @@ The repository holds the specifications at its root and the code in the `Prism-R
    │  ├─ Web/
    │  └─ Clients/
    └─ tests/
+      ├─ build/                         tests of the build scripts (Pester)
       ├─ fixtures/  cassettes/  eval/
       └─ <test projects>
 ```
@@ -349,6 +352,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-security` | … `Category=Security` |
 | `test-ui` | Builds the web client, installs browsers, runs `Category=UI` (Playwright for .NET against the Aspire test host) |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
+| `test-build` | Runs the tests of the build scripts in `tests/build` with Pester, which is downloaded at a pinned version into `artifacts/tools` |
 | `arch` | Runs `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` |
 | `openapi-check` | Generates the description from `PrismRag.Api` and diffs against `openapi/v1.json`; classifies breaking changes |
 | `api-check` | Verifies public-API baselines |
@@ -364,7 +368,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files and package metadata (`-Check` fails when it is out of date) |
 | `status` | Regenerates the summary and table structure of `implementation/STATUS.md` from the phase files (`-Check` fails when the tracker is stale or breaks a tracking rule) |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check`. A step whose target does not exist yet is skipped with a notice naming the work package that delivers it |
-| `ci-pr` | `restore`, `verify`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `scan` |
+| `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `scan` |
 | `ci-nightly` | `ci-pr` + full conformance, full end-to-end, `test-ui`, `test-eval`, `bench`, `mutation` |
 
 Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
@@ -400,7 +404,7 @@ The gate prints one row per assembly, and one row per web workspace (line, branc
 
 ## 8. CI definition
 
-One workflow file per pipeline under `build/ci`, each a thin sequence of `build.ps1` targets on Linux runners with a container runtime.
+One workflow file per pipeline under `.github/workflows` at the repository root, which is where GitHub looks for them. Each is a thin sequence of `build.ps1` targets, run from `Prism-RAG/` on Linux runners with a container runtime. Because work packages are committed directly to `master`, the `pr` and `main` jobs of the table below are one workflow, `ci.yml`, which runs `ci-pr` on every push to `master` and on every pull request. The jobs `pr-web`, `pr-eval` and `pr-mutation` join it when the targets they run exist. The workflows install the exact SDK version that the lock files were written with: another patch version changes the trimming analyzers the SDK adds, and a locked restore would fail.
 
 | Job | Runs | Notes |
 |---|---|---|
