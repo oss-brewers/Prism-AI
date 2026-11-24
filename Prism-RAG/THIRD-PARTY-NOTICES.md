@@ -222,11 +222,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (41)
+### NuGet packages (43)
 
 | Package | Version | Licence |
 |---|---|---|
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
+| CsCheck | 5.0.1 | Apache-2.0 |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Microsoft.Agents.AI | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Abstractions | 1.28.0 | MIT |
@@ -246,6 +247,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Logging.Abstractions | 10.0.13 | MIT |
 | Microsoft.Extensions.ObjectPool | 10.0.12 | MIT |
 | Microsoft.Extensions.Primitives | 10.0.13 | MIT |
+| Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
 | Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | see License.txt in the package |

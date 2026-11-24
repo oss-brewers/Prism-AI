@@ -10,7 +10,7 @@
     <_IsUnderTests Condition="$(_RelativeProjectDirectory.StartsWith('tests/'))">true</_IsUnderTests>
     <!-- PrismRag.Testing and PrismRag.Conformance live under tests/ but are libraries, not test projects. -->
     <IsTestProject Condition="'$(_IsUnderTests)' == 'true' And ($(MSBuildProjectName.EndsWith('Tests')) Or $(MSBuildProjectName.EndsWith('.E2E')) Or '$(MSBuildProjectName)' == 'PrismRag.FrameworkProbe')">true</IsTestProject>
-    <IsPublicApiProject Condition="'$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions.Agents' Or '$(MSBuildProjectName)' == 'PrismRag.Plugins.Sdk' Or '$(MSBuildProjectName)' == 'PrismRag.Client' Or $(MSBuildProjectName.EndsWith('.Contracts'))">true</IsPublicApiProject>
+    <IsPublicApiProject Condition="'$(MSBuildProjectName)' == 'PrismRag.SharedKernel' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions.Agents' Or '$(MSBuildProjectName)' == 'PrismRag.Plugins.Sdk' Or '$(MSBuildProjectName)' == 'PrismRag.Client' Or $(MSBuildProjectName.EndsWith('.Contracts'))">true</IsPublicApiProject>
   </PropertyGroup>
 
   <PropertyGroup Label="Language and framework">

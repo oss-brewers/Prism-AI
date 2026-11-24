@@ -100,6 +100,10 @@ dotnet_diagnostic.CA1303.severity = none
 dotnet_diagnostic.CA1812.severity = none
 # ASP.NET Core has no synchronisation context. Enforced in libraries below.
 dotnet_diagnostic.CA2007.severity = none
+# Names such as Error are set by the design, and the code is not consumed from Visual Basic, whose keywords this rule guards.
+dotnet_diagnostic.CA1716.severity = none
+# Conversion operators already have named alternatives of our own choosing (Result.Success, Result.Failure).
+dotnet_diagnostic.CA2225.severity = none
 
 # Libraries that other hosts may consume must not capture a synchronisation context.
 [src/BuildingBlocks/PrismRag.{SharedKernel,Abstractions,Abstractions.Agents,Plugins.Sdk}/**.cs]
@@ -121,3 +125,7 @@ dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CS1591.severity = none
 # Inline test data is clearer than a hoisted static array.
 dotnet_diagnostic.CA1861.severity = none
+# Tests assert on outcomes that flow analysis can already prove, such as inequality with null.
+dotnet_diagnostic.CA1508.severity = none
+# Tests use a type through its interface on purpose, to exercise the contract.
+dotnet_diagnostic.CA1859.severity = none
