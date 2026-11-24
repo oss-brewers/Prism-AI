@@ -1,0 +1,478 @@
+# Phase 3 — Knowledge and Ingestion
+
+**Goal.** Documents uploaded to a dataset are parsed, chunked, embedded and indexed by a durable, resumable pipeline with live progress, and become searchable atomically.
+
+**Milestone.** M3 — Documents indexed. **Release.** R1 (part). **Effort.** ≈ 20 engineer-weeks.
+
+**Entry criteria.** Phases 1 and 2 complete.
+
+**Exit criteria.**
+
+1. Upload → ingestion → searchable records works for PDF (text), DOCX, XLSX, CSV, TXT, Markdown and HTML with the General and One templates.
+2. Killing the worker at any stage and restarting completes the run without repeating finished stages.
+3. Re-parse under continuous query load never returns a partial or empty document.
+4. `TCK-SEARCH` passes for `search.postgres`; `TCK-PARSER` and `TCK-CHUNKER` pass for the shipped parsers and chunkers.
+5. NFR-PERF-010 (≥ 60 pages/min, text PDF) and NFR-PERF-012 (1 GiB upload, bounded memory) are met.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 3.1 | Datasets | M | 2.1 |
+| 3.2 | Blobs, upload and documents | L | 3.1, 1.5 |
+| 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 |
+| 3.4 | Standard text analyser | M | 0.4 |
+| 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 |
+| 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4 |
+| 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 |
+| 3.8 | PDF plain-text parser | M | 3.7 |
+| 3.9 | Token chunker and One chunker | M | 3.7, 2.4 |
+| 3.10 | Ingestion runs and worker | L | 3.2, 3.6 |
+| 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 |
+| 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 |
+| 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 |
+
+---
+
+### WP-3.1 — Datasets
+
+**Requirements:** FR-DS-001, 002, 006 (built-in), 007, 008, 009 · **Depends on:** 2.1 · **Size:** M
+
+**Code** — module `Knowledge`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Contracts | `DatasetDto`, `ParsingMode`, `ParserSettings`, `ChunkerSettings`, `IndexerSettings`, `KnowledgeErrors`, events `DatasetCreated/Updated/Deleted` | |
+| Domain | `Dataset` (aggregate, `IShareable`) | Name ≤ 128, unique per owner (case-insensitive); language; sharing scope; embedding model reference and dimensions (captured at creation from the model descriptor); priority 0–100; `ParsingMode` (template id + settings, or pipeline version id); `Stats`; `ChangeEmbeddingModel` allowed only when chunk count is 0 (compatibility path arrives in Phase 5); soft delete |
+| | `ParsingModeDefaults` | Default settings per template: chunk size 512, overlap 0, delimiters, filename weight 0.1, embedded field = processed text |
+| Application | `CreateDatasetCommand`, `UpdateDatasetCommand`, `DeleteDatasetCommand` (soft delete + enqueue purge job), `GetDatasetQuery`, `ListDatasetsQuery` (search, sort, cursor), `GetDatasetStatsQuery` | Default embedding model resolved through `IModelResolver.ResolveDefaultAsync` |
+| | `DatasetPurgeJobHandler` | Deletes documents, index records by scope, blobs (reference-counted), then the row; idempotent |
+| Infrastructure | `KnowledgeDbContext`, `DatasetConfiguration`, `DatasetRefResolver` (for permissions), `DatasetIsolationSeeder` | |
+| Endpoints | `/datasets` (GET, POST), `/datasets/{id}` (GET, PATCH with `If-Match`, DELETE), `/datasets/{id}/stats` | |
+
+**Tests** — `PrismRag.Knowledge.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `DatasetTests` | Unit | name validation · priority range · defaults applied per template · embedding model change blocked when chunks exist · changing parsing mode does not touch stats · sharing scope change raises event |
+| `CreateDatasetTests` | Component | uses workspace default embedding model when omitted · records dimensions · duplicate name per owner rejected, same name for another owner allowed · no default model → `model.not_configured` |
+| `ListDatasetsTests` | Component | returns own private and workspace-shared · search by name · sort · cursor paging |
+| `UpdateDatasetTests` | Component | stale `If-Match` → 412 · editor edits shared dataset · editor cannot change sharing or delete (403) |
+| `DatasetPurgeTests` | Integration | removes documents, index records and unreferenced blobs · re-run is a no-op · blob shared with another dataset survives |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** datasets CRUD passes the authorization matrix and isolation suite automatically (seeder registered).
+
+---
+
+### WP-3.2 — Blobs, upload and documents
+
+**Requirements:** FR-ING-001 (upload), 002, 003, 007, 009; FR-FILE-002, 004; NFR-PERF-012 · **Depends on:** 3.1, 1.5 · **Size:** L
+
+**Code** — module `Knowledge`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Domain | `Blob` | Content-addressed registry row with reference count; `AddReference`, `Release` |
+| | `Document` (aggregate) | Name, media type (sniffed), size, status state machine (Pending → Queued → Running → Succeeded / Failed / Cancelled, with legal transitions only), `Enabled`, `ActiveGeneration`, `IndexingGeneration`, overrides, metadata, stats, source |
+| | `DocumentGeneration` | States building → active → retiring → removed; stage-result blob keys; config and content hashes |
+| | `MediaTypeSniffer` | Magic-number detection with extension fallback; rejects disallowed types |
+| Application | `UploadDocumentsCommand` | Streams each part to `IBlobStore` while hashing (`HashingStream`); de-duplicates by (workspace, sha256); creates `Document`s; optional auto-parse → `IIngestionService.StartAsync` |
+| | `ResumableUploadService` | Create session, put part, complete (compose, verify hash), abort; temporary blobs with 24 h expiry |
+| | `RenameDocumentCommand`, `SetDocumentEnabledCommand`, `DeleteDocumentsCommand` (index delete by filter, release blob, cancel active run), `GetDocumentQuery`, `ListDocumentsQuery` (status filter, search, sort) |
+| | `DownloadDocumentQuery`, `GetDocumentThumbnailQuery` | Streamed with range support |
+| | `BlobGarbageCollectorJob` | Deletes blobs at reference count zero after a grace period |
+| Endpoints | `/datasets/{id}/documents` (GET, POST multipart), `/uploads` (resumable), `/datasets/{id}/documents/{docId}` (GET, PATCH, DELETE), `…/content`, `…/thumbnail`, bulk `POST /datasets/{id}/documents:batch` (enable, disable, delete) |
+
+**Tests** — `PrismRag.Knowledge.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `DocumentStateMachineTests` | Unit | every legal transition · every illegal transition rejected · property test: random transition sequences never reach an undefined state |
+| `MediaTypeSnifferTests` | Unit | each supported format detected from fixture bytes · extension mismatch resolved by content · executable disguised as PDF rejected |
+| `BlobReferenceTests` | Unit | add and release · release below zero rejected |
+| `UploadDocumentsTests` | Component | single file creates document Pending · same bytes twice share one blob · oversize rejected with 413 before full read · more than 32 files rejected · disallowed type rejected · auto-parse starts a run |
+| `StreamingUploadMemoryTests` | Integration | 1 GiB synthetic upload completes with managed heap growth ≤ 64 MiB |
+| `ResumableUploadTests` | Component | parts in any order compose correctly · wrong final hash rejected · abandoned session expires and parts are removed |
+| `DeleteDocumentTests` | Component | removes records by filter · releases blob · cancels active run · foreign-workspace id → 404 |
+| `DownloadTests` | Component | bytes identical · range request · attachment disposition and `nosniff` headers |
+| `BlobGarbageCollectorTests` | Component (fake time) | zero-reference blob removed after grace · referenced blob kept |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** exit criterion 5's upload target is met in the integration test.
+
+---
+
+### WP-3.3 — PostgreSQL search plugin
+
+**Requirements:** FR-IDX-001, 005, 007; FR-EXT-003; NFR-PERF-001 (at MVP scale); design 02 §5 · **Depends on:** 0.7, 1.1 · **Size:** XL
+
+**Code** — `PrismRag.Plugins.Search.Postgres`
+
+| Type | Responsibility |
+|---|---|
+| `PostgresSearchIndexProvider : ISearchIndexProvider` | Capabilities: Lexical, Dense, ServerSideFusion, RankFeatures, Regex, FilterPushdown, Highlight, Facets, OrderedScan, PartialUpdate, ServerSideAnalysis. `EnsureCollectionAsync` creates table `chunks_d{n}` (hash-partitioned on `workspace_id`), HNSW index per partition (cosine), GIN on `tsvector` columns and `metadata`, b-tree on scope columns, row-level security policy; additive field changes via `ALTER TABLE` |
+| `PostgresSearchIndex : ISearchIndex` | Upsert (binary COPY into a staging table then merge); delete, patch, get; `SearchAsync`; `ScanAsync` (keyset pagination by ordered fields); `FacetAsync` |
+| `SqlFilterTranslator` | `Filter` tree → parameterised SQL (typed JSONB access for metadata keys; never string concatenation of values) |
+| `LexicalQueryTranslator` | Weighted terms and phrases → `tsquery` per field with per-field weights; computes the lexical score as the boosted sum of `ts_rank_cd` over fields; minimum-should-match evaluated by matched-term count |
+| `HybridSqlBuilder` | Two CTEs (lexical top-K, dense top-K with `<=>` and iterative index scan), min-max normalisation, weighted-sum or RRF fusion, rank-feature addition, final ordering and paging in one statement |
+| `TextSearchConfigResolver` | Language code → PostgreSQL text-search configuration, with a `simple` fallback and pre-analysed token columns for languages without a configuration |
+| `PostgresSearchOptions` | HNSW `m`, `ef_construction`, `ef_search`, partitions, statement timeout; validated |
+| `SearchPostgresPlugin` | Manifest (`search.postgres`), registration, health check |
+
+**Tests** — `PrismRag.Plugins.Search.Postgres.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `PostgresSearchIndexConformance` | Conformance | derives `SearchIndexConformanceTests` (all capability cases) |
+| `SqlFilterTranslatorTests` | Unit | each operator → expected SQL and parameters (snapshot) · nested And/Or/Not · metadata number, date, boolean and text comparisons · `In` with many values · injection attempt in a value stays a parameter |
+| `LexicalQueryTranslatorTests` | Unit | weights and boosts mapped · phrase with slop · special characters escaped · empty query → no lexical leg |
+| `HybridSqlBuilderTests` | Unit | weighted-sum statement snapshot · RRF statement snapshot · lexical-only and dense-only variants · rank features included when requested |
+| `CollectionLifecycleTests` | Integration | ensure is idempotent · second dimension creates a second table · additive field migration preserves data · row-level security present on created tables |
+| `ScopeEnforcementTests` | Integration | a query for workspace A never returns B's rows even with a filter that matches them · unscoped raw SQL as the application role returns nothing |
+| `SearchPerformanceTests` | Perf | 100,000 records: hybrid query p95 ≤ 400 ms on the CI reference runner (baseline recorded) |
+| `BulkUpsertTests` | Integration | 10,000 records upserted in ≤ 10 s · upsert is idempotent · concurrent upserts for different documents do not deadlock |
+
+**Coverage:** ≥ 80 % line, ≥ 70 % branch; translators ≥ 95 % line · **Verify:** `test-conformance -Project PrismRag.Plugins.Search.Postgres.Tests`, `bench`
+
+**Done when:** the conformance kit passes including the masked-capability runs, and the migrator's "ensure search collections" step calls the provider.
+
+---
+
+### WP-3.4 — Standard text analyser
+
+**Requirements:** FR-IDX-006 (Latin scripts); ADR-023 · **Depends on:** 0.4 · **Size:** M
+
+**Code** — `PrismRag.Plugins.Analysis.Standard`
+
+| Type | Responsibility |
+|---|---|
+| `StandardTextAnalyzer : ITextAnalyzer` | NFKC normalisation, case folding, Unicode word segmentation, number and identifier preservation (`AB-123`, `v2.1`), per-language stop words, light stemming for supported languages; modes Index, Query, Fine (sub-token splitting of compounds and alphanumeric boundaries); offsets preserved |
+| `LanguageDetector` | Script- and n-gram-based detection for routing when the dataset language is "auto" |
+| `StopWords`, `Stemmers` | Embedded resources and per-language stemmers |
+| `TermStatistics` | Bundled general-language frequency table lookup for `idf_general` |
+| `AnalyzerRegistry` (in `PrismRag.Infrastructure/Text`) | Chooses an analyser by language from registered plugins, standard as fallback |
+| `TCK-ANALYZER` kit | `TextAnalyzerConformanceTests<TFixture>` in `PrismRag.Conformance` |
+
+**Tests** — `PrismRag.Plugins.Analysis.Standard.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `StandardAnalyzerConformance` | Conformance | derives the kit: offsets map back to the source · idempotent on its own output · empty and whitespace input · very long token |
+| `StandardTextAnalyzerTests` | Unit | fixtures per language (English, German, French, Spanish): tokens, stems, stop-word removal in Query mode but retention in Index mode · identifiers kept whole and also split in Fine mode · full-width characters folded · accents folded consistently |
+| `LanguageDetectorTests` | Unit | detects the fixture languages · short text falls back to dataset language |
+| `TermStatisticsTests` | Unit | common words have lower idf than rare words · unknown term gets the default |
+
+**Coverage:** core thresholds (≥ 95 % line) · **Verify:** `test-unit`, `test-conformance`
+
+**Done when:** the analyser is the single tokenisation path for query analysis and ranking (architecture test: no other project tokenises text with regular expressions).
+
+---
+
+### WP-3.5 — Canvas model, validator and compiler (pipeline subset)
+
+**Requirements:** FR-ING-020; design 04 §4–5 · **Depends on:** 0.6 · **Size:** L
+
+**Code** — `PrismRag.AI/Canvas`
+
+| Type | Responsibility |
+|---|---|
+| `CanvasDocument`, `CanvasNode`, `CanvasEdge`, `CanvasVariables`, `CanvasKind` | Immutable model with JSON converters; `schemaVersion` |
+| `CanvasSerializer` | Strict deserialisation (unknown properties rejected), canonical serialisation, `DefinitionHash` (hash of canonical JSON without `layout`) |
+| `CanvasUpgrader` | Chain of version upgraders (identity for 1.0; structure in place for later versions) |
+| `NodeCatalog` | Registry of `IWorkflowNodeFactory` by type id and category |
+| `CanvasValidator` | Checklist rules: single Begin; reachability; ports exist; config matches JSON Schema; factory `Validate`; pipeline cardinality (one Parser, one chunker, one Indexer, ≤ 1 Transformer, ≤ 1 Compiler; chunker follows Parser; Indexer last); cycle detection (allowed only within Loop bodies) |
+| `ValidationIssue` | `NodeId`, `Severity`, `Code`, `Message` |
+| `CanvasCompiler` | Validated document → `Workflow` via `WorkflowBuilder`; deterministic executor ids (`<type>:<nodeId>`); default-port edges; `CompiledWorkflow` record (workflow, definition hash, node map) |
+| `CompiledWorkflowCache` | Size-bounded cache by definition hash |
+| `NodeActivation` | Edge message record |
+| `NodeExecutor` (abstract) | Base executor with the six-step protocol of design 04 §5.2 (limits, input resolution hook, events, error policy, output write, activation) — error policy and variable store are completed in Phase 6; here: events, limits, activation |
+
+**Tests** — `PrismRag.AI.Tests/Canvas`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `CanvasSerializerTests` | Unit | round-trip · unknown property rejected · canonical form stable under property reordering · hash ignores layout · hash changes with any config change |
+| `CanvasValidatorTests` | Unit | one case per rule (valid and violating documents from fixtures): no Begin, two Begins, unreachable node, dangling port, schema violation, two Parsers, no Indexer, chunker before Parser, cycle outside a loop |
+| `CanvasCompilerTests` | Unit | linear pipeline compiles to executors and edges in order · same document compiles to structurally identical workflows (determinism) · unknown node type fails naming the type · compiled workflow runs in lockstep with stub node factories and emits node events in order |
+| `CompiledWorkflowCacheTests` | Unit | hit by hash · eviction at capacity |
+| `NodeExecutorTests` | Unit | emits started and completed events with duration · step limit exceeded fails run with `run.step_limit` · exception in `ExecuteAsync` emits failed event |
+| `CanvasGoldenTests` | Unit | each built-in pipeline document compiles; graph description (Mermaid from the framework's visualiser) matches the golden file |
+
+**Coverage:** core thresholds (≥ 95 % line, ≥ 90 % branch) · **Verify:** `test-unit -Project PrismRag.AI.Tests`
+
+**Done when:** the compiler has no dependency on any module and is fully exercised with stub factories.
+
+---
+
+### WP-3.6 — Workflow run service and checkpoint store
+
+**Requirements:** FR-ING-006; NFR-AVAIL-003; design 04 §6 · **Depends on:** 3.5, 1.4 · **Size:** L
+
+**Code** — `PrismRag.AI/Runs` (tables owned through an `AiRuntimeDbContext` in `PrismRag.AI`)
+
+| Type | Responsibility |
+|---|---|
+| `Run` (entity), `RunStatus`, `RunKind` | Rows of table `runs`; state machine of design 04 §6.1 |
+| `RunEvent` (entity) + `RunEventStore` | Append with gap-free `seq` per run (advisory lock per run id); read after sequence; live subscription fan-out (in-process channel + bus notification for cross-host observers) |
+| `PostgresCheckpointStore : ICheckpointStore<JsonElement>` | `CreateCheckpointAsync`, `RetrieveCheckpointAsync`, `RetrieveIndexAsync` over `workflow_checkpoints`; envelope (format, framework version, definition hash); compression; size cap |
+| `CheckpointRetentionJob` | Keeps the latest checkpoint for finished runs; deletes the rest |
+| `RunEventProjector` | Framework and node events → public `RunEvent`s (pipeline subset now; agent events in Phase 6) |
+| `WorkflowRunService : IWorkflowRunService` | `StartAsync`, `StartDetachedAsync`, `ObserveAsync`, `CancelAsync` (resume and suspension paths completed in Phase 6); run lease with heartbeat; persistence of events before delivery |
+| `RunRecoveryService` (`BackgroundService`, role-gated) | Finds `Running` runs with expired leases, re-acquires and resumes from the latest checkpoint |
+| `RunLimits` | Step, time and token limits |
+
+**Tests** — `PrismRag.AI.Tests/Runs`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `RunEventStoreTests` | Component | sequences are gap-free under concurrent appends · read after sequence returns only later events · live subscriber receives events appended by another host instance |
+| `PostgresCheckpointStoreTests` | Integration | create and retrieve round-trip · index lists by run and parent · envelope fields stored · payload above cap rejected with guidance · workspace isolation |
+| `PostgresCheckpointStoreFrameworkTests` | Integration | a real workflow run with `CheckpointManager.CreateJson(store)` checkpoints each superstep and `ResumeStreamingAsync` continues from the stored checkpoint |
+| `WorkflowRunServiceTests` | Component (lockstep, stub nodes) | start persists run and events in order · observer joining late replays then follows · cancel stops execution and marks Cancelled · failure marks Failed with problem · events persisted before delivery (delivery failure does not lose events) |
+| `RunRecoveryTests` | Integration | run abandoned mid-way (lease expired) is resumed and completes · completed nodes are not re-executed (stub node counters) · two recovery services do not both resume the same run |
+| `CheckpointRetentionTests` | Component (fake time) | finished run keeps only the latest checkpoint |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.AI.Tests`
+
+**Done when:** exit criterion 2 is demonstrated with stub nodes (real stages in WP-3.11).
+
+---
+
+### WP-3.7 — Parser and chunker conformance kits; text, web and office parsers
+
+**Requirements:** FR-PARSE-001 (P0 formats), 002, 020, 021, 023, 024 · **Depends on:** 0.7 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Conformance` | `DocumentParserConformanceTests<TFixture>` (`TCK-PARSER`), `ChunkerConformanceTests<TFixture>` (`TCK-CHUNKER`) | Kits per design 03 §10; golden `ParsedDocument` comparison through Verify with scrubbers for volatile fields |
+| `PrismRag.Plugins.Parsing.Text` | `PlainTextParser`, `MarkdownParser`, `JsonParser`, `XmlParser`, `CsvParser` | Charset detection; Markdown AST → blocks (headings, lists, tables, code); CSV/TSV with delimiter sniffing, header detection → `TableBlock` or `RecordBlock`s by option; JSON arrays of objects → records |
+| `PrismRag.Plugins.Parsing.Web` | `HtmlParser` | AngleSharp DOM; main-content scoring; boilerplate removal option; headings, lists, tables, code, links as text; script/style stripped |
+| `PrismRag.Plugins.Parsing.Office` | `DocxParser`, `XlsxParser` | OpenXML: paragraph styles → heading levels; numbering; tables → HTML with merged cells; images extracted; headers/footers optional. Sheets → tables or records; merged-cell expansion; cached formula values; streaming reader |
+| `PrismRag.Infrastructure/Documents` | `ParserRegistry`, `ParserSelector` | Selection rules of design 05 §5.1; `GET /catalog/parsers` data |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Plugins.Parsing.Text.Tests` | `…Conformance` (one per parser) | Conformance | golden output per fixture · monotonic order · progress reported · cancellation · malformed input → `PermanentPortException` |
+| | `CharsetTests` | Unit | UTF-8 with and without BOM, UTF-16, Windows-1252, Shift-JIS fixtures decode correctly |
+| | `MarkdownParserTests` | Unit | nested lists · fenced code kept whole with language · table → `TableBlock` · front matter → metadata |
+| | `CsvParserTests` | Unit | delimiter sniffing · quoted newlines · header detection · record mode maps columns |
+| `PrismRag.Plugins.Parsing.Web.Tests` | `HtmlParserConformance`, `HtmlParserTests` | Conformance, Unit | navigation and footer removed when option on, kept when off · script content never emitted · relative links resolved · table with `colspan` preserved · malformed HTML tolerated |
+| `PrismRag.Plugins.Parsing.Office.Tests` | `DocxParserConformance`, `XlsxParserConformance`, `DocxParserTests`, `XlsxParserTests` | Conformance, Unit | heading hierarchy from styles · numbered and bulleted lists with depth · merged table cells · images extracted with ids · header/footer removal · merged header cells repeated · multiple sheets · formula cached values · 100,000-row sheet streamed within memory bound |
+| `PrismRag.Infrastructure.Tests` | `ParserSelectorTests` | Unit | override wins · template preference next · media-type default last · unavailable parser not selected |
+
+**Coverage:** plugins ≥ 80 % line; kits self-tested against a trivial in-memory parser and chunker in `PrismRag.Conformance.Tests` · **Verify:** `test-conformance`
+
+**Done when:** every P0 format has at least three fixtures with reviewed golden files.
+
+---
+
+### WP-3.8 — PDF plain-text parser
+
+**Requirements:** FR-PARSE-011, 012 (page ranges, outline); NFR-PERF-010 · **Depends on:** 3.7 · **Size:** M
+
+**Code** — `PrismRag.Plugins.Parsing.Pdf`
+
+| Type | Responsibility |
+|---|---|
+| `PdfTextParser : IDocumentParser` (`IsolationMode.InProcess`) | PdfPig: words with glyph boxes → lines (baseline grouping) → paragraphs (gap, indentation, font size); heading detection from font-size ranking and outline; page ranges; emits blocks with page index and bounding boxes in page points |
+| `PdfOutlineReader` | Bookmarks → `OutlineEntry` list with page targets |
+| `PdfPageRange` | Parse and validate range lists (`1-5,8,10-`) |
+| `PdfParserOptions` | Mode (text now; layout in Phase 5), page ranges, outline-as-headings |
+
+**Tests** — `PrismRag.Plugins.Parsing.Pdf.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `PdfTextParserConformance` | Conformance | golden output for three digital PDFs |
+| `PdfTextParserTests` | Unit | paragraphs merged across lines · hyphenated line break rejoined · bounding boxes within page bounds · page range limits output · encrypted PDF → permanent error with clear message · scanned PDF yields a warning "no text layer" |
+| `PdfPageRangeTests` | Unit | single, ranges, open-ended, overlapping normalised · invalid input rejected |
+| `PdfOutlineReaderTests` | Unit | nested bookmarks mapped with levels and pages |
+| `PdfTextThroughputBench` | Perf | ≥ 60 pages/min on the reference runner (baseline recorded) |
+
+**Coverage:** ≥ 80 % line · **Verify:** `test-conformance`, `bench`
+
+**Done when:** NFR-PERF-010 is met for parsing alone and positions are visible in the parsed JSON.
+
+---
+
+### WP-3.9 — Token chunker and One chunker
+
+**Requirements:** FR-CHUNK-001…004, 010 (General, One), 020, 021 · **Depends on:** 3.7, 2.4 · **Size:** M
+
+**Code** — `PrismRag.Plugins.Chunking`
+
+| Type | Responsibility |
+|---|---|
+| `TokenChunker : IChunker` | Algorithm of design 05 §8.1 steps 1–6 and 8 (children in Phase 5) |
+| `SegmentLinearizer` | Blocks → splittable and atomic segments with positions |
+| `DelimiterSplitter` | Ordered delimiters; back-quoted literals; delimiter stays with the preceding piece |
+| `ChunkAssembler` | Merge to target size; overlap by whole trailing pieces; atomic segments with context windows into `IndexText` |
+| `OversizeSplitter` | Sentence-boundary then token-boundary hard split above the embedding input limit |
+| `ChunkIdFactory` | Deterministic id formula |
+| `OneChunker : IChunker` | Whole document as one chunk with a truncation warning when over the embedding limit |
+| `TokenChunkerOptions` | Chunk size 512 (64–8,192), overlap % 0 (0–50), delimiters, table and image context windows; validated |
+| `ChunkingPlugin` | Manifest (`chunking.builtin`) and registrations |
+
+**Tests** — `PrismRag.Plugins.Chunking.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `TokenChunkerConformance`, `OneChunkerConformance` | Conformance | derive `TCK-CHUNKER` |
+| `DelimiterSplitterTests` | Unit | single-character delimiters · back-quoted multi-character delimiter · delimiter retained on the left piece · consecutive delimiters · no delimiter present |
+| `ChunkAssemblerTests` | Unit | merges up to target · never exceeds target unless one piece is larger · overlap 20 % shares about 20 % of tokens using whole pieces · overlap 0 shares nothing · table emitted alone · context window adds to `IndexText` only · positions unioned and pages recorded |
+| `OversizeSplitterTests` | Unit | piece above the embedding limit split at sentence boundaries · no sentence boundary → token split · warning recorded |
+| `ChunkIdFactoryTests` | Unit | deterministic · changes with ordinal, text or document |
+| `TokenChunkerProperties` (CsCheck) | Unit | concatenating chunk texts (minus overlaps) reproduces the linearised text · every chunk ≤ target or is a single piece · ordinals are consecutive · same input → same ids |
+| `TokenChunkerGoldenTests` | Unit | three fixture documents with default options match golden chunk files |
+| `OneChunkerTests` | Unit | single chunk contains all text · warning when over limit |
+
+**Coverage:** core thresholds (≥ 95 % line, ≥ 90 % branch); mutation target ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `mutation -Project PrismRag.Plugins.Chunking`
+
+**Done when:** property tests run 1,000 iterations green in CI.
+
+---
+
+### WP-3.10 — Ingestion runs and worker
+
+**Requirements:** FR-ING-002…006, 010, 011, 014; FR-DS-014 · **Depends on:** 3.2, 3.6 · **Size:** L
+
+**Code** — module `Ingestion`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Contracts | `IIngestionService` (`StartAsync`, `CancelAsync`, `RetryAsync`), `IngestionRunDto`, events `DocumentIngested`, `DocumentIngestionFailed`, `IngestionProgress` | |
+| Domain | `IngestionRun` (aggregate) → `StageRun` | State machine of design 05 §2.2; attempt counter; counters; error; one non-terminal run per document (unique index + domain check) |
+| | `EffectiveConfiguration` | Dataset parsing mode merged with document overrides; `ConfigHash` |
+| Application | `StartIngestionHandler` | Validates documents, creates runs, sets documents Queued, enqueues jobs through the outbox |
+| | `CancelIngestionHandler`, `RetryIngestionHandler` | Cancel flag observed by the worker; retry resumes the same workflow run |
+| | `IngestionJobHandler : IJobHandler<IngestionJob>` | Steps of design 05 §2.3: scope, load, resolve pipeline, compile, run through `IWorkflowRunService`, project events, renew lease, map outcome |
+| | `IngestionEventProjector` | Workflow events → stage rows, progress, counters, `ingestion_messages`; publishes `IngestionProgress` on the bus |
+| | `IngestionLogRetentionJob` | Partition retention (default 30 days, per-workspace override) |
+| Infrastructure | `IngestionDbContext`; `CancellationRegistry` (checks cancel flags at most every 5 s via cached lookups) | |
+| Endpoints | `POST /datasets/{id}/documents:parse`, `POST …:cancel`, `POST …:retry`, `GET /datasets/{id}/ingestion-runs`, `GET /ingestion-runs/{id}` (stages, messages), `GET /ingestion-runs` (workspace task list), `GET /datasets/{id}/events` (SSE progress stream) |
+
+**Tests** — `PrismRag.Ingestion.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `IngestionRunTests` | Unit | legal and illegal transitions · stage progression · retry increments attempt and returns to Queued at the failed stage |
+| `EffectiveConfigurationTests` | Unit | override precedence · hash stable under property order · hash changes with any effective value |
+| `StartIngestionTests` | Component | creates one run per document · document with a non-terminal run rejected (`document.run_in_progress`) · run row and job enqueue commit atomically · bulk start of 100 documents |
+| `IngestionJobHandlerTests` | Component (stub stage nodes, in-memory queue) | success marks run and document Succeeded and emits `DocumentIngested` · transient failure retried per policy · permanent failure marks Failed with stage and message · cancel within 10 s leaves previous generation active · lease renewed during long stage |
+| `IngestionEventProjectorTests` | Unit | node events → stage rows with timings · progress percentage monotonic · warnings collected · no document content in messages |
+| `ProgressStreamTests` | Component | SSE delivers progress within 2 s (fake time) · reconnect with `Last-Event-ID` resumes |
+| `FairnessTests` | Integration | two workspaces submitting together both progress (uses the PostgreSQL queue) |
+| `IngestionLogTests` | Component | list filters by status and date · failed run shows failing stage and error text · retention removes old partitions |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** the run lifecycle is fully testable with stub stages, ahead of real stage executors.
+
+---
+
+### WP-3.11 — Pipeline stage executors and built-in pipelines
+
+**Requirements:** FR-ING-020, 021; FR-CHUNK-010 (General, One) · **Depends on:** 3.8, 3.9, 3.10 · **Size:** L
+
+**Code** — `PrismRag.Plugins.Nodes` (pipeline nodes) and module `Ingestion`
+
+| Type | Responsibility |
+|---|---|
+| `StageHandoff` | Message between stages (design 05 §3) |
+| `PipelineBeginNodeFactory` + executor | Creates the target generation (`building`), loads the source blob reference |
+| `ParserNodeFactory` + `ParserStageExecutor` | Selects parser; idempotency key (blob hash, parser id + version, options hash) → reuse `parsed.json.zst` when present; downloads source to a temporary path; runs the parser (in-process now); uploads result and images; progress events |
+| `TokenChunkerNodeFactory` + `ChunkerStageExecutor` | Streams chunks to `chunks.jsonl.zst`; idempotency key (parsed hash, chunker id + version, options hash) |
+| `IndexerNodeFactory` (executor delivered by WP-3.12) | — |
+| `StageResultStore` | Read and write of compressed stage results with content hashes; existence checks |
+| `BuiltInPipelines` (Ingestion) | Embedded canvas documents `general.json`, `one.json`; `BuiltInPipelineResolver` fills node config from `ParsingMode` settings |
+| `PipelineNodeSchemas` | JSON Schemas for each node's config with UI hints |
+
+**Tests** — `PrismRag.Plugins.Nodes.Tests`, `PrismRag.Ingestion.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ParserStageExecutorTests` | Component | parses and stores result and images · second run with the same key skips parsing (parser not invoked) · parser failure classified transient vs permanent · progress events emitted per page batch · temporary files removed on success and failure |
+| `ChunkerStageExecutorTests` | Component | writes chunk file with counts · idempotent on re-run · warnings propagated in the hand-off |
+| `StageResultStoreTests` | Unit | round-trip compressed · hash verified on read · missing result reported |
+| `BuiltInPipelineResolverTests` | Unit | dataset settings mapped into node config (chunk size, overlap, delimiters, parser options) · unknown template rejected |
+| `PipelineNodeFactoryConformance` | Conformance | each node factory passes `TCK-NODE` (schema valid, validation messages, handles declared messages, state round-trips through a checkpoint) |
+| `BuiltInPipelinesGoldenTests` | Unit | each built-in document validates and compiles; graph matches golden |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`
+
+**Done when:** a document flows Begin → Parser → Chunker on the real run service with durable stage results.
+
+---
+
+### WP-3.12 — Embedding and index stages with generations
+
+**Requirements:** FR-IDX-001…005; FR-ING-005, 012; ADR-011, ADR-021; design 02 §5.3, 05 §10–11 · **Depends on:** 3.3, 3.11 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Ingestion` | `EmbeddingCache` | Table-backed lookup and store by (model key, text hash); batch get/put; age eviction job |
+| | `ChunkEmbedder` | Design 05 §10: choose embedded text, cache lookup, request misses through the gateway generator, title-vector blend with filename weight, truncation warning |
+| | `IndexRecordMapper` | `Chunk` + vector + document/dataset context → `IndexRecord` (fields of design 02 §5.2) |
+| | `GenerationSwitcher` | The protocol of design 02 §5.3: mark indexing, guard delay, (upsert by caller), activate in one transaction with stats and outbox event, delete old generation, guard delay, clear marker; cancel/failure path deletes the partial generation |
+| | `TransitionSetProvider` (contract in `Knowledge.Contracts`) | Cached (2 s) transition set per dataset list |
+| `PrismRag.Plugins.Nodes` | `IndexerStageExecutor` | Reads chunk file in batches (500), embeds, maps, upserts with generation *n*, then calls `GenerationSwitcher` |
+| `PrismRag.Knowledge` | `IChunkStore` (contract) | Read access to chunks through the search index for later phases (list by document in order, get by id) honouring the generation guard |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Ingestion.Tests` | `ChunkEmbedderTests` | Unit | cache hit makes no model call · misses requested in order and stored · blend formula with weights 0, 0.1 and 1 · result is unit length · over-length text truncated with warning · embedded field selection (text only at this phase) |
+| | `EmbeddingCacheTests` | Component | batch get returns hits and misses · put is idempotent · eviction by age |
+| | `IndexRecordMapperTests` | Unit | every field mapped · positions and pages preserved · availability reflects document enabled flag · priority from dataset |
+| | `GenerationSwitcherTests` | Integration | first index: nothing visible until activation · re-index: old generation visible until activation, new after · activation, stats and event commit atomically · failure before activation deletes partial generation and leaves old active · cancel path same |
+| `PrismRag.IntegrationTests` | `ReparseUnderLoadTests` | Integration | 20 query loops run while a document is re-parsed 10 times: every response contains exactly one complete generation of the document, never zero and never a mix |
+| | `IngestionEndToEndTests` | Integration | upload fixture set (PDF, DOCX, XLSX, CSV, TXT, MD, HTML) → all Succeeded → record counts equal chunk counts → lexical and vector queries find known passages |
+| | `IngestionResumeTests` | Integration | kill the worker after each stage in turn → restart → run completes; parser and chunker are not invoked twice; no duplicate records |
+| | `IdempotentReingestTests` | Integration | re-running unchanged content and configuration makes zero embedding calls |
+| `PrismRag.Benchmarks` | `IngestionThroughputBench` | Perf | text PDF end to end ≥ 60 pages/min excluding simulated embedding latency |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`, `bench`
+
+**Done when:** exit criteria 1–3 and 5 of this phase hold.
+
+---
+
+### WP-3.13 — Dataset and document UI, progress stream, CLI
+
+**Requirements:** FR-DS-001, 008, 014; FR-ING-001…004, 010; FR-CHK-001 (list) · **Depends on:** 3.12, 1.12 · **Size:** L
+
+**Code**
+
+| Project | Item | Responsibility |
+|---|---|---|
+| `prismrag-web/src/features/datasets` | `DatasetListPage`, `CreateDatasetDialog` | Cards with stats; create with name, language, embedding model, template |
+| | `DocumentsPage` | Grid with status, progress bar, stage, counts; upload (drag-and-drop, multi-file, resumable for large files); bulk parse, cancel, enable/disable, delete; live updates from `/datasets/{id}/events` |
+| | `DatasetSettingsPage` (basic) | Name, description, language, sharing, embedding model (locked when chunks exist), priority, template and General settings (chunk size, overlap, delimiters) |
+| | `IngestionLogPage` | Runs with status filter; run detail with stages and messages |
+| | `ChunkListPage` (basic) | Chunks of a document in order with search and paging (viewer and editing in Phase 5) |
+| `prismrag-web/src/components` | `UploadDropZone`, `ProgressCell`, `EventStreamSubscription` | Shared pieces |
+| `PrismRag.Cli` | `dataset list|create|get|update|delete|stats`, `document list|upload|parse|cancel|status|delete|download`, `chunk list` | `document upload --wait` follows progress |
+| Endpoints | `GET /datasets/{id}/documents/{docId}/chunks` (list in order, search, paging) | Uses `IChunkStore` |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Knowledge.Tests` | `ListChunksTests` | Component | reading order · paging · search · only active generation returned |
+| `prismrag-web` (Vitest) | `DocumentsPageTests` | Unit (Vitest) | renders statuses · progress updates from a fake event stream · bulk actions call API with selected ids · upload shows per-file progress and errors · cancel asks confirmation |
+| | `DatasetSettingsPageTests` | Unit | embedding model disabled with explanation when chunks exist · validation ranges for chunk size and overlap · stale save shows conflict message |
+| | `IngestionLogPageTests` | Unit | failed run shows stage and error · filter by status |
+| `PrismRag.Cli.Tests` | `DocumentCommandsTests` | E2E | `dataset create` → `document upload --wait` → `chunk list` returns chunks |
+| `PrismRag.UI.E2E` | `IngestJourneyTests` | UI | journey J1 steps 4–5: create dataset, drop five files, watch progress to completion, open chunk list; accessibility audit |
+
+**Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
+
+**Done when:** milestone M3 is demonstrable in the browser on the minimal profile.

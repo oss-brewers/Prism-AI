@@ -1,0 +1,453 @@
+# Phase 1 — Platform Core
+
+**Goal.** A tenant-safe platform that every feature builds on: persistence with enforced workspace scope, reliable messaging and background work, storage and secrets, identity and authorization, and the API conventions.
+
+**Milestone.** M1 — Tenant-safe platform. **Release.** R1 (part). **Effort.** ≈ 16 engineer-weeks.
+
+**Entry criteria.** Phase 0 exit criteria met.
+
+**Exit criteria.**
+
+1. A user can bootstrap the platform, sign in, create an API key, invite a member and switch workspaces through the API and the web shell.
+2. The isolation suite and the generated authorization matrix pass for every endpoint that exists.
+3. A job enqueued in the same transaction as a state change is executed exactly-once in effect under worker kill tests.
+4. `TCK-QUEUE`, `TCK-LEASE`, `TCK-BUS`, `TCK-BLOB` and `TCK-SECRET` pass for the PostgreSQL, filesystem and data-protection plugins.
+5. The migrator creates the schema on an empty database and a host refuses to start against a mismatched schema version.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 1.1 | Persistence foundation and migrator | L | 0.10 |
+| 1.2 | Workspace scope and row-level security | L | 1.1 |
+| 1.3 | Dispatcher, outbox and inbox | M | 1.1 |
+| 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 |
+| 1.5 | Filesystem blob store | S | 0.7 |
+| 1.6 | Secret store on Data Protection | M | 1.1 |
+| 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 |
+| 1.8 | Workspaces, members and invitations | M | 1.7 |
+| 1.9 | API keys and embed tokens | M | 1.8 |
+| 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 |
+| 1.11 | API conventions and Platform module | L | 1.3, 1.10 |
+| 1.12 | Client library, CLI skeleton and web shell | L | 1.11 |
+
+---
+
+### WP-1.1 — Persistence foundation and migrator
+
+**Requirements:** FR-ADM-011; ADR-015; design 02 §3, §10 · **Depends on:** 0.10 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Infrastructure/Persistence` | `PrismRagDbContext` (abstract base) | Snake-case naming, `xmin` concurrency token convention, strongly typed id converters registered by convention, JSON column helpers, `ApplyConfigurationsFromAssembly` per module |
+| | `ModuleDbContext<TModule>` pattern | One `DbContext` per module mapped to the same database with a module-specific migrations history filter; cross-module tables never mapped |
+| | `AuditingInterceptor` | Sets `created_at/by`, `updated_at/by` from `TimeProvider` and the current principal |
+| | `StronglyTypedIdConvention`, `JsonColumnConvention` | Model-building conventions |
+| | `IUnitOfWork`, `UnitOfWork` | `SaveChangesAsync` with domain-event collection hook (used by WP-1.3) |
+| | `IRelationalDialect`, `PostgresDialect` | Provider-specific SQL fragments (skip-locked, notify, advisory lock, row-level-security statements) |
+| | `SchemaVersionGuard : IHostedLifecycleService` | Compares expected schema version with `schema_info`; fails start-up on mismatch with the remedy in the message |
+| `PrismRag.Infrastructure.Migrations.Postgres` | Initial migration | Extensions (`vector`, `citext`, `ltree`, `pgcrypto`), `schema_info`, application role without table ownership |
+| | `MigrationBuilderExtensions` | `EnableWorkspaceRls(table)`, `CreateMonthlyPartitions(table, months)` |
+| `PrismRag.Migrator` | `Program`, `MigrationRunner` | Applies pending migrations for all module contexts in dependency order, applies seed resources, ensures search collections (no-op until Phase 3), writes `schema_info`; `--dry-run`, `--target` |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Infrastructure.Tests` | `AuditingInterceptorTests` | Component | sets created fields on insert · sets updated fields on update · uses fake clock · does not change created fields on update |
+| | `ConcurrencyTokenTests` | Component | stale update throws concurrency exception · mapped to `PreconditionFailed` error |
+| | `StronglyTypedIdConventionTests` | Unit | id properties get converters · nullable ids handled |
+| | `JsonColumnTests` | Component | typed owned object round-trips through `jsonb` · `schema_version` persisted |
+| | `SchemaVersionGuardTests` | Component | matching version starts · older database fails with "run migrator" · newer major fails with "upgrade host" |
+| `PrismRag.Migrator.Tests` | `MigrationRunnerTests` | Integration | empty database → all migrations applied · second run is a no-op · `--dry-run` changes nothing · seeds applied idempotently · application role cannot alter tables |
+| | `MigrationScriptTests` | Integration | idempotent SQL script generation succeeds · down-migration of the last migration succeeds (kept for development only) |
+
+**Coverage:** core thresholds for `PrismRag.Infrastructure/Persistence` · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.Migrator.Tests`
+
+**Done when:** `dotnet run --project src/Hosts/PrismRag.Migrator` creates the schema under the AppHost; hosts wait for the migrator resource before starting.
+
+---
+
+### WP-1.2 — Workspace scope and row-level security
+
+**Requirements:** NFR-SEC-001; ADR-022; design 02 §7 · **Depends on:** 1.1 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Identity.Contracts` | `IWorkspaceContext` | `WorkspaceId? Current`, `UserId? User`, `WorkspaceRole? Role`, `bool IsSystem` |
+| `PrismRag.Infrastructure/Tenancy` | `WorkspaceContext`, `WorkspaceScope` | Async-local ambient scope with `Begin(workspace, user, role)` returning a disposable; nesting rules (no implicit widening) |
+| | `SystemScope` | Explicit, audited cross-workspace scope; `Begin(reason)` |
+| | `IWorkspaceOwned` | Marker with `WorkspaceId` |
+| | `WorkspaceFilterConvention` | Adds `HasQueryFilter(e => e.WorkspaceId == ctx.Current)` to every `IWorkspaceOwned` entity |
+| | `WorkspaceStampInterceptor` | Stamps `WorkspaceId` on insert; throws on save when an entity's workspace differs from the current scope |
+| | `RlsConnectionInterceptor` | On transaction start: `SET LOCAL prismrag.workspace_id = …` (or the system bypass setting inside `SystemScope`) |
+| | `WorkspaceResolutionMiddleware` | Resolves workspace from credential or `X-Workspace-Id`; verifies membership (WP-1.8 supplies the lookup); opens the scope |
+| `…Migrations.Postgres` | RLS policy template | Policy `workspace_isolation` on every workspace-owned table |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Infrastructure.Tests` | `WorkspaceScopeTests` | Unit | scope flows across awaits · nested same-workspace scope allowed · nested different workspace throws · disposed scope restores previous · no scope → `Current` null |
+| | `WorkspaceFilterTests` | Component | query returns only current workspace rows · `IgnoreQueryFilters` forbidden outside `SystemScope` (analyzer + runtime check) · insert stamps workspace · saving a foreign-workspace entity throws |
+| | `RowLevelSecurityTests` | Integration | raw SQL without the session setting returns zero rows · raw SQL with workspace A cannot read or update B's rows · insert with mismatched workspace is rejected by policy · application role cannot disable the policy · `SystemScope` session can read across workspaces and is audited |
+| | `RlsCoverageTests` | Integration | every table having a `workspace_id` column has row-level security enabled and the policy present (queries the catalogue) |
+| `PrismRag.ArchitectureTests` | `SystemScopeUsageTests` | Unit | `SystemScope.Begin` is not called from endpoint or handler namespaces |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** an attempt to read another workspace's row fails at both the application and database layers independently (each test disables the other layer to prove independence).
+
+---
+
+### WP-1.3 — Dispatcher, outbox and inbox
+
+**Requirements:** NFR-AVAIL-003; ADR-008; design 02 §8.1 · **Depends on:** 1.1 · **Size:** M
+
+**Code** — `PrismRag.Infrastructure`
+
+| Namespace | Type | Responsibility |
+|---|---|---|
+| `Dispatching` | `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDispatcher`, `Dispatcher` | Resolve one handler per request; pipeline behaviours: validation, permission (hook), unit of work for commands, telemetry |
+| | `ValidationBehavior`, `UnitOfWorkBehavior`, `TelemetryBehavior` | Cross-cutting behaviours |
+| `Messaging` | `IIntegrationEventMapper` | Domain event → zero or more `IntegrationEvent`s (per module) |
+| | `OutboxInterceptor` | On `SaveChanges`: collect domain events, map, insert `outbox_messages` with workspace id and W3C trace context, in the same transaction |
+| | `OutboxDispatcher : BackgroundService` | Claim batch with skip-locked; publish to `IEventBus` / enqueue jobs; mark dispatched; backoff on failure; woken by `LISTEN` and by timer |
+| | `InboxGuard` | `TryBeginAsync(consumer, messageId)` inserting into `inbox_messages`; duplicate returns false |
+| | `IIntegrationEventHandler<T>`, `EventSubscriptionHost` | Subscribes handlers to the bus with inbox protection and workspace scope restoration |
+| | `IJobScheduler` | `EnqueueAsync(job)` that writes an outbox row (so enqueue is transactional) |
+
+**Tests** — `PrismRag.Infrastructure.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `DispatcherTests` | Unit | dispatches to handler · missing handler fails clearly · validation failure short-circuits · behaviours run in documented order · command failure rolls back unit of work |
+| `OutboxInterceptorTests` | Component | events written in same transaction · rollback writes nothing · trace context captured · workspace id captured |
+| `OutboxDispatcherTests` | Integration | publishes pending rows in order per aggregate · two dispatchers never double-publish (skip-locked) · failed publish retried with backoff · crash after publish before mark → republish, consumer de-duplicates · notify wakes dispatcher within 1 s |
+| `InboxGuardTests` | Component | first delivery processes · duplicate skipped · effect and inbox row commit atomically |
+| `EventSubscriptionHostTests` | Component | handler runs in the event's workspace scope · trace is continued · handler exception leaves message for redelivery |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** a kill test (terminate the process between save and dispatch, and between dispatch and mark) shows no lost and no doubly-applied effect.
+
+---
+
+### WP-1.4 — PostgreSQL queue, bus and leases; job worker framework
+
+**Requirements:** NFR-AVAIL-003, 009; NFR-SCALE-008; FR-ING-014; design 02 §8.2 · **Depends on:** 1.3 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Queue.Postgres` | `PostgresJobQueue : IJobQueue` | Tables `jobs`, `job_dead_letters`; fair-share lease query (window over `fair_key`, then priority, then age) with skip-locked; `NOTIFY` on enqueue; `WaitForWorkAsync` via `LISTEN` with polling fallback |
+| | `PostgresEventBus : IEventBus` | Subscription table with per-subscription cursor over outbox-published events; competing consumers by skip-locked |
+| | `PostgresLeaseProvider : ILeaseProvider` | Table `leases` with fencing token; renew, release, expiry |
+| | `LeaseReaper` | Returns expired job leases to ready; increments attempt |
+| | `QueuePostgresPlugin : IPrismRagPlugin` | Manifest and registrations (`queue.postgres`, `leases.postgres`) |
+| `PrismRag.Infrastructure/Jobs` | `IJobHandler<TPayload>` | `Task<JobOutcome> HandleAsync(TPayload, JobContext, CancellationToken)`; outcomes: Completed, Retry(delay), Fail(permanent), Cancelled |
+| | `JobWorker` (`BackgroundService`) | Per-queue loop: wait for work, lease up to free slots, run handlers in workspace scope with restored trace context, renew leases on a timer, map outcomes to complete / abandon / dead-letter |
+| | `JobRetryPolicy` | Exponential backoff with jitter, max attempts per job type |
+| | `JobRegistry` | Maps job type names to payload types and handlers |
+| | `JobMetrics` | Queue depth and age gauges, duration histogram, outcome counter |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Plugins.Queue.Postgres.Tests` | `PostgresJobQueueConformance` | Conformance | derives `JobQueueConformanceTests` |
+| | `PostgresLeaseProviderConformance`, `PostgresEventBusConformance` | Conformance | derive their kits |
+| | `FairShareLeaseTests` | Integration | 100 jobs for workspace A and 5 for B: B's jobs are leased within the first 10 · priority respected within a key · starvation bound holds with 10 keys |
+| | `LeaseReaperTests` | Integration | expired lease returns job · attempt incremented · exceeding max attempts dead-letters |
+| `PrismRag.Infrastructure.Tests` | `JobWorkerTests` | Component (in-memory queue, fake time) | runs handler in job's workspace scope · renews lease while running · Completed → complete · Retry → abandon with delay · Fail → dead-letter with reason · handler exception → retry per policy · cancellation on shutdown abandons without consuming an attempt · concurrency limit respected |
+| | `JobRetryPolicyTests` | Unit | delays grow exponentially within jitter bounds · capped at maximum |
+| `PrismRag.IntegrationTests` | `WorkerKillTests` | Integration | kill worker mid-job → job re-leased after expiry and completed once in effect (handler is idempotent counter with inbox guard) |
+
+**Coverage:** plugin ≥ 80 % line; job framework core thresholds · **Verify:** `test-conformance -Project PrismRag.Plugins.Queue.Postgres.Tests`, `test-integration`
+
+**Done when:** exit criterion 3 of this phase holds; queue depth and age are visible as metrics in the dashboard.
+
+---
+
+### WP-1.5 — Filesystem blob store
+
+**Requirements:** FR-FILE-002; NFR-PERF-012 · **Depends on:** 0.7 · **Size:** S
+
+**Code** — `PrismRag.Plugins.Storage.FileSystem`
+
+| Type | Responsibility |
+|---|---|
+| `FileSystemBlobStore : IBlobStore` | Root directory; key → path with escaping and traversal protection; atomic write (temporary file then rename); streaming read with range; sidecar metadata file (media type, hash, size); list by prefix; copy |
+| `FileSystemBlobOptions` | `Root` (required, must exist or be creatable), `FsyncOnWrite` |
+| `StorageFileSystemPlugin` | Manifest and registration (`storage.filesystem`) |
+
+**Tests** — `PrismRag.Plugins.Storage.FileSystem.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `FileSystemBlobStoreConformance` | Conformance | derives `BlobStoreConformanceTests` |
+| `FileSystemBlobStoreTests` | Unit | key with `..` rejected · concurrent writers of the same key leave one complete file · interrupted write leaves no partial file · options validation |
+
+**Coverage:** ≥ 80 % line · **Verify:** `test-conformance -Project PrismRag.Plugins.Storage.FileSystem.Tests`
+
+**Done when:** the kit's 256 MiB streaming case passes with process memory growth under 64 MiB.
+
+---
+
+### WP-1.6 — Secret store on Data Protection
+
+**Requirements:** FR-MOD-004; NFR-SEC-004; ADR-014 · **Depends on:** 1.1 · **Size:** M
+
+**Code** — `PrismRag.Plugins.Secrets.DataProtection`
+
+| Type | Responsibility |
+|---|---|
+| `DataProtectionSecretStore : ISecretStore` | Table `secrets`; purpose string = `PrismRag.Secret|{workspace}|{scope kind}`; store, reveal (emits a metric and debug-level audit hook), delete, rotate (re-protect all rows with the current key) |
+| `DataProtectionSetup` | Key ring persisted to `data_protection_keys`; key-encryption from certificate, environment-supplied key, or key vault (option-selected); fails start-up in production when no key-encryption is configured |
+| `SecretsDataProtectionPlugin` | Manifest and registration (`secrets.dataprotection`) |
+| `PrismRag.Infrastructure/Security` — `SecretRedactor` | Logging enricher and destructuring policy that drops properties named like secrets and any `SecretRef`-revealed value registered for the current scope |
+
+**Tests** — `PrismRag.Plugins.Secrets.DataProtection.Tests`, `PrismRag.Infrastructure.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `DataProtectionSecretStoreConformance` | Conformance | derives `SecretStoreConformanceTests` |
+| `DataProtectionSecretStoreTests` | Integration | ciphertext for workspace A cannot be revealed with workspace B's purpose · rotation re-protects and old key still decrypts until retired · production mode without key-encryption fails start-up |
+| `SecretRedactorTests` | Unit | property named `apiKey`, `password`, `token`, `secret` is masked · registered secret value is masked wherever it appears in a message · non-secret values untouched |
+
+**Coverage:** ≥ 80 % line · **Verify:** `test-conformance`, `test-integration`
+
+**Done when:** a database dump of `secrets` contains no plaintext; logs from the test run contain no fixture secret value (asserted by a log-capture test).
+
+---
+
+### WP-1.7 — Users, local authentication and bootstrap
+
+**Requirements:** FR-ID-001, 002, 004, 006, 041; NFR-SEC-002, 015 · **Depends on:** 1.2, 1.6 · **Size:** L
+
+**Code** — module `Identity`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Domain | `User` (aggregate) | Email (normalised), display name, status, platform-admin flag, preferences (locale, time zone, theme), avatar; `Disable`, `Enable`, `ChangePreferences` |
+| | `IPasswordHasher` adapter | Wraps the Identity framework hasher configuration; `Verify` returns success, failed or rehash-needed |
+| Application | `RegisterUserCommand` + handler | Registration mode check (closed, open, invitation-only); creates user and personal workspace (workspace creation delegated to WP-1.8 handler); emits `UserRegistered` |
+| | `SignInCommand` + handler | Lockout policy; uniform failure; issues session |
+| | `SignOutCommand`, `ChangePasswordCommand`, `RequestPasswordResetCommand`, `ResetPasswordCommand`, `ConfirmEmailCommand` | Single-use expiring tokens (hashed at rest) |
+| | `BootstrapCommand` + handler | Allowed only while no user exists and with the bootstrap token; creates the first platform administrator |
+| | `GetProfileQuery`, `UpdateProfileCommand` | Profile and preferences |
+| Infrastructure | `IdentityDbContext`, configurations | Tables `users`, `user_logins`, `user_tokens`, `user_sessions` |
+| | `SessionService` | Server-side session records; cookie ticket store; revocation |
+| | `BootstrapTokenProvider` | Generates and logs the one-time token at start-up when no user exists |
+| | `IEmailSender` + `SmtpEmailSender`, `NullEmailSender` | Email for reset and confirmation |
+| Endpoints | `/auth/sign-in`, `/auth/sign-out`, `/auth/register`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/bootstrap`, `/me` (GET, PATCH), `/me/password` | Cookie issuance with HTTP-only, secure, same-site; anti-forgery token endpoint |
+
+**Tests** — `PrismRag.Identity.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `UserTests` | Unit | email normalised and validated · disable prevents sign-in · preferences validated (locale, time zone) |
+| `RegisterUserHandlerTests` | Component | open mode creates user and personal workspace · closed mode rejects · duplicate email rejected without revealing existence · weak password rejected with field error |
+| `SignInHandlerTests` | Component | correct credentials issue session · wrong password uniform error · unknown email same error and timing class · lockout after N failures · disabled user rejected · rehash-needed upgrades hash |
+| `PasswordResetTests` | Component | token works once · expired token rejected · reset invalidates sessions · request for unknown email returns success without sending |
+| `BootstrapHandlerTests` | Component | succeeds on empty database with valid token · rejected when a user exists · rejected with wrong token · creates platform admin with personal workspace |
+| `AuthEndpointsTests` | Component | sign-in sets cookie flags · state-changing request without anti-forgery token rejected · sign-out revokes session · `/me` requires authentication · plain HTTP rejected outside development |
+| `SessionServiceTests` | Component | sliding and absolute expiry (fake time) · revoked session rejected |
+
+**Coverage:** core thresholds for Identity domain and application · **Verify:** `test-unit`, `test-component -Project PrismRag.Identity.Tests`
+
+**Done when:** a fresh deployment has no usable account until bootstrap; passwords exist only as hashes; all auth endpoints appear in `openapi/v1.json`.
+
+---
+
+### WP-1.8 — Workspaces, members and invitations
+
+**Requirements:** FR-ID-010…013 · **Depends on:** 1.7 · **Size:** M
+
+**Code** — module `Identity`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Domain | `Workspace` (aggregate) → `Membership`, `Invitation` | Invariants: exactly one owner; personal workspace cannot be deleted while it is the user's only workspace; role changes; invitation lifecycle (pending → accepted / declined / revoked / expired) |
+| Application | `CreateWorkspaceCommand`, `RenameWorkspaceCommand`, `DeleteWorkspaceCommand` (enqueues deletion operation), `TransferOwnershipCommand` | |
+| | `InviteMemberCommand`, `AcceptInvitationCommand`, `DeclineInvitationCommand`, `RevokeInvitationCommand`, `RemoveMemberCommand`, `LeaveWorkspaceCommand`, `ChangeMemberRoleCommand` | Events `MemberJoined`, `MemberRemoved`, `MemberRoleChanged` |
+| | `ListMyWorkspacesQuery`, `ListMembersQuery`, `ListInvitationsQuery` | |
+| | `IMembershipLookup` (contract) | Cached (60 s, event-invalidated) lookup used by workspace resolution and authorization |
+| Endpoints | `/workspaces`, `/workspaces/{id}`, `/workspaces/{id}/members`, `/workspaces/{id}/invitations`, `/invitations/{token}/accept`, `/invitations/{token}/decline` | |
+
+**Tests** — `PrismRag.Identity.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `WorkspaceTests` | Unit | new workspace has owner · cannot remove owner · transfer changes owner and demotes previous to admin · duplicate member rejected · invitation transitions (each legal and illegal) · expired invitation cannot be accepted |
+| `InvitationFlowTests` | Component | invite sends email with token · pending invitation grants no access · accept adds member with invited role · decline · revoke · invite existing member rejected · only owner/admin can invite |
+| `MembershipChangeTests` | Component | remove member revokes access on next request (cache invalidated by event) · leave workspace · role change takes effect · last owner cannot leave |
+| `WorkspaceResolutionTests` | Component | header selects workspace for session callers · non-member header → 404 · API-key caller ignores header and uses key's workspace · missing header falls back to personal workspace |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
+
+**Done when:** membership changes take effect within one request after the change event; workspace switching works end to end through the API.
+
+---
+
+### WP-1.9 — API keys and embed tokens
+
+**Requirements:** FR-ID-030, 031; NFR-SEC-005 · **Depends on:** 1.8 · **Size:** M
+
+**Code** — module `Identity`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Domain | `ApiKey` | Name, prefix, hash, scopes, optional resource scope, expiry, revocation, last-used; `IsUsable(now)` |
+| | `ApiKeySecret` (value object) | Format `prismrag_<8-char prefix>_<43-char secret>`; generation from a cryptographic RNG; parse |
+| | `EmbedToken` | Resource kind and id, allowed origins, expiry, revocation; signed compact token |
+| | `Scopes` | Constants and implication rules (`*:write` implies `*:read`) |
+| Application | `CreateApiKeyCommand` (returns secret once), `RevokeApiKeyCommand`, `ListApiKeysQuery` | |
+| | `IssueEmbedTokenCommand`, `RevokeEmbedTokenCommand`, `ValidateEmbedTokenQuery` | |
+| Infrastructure | `ApiKeyAuthenticationHandler` | Bearer scheme: parse → lookup by prefix → constant-time hash compare → principal with workspace, user, scopes; updates last-used at most once per minute |
+| | `EmbedTokenAuthenticationHandler` | Accepts only on `/api/v1/public/*`; validates signature, expiry, revocation, `Origin` |
+| Endpoints | `/api-keys` (GET, POST), `/api-keys/{id}` (DELETE) | Embed-token endpoints are added with the resources that use them |
+
+**Tests** — `PrismRag.Identity.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ApiKeySecretTests` | Unit | generated format valid · parse round-trip · malformed rejected · prefixes unique across 100,000 generations (statistical) |
+| `ApiKeyTests` | Unit | expired not usable · revoked not usable · scope implication |
+| `ApiKeyAuthenticationTests` | Component | valid key authenticates with workspace and scopes · wrong secret with valid prefix → 401 · revoked → 401 with code `auth.key_revoked` · expired → 401 · comparison is constant-time (uses fixed-time API; verified by code inspection test on the call) · last-used throttled |
+| `ApiKeyEndpointsTests` | Component | create returns secret once; list never returns it · database holds only hash · user can manage only own keys |
+| `EmbedTokenTests` | Component | token valid for its resource on public path · rejected on management path · rejected for another resource · origin not in list rejected · expired and revoked rejected · tampered signature rejected |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
+
+**Done when:** the security suite's "stolen database" test finds no usable credential in `api_keys` or `embed_tokens`.
+
+---
+
+### WP-1.10 — Authorization service and matrix tests
+
+**Requirements:** FR-ID-012, 020…023; NFR-SEC-003; design 07 §3 · **Depends on:** 1.8, 1.9 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Identity.Contracts` | `Permission` (enum per action family), `ResourceRef` (kind, id, owner, sharing scope), `IShareable`, `IPermissionService` | Contract of design 07 §3.1 |
+| `PrismRag.Identity` | `PermissionService` | Evaluation: principal active → membership → key scope and resource scope → role matrix × sharing scope × ownership; returns allow, deny-forbidden or deny-as-not-found |
+| | `RoleMatrix` | Table-driven rules from the product role matrix |
+| | `ShareableQueryExtensions.FilterReadable` | Expression: owner or (scope = Workspace) |
+| `PrismRag.Infrastructure/Api` | `RequirePermissionAttribute` / `.RequirePermission(permission, resourceResolver)` endpoint metadata | Declares scope and permission per route |
+| | `PermissionEndpointFilter` | Resolves the `ResourceRef` (through a per-resource `IResourceRefResolver`), calls `EnsureAsync`, maps to 403 or 404 |
+| | `EndpointSecurityMetadata` | Reflection-friendly description of every route's requirement, used by tests and documentation |
+| `PrismRag.Security.Tests` | `AuthorizationMatrixGenerator` | Enumerates endpoints from the running app's endpoint data source and produces test cases per role, non-member, anonymous, wrong-scope key and foreign-workspace id |
+| | `IsolationSuite` | Framework for "workspace A calls with B's ids" across all endpoints; resource seeding through per-resource `IIsolationSeeder`s registered by modules |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Identity.Tests` | `RoleMatrixTests` | Unit | one data-driven case per cell of the role matrix (action × role × scope × ownership) |
+| | `PermissionServiceTests` | Unit | inactive principal denied · non-member denied as not-found · key without scope denied · key resource scope restricts · private resource invisible to non-owner · workspace-scoped resource readable by viewer, not editable · editor edits but cannot delete others' shared resource · owner/admin deletes and changes sharing |
+| | `FilterReadableTests` | Component | list returns own private + all workspace-scoped; excludes others' private |
+| `PrismRag.Security.Tests` | `AuthorizationMatrixTests` | Security | generated: every route × principal kind returns the status the metadata predicts · a route without security metadata fails the suite |
+| | `IsolationSuiteTests` | Security | generated: every route with an id parameter, called from A with B's id, returns 404/403 and no B data in the body |
+| `PrismRag.ArchitectureTests` | `EndpointMetadataTests` | Unit | every mapped endpoint declares a permission or is explicitly marked anonymous with a justification |
+
+**Coverage:** core thresholds; `RoleMatrix` 100 % branch · **Verify:** `test-unit`, `test-component`, `test-security`
+
+**Done when:** adding an endpoint without security metadata, or a workspace-owned resource without an isolation seeder, fails the build.
+
+---
+
+### WP-1.11 — API conventions and Platform module
+
+**Requirements:** FR-API-001…006; FR-ID-040; FR-ADM-003, 008; design 07 §1, §6 · **Depends on:** 1.3, 1.10 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Infrastructure/Api` | `IEndpointModule`, `EndpointModuleExtensions.MapPrismRagEndpoints` | Module endpoint discovery and group conventions (prefix, tags, default filters) |
+| | `ValidationEndpointFilter<T>` | Runs FluentValidation; 400 problem with per-field errors |
+| | `ResultExtensions.ToHttpResult` + `ProblemDetailsMapper` | `Result<T>` → typed results; `Error` → RFC 9457 with `code`, `errors`, `traceId` |
+| | `IdempotencyEndpointFilter` + `IIdempotencyStore` | `Idempotency-Key` handling: store request hash and response for 24 h; same key + different body → 422 |
+| | `ETagExtensions`, `IfMatchEndpointFilter` | Entity tag from concurrency token; `If-Match` enforcement on configuration resources |
+| | `CursorPagination` | Binding of `limit`, `cursor`, `sort`, `filter[…]`, `includeTotal`; response envelope with `nextCursor` |
+| | `RateLimitingSetup` | Partitioned limiters per endpoint class (design 07 §6) reading runtime settings |
+| | `RequestLimitsSetup` | Per-class body size limits |
+| | `ServerSentEvents` | `RunEventStream` adapter with heartbeat and `Last-Event-ID` (used from Phase 4) |
+| | `OpenApiTransformers` | Security schemes, problem schema, pagination parameters, error-code enumeration, SSE event schemas |
+| | `AuditEndpointFilter` | Writes audit events for endpoints marked auditable |
+| Module `Platform` | `Setting` + `ISettings` (contract) | Typed runtime settings with scope (platform, workspace), cache and change notification through the event bus |
+| | `AuditEvent`, `IAuditLog` (contract), `AuditLogWriter` | Append-only with hash chain; partitioned table |
+| | `Operation`, `IOperationTracker` (contract) | Long-running operation resource and progress updates |
+| | Endpoints | `/operations/{id}`, `/admin/settings`, `/admin/audit` (list, export), `/system/info` moved here |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Infrastructure.Tests` | `ProblemDetailsMapperTests` | Unit | each error kind → status, code, title · validation errors grouped · unexpected hides message · trace id present |
+| | `IdempotencyFilterTests` | Component | repeat with same key and body returns stored response without re-executing · same key different body → 422 · no key executes normally · concurrent duplicates execute once |
+| | `ETagTests` | Component | GET returns entity tag · matching `If-Match` updates · stale → 412 · missing where required → 428 |
+| | `CursorPaginationTests` | Component | pages cover all items without overlap under concurrent inserts · invalid cursor → 400 · limit capped at 200 · sort and filter binding |
+| | `RateLimitingTests` | Component | exceeding limit → 429 with `Retry-After` · partitions independent · limits change at run time through settings |
+| | `ValidationFilterTests` | Component | invalid body → 400 with fields · unknown JSON property rejected |
+| `PrismRag.Platform.Tests` | `SettingsTests` | Component | get default · set and get · workspace scope overrides platform · change event invalidates cache on another instance (two hosts in-process) · invalid value rejected by validator |
+| | `AuditLogTests` | Component | append writes hash chain · tampering detected by verification · filter and export · append-only (update/delete rejected by trigger) |
+| | `OperationTrackerTests` | Component | create → progress → complete · failure records problem · visible only in its workspace |
+| `PrismRag.Api.Tests` | `OpenApiDocumentTests` | Component | document generates · contains security schemes and problem schema · every error code constant is listed · snapshot equals `openapi/v1.json` |
+
+**Coverage:** core thresholds for Platform; default for API infrastructure · **Verify:** `test-unit`, `test-component`, `openapi-check`
+
+**Done when:** `openapi/v1.json` is committed and the breaking-change check runs in CI; sign-in, key creation, membership change and settings change each produce one audit record.
+
+---
+
+### WP-1.12 — Client libraries, CLI skeleton and web shell
+
+**Requirements:** FR-API-030, 031 (part); FR-ID-041; FR-ADM-013 (English) · **Depends on:** 1.11 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Client` (.NET) | Generated client (`Generated/`) | Produced by Kiota from `openapi/v1.json` in a build target; regenerated when the description changes |
+| | `PrismRagClient`, `PrismRagClientOptions` | Factory with API-key or cookie authentication, workspace header, retry handler |
+| | `ServerSentEventReader`, `StreamExtensions` | `IAsyncEnumerable<ServerEvent>` with reconnect using `Last-Event-ID` |
+| `@prismrag/client` (TypeScript) | `schema.d.ts` | Generated by `openapi-typescript` from `openapi/v1.json`; `check` script fails CI on drift |
+| | `createPrismRagClient(options)` | `openapi-fetch` client with base URL, credentials mode (cookie) or API key, workspace header, anti-forgery header on state-changing requests, and a middleware that turns problem-details responses into a typed `ApiError` (`status`, `code`, `errors`, `traceId`) |
+| | `streamEvents(request, options)` | Async iterator over typed server-sent events built on `fetch` and `eventsource-parser`; reconnects with `Last-Event-ID`; aborts through `AbortSignal` |
+| `PrismRag.Cli` | `Program`, command tree | `auth login|logout|status`, `workspace list|use`, `key list|create|revoke`, `admin bootstrap|migrate|status|config explain`; profiles stored in the user configuration directory with the key in the OS credential store where available; `--output table|json` |
+| `prismrag-web/src/app` | App shell | `main.tsx`, providers (query client, Fluent theme, localisation, session), router with lazy feature routes and guard loaders, layout and navigation, error boundary, toaster, theme switch |
+| `prismrag-web/src/api` | API hooks | `useSession`, query-key factory, `useApiQuery` / `useApiMutation` wrappers that map `ApiError` to form errors and toasts; hooks for workspaces, members, invitations and API keys |
+| `prismrag-web/src/components` | First shared components | `SchemaForm` (basic field types on the JSON-Schema form library with the Fluent theme), `ConfirmDialog`, `DataGrid`, `EmptyState`, `ErrorState`, `CopyField` |
+| `prismrag-web/src/features/auth`, `…/settings` | Pages | Sign in, register, bootstrap, forgot/reset password, accept invitation; profile, members and invitations, API keys, workspace switcher |
+| `prismrag-web/src/i18n` | Localisation setup | `i18next` initialisation, English resources per feature, pseudo-locale for tests |
+| `prismrag-web/src/test` | Web test kit | `renderWithProviders`, Mock Service Worker server and typed handlers, scripted event-stream helper, accessibility assertion helper |
+| `PrismRag.Api` | Static web assets | Serves the built React client from `wwwroot/` with long-lived caching for hashed assets; fallback routing to `index.html` for client routes; content security policy headers with a per-response style nonce |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Client.Tests` | `ServerSentEventReaderTests` | Unit | parses id/event/data · multi-line data · comment heartbeat ignored · reconnect sends `Last-Event-ID` · cancellation stops reading |
+| | `ClientAuthTests` | Component | API-key header sent · workspace header sent · 401 surfaces as typed exception with problem details |
+| `PrismRag.Cli.Tests` | `CommandTreeTests` | Unit | every command parses its options · `--output json` emits valid JSON · missing profile gives guidance |
+| | `CliEndToEndTests` | E2E | `admin bootstrap` → `auth login` → `key create` → `key list` against the test host |
+| `@prismrag/client` (Vitest) | `ClientTests` | Unit | workspace header attached · anti-forgery header on POST, PUT, PATCH and DELETE only · problem details mapped to `ApiError` with field errors · network failure surfaces as a typed error |
+| | `StreamEventsTests` | Unit | parses id/event/data · multi-line data · heartbeat comments ignored · reconnect sends `Last-Event-ID` · abort stops reading · malformed event skipped with a warning |
+| | `SchemaDriftTests` | Unit | `check` fails when `schema.d.ts` differs from the committed description (run against a modified copy) |
+| `prismrag-web` (Vitest) | `SignInPageTests`, `ApiKeysPageTests`, `MembersPageTests`, `WorkspaceSwitcherTests` | Unit (Vitest) | renders states (idle, busy, error) · validation messages · success navigates · secret shown once with copy · confirm dialog before revoke · no accessibility violations |
+| | `SchemaFormTests` | Unit | renders string, number, boolean, enum, secret fields · required validation · emits model · secret field is write-only |
+| | `RouterGuardTests` | Unit | unauthenticated user redirected to sign-in · admin route hidden without the platform-admin flag · feature route hidden when its flag is off |
+| | `WebUsesPublicApiTests` | Unit | lint configuration rejects a fixture file that calls `fetch` directly or imports across features; every request site in the built bundle goes through `@prismrag/client` |
+| `PrismRag.Api.Tests` | `StaticClientTests` | Component | client route falls back to `index.html` · API route never falls back · hashed assets get immutable caching, `index.html` does not · content security policy header present with a nonce |
+| `PrismRag.UI.E2E` | `ShellJourneyTests` | UI | bootstrap → sign in → create key → invite member → switch workspace · accessibility audit on each page |
+
+**Coverage:** web group thresholds; .NET client default · **Verify:** `ci-pr`, `test-ui`
+
+**Done when:** exit criterion 1 of this phase is demonstrable in a browser and from the CLI; both generated clients build from the committed description in CI, and the drift check fails on a seeded difference.

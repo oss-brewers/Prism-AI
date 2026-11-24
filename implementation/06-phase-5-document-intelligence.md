@@ -1,0 +1,525 @@
+# Phase 5 — Document Intelligence
+
+**Goal.** Hard documents are parsed faithfully (layout, OCR, tables), every chunking template and enrichment is available, knowledge engineers can inspect and correct chunks against the source, and a second search store proves the plugin model.
+
+**Milestone.** M5 — **R2**. **Effort.** ≈ 30 engineer-weeks. Can run in parallel with Phase 6.
+
+**Entry criteria.** R1 released; spike WP-0.9 outcome accepted.
+
+**Exit criteria.** Product roadmap E2-1…E2-5:
+
+1. Journey J2 passes end to end.
+2. NFR-QUAL-007 (reading order ≥ 0.95, table cell F1 ≥ 0.90) is met on the parser golden set and NFR-PERF-011 on the reference worker.
+3. Every chunking template has golden tests on at least three fixture documents.
+4. A parser crash or memory blow-up fails one document and leaves the worker running.
+5. `search.qdrant` passes `TCK-SEARCH` and the full end-to-end suite unchanged.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 5.1 | Parser host | L | 3.11 |
+| 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 |
+| 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 |
+| 5.4 | Remaining office, email and e-book parsers | L | 5.1 |
+| 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 |
+| 5.6 | Alternative parser plugins | L | 5.1 |
+| 5.7 | Title chunker and parent-child chunks | L | 3.9 |
+| 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 |
+| 5.9 | Enrichment stage | L | 3.11, 2.3 |
+| 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 |
+| 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 |
+| 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 |
+| 5.13 | Qdrant search plugin and index migration tools | L | 3.3 |
+| 5.14 | CJK analyser and R2 release checks | M | all |
+
+---
+
+### WP-5.1 — Parser host
+
+**Requirements:** FR-PARSE-040; ADR-012; design 05 §5.3 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.ParserHost` | `Program`, `HostLoop` | Reads length-prefixed JSON requests from standard input, dispatches, writes replies; loads parser and layout plugins through the plugin host; logs to standard error |
+| | `ParseRequestHandler`, `AnalyzePageRequestHandler`, `PingHandler` | Operations `parse`, `analyze-page`, `ping`, `shutdown` |
+| `PrismRag.Infrastructure/ParserHosting` | `ParserHostProtocol` | Message records, framing reader and writer, version handshake |
+| | `ParserHostProcess` | Starts the child with a hard heap limit and environment; monitors resident memory and wall time; kills on breach; captures diagnostics |
+| | `ParserHostPool` | Bounded pool; lease/return; recycle after *N* documents; restart on fault; health |
+| | `OutOfProcessParser : IDocumentParser` | Adapter that makes a `ParserHost`-isolated parser look like any other: downloads the source to a private temporary directory, sends paths, uploads results; maps faults (first occurrence transient, second permanent per input hash) |
+| | `PoisonInputTracker` | Remembers crashing input hashes for the retry decision |
+| | `ParserHostOptions` | Pool size, time limit, memory limit, recycle count, page and pixel limits |
+| `PrismRag.Plugins.Nodes` | `ParserStageExecutor` update | Chooses in-process, parser-host or remote execution from the descriptor's isolation mode |
+
+**Tests** — `PrismRag.Infrastructure.Tests/ParserHosting`, `PrismRag.ParserHost.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ParserHostProtocolTests` | Unit | frame round-trip · partial reads reassembled · oversized frame rejected · version mismatch rejected |
+| `ParserHostPoolTests` | Component (fake child process) | lease returns a healthy process · faulted process replaced · recycle after N documents · pool size respected under concurrency · shutdown terminates children |
+| `ParserHostProcessTests` | Integration (real child with a test parser plugin) | successful parse round-trip with progress messages · child crash → transient error and new process · same input crashes twice → permanent error · hang beyond time limit → killed · allocation beyond memory limit → killed · temporary directory removed in every case · standard-error diagnostics captured |
+| `OutOfProcessParserTests` | Component | result uploaded with images · cancellation propagates to the child |
+| `WorkerSurvivesParserCrashTests` | Integration | an ingestion run with a crashing fixture fails only that document; a second document in the same worker succeeds |
+
+**Coverage:** core thresholds for `ParserHosting` · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** exit criterion 4 holds.
+
+---
+
+### WP-5.2 — Layout analyser and model pack
+
+**Requirements:** FR-PARSE-010 (models); NFR-PORT-007; design 05 §6.3 · **Size:** XL
+
+**Code** — `PrismRag.Plugins.Parsing.Layout.Onnx`
+
+| Type | Responsibility |
+|---|---|
+| `ModelPackManifest`, `ModelPackLoader` | Manifest schema (models, input sizes, normalisation, class map, dictionary, licences, SHA-256); verification; load from `platform/models/{pack}` or a local path |
+| `InferenceSessionPool` | Bounded sessions per model; intra-op threads = CPU budget ÷ pool size; lazy load; idle unload |
+| `LayoutDetector` | Preprocess (resize, pad, normalise) → run → decode boxes, classes, scores → threshold 0.4 → class-aware non-maximum suppression (IoU 0.5) |
+| `TextDetector` | Probability map → binarise → contours → rotated boxes → unclip → order |
+| `TextRecognizer` | Crop, rotate, height-normalise, batch by width → CTC decode with the pack dictionary → confidence |
+| `TableStructureRecognizer` | Cell boxes with row/column spans, header rows → logical grid |
+| `OnnxLayoutAnalyzer : ILayoutAnalyzer` | Orchestrates per page: layout regions, text lines (when requested), table structures; returns `PageLayout` |
+| `ImageOps` | Span-based tensor conversion and geometric helpers over SkiaSharp bitmaps |
+| `LayoutOptions` | Thresholds, batch sizes, execution provider selection |
+| `PrismRag.Cli` — `admin models install|list|verify` | Download or import a pack; checksum verification; offline bundle import |
+
+**Tests** — `PrismRag.Plugins.Parsing.Layout.Onnx.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ModelPackLoaderTests` | Unit | valid manifest loads · checksum mismatch rejected · missing file rejected · licence fields required |
+| `NonMaximumSuppressionTests` | Unit | overlapping same-class boxes reduced to the best · different classes resolved by specificity rule · threshold boundary |
+| `TextDetectorPostProcessTests` | Unit (synthetic probability maps) | single line → one box · two lines separated · rotated line box · unclip expands by the configured ratio |
+| `CtcDecoderTests` | Unit | collapses repeats and blanks · dictionary mapping · confidence averaged |
+| `TableGridBuilderTests` | Unit | simple grid · row span · column span · header rows flagged |
+| `ImageOpsTests` | Unit | resize with padding preserves aspect · normalisation values · coordinate mapping back to page space |
+| `InferenceSessionPoolTests` | Component (tiny test model) | lazy load · bounded concurrency · idle unload and reload |
+| `LayoutAnalyzerGoldenTests` | Eval | on `tests/fixtures/layout-golden`: region F1, OCR character accuracy and table cell F1 meet the thresholds recorded by WP-0.9 |
+| `LayoutThroughputBench` | Perf | pages per minute and peak memory per platform |
+
+**Coverage:** ≥ 80 % line overall; post-processing classes ≥ 95 % · **Verify:** `test-unit`, `test-component`, `test-eval -Suite layout`, `bench`
+
+**Done when:** the default pack installs with one command, verifies its checksums, and meets the golden-set thresholds on Linux x64 and arm64.
+
+---
+
+### WP-5.3 — Layout-aware PDF parser
+
+**Requirements:** FR-PARSE-010, 012; NFR-QUAL-007; NFR-PERF-011; design 05 §6.2 · **Size:** XL
+
+**Code** — `PrismRag.Plugins.Parsing.Pdf`
+
+| Type | Responsibility (design 05 §6.2 step) |
+|---|---|
+| `PdfLayoutParser : IDocumentParser` (`IsolationMode.ParserHost`) | Orchestrates steps 1–14 with page-level parallelism and progress per page |
+| `PdfPageRenderer` | PDFium rasterisation at the configured DPI with pixel cap (2) |
+| `PageClassifier` | Digital vs scanned by embedded-text coverage ≥ 70 % (1) |
+| `EmbeddedTextExtractor` | PdfPig words → lines by baseline (4) |
+| `RegionAssigner` | Line-to-region assignment by ≥ 50 % area; orphan lines → paragraph regions (5) |
+| `TableAssembler` | Structure + lines → HTML table and cell list; degraded row-wise fallback (6) |
+| `ReadingOrderResolver` | Column clustering on x-extents; full-width separators; simple order when multi-column is off (7) |
+| `ParagraphMerger` | Line merging by gap ≤ 1.5 × line height, indentation, font size (8) |
+| `CaptionLinker` | Caption-to-figure/table association within 1.5 × caption height with direction preference (9) |
+| `CrossPageMerger` | Paragraph and table continuation rules (10) |
+| `HeaderFooterRemover` | Class-based and recurrence-based (≥ 50 % of pages, digits ignored) (11) |
+| `ContentsPageRemover` | ≥ 60 % contents-pattern lines on leading pages (12) |
+| `HeadingLevelAssigner` | Outline mapping, else font-size ranking and numbering patterns (13) |
+| `FigureExtractor` | Crop and store figure images |
+| `PdfLayoutOptions` | Every threshold above with defaults; validated |
+
+**Tests** — `PrismRag.Plugins.Parsing.Pdf.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `PageClassifierTests` | Unit | digital page · scanned page · mixed page handled per region · boundary at 70 % |
+| `RegionAssignerTests` | Unit | line inside region assigned · line straddling two regions goes to the larger overlap · orphan lines grouped |
+| `ReadingOrderResolverTests` | Unit (synthetic layouts) | single column · two columns · three columns · full-width heading splits column groups · sidebar · multi-column off gives simple order |
+| `ParagraphMergerTests` | Unit | lines within gap merged · larger gap splits · indentation starts a paragraph · font-size change splits |
+| `TableAssemblerTests` | Unit | cells filled from lines · spans rendered in HTML · empty cells kept · missing structure → row-wise text with a warning |
+| `CaptionLinkerTests` | Unit | caption below figure linked · caption above table linked · distant caption not linked · two figures, nearest wins |
+| `CrossPageMergerTests` | Unit | sentence continues across pages merged · new paragraph not merged · table continuation merged when column counts match and no new header · different column count not merged |
+| `HeaderFooterRemoverTests` | Unit | recurring header with changing page number removed · text on fewer than 50 % of pages kept · option off keeps all |
+| `ContentsPageRemoverTests` | Unit | contents page detected and removed · ordinary numbered list not removed |
+| `HeadingLevelAssignerTests` | Unit | outline levels applied · font-size ranking fallback · numbering pattern `1.2.3` depth |
+| `PdfLayoutParserConformance` | Conformance | derives `TCK-PARSER` with golden files for six PDFs (two-column paper, scanned letter, report with tables, manual with figures, slide export, mixed-language) |
+| `PdfLayoutQualityTests` | Eval | reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 on the golden set |
+| `PdfLayoutThroughputBench` | Perf | ≥ 6 pages/min scanned, ≥ 20 pages/min digital on the reference worker |
+
+**Coverage:** rule classes ≥ 95 % line, ≥ 90 % branch; plugin overall ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `test-eval -Suite layout`, `bench`
+
+**Done when:** exit criterion 2 holds and every threshold is an option pinned by a test.
+
+---
+
+### WP-5.4 — Remaining office, email and e-book parsers
+
+**Requirements:** FR-PARSE-001 (P1 formats), 022, 024 (EPUB), 025 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Parsing.Office` | `PptxParser` | Per slide: title, body by z-order then position, tables, notes, images; slide number as heading; optional slide rendering request for vision description |
+| | `LegacyOfficeParser` (`IsolationMode.ParserHost`) | DOC, XLS, PPT through NPOI; on failure delegates to `IOfficeConverter` when configured |
+| | `IOfficeConverter`, `RemoteOfficeConverter` | Converts legacy files to OpenXML through a converter sidecar (optional) |
+| `PrismRag.Plugins.Parsing.Email` | `EmlParser`, `MsgParser` | Headers as metadata paragraph; HTML body through the HTML parser; attachments parsed recursively through `ParserSelector` (depth ≤ 3) under an attachment heading |
+| `PrismRag.Plugins.Parsing.Web` | `EpubParser` | Spine order; content documents through `HtmlParser`; table of contents → outline |
+
+**Tests** — respective `*.Tests` projects
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `PptxParserConformance`, `PptxParserTests` | Conformance, Unit | one section per slide with number · notes included when option on · table on a slide · reading order by position · images extracted |
+| `LegacyOfficeParserConformance`, `LegacyOfficeParserTests` | Conformance, Unit | DOC paragraphs and tables · XLS sheets · PPT slide text · unsupported legacy feature falls back to the converter when configured, otherwise a permanent error with guidance |
+| `EmlParserConformance`, `MsgParserConformance`, `EmailParserTests` | Conformance, Unit | headers extracted · HTML and plain alternative bodies (HTML preferred) · PDF attachment parsed and nested · attachment depth limit · inline images extracted · malformed MIME tolerated |
+| `EpubParserConformance` | Conformance | chapters in spine order with outline |
+
+**Coverage:** ≥ 80 % line · **Verify:** `test-conformance`
+
+**Done when:** every format in FR-PARSE-001 marked P1 has three fixtures with reviewed golden files.
+
+---
+
+### WP-5.5 — Media parsing, image assets and vision enhancement
+
+**Requirements:** FR-PARSE-026, 027, 030, 031, 032; FR-ING-013 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Parsing.Media` | `ImageParser` | OCR through `ILayoutAnalyzer` and/or vision description; at least one required (validated) |
+| | `AudioParser` | `ISpeechToText` from the gateway; silence-based splitting for long files; `MediaSegmentBlock`s with timestamps |
+| `PrismRag.Ingestion` | `VisionEnhancementStep` | Post-parse: for each figure (and optionally table) call the vision chat model with the configured prompt; cache by (image hash, prompt hash, model); write `Description` |
+| | `ImageAssetStore` | Stores extracted images and thumbnails under the document prefix; de-duplicates by hash; enforces per-image (32 MiB) and per-run (1,024 images, 1 GiB) budgets with skip-and-warn |
+| | `ThumbnailGenerator` | First page or slide thumbnail at upload (queued job); image thumbnails |
+| `PrismRag.Knowledge` | Endpoints `…/documents/{id}/images/{imageId}`, `…/thumbnail` | Streamed with cache headers; embed-token readable (for shared chats) |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ImageParserTests` | Unit | OCR only · vision only · both combined · neither enabled → validation error |
+| `AudioParserTests` | Unit (scripted speech-to-text) | segments carry start and end times · long file split and timestamps offset correctly · model without timestamps yields one segment |
+| `VisionEnhancementStepTests` | Component (scripted vision model) | description attached to figure blocks · tables included when option on · cached on second run (no model call) · model failure → warning, block kept |
+| `ImageAssetStoreTests` | Component | identical images stored once · image over 32 MiB skipped with warning · run exceeding 1,024 images skips the excess with a warning listing counts · budgets configurable |
+| `ThumbnailGeneratorTests` | Component | PDF first page · image · unsupported type gets a placeholder |
+| `ImageEndpointsTests` | Component | owner can read · foreign workspace 404 · embed token for an assistant can read images of its datasets only |
+
+**Coverage:** core thresholds for Ingestion types; plugins ≥ 80 % · **Verify:** `test-unit`, `test-component`
+
+**Done when:** a figure-heavy fixture produces chunks with image references and descriptions visible through the API.
+
+---
+
+### WP-5.6 — Alternative parser plugins
+
+**Requirements:** FR-PARSE-013, 014 · **Size:** L · *Parallel track*
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Parsing.Vision` | `VisionPdfParser` | Renders pages (parser host), sends each to a vision chat model with a transcription prompt, maps returned Markdown to blocks with page-level positions; page concurrency bounded by the model's rate limit |
+| `PrismRag.Plugins.Parsing.DocumentIntelligence` | `DocumentIntelligenceParser` | Calls the cloud document-analysis service; maps paragraphs, roles, tables, figures and bounding polygons to the common model; polling with resilience |
+| `PrismRag.Plugins.Parsing.Docling` | `RemoteParser` + **remote parser protocol** | `POST /parse` (multipart file + options) → job id; `GET /jobs/{id}` → status; result as the `ParsedDocument` JSON or a mapped vendor format; adapters for one open-source parsing service |
+| `PrismRag.Plugins.Parsing.MarkItDown` | `IngestionReaderAdapter` | Adapts an ecosystem document reader to `IDocumentParser` (preview dependency confined to this project; listed in `PreviewAdapters.txt`) |
+| `PrismRag.Knowledge` | `GET /catalog/parsers` | Descriptors with availability (plugin loaded, configuration valid, model available) |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `VisionPdfParserConformance` | Conformance (scripted vision model) | Markdown mapped to headings, lists, tables · page numbers preserved · model refusal on a page → warning and continue |
+| `DocumentIntelligenceParserConformance` | Conformance (recorded HTTP) | roles mapped to block kinds · table cells with spans · polygons converted to boxes · throttling surfaced as `ThrottledPortException` |
+| `RemoteParserConformance` | Conformance (fake remote service) | job polling · timeout · service error mapping · result mapping |
+| `ParserCatalogTests` | Component | unavailable back-end reported as unavailable with reason and not selectable |
+
+**Coverage:** ≥ 80 % line · **Verify:** `test-conformance`
+
+**Done when:** each alternative can be selected per dataset or document and returns the common model.
+
+---
+
+### WP-5.7 — Title chunker and parent-child chunks
+
+**Requirements:** FR-CHUNK-005…008; design 05 §8.1 step 7, §8.2 · **Size:** L
+
+**Code** — `PrismRag.Plugins.Chunking`
+
+| Type | Responsibility |
+|---|---|
+| `HeadingDetector` | Uses `HeadingBlock`s; otherwise evaluates rule sets (ordered regular expressions H1–H5) on paragraph openings, choosing the set with most matches above a minimum |
+| `HeadingRuleSets` | Built-in sets: Markdown, decimal numbering, Roman numerals, "Part/Chapter/Section/Article" in supported languages; user-defined sets from options |
+| `SectionTreeBuilder` | Section tree from heading levels |
+| `TitleChunker : IChunker` | Hierarchy mode (target level, heading path prefix joined by ` > `, separate parent content, first chunk as global context into `IndexText`) and Group mode (given or automatic level; merge adjacent sections within the token limit; path in `HeadingPath` only) |
+| `AutoLevelSelector` | Deepest level whose median section size ≤ limit |
+| `ChildSplitter` | Splits text chunks by child delimiters into `Child` chunks with `ParentId`; marks parents non-searchable |
+| `PrismRag.Ingestion` — `IndexRecordMapper` update | Parent/child fields; `kind` values |
+
+**Tests** — `PrismRag.Plugins.Chunking.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `HeadingDetectorTests` | Unit | parser headings used as-is · Markdown rule set · decimal numbering depth · "Article N" set selected for a legal fixture · too few matches → no headings |
+| `SectionTreeBuilderTests` | Unit | nested levels · skipped level (H1 → H3) handled · content before first heading kept as preface |
+| `TitleChunkerHierarchyTests` | Unit | chunk per section at target level · path prefix in text · oversize section split by token chunker keeping the path on each part · separate parent content option · global context added to `IndexText` only |
+| `TitleChunkerGroupTests` | Unit | adjacent small sections merged within limit · merge does not cross parents · automatic level selection · path not prefixed |
+| `ChildSplitterTests` | Unit | children carry parent id · parent marked non-searchable · no child delimiter match → single child equals parent |
+| `TitleChunkerConformance` | Conformance | derives `TCK-CHUNKER` |
+| `TitleChunkerGoldenTests` | Unit | three fixtures per mode |
+| `TitleChunkerProperties` (CsCheck) | Unit | no content lost · token limit respected except indivisible blocks |
+
+**Coverage:** core thresholds; mutation target ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `mutation`
+
+**Done when:** parent-child records index and (with WP-5.10) retrieve as specified in FR-CHUNK-005.
+
+---
+
+### WP-5.8 — Template chunkers and built-in pipelines
+
+**Requirements:** FR-CHUNK-010 (all templates), 011 · **Size:** XL
+
+**Code** — `PrismRag.Plugins.Chunking`, `PrismRag.Ingestion`
+
+| Type | Responsibility (design 05 §8.3) |
+|---|---|
+| `QaChunker` | Row mode (two-column sheets, delimited text) and heading mode (Markdown, Word); `Text` = "Question: … Answer: …"; question into `questions` |
+| `TableRowChunker` | One `Record` chunk per row; column roles (Auto / Indexing / Metadata / Both); type inference per column; metadata fields |
+| `ManualChunker`, `PaperChunker`, `BookChunker`, `LawsChunker` | Presets over `TitleChunker` with template-specific rules: paper front-matter grouping and references handling; book contents removal and chapter rules; legal numbering rule sets |
+| `PresentationChunker` | One `Slide` chunk per slide or page with image reference |
+| `PictureChunker`, `AudioChunker`, `EmailChunker` | As specified |
+| `ColumnRoleSettings`, `ColumnTypeInference` | Table template configuration and inference |
+| `BuiltInPipelines` | Embedded documents for all twelve templates; resolver maps dataset settings into node configuration |
+| `PrismRag.Knowledge` — `dataset_rows` projection writer | Rows of Table-template datasets written to the relational projection for SQL question answering (used in Phase 7) |
+| `GET /catalog/templates` | Template descriptors: supported formats, description, example |
+
+**Tests** — `PrismRag.Plugins.Chunking.Tests`, `PrismRag.Ingestion.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `QaChunkerTests` | Unit | spreadsheet rows → pairs · delimited text · heading mode · empty answer skipped with warning · question indexed separately |
+| `TableRowChunkerTests` | Unit | Auto: all columns in text and metadata · Indexing-only column absent from metadata · Metadata-only column absent from text and present as typed field · Both · type inference (integer, decimal, date, boolean, text) · header detection |
+| `PaperChunkerTests` | Unit | title, authors and abstract in one chunk · sections chunked · references low priority |
+| `BookChunkerTests`, `LawsChunkerTests`, `ManualChunkerTests` | Unit | chapter detection · contents removed · article path preserved · tables and figures stay with their section |
+| `PresentationChunkerTests`, `PictureChunkerTests`, `AudioChunkerTests`, `EmailChunkerTests` | Unit | one chunk per slide with image · image chunk from OCR and description · transcript chunks keep time range · email header chunk and attachment context |
+| `TemplateConformance` (one per chunker) | Conformance | derive `TCK-CHUNKER` |
+| `TemplateGoldenTests` | Unit | three fixtures per template (36 golden files) |
+| `BuiltInPipelinesTests` | Unit | all twelve documents validate and compile; settings mapping per template |
+| `TemplateEndToEndTests` | Integration | one fixture per template ingests to Succeeded with expected chunk counts |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-conformance`, `test-integration`
+
+**Done when:** exit criterion 3 holds.
+
+---
+
+### WP-5.9 — Enrichment stage
+
+**Requirements:** FR-ENR-001, 002, 004…007; FR-IDX-002; FR-DS-012 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Enrichment` | `KeywordEnricher`, `QuestionEnricher` | One structured-output call per batch (chunk id → list); language follows the chunk; prompt templates with `{{ topn }}` |
+| | `SummaryEnricher` | Document summary once (outline + opening chunks), then one call per chunk with it as shared context |
+| | `MetadataEnricher` | JSON Schema built from configured fields (types, allowed values); one call per document over sampled chunks; built-in fields `file_name`, `update_time` without a model |
+| | `EnrichmentPrompts` | Default prompt resources; per-dataset overrides |
+| `PrismRag.Ingestion` | `EnrichmentCache` | Per (content hash, enricher id, prompt hash, model) |
+| | `EnrichmentContextFactory` | Builds `EnrichmentContext` with resolved model, cache, progress sink, usage tag |
+| `PrismRag.Plugins.Nodes` | `TransformerNodeFactory` + `TransformerStageExecutor` | Batches (16 chunks or token budget), 4 concurrent batches, failure policy (warn and continue unless required), rewrites the chunk file |
+| `PrismRag.Ingestion` — `ChunkEmbedder` update | Embedded field selection: text, questions, summary or combinations |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `KeywordEnricherTests`, `QuestionEnricherTests` | Unit (scripted model) | at most N per chunk · results keyed back to the right chunks · language instruction present · malformed model output repaired once then warned |
+| `SummaryEnricherTests` | Unit | document summary computed once per document · each chunk call includes it · empty chunk skipped |
+| `MetadataEnricherTests` | Unit | schema built from field definitions · value outside allowed values rejected and omitted with warning · types coerced (number, date, boolean, list) · built-in fields filled without a model call |
+| `EnrichmentCacheTests` | Component | second run makes no model calls · prompt change invalidates · model change invalidates |
+| `TransformerStageExecutorTests` | Component | enabled enrichers only · batch size and concurrency respected · one enricher failing leaves other fields and indexes the chunk · required enricher failure fails the stage · usage attributed to the run |
+| `EmbeddedFieldTests` | Unit | questions-only embedding uses question text · combined fields joined · missing field falls back to text with a warning |
+| `EnrichmentCassetteTests` | Component (replay) | default prompts against recorded model responses produce the expected fields for three fixtures |
+
+**Coverage:** core thresholds for Ingestion types; plugin ≥ 80 % · **Verify:** `test-unit`, `test-component`
+
+**Done when:** enabling auto-questions and summary on a dataset and re-applying produces enriched, searchable chunks with cost recorded.
+
+---
+
+### WP-5.10 — Rerank, query expansion and metadata filtering
+
+**Requirements:** FR-RET-005, 010, 012…014; FR-CHAT-006; FR-MOD-017 (rerank) · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Conformance` | `RerankModelConformanceTests<TFixture>` (`TCK-MODEL-RERANK`) | One score per document, order independence, empty input, error mapping |
+| `PrismRag.Plugins.Models.RerankHttp` | `HttpRerankProviderPlugin : IRerankModelFactory` | Dialects for common rerank HTTP APIs and text-embeddings-inference; score normalisation |
+| `PrismRag.Retrieval` | `MultiTurnRewriteStep` (200) | Structured-output rewrite with last 6 turns; unchanged when self-contained; cached |
+| | `KeywordAnalysisStep`, `CrossLanguageStep` (300) | Up to 8 key terms; translations as `QueryVariant`s; concurrent; graceful skip on failure |
+| | `MetadataFilterStep` (400) | Manual conditions → `Filter`; automatic and semi-automatic via structured output over the field catalogue; validation; push-down or document-id resolution through `IMetadataResolver` (Knowledge contract) |
+| | `MetadataConditionTranslator` | Operators and typed comparison |
+| | `RankingStep` update | Uses `RerankInvoker` when a rerank model is set |
+| | `ParentExpansionStep` (1000) | Child → parent replacement with de-duplication and matched spans |
+| `PrismRag.Knowledge` | `MetadataResolver` | Conditions → document ids from `documents.metadata` (GIN), bounded |
+
+**Tests** — `PrismRag.Retrieval.Tests`, plugin tests
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `HttpRerankConformance` | Conformance | derives the kit per dialect |
+| `MultiTurnRewriteStepTests` | Unit (scripted model) | follow-up rewritten using history · self-contained question unchanged · no history → skipped · model failure → skipped with trace note |
+| `KeywordAnalysisStepTests`, `CrossLanguageStepTests` | Unit | terms added to the lexical query with boost · translations become variants OR-combined · failure degrades gracefully |
+| `MetadataConditionTranslatorTests` | Unit | every operator for text, number, date, boolean and list fields · `and`/`or` logic · unknown field rejected |
+| `MetadataFilterStepTests` | Component | manual `year ≥ 2024` excludes older documents · automatic extracts the same condition from "reports since 2024" (scripted) · semi-automatic restricted to chosen fields · invalid model output → no filter · push-down path and resolver path return identical results |
+| `RerankRankingTests` | Component (scripted reranker) | order follows `kw × keyword + (1 − kw) × rerank` · timeout falls back to hybrid ranking |
+| `ParentExpansionStepTests` | Unit | child hit returns parent once · several children of one parent collapse with highest score · matched spans kept |
+| `RetrievalFullPipelineTests` | Integration | all steps on `search.postgres` with the fixture corpus |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`, `test-integration`
+
+**Done when:** every retrieval setting in design 06 §1.1 is live in the retrieval test page and assistant settings.
+
+---
+
+### WP-5.11 — Chunk management, metadata and embedding-model change
+
+**Requirements:** FR-CHK-001, 003…007; FR-DS-003, 011, 012; FR-ING-008 · **Size:** L
+
+**Code** — module `Knowledge` (with `Ingestion` contracts)
+
+| Type | Responsibility |
+|---|---|
+| `ChunkOverride` (entity) + `ChunkOverrideStore` | Kinds edit, add, disable, delete; per document generation |
+| `UpdateChunkCommand` | Edit text, keywords, questions, tags → write override → re-embed the chunk → upsert record (within 5 s) |
+| `AddChunkCommand`, `DeleteChunksCommand`, `SetChunksAvailabilityCommand` | Manual add (deterministic id from content), bulk delete and enable/disable via `PatchAsync` |
+| `GetParsedDocumentQuery` | Parsed blocks for the parsed view (from the stage result) |
+| `ManualEditSummaryQuery` | Count of manual edits for the re-parse warning |
+| `MetadataFieldCatalog` | Union of fields with value counts per dataset; add, rename, delete fields; per-document and bulk value updates propagating to index records (`PatchAsync` on `metadata`) |
+| `EmbeddingCompatibilityChecker` | Samples stored chunks, re-embeds with the candidate model, requires equal dimensions and mean cosine ≥ 0.90 |
+| `ChangeEmbeddingModelCommand` | Free when empty; otherwise requires a passing compatibility check |
+| Document overrides | Per-document parser settings and page ranges stored on `documents.overrides` |
+| Endpoints | `PATCH/DELETE …/chunks/{id}`, `POST …/chunks`, `POST …/chunks:batch`, `GET …/documents/{id}/parsed`, `/datasets/{id}/metadata` (GET summary, PATCH bulk, fields CRUD), `POST /datasets/{id}/embedding-model:check` |
+
+**Tests** — `PrismRag.Knowledge.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `UpdateChunkTests` | Component | edited text searchable within 5 s (fake time + in-memory index) · override recorded · keywords and questions updated · foreign chunk → 404 |
+| `AddDeleteChunkTests` | Component | manual chunk retrievable · deleted chunk not retrievable · bulk delete reports per-item failures |
+| `AvailabilityTests` | Component | disabled chunk excluded from retrieval, still listed with filter · bulk toggle |
+| `OverrideLifecycleTests` | Integration | overrides re-applied on index rebuild · cleared on re-parse · re-parse warning count correct |
+| `MetadataFieldCatalogTests` | Component | union with counts · rename propagates to documents and index · delete removes values · bulk update changes all selected documents and their filterable fields |
+| `EmbeddingCompatibilityCheckerTests` | Unit (hash embeddings with controllable similarity) | equal dimensions and similarity ≥ 0.90 passes · different dimensions fails · similarity 0.85 fails · empty dataset passes trivially |
+| `ChangeEmbeddingModelTests` | Component | incompatible change refused and previous value kept · compatible change saved without re-embedding |
+| `ParsedViewTests` | Component | returns blocks with kinds and positions for the active generation |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** all chunk and metadata operations pass the authorization matrix and isolation suite.
+
+---
+
+### WP-5.12 — Chunk viewer, configuration UI and file manager
+
+**Requirements:** FR-CHK-002, 006, 007; FR-DS-002…007 (UI), 011, 012; FR-FILE-001…007; NFR-PERF-022 · **Size:** XL
+
+**Code**
+
+| Project | Item | Responsibility |
+|---|---|---|
+| `prismrag-web/src/components` | `PdfViewer` (on `pdfjs-dist`) | Virtualised, lazily rendered pages with the worker served from the same origin; highlight overlay layer drawn from bounding boxes (page points → rendered pixels); hit-testing; imperative `scrollTo(page, box)` |
+| `prismrag-web/src/components` | `SourceViewer` (full) | Split view; chunk ↔ region two-way selection; text-match highlighting for formats without positions; converted previews |
+| `prismrag-web/src/features/datasets` | `ChunkViewerPage` | Source beside chunk list; edit dialog (text, keywords, questions, tags); add chunk; enable/disable; delete; manual-edit badges; parsed view tab |
+| | `DatasetSettingsPage` (full) | Parsing mode selector with template help panel; Parser tab (per-format options, PDF mode, page ranges, vision enhancement); Chunker tab (token and title chunker settings, rule sets editor, parent-child); Extractor tab (switches, counts, prompts, metadata settings dialog); Indexer tab (embedded field, filename weight); table column roles editor; apply-to-existing action with manual-edit warning |
+| | `MetadataPage` | Field catalogue with counts; bulk edit |
+| Module `Knowledge` | `Folder`, `File` aggregates; `FileManagerService` | Folders, upload, rename, move, delete with reference rules; `LinkToDatasetsCommand` (one document per link sharing the blob); preview conversion job; search by name |
+| | `ImportFromUrlCommand` (FR-ING-001) | Fetches a URL through the SSRF-guarded client with size and type limits, stores it content-addressed, and creates a file or document |
+| | Endpoints `/files`, `/folders`, `/files:move`, `/files:link`, `/files/{id}/content`, `/files/{id}/preview` | |
+| `prismrag-web/src/features/files` | `FileBrowserPage` | Breadcrumbs, grid, drag-and-drop and folder upload, batch move and delete, link-to-datasets dialog, preview pane |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `PrismRag.Knowledge.Tests` | `FileManagerTests` | Component | folder tree operations · move into own descendant rejected · link to two datasets → two documents, one blob · delete file unlinks and deletes its documents · blob survives while referenced · name search |
+| | `PreviewTests` | Component | Office → preview conversion job result cached · HTML preview sanitised |
+| | `ImportFromUrlTests` | Component, Security | public URL imported as a document · private or metadata address rejected · oversize response aborted · disallowed content type rejected |
+| `prismrag-web` (Vitest) | `PdfViewerTests` | Unit (PDF library mocked) | only pages near the viewport render · boxes scaled correctly at several zoom levels · click inside a box reports its chunk · `scrollTo` brings the page into view |
+| | `SourceViewerTests` | Unit | selecting a chunk requests scroll and highlight with scaled boxes · region click selects the owning chunk · text-match fallback for formats without positions |
+| | `ChunkViewerPageTests` | Unit | edit saves and updates the list · disable toggles · re-parse warning lists edited count |
+| | `DatasetSettingsPageTests` (extended) | Unit | options shown per template · rule-set editor adds levels and rules · turning OCR off requires vision enhancement · extractor switches independent · column roles editor |
+| | `FileBrowserPageTests` | Unit | breadcrumb navigation · batch selection actions · link dialog |
+| `PrismRag.UI.E2E` | `JourneyJ2Tests` | UI | journey J2 end to end with scripted models |
+| | `ViewerPerformanceTests` | UI | 500-page PDF: first page and chunk list within 2 s |
+
+**Coverage:** web group thresholds; Knowledge core thresholds · **Verify:** `ci-pr`, `test-ui`
+
+**Done when:** exit criterion 1 holds.
+
+---
+
+### WP-5.13 — Qdrant search plugin and index migration tools
+
+**Requirements:** FR-EXT-003, 008; NFR-SCALE-003; E2-5 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Plugins.Search.Qdrant` | `QdrantSearchIndexProvider`, `QdrantSearchIndex` | Collection per dimension; workspace as tenant payload key with tenant indexing; payload indexes for filter fields; dense vectors + BM25 sparse vectors for lexical search; server-side fusion where the query API supports it, otherwise platform fusion; rank features by platform fallback; regex by platform fallback; capability declaration accordingly |
+| | `QdrantFilterTranslator` | `Filter` → store filter conditions |
+| `PrismRag.Cli` + `PrismRag.Platform` | `admin search migrate --target`, `admin search verify`, `admin search rebuild` | Design 03 §13.1: create collections from the same specs; resumable scan → upsert copy; per-dataset count check and sampled query comparison; rebuild from stage results and embedding cache |
+| `PrismRag.Ingestion` | `IndexRebuildJob` | Re-runs embed and index stages per document from stored chunk files and overrides |
+| | `ReembedDatasetJob` (FR-DS-004) | Rebuilds every vector of a dataset with a new embedding model as a tracked operation: writes a new generation per document from stored chunk files, switches each atomically, then updates the dataset's model; search keeps using the old vectors until each switch |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `QdrantSearchIndexConformance` | Conformance (container) | derives `TCK-SEARCH`; capability-masked runs prove fallbacks |
+| `QdrantFilterTranslatorTests` | Unit | every operator; nested logic |
+| `SearchMigrationTests` | Integration | PostgreSQL → Qdrant copy preserves record counts and vectors · interrupted migration resumes from cursor · verify detects a seeded mismatch |
+| `IndexRebuildTests` | Integration | dropped collection rebuilt from blobs and cache with zero embedding calls on cache hit · manual overrides re-applied |
+| `ReembedDatasetTests` | Integration | search answers from old vectors throughout · each document switches atomically · progress reported on the operation · failure mid-way leaves a consistent, resumable state |
+| `EndToEndOnQdrantTests` | E2E (nightly) | the full end-to-end suite passes with `SearchIndex:Provider=qdrant` |
+| `EvaluationOnQdrantTests` | Eval (nightly) | evaluation metrics within 0.02 of the PostgreSQL baseline |
+
+**Coverage:** plugin ≥ 80 % line · **Verify:** `test-conformance`, `test-integration`, nightly matrix
+
+**Done when:** exit criterion 5 holds. *Parallel track:* `search.elasticsearch` and `search.opensearch` follow the same work package shape.
+
+---
+
+### WP-5.14 — CJK analyser and R2 release checks
+
+**Requirements:** FR-IDX-006 (CJK); E2-1…E2-5 · **Size:** M
+
+**Code**
+
+| Item | Content |
+|---|---|
+| `PrismRag.Plugins.Analysis.Cjk` | `CjkTextAnalyzer` with dictionary segmentation, traditional-to-simplified folding, Fine mode sub-segmentation; registered for Chinese, with a bigram fallback for Japanese and Korean |
+| Evaluation corpus extension | Chinese and mixed-language documents and question sets |
+| `deploy/compose/standard/` (first version) | API + worker + PostgreSQL + object storage + optional Qdrant profile — document 13, section 4 |
+| R2 documentation | Parsing modes, model pack installation, template guide, chunk editing |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `CjkAnalyzerConformance`, `CjkTextAnalyzerTests` | Conformance, Unit | segmentation fixtures · traditional and simplified forms match · mixed Latin and CJK text · offsets |
+| `CjkRetrievalTests` | Integration | a Chinese query without spaces matches Chinese content on each search plugin |
+| `ComposeStandardSmokeTests` | E2E (nightly) | standard profile with object storage and separate worker reaches healthy; ingestion runs on the worker container |
+| Release checks | — | J2 journey; layout quality gate; template golden coverage; crash-isolation test; Qdrant conformance and end-to-end; all gates |
+
+**Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
+
+**Done when:** all R2 exit criteria in the product roadmap hold on the release commit.

@@ -1,0 +1,430 @@
+# 05 — Ingestion and Document Intelligence
+
+How a file becomes searchable knowledge: the run model, pipeline execution, parsing (including layout analysis), chunking, enrichment, embedding, indexing, knowledge compilation and connector synchronisation.
+
+## 1. Stages at a glance
+
+```mermaid
+flowchart LR
+    SRC[Source file\nblob handle] --> P[Parse]
+    P -->|ParsedDocument handle| C[Chunk]
+    C -->|ChunkSet handle| E[Enrich\noptional]
+    E --> K[Compile\noptional, document level]
+    K --> M[Embed]
+    M --> I[Index\nnew generation]
+    I --> A[Activate\natomic switch]
+    A --> G[Retire old generation]
+    A -.event.-> DS[Dataset-level compilation\nbackground]
+```
+
+| Stage | Input → output | Idempotency key | Result location |
+|---|---|---|---|
+| Parse | blob → `ParsedDocument` | blob hash + parser id and version + options hash | `…/gen/{n}/parsed.json.zst`, images |
+| Chunk | `ParsedDocument` → chunks | parsed hash + chunker id and version + options hash | `…/gen/{n}/chunks.jsonl.zst` |
+| Enrich | chunks → chunks with fields | per chunk: content hash + enricher + prompt hash + model | Same file, rewritten; per-item cache |
+| Compile (document) | chunks → artifacts, extra chunks | chunks hash + template hash + model | `artifacts` rows, extra records |
+| Embed | chunks → vectors | per text: model key + text hash | `embedding_cache` |
+| Index | chunks + vectors → records | record id (deterministic) | Search index, generation *n* |
+| Activate / Retire | switch generation | (document, generation) | `documents` row |
+
+Because each stage is keyed by its inputs and stores its result durably, a retry or a resumed run skips completed stages, and re-parsing unchanged content with unchanged settings does no model work (FR-ING-012).
+
+## 2. Run model
+
+### 2.1 Triggers
+
+| Trigger | Starts a run for |
+|---|---|
+| Upload with auto-parse; manual *Parse*; *Apply configuration to documents* | Selected documents |
+| Connector sync | New and changed source items |
+| Chunk-affecting configuration change + reapply | Affected documents |
+| `prismrag admin search rebuild` | All documents, Embed and Index stages only |
+
+`IIngestionService.StartAsync(documentIds, options)` creates one `ingestion_runs` row per document (rejecting documents that already have a non-terminal run), sets the document `Queued`, and enqueues one job per run — all through the outbox in one transaction.
+
+### 2.2 State machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued
+    Queued --> Running: worker leases job
+    Running --> Running: stage completes → next stage
+    Running --> Succeeded: generation activated
+    Running --> Failed: stage failed after retries
+    Running --> Cancelled: cancel requested
+    Queued --> Cancelled: cancel requested
+    Failed --> Queued: retry (resumes at failed stage)
+    Running --> Queued: worker lost, lease expired
+    Succeeded --> [*]
+    Cancelled --> [*]
+```
+
+The document's `status` mirrors its latest run. A failed or cancelled run leaves the previous active generation untouched and searchable (FR-ING-004).
+
+### 2.3 Worker execution
+
+`IngestionWorker` (role `ingestion`) leases jobs from queue `ingestion` with a fair-share key of the workspace, up to `Concurrency:ingestion` at a time. For each job it:
+
+1. Opens the workspace scope from the job envelope and restores the trace context.
+2. Loads the run, document, dataset and the effective configuration (dataset parsing mode merged with document overrides); computes `config_hash`.
+3. Resolves the pipeline: a built-in pipeline parameterised by the configuration, or the pinned `pipeline_versions` row.
+4. Compiles it with `CanvasCompiler` (document 04, section 5) and runs it through `IWorkflowRunService` with a checkpoint manager; the workflow run id is stored on the ingestion run.
+5. Projects workflow events to stage rows, progress, counters and `ingestion_messages`; pushes progress to subscribers.
+6. Renews the job lease on a timer; on cancellation request (checked at least every 5 seconds and between pages and batches) stops the workflow.
+7. Completes, abandons (transient failure, with backoff) or dead-letters the job.
+
+### 2.4 Concurrency and fairness
+
+| Control | Default | Scope |
+|---|---|---|
+| Parallel ingestion runs | 1 per worker process | `Concurrency:ingestion` |
+| Parallel pages in layout analysis | 2 per worker process | Shared by all runs in the process |
+| Inference threads | CPU budget ÷ parallel pages | Parser host |
+| Embedding concurrency | Bounded by the model instance's rate limit | Model gateway |
+| Enrichment concurrency | 4 batches per run, bounded by the rate limit | Run |
+| Fairness | Round-robin across workspaces with ready jobs | Queue lease query |
+
+## 3. Pipelines as workflows
+
+A pipeline is a canvas document of kind `pipeline` (document 04, section 4) compiled to a framework workflow. Stage executors exchange a single message type carrying handles, never content:
+
+```csharp
+public sealed record StageHandoff(
+    DocumentId Document, int Generation,
+    BlobRef? Parsed, BlobRef? Chunks,
+    StageCounters Counters, IReadOnlyList<StageWarning> Warnings);
+```
+
+| Pipeline node | Executor | Plugin port used |
+|---|---|---|
+| Begin | Loads the source blob reference; creates the target generation (`building`) | — |
+| Parser | Selects a parser by format and options; runs it in the declared isolation mode | `IDocumentParser`, `ILayoutAnalyzer` |
+| Token chunker / Title chunker (or a template chunker) | Reads the parsed document, streams chunks to the chunk file | `IChunker` |
+| Transformer | Runs enabled enrichers over chunk batches | `IChunkEnricher` |
+| Compiler | Runs document-scope compilers; enqueues dataset-scope work | `IKnowledgeCompiler` |
+| Indexer | Embeds, upserts the new generation, activates it, retires the old one | `IEmbeddingGenerator`, `ISearchIndex` |
+
+**Built-in pipelines.** One per template (`general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`), stored as embedded canvas documents whose node configuration is filled from the dataset's parsing settings. They are read-only and versioned with the product.
+
+**Test runs.** A test run executes the same workflow with an `Indexer` replaced by a sink that writes stage outputs to temporary blobs and returns them to the caller; nothing touches the dataset (FR-ING-031).
+
+## 4. The parsed document model
+
+```csharp
+public sealed record ParsedDocument
+{
+    public required DocumentInfo Info { get; init; }           // title, author, language, page count, source format, parser id + version
+    public required IReadOnlyList<Block> Blocks { get; init; } // reading order
+    public IReadOnlyList<OutlineEntry> Outline { get; init; } = [];
+    public IReadOnlyList<ImageAsset> Images { get; init; } = [];
+    public IReadOnlyList<StageWarning> Warnings { get; init; } = [];
+}
+
+public abstract record Block
+{
+    public required int Order { get; init; }
+    public Position? Position { get; init; }                   // page index + bounding box in page points; null for flow formats
+    public string? Language { get; init; }
+}
+
+public sealed record HeadingBlock(int Level, string Text) : Block;
+public sealed record ParagraphBlock(string Text) : Block;
+public sealed record ListItemBlock(int Depth, bool Ordered, string Text) : Block;
+public sealed record TableBlock(string Html, IReadOnlyList<TableCell> Cells, string? Caption) : Block;
+public sealed record FigureBlock(string ImageId, string? Caption, string? Description, string? OcrText) : Block;
+public sealed record FormulaBlock(string Latex, string? Text) : Block;
+public sealed record CodeBlock(string Language, string Text) : Block;
+public sealed record HeaderFooterBlock(bool IsHeader, string Text) : Block;      // dropped by default; kept when removal is off
+public sealed record MediaSegmentBlock(TimeSpan Start, TimeSpan End, string? Speaker, string Text) : Block;
+public sealed record RecordBlock(IReadOnlyDictionary<string, string?> Fields, int RowIndex) : Block;   // one spreadsheet or JSON row
+```
+
+The model is serialised as JSON with a `schemaVersion` and a type discriminator; it is what every parser returns, what chunkers consume, and what the parsed view shows.
+
+## 5. Parser selection and isolation
+
+### 5.1 Selection
+
+For a file, the parser stage picks the first applicable rule:
+
+1. An explicit parser id in the document override or dataset parser configuration for that format.
+2. The template's preferred parser for the format.
+3. The default parser registered for the media type (sniffed from content, not trusted from the extension).
+
+`GET /catalog/parsers` returns each parser's descriptor and availability so that the UI offers only usable options (FR-PARSE-014).
+
+### 5.2 Isolation modes
+
+| Mode | Used by | Mechanism |
+|---|---|---|
+| `InProcess` | Pure managed parsers: text, Markdown, HTML, JSON, CSV, OpenXML, email, EPUB | Direct call with time limit |
+| `ParserHost` | PDF rendering, ONNX layout analysis, legacy Office through native or heavy libraries | Supervised child process (below) |
+| `Remote` | Document-intelligence services, vision-model parsing | HTTP through the resilience pipeline |
+
+### 5.3 Parser host
+
+`PrismRag.ParserHost` is a console host that loads the same parser plugins. The worker keeps a pool of processes (default: one per parallel page slot).
+
+| Aspect | Design |
+|---|---|
+| Protocol | Length-prefixed JSON messages over the child's standard input and output. Requests: `parse`, `analyze-page`, `ping`, `shutdown`. Replies: `progress`, `result`, `error`. Standard error is captured as diagnostics. |
+| Data exchange | The worker downloads the source blob to a private temporary directory and passes paths. Results (parsed document, images) are written to the same directory and uploaded by the worker. No large payload crosses the pipe. |
+| Limits | Per-request time limit; process memory limit (runtime hard heap limit plus a resident-set watchdog); maximum pages and pixels per page. |
+| Fault handling | A crash, hang or limit breach kills the process, fails the request with `TransientPortException` on the first occurrence and `PermanentPortException` on the second for the same input, and starts a fresh process (FR-PARSE-040). |
+| Hygiene | Processes are recycled after a configurable number of documents; temporary directories are removed after each request. |
+| Model loading | Inference sessions load on first use and unload after an idle period to return memory. |
+| Platforms | Native assets come from NuGet runtime packages for Linux x64/arm64, Windows x64 and macOS arm64; the worker image carries only the Linux assets. |
+
+## 6. PDF parsing
+
+### 6.1 Modes
+
+| Mode | Engine | When |
+|---|---|---|
+| **Plain text** | PdfPig text extraction with glyph positions; paragraph and heading heuristics; outline from bookmarks | Digital PDFs with simple layout; fastest; no native code |
+| **Layout-aware** | Pipeline in 6.2 | Complex layouts, scans, tables, figures |
+| **Vision model** | Each page image is sent to a vision chat model with a transcription prompt; Markdown is mapped to blocks, positions are page-level | When a strong vision model is available and cost is acceptable |
+| **Remote service** | A document-intelligence plugin returns its layout, mapped to the common model | When an external service is preferred |
+
+### 6.2 Layout-aware pipeline
+
+Per page unless noted; pages are processed in parallel up to the page-concurrency limit.
+
+| # | Step | Detail |
+|---|---|---|
+| 1 | Open and classify | PdfPig for embedded text, PDFium for rendering. A page is *digital* when embedded text covers ≥ 70 % of the text area found by layout detection, otherwise *scanned*; mixed pages are handled per region. |
+| 2 | Render | Rasterise at 200 DPI (configurable 150–300), capped at 4,000 px on the long side. |
+| 3 | Layout detection | The model pack's layout model returns regions with class and confidence: title, text, list, table, figure, caption, header, footer, formula, reference. Regions below 0.4 confidence are dropped; overlapping regions are resolved by non-maximum suppression (IoU 0.5), preferring the more specific class. |
+| 4 | Text lines | Digital regions: words from embedded text grouped into lines by baseline. Scanned regions or regions with no embedded text: text detection then recognition (batched), with rotation correction. |
+| 5 | Region assignment | A line belongs to the region containing ≥ 50 % of its area. Unassigned lines form paragraph regions by proximity. |
+| 6 | Tables | For each table region the structure model returns rows, columns, header rows and spanning cells; lines are placed into cells by overlap; the result is an HTML table plus a cell list. Without a structure result the region degrades to row-wise text. |
+| 7 | Reading order | With multi-column recognition on, columns are found by clustering region x-extents; regions are ordered top-to-bottom within a column and columns left-to-right, with full-width regions acting as separators. With it off, simple top-to-bottom, left-to-right order is used. |
+| 8 | Paragraphs | Consecutive lines in a text region merge into paragraphs by vertical gap (≤ 1.5 × line height), indentation and font size. |
+| 9 | Figures and captions | Figure regions are cropped and stored as images. A caption region is attached to the nearest figure or table within 1.5 × caption height, preferring below for figures and above for tables. |
+| 10 | Cross-page merging (document level) | A paragraph that ends without terminal punctuation and is followed, at the top of the next page, by a paragraph starting in lower case or continuing a hyphenated word is merged. A table at the bottom of a page and one at the top of the next with the same column count and no new header are merged. |
+| 11 | Header and footer removal (document level) | Regions classed header or footer, plus text that recurs at the same normalised position on ≥ 50 % of pages (ignoring digits), are removed when the option is on. |
+| 12 | Table-of-contents removal (document level) | Leading pages where ≥ 60 % of lines match a contents pattern (text, leader, page number) are dropped when the option is on. |
+| 13 | Headings | Title-class regions become headings. Levels come from the PDF outline when present, otherwise from font-size ranking and numbering patterns. |
+| 14 | Emit | Blocks in reading order with page index and bounding boxes in page points. |
+
+Thresholds above are defaults in `PdfLayoutOptions`; each is covered by a golden test so that a change is deliberate.
+
+### 6.3 Model pack
+
+`ILayoutAnalyzer` is implemented by `layout.onnx`, which loads a **model pack**: a directory with a manifest naming four ONNX models (layout detection, text detection, text recognition with its character dictionary, table structure), their input sizes, normalisation, class maps and licences, plus SHA-256 checksums.
+
+| Aspect | Design |
+|---|---|
+| Distribution | Not in the repository. `prismrag admin models install` downloads a pack from a configured source or an offline bundle into `platform/models/{pack}/` and verifies checksums. |
+| Default pack | Permissively licensed, CPU-friendly models. The pack is replaceable without code change; quality targets (NFR-QUAL-007) are verified per pack. |
+| Execution | ONNX Runtime CPU provider by default; GPU providers selectable by configuration where the runtime package supports them. |
+| Session management | A bounded pool of inference sessions per model; intra-op threads = CPU budget ÷ pool size. |
+| Pre- and post-processing | Implemented in managed code with SkiaSharp and span-based tensor code; no image-processing native dependency beyond the renderer. |
+
+## 7. Other parsers
+
+| Format | Parser | Notes |
+|---|---|---|
+| DOCX | OpenXML: paragraphs with style-derived heading levels, numbering, tables to HTML with merged cells, images, footnotes; headers/footers optional | Positions are not available; `Order` only |
+| DOC, PPT | NPOI where it succeeds; otherwise the optional converter plugin (headless office suite in a sidecar) converts to OpenXML first | Runs in the parser host |
+| XLSX, XLS, CSV, TSV | Sheets as `TableBlock` or as `RecordBlock` rows (row mode for the Table and Q&A templates); header detection; merged-cell expansion; formula cached values; type inference per column | Streaming reader for large sheets |
+| PPTX | Per slide: title, body text by z-order then position, tables, notes, images; optional slide rendering for vision description | One heading per slide |
+| HTML | AngleSharp DOM; main-content extraction by text-density scoring; boilerplate tags removed; headings, lists, tables, code preserved; relative links resolved | Sanitised; scripts never executed |
+| Markdown, text | Markdig AST → blocks; plain text split into paragraphs; optional heading detection by pattern | Charset detected |
+| JSON, XML | Arrays of objects → `RecordBlock`s; otherwise pretty-printed text with path headings | |
+| EPUB | Spine order; each content document through the HTML parser | |
+| EML, MSG | Headers as a metadata paragraph; body HTML → text; attachments parsed recursively and appended under a heading per attachment | Depth limit 3 |
+| Images | OCR through the layout analyser and/or vision description | At least one must be enabled |
+| Audio | Speech-to-text model; segments with timestamps → `MediaSegmentBlock` | Long files are split on silence |
+| Video | Audio track transcribed; optional key-frame sampling described by a vision model | P2 |
+
+**Vision enhancement** is a post-parse step shared by all parsers: for each `FigureBlock` (and optionally `TableBlock`) the image is sent to the configured vision model with the configured prompt; the description is stored on the block and joins the chunk text used for retrieval. Calls are cached by image hash, prompt hash and model.
+
+## 8. Chunking
+
+All chunkers consume `ParsedDocument` and emit a stream of `Chunk`s:
+
+```csharp
+public sealed record Chunk
+{
+    public required string Id { get; init; }                  // deterministic
+    public required ChunkKind Kind { get; init; }             // Text, Table, Figure, Child, QuestionAnswer, Record, Slide, Whole
+    public required int Ordinal { get; init; }
+    public required string Text { get; init; }                // what is shown and cited
+    public string? IndexText { get; init; }                   // what is embedded/searched when it differs (heading path, context window, global context)
+    public string? ParentId { get; init; }
+    public IReadOnlyList<string> HeadingPath { get; init; } = [];
+    public IReadOnlyList<Position> Positions { get; init; } = [];
+    public IReadOnlyList<int> Pages { get; init; } = [];
+    public string? ImageId { get; init; }
+    public int TokenCount { get; init; }
+    public Dictionary<string, object?> Fields { get; init; } = [];   // keywords, questions, tags, summary, metadata, record fields
+}
+```
+
+### 8.1 Token chunker
+
+1. **Linearise.** Walk blocks in order. Text-like blocks become splittable segments tagged with their positions; tables, figures, formulas and code blocks are atomic segments.
+2. **Split.** Split text segments at the configured delimiters, in order. A delimiter written between back-quotes is a literal multi-character string; others are single characters. Delimiters stay attached to the preceding piece.
+3. **Merge.** Accumulate pieces into the current chunk while `tokens(current) + tokens(piece) ≤ chunkSize`. Otherwise emit the chunk and start a new one.
+4. **Overlap.** When overlap is *p* %, the new chunk starts with the trailing pieces of the previous chunk totalling at most `p × chunkSize` tokens (whole pieces; at least one when *p* > 0).
+5. **Atomic segments.** A table or figure closes the current chunk and is emitted alone as `Table` or `Figure`. With a context window *W* > 0, up to *W* tokens of the preceding text and *W* of the following text are added to `IndexText`, not to `Text`.
+6. **Oversized pieces.** A single piece larger than `chunkSize` is emitted as one chunk. If it also exceeds the embedding model's input limit it is hard-split at sentence boundaries, then at token boundaries, and flagged in warnings.
+7. **Children.** With parent-child enabled, each text chunk is split by the child delimiters into `Child` chunks carrying `ParentId`; the parent is stored for display and marked non-searchable, the children are embedded and searched.
+8. **Identity.** `Id = base32(sha256(documentId | kind | ordinal | sha256(text)))[0..26]`.
+
+Token counts use the embedding model's tokenizer when known, otherwise the fallback tokenizer.
+
+### 8.2 Title chunker
+
+1. **Find headings.** Use `HeadingBlock`s from the parser. If the document has none (or rule sets are configured), test each configured rule set — ordered regular expressions for H1…H5 — against paragraph openings and choose the set with the most matches, requiring a minimum number of hits.
+2. **Build the tree** of sections from heading levels.
+3. **Hierarchy mode.** Choose the target level *L*. Each section at level *L* (with its descendants) becomes one chunk, split further with the token chunker if it exceeds the token limit. `Text` starts with the heading path joined by ` > `. With *separate parent heading content*, text directly under headings above *L* becomes its own chunk. With *first chunk as global context*, the first chunk's text (trimmed to a budget) is prepended to every chunk's `IndexText`.
+4. **Group mode.** Choose *L* (given, or automatically: the deepest level whose median section size does not exceed the limit). Sections at level *L* are emitted in order; adjacent sections under the same parent are merged while the sum stays within the token limit. The heading path is recorded in `HeadingPath` but not prefixed to `Text`.
+
+### 8.3 Template chunkers
+
+| Template | Chunking logic |
+|---|---|
+| General | Token chunker |
+| One | All text blocks concatenated into one `Whole` chunk; warning when it exceeds the embedding input limit (the embedding uses a truncated prefix) |
+| Q&A | Row mode for two-column sheets and delimited text (question, answer); heading mode for Markdown and Word (heading = question, body = answer). `Text` = "Question: … Answer: …"; the question is also written to `questions` |
+| Table | One `Record` chunk per row. `Text` = `column: value` pairs for columns with role *Indexing* or *Both*; columns with role *Metadata* or *Both* go to `Fields.metadata`. Column types are inferred for typed filters and SQL question answering |
+| Manual | Title chunker, Group mode, automatic level; tables and figures kept with their section |
+| Paper | Title, authors and abstract as one chunk; sections by Title chunker in Hierarchy mode; references section as low-priority chunks |
+| Book | Contents removal on; Title chunker in Group mode with chapter-level rules |
+| Laws | Title chunker in Hierarchy mode with rule sets for part / chapter / section / article numbering in supported languages; each chunk keeps its full path |
+| Presentation | One `Slide` chunk per slide or page with the rendered page image |
+| Picture | One `Figure` chunk per image from OCR text and vision description |
+| Audio | Token chunker over transcript segments; chunk keeps start and end time |
+| Email | Header summary chunk; body through the token chunker; each attachment through its own format's chunking with the email subject as heading context |
+
+## 9. Enrichment
+
+The Transformer stage reads chunks in batches (default 16 chunks or a token budget) and applies the enabled enrichers. Each enricher is an `IChunkEnricher` that writes into `Chunk.Fields`.
+
+| Enricher | Method | Output field |
+|---|---|---|
+| Keywords | One structured-output call per batch: for each chunk id, up to *N* keywords in the chunk's language | `keywords` |
+| Questions | One structured-output call per batch: up to *N* questions each chunk answers | `questions` |
+| Contextual summary | One call per chunk with the document's summary (computed once per document from its outline and opening chunks) as shared context | `summary` |
+| Tags | Retrieve the nearest tagged examples from the referenced tag-set dataset; assign tags by weighted vote; fall back to a model call restricted to the tag list | `tags`, `tag_features` |
+| Metadata | One structured-output call per document over a sampled set of chunks, with a JSON Schema built from the configured fields (types and allowed values) | Document `metadata` |
+
+Rules: prompts are stored templates with the documented placeholders; every call is cached by (content hash, prompt hash, model); a failed enrichment is recorded as a warning and the chunk continues without the field unless the stage is marked required (FR-ENR-007); cost is attributed to the run through usage metering.
+
+## 10. Embedding
+
+1. Choose the embedded text per chunk from the indexer settings: `IndexText ?? Text` (default), the questions, the summary, or a combination (joined with newlines).
+2. Batch by token budget (provider maximum inputs and tokens per request), preserving order.
+3. Look up each text in the embedding cache; request only misses; store results.
+4. Compute the document title vector once.
+5. Blend: `vector = normalize((1 − w) · v_text + w · v_title)` with filename weight *w* (default 0.1).
+6. Over-length text is truncated to the model limit with a warning.
+
+Throughput follows the instance's rate limit: the gateway's limiter admits batches at the allowed token rate, and the stage keeps the limiter saturated while a backlog exists (NFR-PERF-013).
+
+## 11. Indexing
+
+The Indexer stage follows the generation protocol in document 02, section 5.3:
+
+1. Mark the document as indexing generation *n* (joins the transition set); wait the guard delay.
+2. Apply `chunk_overrides` of kind *add* that belong to the document (manual chunks survive index rebuilds; all overrides are cleared on re-parse).
+3. Upsert records in batches (default 500).
+4. In one transaction: set `active_generation = n`, mark generation *n* `active` and *n − 1* `retiring`, update document and dataset statistics, write the outbox event `DocumentIngested`.
+5. Delete records of generation *n − 1*; delete its stage-result blobs after the grace period.
+6. Wait the guard delay; clear the indexing marker.
+
+A cancellation or failure before step 4 deletes the partial generation and leaves the active one untouched.
+
+## 12. Limits and failure handling
+
+| Condition | Behaviour |
+|---|---|
+| Transient provider or store error | Stage retried with exponential backoff (3 attempts by default), then the job is abandoned for redelivery, then dead-lettered |
+| Permanent error (corrupt file, unsupported content, parser crash twice) | Run fails with a user-readable message naming the stage; no retry |
+| Image, page or size budgets exceeded | Excess skipped, warning recorded, run continues (FR-ING-013) |
+| Rate limiting | Waits governed by the gateway; counted in stage timing, not as failure |
+| Worker lost | Lease expires; another worker resumes from the last workflow checkpoint and the stage's durable result |
+| Document deleted mid-run | Run cancelled; partial generation removed |
+| Quota exceeded | Run fails before work starts with a quota problem code |
+
+## 13. Knowledge compilation
+
+### 13.1 Scopes and scheduling
+
+| Scope | When it runs | How |
+|---|---|---|
+| **Document** | Inside the ingestion run (Compiler stage) | Compilers produce per-document artifacts (tree, page index, mind map, document graph, timeline, claims) and, where configured, extra records (`summary`, `tree_node`, `claim`) written to the same generation |
+| **Dataset** | In the background (role `compilation`) | Triggered by `DocumentIngested` / `DocumentDeleted` events through `compile_backlog` |
+
+**Dataset scheduler.** The system of record is the `compile_backlog` table. An event handler inserts one item per (dataset, kind) affected. The scheduler (leased per dataset and kind):
+
+1. Waits for a quiet period (default 60 s since the last change) to batch bursts.
+2. Claims the backlog items, builds a `CompilationPlan` (added, changed and removed documents; template; model), and starts a compile run as a workflow.
+3. On success deletes the claimed items; on failure releases them with backoff.
+
+A bounded pool (default 2 per worker, 1 per workspace) limits concurrent compile runs. Status for the UI is derived from backlog and run rows (FR-KC-021).
+
+### 13.2 Compilers
+
+Every compiler is a workflow of map and reduce steps over chunk batches, using structured output. All extraction results keep source chunk ids.
+
+| Kind | Algorithm |
+|---|---|
+| **Tree** | Embed chunks (reusing index vectors); cluster with a similarity threshold and target ratio into groups; summarise each group within the token limit; repeat on the summaries until one root or the maximum depth. Optional claim extraction per leaf group: atomic statements with a verbatim quote and chunk id. Optional re-chunk by leaves. Output: tree nodes with summaries → `artifacts` + `summary`/`tree_node`/`claim` records |
+| **Page index** | Build the section tree from headings and outline; summarise bottom-up; each node records its page range and chunk ids |
+| **Mind map** | Map: extract topics and sub-topics per section; reduce: merge into a single-root hierarchy with de-duplication by normalised label and embedding similarity |
+| **Graph** | Map: extract entities and relations under the entity and relation specifications. Resolve: canonicalise entities by normalised name, type and embedding similarity, merging descriptions. Dataset level: merge document graphs incrementally; removed documents subtract their contributions. Output: `artifacts` (entities) and `artifact_edges` |
+| **Timeline** | Map: extract events with date expressions; normalise dates to ISO ranges with granularity; reduce: order, merge duplicates |
+| **Wiki** | (1) Per document: extract concepts, entities and claims (cached contribution). (2) Blueprint: propose or update the page hierarchy from all contributions. (3) Mark pages *dirty* whose contributions changed. (4) Rewrite dirty pages from their contributions with citations; update links. (5) Remove pages with no remaining contributions. Manual pages are skipped unless regeneration is requested |
+| **Skills** | Build a directory tree over documents (by folder, metadata and topic clustering); write a summary for every directory describing its content and children; leaves point to documents and their page indexes |
+
+### 13.3 Use at retrieval time
+
+Summary, wiki and claim records are searchable like chunks, distinguished by `kind` (and can be excluded per request). Trees, structure and claims back the `navigate_tree` and `navigate_structure` tools. The graph supports query expansion: entities matched in the query bring in their neighbours' source chunks as extra candidates.
+
+## 14. Connector synchronisation
+
+### 14.1 Sync run
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SCH as Scheduler
+    participant W as Sync worker
+    participant C as Connector plugin
+    participant K as Knowledge
+    participant I as Ingestion
+    SCH->>W: enqueue sync job for link (dedup: one per link)
+    W->>W: acquire link lease, load cursor
+    W->>C: SyncAsync(cursor, scope)
+    loop each batch
+        C-->>W: items (id, fingerprint, metadata) + checkpoint
+        W->>W: compare with source_items
+        W->>C: FetchAsync for new or changed items
+        W->>K: store blob, upsert document (source metadata)
+        W->>I: start ingestion (when auto-parse)
+        W->>W: persist source_items + checkpoint in one transaction
+    end
+    W->>W: finish run with counters, schedule next
+```
+
+| Aspect | Design |
+|---|---|
+| Change detection | Fingerprint supplied by the connector (ETag, version, modified time + size, or content hash). Unchanged items are skipped without download. |
+| Checkpointing | The connector's opaque checkpoint is saved after every batch together with the item rows, so a resumed run continues after the last committed batch (FR-CON-006). |
+| Prune | A separate run calls `EnumerateAsync` for a slim, complete listing under a new snapshot id, marks items seen, then removes documents for items not seen. An incomplete or failed enumeration deletes nothing. If more than 30 % of a link's items would be removed, the run pauses for confirmation unless the link allows unattended large deletions. |
+| Rebuild | Clears cursor and item state, then runs a full sync; documents are matched by external id to avoid duplicates. |
+| Credentials | Resolved through `ISecretStore`; OAuth tokens refreshed by the connector's `RefreshAsync` before expiry and on 401, with the new token stored atomically. |
+| Throttling | `ThrottledPortException` pauses the run until the indicated time without consuming a retry. |
+| Concurrency | `Concurrency:sync` runs per worker (default 5); one run per link enforced by lease and dedup key. |
+| Source metadata | URL, path, author, timestamps and connector-specific fields are written to document metadata and `source_url` (FR-CON-009). |
+
+## 15. Telemetry
+
+| Signal | Content |
+|---|---|
+| Trace | One trace per ingestion run: spans per stage, per parser-host request, per model batch, per index batch; linked to the upload request that triggered it |
+| Metrics | `prismrag.ingestion.run.duration` (by stage, template, outcome), `prismrag.ingestion.pages`, `prismrag.ingestion.chunks`, `prismrag.ingestion.queue.age`, `prismrag.parserhost.restarts`, `prismrag.embedding.cache.hit_ratio`, `prismrag.compile.backlog.size`, `prismrag.sync.items` (by outcome) |
+| User-visible log | `ingestion_messages`: stage start and end, counts, warnings, errors — without content |

@@ -1,0 +1,121 @@
+# Phase 10 — Enterprise Hardening
+
+**Goal.** Operate at larger scale and in regulated environments: provisioning and stronger authentication, finer permissions, additional providers, very large corpora, and a migration path for deployments of the reference implementation.
+
+**Milestone.** M9 — **R5**. **Effort.** ≈ 18 engineer-weeks plus per-plugin work on the parallel track.
+
+**Entry criteria.** R3 and R4 released.
+
+**Exit criteria.** Product roadmap E5-1…E5-3:
+
+1. NFR-SCALE-003 (100 million chunks on a specialised search store) and NFR-SCALE-005 (10,000 workspaces) are demonstrated.
+2. The migration toolkit imports the fixture deployment and passes its acceptance tests.
+3. The compliance evidence pack is assembled.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 10.1 | Multi-factor authentication and user provisioning | L | 9.1 |
+| 10.2 | Fine-grained and document-level permissions | XL | 9.1, 8.1 |
+| 10.3 | Additional search and secret-store plugins | L | 5.13 |
+| 10.4 | Large-scale validation | L | 10.3 |
+| 10.5 | Migration toolkit | L | R4 |
+| 10.6 | Optional protocol adapters and skills | L | 6.4 |
+| 10.7 | Compliance evidence pack | M | all |
+
+---
+
+### WP-10.1 — Multi-factor authentication and user provisioning
+
+**Requirements:** FR-ID-005 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| `MfaService` (TOTP enrolment, recovery codes, passkeys through the identity framework), `WorkspaceMfaPolicy` (require a second factor), SCIM 2.0 endpoints for users and groups mapped to workspace roles (`ScimUsersEndpoint`, `ScimGroupsEndpoint`, bearer-token provisioning credential) | `MfaServiceTests` (enrol, verify, recovery code single use, clock-skew window) · `WorkspaceMfaPolicyTests` (member without a second factor blocked) · `PasskeyFlowTests` (registration and assertion with a virtual authenticator) · `ScimConformanceTests` (create, update, deactivate, group membership → role mapping, pagination, filtering) |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-security`
+
+---
+
+### WP-10.2 — Fine-grained and document-level permissions
+
+**Requirements:** FR-CON-011; open question Q7 · **Size:** XL
+
+| Code | Tests |
+|---|---|
+| `ResourceGrant` (explicit grants of a role on a resource to a user or group), `GroupMembership`, `PermissionService` extension (grants evaluated after ownership and scope) | `ResourceGrantTests` (grant, revoke, precedence over sharing scope) |
+| `DocumentAcl` (principals from connector permission metadata mapped to users and groups), `AclFilterStep` (retrieval step injecting an access filter: document is public-in-dataset or caller ∈ principals), index field `acl_principals` maintained by the indexer and by permission-sync runs | `DocumentAclMappingTests` (source principals → platform principals) · `AclFilterStepTests` (caller sees only permitted documents; owner bypass rules) · `AclIsolationSuite` (generated: every retrieval entry point honours document ACLs, including agentic tools, MCP and search apps) · `PermissionSyncTests` (permission change at the source removes access after the next sync without re-ingestion) |
+
+**Coverage:** core thresholds; ACL evaluation 100 % branch · **Verify:** `test-component`, `test-security`
+
+---
+
+### WP-10.3 — Additional search and secret-store plugins
+
+**Requirements:** FR-EXT-008; NFR-PORT-006 · **Size:** L · *Parallel track per plugin*
+
+| Plugin | Notes | Tests |
+|---|---|---|
+| `search.elasticsearch`, `search.opensearch` | Native lexical analysis, dense vectors, server-side fusion where available, routing by workspace | `TCK-SEARCH`; nightly end-to-end and evaluation parity |
+| `search.azure-ai-search` | Vector and lexical profiles; filterable scope fields | `TCK-SEARCH` |
+| `search.vectordata` | Bridge over `Microsoft.Extensions.VectorData` connectors with reduced capabilities and platform fallbacks | `TCK-SEARCH` against two connectors |
+| `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | Envelope keys and secret storage | `TCK-SECRET` against emulators |
+| Relational tier 2: SQL Server, MySQL | Separate migration assemblies; `IRelationalDialect` implementations; alternative tenancy enforcement where row-level security differs | Migrator, isolation and integration suites per provider |
+
+**Coverage:** ≥ 80 % line per plugin · **Verify:** `test-conformance`, nightly matrix
+
+---
+
+### WP-10.4 — Large-scale validation
+
+**Requirements:** NFR-SCALE-003, 005 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| Corpus generator for 100 million chunks with realistic vector distribution; multi-tenant generator for 10,000 workspaces; store-specific tuning guides (shards, replicas, index parameters, tenant placement) produced from results | `ScaleSearchScenario` (latency within 2× NFR-PERF-001 at 100 million chunks) · `ScaleTenancyScenario` (10,000 workspaces: no per-workspace infrastructure objects; fair scheduling holds; isolation suite sample passes) · `ScaleIngestionScenario` (sustained ingestion with autoscaled workers; queue age bounded) |
+
+**Verify:** dedicated scale environment; results committed as a report
+
+---
+
+### WP-10.5 — Migration toolkit
+
+**Requirements:** FR-MIG-001…003; ADR-026 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| `tools/PrismRag.Migration` console: `ExportReader` (reads the reference implementation's exported relational data and object storage layout through a documented, versioned mapping), `ImportPlanner` (users → users and workspaces; model configuration without secrets; datasets with mapped settings; documents with original files; chat assistants; agent definitions), `ImportExecutor` (idempotent upserts keyed by source ids recorded in an import ledger; documents queued for re-ingestion), `AgentDefinitionConverter` (best-effort node and tool mapping with an unmapped-items report), `MigrationReport` | `ExportReaderTests` (fixture export parsed) · `ImportPlannerTests` (settings mapping table per template; unknown settings reported) · `ImportExecutorTests` (second run creates nothing new; partial failure resumes) · `AgentDefinitionConverterTests` (mapped nodes equivalent on fixtures; every unmapped element listed) · `MigrationAcceptanceTests` (imported dataset answers the fixture questions after re-ingestion) |
+
+**Coverage:** ≥ 85 % line · **Verify:** `test-unit`, `test-integration`
+
+The mapping document for the source formats is maintained with the tool, outside the product specification, and is the only place that describes the reference implementation's formats.
+
+---
+
+### WP-10.6 — Optional protocol adapters and skills
+
+**Requirements:** FR-API-011, 021; FR-TOOL-030 · **Size:** L
+
+| Code | Tests |
+|---|---|
+| `PrismRag.Adapters.A2A` (published agents exposed through the Agent-to-Agent protocol using the framework's preview hosting; listed in `PreviewAdapters.txt`), `PrismRag.Adapters.AgUi` (AG-UI endpoint for published agents), Responses-style endpoint for agents, declarative-workflow import/export adapter | `A2AAdapterTests` (agent card discovery, task round trip) · `AgUiAdapterTests` (event stream shape) · `DeclarativeInteropTests` (round trip of a supported subset; unsupported constructs reported) |
+| Skill spaces: `SkillSpace` aggregate over a folder in the file manager, `SkillIndexer`, `FileManagerSkillsSource` (an `AgentSkillsSource` for the framework's skills provider), skill search endpoints, Agent node setting to attach skill spaces | `SkillIndexerTests` · `FileManagerSkillsSourceTests` (skill discovered and loaded on demand; scripts executed only through the sandbox) · `SkillSearchTests` |
+
+**Coverage:** default thresholds; adapters ≥ 80 % · **Verify:** `test-component`
+
+---
+
+### WP-10.7 — Compliance evidence pack
+
+**Requirements:** E5-3; NFR-PRIV; NFR-SEC-016, 017 · **Size:** M
+
+| Deliverable | Content |
+|---|---|
+| Controls mapping | Product controls mapped to common control frameworks, each linked to the automated test or procedure that evidences it |
+| Data-flow inventory | Every store and outbound destination by data category, generated from the options catalogue and the egress inventory test |
+| Audit samples | Export of audit events for the scripted compliance scenario |
+| Retention and deletion evidence | Output of `DeletionCompletenessChecker` for the scripted scenario |
+| Security test reports | Isolation, authorization, penetration test and scan reports for the release |
+
+**Tests:** `EvidencePackBuildTests` (the pack builds from the release commit and every linked test exists and passes).
+
+**Done when:** all R5 exit criteria in the product roadmap hold.

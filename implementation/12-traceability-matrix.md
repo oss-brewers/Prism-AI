@@ -1,0 +1,306 @@
+# 12 — Traceability Matrix
+
+Every requirement in `../product/` is traced to the work package that delivers it and the tests that prove it. `./build.ps1 release-check` parses this file and fails when a requirement in release scope has no row, or names a test that does not exist in the solution.
+
+**Reading the tables.** *WP* is the delivering work package (the first listed is primary). *Proving tests* names test classes from the work package; the generated security suites (authorization matrix, isolation suite) apply to every endpoint and are not repeated per row. Requirements marked **Unscheduled** are priority P3 with no committed work package.
+
+**Web suites.** Tests of the React client run under Vitest. A suite listed here as `XxxTests` for a page, component, hook or store is the file `Xxx.test.tsx` (or `.test.ts`) beside the code in `src/Web/prismrag-web/src` or `src/Clients/prismrag-client-ts/src`. `TraceabilityTests` resolves names in both the .NET test assemblies and the web workspaces.
+
+## 1. Functional requirements
+
+### 1.1 Identity and workspaces
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-ID-001, 002 | 1.7 | `RegisterUserHandlerTests`, `SignInHandlerTests`, `AuthEndpointsTests` |
+| FR-ID-003 | 9.1 | `ExternalLoginTests` |
+| FR-ID-004 | 1.7, 9.1 | `PasswordResetTests` |
+| FR-ID-005 | 10.1 | `MfaServiceTests`, `WorkspaceMfaPolicyTests`, `PasskeyFlowTests` |
+| FR-ID-006 | 1.7 | `BootstrapHandlerTests` |
+| FR-ID-010, 011, 013 | 1.8 | `WorkspaceTests`, `InvitationFlowTests`, `MembershipChangeTests`, `WorkspaceResolutionTests` |
+| FR-ID-012 | 1.10, 9.1 | `RoleMatrixTests`, `ViewerEditorMatrixTests` |
+| FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `FilterReadableTests`, `AuthorizationMatrixTests` |
+| FR-ID-022 | 9.1 | `UploaderAccessTests` |
+| FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ConversationCommandsTests` |
+| FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
+| FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
+| FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditCoverageTests` |
+| FR-ID-041 | 1.7, 1.12 | `AuthEndpointsTests`, `ShellJourneyTests` |
+| FR-ID-042 | 9.1 | `AccountDeletionTests`, `WorkspaceDeletionTests` |
+
+### 1.2 Model providers
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-MOD-001, 002 | 2.1, 0.4 | `InstanceCommandsTests`, `ModelCapabilitiesTests` |
+| FR-MOD-003…005 | 2.1 | `InstanceCommandsTests`, `CheckConnectionTests`, `ModelsSecretLeakTests` |
+| FR-MOD-006…008 | 2.1 | `ModelCatalogMergerTests`, `ListModelsTests`, `ProviderInstanceTests` |
+| FR-MOD-009, 010 | 2.1, 2.2 | `DefaultModelsTests`, `DefaultModelsEndpointsTests`, `ModelResolverTests` |
+| FR-MOD-011 | 2.3, 2.5 | `ChatModelConformanceTests` (per plugin), `ReasoningNormalizerTests` |
+| FR-MOD-012 | 2.3, 2.8 | `RateLimitingChatClientTests`, `ProviderResilienceTests` |
+| FR-MOD-013 | 9.5 | `ModelGroupFailoverTests`, `ModelGroupEndpointsTests` |
+| FR-MOD-014 | 2.3, 2.7 | `UsageMeteringChatClientTests`, `UsageReportTests` |
+| FR-MOD-015 | 9.5 | `ModelGroupEndpointsTests` (balance query cases) |
+| FR-MOD-016 | 2.4 | `TiktokenTokenCounterTests`, `FallbackTokenCounterTests`, `TokenBudgetTests` |
+| FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | `<Provider>ChatConformance`, `<Provider>EmbeddingConformance`, `HttpRerankConformance` |
+| FR-MOD-018 | 2.9, 9.5 | `ModelProvidersPageTests`, `ProviderCommandsTests` |
+
+### 1.3 Datasets and files
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-DS-001, 002 | 3.1 | `DatasetTests`, `CreateDatasetTests`, `ListDatasetsTests`, `UpdateDatasetTests` |
+| FR-DS-003 | 5.11 | `EmbeddingCompatibilityCheckerTests`, `ChangeEmbeddingModelTests` |
+| FR-DS-004 | 5.13 | `ReembedDatasetTests` |
+| FR-DS-005 | 4.2 | `RankFeatureScorerTests`, `HybridRankerTests` |
+| FR-DS-006 | 3.1, 6.13 | `CreateDatasetTests`, `DatasetPipelinePinningTests` |
+| FR-DS-007 | 3.10, 5.12 | `StartIngestionTests`, `DatasetSettingsPageTests` |
+| FR-DS-008 | 3.1, 3.12 | `GenerationSwitcherTests` (stats), `DatasetTests` |
+| FR-DS-009 | 3.1 | `DatasetPurgeTests` |
+| FR-DS-010 | 7.10 | `TagSetServiceTests` |
+| FR-DS-011, 012 | 5.11, 5.9 | `MetadataFieldCatalogTests`, `MetadataEnricherTests` |
+| FR-DS-013 | Unscheduled | — |
+| FR-DS-014 | 3.10 | `IngestionLogTests` |
+| FR-DS-015 | 8.2 | `SyncSchedulerTests` |
+| FR-FILE-001, 003…007 | 5.12 | `FileManagerTests`, `PreviewTests`, `FileBrowserPageTests` |
+| FR-FILE-002 | 3.2 | `UploadDocumentsTests`, `StreamingUploadMemoryTests`, `ResumableUploadTests` |
+| FR-FILE-008 | 9.10 | `ContentScannerTests` |
+
+### 1.4 Documents, parsing, chunking, enrichment, indexing
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-ING-001 | 3.2, 5.12, 8.1 | `UploadDocumentsTests`, `ImportFromUrlTests`, `SyncJobHandlerTests` |
+| FR-ING-002…004, 006 | 3.10, 3.6 | `IngestionRunTests`, `IngestionJobHandlerTests`, `IngestionResumeTests` |
+| FR-ING-005 | 3.12 | `GenerationSwitcherTests`, `ReparseUnderLoadTests` |
+| FR-ING-007, 009 | 3.2 | `DocumentStateMachineTests`, `DeleteDocumentTests`, `DownloadTests` |
+| FR-ING-008 | 5.11 | `UpdateChunkTests` (override cases), `DatasetSettingsPageTests` |
+| FR-ING-010, 011 | 3.10 | `ProgressStreamTests`, `IngestionEventProjectorTests` |
+| FR-ING-012 | 3.12 | `IdempotentReingestTests`, `ChunkEmbedderTests` |
+| FR-ING-013 | 5.5 | `ImageAssetStoreTests` |
+| FR-ING-014 | 1.4, 3.10 | `FairShareLeaseTests`, `FairnessTests` |
+| FR-ING-020, 021 | 3.5, 3.11, 5.8 | `CanvasValidatorTests`, `BuiltInPipelinesGoldenTests`, `BuiltInPipelinesTests` |
+| FR-ING-030…033 | 6.13 | `PipelineTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests`, `CustomPipelineEndToEndTests` |
+| FR-PARSE-001, 002 | 3.7, 3.8, 5.4, 5.5 | `<Parser>Conformance` (per format), `CharsetTests` |
+| FR-PARSE-010 | 5.2, 5.3 | `PdfLayoutParserConformance`, `PdfLayoutQualityTests` |
+| FR-PARSE-011 | 3.8 | `PdfTextParserConformance`, `PdfTextThroughputBench` |
+| FR-PARSE-012 | 3.8, 5.3 | `PdfPageRangeTests`, `HeaderFooterRemoverTests`, `ContentsPageRemoverTests`, `ReadingOrderResolverTests` |
+| FR-PARSE-013, 014 | 5.6 | `VisionPdfParserConformance`, `DocumentIntelligenceParserConformance`, `RemoteParserConformance`, `ParserCatalogTests` |
+| FR-PARSE-020, 021, 023, 024 | 3.7 | `DocxParserTests`, `XlsxParserTests`, `HtmlParserTests`, `MarkdownParserTests` |
+| FR-PARSE-022, 025 | 5.4 | `PptxParserTests`, `EmailParserTests` |
+| FR-PARSE-026, 027, 030…032 | 5.5 | `ImageParserTests`, `AudioParserTests`, `VisionEnhancementStepTests`, `ThumbnailGeneratorTests` |
+| FR-PARSE-040 | 5.1 | `ParserHostProcessTests`, `WorkerSurvivesParserCrashTests` |
+| FR-CHUNK-001…004 | 3.9 | `ChunkAssemblerTests`, `DelimiterSplitterTests`, `TokenChunkerProperties` |
+| FR-CHUNK-005…008 | 5.7 | `ChildSplitterTests`, `TitleChunkerHierarchyTests`, `TitleChunkerGroupTests`, `HeadingDetectorTests` |
+| FR-CHUNK-010, 011 | 3.9, 5.8 | `TokenChunkerGoldenTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests` |
+| FR-CHUNK-020, 021 | 3.9 | `ChunkIdFactoryTests`, `ChunkerConformanceTests` |
+| FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests` |
+| FR-ENR-003 | 7.10 | `TagEnricherTests` |
+| FR-IDX-001, 005 | 3.3, 3.12 | `PostgresSearchIndexConformance`, `IndexRecordMapperTests` |
+| FR-IDX-002 | 5.9 | `EmbeddedFieldTests` |
+| FR-IDX-003, 004 | 3.12, 2.3 | `ChunkEmbedderTests`, `BatchingEmbeddingGeneratorTests` |
+| FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkRetrievalTests` |
+| FR-IDX-007 | 4.3 | `ScopeStepTests` |
+| FR-CHK-001 | 3.13 | `ListChunksTests` |
+| FR-CHK-002, 006, 007 | 5.12 | `SourceViewerTests`, `ChunkViewerPageTests` |
+| FR-CHK-003…005 | 5.11 | `UpdateChunkTests`, `AddDeleteChunkTests`, `AvailabilityTests`, `OverrideLifecycleTests` |
+
+### 1.5 Knowledge compilation and retrieval
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-KC-001…003, 020, 021, 023…025 | 7.3 | `TemplateGroupTests`, `CompilationSchedulerTests`, `DocumentAvailabilityTests`, `ArtifactStoreTests`, `CompilationStatusTests` |
+| FR-KC-010…012 | 7.4 | `TreeCompilerTests`, `PageIndexCompilerTests`, `MindMapCompilerTests`, `CompilerGroundednessEval` |
+| FR-KC-013, 014 | 7.5 | `GraphCompilerTests`, `EntityResolverTests`, `TimelineCompilerTests`, `DateNormalizerTests` |
+| FR-KC-015, 016 | 7.6 | `WikiCompilerIncrementalTests`, `WikiPageWriterTests`, `SkillsCompilerTests` |
+| FR-KC-022, 030 | 7.7 | `ArtifactEndpointsTests`, `NavigationServiceTests`, `SummaryRetrievalTests`, `ExpansionStepsTests` |
+| FR-RET-001, 003, 004, 008, 011, 016, 017 | 4.3 | `RetrievalServiceTests`, `RecallStepTests`, `ThresholdAndPageStepTests`, `ScopeStepTests` |
+| FR-RET-002, 006, 009 | 4.2 | `HybridRankerTests`, `WeightedSumFusionTests`, `ReciprocalRankFusionTests`, `RankFeatureScorerTests` |
+| FR-RET-005, 010, 012…014 | 5.10 | `RerankRankingTests`, `MetadataFilterStepTests`, `CrossLanguageStepTests`, `KeywordAnalysisStepTests`, `ParentExpansionStepTests` |
+| FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests` |
+| FR-RET-015 | 7.7 | `ExpansionStepsTests` |
+| FR-RET-018 | 7.1 | `ChunkReaderTests`, `GrepChunksToolTests` |
+| FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests` |
+| FR-RET-021, 022 | 7.11 | `EvaluationSetTests` |
+| FR-RET-040 | 7.10 | `SqlStatementValidatorTests`, `SqlAnswerServiceTests` |
+| FR-RET-041 | 6.8, 7.11 | `<WebSearch>Conformance`, `WebSearchChatTests` |
+| FR-RET-050…054 | 7.1, 7.2 | `AgenticRetrievalAgentTests`, `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateTests`, `AgenticEvaluation` |
+
+### 1.6 Chat, search, agents, tools, memory
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `CompletionServiceTests` |
+| FR-CHAT-006 | 5.10 | `MultiTurnRewriteStepTests` |
+| FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CompletionCitationTests` |
+| FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `MessageFitterTests` |
+| FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
+| FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
+| FR-CHAT-013, 019 | 6.14 | `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `WidgetScriptTests` |
+| FR-CHAT-014 | 4.7, 4.8 | `ConversationCommandsTests`, `CompletionServiceTests` (regenerate) |
+| FR-CHAT-015 | 4.7, 6.14 | `ConversationCommandsTests`, `FeedbackExportTests` |
+| FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
+| FR-CHAT-021 | 4.8, 4.10 | `MarkdownViewTests`, `ChatStoreTests` |
+| FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
+| FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests` |
+| FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `TemplateRegressionTests` |
+| FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `VariablePickerTests` |
+| FR-AGT-004…007 | 6.3 | `AgentTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
+| FR-AGT-010, 013…015, 023, 026, 027 | 6.5 | `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests` |
+| FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests` |
+| FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `LoopNodeTests`, `ParallelNodeTests` |
+| FR-AGT-020 | 6.10 | `CodeNodeTests`, `ContainerSandboxConformance` |
+| FR-AGT-021, 030 | 6.8 | `HttpRequestNodeTests`, `<Tool>Conformance` |
+| FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleRunnerTests` |
+| FR-AGT-029 | 7.8 | `MemoryNodesConformance` |
+| FR-AGT-040…042, 046, 049, 050, 054 | 6.4 | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `TraceTests`, `AttachmentTests` |
+| FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `DurableRunChaosTests` |
+| FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
+| FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests` |
+| FR-AGT-051, 053 | 6.11 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `PublicAgentEndpointsTests` |
+| FR-AGT-055 | 6.6, 8.10 | `SubAgentBinderTests`, `MultiAgentPresetTests` |
+| FR-TOOL-001, 002, 004, 005 | 6.8 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests` |
+| FR-TOOL-003 | Unscheduled | — |
+| FR-TOOL-010, 011 | 6.9 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests` |
+| FR-TOOL-020…022 | 6.10 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests` |
+| FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillSearchTests` |
+| FR-MEM-001…009 | 7.8 | `MemoryTests`, `MemoryExtractionTests`, `ForgettingPolicyTests`, `MemorySearchTests`, `MemoryEndpointsTests`, `MemoryCrossSessionE2E` |
+
+### 1.7 Data sources, channels, APIs, administration, extensibility, migration
+
+| Requirement | WP | Proving tests |
+|---|---|---|
+| FR-CON-001, 002, 004, 006, 009 | 8.1 | `SyncJobHandlerTests`, `OAuthFlowServiceTests`, `FingerprintComparerTests`, `DataSourceEndpointsTests` |
+| FR-CON-003, 005, 007, 008 | 8.2 | `SyncSchedulerTests`, `PruneJobHandlerTests`, `SyncLogTests`, `SyncIntegrationTests` |
+| FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` |
+| FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `PermissionSyncTests` |
+| FR-CH-001, 003…007 | 8.6 | `ChannelInboxTests`, `ChannelDispatcherTests`, `ChannelRuntimeServiceTests`, `ChannelWebhookEndpointTests` |
+| FR-CH-002 | 8.7 | `<Channel>Conformance` |
+| FR-API-001 | 1.12 | `WebUsesPublicApiTests` |
+| FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
+| FR-API-010 | 4.9, 6.12 | `ChatCompletionsEndpointTests`, `OpenAIClientCompatibilityTests`, `AgentCompletionAdapterTests`, `EmbeddingsEndpointTests` |
+| FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
+| FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests` |
+| FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests` |
+| FR-API-030, 031 | 1.12, 9.4 | `CliCommandCoverageTests`, `CliJourneyTests`, `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
+| FR-ADM-001…003, 005, 008 | 9.2 | `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `DeadLetterTests` |
+| FR-ADM-004 | 6.10 | `SandboxAdminTests` |
+| FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `RetentionJobsTests` |
+| FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
+| FR-ADM-010, 011 | 9.12, 1.1 | `RestoreDrillTests`, `UpgradeTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests` |
+| FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `PseudoLocalizationTests`, `RtlLayoutTests` |
+| FR-EXT-001, 003 | 0.4, 0.7 | Conformance kits; `SearchIndexFallbackTests` |
+| FR-EXT-002, 005, 007 | 0.5 | `PluginHostTests`, `DynamicPluginLoaderTests`, `PortResolverTests` |
+| FR-EXT-004 | 0.5, 0.7 | `TemplateTests`, kit self-tests |
+| FR-EXT-006 | 2.5, 5.6, 6.9, 6.10 | `CompatibleChatConformance`, `RemoteParserConformance`, `McpToolProviderTests`, `RemoteSandboxConformance` |
+| FR-EXT-008 | 5.13, 9.6 | `EndToEndOnQdrantTests`, `SearchMigrationTests`, `ProviderMatrixE2E` |
+| FR-MIG-001…003 | 10.5 | `MigrationAcceptanceTests`, `ImportExecutorTests`, `AgentDefinitionConverterTests` |
+
+## 2. Non-functional requirements
+
+| Requirement | WP | Proving tests or evidence |
+|---|---|---|
+| NFR-PERF-001 | 4.3, 9.9 | `RetrievalLatencyBench`, load scenario *Retrieval* |
+| NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench`, load scenario *Chat* |
+| NFR-PERF-005 | 9.9 | Load scenario *Management API* |
+| NFR-PERF-010 | 3.8, 3.12 | `PdfTextThroughputBench`, `IngestionThroughputBench` |
+| NFR-PERF-011 | 5.3 | `PdfLayoutThroughputBench` |
+| NFR-PERF-012 | 3.2 | `StreamingUploadMemoryTests` |
+| NFR-PERF-013 | 2.3, 9.9 | `RateLimitingChatClientTests`, load scenario *Ingestion backlog* |
+| NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests` |
+| NFR-PERF-021 | 9.9 | Browser load measurement in the UI performance run |
+| NFR-PERF-022 | 5.12 | `ViewerPerformanceTests` |
+| NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | Load scenarios *Horizontal scale*, *Fairness*, *Burst*, *Streams* |
+| NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario`, `ScaleTenancyScenario` |
+| NFR-SCALE-007 | 6.2 | `SuspendedRunScaleTests` |
+| NFR-AVAIL-001 | 9.9 | 72-hour soak report |
+| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, chaos scenarios |
+| NFR-AVAIL-004, 007 | 9.12 | `UpgradeTests`, `RestoreDrillTests` |
+| NFR-AVAIL-005 | 0.10 | `GracefulShutdownTests` |
+| NFR-AVAIL-006, 009 | 2.8, 1.4, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, chaos scenarios |
+| NFR-AVAIL-008 | 0.10 | `SkeletonTests` |
+| NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `IsolationSuiteTests`, `ScopeEnforcementTests` |
+| NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
+| NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `EndpointMetadataTests` |
+| NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests` |
+| NFR-SEC-005 | 1.9 | `ApiKeyAuthenticationTests`, `StolenDatabaseTests` |
+| NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests` |
+| NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, upload-abuse fixture set |
+| NFR-SEC-008 | 4.10 | `MarkdownViewTests` |
+| NFR-SEC-009 | 4.8, 6.8 | `PromptInjectionBaselineTests`, `PromptInjectionToolTests` |
+| NFR-SEC-010 | 2.8, 6.8 | `SsrfGuardHandlerTests`, `SsrfToolSetTests` |
+| NFR-SEC-011 | 6.10 | `SandboxEscapeTests` |
+| NFR-SEC-012 | 1.11 | `RateLimitingTests` |
+| NFR-SEC-013 | 0.2, 9.7 | `scan` target, `ImageTests` |
+| NFR-SEC-014 | 0.5 | `DynamicPluginLoaderTests` |
+| NFR-SEC-016 | 1.11 | `AuditLogTests` |
+| NFR-SEC-017 | 9.10 | Penetration test report |
+| NFR-PRIV-001, 006 | 9.10 | `EgressInventoryTests` |
+| NFR-PRIV-002 | 2.3, 9.8 | `TelemetryShapeTests`, `TelemetryContentTests` |
+| NFR-PRIV-003 | 9.3 | `DeletionCompletenessTests` |
+| NFR-PRIV-004 | 9.3 | `WorkspaceExportTests` |
+| NFR-PRIV-005 | 2.3, 9.10 | Redaction cases in `ChatClientPipelineOrderTests`; redactor reference tests |
+| NFR-OBS-001…005, 007 | 0.10, 9.8 | `SkeletonTests`, `TraceShapeTests`, `MetricsInventoryTests`, `TelemetryContentTests` |
+| NFR-OBS-006 | 3.10, 6.4 | `IngestionLogTests`, `TraceTests` |
+| NFR-QUAL-001…006, 008 | 4.11 | Evaluation suite with `BaselineComparer` gate |
+| NFR-QUAL-007 | 5.2, 5.3 | `LayoutAnalyzerGoldenTests`, `PdfLayoutQualityTests` |
+| NFR-QUAL-009 | 7.2 | `AgenticEvaluation` |
+| NFR-MNT-001…003, 007…009 | 0.2 | Coverage gate, analyzers, `api-check`, `openapi-check`, pipeline timing |
+| NFR-MNT-004 | 0.2 | `mutation` target on core projects |
+| NFR-MNT-005 | 0.7 | Conformance kits and nightly matrix |
+| NFR-MNT-006 | 0.10 | `ModuleBoundaryTests`, `LayeringTests`, `SeededViolationTests` |
+| NFR-MNT-010 | 0.2 | Flaky-test quarantine policy in CI |
+| NFR-MNT-011 | 9.12 | `OptionsDocumentationTests` |
+| NFR-PORT-001 | 0.1 | CI operating-system matrix |
+| NFR-PORT-002, 009 | 4.12 | `ComposeMinimalSmokeTests`, `StartupTimeTests` |
+| NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests` |
+| NFR-PORT-004, 005 | 9.7 | `KubernetesAssetsTests`, `ComposeFilesTests` |
+| NFR-PORT-006 | 9.6 | `<Storage>BlobStoreConformance`, `ProviderMatrixE2E` |
+| NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
+| NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests` |
+| NFR-UX-001…007 | 9.11 (and each UI work package) | `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
+| NFR-COMP-001 | 9.12 | `ApiDeprecationTests`, `openapi-check` |
+| NFR-COMP-002 | 6.3, 9.12 | `ImportExportTests`, `CanvasImportCompatibilityTests` |
+| NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `UpgradeTests` |
+| NFR-COMP-004 | 9.11 | `BrowserMatrixTests` |
+| NFR-COMP-005 | 5.13 | `SearchMigrationTests`, `CollectionLifecycleTests` |
+
+## 3. Reference behaviour map
+
+Where a work package says "reference behaviour", these are the corresponding areas of the reference implementation's repository (paths relative to its root). They are consulted to confirm expected behaviour and defaults; Prism-RAG is implemented to this plan's specification, and no code is copied.
+
+| Prism-RAG area | Work packages | Reference area |
+|---|---|---|
+| Query analysis, term weighting, synonyms | 4.1 | `internal/service/nlp/` (query builder, term weighting, synonym handling) |
+| Hybrid recall, ranking, rank features | 4.2, 4.3, 5.10 | `internal/service/nlp/` (retrieval, reranking) |
+| Citation attribution | 4.5 | `internal/service/citation.go` |
+| Chat completion pipeline | 4.8 | `internal/service/` (chat pipeline and completion files) |
+| Search store behaviour and query model | 3.3, 5.13, 10.3 | `internal/engine/` (store implementations and shared types) |
+| Pipeline execution and stage hand-off | 3.10–3.12 | `internal/ingestion/pipeline/`, `internal/ingestion/task/` |
+| Chunking strategies and templates | 3.9, 5.7, 5.8 | `internal/ingestion/component/chunker/`, `internal/parser/chunk/` |
+| Format parsers | 3.7, 5.4, 5.5 | `internal/parser/parser/` |
+| Layout-aware PDF parsing | 5.2, 5.3 | The native document-understanding packages under `internal/` (PDF layout, OCR, table structure) |
+| Enrichment (keywords, questions, tags, metadata) | 5.9, 7.10 | `internal/ingestion/component/` (extractor components) |
+| Knowledge compilation | 7.3–7.7 | `internal/ingestion/knowledge_compile/`, `internal/ingestion/component/knowledge_compiler/` |
+| Agentic retrieval template and tools | 7.1, 7.2 | `conf/agentic_rag.yaml`, `internal/agentic_rag/` |
+| Canvas format, compilation and runtime | 6.1–6.7 | `internal/agent/canvas/`, `internal/agent/runtime/`, `internal/agent/component/` |
+| Agent and graph runtime (replaced by Agent Framework) | 3.5, 3.6, 6.1, 6.2 | `internal/harness/` — consulted for semantics only |
+| Tools | 6.8 | `internal/agent/tool/` |
+| Sandbox | 6.10 | `internal/agent/sandbox/` |
+| MCP | 6.9, 8.8 | `internal/mcp/` |
+| Model providers | 2.5, 2.6, 9.5 | `internal/entity/models/`, `conf/` model catalogues |
+| Memory | 7.8 | `internal/service/` (memory files) |
+| Connectors and sync | 8.1–8.4 | `internal/syncer/`, `internal/syncer/connector/` |
+| Channels | 8.6, 8.7 | `internal/channels/` |
+| Permissions | 1.10, 9.1 | `internal/permission/` |
+| User-facing behaviour and defaults | all | `docs/guides/`, `docs/references/` |
+
+## 4. Coverage of the plan
+
+| Check | Rule | Enforced by |
+|---|---|---|
+| Every P0 requirement has a row with an existing test | Before R1 | `release-check` |
+| Every P1 requirement has a row with an existing test | Before R3 | `release-check` |
+| Every P2 requirement has a row with an existing test | Before R4 | `release-check` |
+| Every work package is referenced by at least one requirement or is marked as enabling (Phase 0, spikes) | Always | `release-check` |
+| Every test named here exists in the solution | Always | `TraceabilityTests` |

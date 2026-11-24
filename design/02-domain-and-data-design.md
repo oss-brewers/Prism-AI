@@ -1,0 +1,392 @@
+# 02 — Domain and Data Design
+
+## 1. Bounded contexts
+
+Each module in `01-architecture-overview.md` section 6 is a bounded context that owns its tables. No module reads another module's tables; it calls the owning module's contract or reacts to its events.
+
+| Context | Aggregates (root → parts) | Key invariants |
+|---|---|---|
+| **Identity** | `User`; `Workspace` → `Membership`, `Invitation`; `ApiKey`; `EmbedToken` | One personal workspace per user. A workspace always has exactly one owner. Key and token secrets exist only as hashes. |
+| **Models** | `ProviderInstance` → `InstanceModel`; `DefaultModels`; `ModelGroup` → members | Instance name unique per workspace and provider. A default model must be enabled and have the capability. |
+| **Knowledge** | `Dataset`; `Document` → `DocumentGeneration`; `Folder`; `File`; `Blob`; `TagSet` | Dataset name unique per owner. A document has at most one active generation. A blob is deleted only at reference count zero. The embedding model is immutable while incompatible chunks exist. |
+| **Ingestion** | `Pipeline` → `PipelineVersion`; `IngestionRun` → `StageRun` | Published versions are immutable. At most one non-terminal run per document. |
+| **Compilation** | `TemplateGroup` → `Template`; `Artifact`; `CompileBacklogItem` | Artifact identity is (dataset, kind, slug). Manual edits are flagged and survive unrelated compiles. |
+| **Retrieval** | `EvaluationSet` → `EvaluationCase`; `EvaluationRun` | Stateless services otherwise. |
+| **Conversations** | `Assistant`; `Conversation` → `Message` → `Reference`, `Feedback`; `SearchApp` | Messages are append-only except deletion of a whole exchange. |
+| **Agents** | `Agent` → `AgentVersion`; `AgentSession`; `Run` → `RunEvent`, `PendingRequest`; `Webhook`; `Schedule`; `McpServer`; `ToolCredential` | Published versions are immutable. Run events are append-only with gap-free sequence per run. |
+| **Memory** | `Memory` → `MemoryMessage`, `MemoryItem` | Embedding model and types are fixed once messages exist. Size limit enforced with FIFO eviction. |
+| **Connectors** | `DataSource` → `Link`; `SyncRun`; `SourceItem` | One active sync per link. Source item identity is (link, external id). |
+| **Channels** | `Channel`; `ChannelConversation` | One session per platform conversation. |
+| **Platform** | `Setting`; `AuditEvent`; `Quota`; `WebhookSubscription` → `Delivery`; `Operation` | Audit events are append-only. |
+
+## 2. Core entity relationships
+
+```mermaid
+erDiagram
+    WORKSPACE ||--o{ MEMBERSHIP : has
+    USER ||--o{ MEMBERSHIP : joins
+    WORKSPACE ||--o{ PROVIDER_INSTANCE : configures
+    WORKSPACE ||--o{ DATASET : owns
+    DATASET ||--o{ DOCUMENT : contains
+    DOCUMENT ||--o{ DOCUMENT_GENERATION : "indexed as"
+    DOCUMENT }o--|| BLOB : "original"
+    FILE }o--|| BLOB : "content"
+    FILE ||--o{ DOCUMENT : "linked as"
+    DATASET }o--o| PIPELINE_VERSION : "parses with"
+    DOCUMENT ||--o{ INGESTION_RUN : "processed by"
+    DATASET ||--o{ ARTIFACT : "compiled into"
+    WORKSPACE ||--o{ ASSISTANT : owns
+    ASSISTANT }o--o{ DATASET : searches
+    ASSISTANT ||--o{ CONVERSATION : has
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE ||--o{ REFERENCE : cites
+    WORKSPACE ||--o{ AGENT : owns
+    AGENT ||--o{ AGENT_VERSION : "published as"
+    AGENT ||--o{ AGENT_SESSION : has
+    AGENT_SESSION ||--o{ RUN : has
+    RUN ||--o{ RUN_EVENT : emits
+    RUN ||--o{ WORKFLOW_CHECKPOINT : "saved as"
+    WORKSPACE ||--o{ MEMORY : owns
+    WORKSPACE ||--o{ DATA_SOURCE : configures
+    DATA_SOURCE ||--o{ LINK : "feeds"
+    LINK }o--|| DATASET : into
+    LINK ||--o{ SOURCE_ITEM : tracks
+    SOURCE_ITEM }o--o| DOCUMENT : "materialised as"
+```
+
+Chunks are not a relational entity: they live in the search index (section 5) and, durably, as stage results in the blob store (section 6).
+
+## 3. Conventions
+
+| Topic | Rule |
+|---|---|
+| Naming | `snake_case` tables and columns (EF Core naming convention plugin); plural table names |
+| Keys | `uuid` primary keys generated in the application as UUID version 7 (`Guid.CreateVersion7()`), giving time-ordered inserts. Wrapped in strongly typed identifiers (`DatasetId`, `DocumentId`, …) with EF value converters |
+| Tenancy column | Every workspace-owned table has `workspace_id uuid not null`, first column of every secondary index |
+| Timestamps | `timestamptz`; `created_at`, `updated_at` set by an interceptor from `TimeProvider` |
+| Authorship | `created_by`, `updated_by` (user or service principal) set by the same interceptor |
+| Concurrency | PostgreSQL `xmin` as the EF concurrency token, surfaced to the API as an entity tag |
+| Foreign keys | Declared within a module with explicit delete behaviour. Across modules, identifiers are stored without a database foreign key and integrity is kept by events |
+| Enumerations | Stored as short text values, validated by check constraints |
+| Structured settings | `jsonb` columns mapped to typed owned objects with a `schema_version` property; never untyped dictionaries in code |
+| Soft delete | Only where recovery or audit requires it (`datasets`, `documents`, `agents`, `assistants`): `deleted_at`, filtered by a global query filter, purged by a background job after the grace period |
+| Text search on names | `citext` or lower-case functional indexes |
+| Large or append-heavy tables | Declarative range partitioning by month (`run_events`, `usage_events`, `audit_events`, `ingestion_messages`, `webhook_calls`) with retention by dropping partitions |
+
+## 4. Relational schema
+
+Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned tables.
+
+### 4.1 Identity
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `users` | `email` (unique, case-insensitive), `display_name`, `password_hash`, `status` (active, disabled), `is_platform_admin`, `locale`, `time_zone`, `theme`, `avatar_blob`, `mfa_state` jsonb, `last_sign_in_at` | `password_hash` null for external-only accounts |
+| `user_logins` | `user_id`, `provider`, `provider_subject` (unique pair) | External identities |
+| `workspaces` | `name`, `owner_user_id`, `is_personal`, `settings` jsonb (require MFA, default sharing, retention) | |
+| `workspace_members` | `workspace_id`, `user_id` (unique pair), `role` (owner, admin, editor, viewer) | |
+| `invitations` | `workspace_id`, `email`, `role`, `token_hash`, `expires_at`, `status` (pending, accepted, declined, revoked) | |
+| `api_keys` ws | `name`, `prefix` (8 chars, indexed), `key_hash`, `scopes` text[], `resource_scope` jsonb, `expires_at`, `last_used_at`, `revoked_at` | Lookup by prefix, constant-time hash compare |
+| `embed_tokens` ws | `resource_kind`, `resource_id`, `token_hash`, `allowed_origins` text[], `expires_at`, `revoked_at` | |
+
+### 4.2 Models
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `provider_instances` ws | `provider_id` (plugin id), `name` (unique per workspace + provider), `base_url`, `region`, `settings` jsonb, `secret_ref`, `status`, `credential_version` | |
+| `instance_models` ws | `instance_id`, `model_name`, `capabilities` (flags), `context_window`, `max_output_tokens`, `dimensions`, `tokenizer_id`, `enabled`, `is_manual`, `extra` jsonb | Overrides and manually added models; discovered models are cached, not stored |
+| `default_models` ws | `capability`, `model`, `instance`, `provider` (unique per workspace + capability) | |
+| `model_groups` ws, `model_group_members` | group `name`; member `position`, model reference | Failover chain |
+| `usage_events` ws (partitioned) | `occurred_at`, `user_id`, `feature`, `resource_id`, `provider`, `instance`, `model`, `input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `duration_ms`, `outcome` | Written in batches |
+| `usage_daily` ws | `day`, `feature`, `model…`, sums | Rolled up by the scheduler role |
+
+### 4.3 Knowledge
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `datasets` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `language`, `sharing_scope`, `embedding_model` (reference), `embedding_dimensions`, `priority`, `parsing_mode` jsonb (template id or pipeline version id + parser, chunker, extractor, indexer settings), `metadata_config` jsonb, `tag_set_dataset_id`, `stats` jsonb (documents, chunks, tokens, bytes), `deleted_at` | Unique (`workspace_id`, `owner_user_id`, lower(`name`)) where not deleted |
+| `blobs` ws | `sha256`, `size_bytes`, `media_type`, `storage_key`, `ref_count` | Unique (`workspace_id`, `sha256`) |
+| `folders` ws | `parent_id`, `name`, `path` (ltree) | |
+| `files` ws | `folder_id`, `name`, `blob_id`, `size_bytes`, `media_type`, `source` (upload, url, connector) | |
+| `documents` ws | `dataset_id`, `file_id`, `blob_id`, `name`, `media_type`, `size_bytes`, `status` (pending, queued, running, succeeded, failed, cancelled), `enabled`, `active_generation` int, `indexing_generation` int null, `overrides` jsonb, `metadata` jsonb, `source` jsonb (connector link, external id, url), `stats` jsonb (pages, chunks, tokens), `last_run_id`, `thumbnail_blob`, `uploaded_by`, `deleted_at` | Partial index on (`dataset_id`) where `indexing_generation is not null` — the *transition set* (section 5.3) |
+| `document_generations` ws | `document_id`, `generation`, `state` (building, active, retiring, removed), `config_hash`, `content_hash`, `chunk_count`, `stage_results` jsonb (blob keys of parsed, chunks, enrichment) | |
+| `chunk_overrides` ws | `document_id`, `generation`, `chunk_id`, `kind` (edit, add, disable, delete), `patch` jsonb | Manual changes, re-applied on index rebuild, dropped on re-parse |
+| `metadata_fields` ws | `dataset_id`, `key`, `type`, `allowed_values`, `source` (manual, generated, builtin, connector) | |
+| `tags` ws | `dataset_id`, `name`, `chunk_count` | For tag-set datasets |
+| `dataset_commits`, `dataset_commit_items` ws | commit `message`, `created_by`; item `path`, `blob_id`, `change` | Dataset versions (P3) |
+
+### 4.4 Ingestion
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `pipelines` ws | `name`, `sharing_scope`, `draft` jsonb (canvas document), `draft_hash` | |
+| `pipeline_versions` ws | `pipeline_id`, `number`, `definition` jsonb, `definition_hash`, `notes`, `published_by` | Immutable |
+| `ingestion_runs` ws | `document_id`, `dataset_id`, `trigger` (manual, upload, sync, reapply, rebuild), `pipeline_ref`, `config_hash`, `target_generation`, `status`, `stage`, `progress` (0–100), `attempt`, `started_at`, `finished_at`, `error` jsonb, `counters` jsonb, `workflow_run_id` | Unique partial index: one non-terminal run per document |
+| `ingestion_stage_runs` ws | `run_id`, `stage`, `status`, `started_at`, `finished_at`, `counters` jsonb, `result_blob`, `warnings` jsonb | |
+| `ingestion_messages` ws (partitioned) | `run_id`, `at`, `level`, `stage`, `text` | User-visible log |
+| `embedding_cache` ws | `model_key`, `text_sha256`, `vector` bytea, `last_used_at` | Evicted by age and size |
+
+### 4.5 Compilation
+
+| Table | Key columns |
+|---|---|
+| `compilation_template_groups` ws | `name`, `description`, `sharing_scope` |
+| `compilation_templates` ws | `group_id`, `kind` (tree, page_index, mind_map, graph, timeline, wiki, skills), `global_rules`, `settings` jsonb |
+| `artifacts` ws | `dataset_id`, `document_id` null, `kind`, `slug`, `title`, `parent_id`, `body` jsonb or `body_blob`, `summary`, `sources` jsonb (chunk ids), `content_hash`, `is_manual`, `generation`, `updated_reason` |
+| `artifact_edges` ws | `dataset_id`, `from_id`, `to_id`, `relation`, `weight`, `sources` jsonb |
+| `compile_backlog` ws | `dataset_id`, `document_id` null, `kind`, `reason` (added, changed, removed, manual), `enqueued_at`, `claimed_by`, `claimed_until` |
+| `compile_runs` ws | `dataset_id`, `kind`, `status`, `counters` jsonb, `error`, `workflow_run_id` |
+
+### 4.6 Retrieval and Conversations
+
+| Table | Key columns |
+|---|---|
+| `evaluation_sets` ws, `evaluation_cases`, `evaluation_runs` | set `dataset_id`, `name`; case `question`, `expected_documents`, `expected_passages`, `reference_answer`; run `settings` jsonb, `metrics` jsonb |
+| `assistants` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `chat_model`, `generation` jsonb, `greeting`, `dataset_ids` uuid[], `system_prompt`, `variables` jsonb, `retrieval` jsonb, `empty_response`, `features` jsonb (citations, tts, web search provider, multi-turn, keyword analysis, cross-language), `agentic` jsonb (decision model, template), `published` jsonb, `deleted_at` |
+| `conversations` ws | `assistant_id`, `user_id` or `external_user`, `title`, `session_state` jsonb, `channel_ref`, `last_message_at` |
+| `messages` ws | `conversation_id`, `seq`, `role`, `content`, `reasoning`, `mode`, `effort`, `attachments` jsonb, `usage` jsonb, `finish_reason`, `run_id` |
+| `message_references` ws | `message_id`, `ordinal`, `chunk_id`, `document_id`, `dataset_id`, `document_name`, `pages`, `positions` jsonb, `score`, `source_url`, `kind` (corpus, web), `spans` jsonb |
+| `message_feedback` ws | `message_id`, `user_id`, `rating`, `comment` |
+| `search_apps` ws | `name`, `dataset_ids`, `retrieval` jsonb, `model`, `features` jsonb, `sharing_scope`, `published` jsonb |
+
+### 4.7 Agents
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `agents` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `kind` (conversational, task, webhook), `sharing_scope`, `tags` text[], `draft` jsonb, `draft_hash`, `published_version_id`, `deleted_at` | |
+| `agent_versions` ws | `agent_id`, `number`, `definition` jsonb, `definition_hash`, `notes` | Immutable |
+| `agent_templates` | `slug`, `title`, `category`, `definition` jsonb, `locale` | Seeded, global |
+| `agent_sessions` ws | `agent_id`, `user_id` or `external_user`, `title`, `variables` jsonb, `session_state` jsonb, `channel_ref` | |
+| `session_messages` ws | `session_id`, `seq`, `role`, `content`, `attachments`, `run_id` | |
+| `runs` ws | `kind` (agent, pipeline, compile, iteration_child), `definition_ref`, `definition_hash`, `session_id`, `parent_run_id`, `status`, `inputs` jsonb, `outputs` jsonb, `usage` jsonb, `error` jsonb, `step_count`, `lease_owner`, `lease_until`, `started_at`, `finished_at`, `trigger` | One table for all workflow runs |
+| `run_events` ws (partitioned) | `run_id`, `seq` (unique pair), `type`, `node_id`, `at`, `data` jsonb | Append-only |
+| `pending_requests` ws | `run_id`, `request_id`, `port_id`, `kind` (input, approval), `payload` jsonb, `answered_at`, `answer` jsonb | |
+| `workflow_checkpoints` ws | `run_id`, `checkpoint_id`, `parent_checkpoint_id`, `created_at`, `envelope` jsonb (format, framework version, definition hash, compressed flag), `payload` bytea | Section 4.8 |
+| `agent_webhooks` ws | `agent_id`, `path_token`, `methods`, `security` jsonb, `secret_ref`, `ip_allow_list`, `response_mode`, `schema` jsonb | |
+| `webhook_calls` ws (partitioned) | `webhook_id`, `at`, `source`, `outcome`, `run_id`, `latency_ms` | |
+| `agent_schedules` ws | `agent_id`, `cron`, `time_zone`, `inputs` jsonb, `next_run_at`, `enabled` | |
+| `mcp_servers` ws | `name`, `transport`, `url`, `headers_secret_ref`, `settings` jsonb, `status` | |
+| `tool_credentials` ws | `name`, `kind`, `secret_ref` | |
+| `attachments` ws | `owner_kind`, `owner_id`, `blob_id`, `name`, `media_type`, `expires_at` | Run and conversation files |
+
+### 4.8 Workflow checkpoints
+
+`PostgresCheckpointStore` maps the framework contract directly:
+
+| Framework call | SQL effect |
+|---|---|
+| `CreateCheckpointAsync(sessionId, value, parent)` | Insert a row with a new `checkpoint_id` (UUID v7), `run_id = sessionId`, `parent_checkpoint_id`, compressed payload |
+| `RetrieveCheckpointAsync(sessionId, key)` | Select by (`run_id`, `checkpoint_id`) |
+| `RetrieveIndexAsync(sessionId, withParent)` | Select ids for the run, optionally filtered by parent |
+
+Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps the latest checkpoint of finished runs and deletes the rest.
+
+### 4.9 Memory, Connectors, Channels
+
+| Table | Key columns |
+|---|---|
+| `memories` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `embedding_model`, `embedding_dimensions`, `chat_model`, `types` text[], `size_limit_bytes`, `size_bytes`, `forgetting_policy`, `extraction` jsonb, `isolation` (shared, per_user), `sharing_scope` |
+| `memory_messages` ws | `memory_id`, `seq`, `agent_id`, `session_id`, `end_user`, `role`, `content`, `at`, `extracted_at`, `size_bytes` |
+| `memory_items` ws | `memory_id`, `type` (semantic, episodic, procedural), `content`, `source_message_ids`, `end_user`, `valid_from`, `valid_to`, `forgotten_at`, `size_bytes` |
+| `data_sources` ws | `connector_id`, `name`, `config` jsonb, `secret_ref`, `status`, `oauth_state` jsonb |
+| `data_source_links` ws | `data_source_id`, `dataset_id`, `scope` jsonb, `schedule` (cron or interval), `prune_schedule`, `auto_parse`, `status`, `next_sync_at`, `cursor` jsonb |
+| `sync_runs` ws | `link_id`, `kind` (sync, prune, rebuild), `status`, `counters` jsonb, `checkpoint` jsonb, `error`, `started_at`, `finished_at` |
+| `source_items` ws | `link_id`, `external_id` (unique pair), `fingerprint`, `document_id`, `last_seen_snapshot`, `permissions` jsonb |
+| `channels` ws | `channel_plugin_id`, `name`, `target_kind`, `target_id`, `config` jsonb, `secret_ref`, `enabled`, `runtime_status` jsonb |
+| `channel_conversations` ws | `channel_id`, `platform_conversation_key` (unique pair), `session_ref` |
+
+### 4.10 Platform
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `settings` | `scope` (platform or workspace id), `key`, `value` jsonb | Runtime settings with change notification |
+| `audit_events` (partitioned) | `at`, `workspace_id`, `actor`, `action`, `target_kind`, `target_id`, `outcome`, `source_ip`, `details` jsonb, `prev_hash`, `hash` | Hash chain makes tampering evident |
+| `quotas`, `quota_usage` | per workspace limits and period counters | |
+| `webhook_subscriptions` ws, `webhook_deliveries` ws | subscription `url`, `events`, `secret_ref`; delivery `event_id`, `attempt`, `status`, `next_attempt_at` | |
+| `operations` ws | `kind`, `status`, `progress`, `result` jsonb, `error` jsonb, `resource_ref` | Long-running operations |
+| `outbox_messages` | `occurred_at`, `type`, `payload` jsonb, `workspace_id`, `trace_context`, `dispatched_at`, `attempts` | Section 8 |
+| `inbox_messages` | `consumer`, `message_id` (unique pair), `processed_at` | Idempotent consumption |
+| `jobs`, `job_dead_letters` | Section 8.2 | `queue.postgres` plugin |
+| `leases` | `resource` (PK), `owner`, `fencing_token`, `expires_at` | `leases.postgres` plugin |
+| `secrets` | `id`, `scope`, `name`, `ciphertext`, `key_id` | `secrets.dataprotection` plugin |
+| `data_protection_keys` | key ring | ASP.NET Core Data Protection |
+| `host_heartbeats` | `host_id`, `roles`, `version`, `started_at`, `last_seen_at`, `stats` jsonb | System status |
+| `schema_info` | `component`, `version`, `applied_at` | Relational and search-index schema versions |
+
+## 5. Search index design
+
+### 5.1 Collections
+
+Records are grouped into **collections by vector dimension and metric**, shared by all workspaces: `chunks_d{dimensions}` (for example `chunks_d1024`) and `memory_d{dimensions}`. A collection is created on first use of a dimension through `EnsureCollectionAsync`. Sharing avoids one index per workspace or dataset (C10), while the mandatory `IndexScope` gives isolation.
+
+| Store | Isolation and partitioning inside a collection |
+|---|---|
+| PostgreSQL | Table `chunks_d{n}` hash-partitioned on `workspace_id`; row-level security on `workspace_id`; HNSW index per partition; b-tree on (`workspace_id`, `dataset_id`, `document_id`); GIN on the `tsvector` and on `metadata` |
+| Qdrant | One collection per dimension; `workspace_id` as the tenant payload key with tenant-optimised indexing; payload indexes on filter fields; BM25 sparse vector for lexical search |
+| Elasticsearch / OpenSearch | One index per dimension with routing by `workspace_id`; filter on `workspace_id` and `dataset_id`; language analysers per `lang` sub-field |
+| Azure AI Search | One index per dimension; filterable `workspace_id`; semantic and vector profiles |
+
+Large workspaces may be given a dedicated collection by an operator setting; this is a plugin-level placement decision invisible to callers.
+
+### 5.2 Record schema
+
+| Field | Portable type | Purpose |
+|---|---|---|
+| `id` | Keyword | Deterministic: hash of (document id, generation, kind, ordinal, content hash) |
+| `workspace_id`, `dataset_id`, `document_id` | Keyword | Scope and filters |
+| `generation` | Integer | Index generation of the document (section 5.3) |
+| `kind` | Keyword | `chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim`, `tree_node`, `question` |
+| `ordinal` | Integer | Reading order within the document |
+| `parent_id` | Keyword | Parent chunk for child records |
+| `text` | Text(lang) | Chunk body; lexical boost 2 |
+| `title` | Text(lang) | Document title and heading path; lexical boost 2 |
+| `keywords` | Keyword[] + Text | Auto and manual keywords; lexical boosts 30 (exact) and 20 (analysed) |
+| `questions` | Text[] | Auto and manual questions; lexical boost 20 |
+| `summary` | Text(lang) | Contextual summary |
+| `tags` | Keyword[] | Tags |
+| `tag_features` | Json (map tag → weight) | Rank feature |
+| `priority` | Float | Dataset retrieval priority; rank feature |
+| `available` | Boolean | Chunk enabled and document enabled |
+| `pages` | Integer[] | Page numbers |
+| `positions` | Json | Bounding boxes per page |
+| `heading_path` | Keyword[] | Section path |
+| `image_ref` | Keyword | Blob key of the chunk image |
+| `token_count` | Integer | |
+| `lang` | Keyword | Content language |
+| `metadata` | Json (flattened keys filterable) | Document and chunk metadata |
+| `source_url` | Keyword | Link back to the source |
+| `is_manual` | Boolean | Manually added or edited |
+| `updated_at` | DateTime | |
+| `vector` | DenseVector(n, cosine) | Embedding of the selected field(s), blended with the title vector by the filename weight |
+| `sparse` | SparseVector (optional) | Where the store supports learned or BM25 sparse vectors |
+
+When a store lacks server-side analysis, the plugin also stores pre-analysed token fields produced by `ITextAnalyzer` (`text_tokens`, `title_tokens`, …) and searches those.
+
+### 5.3 Index generations and the transition guard
+
+Re-parsing must never expose a partial or empty document (FR-ING-005). The relational store decides which generation is visible; the search store only holds records.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant I as Index stage
+    participant DB as documents row
+    participant S as Search index
+    I->>DB: set indexing_generation = g+1 (document joins the transition set)
+    I->>I: wait guard delay (cache TTL + margin)
+    I->>S: upsert all records with generation g+1
+    I->>DB: set active_generation = g+1, indexing_generation = g (retiring)  [one transaction]
+    I->>S: delete records with generation g
+    I->>I: wait guard delay
+    I->>DB: set indexing_generation = null (document leaves the transition set)
+```
+
+**Query-time rule.** For the datasets in scope, retrieval loads the *transition set* — documents with `indexing_generation is not null` and their `active_generation` — from a short-lived cache (default 2 s) and discards any hit that belongs to a transition-set document but has `generation ≠ active_generation`. The set is tiny (documents being indexed right now), so the check is cheap, and the candidate window is enlarged by the number of discarded hits.
+
+**Why this is safe.** A document is in the transition set for longer than the cache lifetime before the first new record is written and after the last old record is deleted, so every query that can see two generations also knows which one is active. The same rule covers first-time indexing (`active_generation` is null until activation, so nothing is visible early). The guard is store-independent and is exercised by `TCK-SEARCH` and by a concurrency test under continuous query load.
+
+### 5.4 Rebuild and migration
+
+The index is a derived projection. `stage_results` on each generation points to the durable chunk file in the blob store, and `chunk_overrides` holds manual changes; `prismrag admin search rebuild` re-creates all records from those plus cached embeddings. Store-to-store migration copies records with `ScanAsync` → `UpsertAsync` (document 03, section 13.1).
+
+## 6. Blob store layout
+
+Keys are opaque to callers (`BlobKey` is built by helper factories). Layout:
+
+| Prefix | Content | Lifetime |
+|---|---|---|
+| `ws/{workspace}/cas/{sha256[0..2]}/{sha256}` | Uploaded originals, content-addressed | Until reference count reaches zero |
+| `ws/{workspace}/doc/{document}/gen/{n}/parsed.json.zst` | `ParsedDocument` | With the generation |
+| `ws/{workspace}/doc/{document}/gen/{n}/chunks.jsonl.zst` | Chunks with enrichment | With the generation |
+| `ws/{workspace}/doc/{document}/img/{hash}.{ext}` | Extracted images, chunk images, page thumbnails | With the document |
+| `ws/{workspace}/artifact/{artifact}/…` | Large artifact bodies | With the artifact |
+| `ws/{workspace}/run/{run}/…` | Run attachments, generated files, large state values | Run retention |
+| `ws/{workspace}/tmp/{id}` | Resumable upload parts, test-run outputs | 24 hours |
+| `platform/models/{pack}/{file}` | Layout model packs | Until replaced |
+
+Every key starts with the workspace, so a store-level policy can add another isolation layer where the provider supports it.
+
+## 7. Tenancy enforcement
+
+Three independent layers (NFR-SEC-001):
+
+| Layer | Mechanism |
+|---|---|
+| **Application** | `IWorkspaceContext` is set once per request (from the credential) or per job (from the envelope). The `DbContext` applies a global query filter `workspace_id = current` to every workspace-owned entity and stamps `workspace_id` on insert; saving an entity with a different workspace throws. Repositories expose no workspace parameter. |
+| **Database** | Row-level security is enabled on every workspace-owned table with the policy `workspace_id = current_setting('prismrag.workspace_id')::uuid`. A connection interceptor sets that variable at the start of each transaction. The application role does not own the tables and cannot bypass the policy; the migrator role can. |
+| **Search and blobs** | `IndexScope` is a required argument of every search operation; plugins add the workspace filter unconditionally. Blob keys are built from the workspace by the key factory. |
+
+Cross-workspace operations (platform administration, schedulers) use an explicit `SystemScope` that must be opened in code, is audited, and is forbidden in request handlers by an architecture test.
+
+**Sharing.** A member of workspace W acting on a resource of W is the normal case. Shared resources resolve models and credentials in the owning workspace (document 04, section 2.2). There is no cross-workspace sharing in this design.
+
+## 8. Reliable messaging
+
+### 8.1 Outbox and inbox
+
+1. A command handler changes aggregates and raises domain events.
+2. On save, a `DbContext` interceptor converts integration-worthy events to `outbox_messages` rows **in the same transaction**.
+3. The outbox dispatcher (every host) claims undispatched rows with `FOR UPDATE SKIP LOCKED`, publishes them to `IEventBus`, and marks them dispatched. PostgreSQL `LISTEN/NOTIFY` wakes it immediately; a timer covers missed notifications.
+4. Consumers record (`consumer`, `message_id`) in `inbox_messages` in the same transaction as their effect, making handling idempotent.
+
+Enqueuing a job is itself an outbox effect, so "create document and queue ingestion" is atomic.
+
+### 8.2 Job queue on PostgreSQL
+
+| Column | Purpose |
+|---|---|
+| `id`, `queue`, `payload` jsonb, `workspace_id` | Identity and routing |
+| `priority`, `available_at` | Ordering and delay |
+| `fair_key` | Usually the workspace; used for fair-share leasing |
+| `dedup_key` (unique where not finished) | Prevents duplicate enqueue |
+| `attempt`, `max_attempts` | Retry control |
+| `lease_owner`, `lease_until` | Visibility timeout |
+| `status` (ready, leased, done, dead) | |
+| `last_error` | Diagnostics |
+
+**Lease query.** Select ready jobs whose `available_at` has passed, ordered so that each `fair_key` receives a turn before any key receives a second (window function over `fair_key`), then by priority and age; lock with `FOR UPDATE SKIP LOCKED`; set the lease. Expired leases return to `ready` by a reaper. `NOTIFY` on enqueue gives sub-second pickup; polling is the fallback.
+
+**Semantics.** At-least-once. Handlers are idempotent by design (stage results keyed by hashes, deterministic ids, upserts). After `max_attempts` a job moves to `job_dead_letters` with its error and can be re-driven from the admin console.
+
+Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative, so status, retries and dead-lettering behave identically across plugins.
+
+## 9. Caching
+
+| Cache | Key | Lifetime | Invalidation |
+|---|---|---|---|
+| Model clients | workspace, model reference, credential version | Sliding 30 min | Instance change event |
+| Model listings | instance | 10 min | Manual refresh |
+| Workspace membership and permissions | user, workspace | 60 s | Membership change event |
+| Dataset and assistant configuration | id, concurrency token | 5 min | Update event |
+| Transition set | dataset ids | 2 s | Time only (the guard delay depends on it) |
+| Compiled workflows | definition hash | Size-bounded | Never (content-addressed) |
+| Embeddings | model key, text hash | Persistent table, age-evicted | — |
+| Parse results | blob hash, parser id and version, options hash | With the generation | — |
+| Query embeddings | model key, normalised query | 10 min | — |
+
+`HybridCache` provides in-process caching with optional distributed second level and stampede protection. Event-driven invalidation travels on `IEventBus`.
+
+## 10. Migrations
+
+| Aspect | Design |
+|---|---|
+| Relational | EF Core migrations in `PrismRag.Infrastructure.Migrations.Postgres`. `PrismRag.Migrator` applies them, then records the version in `schema_info`. Hosts compare their expected version at start-up and refuse to run against an older or newer major schema (FR-ADM-011). |
+| Expand and contract | A release adds columns and tables (expand) so the previous release still runs; removal happens one release later (contract). This is what allows rolling upgrades. |
+| Row-level security | Policies are created by migrations through a helper that every new workspace-owned table must call; an integration test fails if a table with `workspace_id` lacks a policy. |
+| Search index | `CollectionSpec` versions are tracked in `schema_info`. Additive field changes are applied in place; incompatible changes create a new collection and re-index in the background, then switch (NFR-COMP-005). |
+| Other providers | SQL Server and MySQL have their own migration assemblies generated from the same model; provider differences (JSON, ltree, partitioning, row-level security) are isolated behind `IRelationalDialect`. |
+| Seed data | Built-in pipelines, templates and settings are embedded resources applied idempotently by the migrator. |
+
+## 11. Data lifecycle
+
+| Data | Retention default | Purge mechanism |
+|---|---|---|
+| Soft-deleted datasets, documents, agents, assistants | 7 days | Scheduler job: hard delete rows, index records, blobs |
+| Run events, webhook calls, ingestion messages | 30 days | Drop monthly partitions |
+| Usage events | 13 months (daily rollups kept) | Drop partitions |
+| Audit events | 24 months | Drop partitions after optional export |
+| Temporary blobs | 24 hours | Scheduler job |
+| Conversations and sessions | Unlimited unless the workspace sets a period | Scheduler job |
+| Finished-run checkpoints | Latest only, for the run-history period | Scheduler job |
+
+Deleting a workspace enqueues a deletion operation that removes index records by scope, blobs by prefix, and rows by `workspace_id`, and records completion in the audit log (NFR-PRIV-003).

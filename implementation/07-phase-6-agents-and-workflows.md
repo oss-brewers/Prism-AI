@@ -1,0 +1,598 @@
+# Phase 6 — Agents and Workflows
+
+**Goal.** Builders design agents on a canvas, test them with full traces, publish immutable versions, and run them durably — with tools, MCP, sandboxed code, human input, webhooks and embedding. Custom ingestion pipelines use the same canvas.
+
+**Milestone.** M6 — Agents run. **Release.** R3 (with Phase 9). **Effort.** ≈ 40 engineer-weeks. Can run in parallel with Phase 5.
+
+**Entry criteria.** R1 released; the canvas validation of WP-0.8 reviewed.
+
+**Exit criteria.**
+
+1. Journey J3 passes end to end: build from a template, test, debug a node, publish, embed.
+2. A run killed mid-execution resumes from its last checkpoint and completes without repeating finished nodes; a run suspended for input resumes after a host restart.
+3. `TCK-NODE`, `TCK-TOOL` and `TCK-SANDBOX` pass for all shipped nodes, tools and sandbox providers.
+4. The SSRF, sandbox-escape and prompt-injection test sets pass.
+5. Every shipped agent template runs green in the template regression suite.
+6. NFR-PERF-020 is met by the canvas editor.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 6.1 | Compiler completion: variables, templates, routing, containers | XL | 3.5 |
+| 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 |
+| 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 |
+| 6.4 | Sessions and run API | L | 6.2, 6.3 |
+| 6.5 | Nodes: flow and data | L | 6.1 |
+| 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 |
+| 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 |
+| 6.8 | Tool framework and built-in tools | XL | 6.6 |
+| 6.9 | MCP client | L | 6.8 |
+| 6.10 | Code sandbox | L | 6.8 |
+| 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 |
+| 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 |
+| 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 |
+| 6.14 | Chat attachments and assistant publishing | M | 6.11 |
+| 6.15 | Canvas editor | XL | 6.3, 0.8 |
+| 6.16 | Run, trace and settings UI | L | 6.4, 6.15 |
+| 6.17 | Agent templates and phase checks | L | all |
+
+---
+
+### WP-6.1 — Compiler completion: variables, templates, routing, containers
+
+**Requirements:** FR-AGT-003, 047, 048; design 04 §4–5 · **Size:** XL
+
+**Code** — `PrismRag.AI/Canvas`
+
+| Type | Responsibility |
+|---|---|
+| `VariableStore` | Over `IWorkflowContext` state scopes `sys`, `conv`, `env`, `nodes`, `loop:<id>`, `item:<id>`; typed get/set; values over 64 KiB stored as `BlobRef` |
+| `ReferenceParser`, `ReferenceResolver` | `{{scope.path}}` parsing; dot and index access; type information from node descriptors |
+| `ReferenceValidator` | Compile-time checks: reference exists, is upstream-reachable, and type-compatible with the consuming field |
+| `TemplateRenderer` | Sandboxed Liquid-compatible rendering: allow-listed filters, no host access, output size and time limits |
+| `ConditionEvaluator` | Operators of FR-AGT-015 over typed values with AND/OR groups |
+| `ErrorPolicy`, `ErrorPolicyExecutor` | Retry count and delay; then fail, default output, or `error` port |
+| `NodeExecutor` completion | Input resolution, error policy, output write, port selection |
+| `CanvasCompiler` completion | Named-port conditional edges (`AddEdge<NodeActivation>` with port predicate); container compilation hooks (`IContainerNodeCompiler`) for loop, iteration and parallel; sub-workflow binding with `BindAsExecutor` |
+| `CanvasValidator` completion | Agent-kind rules: Begin mode consistency, reference checks, container body rules (single entry), credential and model existence through `ICanvasResourceChecker` (implemented by the Agents module) |
+| `EnvironmentVariables` | Resolution of `env` entries to tool credentials at run start; secrets never written to state (kept in the run's in-memory activation context) |
+
+**Tests** — `PrismRag.AI.Tests/Canvas`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `VariableStoreTests` | Unit (lockstep harness) | set then get next superstep · scopes isolated · large value stored as blob reference and read back transparently · missing key → typed default or error by policy |
+| `ReferenceParserTests` | Unit | simple, nested, indexed paths · escaped braces · malformed reference reported with position |
+| `ReferenceValidatorTests` | Unit | missing node · missing output · downstream reference rejected · type mismatch reported · loop variables visible only inside the loop |
+| `TemplateRendererTests` | Unit | substitution · conditionals and loops · allow-listed filters · disallowed tag rejected · output cap · time limit · template injection through a variable value is inert |
+| `ConditionEvaluatorTests` | Unit | every operator for string, number, boolean, null, array · AND/OR grouping · type coercion rules · empty and not-empty semantics |
+| `ErrorPolicyExecutorTests` | Unit (fake time) | retries then succeeds · retries exhausted → fail · default output written · error port taken |
+| `CanvasCompilerRoutingTests` | Unit | switch routes by case order with default · two edges from one port fan out · error port edge compiled · graph determinism |
+| `CanvasValidatorAgentTests` | Unit | one case per added rule |
+| `SecretHandlingTests` | Unit | secret environment values never appear in workflow state, checkpoints or events (asserted by scanning serialised state) |
+| `CompilerProperties` (CsCheck) | Unit | random valid linear and branching graphs compile and terminate under lockstep with stub nodes within the step limit |
+
+**Coverage:** core thresholds; mutation target ≥ 80 % for evaluator, resolver and renderer · **Verify:** `test-unit`, `mutation -Project PrismRag.AI`
+
+**Done when:** all agent-kind validation rules produce checklist items with node ids and stable codes.
+
+---
+
+### WP-6.2 — Run service completion: suspend, resume, approvals, child runs
+
+**Requirements:** FR-AGT-042…046, 048; NFR-AVAIL-003; NFR-SCALE-007; design 04 §6–7 · **Size:** XL
+
+**Code** — `PrismRag.AI/Runs`
+
+| Type | Responsibility |
+|---|---|
+| `PendingRequest` (entity) + store | Run, request id, port id, kind (input, approval), payload, answer; idempotent answer by request id |
+| `WorkflowRunService` completion | Handling of `RequestInfoEvent`: persist, mark `Suspended`, emit events, end execution; `ResumeAsync`: validate reply, recompile, `GetLatestCheckpointAsync`, `ResumeStreamingAsync`, `SendResponseAsync` |
+| `RunEventProjector` completion | Agent update events → content, reasoning and tool events; input and approval requests; attachments; mapping table of design 04 §7 |
+| `ChildRunCoordinator` | Deterministic child run ids (parent id + node id + index); start, await, re-attach on resume; bounded concurrency; cancellation propagation |
+| `RunAdmission` | Quota and concurrent-run checks (via `IQuotaService`) before start |
+| `IdempotencyKeys` | (run id, node id, step, call index) keys for effects; `NonRepeatableEffectGuard` suspends for confirmation instead of repeating a non-idempotent tool after recovery |
+| `RunLimits` enforcement | Steps, wall time per segment, tokens, sub-agent depth |
+| `SuspensionExpiryJob` | Optional time limit on suspended runs → `Expired` |
+| `CheckpointEnvelopeMigrator` | Reads older envelope formats; refuses unsupported ones with a specific error |
+
+**Tests** — `PrismRag.AI.Tests/Runs`, `PrismRag.IntegrationTests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `SuspendResumeTests` | Component (lockstep, scripted nodes) | request port suspends the run and closes the stream · pending request persisted · reply resumes and completes · duplicate reply ignored · reply with wrong shape rejected · cancel while suspended → Cancelled |
+| `ResumeAcrossRestartTests` | Integration | suspend, dispose the host, start a new host, reply → completes with correct state |
+| `RecoveryIdempotencyTests` | Integration | kill mid-run after a checkpoint: completed nodes not re-executed · idempotent tool receives the same idempotency key on repeat · non-repeatable tool causes a confirmation suspension instead of a repeat |
+| `ChildRunCoordinatorTests` | Component | children run with bounded concurrency · results collected in input order · parent resumed after restart re-attaches to finished children · child failure policy (fail parent or collect error) · cancellation cascades |
+| `RunEventProjectorAgentTests` | Unit | every row of the mapping table · internal framework events not exposed · payload schema versions |
+| `RunLimitTests` | Component | step limit, time limit and token limit each fail the run with their specific code · depth limit blocks deeper sub-agents |
+| `SuspendedRunScaleTests` | Perf | 100,000 suspended runs consume storage only (no timers, no memory growth in hosts) |
+| `CheckpointEnvelopeTests` | Unit | current format round-trip · older supported format migrated · unsupported format → specific error |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** exit criterion 2 holds with scripted nodes.
+
+---
+
+### WP-6.3 — Agent definitions, versions, publishing and templates
+
+**Requirements:** FR-AGT-002, 004…007 · **Size:** L
+
+**Code** — module `Agents`
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| Domain | `Agent` (aggregate, `IShareable`) → `AgentVersion` | Draft document and hash; `SaveDraft`; `Publish(notes)` creates the next immutable version only when the checklist has no errors; `Restore(version)` copies into the draft; tags; kind derived from Begin mode |
+| | `AgentTemplate` | Seeded global rows |
+| Application | `CreateAgentCommand` (blank or from template), `SaveDraftCommand` (`If-Match`), `ValidateDraftQuery` (checklist), `PublishAgentCommand`, `ListVersionsQuery`, `GetVersionQuery`, `RenameVersionCommand`, `RestoreVersionCommand`, `DeleteVersionCommand` (not the published one), `DeleteAgentCommand`, `SetTagsCommand`, `ListAgentsQuery` (tags, search) | |
+| | `ExportAgentQuery`, `ImportAgentCommand` | Versioned JSON; import maps models, datasets, tools and credentials by name and reports missing ones; never exports secrets |
+| | `CanvasResourceChecker : ICanvasResourceChecker` | Existence and access checks for referenced resources |
+| | `NodeCatalogQuery`, `ToolCatalogQuery` | `/catalog/nodes`, `/catalog/tools` |
+| Endpoints | `/agents` CRUD, `/agents/{id}/draft`, `/agents/{id}:validate`, `/agents/{id}:publish`, `/agents/{id}/versions…`, `/agents/{id}:export`, `/agents:import`, `/agents/templates`, `/catalog/nodes`, `/catalog/tools` | |
+
+**Tests** — `PrismRag.Agents.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `AgentTests` | Unit | publish blocked with checklist errors · version numbers increase · published version immutable · restore copies into draft · cannot delete the published version |
+| `DraftTests` | Component | autosave with entity tag · stale save → 412 · invalid JSON rejected · draft with warnings saves |
+| `PublishTests` | Component | publish creates version and sets pointer · runs use the published version while the draft changes · notes stored |
+| `ImportExportTests` | Component | round-trip equivalence (definition hash equal) · missing model reported, not failed · export contains no secret values · older schema version upgraded on import |
+| `SharingTests` | Component | workspace-scoped agent runnable by a viewer · editor edits but cannot delete or change scope |
+| `CatalogTests` | Component | catalogue lists installed node and tool plugins with schemas |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
+
+**Done when:** agents pass the authorization matrix and isolation suite.
+
+---
+
+### WP-6.4 — Sessions and run API
+
+**Requirements:** FR-AGT-040…042, 046, 049, 050, 054 · **Size:** L
+
+**Code** — module `Agents`
+
+| Type | Responsibility |
+|---|---|
+| `AgentSession` (aggregate) → `SessionMessage` | Conversation variables, serialized framework session state, messages; implements `IConversationHistoryReader` for agents |
+| `StartRunCommand` | Resolves definition (published, or draft for test runs with `mode=test`), validates Begin inputs, admission, creates or continues the session, starts through `IWorkflowRunService` |
+| `RespondToRunCommand`, `ApproveToolCallCommand`, `CancelRunCommand` | Suspension replies and cancellation |
+| `DebugNodeCommand` | Compiles a single-node workflow with supplied inputs and runs it |
+| `RunQueries` | List runs (status, date), get run, get trace (node tree from `run_events`), observe events |
+| `AttachmentService` | Run and session file uploads; on-demand parsing through `ParserSelector`; expiry with the session |
+| `RunHistoryRetentionJob` | Retention of runs, events and attachments |
+| Endpoints | `POST /agents/{id}/runs` (SSE), `GET /agents/{id}/runs`, `GET …/runs/{runId}`, `GET …/runs/{runId}/events` (SSE resume), `GET …/runs/{runId}/trace`, `POST …/runs/{runId}/responses`, `POST …/runs/{runId}/approvals`, `POST …/runs/{runId}:cancel`, `POST /agents/{id}/nodes/{nodeId}:debug`, `/agents/{id}/sessions…`, `/agents/{id}/attachments` |
+
+**Tests** — `PrismRag.Agents.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `StartRunTests` | Component (scripted nodes) | published version used by default · test mode uses draft · missing required Begin input → 400 with field · quota exceeded → 429 · events stream in contract order |
+| `SessionTests` | Component | second message continues session state and variables · history budget applied · rename and delete |
+| `RespondTests` | Component | reply resumes · reply to an answered request ignored · reply by another user rejected |
+| `CancelTests` | Component | cancel within 2 s · partial outputs kept · cancelling a finished run is a no-op |
+| `DebugNodeTests` | Component | node runs alone with supplied inputs and returns outputs and events |
+| `TraceTests` | Component | trace tree reconstructs node order, timings, inputs and outputs summaries from events |
+| `AttachmentTests` | Component | file available as `sys.files` · parsed on demand · not added to any dataset · removed with the session |
+| `RunObserveTests` | Component | observer reconnect with last event id receives only later events · observer detaching does not cancel the run |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
+
+**Done when:** an API client can start, observe, answer and cancel runs for any published agent.
+
+---
+
+### WP-6.5 — Nodes: flow and data
+
+**Requirements:** FR-AGT-010, 013…015, 023, 026, 027 · **Size:** L
+
+**Code** — `PrismRag.Plugins.Nodes` (one factory + executor + config record + JSON Schema per node)
+
+| Node | Key behaviour |
+|---|---|
+| `begin` | Modes conversational, task, webhook; input form field types (text, paragraph, dropdown, number, boolean, file, JSON); seeds `sys` and `conv`; greeting metadata |
+| `message` | Template render; streams as content events; attachments; optional memory-save hook (no-op until Phase 7) |
+| `await-response` | Builds `InputRequest` (free text or form schema); `RequestPort` binding; writes reply to outputs |
+| `switch` | Ordered cases through `ConditionEvaluator`; one port per case plus `default` |
+| `text` | Split by delimiter(s) → array; merge by template |
+| `variable-assigner` | Set, append, add, subtract, clear on `conv` and `loop` variables with type checks |
+| `variable-aggregator` | First non-empty of alternative branch outputs into one output |
+
+**Tests** — `PrismRag.Plugins.Nodes.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `<Node>NodeConformance` (each) | Conformance | derives `TCK-NODE` |
+| `BeginNodeTests` | Unit | each field type validated and coerced · optional fields · unknown input rejected · mode metadata exposed |
+| `MessageNodeTests` | Unit | renders references · streams deltas · attachment event emitted |
+| `AwaitResponseNodeTests` | Unit (lockstep) | suspends with request payload · form reply validated against schema · reply written to outputs |
+| `SwitchNodeTests` | Unit | first matching case wins · default when none match · AND/OR groups |
+| `TextNodeTests` | Unit | split with multiple delimiters · merge with template · empty input |
+| `VariableAssignerNodeTests` | Unit | each operation · type mismatch error · loop scope only inside loop |
+| `VariableAggregatorNodeTests` | Unit | picks the branch that ran · all empty → null |
+| `FlowIntegrationTests` | Component | Begin → Switch → Message graphs run on the real run service with expected events |
+
+**Coverage:** core thresholds for `PrismRag.Plugins.Nodes` · **Verify:** `test-unit`, `test-conformance`, `test-component`
+
+---
+
+### WP-6.6 — Nodes: Agent, Categorize, Retrieval
+
+**Requirements:** FR-AGT-011, 012, 016, 056; design 04 §3, §5.3 · **Size:** XL
+
+**Code** — `PrismRag.Plugins.Nodes`, `PrismRag.AI`
+
+| Type | Responsibility |
+|---|---|
+| `AgentNodeFactory` + `AgentNodeExecutor` | Builds `AgentSpec` from config (model, parameters, system and user prompt templates, tools, MCP tools, sub-agents, datasets, memory, window size, max reflection rounds, retries and delay, tool timeout, citations, structured output schema); calls `AgentFactory`; `RunStreamingAsync`; forwards updates as events; outputs `content`, `structured`, `usage`, `references` |
+| `CompactionSelector` | Design 04 §3.4: sliding window for an explicit window size; automatic pipeline strategy at 80 % of the context window; off |
+| `StructuredOutputHandler` | JSON Schema response format; one repair retry on invalid JSON; error on second failure |
+| `AgentCitationHandler` | Applies `ICitationService` to the final content against the run's citation registry when citations are on |
+| `CategorizeNodeFactory` + executor | Chat model: structured output choosing one category name from the list with descriptions and examples; decision model: probability per category in batches of ≤ 16 with a 30 s overall limit, highest score wins, ties by order, all-zero → default; output `category_name` and scores |
+| `RetrievalNodeFactory` + executor | Query reference; datasets (memories in Phase 7); all retrieval settings; outputs `formalized_content` (source blocks) and `results`; registers sources for citations |
+| `SubAgentBinder` | Other agent versions as `AIFunction`s through `AsAIFunction()` with depth and budget limits |
+
+**Tests** — `PrismRag.Plugins.Nodes.Tests`, `PrismRag.AI.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `AgentNodeConformance`, `CategorizeNodeConformance`, `RetrievalNodeConformance` | Conformance | derive `TCK-NODE` |
+| `AgentNodeExecutorTests` | Unit (scripted chat client) | prompts rendered with references · content streamed as events · tool call round trip produces tool events · max reflection rounds stops the loop with a final answer · retry on transient model error with delay · structured output parsed into `structured` · invalid JSON repaired once · citations attached from registry · usage aggregated |
+| `CompactionSelectorTests` | Unit | window size N → sliding window · automatic triggers at threshold · off → error when over window |
+| `LongSessionCompactionTests` | Component | 200 scripted turns never exceed the model window (asserted on received token counts) |
+| `CategorizeNodeTests` | Unit | chat model picks category → matching port · unknown category from model → default · decision model: highest score, tie by order, all zero → default, more than 16 categories batched, timeout → node error |
+| `RetrievalNodeTests` | Unit | settings passed to `IRetrievalService` · formatted content matches the knowledge format · empty result → empty outputs, not an error |
+| `SubAgentBinderTests` | Component | sub-agent invoked as a tool and its answer returned · depth limit blocks recursion · sub-agent usage attributed to the parent run |
+| `AgentNodeCassetteTests` | Component (replay) | recorded real-model sessions for three canonical flows (tool use, structured output, retrieval-grounded answer) |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-conformance`, `test-component`
+
+---
+
+### WP-6.7 — Nodes: Iteration, Loop, Parallel
+
+**Requirements:** FR-AGT-017…019 · **Size:** L
+
+**Code** — `PrismRag.Plugins.Nodes`
+
+| Type | Responsibility |
+|---|---|
+| `LoopContainerCompiler` + head and tail executors | Loop variables initialised at the head; termination condition and maximum count (default 10, range 1–100) at the tail; conditional back-edge |
+| `IterationContainerCompiler` + `IterationNodeExecutor` | Body compiled to a separate workflow; one child run per item through `ChildRunCoordinator`; maximum concurrency (0 or 1 sequential); named outputs collected into arrays in input order; `item` and `index` scopes |
+| `ParallelContainerCompiler` + join executor | `AddFanOutEdge` to branch entries; `AddFanInBarrierEdge` to the join; branch outputs merged by name |
+
+**Tests** — `PrismRag.Plugins.Nodes.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `LoopNodeTests` | Unit (lockstep) | exits when condition met · stops at maximum count · count 0 or missing rejected at validation · loop variables updated across iterations · nested loop |
+| `IterationNodeTests` | Component | sequential preserves order · concurrency 4 preserves output order · empty array → empty outputs · item failure policy · resume after restart does not re-run finished items |
+| `ParallelNodeTests` | Unit (lockstep) | all branches run · join waits for all · one branch failing triggers the node's error policy |
+| `ContainerConformance` | Conformance | `TCK-NODE` for each |
+| `ContainerGoldenGraphs` | Unit | compiled graph descriptions match golden files |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`
+
+---
+
+### WP-6.8 — Tool framework and built-in tools
+
+**Requirements:** FR-TOOL-001, 002, 004, 005; FR-AGT-021, 030, 045; FR-RET-041; NFR-SEC-009, 010 · **Size:** XL
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Conformance` | `AgentToolConformanceTests<TFixture>` (`TCK-TOOL`), `WebSearchConformanceTests<TFixture>` (`TCK-WEBSEARCH`) | Schema validity, argument validation, SSRF guard use, no credential in results |
+| `PrismRag.Agents` | `ToolCatalog`, `ToolActivator` | Descriptor registry; builds `ToolActivationContext` (workspace, run, node config, revealed credentials, guarded `HttpClient`, sandbox handle) |
+| | `ToolCredential` aggregate + endpoints `/tool-credentials` | Named credentials per workspace; `SecretRef` |
+| | `ApprovalToolWrapper` | Wraps `AIFunction`s that require approval; integrates with pending requests |
+| | `ToolLoopGuard` | Detects repeated identical calls; returns an explanatory result after the limit |
+| | `ToolResultPolicy` | Size cap, delimiting as data, redaction of credential values |
+| `PrismRag.Infrastructure/Http` | `GuardedHttpClientFactory` | SSRF-guarded clients for all tool, node and connector outbound calls (extends WP-2.8) |
+| `PrismRag.Plugins.Tools.Retrieval` | `RetrievalToolProvider` | Dataset search as an `AIFunction`; registers sources in the citation registry |
+| `PrismRag.Plugins.Tools.Http` | `HttpRequestNodeFactory` + executor | Method, URL, headers, query, body templates; timeout; retries; response parsing (JSON, text); size cap |
+| `PrismRag.Plugins.Tools.Web` | `WebSearchToolProvider`, `WebFetchToolProvider` | Search through `IWebSearchProvider`; fetch and extract main content through `HtmlParser` |
+| `PrismRag.Plugins.WebSearch.<A>`, `.<B>` | Two `IWebSearchProvider`s (one key-less) | Result mapping, error mapping |
+| `PrismRag.Plugins.Tools.Scholar` | Wikipedia, arXiv, PubMed, GitHub search tools | Public APIs with recorded fixtures |
+| `PrismRag.Plugins.Tools.Email` | `SendEmailToolProvider` | SMTP credential; marked side-effect and approval-required by default |
+| `PrismRag.Plugins.Nodes` | `ToolNodeFactory`; `time` and `calculator` tools | Direct tool step; trivial built-ins |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `<Tool>Conformance` (each provider) | Conformance | derive `TCK-TOOL` against recorded HTTP |
+| `<WebSearch>Conformance` (each) | Conformance | derive `TCK-WEBSEARCH` |
+| `ToolActivatorTests` | Component | credentials revealed only into the context · missing credential → node validation error · activation scoped to the run |
+| `ApprovalToolWrapperTests` | Component | call suspends with name and arguments · approve executes · reject returns a rejection result to the model and continues |
+| `ToolLoopGuardTests` | Unit | identical call repeated beyond the limit short-circuits · different arguments not counted |
+| `ToolResultPolicyTests` | Unit | oversize result truncated with notice · credential value redacted · result wrapped as data |
+| `HttpRequestNodeTests` | Unit (WireMock) | templated URL, headers and body · JSON response parsed to outputs · timeout and retry · error port on failure · response size cap |
+| `SsrfToolSetTests` | Security | every outbound-capable tool and node rejects the SSRF fixture set (private, loopback, link-local, metadata, encoded, redirect, rebinding) |
+| `PromptInjectionToolTests` | Security (scripted model following injected instructions) | a fetched page instructing "send the credentials by email" cannot obtain credential values (not present in context) and the email tool call pauses for approval |
+| `RetrievalToolTests` | Component | results returned with reference handles · handles resolve in the citation registry |
+
+**Coverage:** core thresholds for the framework; tool plugins ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `test-security`
+
+**Done when:** exit criterion 4's SSRF and injection sets pass.
+
+---
+
+### WP-6.9 — MCP client
+
+**Requirements:** FR-TOOL-010, 011 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Agents` | `McpServer` aggregate + endpoints `/mcp-servers` (CRUD, `:test`, `/tools`, `:import`, `:export`) | Transport (Streamable HTTP, SSE; stdio only when the operator setting allows), URL, header secret, per-tool settings (timeout, approval) |
+| `PrismRag.Plugins.Tools.Mcp` | `McpToolProvider : IAgentToolProvider` | Connects with the official client; lists tools as `AIFunction`s; applies per-tool timeout and approval wrapper |
+| | `McpConnectionPool` | Pool per (workspace, server); idle expiry; reconnect with backoff; tool-list cache refreshed on the server's change notification |
+| | `McpUrlPolicy` | SSRF guard on server URLs; stdio command allow-list |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `McpServerTests` | Component | create, test (lists tools), update, delete · header secret masked · stdio rejected when not enabled · private URL rejected unless allow-listed |
+| `McpToolProviderTests` | Component (in-process MCP test server) | tools appear with schemas · call returns result · per-tool timeout enforced · approval-required tool suspends · server error mapped |
+| `McpConnectionPoolTests` | Component (fake time) | connection reused · idle connection closed · reconnect after drop · tool list refreshed on change notification |
+| `McpImportExportTests` | Component | import of a standard server-list document creates registrations; export omits secrets |
+| `McpToolConformance` | Conformance | `TCK-TOOL` for the provider |
+
+**Coverage:** core thresholds for Agents types; plugin ≥ 80 % · **Verify:** `test-component`, `test-conformance`
+
+---
+
+### WP-6.10 — Code sandbox
+
+**Requirements:** FR-TOOL-020…022; FR-AGT-020; FR-ADM-004; NFR-SEC-011 · **Size:** L
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Conformance` | `CodeSandboxConformanceTests<TFixture>` (`TCK-SANDBOX`) | Result capture, limits, isolation, file exchange |
+| `PrismRag.Plugins.Sandbox.Container` | `ContainerSandbox : ICodeSandbox` | Short-lived containers from digest-pinned language images; no network by default; read-only root; non-root; CPU, memory, process and time limits; input and output files through a temporary volume; warm pool |
+| `PrismRag.Plugins.Sandbox.Remote` | `RemoteSandbox : ICodeSandbox` + **remote sandbox protocol** | `POST /execute` (code, language, limits, file references) → result |
+| `PrismRag.Plugins.Tools.Code` | `CodeNodeFactory` + executor; `CodeExecutionToolProvider` | Declared inputs and outputs; result mapping; attachments for produced files |
+| `PrismRag.Platform` | Sandbox settings endpoints `/admin/sandbox` (providers, schema, config, `:test`) | Provider selection and configuration from plugin schemas |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ContainerSandboxConformance`, `RemoteSandboxConformance` | Conformance | derive `TCK-SANDBOX` (remote against a fake executor) |
+| `SandboxEscapeTests` | Security (container provider) | reading host files fails · outbound network fails · internal service address fails · fork bomb contained by process limit · memory bomb killed · infinite loop killed at time limit · output flood truncated · runs as non-root |
+| `CodeNodeTests` | Component (fake sandbox) | inputs passed · outputs mapped by name · error output → error policy · produced file becomes an attachment · no sandbox configured → validation issue with guidance |
+| `SandboxAdminTests` | Component | provider list and schema · save configuration · test runs a trivial script · only platform admin |
+
+**Coverage:** plugins ≥ 80 % line · **Verify:** `test-conformance`, `test-security`
+
+**Done when:** exit criterion 3 holds for sandbox providers and the escape set passes.
+
+---
+
+### WP-6.11 — Webhook triggers, publishing and embed endpoints
+
+**Requirements:** FR-AGT-051, 053; FR-ID-031 · **Size:** L
+
+**Code** — module `Agents`
+
+| Type | Responsibility |
+|---|---|
+| `AgentWebhook` (entity) | Path token, allowed methods, security (none, token header, basic, HMAC-SHA256 with timestamp tolerance, JWT), secret reference, IP allow-list, request schema, response mode, body limit |
+| `WebhookSecurityValidator` | Constant-time comparisons; timestamp window; client address only through trusted proxies |
+| `WebhookEndpoint` | `/api/v1/hooks/agents/{agentId}/{pathToken}` for allowed methods; schema validation (`application/json`); multipart → 501; accepted mode → 202 with run id (detached run); final mode → waits up to the limit then returns outputs or 202 |
+| `WebhookCallLog` | Partitioned log with outcome and latency |
+| `RotateWebhookCredentialCommand`, `RevokeWebhookCredentialCommand` | Rotation |
+| `PublishSettings` | Published flag, allowed origins, input-form exposure |
+| Public endpoints | `/api/v1/public/agents/{id}` (metadata, inputs), `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments` — embed-token authenticated |
+| `EmbedTokenEndpoints` | Issue and revoke tokens for an agent |
+
+**Tests** — `PrismRag.Agents.Tests`, `PrismRag.Security.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `WebhookSecurityValidatorTests` | Unit | each scheme: valid passes, invalid fails · HMAC with stale timestamp rejected · replay inside the window with the same signature rejected by nonce cache · IP allow-list uses the forwarded address only from trusted proxies |
+| `WebhookEndpointTests` | Component | method not allowed → 405 · schema violation → 400 with fields · multipart → 501 · accepted mode returns 202 and runs detached · final mode returns outputs · final mode timeout → 202 · body over limit → 413 · call logged |
+| `WebhookRotationTests` | Component | rotated secret takes effect; old secret rejected · revoked webhook → 404 |
+| `PublicAgentEndpointsTests` | Component | embed token runs its agent · token for another agent rejected · origin not allowed rejected · management endpoints reject embed tokens · rate limit per token |
+| `WebhookAbuseTests` | Security | signature brute-force rate-limited · error responses do not reveal which check failed |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-security`
+
+---
+
+### WP-6.12 — OpenAI-compatible API for agents and raw models
+
+**Requirements:** FR-API-010 (agents, raw models, embeddings) · **Size:** M
+
+**Code** — `PrismRag.Api/OpenAICompat`
+
+| Type | Responsibility |
+|---|---|
+| `ModelTargetResolver` | `assistant/{id}`, `agent/{id}`, or a configured `model@instance@provider` |
+| `AgentCompletionAdapter` | Maps a chat-completions call to a run of the published agent (last user message → `sys.query`; `conversation_id` → session); run events → chunks; suspension → a final assistant message describing the pending input with `finish_reason: "stop"` and an extension field carrying the request id |
+| `RawModelCompletionAdapter` | Direct pass-through to the gateway client including `tools` and `response_format` |
+| `EmbeddingsEndpoint` | `POST /openai/v1/embeddings` through the gateway generator |
+
+**Tests** — `PrismRag.Api.Tests/OpenAICompat`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `AgentCompletionAdapterTests` | Component | agent run streamed as chunks · session continued by `conversation_id` · suspended run surfaced with request id · unpublished agent → 404 |
+| `RawModelCompletionTests` | Component | tools round trip passes through · usage metered under the caller · model not enabled → 404 |
+| `EmbeddingsEndpointTests` | Component | shape, order, usage · key scope required |
+| `OpenAIClientAgentCompatibilityTests` | E2E | official client streams an agent answer |
+
+**Coverage:** default thresholds · **Verify:** `test-component`, `test-e2e`
+
+---
+
+### WP-6.13 — Custom ingestion pipelines
+
+**Requirements:** FR-ING-030…033; FR-DS-006 (custom) · **Size:** L
+
+**Code** — module `Ingestion`
+
+| Type | Responsibility |
+|---|---|
+| `Pipeline` (aggregate, `IShareable`) → `PipelineVersion` | Draft, checklist, publish immutable versions, sharing scope |
+| Commands and queries | Create, save draft, validate, publish, list versions, export, import (same shapes as agents) |
+| `PipelineTestRunService` | Runs a draft or version on an uploaded sample with a sink Indexer; returns per-stage outputs (parsed blocks, chunks, enrichment) from temporary blobs; no dataset writes |
+| `Dataset` update (Knowledge) | Parsing mode may reference a `PipelineVersionId`; pinned until changed |
+| Endpoints | `/pipelines…` (CRUD, draft, validate, publish, versions, export, import), `POST /pipelines/{id}:test` (SSE with stage events), `GET /pipelines?type=builtin` |
+
+**Tests** — `PrismRag.Ingestion.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `PipelineTests` | Unit | publish requires an empty error checklist · versions immutable |
+| `PipelineValidationTests` | Unit | cardinality rules as checklist items · chunker-to-chunker connection rejected |
+| `PipelineTestRunTests` | Component | stage outputs returned · index unchanged (record count equal before and after) · temporary blobs expire |
+| `DatasetPipelinePinningTests` | Component | dataset keeps using the pinned version after a new publish · only published versions selectable · shared pipeline selectable by members |
+| `CustomPipelineEndToEndTests` | Integration | Begin → Parser → Title chunker → Transformer → Indexer on a fixture document |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+---
+
+### WP-6.14 — Chat attachments and assistant publishing
+
+**Requirements:** FR-CHAT-013, 015, 019 · **Size:** M
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.AI/Context` | `AttachmentContextProvider` | Parsed text of conversation attachments within a budget; images passed as image content to vision-capable models |
+| `PrismRag.Conversations` | Attachment upload endpoints; `CompletionRequest.attachments` | Uses `AttachmentService` |
+| | `AssistantPublishSettings`; public endpoints `/api/v1/public/assistants/{id}` (info), `…/completions` (SSE), `…/conversations` | Embed-token authenticated; conversations keyed by an anonymous visitor id |
+| | `FeedbackExportQuery` | CSV export per assistant |
+| `prismrag-web/src/embed` | Widget loader | Dependency-free script built as a separate library bundle and served at `/embed/v1.js`; mounts an iframe to the public route; reads token, theme, locale and initial values from data attributes |
+| `prismrag-web/src/features/public` | `PublicChatPage` | Public route used by the widget and by share links; embed-token session only |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `AttachmentContextProviderTests` | Unit | text attachment content supplied within budget · image to a vision model as image content · image to a non-vision model rejected with a clear error |
+| `ChatAttachmentTests` | Component | attached PDF answerable without touching any dataset |
+| `PublicAssistantEndpointsTests` | Component | embed token restricted to its assistant · origin check · visitor conversations isolated from each other |
+| `FeedbackExportTests` | Component | export contains ratings and comments in range |
+| `WidgetScriptTests` | UI | widget mounts on an allowed origin and is blocked on another |
+
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-ui`
+
+---
+
+### WP-6.15 — Canvas editor
+
+**Requirements:** FR-AGT-001, 003, 004; NFR-PERF-020; design 08 §4.3 · **Size:** XL
+
+**Code** — `prismrag-web/src/canvas`, `prismrag-web/src/features/agents`, `prismrag-web/src/features/pipelines`
+
+The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.8.
+
+| Item | Responsibility |
+|---|---|
+| `FlowCanvas` | The graph surface: custom node and edge types, typed handles with connection validation, parent nodes for containers with child confinement, selection, pan/zoom, minimap, zoom to fit, automatic layout through `@dagrejs/dagre`, keyboard operation (arrow-key focus, keyboard connect mode, delete, duplicate) |
+| `canvasStore` (Zustand) | Canvas document (nodes, edges, variables, layout) as the single source of truth; selection; clipboard; patch-based undo/redo; dirty tracking; narrow selectors so that dragging one node re-renders only that node and its edges |
+| `canvasSerializer` | Store ↔ server canvas document (`schemaVersion`, nodes, edges, variables, layout); stable node ids; round-trip without loss |
+| `NodePalette` | Catalogue-driven; contextual add menu from an output handle offering only valid node types; pipeline cardinality rules |
+| `NodeCard` components | Generated from `NodeDescriptor`; custom cards for agent, switch, categorize and container nodes; memoised |
+| `NodeConfigPanel` | `SchemaForm` with UI hints; custom panels: prompt editor with variable picker, condition builder, tool selector (catalogue + MCP), structured-output schema editor, heading-rule editor (pipelines) |
+| `VariablePicker` | `/` and `{{` triggers; scoped, type-filtered suggestions |
+| `ChecklistPanel` | Server validation results; click to focus node |
+| `useDraftSync` | Debounced autosave with entity tag; conflict resolution prompt; edits queued while offline |
+| `VersionsPanel` | List, view, restore, publish with notes and diff summary |
+| `AgentEditorPage`, `PipelineEditorPage` | Compose the above |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `prismrag-web` (Vitest) | `CanvasStateTests` | Unit | add, connect, delete, duplicate · undo and redo restore exact documents · copy/paste remaps ids · container membership maintained · invalid connection (type mismatch, second edge into a single-input handle, cycle outside a loop) rejected |
+| | `CanvasSerializerTests` | Unit | store → document → store round-trip is lossless for every fixture canvas · node ids stable · layout kept separate from semantics · unknown node type preserved, not dropped |
+| | `FlowCanvasTests` | Unit | custom node renders handles from the descriptor · keyboard connect mode creates an edge · delete key removes the selection · child node cannot leave its parent · dragging one node does not re-render others (render-count probe) |
+| | `NodePaletteTests` | Unit | contextual menu offers only valid types · second Parser not offered in a pipeline |
+| | `NodeConfigPanelTests` | Unit | form generated from schema · validation messages · custom panels emit config |
+| | `VariablePickerTests` | Unit | lists upstream outputs only · filters by expected type · inserts a well-formed reference |
+| | `DraftSyncTests` | Unit (fake time) | debounced save · conflict prompts and reloads · offline edits queued |
+| | `ChecklistPanelTests`, `VersionsPanelTests` | Unit | issue click focuses node · publish disabled with errors · restore confirms |
+| `PrismRag.UI.E2E` | `CanvasEditingTests` | UI | build a five-node agent by mouse and by keyboard only · save, reload, publish |
+| | `CanvasPerformanceTests` | UI | 100 nodes / 150 edges: open ≤ 2 s; drag and pan ≥ 30 frames/s |
+| | `CanvasAccessibilityTests` | UI | automated audit; keyboard path for add, connect, configure, delete |
+
+**Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
+
+**Done when:** exit criterion 6 holds.
+
+---
+
+### WP-6.16 — Run, trace and settings UI
+
+**Requirements:** FR-AGT-040, 041, 050, 051, 053; FR-TOOL-004, 010 · **Size:** L
+
+**Code** — `prismrag-web/src/features/agents`, `prismrag-web/src/features/settings`, `prismrag-web/src/features/public`
+
+| Item | Responsibility |
+|---|---|
+| `RunPanel` | Begin input form; streamed messages; input and approval prompts; stop |
+| `RunOverlay` | Node state badges on the canvas (running, done, failed, waiting), duration and usage |
+| `TracePanel` | Node tree with inputs, outputs, events; tool call details; errors |
+| `DebugNodeDialog` | Supply inputs; show outputs and events |
+| `RunHistoryPage` | Filterable list; open a past run in the trace viewer |
+| `TriggersPage` | Webhook URL, methods, security, schema, response mode, rotate/revoke, call log |
+| `EmbedDialog` | Token issue, allowed origins, snippet |
+| `AgentListPage`, `TemplateGalleryPage` | Tags, search; create from template |
+| `McpServersPage`, `ToolCredentialsPage` | Register and test servers; manage credentials |
+| `PublicAgentPage`, `PublicChatPage` | Public shells used by the widget |
+| `PipelineTestRunPanel` | Sample upload; per-stage inspectors |
+
+**Tests**
+
+| Project | Test class | Tier | Cases |
+|---|---|---|---|
+| `prismrag-web` (Vitest) | `RunPanelTests` | Unit (fake event source) | form from Begin inputs · streamed content · input request shows a form and posts the reply · approval prompt approve/reject · stop |
+| | `TracePanelTests` | Unit | tree built from events · failed node highlighted with error · tool call arguments and result summarised |
+| | `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests` | Unit | secret shown once · rotate confirms · snippet reflects settings · test server lists tools |
+| `PrismRag.UI.E2E` | `JourneyJ3Tests` | UI | journey J3 end to end with scripted models and a fake order API |
+| | `PublicPagesTests` | UI | public agent page with an embed token; accessibility audit |
+
+**Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
+
+**Done when:** exit criterion 1 holds.
+
+---
+
+### WP-6.17 — Agent templates and phase checks
+
+**Requirements:** FR-AGT-002; E3-3, E3-4, E3-9 (agent parts) · **Size:** L
+
+**Code**
+
+| Item | Content |
+|---|---|
+| `src/Modules/Agents/PrismRag.Agents/Templates/*.json` | At least 12 templates: knowledge Q&A, customer support with routing, research with web search, SQL assistant (placeholder until Phase 8 node), document summariser, report generator, multi-agent supervisor, translation, form-filling with await-response, webhook-triggered classifier, iteration over files, reflection loop |
+| `TemplateSeeder` | Idempotent seeding with locale variants |
+| `tests/PrismRag.E2E.Tests/Templates` | `TemplateRegressionTests`: every template instantiated, validated (empty error checklist) and run with scripted models and fake tools to its expected final message |
+| `tests/PrismRag.E2E.Tests/Chaos` | `DurableRunChaosTests`: kill API host during a streamed run (observer reconnects, run completes on a worker); kill worker during a detached run; restart all hosts while runs are suspended |
+| Documentation | Canvas guide, node reference generated from descriptors, tool reference, webhook guide, sandbox setup |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `TemplateRegressionTests` | E2E | one case per template |
+| `DurableRunChaosTests` | Chaos | three scenarios above; no lost runs, no duplicated non-idempotent effects |
+| `NodeReferenceDocTests` | Unit | generated node reference covers every catalogue entry |
+| Security suites | Security | SSRF set, sandbox-escape set and prompt-injection fixtures re-run across all nodes and tools |
+
+**Verify:** `./build.ps1 ci-nightly`
+
+**Done when:** all exit criteria of this phase hold.

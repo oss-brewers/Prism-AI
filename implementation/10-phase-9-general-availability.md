@@ -1,0 +1,380 @@
+# Phase 9 — General Availability
+
+**Goal.** Make the product operable, administrable and provably safe at production scale: admin console, complete CLI and client libraries, external sign-in and roles, remaining model providers, scale-out infrastructure plugins, deployment profiles, and the security, performance and accessibility sign-offs.
+
+**Milestone.** M7 — **R3 (GA)**, together with Phase 6. **Effort.** ≈ 26 engineer-weeks.
+
+**Entry criteria.** Phases 5 and 6 complete.
+
+**Exit criteria.** Product roadmap E3-1…E3-9:
+
+1. Journeys J3, J4, J7 and J8 pass end to end.
+2. Every non-functional target is met on the reference corpus and hardware.
+3. The chaos suite shows no lost work under host and dependency failures.
+4. Security test sets pass; an independent penetration test has no open high or critical finding.
+5. The accessibility audit passes WCAG 2.2 AA on the top 20 screens.
+6. The scale profile is deployed from repository assets and soak-tested for 72 hours.
+7. The mutation-score gate is met for core projects.
+
+| WP | Title | Size | Depends on |
+|---|---|---|---|
+| 9.1 | External sign-in, roles and account lifecycle | L | 1.10 |
+| 9.2 | Admin console and system status | L | 1.11 |
+| 9.3 | Usage, quotas and data retention | L | 2.7 |
+| 9.4 | CLI completion and client libraries | L | 6.4 |
+| 9.5 | Remaining model providers and model groups | L | 2.5 |
+| 9.6 | Object storage, cache and broker plugins | XL | 1.4, 1.5 |
+| 9.7 | Deployment: images, Docker Compose profiles, Kubernetes assets | XL | 9.6 |
+| 9.8 | Observability pack and per-workspace trace export | M | 0.10 |
+| 9.9 | Performance, load and soak | L | 9.7 |
+| 9.10 | Security hardening and threat-model review | L | all |
+| 9.11 | Localisation and accessibility | L | all UI |
+| 9.12 | Upgrade, backup and restore, GA release | L | 9.7 |
+
+---
+
+### WP-9.1 — External sign-in, roles and account lifecycle
+
+**Requirements:** FR-ID-003, 004, 012, 022, 040, 042 · **Size:** L
+
+**Code** — module `Identity`
+
+| Type | Responsibility |
+|---|---|
+| `ExternalLoginService` | OpenID Connect code flow with PKCE for configured providers (Microsoft Entra ID, Google, GitHub, generic); account creation or linking by verified email; provider configuration through options |
+| `RoleMatrix` completion | Viewer and Editor distinctions enforced on all endpoints added since Phase 1 |
+| `DocumentUploaderAccessRule` | Uploader retains read, update and delete on their own documents after losing dataset access |
+| `EmailConfirmationFlow` | Confirmation required when SMTP is configured |
+| `DeleteAccountCommand` + `AccountDeletionJobHandler` | Ownership transfer or workspace deletion precondition; removes or anonymises personal data across modules through `UserDeleted` handlers |
+| `WorkspaceDeletionJobHandler` | Index records by scope, blobs by prefix, rows by workspace; audited completion |
+| Audit coverage | Audit events for every security-relevant action listed in FR-ID-040 |
+
+**Tests** — `PrismRag.Identity.Tests`, `PrismRag.Security.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ExternalLoginTests` | Component (fake identity provider) | code flow with PKCE creates a user · existing email links instead of duplicating · unverified email rejected · state mismatch rejected · provider disabled → not offered |
+| `ViewerEditorMatrixTests` | Security | generated matrix across all R3 endpoints for both roles |
+| `UploaderAccessTests` | Component | removed member reads and deletes own upload by id only; cannot list the dataset |
+| `AccountDeletionTests` | Integration | personal data absent from all tables and index after completion · email can register again · owned workspace must be transferred first |
+| `WorkspaceDeletionTests` | Integration | no rows, records or blobs remain for the workspace · audit record written |
+| `AuditCoverageTests` | Component | each listed action yields exactly one audit event with actor, target and outcome |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`, `test-security`
+
+---
+
+### WP-9.2 — Admin console and system status
+
+**Requirements:** FR-ADM-001…005, 008 · **Size:** L
+
+**Code**
+
+| Project | Item | Responsibility |
+|---|---|---|
+| `PrismRag.Platform` | Admin endpoints `/admin/users` (list, create, activate/deactivate, reset password, grant/revoke admin, delete), `/admin/workspaces`, `/admin/status`, `/admin/settings`, `/admin/plugins`, `/admin/jobs` (dead letters: list, re-drive, discard), `/admin/audit` | Platform-admin policy on the whole group |
+| | `SystemStatusService` | Dependency health, host heartbeats with roles and versions (missing after 30 s), queue depth and age, active runs, provider health |
+| | `RuntimeSettingsCatalog` | Typed, validated settings with descriptions: log level, registration mode, concurrency, limits, quotas defaults, feature flags; change propagated within 10 s |
+| `prismrag-web/src/features/admin` | Pages for users, workspaces, status, settings, plugins, sandbox, jobs, audit | Route guard on the platform-admin claim |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `AdminEndpointsTests` | Component | non-admin → 403 on every admin route (generated) · deactivate blocks sign-in · reset password invalidates sessions · cannot remove the last platform admin |
+| `SystemStatusServiceTests` | Component (fake time) | stopped worker shown missing within 30 s · degraded dependency reported · queue metrics accurate |
+| `RuntimeSettingsTests` | Integration (two hosts) | log-level change effective on both within 10 s · invalid value rejected |
+| `DeadLetterTests` | Component | list shows error and payload summary · re-drive re-enqueues once · discard removes |
+| Admin page tests | Unit (Vitest) + UI | states, confirmations, guard redirects |
+
+**Coverage:** core thresholds; web group · **Verify:** `ci-pr`, `test-ui`
+
+---
+
+### WP-9.3 — Usage, quotas and data retention
+
+**Requirements:** FR-ADM-006, 007, 012; NFR-PRIV-003 · **Size:** L
+
+**Code** — module `Platform`
+
+| Type | Responsibility |
+|---|---|
+| `IQuotaService`, `QuotaService` | Limits per workspace: storage, documents, pages per month, tokens per month, concurrent runs; soft-warning and hard-stop thresholds; period counters updated from usage and ingestion events |
+| `QuotaAdmissionFilters` | Checks at upload, ingestion start, run start and completion start |
+| `UsageDashboardQueries` | Per workspace, user, feature and model with CSV export (extends WP-2.7 with documents, pages, storage) |
+| `RetentionPolicy` + `RetentionJobs` | Conversations, run history, logs, audit, temporary blobs, soft-deleted resources — per-workspace overrides |
+| `DeletionCompletenessChecker` | Verifies derived data removal after deletes (used by tests and an admin report) |
+| `WorkspaceExportService` (NFR-PRIV-004) | Exports a workspace's configuration and content as a documented archive: datasets and settings, original documents, chunk files, assistants, agent and pipeline definitions, conversations; tracked as an operation with a time-limited download |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `QuotaServiceTests` | Component (fake time) | counters accumulate · period rollover resets · soft threshold emits a warning event once · hard stop rejects new work with `quota.exceeded` |
+| `QuotaAdmissionTests` | Component | each admission point enforces its quota |
+| `UsageDashboardTests` | Component | totals reconcile with recorded model calls and ingestion counters |
+| `RetentionJobsTests` | Integration (fake time) | records older than the period purged · newer kept · partition drops · per-workspace override |
+| `DeletionCompletenessTests` | Integration | after document, dataset and workspace deletion no chunk, vector, artifact, cache entry, memory item or message content remains |
+| `WorkspaceExportTests` | Integration | archive contains every listed resource in the documented layout · contains no secrets · only owners and admins may export · download link expires |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
+
+---
+
+### WP-9.4 — CLI completion and client libraries
+
+**Requirements:** FR-API-030, 031 · **Size:** L
+
+**Code**
+
+| Project | Item |
+|---|---|
+| `PrismRag.Cli` | All command areas of product document 05 §9: `assistant`, `agent`, `pipeline`, `retrieve`, `model`, `admin` (status, users, settings, plugins, jobs, search migrate/verify/rebuild, models install, secrets rotate, diagnostics); shell completion; packaged as a .NET tool and a self-contained binary |
+| `PrismRag.Client` | Hand-written convenience layer over the generated client: `Datasets.UploadAsync` (resumable), `Documents.WaitForIngestionAsync`, `Assistants.AskAsync` and `Agents.RunAsync` returning `IAsyncEnumerable` of typed events; NuGet package with README and samples |
+| `@prismrag/client` (TypeScript) | Already used by the web client since WP-1.12; here it gains the same convenience helpers (resumable upload, wait for ingestion, typed completion and run streams), a README with samples, and publication to the npm registry in the release pipeline |
+| Python client | Generated from `openapi/v1.json` in the release pipeline with smoke tests |
+| `docs/samples` | Quick-start sample (≤ 30 lines): upload a document and ask a question |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `CliCommandCoverageTests` | Unit | every documented command exists with list/get/create/delete where applicable and supports `--output json` |
+| `CliJourneyTests` | E2E | journey J4 steps from the terminal |
+| `ClientConvenienceTests` | Component | upload helper resumes after an interrupted part · wait helper completes on Succeeded and throws on Failed with the run error · typed event streams |
+| `QuickStartSampleTests` | E2E | the documented sample compiles and runs against the test host |
+| `TypeScriptClientHelpersTests` | Unit (Vitest) | upload helper resumes after an interrupted part · wait helper resolves on Succeeded and rejects on Failed with the run error · stream helpers yield typed events |
+| `GeneratedClientSmokeTests` | E2E (release) | the packed npm package installs into a clean Node.js project and the Python client both list datasets and stream a chat |
+
+**Coverage:** default thresholds · **Verify:** `ci-pr`, release pipeline
+
+---
+
+### WP-9.5 — Remaining model providers and model groups
+
+**Requirements:** FR-MOD-013, 015, 017, 018 · **Size:** L · *Parallel track per provider*
+
+**Code**
+
+| Project | Content |
+|---|---|
+| `PrismRag.Plugins.Models.AzureOpenAI` | Key and managed-identity auth; deployments as models; chat, embedding, speech |
+| `PrismRag.Plugins.Models.Anthropic` | Chat with tools, vision and reasoning content through the framework's provider bridge |
+| `PrismRag.Plugins.Models.Google` | Chat, embedding, vision |
+| `PrismRag.Plugins.Models.Bedrock` | Chat and embedding through the provider's `Microsoft.Extensions.AI` integration |
+| `PrismRag.Models` | `ModelGroup` aggregate, `ModelGroupFailoverChatClient` (ordered failover on unavailable, rate-limited and timeout errors before the first token), endpoints `/model-groups` |
+| | `AccountBalanceQuery` for providers implementing `IAccountBalanceProvider` |
+| | Playground completion: rerank, transcription and synthesis tabs |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `<Provider>ChatConformance`, `<Provider>EmbeddingConformance` | Conformance | derive the model kits |
+| `ModelGroupFailoverTests` | Unit | primary success uses primary · primary unavailable → secondary · no failover after the first token · all fail → last error · failover event recorded in usage |
+| `ModelGroupEndpointsTests` | Component | create, add and remove members, order preserved · group usable wherever a model reference is accepted |
+| `<Provider>LiveSmokeTests` | Live | one call per capability |
+
+**Coverage:** plugins ≥ 80 %; failover core thresholds · **Verify:** `test-conformance`, `test-unit`
+
+---
+
+### WP-9.6 — Object storage, cache and broker plugins
+
+**Requirements:** NFR-PORT-003, 004, 006; FR-EXT-008 · **Size:** XL · *Parallel track per plugin*
+
+**Code**
+
+| Project | Content |
+|---|---|
+| `PrismRag.Plugins.Storage.S3` | Streaming multipart upload, ranged reads, server-side copy, signed URLs; any compatible endpoint |
+| `PrismRag.Plugins.Storage.AzureBlob`, `.Gcs` | Block upload, ranged reads, signed URLs; managed identity |
+| `PrismRag.Plugins.Cache.Redis` | Distributed second-level cache for `HybridCache`; `ILeaseProvider` with fencing; pub/sub invalidation |
+| `PrismRag.Plugins.Queue.Nats` | JetStream transport carrying job ids; job rows remain authoritative; wake-up signals |
+| `PrismRag.Plugins.Queue.RabbitMq`, `.AzureServiceBus` | Same contract |
+| `PrismRag.Cli` | `admin storage migrate --target` (copy blobs by prefix with verification) |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `<Storage>BlobStoreConformance` | Conformance (emulator containers) | derive `TCK-BLOB` |
+| `RedisLeaseConformance`, `RedisCacheTests` | Conformance, Integration | `TCK-LEASE`; cross-instance invalidation; stampede protection |
+| `<Broker>JobQueueConformance`, `<Broker>EventBusConformance` | Conformance (containers) | derive `TCK-QUEUE` and `TCK-BUS`; broker outage → jobs still recoverable from rows after reconnect |
+| `StorageMigrationTests` | Integration | filesystem → S3-compatible copy verified by hash; resumable |
+| `ProviderMatrixE2E` | E2E (nightly matrix) | end-to-end suite on each combination: {PostgreSQL, Qdrant} search × {filesystem, S3} storage × {PostgreSQL, NATS} queue |
+
+**Coverage:** plugins ≥ 80 % · **Verify:** `test-conformance`, nightly matrix
+
+---
+
+### WP-9.7 — Deployment: images, Docker Compose profiles, Kubernetes assets
+
+**Requirements:** NFR-PORT-002…005, 008; FR-ADM-011 · **Size:** XL
+
+**Code**
+
+| Item | Content |
+|---|---|
+| Container images | `prismrag-api`, `prismrag-worker` (with parser-host native assets), `prismrag-migrator`, `prismrag-cli`, sandbox language images; multi-architecture (x64, arm64); non-root; read-only root; pinned base digests; SBOM and signature |
+| `deploy/compose/` | `dev`, `minimal`, `standard` — the complete specification is document 13 |
+| `deploy/kubernetes/` | Manifests generated from `PrismRag.AppHost` and curated overlays: deployments per role, services, ingress, config maps, secret references, migrator job, horizontal autoscalers on queue metrics, pod disruption budgets, network policies |
+| `PrismRag.AppHost` | Complete application model (all resources and roles) used for local orchestration, the end-to-end test host and manifest generation |
+| `build/targets/deploy-assets.ps1` | Generates Kubernetes assets; validates Compose files (`docker compose config`); checks image tags and environment variable names against the options catalogue |
+| `docs/deploy/*.md` | Per-profile guides, sizing, TLS, reverse proxy, upgrade |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ComposeFilesTests` | Unit | `docker compose config` succeeds for every file and profile combination · every environment variable referenced exists in the options catalogue · no default credentials present · every service has a health check |
+| `ComposeMinimalSmokeTests`, `ComposeStandardFullSmokeTests` | E2E | as defined in WP-4.12 and WP-8.11, on release images |
+| `ImageTests` | E2E | runs as non-root · read-only root filesystem works · image scan has no high or critical finding · SBOM present · both architectures start |
+| `AirGappedDeploymentTests` | E2E | with outbound network blocked, the standard profile starts, installs the layout model pack from an offline bundle, and completes ingest-and-ask against a local model endpoint |
+| `KubernetesAssetsTests` | E2E (cluster in CI) | manifests apply to a test cluster · migrator job completes before deployments become ready · autoscaler reacts to queue depth · rolling update keeps the API available |
+
+**Verify:** `./build.ps1 images`, `./build.ps1 deploy-assets`, `test-e2e`
+
+---
+
+### WP-9.8 — Observability pack and per-workspace trace export
+
+**Requirements:** NFR-OBS-001…007; FR-ADM-009 · **Size:** M
+
+**Code**
+
+| Item | Content |
+|---|---|
+| `PrismRag.Infrastructure/Telemetry` | Activity sources and meters catalogue; `TelemetryContentPolicy`; `WorkspaceTraceExportProcessor` forwarding a workspace's generative-AI spans to its own OTLP endpoint (headers stored as secrets) |
+| Endpoints | `/workspaces/{id}/trace-export` (get, set, delete, test) |
+| `deploy/observability/` | Dashboards (requests, queues, ingestion, retrieval, models, runs) and alert rules (queue age, error rate, provider breaker open, dead letters, disk and memory) |
+| `docs/operate/telemetry.md` | Signals, attributes, content policy |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `TraceShapeTests` | Integration (in-memory exporter) | one trace per chat turn spanning retrieval and model call · one trace per ingestion run across queue hops · generative-AI attributes present |
+| `MetricsInventoryTests` | Integration | every metric in the catalogue is emitted during the end-to-end suite |
+| `TelemetryContentTests` | Security | no prompt, completion, document text or secret in spans, logs or metrics by default · content captured only with both switches · redaction applied |
+| `WorkspaceTraceExportTests` | Component (fake collector) | only that workspace's model spans forwarded · bad endpoint does not affect requests · headers masked |
+
+**Coverage:** default thresholds · **Verify:** `test-integration`, `test-security`
+
+---
+
+### WP-9.9 — Performance, load and soak
+
+**Requirements:** NFR-PERF, NFR-SCALE, NFR-AVAIL-001…006, 009 · **Size:** L
+
+**Code** — `tests/PrismRag.LoadTests`, `tests/PrismRag.E2E.Tests/Chaos`
+
+| Item | Content |
+|---|---|
+| Reference corpus generator | 10,000 documents / 2 million chunks; 50-workspace variant |
+| Load scenarios | Retrieval; chat with simulated model; mixed management traffic; ingestion backlog; 1,000 concurrent streams; burst at 10× |
+| Soak | 72-hour mixed workload on the scale profile with memory and handle trend checks |
+| Chaos scenarios | Kill API, worker, parser host; pause database, search store, blob store, broker; network partition; poison job |
+| Performance fixes | As found: query plans, index parameters, batching, pooling, allocation hot spots (each with a benchmark) |
+
+**Tests**
+
+| Scenario | Gate |
+|---|---|
+| Retrieval | NFR-PERF-001 |
+| Chat overhead and time to first token | NFR-PERF-002, 003 |
+| Management API | NFR-PERF-005 |
+| Ingestion throughput (text and layout) | NFR-PERF-010, 011 |
+| Horizontal scale (API ×8, workers ×16) | NFR-SCALE-001, 002 |
+| Fairness under saturation | NFR-SCALE-008 |
+| Burst | NFR-SCALE-009 |
+| Chaos | NFR-AVAIL-002, 003, 005, 006, 009 |
+| Rolling upgrade under load | NFR-AVAIL-004 |
+| Soak | No upward memory trend; error rate within budget |
+
+**Verify:** weekly and release pipelines
+
+---
+
+### WP-9.10 — Security hardening and threat-model review
+
+**Requirements:** NFR-SEC-001…017; NFR-PRIV · **Size:** L
+
+| Item | Content |
+|---|---|
+| Threat-model sessions per module | Starting from design 07 §5; findings tracked to closure |
+| Hardening | Security headers and content security policy; cookie flags; CORS policy; upload abuse limits (archive and image bombs); rate-limit tuning; dependency updates; secret scanning in history |
+| Upload scanning hook (FR-FILE-008) | `IContentScanner` invoked before an upload becomes available; quarantine state and report; reference adapter for a scanning daemon |
+| Plugin allow-list verification | Dynamic loader hash checks and operator documentation |
+| Redaction hook | `IRedactor` reference implementation with pattern sets |
+| External penetration test | Scope, test tenant, fix-and-retest cycle |
+| Security documentation | Hardening guide, data-flow inventory, responsible-disclosure policy |
+
+**Tests** — `PrismRag.Security.Tests`
+
+| Suite | Cases |
+|---|---|
+| Isolation and authorization | Generated across all GA endpoints, MCP tools and public paths |
+| SSRF, XSS, sandbox escape, prompt injection, upload abuse | Full fixture sets |
+| `SecurityHeadersTests` | Headers and content security policy on every response class |
+| `StolenDatabaseTests` | No usable credential derivable from a database dump fixture |
+| `EgressInventoryTests` | The only outbound destinations during the end-to-end suite are configured endpoints |
+| `ContentScannerTests` | A flagged upload is quarantined, reported and never parsed; a clean upload proceeds; scanner outage follows the configured fail-open or fail-closed policy |
+
+**Verify:** `test-security`; penetration test report
+
+---
+
+### WP-9.11 — Localisation and accessibility
+
+**Requirements:** FR-ADM-013; NFR-UX-001…007 · **Size:** L
+
+| Item | Content |
+|---|---|
+| Localisation framework completion | Web client: JSON resource files per feature and language loaded on demand, language from the user profile, dates and numbers through `Intl`. Server: localised problem titles and email templates. Four additional languages; right-to-left layout through the component library's direction support |
+| Pseudo-localisation build | Detects hard-coded and concatenated strings |
+| Accessibility remediation | Keyboard paths, focus order, labels, contrast, live regions, reduced motion across the top 20 screens |
+| Empty states and error messages review | UX rules of product document 04 §3 |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `LocalizationCompletenessTests` | Unit | every key exists in every language · no unused keys · placeholders match |
+| `PseudoLocalizationTests` | UI | no untranslated string on the top 20 screens |
+| `AccessibilityAuditTests` | UI | automated audit passes on the top 20 screens in both themes · keyboard-only completion of journeys J1 and J3 |
+| `RtlLayoutTests` | UI | visual snapshots in a right-to-left language |
+| `ResponsiveTests` | UI | chat and public pages at 360 px; management at 1,024 px |
+| `BrowserMatrixTests` | UI (nightly) | journeys J1 and J3 on current and previous major versions of Chromium-based browsers, Firefox and WebKit |
+
+**Verify:** `test-ui`
+
+---
+
+### WP-9.12 — Upgrade, backup and restore, GA release
+
+**Requirements:** FR-ADM-010, 011; NFR-AVAIL-004, 007; NFR-COMP-001…005 · **Size:** L
+
+| Item | Content |
+|---|---|
+| Upgrade test harness | Deploy previous release (R2) with data, suspended runs and in-flight ingestion → run migrator → roll hosts → verify |
+| Backup and restore runbook and scripts | Database point-in-time recovery, blob versioning, key-ring backup; `prismrag admin search rebuild` after restore |
+| Compatibility policy | API deprecation headers; canvas import fixtures per schema version; checkpoint envelope range |
+| Release pipeline | Signing, SBOM, release notes from changes, documentation site build, packages and images publication |
+| Operator documentation | Install, configure, upgrade, backup, scale, troubleshoot |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `UpgradeTests` | E2E (release) | R2 → R3 with populated data: no failed requests beyond ended streams; suspended runs resume; in-flight ingestion completes |
+| `RestoreDrillTests` | E2E (release) | restore to a point in time, rebuild index, evaluation metrics identical to before |
+| `SchemaGuardTests` | Integration | old host refuses a newer schema with a clear message |
+| `CanvasImportCompatibilityTests` | Unit | every earlier supported schema version imports |
+| `OptionsDocumentationTests` | Unit | every options class has a generated documentation entry with default, range and description; undocumented option fails the build |
+| `ApiDeprecationTests` | Component | a deprecated operation returns the `Deprecation` header and is marked in the description |
+| `ReleaseCheck` | — | all E0 and E3 criteria verified by `release-check` |
+
+**Verify:** release pipeline
+
+**Done when:** all R3 exit criteria in the product roadmap hold on the release commit.

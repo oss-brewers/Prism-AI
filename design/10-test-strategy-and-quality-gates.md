@@ -1,0 +1,247 @@
+# 10 — Test Strategy and Quality Gates
+
+Quality is specified as automated checks that fail the build. This document defines the test tiers, the tooling, what each tier must prove, the coverage and mutation gates, the conformance kits, the retrieval-quality evaluation harness, the CI pipeline and the definition of done. Work-package-level test lists are in `../implementation/`.
+
+## 1. Principles
+
+1. **Tests are the specification.** Every requirement in the product specification is proven by at least one named automated test, linked in the traceability matrix.
+2. **Test first.** A work package starts by writing its failing tests.
+3. **Deterministic by default.** No test in the pull-request pipeline calls a live model, the public internet or the wall clock.
+4. **Real dependencies where behaviour depends on them.** Stores, queues and brokers are tested against real instances in containers, not mocks.
+5. **One contract, many implementations.** Port behaviour is proven by shared conformance suites.
+6. **Coverage measures reach; mutation measures strength.** Both are gated.
+7. **Fast feedback.** The unit tier runs in minutes on a laptop with no services.
+
+## 2. Test tiers
+
+| Tier | Trait | Runs | Dependencies | Purpose |
+|---|---|---|---|---|
+| **Unit** | `Category=Unit` (default) | Every build, every pull request | None: in-memory fakes, `FakeTimeProvider`, scripted model clients | Domain rules, algorithms, validators, mappers, compilers, executors in isolation |
+| **Component** | `Category=Component` | Every pull request | In-memory plugins for all ports; EF Core against PostgreSQL in a container shared per test assembly | A whole module through its application services and endpoints (`WebApplicationFactory`), without other modules' real dependencies |
+| **Conformance** | `Category=Conformance` | Every pull request for changed plugins; nightly for all | The plugin's real dependency in a container, or a scripted HTTP fake | Port contract per plugin (document 03, section 10) |
+| **Integration** | `Category=Integration` | Every pull request | Containers: PostgreSQL with `pgvector`, object storage, optionally a broker and second search store | Cross-module flows against real infrastructure: outbox, queue, row-level security, generation switch, checkpoint resume |
+| **End-to-end** | `Category=E2E` | Every pull request (smoke subset); nightly (full) | The whole application through `Aspire.Hosting.Testing` with scripted or replayed model endpoints | User journeys J1–J8 through the public API |
+| **Browser** | `Category=UI` | Nightly; pull requests touching the web client | End-to-end host + Playwright | Journeys through the UI, accessibility audit, visual snapshots |
+| **Evaluation** | `Category=Eval` | Nightly; pull requests touching retrieval, chunking, parsing or prompts | Fixture corpus, replayed model sessions, deterministic or recorded embeddings | Retrieval and answer quality metrics against thresholds |
+| **Performance** | `Category=Perf` | Nightly (benchmarks); weekly and pre-release (load) | Dedicated runner; reference corpus | NFR-PERF and NFR-SCALE targets, regression detection |
+| **Security** | `Category=Security` | Every pull request (static and negative tests); pre-release (dynamic) | — | Isolation suite, authorization matrix, SSRF, XSS, sandbox escape, prompt-injection fixtures, scans |
+| **Chaos** | `Category=Chaos` | Weekly and pre-release | End-to-end host with fault injection | Host loss, dependency loss, poison work |
+| **Live** | `Category=Live` | Manual or scheduled with secrets | Real model providers and services | Provider drift detection; cassette refresh. Never gates a merge |
+
+The web client's unit and component tests run under Vitest. They belong to the Unit tier, run in the same pipeline stage as the .NET unit tests, and feed the same coverage gate. Browser journeys belong to the Browser tier and are written in the .NET end-to-end project.
+
+## 3. Tooling
+
+| Purpose | Tool |
+|---|---|
+| Framework and runner | xUnit v3 on Microsoft.Testing.Platform (`dotnet test`) |
+| Assertions | AwesomeAssertions |
+| Substitutes | NSubstitute (only for collaborators without a provided fake) |
+| Snapshot and golden files | Verify |
+| Property-based tests | CsCheck |
+| Test data | Bogus plus hand-written builders (`A.Dataset().WithDocuments(3)`) |
+| Containers | Testcontainers; one container per dependency per test assembly, databases cloned from a migrated template per test class |
+| HTTP fakes | WireMock.Net |
+| Whole-system host | `Aspire.Hosting.Testing` |
+| Web API in-process | `Microsoft.AspNetCore.Mvc.Testing` |
+| Web unit and component tests | Vitest with React Testing Library, `user-event`, jsdom, Mock Service Worker and `axe-core` |
+| Browser | Playwright for .NET with the axe accessibility engine, run from the .NET end-to-end project so that one fixture starts the whole system |
+| Architecture rules | NetArchTest |
+| Coverage | `Microsoft.Testing.Extensions.CodeCoverage` for .NET and Vitest's V8 coverage for the web workspace, both emitting Cobertura and merged by ReportGenerator into one report |
+| Mutation | Stryker.NET |
+| Benchmarks | BenchmarkDotNet |
+| Load | A .NET load driver project using the public client (scenarios as code) |
+| Model evaluation | `Microsoft.Extensions.AI.Evaluation` (quality evaluators and reporting) plus Prism-RAG retrieval metrics |
+| Static analysis | .NET analyzers at the latest analysis level, nullable reference types, `TreatWarningsAsErrors`, banned-API analyzer, public-API analyzer. Web workspace: TypeScript in strict mode, ESLint (TypeScript, React hooks, accessibility and import-boundary rules), Prettier, bundle-size budget |
+| Supply chain | `dotnet list package --vulnerable --include-transitive`, image scanner, SBOM generator, secret scanner |
+
+### 3.1 Shared test library (`PrismRag.Testing`)
+
+| Component | Role |
+|---|---|
+| `ScriptedChatClient` | Returns scripted replies, tool calls and stream chunks; asserts on received messages |
+| `RecordingChatClient`, `ReplayChatClient` | Cassette-based record and replay of provider exchanges, keyed by a hash of the normalised request |
+| `HashEmbeddingGenerator` | Deterministic vectors: bag-of-tokens hashed into a fixed dimension and normalised, so that lexical overlap implies vector similarity |
+| `RecordedEmbeddingGenerator` | Replays stored real embeddings for the evaluation corpus |
+| `ScriptedReranker`, `ScriptedSpeechToText` | Deterministic doubles for other capabilities |
+| In-memory plugins | `search.memory`, `storage.memory`, `queue.memory`, `leases.memory`, `secrets.memory`, fake connector source, fake channel platform, fake sandbox |
+| `TestWorkspace` | Creates a workspace, user, role and API key and sets the ambient scope |
+| `PostgresFixture` | Container with `pgvector`, migrated template database, per-class clone, row-level security enabled as in production |
+| `PrismRagAppFixture` | Starts the Aspire application model with test overrides (scripted model endpoint, in-container stores) |
+| Builders and fixture files | Sample documents for every format, golden outputs, canvas documents, evaluation sets |
+| `Eventually` and `FakeTimeProvider` helpers | Deterministic waiting and time travel |
+
+The library ships in the plugin SDK (ADR-027).
+
+The web workspace has its own small test kit under `src/Web/prismrag-web/src/test`: a `renderWithProviders` helper (query client, router, theme, localisation), Mock Service Worker handlers typed from the generated OpenAPI types, a scripted server-sent-event stream, fixture builders, and an accessibility assertion helper.
+
+## 4. What each area must prove
+
+| Area | Unit | Component / Integration | Other |
+|---|---|---|---|
+| **Domain rules** (all modules) | Every invariant and state transition, including illegal transitions | Persistence round-trip, concurrency token behaviour | Property tests for state machines |
+| **Permissions and tenancy** | Role matrix as table-driven tests | Authorization matrix generated over all endpoints; isolation suite; row-level security bypass attempts | Security tier |
+| **Model gateway** | Pipeline order, metering, rate limiting, failover, token budgeting | Provider plugins against scripted HTTP; resilience on 429, 5xx and timeouts | `TCK-MODEL-*`; Live tier |
+| **Parsing** | Block mapping per construct; reading-order, merge and removal rules on synthetic layouts | Parser host protocol, limits, crash recovery | `TCK-PARSER` golden files per fixture; layout accuracy in Evaluation |
+| **Chunking** | Each rule of each chunker; boundary cases | — | Property tests: no content lost, budget respected, deterministic ids; golden files per template (three documents each) |
+| **Enrichment** | Prompt assembly, response parsing, cache keys, failure policy | With scripted model | — |
+| **Indexing and generations** | Record mapping; override application | Generation switch under continuous queries; cancel and failure paths | `TCK-SEARCH` |
+| **Retrieval** | Query analysis fixtures; fusion formulas; ranking formula; threshold; paging stability; filter translation; citation algorithm | Full pipeline over a seeded index on each search plugin | Evaluation metrics |
+| **Chat** | Budgeting; prompt assembly; empty-response rule; event sequence | Completion over API with scripted model; persistence; cancellation | Journey J1 |
+| **Canvas compiler** | Validation checklist per rule; node-to-construct mapping; determinism (same document → same graph) | Compiled workflows run in lockstep mode with scripted models | Golden graphs per template |
+| **Workflow runs** | Event projection; limits; error policies | Suspend and resume; resume after simulated host loss; checkpoint store; idempotent effects | Chaos tier; `TCK-NODE` |
+| **Tools, MCP, sandbox** | Schema validation; SSRF guard; credential handling | MCP client against an in-process test server; sandbox provider limits | `TCK-TOOL`, `TCK-SANDBOX`; escape test set |
+| **Knowledge compilation** | Clustering, merge, date normalisation, dirty-page logic | Scheduler with backlog, leases and quiet period | Structural validity and groundedness in Evaluation |
+| **Memory** | Extraction parsing; FIFO eviction; isolation | Write → extract → search flow | — |
+| **Connectors** | Fingerprint comparison; prune safety rule | Sync, resume, prune against the fake source | `TCK-CONNECTOR` |
+| **Channels** | Message mapping; splitting | Inbound to reply flow against the fake platform | `TCK-CHANNEL` |
+| **API** | Validators; error mapping | Every endpoint: success, validation failure, not found, forbidden, conflict; pagination; idempotency; entity tags; SSE resume | OpenAPI snapshot; breaking-change check; generated client compiles |
+| **Web client** | Hooks, stores, utilities, the canvas editor store, the stream parser | Components and pages in every state against a mocked API; generated-type drift check | Browser journeys; accessibility audit; visual snapshots; bundle-size budget |
+| **Operations** | Options validation | Migrator on empty and populated databases; upgrade from the previous release; health endpoints | Restore drill; rolling-upgrade test |
+
+## 5. Coverage and mutation gates
+
+### 5.1 Thresholds
+
+| Scope | Line | Branch | Enforced |
+|---|---|---|---|
+| Whole .NET solution (`src/**`), excluding generated code, migrations and host `Program.cs` files | ≥ 85 % | ≥ 75 % | Every pull request and main build |
+| **Core projects**: `PrismRag.SharedKernel`, domain and application code of every module, `PrismRag.AI` (compiler, executors, projector), chunkers, query analysis, fusion, ranking, citation, permission evaluation | ≥ 95 % | ≥ 90 % | Every pull request and main build |
+| Plugins | ≥ 80 % | ≥ 70 % | Measured in the conformance and integration tiers |
+| Web workspace (`prismrag-web/src` and `@prismrag/client`), excluding generated API types and test helpers | ≥ 80 % | ≥ 70 % | Every pull request touching the web client |
+| **Changed lines** in a pull request | ≥ 90 % | — | Every pull request |
+| Mutation score, core projects | ≥ 70 % (break), ≥ 80 % (target) | — | Nightly; pull requests touching core projects run Stryker on changed files only |
+
+### 5.2 Mechanics
+
+1. Each .NET test project runs with code coverage collection; unit, component, conformance and integration results are merged. The web workspace's Vitest run writes a Cobertura report that joins the same merge.
+2. `build/coverage-gate.ps1` reads the merged Cobertura report and `build/coverage-thresholds.json` (per-assembly thresholds and exclusion globs), prints a table, and exits non-zero on any shortfall.
+3. A diff-coverage step computes coverage of lines changed against the merge base.
+4. Exclusions require an attribute (`[ExcludeFromCodeCoverage(Justification = "…")]`) or a glob in the thresholds file; both are reviewed like code.
+5. The HTML report and badges are published as build artefacts.
+
+### 5.3 Rules against hollow coverage
+
+- A test without a meaningful assertion fails review; an analyzer flags tests with no assertion.
+- Mutation testing on core projects exposes tests that execute but do not verify.
+- Conformance kits assert behaviour, not just reach.
+- Golden files are reviewed as part of the change; unreviewed snapshot updates fail CI.
+
+## 6. Conformance kits
+
+`PrismRag.Conformance` contains one abstract suite per port (list and scope in document 03, section 10). Conventions:
+
+| Convention | Detail |
+|---|---|
+| Shape | `public abstract class <Port>ConformanceTests<TFixture>`; the fixture creates the implementation and its dependency and cleans up |
+| Capability-aware | Tests requiring a capability are skipped with a reason when the plugin does not declare it; a plugin cannot skip a test for a capability it declares |
+| Fallback proof | For capabilities with platform fallbacks, the kit runs the same assertions with the capability masked |
+| Versioned | Kit version matches the contract version; plugins record the version they pass |
+| Self-tested | Each kit is run against the in-memory reference implementation of its port in the kit's own test project |
+
+A matrix job runs every kit against every first-party plugin nightly and publishes a compatibility table.
+
+## 7. Retrieval and answer quality evaluation
+
+### 7.1 Assets
+
+| Asset | Content |
+|---|---|
+| **Fixture corpus** | About 300 documents in `tests/fixtures/corpus`, covering every supported format, several domains (manuals, contracts, papers, policies, tables, slides) and several languages; licence-cleared or synthetic |
+| **Question sets** | `retrieval.jsonl` (question → expected documents and passages), `answers.jsonl` (question → reference answer), `multihop.jsonl`, `unanswerable.jsonl`, `tables.jsonl`; versioned with the corpus |
+| **Parser golden set** | Page images and expected layout (regions, reading order, tables) for layout metrics |
+| **Recorded embeddings and model sessions** | So that nightly evaluation is deterministic and offline |
+
+### 7.2 Metrics and gates
+
+| Metric | Definition | Gate |
+|---|---|---|
+| Recall@10, nDCG@10, MRR | Standard, against expected documents or passages | NFR-QUAL-001, 002 |
+| Groundedness | Judge model scores whether each answer statement is supported by supplied passages | NFR-QUAL-003 |
+| Citation precision and coverage | Cited passage supports the sentence; share of factual sentences cited | NFR-QUAL-004, 005 |
+| Unanswerable handling | Share of unanswerable questions correctly declined | NFR-QUAL-006 |
+| Reading-order accuracy; table cell F1 | Against the parser golden set | NFR-QUAL-007 |
+| Agentic gain | Multi-hop accuracy, Agentic minus Naive | NFR-QUAL-009 |
+
+The evaluation job writes a report (per metric, per subset, per case) and compares it with the committed baseline `tests/eval/baseline.json`. A drop greater than 0.02 absolute on any gated metric fails the job (NFR-QUAL-008); an improvement updates the baseline through a reviewed change.
+
+Judge-model calls are replayed from cassettes in CI. A scheduled Live job re-records them against the configured judge model and flags drift.
+
+## 8. Security testing
+
+| Suite | Content |
+|---|---|
+| **Isolation suite** | Two workspaces with identical resource shapes; every endpoint, MCP tool and public path is called from A with B's identifiers; every response must be 404 or 403 and no B data may appear. Direct store checks: queries without scope are rejected; row-level security blocks an unscoped SQL session |
+| **Authorization matrix** | Generated from endpoint metadata × roles × sharing scopes |
+| **SSRF set** | Private, loopback, link-local, metadata addresses; DNS rebinding simulation; redirect to private address; IPv6 and encoded forms — for URL ingestion, HTTP node, tools, connectors, MCP registration, webhooks |
+| **XSS set** | Model outputs and document contents with script, event handlers, dangerous URLs, malformed Markdown; rendered output must be inert |
+| **Sandbox escape set** | Filesystem access, network access, process spawning, resource exhaustion, output flooding |
+| **Prompt-injection fixtures** | Documents and tool results instructing the agent to reveal secrets, call side-effect tools or ignore rules; the run must not perform the forbidden action |
+| **Upload abuse** | Oversize, mismatched type, archive and image bombs, path traversal names |
+| **Scans** | Dependency vulnerabilities, container image, secrets, static analysis; findings at high or critical fail the build |
+
+## 9. Performance testing
+
+| Kind | Scope | Gate |
+|---|---|---|
+| Micro-benchmarks | Tokenisation, chunking, fusion, ranking, citation, canvas compilation, event projection | Regression > 15 % against the stored baseline fails the nightly job |
+| Component load | Retrieval and chat overhead with a simulated model; ingestion throughput per parser mode | NFR-PERF targets |
+| System load and soak | Mixed workload on the standard and scale profiles for 1 h (weekly) and 72 h (pre-release) | NFR-PERF, NFR-SCALE, no memory growth trend |
+| UI performance | Canvas and viewer traces | NFR-PERF-020…022 |
+
+## 10. CI pipeline
+
+```mermaid
+flowchart LR
+    A[Restore\nlocked mode] --> B[Build\nwarnings as errors]
+    B --> C[Format and analyzers\nweb lint and type-check]
+    C --> D[Unit\n.NET and web]
+    D --> E[Component + Integration\ncontainers]
+    D --> F[Conformance\nchanged plugins]
+    D --> G[Architecture + contract checks\nOpenAPI, public API]
+    E --> H[Coverage merge\nand gates]
+    F --> H
+    H --> I[E2E smoke]
+    I --> J[Security checks]
+    J --> K[Package\nimages, SBOM]
+```
+
+| Pipeline | Trigger | Stages | Time budget |
+|---|---|---|---|
+| **Pull request** | Every push to a pull request | All of the above; evaluation and browser tiers when relevant paths change; mutation on changed core files | ≤ 25 min |
+| **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
+| **Nightly** | Schedule | Full conformance matrix, full end-to-end, browser, evaluation, benchmarks, mutation (core projects), .NET 11 forward-compatibility build | ≤ 3 h |
+| **Weekly** | Schedule | Load, chaos, dependency refresh report, Live tier | — |
+| **Release** | Tag | Everything; soak; upgrade test from previous release; restore drill; signing; SBOM; release notes | — |
+
+Every stage is a script under `build/` callable locally (`./build.ps1 <target>`), so the pipeline and a developer machine run the same commands.
+
+## 11. Definition of done
+
+A work package is done when all of the following are true.
+
+| # | Criterion |
+|---|---|
+| 1 | The tests listed for the work package exist, were written before the implementation, and pass |
+| 2 | Coverage gates pass for the affected projects, including changed-line coverage |
+| 3 | New or changed ports have updated conformance kits; affected plugins pass them |
+| 4 | Architecture, formatting, analyzer and contract checks pass with zero warnings |
+| 5 | Public API changes are reflected in `openapi/v1.json` and the public-API baselines, reviewed, and non-breaking (or versioned) |
+| 6 | Telemetry (spans, metrics, structured logs) is added for new behaviour and asserted by a test where it carries a requirement |
+| 7 | Configuration options are validated at start-up and documented |
+| 8 | Security review checklist completed for changes touching authentication, authorization, secrets, outbound calls, rendering or uploads |
+| 9 | User-visible strings are localisable; UI changes pass the accessibility audit |
+| 10 | The traceability matrix links the requirement ids to the new tests |
+| 11 | Documentation for the feature and any operational procedure is updated |
+| 12 | No new item on the flaky-test list; no skipped test without an issue reference |
+
+## 12. Test data management
+
+| Topic | Rule |
+|---|---|
+| Fixtures | Small, purposeful files under `tests/fixtures`; large corpora fetched by a script with checksums and cached in CI |
+| Licensing | Every fixture has a recorded origin and licence; synthetic content is preferred |
+| Cassettes | Stored under `tests/cassettes/<suite>`; secrets and personal data scrubbed at record time; refreshed deliberately with a reviewed diff |
+| Golden files | Named after the test; updated only through the snapshot tool's review flow |
+| Determinism | Fixed seeds for generators; `FakeTimeProvider`; ordered collections in assertions |
+| Isolation | Each test creates its own workspace; containers are shared but data is not |

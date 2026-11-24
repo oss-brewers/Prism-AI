@@ -1,0 +1,640 @@
+# 03 — Plugin Architecture
+
+Everything Prism-RAG depends on outside its own domain logic is reached through a **port** (a contract) and supplied by a **plugin** (an implementation). This document defines the plugin model, the catalogue of ports with their contracts, how plugins are selected, loaded and isolated, how the platform adapts to what a plugin can do, and how conformance is proven.
+
+Code blocks are **contract sketches**: normative for names, shapes and semantics, not implementations.
+
+## 1. Goals
+
+| # | Goal | Requirement |
+|---|---|---|
+| 1 | Swap any provider by configuration, with no change to application code | FR-EXT-008 |
+| 2 | Add a provider without touching the platform source | FR-EXT-004 |
+| 3 | Adapt to what a provider can do instead of testing for product names | FR-EXT-003 |
+| 4 | Prove equivalence between providers with shared tests | NFR-MNT-005 |
+| 5 | Keep untrusted extension out of the platform process | NFR-SEC-014 |
+
+## 2. The model in one page
+
+```mermaid
+flowchart LR
+    subgraph Host["Host (PrismRag.Api / PrismRag.Worker)"]
+        CR[Composition root]
+        PL[Plugin loader]
+        REG[Plugin registry\nmanifests + health]
+    end
+    subgraph Core
+        MOD[Modules]
+        ABS[PrismRag.Abstractions\nports]
+    end
+    subgraph Plugins
+        P1[search.postgres]
+        P2[search.qdrant]
+        P3[models.openai]
+        P4[parsing.pdf]
+        P5[connectors.sharepoint]
+    end
+    CFG[(Configuration)] --> PL
+    PL --> REG
+    PL -->|Register| CR
+    P1 & P2 & P3 & P4 & P5 -.implements.-> ABS
+    MOD -->|depends on| ABS
+    CR -->|keyed services| MOD
+```
+
+1. A **port** is an interface in `PrismRag.Abstractions` (or `PrismRag.Abstractions.Agents` for contracts that need Agent Framework types).
+2. A **plugin** is an assembly that implements one or more ports and exposes one `IPrismRagPlugin` entry point with a **manifest**.
+3. The **plugin loader** discovers plugins, validates manifests and options, and lets each plugin register its implementations as **keyed services**.
+4. Modules ask for a port through a **resolver** (for example `ISearchIndexProvider` for the configured provider, or `IModelResolver` for a model id); they never name a plugin.
+5. Each port has a **conformance kit**: an abstract test suite every implementation must pass.
+
+## 3. Port kinds
+
+| Kind | Meaning | Selection | Examples |
+|---|---|---|---|
+| **Infrastructure port** | One named provider serves the deployment (named instances allow more than one where useful) | `PrismRag:Plugins:<Port>:Provider` | Search index, blob store, job queue, cache, lease provider, secret store, sandbox, usage sink |
+| **Catalogue port** | Many implementations are active together; the platform lists them and resources refer to one by id | Enabled list; resources store the plugin id | Model providers, parsers, chunkers, enrichers, compilers, connectors, channels, tools, workflow nodes, web search, text analysers, retrieval steps, fusion strategies |
+
+## 4. Plugin entry point and manifest
+
+```csharp
+namespace PrismRag.Abstractions.Plugins;
+
+public interface IPrismRagPlugin
+{
+    PluginManifest Manifest { get; }
+    void Register(IPluginBuilder builder);
+}
+
+public sealed record PluginManifest
+{
+    public required string Id { get; init; }                 // "search.postgres" — lower-case, dot-separated, globally unique
+    public required string DisplayName { get; init; }
+    public required Version Version { get; init; }
+    public required string ContractVersion { get; init; }     // version of PrismRag.Abstractions it was built against, e.g. "1.0"
+    public required IReadOnlyList<PortId> Implements { get; init; }
+    public PluginStability Stability { get; init; } = PluginStability.Stable;   // Stable | Preview | Experimental
+    public string? License { get; init; }                     // SPDX identifier of the plugin and its mandatory dependencies
+    public IReadOnlyList<string> RequiresPlugins { get; init; } = [];
+    public bool HasNativeDependencies { get; init; }
+    public Type? OptionsType { get; init; }                   // bound from configuration and validated
+}
+
+public interface IPluginBuilder
+{
+    IServiceCollection Services { get; }
+    IConfiguration Configuration { get; }                     // the plugin's own section only
+    IHostEnvironment Environment { get; }
+
+    // Infrastructure ports — registered under the plugin's provider key
+    IPluginBuilder AddSearchIndexProvider<T>(string key) where T : class, ISearchIndexProvider;
+    IPluginBuilder AddBlobStore<T>(string key) where T : class, IBlobStore;
+    IPluginBuilder AddJobQueue<T>(string key) where T : class, IJobQueue;
+    IPluginBuilder AddEventBus<T>(string key) where T : class, IEventBus;
+    IPluginBuilder AddLeaseProvider<T>(string key) where T : class, ILeaseProvider;
+    IPluginBuilder AddSecretStore<T>(string key) where T : class, ISecretStore;
+    IPluginBuilder AddCodeSandbox<T>(string key) where T : class, ICodeSandbox;
+    IPluginBuilder AddUsageSink<T>(string key) where T : class, IUsageSink;
+
+    // Catalogue ports — added to the catalogue under their own descriptor id
+    IPluginBuilder AddModelProvider<T>() where T : class, IModelProviderPlugin;
+    IPluginBuilder AddDocumentParser<T>() where T : class, IDocumentParser;
+    IPluginBuilder AddLayoutAnalyzer<T>() where T : class, ILayoutAnalyzer;
+    IPluginBuilder AddChunker<T>() where T : class, IChunker;
+    IPluginBuilder AddEnricher<T>() where T : class, IChunkEnricher;
+    IPluginBuilder AddKnowledgeCompiler<T>() where T : class, IKnowledgeCompiler;
+    IPluginBuilder AddConnector<T>() where T : class, IDataSourceConnector;
+    IPluginBuilder AddChannel<T>() where T : class, IChatChannel;
+    IPluginBuilder AddWebSearch<T>() where T : class, IWebSearchProvider;
+    IPluginBuilder AddTextAnalyzer<T>() where T : class, ITextAnalyzer;
+    IPluginBuilder AddRetrievalStep<T>() where T : class, IRetrievalStep;
+    IPluginBuilder AddFusionStrategy<T>() where T : class, IFusionStrategy;
+    IPluginBuilder AddHealthCheck<T>(string name) where T : class, IHealthCheck;
+}
+```
+
+Agent-facing registrations (`AddToolProvider<T>`, `AddNodeFactory<T>`, `AddContextProviderFactory<T>`) are extension methods defined in `PrismRag.Abstractions.Agents`, which is the only contract package that references Agent Framework assemblies.
+
+**Rules for plugins**
+
+1. A plugin registers services only through `IPluginBuilder`; it must not replace platform services.
+2. A plugin reads only its own configuration section and receives secrets through `ISecretStore` references, never from raw configuration in production.
+3. A plugin holds no static mutable state; lifetime is managed by the container.
+4. All I/O is asynchronous and honours the cancellation token.
+5. A plugin throws `PortException` subclasses (`TransientPortException`, `ThrottledPortException` with retry-after, `PermanentPortException`, `CapabilityNotSupportedException`) so the platform can apply uniform resilience.
+6. A plugin emits telemetry through the supplied `ActivitySource` and `Meter` names (`PrismRag.Plugin.<id>`).
+
+## 5. Configuration
+
+```jsonc
+{
+  "PrismRag": {
+    "Plugins": {
+      "Load": {
+        "Enabled": [ "search.postgres", "storage.filesystem", "queue.postgres",
+                     "models.openai", "models.openai-compatible", "models.ollama",
+                     "parsing.pdf", "parsing.office", "parsing.web", "chunking.builtin" ],
+        "DynamicDirectory": null,              // set to enable loading from disk
+        "AllowList": []                        // SHA-256 of permitted dynamically loaded plugin assemblies
+      },
+      "SearchIndex": { "Provider": "postgres", "Options": { "HnswM": 16, "HnswEfConstruction": 64 } },
+      "BlobStore":   { "Provider": "filesystem", "Options": { "Root": "/var/lib/prismrag/blobs" } },
+      "JobQueue":    { "Provider": "postgres" },
+      "EventBus":    { "Provider": "postgres" },
+      "Leases":      { "Provider": "postgres" },
+      "Cache":       { "Provider": "memory" },
+      "SecretStore": { "Provider": "dataprotection" },
+      "Sandbox":     { "Provider": "none" },
+      "Catalogue": {
+        "parsing.pdf": { "LayoutModelPack": "default", "RenderDpi": 200 },
+        "models.openai-compatible": { "DefaultTimeoutSeconds": 120 }
+      }
+    }
+  }
+}
+```
+
+**Start-up validation** (FR-EXT-002). The host fails fast, naming the setting, when: a required infrastructure port has no provider; the named provider is not registered; a plugin's options fail validation; a plugin's contract version is unsupported; a required plugin dependency is missing; or a dynamically loaded assembly is not on the allow-list. `prismrag admin plugins list` and `GET /api/v1/admin/plugins` report the same information at run time.
+
+## 6. Capability negotiation
+
+Plugins declare what they can do. The platform reads capabilities and either uses the feature or supplies a fallback. Application code never tests for a product.
+
+```csharp
+[Flags]
+public enum SearchCapabilities
+{
+    None              = 0,
+    Lexical           = 1 << 0,   // ranked full-text search with field boosts
+    Dense             = 1 << 1,   // approximate nearest-neighbour vector search
+    Sparse            = 1 << 2,   // learned or BM25 sparse vectors
+    ServerSideFusion  = 1 << 3,   // weighted-sum and/or RRF computed by the store
+    RankFeatures      = 1 << 4,   // additive numeric boosts (priority, tag features)
+    Regex             = 1 << 5,   // regular-expression match over text
+    FilterPushdown    = 1 << 6,   // full Filter AST evaluated by the store
+    Highlight         = 1 << 7,
+    Facets            = 1 << 8,
+    OrderedScan       = 1 << 9,   // stable ordered iteration by fields
+    PartialUpdate     = 1 << 10,  // patch fields without re-sending the record
+    ServerSideAnalysis= 1 << 11,  // language analysers run in the store
+    MultiVector       = 1 << 12   // several named vectors per record
+}
+```
+
+| Missing capability | Platform fallback |
+|---|---|
+| `ServerSideFusion` | Run lexical and dense queries separately and fuse with the configured `IFusionStrategy` |
+| `RankFeatures` | Fetch feature fields and add boosts during ranking |
+| `Lexical` | Dense-only recall, with keyword similarity computed during ranking over the candidate set; the UI states reduced keyword recall |
+| `Regex` | Ordered scan within the scope with managed regular-expression matching, bounded by a scan budget |
+| `FilterPushdown` (partial) | Push down the supported sub-expression, post-filter the rest; refuse if the unfiltered candidate set exceeds a safety bound |
+| `Highlight` | Managed highlighting over returned text |
+| `PartialUpdate` | Read–modify–write |
+| `ServerSideAnalysis` | Index pre-analysed token fields produced by `ITextAnalyzer` |
+| `Facets` | Aggregate from the relational store where the field is mirrored, otherwise bounded scan |
+
+The same pattern applies to other ports: `BlobCapabilities` (signed URLs, ranged reads, server-side copy), `QueueCapabilities` (priorities, delayed delivery, push signals), `ModelCapabilities` (streaming, tools, structured output, vision, reasoning), `ConnectorCapabilities` (incremental cursor, deletion detection, permissions), `SandboxCapabilities` (languages, network policy, file I/O).
+
+`TCK-SEARCH` runs each ranking fixture twice — with the capability and with it masked — and requires identical ordering, which proves the fallbacks.
+
+## 7. Port catalogue
+
+### 7.1 Models
+
+`Microsoft.Extensions.AI` already defines the chat and embedding contracts; Prism-RAG adds only what is missing.
+
+```csharp
+namespace PrismRag.Abstractions.Models;
+
+public interface IModelProviderPlugin
+{
+    ModelProviderDescriptor Descriptor { get; }   // id, display name, capabilities, JSON schema of instance settings, regions
+    Task<ConnectionCheck> CheckConnectionAsync(ProviderInstance instance, CancellationToken ct);
+    Task<IReadOnlyList<ModelDescriptor>> ListModelsAsync(ProviderInstance instance, CancellationToken ct);
+}
+
+// A provider implements only the factories for capabilities it supports.
+public interface IChatModelFactory
+{ IChatClient CreateChatClient(ProviderInstance instance, ModelDescriptor model); }
+
+public interface IEmbeddingModelFactory
+{ IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(ProviderInstance instance, ModelDescriptor model); }
+
+public interface IRerankModelFactory        { IReranker CreateReranker(ProviderInstance instance, ModelDescriptor model); }
+public interface ISpeechToTextModelFactory  { ISpeechToText CreateSpeechToText(ProviderInstance instance, ModelDescriptor model); }
+public interface ITextToSpeechModelFactory  { ITextToSpeech CreateTextToSpeech(ProviderInstance instance, ModelDescriptor model); }
+public interface IDocumentOcrModelFactory   { IDocumentOcr CreateDocumentOcr(ProviderInstance instance, ModelDescriptor model); }
+public interface IAccountBalanceProvider    { Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken ct); }
+
+public interface IReranker
+{
+    Task<IReadOnlyList<RerankScore>> RerankAsync(
+        string query, IReadOnlyList<string> documents, RerankOptions? options = null, CancellationToken ct = default);
+}
+
+public interface ISpeechToText
+{
+    Task<Transcript> TranscribeAsync(Stream audio, TranscriptionOptions? options = null, CancellationToken ct = default);
+}
+
+public interface ITextToSpeech
+{
+    IAsyncEnumerable<AudioChunk> SynthesizeAsync(string text, SpeechOptions? options = null, CancellationToken ct = default);
+}
+
+public interface IDocumentOcr
+{
+    Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken ct = default);   // page image or document → text blocks with positions
+}
+
+public sealed record ModelDescriptor(
+    string Name, ModelCapabilities Capabilities, int? ContextWindow, int? MaxOutputTokens,
+    int? EmbeddingDimensions, IReadOnlyList<int>? SelectableDimensions, string? TokenizerId,
+    IReadOnlyDictionary<string, string> Extra);
+```
+
+`ProviderInstance` gives the plugin the endpoint, region, non-secret settings and a `SecretRef` for credentials. The platform — not the plugin — wraps every returned client with the gateway pipeline (telemetry, usage metering, rate limiting, resilience, caching where safe); see document 04, section 2.
+
+Where `Microsoft.Extensions.AI` gains a stable interface for speech or other capabilities, the corresponding Prism-RAG interface becomes a thin adapter over it without changing callers.
+
+### 7.2 Search index
+
+```csharp
+namespace PrismRag.Abstractions.Search;
+
+public interface ISearchIndexProvider
+{
+    string Key { get; }
+    SearchCapabilities Capabilities { get; }
+    Task EnsureCollectionAsync(CollectionSpec spec, CancellationToken ct);        // idempotent; additive schema changes only
+    Task DropCollectionAsync(CollectionName name, CancellationToken ct);
+    ISearchIndex GetIndex(CollectionName name);
+    Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken ct);
+}
+
+public interface ISearchIndex
+{
+    Task UpsertAsync(IReadOnlyList<IndexRecord> records, CancellationToken ct);
+    Task<long> DeleteAsync(IndexScope scope, Filter filter, CancellationToken ct);
+    Task<long> PatchAsync(IndexScope scope, Filter filter, RecordPatch patch, CancellationToken ct);
+    Task<IndexRecord?> GetAsync(IndexScope scope, string recordId, FieldSelection fields, CancellationToken ct);
+    Task<SearchResponse> SearchAsync(SearchRequest request, CancellationToken ct);
+    IAsyncEnumerable<IndexRecord> ScanAsync(ScanRequest request, CancellationToken ct);
+    Task<IReadOnlyList<FacetBucket>> FacetAsync(FacetRequest request, CancellationToken ct);
+}
+
+public sealed record IndexScope(WorkspaceId Workspace, IReadOnlyList<DatasetId> Datasets);   // no public parameterless constructor
+
+public sealed record SearchRequest(IndexScope Scope)
+{
+    public LexicalQuery? Lexical { get; init; }       // weighted terms, phrases with slop, field boosts, minimum-should-match
+    public DenseQuery? Dense { get; init; }           // vector, vector field, k, minimum similarity
+    public SparseQuery? Sparse { get; init; }
+    public RegexQuery? Regex { get; init; }
+    public FusionSpec Fusion { get; init; } = FusionSpec.WeightedSum(lexical: 0.7, dense: 0.3);
+    public Filter? Filter { get; init; }              // portable expression tree: And, Or, Not, Eq, In, Range, Contains, StartsWith, Exists
+    public RankFeatures? RankFeatures { get; init; }  // additive boosts: dataset priority, tag features
+    public int Offset { get; init; }
+    public int Limit { get; init; } = 64;
+    public FieldSelection Fields { get; init; } = FieldSelection.Default;
+    public HighlightSpec? Highlight { get; init; }
+    public bool IncludeUnavailable { get; init; }     // default false: only active generation, enabled documents and chunks
+}
+```
+
+`IndexScope` is a required constructor argument of every read and write request, so a query without a workspace cannot be expressed. `CollectionSpec` describes fields with portable types (`Keyword`, `Text(language)`, `Integer`, `Float`, `Boolean`, `DateTime`, `DenseVector(dimensions, metric)`, `SparseVector`, `Json`) and each plugin maps them to its native schema. The record and field layout is in document 02, section 5.
+
+### 7.3 Storage, queue, coordination
+
+```csharp
+namespace PrismRag.Abstractions.Storage;
+
+public interface IBlobStore
+{
+    BlobCapabilities Capabilities { get; }
+    Task<BlobInfo> PutAsync(BlobKey key, Stream content, BlobPutOptions? options, CancellationToken ct);
+    Task<Stream> OpenReadAsync(BlobKey key, ByteRange? range, CancellationToken ct);
+    Task<BlobInfo?> HeadAsync(BlobKey key, CancellationToken ct);
+    Task<bool> DeleteAsync(BlobKey key, CancellationToken ct);
+    IAsyncEnumerable<BlobInfo> ListAsync(BlobPrefix prefix, CancellationToken ct);
+    Task CopyAsync(BlobKey source, BlobKey destination, CancellationToken ct);
+    Task<Uri?> CreateReadUrlAsync(BlobKey key, TimeSpan lifetime, CancellationToken ct);   // null when unsupported
+}
+
+namespace PrismRag.Abstractions.Messaging;
+
+public interface IJobQueue
+{
+    QueueCapabilities Capabilities { get; }
+    Task EnqueueAsync(JobEnvelope job, EnqueueOptions? options, CancellationToken ct);      // options: delay, priority, dedup key
+    Task<IReadOnlyList<LeasedJob>> LeaseAsync(LeaseRequest request, CancellationToken ct);  // queue, max count, visibility timeout, fair-share key
+    Task RenewAsync(LeaseToken token, TimeSpan extension, CancellationToken ct);
+    Task CompleteAsync(LeaseToken token, CancellationToken ct);
+    Task AbandonAsync(LeaseToken token, TimeSpan? delay, string? reason, CancellationToken ct);
+    Task DeadLetterAsync(LeaseToken token, string reason, CancellationToken ct);
+    Task<QueueStats> GetStatsAsync(string queue, CancellationToken ct);
+    IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken ct);     // wake-up hints; polling fallback
+}
+
+public interface IEventBus
+{
+    Task PublishAsync(IntegrationEvent @event, CancellationToken ct);
+    IAsyncDisposable Subscribe(string subscription, Func<IntegrationEvent, CancellationToken, Task> handler);
+}
+
+public interface ILeaseProvider
+{
+    Task<ILease?> TryAcquireAsync(string resource, TimeSpan ttl, CancellationToken ct);     // ILease: RenewAsync, ReleaseAsync, IsHeld, fencing token
+}
+```
+
+Delivery is at-least-once; handlers are idempotent (document 02, section 8). The job *record* (status, attempts, result) lives in the relational store regardless of the queue plugin, so a broker carries only a job id and routing data.
+
+### 7.4 Document processing
+
+```csharp
+namespace PrismRag.Abstractions.Documents;
+
+public interface IDocumentParser
+{
+    ParserDescriptor Descriptor { get; }      // id, formats, options schema, IsolationMode (InProcess | ParserHost | Remote), produces positions?
+    bool CanParse(SourceFileInfo file, ParserOptions options);
+    Task<ParsedDocument> ParseAsync(ParseRequest request, IProgress<StageProgress> progress, CancellationToken ct);
+}
+
+public interface ILayoutAnalyzer            // the "model pack" seam for layout-aware PDF and image parsing
+{
+    LayoutAnalyzerDescriptor Descriptor { get; }
+    Task<PageLayout> AnalyzeAsync(PageImage page, LayoutOptions options, CancellationToken ct);    // regions, text lines, table structures
+}
+
+public interface IChunker
+{
+    ChunkerDescriptor Descriptor { get; }     // id, options schema, accepted block kinds
+    IAsyncEnumerable<Chunk> ChunkAsync(ParsedDocument document, ChunkerOptions options, CancellationToken ct);
+}
+
+public interface IChunkEnricher
+{
+    EnricherDescriptor Descriptor { get; }    // id, produces fields, requires model capability
+    Task EnrichAsync(EnrichmentContext context, IReadOnlyList<Chunk> batch, CancellationToken ct);
+}
+
+public interface IKnowledgeCompiler
+{
+    CompilerDescriptor Descriptor { get; }    // artifact kind, scope (Document | Dataset), options schema
+    Task<CompilationOutcome> CompileAsync(CompilationContext context, CancellationToken ct);
+}
+
+public interface ITextAnalyzer
+{
+    AnalyzerDescriptor Descriptor { get; }    // id, languages
+    IReadOnlyList<AnalyzedToken> Analyze(ReadOnlySpan<char> text, AnalysisMode mode);   // Index | Query | Fine
+}
+```
+
+`ParsedDocument` is the canonical structured model every parser returns: document metadata, an ordered list of typed blocks (`Heading`, `Paragraph`, `ListItem`, `Table`, `Figure`, `Formula`, `Code`, `Caption`, `Header`, `Footer`), each with reading order and optional `Position` (page index, bounding box), an optional outline, and references to extracted images in the blob store. It is defined in document 05, section 4.
+
+`EnrichmentContext` and `CompilationContext` hand the plugin scoped services — resolved models, a chunk reader, an artifact writer, a content-hash cache and a progress sink — so plugins never touch stores directly.
+
+### 7.5 Retrieval
+
+```csharp
+namespace PrismRag.Abstractions.Retrieval;
+
+public interface IRetrievalStep            // middleware in the retrieval pipeline
+{
+    string Id { get; }
+    int Order { get; }                     // built-in steps occupy documented order slots
+    Task InvokeAsync(RetrievalContext context, RetrievalDelegate next, CancellationToken ct);
+}
+
+public interface IFusionStrategy
+{
+    string Id { get; }                     // "weighted-sum", "rrf"
+    IReadOnlyList<FusedHit> Fuse(IReadOnlyList<RankedList> lists, FusionSpec spec);
+}
+
+public interface IWebSearchProvider
+{
+    WebSearchDescriptor Descriptor { get; }
+    Task<IReadOnlyList<WebResult>> SearchAsync(WebSearchRequest request, CancellationToken ct);
+}
+```
+
+### 7.6 Connectors and channels
+
+```csharp
+namespace PrismRag.Abstractions.Connectors;
+
+public interface IDataSourceConnector
+{
+    ConnectorDescriptor Descriptor { get; }                    // id, config schema, auth methods, capabilities
+    Task<ValidationOutcome> ValidateAsync(ConnectorConfig config, CancellationToken ct);
+    IAsyncEnumerable<SourceBatch> SyncAsync(SyncRequest request, CancellationToken ct);       // one sync window; each batch carries items + a resumable checkpoint
+    IAsyncEnumerable<SourceItemRef> EnumerateAsync(SnapshotRequest request, CancellationToken ct);   // slim full listing for prune
+    Task<Stream> FetchAsync(ConnectorConfig config, SourceItemRef item, CancellationToken ct);       // lazy body download
+}
+
+public interface IOAuthConnector                               // optional
+{
+    OAuthDescriptor OAuth { get; }                             // authorize/token endpoints, scopes
+    Task<ConnectorCredential> ExchangeAsync(OAuthCallback callback, CancellationToken ct);
+    Task<ConnectorCredential> RefreshAsync(ConnectorCredential credential, CancellationToken ct);
+}
+
+namespace PrismRag.Abstractions.Channels;
+
+public interface IChatChannel
+{
+    ChannelDescriptor Descriptor { get; }                      // id, config schema, transport (Webhook | LongLived), formatting limits
+    Task<ValidationOutcome> ValidateAsync(ChannelConfig config, CancellationToken ct);
+    Task<IAsyncDisposable> ConnectAsync(ChannelConfig config, IChannelInbox inbox, CancellationToken ct);    // long-lived transports
+    Task<WebhookReply> HandleWebhookAsync(ChannelConfig config, InboundHttpRequest request, IChannelInbox inbox, CancellationToken ct);
+    Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken ct);
+}
+```
+
+### 7.7 Agents, tools and sandbox
+
+```csharp
+namespace PrismRag.Abstractions.Agents;      // references Microsoft.Agents.AI.Abstractions and Microsoft.Agents.AI.Workflows
+
+public interface IAgentToolProvider
+{
+    IReadOnlyList<ToolDescriptor> Describe();    // name, description, parameter schema, credential kinds, HasSideEffects, RequiresApprovalByDefault
+    ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken ct);
+}
+
+public interface IWorkflowNodeFactory
+{
+    NodeDescriptor Descriptor { get; }           // type id, category (Agent | Ingestion | Shared), config schema, input/output ports, UI hints
+    ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph);
+    ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
+}
+
+public interface IContextProviderFactory         // contributes AIContextProvider instances to agents
+{
+    string Id { get; }
+    AIContextProvider Create(ContextProviderActivationContext context);
+}
+
+namespace PrismRag.Abstractions.Sandbox;
+
+public interface ICodeSandbox
+{
+    SandboxDescriptor Descriptor { get; }        // languages, limits, capabilities
+    Task<SandboxResult> ExecuteAsync(SandboxRequest request, CancellationToken ct);   // code, language, inputs, files, limits → stdout, stderr, result, files, exit status
+    Task<HealthReport> CheckHealthAsync(CancellationToken ct);
+}
+```
+
+Tools are `Microsoft.Extensions.AI` `AITool` instances (normally `AIFunction`), so anything the ecosystem produces — including MCP tools from the official client — plugs in unchanged.
+
+### 7.8 Security and operations
+
+```csharp
+namespace PrismRag.Abstractions.Security;
+
+public interface ISecretStore
+{
+    Task<SecretRef> StoreAsync(SecretScope scope, string name, string value, CancellationToken ct);
+    Task<string> RevealAsync(SecretRef reference, CancellationToken ct);      // audited
+    Task DeleteAsync(SecretRef reference, CancellationToken ct);
+    Task RotateKeysAsync(CancellationToken ct);
+}
+
+public interface IContentScanner            // optional upload scanning hook
+{ Task<ScanVerdict> ScanAsync(Stream content, ScanContext context, CancellationToken ct); }
+
+public interface IRedactor                  // optional redaction before model calls and logging
+{ string Redact(string text, RedactionContext context); }
+
+namespace PrismRag.Abstractions.Operations;
+
+public interface IUsageSink
+{ Task WriteAsync(IReadOnlyList<UsageRecord> batch, CancellationToken ct); }
+```
+
+Authentication providers use the standard ASP.NET Core authentication handler model and need no Prism-RAG-specific port.
+
+## 8. Discovery and loading
+
+| Mode | How | When to use |
+|---|---|---|
+| **Compiled-in** (default) | Hosts reference plugin projects or packages listed in `build/Plugins.props`. An assembly-level `[assembly: PrismRagPlugin(typeof(MyPlugin))]` attribute lets the loader find the entry point without reflection over all types. | First-party and vetted plugins; trimming- and AOT-friendly |
+| **Dynamic** (opt-in) | At start-up the loader scans `DynamicDirectory/<plugin-id>/` for a `plugin.json` and assemblies, verifies the entry assembly's SHA-256 against the allow-list, and loads it into its own `AssemblyLoadContext` that shares the contract assemblies with the host. | Operators adding a plugin without rebuilding |
+| **Out-of-process** | No plugin code: MCP servers (tools), OpenAI-compatible endpoints (models), the remote parser protocol, the remote sandbox protocol, webhooks. | Untrusted or non-.NET extensions |
+
+**Loader sequence**
+
+1. Read `Load.Enabled`; resolve each id to a compiled-in or dynamic plugin.
+2. Check contract version compatibility: same major version, plugin minor ≤ host minor (FR-EXT-007).
+3. Check `RequiresPlugins`.
+4. Bind and validate options.
+5. Call `Register`.
+6. After the container is built, resolve each selected infrastructure provider once to surface construction errors, then run health checks.
+7. Record manifests and status in the plugin registry.
+
+**Trust model.** In-process plugins run with the full trust of the host; .NET offers no in-process sandbox. Dynamic loading is therefore off by default and allow-listed (NFR-SEC-014). Anything untrusted must use an out-of-process extension point.
+
+## 9. Isolation tiers
+
+| Tier | Runs in | Used for | Failure containment |
+|---|---|---|---|
+| **In-process** | Host process | Pure managed plugins | Exceptions mapped to `PortException`; resilience pipeline; health check |
+| **Parser host** | Supervised child process pool per worker | Parsers and layout analysers with native dependencies, or any parser marked `IsolationMode.ParserHost` | Crash, hang or memory limit fails one document; the pool restarts the process |
+| **Sandbox** | Container or remote executor | User and model-written code | No host filesystem, network or secrets |
+| **Remote service** | Another machine | Remote parsers, MCP servers, model endpoints | Timeouts, circuit breakers, SSRF guard |
+
+The parser host protocol (length-prefixed JSON messages over standard streams; file content passed by blob handle or temporary path) is specified in document 05, section 5.
+
+## 10. Conformance kits
+
+Each port has an abstract xUnit suite in `PrismRag.Conformance`. A plugin's test project derives one class per port and supplies a fixture; passing the kit is a merge requirement.
+
+```csharp
+// In the plugin's test project
+public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
+    : SearchIndexConformanceTests<PostgresFixture>(fx), IClassFixture<PostgresFixture>;
+```
+
+| Kit | Port | What it proves (selection) |
+|---|---|---|
+| `TCK-SEARCH` | `ISearchIndexProvider`, `ISearchIndex` | Scope enforcement (a record is never returned outside its workspace); upsert idempotency; filter semantics for every operator; lexical ranking fixtures; dense ranking fixtures; fusion equivalence with and without server-side fusion; rank features; generation visibility; pagination stability; regex; ordered scan; unicode and CJK round-trip; 10,000-record bulk behaviour |
+| `TCK-BLOB` | `IBlobStore` | Streamed put/get of a 256 MiB object with bounded memory; ranged reads; overwrite rules; listing by prefix; copy; delete idempotency; key escaping |
+| `TCK-QUEUE` | `IJobQueue` | At-least-once delivery; lease expiry and redelivery; renew; delayed delivery; dedup key; dead-letter after max attempts; fair-share ordering; concurrent consumers never double-lease |
+| `TCK-LEASE` | `ILeaseProvider` | Mutual exclusion under contention; expiry; fencing token monotonicity |
+| `TCK-BUS` | `IEventBus` | Fan-out to subscriptions; redelivery on handler failure; ordering not assumed |
+| `TCK-SECRET` | `ISecretStore` | Round-trip; ciphertext differs from plaintext; rotation keeps old secrets readable |
+| `TCK-MODEL-CHAT` | `IChatModelFactory` | Non-streaming and streaming responses; cancellation; tool-call round trip; structured output; usage reporting; error mapping for 401, 429 and 5xx — against a scripted HTTP fake, plus an opt-in live tier |
+| `TCK-MODEL-EMBED` | `IEmbeddingModelFactory` | Batch order preserved; dimensions as declared; over-length input behaviour; usage reporting |
+| `TCK-MODEL-RERANK` | `IRerankModelFactory` | One score per document; order independence; empty input |
+| `TCK-PARSER` | `IDocumentParser` | Golden `ParsedDocument` per fixture file; reading order monotonic; positions inside page bounds; progress reported; cancellation honoured; malformed input yields `PermanentPortException`, never a crash |
+| `TCK-CHUNKER` | `IChunker` | Token budget respected except for indivisible blocks; no content lost or duplicated beyond overlap; deterministic ids; positions preserved |
+| `TCK-CONNECTOR` | `IDataSourceConnector` | Full load; incremental window returns only changes; resume from every checkpoint; snapshot completeness; throttling surfaced as `ThrottledPortException` — against the kit's in-memory fake source protocol or recorded HTTP |
+| `TCK-CHANNEL` | `IChatChannel` | Signature verification; inbound mapping to the common message; outbound splitting at platform limits; retry on rate limit |
+| `TCK-SANDBOX` | `ICodeSandbox` | Result and output capture; time, memory and output limits enforced; network and filesystem denied; file in/out |
+| `TCK-TOOL` | `IAgentToolProvider` | Schema validity; argument validation; SSRF guard on outbound calls; credential never appears in results |
+| `TCK-NODE` | `IWorkflowNodeFactory` | Config schema validity; validation messages; executor handles its declared message types; checkpoint round-trip of node state |
+| `TCK-WEBSEARCH` | `IWebSearchProvider` | Result shape; empty results; error mapping |
+| `TCK-ANALYZER` | `ITextAnalyzer` | Tokenisation fixtures per language; offsets; idempotence |
+
+## 11. Provider matrix
+
+| Port | Default (in every build) | First-party alternatives | Release |
+|---|---|---|---|
+| Relational database | PostgreSQL | SQL Server, MySQL (tier 2) | R1 / R5 |
+| Search index | `search.postgres` | `search.qdrant`, `search.elasticsearch`, `search.opensearch`, `search.azure-ai-search`, `search.vectordata` (generic bridge), `search.memory` (tests) | R1 / R2–R5 |
+| Blob store | `storage.filesystem` | `storage.s3`, `storage.azure-blob`, `storage.gcs`, `storage.memory` (tests) | R1 / R3 |
+| Job queue, event bus | `queue.postgres` | `queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus`, `queue.memory` (tests) | R1 / R3–R5 |
+| Leases, cache | `leases.postgres`, in-process cache | `cache.redis` (also leases) | R1 / R3 |
+| Secret store | `secrets.dataprotection` | `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | R1 / R5 |
+| Chat and embedding models | `models.openai`, `models.openai-compatible`, `models.ollama` | `models.azure-openai`, `models.anthropic`, `models.google`, `models.bedrock` | R1 / R2–R3 |
+| Rerank | — | `models.rerank-http` (Cohere/Jina/Voyage-style, text-embeddings-inference) | R2 |
+| Speech, OCR | — | `models.openai` (speech), `models.azure-speech`, `parsing.document-intelligence` | R2–R4 |
+| Parsers | `parsing.text`, `parsing.web`, `parsing.office`, `parsing.pdf` (plain text mode) | `parsing.pdf` layout mode with `layout.onnx`, `parsing.email`, `parsing.media`, `parsing.vision`, `parsing.document-intelligence`, `parsing.docling`, `parsing.mineru`, `parsing.markitdown` | R1 / R2 |
+| Chunkers | `chunking.builtin` (token, one) | Title, Q&A, table, manual, paper, book, laws, presentation, picture, audio, email (same plugin) | R1 / R2 |
+| Enrichers | — | `enrichment.builtin` (keywords, questions, tags, summary, metadata) | R2 |
+| Knowledge compilers | — | `compilation.builtin` (tree, page index, mind map, graph, timeline, wiki, skills) | R4 |
+| Text analysers | `analysis.standard` (Unicode segmentation, stemming, stop words) | `analysis.cjk` (dictionary segmentation) | R1 / R2 |
+| Fusion | `weighted-sum`, `rrf` | — | R1 / R2 |
+| Web search | — | Two providers at R3, one key-less | R3 |
+| Tools | `tools.retrieval` | `tools.web`, `tools.http`, `tools.sql`, `tools.code`, `tools.scholar`, `tools.email`, `tools.mcp` | R3 |
+| Workflow nodes | — | `nodes.builtin` | R3 |
+| Sandbox | `none` | `sandbox.container`, `sandbox.remote`, hosted services | R3 |
+| Connectors | — | Tiers in FR-CON-010 | R4–R5 |
+| Channels | — | Teams, Slack, Discord, Telegram, WhatsApp; others optional | R4–R5 |
+
+## 12. Contract versioning
+
+- `PrismRag.Abstractions` follows semantic versioning. Additive members on interfaces are introduced as **new interfaces** (for example `ISearchIndexV2 : ISearchIndex`) or default interface members, so existing plugins keep compiling and loading.
+- Public API baselines (shipped/unshipped files) are checked in; an unintended change fails the build (NFR-MNT-008).
+- The host supports the current major version and announces deprecations one minor version ahead.
+- Conformance kits are versioned with the contracts; a plugin states the kit version it passes in its package metadata.
+
+## 13. Worked examples
+
+### 13.1 Moving the search store from PostgreSQL to Qdrant
+
+1. Add `search.qdrant` to `Load.Enabled`; configure its endpoint.
+2. Run `prismrag admin search migrate --target qdrant`. The command creates collections from the same `CollectionSpec`s, then streams records from the current store with `ScanAsync` and writes them with `UpsertAsync`, resumable by cursor. Vectors are copied, not recomputed.
+3. Run `prismrag admin search verify --target qdrant` (record counts per dataset and a sampled query comparison).
+4. Set `SearchIndex:Provider` to `qdrant` and roll the hosts. No application code changes; the same end-to-end suite passes on both stores (FR-EXT-008).
+
+If the stores were lost, `prismrag admin search rebuild` re-creates the index from the relational store and blob store by re-running the embed and index stages (parse and chunk results are cached).
+
+### 13.2 Adding a model vendor that speaks the OpenAI protocol
+
+No code. A workspace admin adds an instance of `models.openai-compatible` with the vendor's base URL and key, checks the connection, and enables the listed models or adds them by name with their capabilities.
+
+### 13.3 Writing a connector
+
+1. `dotnet new prismrag-plugin --kind connector --name Acme.PrismRag.Connectors.Tickets`.
+2. Implement `IDataSourceConnector` (and `IOAuthConnector` if needed); describe configuration in the descriptor's JSON schema, which the UI renders as a form.
+3. Derive `ConnectorConformanceTests`, pointing its fixture at a WireMock recording of the vendor API.
+4. Ship as a NuGet package referenced from `build/Plugins.props`, or drop into the dynamic directory with its hash on the allow-list.
+
+### 13.4 Adding a canvas node
+
+Implement `IWorkflowNodeFactory`: return a `NodeDescriptor` (type id `acme.sentiment`, config schema, one input port, two output ports), validate configuration, and return an `ExecutorBinding` for an `Executor` subclass. The node appears in the palette from the catalogue endpoint, with its form generated from the schema.

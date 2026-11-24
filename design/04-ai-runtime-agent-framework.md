@@ -1,0 +1,450 @@
+# 04 — AI Runtime on Microsoft Agent Framework
+
+Prism-RAG builds no agent loop, graph engine, checkpoint mechanism or tool-calling protocol of its own. Those come from **Microsoft Agent Framework for .NET** and **`Microsoft.Extensions.AI`**. This document specifies the thin layer Prism-RAG adds (`PrismRag.AI` and the Models and Agents modules) and how product concepts map onto framework types.
+
+Framework type and member names below were read from the framework source at tag `dotnet-1.16.0` and checked against an extracted public-API inventory of the 1.22.0 core packages (all types present; all public members present; the protected override points of the two provider base classes are confirmed in source only). The pinned version is 1.28.0, which has not itself been inspected; section 14 lists every member Prism-RAG depends on, for verification by the probe in WP-0.6.
+
+## 1. Concept map
+
+| Product or reference-runtime concept | Framework construct | Prism-RAG adds |
+|---|---|---|
+| Chat model, embedding model | `IChatClient`, `IEmbeddingGenerator<string, Embedding<float>>` | Model resolver and gateway pipeline (section 2) |
+| Agent (model + instructions + tools) | `ChatClientAgent` created with `chatClient.AsAIAgent(ChatClientAgentOptions)` | Factory that builds agents from stored configuration |
+| Agent middleware (before/after model, wrap model) | `AIAgentBuilder` (`agent.AsBuilder().Use(…).UseOpenTelemetry().UseLogging().Build()`), `IChatClient` middleware via `ChatClientBuilder` | Usage metering, citation post-processing, guard rails |
+| Injected context (retrieved knowledge, memory) | `AIContextProvider` (`ProvideAIContextAsync`, `StoreAIContextAsync`) returning `AIContext { Instructions, Messages, Tools }` | `KnowledgeContextProvider`, `MemoryContextProvider` |
+| Conversation history storage | `ChatHistoryProvider` (`ProvideChatHistoryAsync`, `StoreChatHistoryAsync`) | `ConversationHistoryProvider` over the Conversations store |
+| Conversation state | `AgentSession` with `StateBag`; `CreateSessionAsync`, `SerializeSessionAsync`, `DeserializeSessionAsync` | Persistence of the serialized session per conversation or agent session |
+| History summarisation, tool-output reduction | `CompactionProvider` with `SlidingWindowCompactionStrategy`, `SummarizationCompactionStrategy`, `ToolResultCompactionStrategy`, `TruncationCompactionStrategy`, `ContextWindowCompactionStrategy`, `PipelineCompactionStrategy` | Strategy selection from node settings and model context size |
+| Planning / to-do list | `TodoProvider` | Enabled for agentic retrieval and deep-agent nodes |
+| Skills (instructions + resources loaded on demand) | `AgentSkillsProvider` with `AgentSkillsSource` implementations | A source backed by skill spaces in the file manager |
+| Tool | `AITool` / `AIFunction` (`AIFunctionFactory.Create`) | Tool catalogue, credentials, SSRF-guarded HTTP |
+| Tool approval | Approval-required functions and `ToolApprovalAgent`; in workflows the approval surfaces as a `RequestInfoEvent` | Persisted approval requests, UI and API to answer them |
+| Sub-agent as a tool | `agent.AsAIFunction()` | Depth limit, per-agent budgets |
+| Graph of steps | `WorkflowBuilder` → `Workflow`; steps are `Executor`s | Canvas compiler (section 5) |
+| Conditional routing | `AddEdge<T>(source, target, condition)` | Switch and Categorize node compilation |
+| Parallel branches and join | `AddFanOutEdge`, `AddFanInBarrierEdge` | Parallel node compilation |
+| Nested graph | `workflow.BindAsExecutor(id)` | Loop and Iteration bodies |
+| Shared run state | `IWorkflowContext.ReadStateAsync`, `QueueStateUpdateAsync` (scoped) | Variable store over state scopes |
+| Step output, custom events | `IWorkflowContext.YieldOutputAsync`, `AddEventAsync(WorkflowEvent)` | Typed run events (section 7) |
+| Pause for a human | `RequestPort.Create<TRequest,TResponse>(id)` → `RequestInfoEvent` → `StreamingRun.SendResponseAsync(ExternalResponse)` | Suspended-run lifecycle and resume API |
+| Checkpoint and resume | `CheckpointManager.CreateJson(ICheckpointStore<JsonElement>)`, `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId)`, `ResumeStreamingAsync(workflow, checkpointInfo, checkpointManager)` | `PostgresCheckpointStore`, run recovery service |
+| Run event stream | `StreamingRun.WatchStreamAsync()` yielding `WorkflowStartedEvent`, `ExecutorInvokedEvent`, `ExecutorCompletedEvent`, `ExecutorFailedEvent`, `SuperStepStartedEvent`, `SuperStepCompletedEvent`, `AgentResponseUpdateEvent`, `RequestInfoEvent`, `WorkflowOutputEvent`, `WorkflowErrorEvent` | Projection to the public event contract and to `run_events` |
+| Multi-agent patterns | `AgentWorkflowBuilder.BuildSequential`, `BuildConcurrent`, `CreateHandoffBuilderWith`, `CreateGroupChatBuilderWith`, `CreateMagenticBuilderWith` | Multi-agent node presets |
+| Workflow exposed as an agent | `workflow.AsAIAgent(…)` | Published agents behind the OpenAI-compatible API and channels |
+| Tracing | `UseOpenTelemetry()` on chat clients, agents and workflow builders | Source names, content-capture policy |
+| Evaluation | Framework evaluation extensions with `Microsoft.Extensions.AI.Evaluation` | Evaluation harness (document 10) |
+| Deterministic execution for tests | `InProcessExecution.Lockstep` | Used by all workflow tests |
+
+Nothing in this table requires a preview package.
+
+## 2. Model gateway
+
+The Models module turns a model reference into a ready-to-use client. Every model call in the product goes through it.
+
+```csharp
+namespace PrismRag.Models.Contracts;
+
+public interface IModelResolver
+{
+    ValueTask<IChatClient> GetChatClientAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    ValueTask<IReranker> GetRerankerAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken ct = default);
+    ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken ct = default);
+}
+
+public readonly record struct ModelRef(string Model, string Instance, string Provider);   // "model@instance@provider"
+public sealed record ModelUse(string Feature, string? ResourceId);                        // for metering: "chat", "ingestion.embed", "enrichment.keywords", …
+```
+
+### 2.1 Client pipeline
+
+The resolver asks the provider plugin for a raw client and wraps it. Order matters: outermost first.
+
+```
+caller
+  → UsageMeteringChatClient        records tokens, latency, outcome per workspace / user / feature / model
+  → OpenTelemetry (framework)      generative-AI spans and metrics; content capture off by default
+  → RedactionChatClient            optional IRedactor on outbound content
+  → RateLimitingChatClient         per-instance token and request budgets; waits or fails fast per ModelUse
+  → FunctionInvokingChatClient     framework tool loop, where tools are supplied
+  → ModelGroupFailoverChatClient   optional ordered failover across a model group
+  → provider client                from the plugin; HTTP resilience pipeline on its HttpClient
+```
+
+| Concern | Design |
+|---|---|
+| Resilience | `Microsoft.Extensions.Http.Resilience` pipeline per provider instance: total timeout, retry (exponential with jitter, honours `Retry-After`, retries only idempotent failures before the first streamed token), circuit breaker, concurrency limiter |
+| Rate limits | Token-bucket and concurrency limits per instance from provider metadata or admin settings; background features (ingestion, compilation) take a lower-priority lane than interactive chat |
+| Usage metering | One `UsageRecord` per call written through a buffered channel to `IUsageSink`; never blocks the call |
+| Token counting | `Microsoft.ML.Tokenizers` by `ModelDescriptor.TokenizerId`; fallback tokenizer with a documented safety margin of 10 % |
+| Caching | Opt-in distributed response cache keyed by model, messages and options, used only for deterministic background calls (enrichment, compilation) with temperature 0 |
+| Reasoning content | Reasoning parts (`TextReasoningContent`) are kept separate from answer text in streaming and storage; providers that inline reasoning tags are normalised by the plugin |
+| Structured output | `ChatResponseFormat.ForJsonSchema` and the typed `GetResponseAsync<T>` helpers; a repair pass re-prompts once on invalid JSON |
+| Client lifetime | Clients are cached per (workspace, model reference, credential version) and disposed when the instance changes |
+| Embeddings | Same pipeline shape: metering → telemetry → rate limiting → batching (token-aware) → provider generator; an embedding cache keyed by (model, dimensions, SHA-256 of text) sits in the Ingestion module |
+
+### 2.2 Model selection rules
+
+1. A feature uses the model named on its resource (assistant, node, dataset, memory).
+2. If none is named, the workspace default for the capability applies; if none is set, the platform default; otherwise the operation fails with a specific problem code.
+3. A shared resource resolves models in the **owning** workspace, so members need no provider configuration of their own (FR-AGT-007).
+4. Capability mismatches (for example a non-vision model for image input) are rejected at configuration time and again at run time.
+
+## 3. Agents
+
+### 3.1 Building an agent
+
+`AgentFactory` in `PrismRag.AI` creates framework agents from stored configuration. It is the only place that calls `AsAIAgent`.
+
+| Input | Maps to |
+|---|---|
+| Model reference and generation parameters | `IChatClient` from the gateway; `ChatClientAgentOptions.ChatOptions` (temperature, top-p, penalties, max output tokens, response format) |
+| System prompt | `ChatOptions.Instructions`, after variable substitution |
+| Tools (catalogue tools, MCP tools, sub-agents) | `ChatOptions.Tools` |
+| Knowledge and memory | `ChatClientAgentOptions.AIContextProviders` |
+| History | `ChatClientAgentOptions.ChatHistoryProvider` |
+| Message window, long-context policy | A `CompactionProvider` appended to the context providers |
+| Maximum reflection rounds | Iteration cap on the function-invocation client |
+| Telemetry, usage, citations, guard rails | `agent.AsBuilder().UseOpenTelemetry(sourceName).Use(…).Build()` |
+
+### 3.2 Context providers supplied by Prism-RAG
+
+| Provider | `ProvideAIContextAsync` | `StoreAIContextAsync` | Used by |
+|---|---|---|---|
+| `KnowledgeContextProvider` | Runs the retrieval pipeline for the current user message (with history for rewriting), fits passages into the token budget, and returns them as a delimited, numbered context message plus citation instructions | Records which passages were supplied on the run so that citations can be validated | Chat assistants (Naive mode), Agent nodes with attached datasets |
+| `MemoryContextProvider` | Searches the configured memories for the current message and returns matching items | Queues the exchange for raw storage and background extraction | Agent nodes with memory |
+| `AttachmentContextProvider` | Supplies parsed text of files attached to the conversation, within a budget | — | Chat and agent runs with uploads |
+| `VariableContextProvider` | Supplies resolved prompt variables | — | Assistants with prompt variables |
+
+Framework providers used unchanged: `CompactionProvider`, `TodoProvider`, `AgentSkillsProvider`.
+
+The framework's own `TextSearchProvider` covers the simple "search then inject" case. Prism-RAG implements `KnowledgeContextProvider` instead because it must carry positions and scores through to structured citations, apply per-assistant retrieval settings and token budgets, and emit retrieval events; its options mirror `TextSearchProviderOptions` where they overlap (search time *before invoke* or *on demand as a tool*).
+
+### 3.3 Sessions and history
+
+| Product object | Persistence |
+|---|---|
+| Conversation with a chat assistant | Messages are rows in the Conversations store. `ConversationHistoryProvider` reads the most recent messages within the history budget and appends new ones. The serialized `AgentSession` (provider state only) is stored with the conversation. |
+| Agent session | Messages plus conversation variables; the serialized session is stored with the agent session. |
+| Agent run | A workflow run with its own checkpoint lineage; references the session it belongs to. |
+
+History is always loaded from Prism-RAG storage, never from provider-side conversation storage, so behaviour is identical across providers.
+
+### 3.4 Compaction policy
+
+Selected per agent from node settings and the model's context window:
+
+| Setting | Strategy |
+|---|---|
+| Message window size *N* | `SlidingWindowCompactionStrategy` keeping the last *N* turns |
+| Automatic (default for Agent nodes with tools) | `PipelineCompactionStrategy`: reduce tool results → summarise oldest turns → sliding window → truncate, triggered at 80 % of the context window |
+| Off | None; requests that exceed the window fail with a specific problem code |
+
+## 4. Canvas definition language
+
+Agents and custom ingestion pipelines are stored as a versioned JSON document. The same schema, validator and compiler serve both; the node catalogue differs by `kind`.
+
+```jsonc
+{
+  "schemaVersion": "1.0",
+  "kind": "agent",                                   // "agent" | "pipeline"
+  "variables": {
+    "conversation": [ { "key": "tier", "type": "string", "default": "standard" } ],
+    "environment":  [ { "key": "ORDER_API_KEY", "secret": true } ]
+  },
+  "nodes": [
+    { "id": "begin",  "type": "begin",      "config": { "mode": "conversational", "greeting": "Hi! How can I help?", "inputs": [] } },
+    { "id": "route",  "type": "categorize", "config": { "query": "{{sys.query}}", "model": null,
+        "categories": [ { "name": "product", "description": "Features and setup", "examples": ["How do I reset model A?"] },
+                        { "name": "order",   "description": "Order status" } ], "default": "product" } },
+    { "id": "kb",     "type": "retrieval",  "config": { "query": "{{sys.query}}", "source": "datasets", "datasets": ["…"], "topN": 8 } },
+    { "id": "answer", "type": "agent",      "config": { "model": null, "system": "You are a support assistant.",
+        "user": "Question: {{sys.query}}\nReference: {{kb.formalized_content}}", "tools": [], "citations": true } },
+    { "id": "order",  "type": "http",       "config": { "method": "GET", "url": "https://orders.example/api/{{sys.query}}",
+        "headers": { "Authorization": "Bearer {{env.ORDER_API_KEY}}" }, "onError": { "action": "branch" } } },
+    { "id": "reply",  "type": "message",    "config": { "content": "{{answer.content}}" } }
+  ],
+  "edges": [
+    { "from": "begin",  "to": "route" },
+    { "from": "route",  "port": "product", "to": "kb" },
+    { "from": "route",  "port": "order",   "to": "order" },
+    { "from": "kb",     "to": "answer" },
+    { "from": "answer", "to": "reply" }
+  ],
+  "layout": { "begin": { "x": 0, "y": 0 } }           // presentation only; ignored by the compiler
+}
+```
+
+| Element | Rule |
+|---|---|
+| `schemaVersion` | Major.minor. Importers upgrade older documents step by step (NFR-COMP-002). |
+| Node `id` | Unique within the document; stable across edits so that checkpoints and logs stay meaningful. |
+| Node `type` | A `NodeDescriptor.TypeId` from the catalogue. Unknown types fail validation, naming the missing plugin. |
+| Node `config` | Validated against the descriptor's JSON Schema, then by the factory's `Validate`. |
+| Edge `port` | A named output port of the source node (cases of Switch, categories of Categorize, `error`, `default`). Absent means the single default port. |
+| Containers | Loop, Iteration and Parallel nodes hold a nested `{ nodes, edges }` body. |
+| References | `{{scope.path}}` with scopes `sys`, `conv`, `env`, `loop`, `item`, or a node id. Paths use dot and index access. References are type-checked against declared outputs at validation. |
+| Templates | Prompt and message fields accept a sandboxed, Liquid-compatible template (filters and conditionals, no code execution, bounded output size). |
+| Secrets | Never stored in the document. `env` entries marked secret hold a reference to a tool credential. Exports contain names only. |
+
+**Validation checklist** (returned to the editor as a list of `{ nodeId, severity, code, message }`): exactly one Begin; every node reachable from Begin; no dangling ports; references resolve and types match; cycles only through Loop bodies; required models, datasets, tools and credentials exist and are accessible; pipeline cardinality rules (FR-ING-020); container bodies have one entry.
+
+## 5. Compiling a canvas to a workflow
+
+`CanvasCompiler` turns a validated document into a framework `Workflow`. Compilation is pure and deterministic: the same document yields the same graph, so a checkpoint taken from one process can be resumed in another.
+
+```mermaid
+flowchart LR
+    DOC[Canvas document] --> VAL[Validate]
+    VAL --> PLAN[Build plan\nnodes → factories,\nedges → routes]
+    PLAN --> EXE[Create executors\nIWorkflowNodeFactory.CreateExecutor]
+    EXE --> WB[WorkflowBuilder\nAddEdge / AddFanOutEdge /\nAddFanInBarrierEdge / BindAsExecutor]
+    WB --> WF[Workflow]
+    WF --> CACHE[(Compiled-workflow cache\nkey: definition hash)]
+```
+
+### 5.1 Messages and state
+
+Nodes do not pass their payloads along edges. An edge carries a small **activation message**; data lives in workflow state. This keeps edges uniform, lets any later node read any earlier output, and keeps checkpoints small.
+
+| Item | Representation |
+|---|---|
+| Activation | `NodeActivation(string FromNodeId, string Port, int Step)` sent with `IWorkflowContext.SendMessageAsync` |
+| Node outputs | State scope `nodes`, key = node id, value = a JSON object of named outputs |
+| Conversation and loop variables | State scopes `conv` and `loop:<nodeId>` |
+| System values | State scope `sys` (query, user, files, history handle) |
+| Large values | Stored in the blob store; state holds a handle (`BlobRef`) — never more than 64 KiB inline |
+
+`VariableStore` wraps `ReadStateAsync` / `QueueStateUpdateAsync` and resolves `{{…}}` references. Because state updates are applied at superstep boundaries, a node sees a consistent snapshot.
+
+### 5.2 Node base class
+
+All node executors derive from `NodeExecutor`, which wraps the framework's `Executor` handling of `NodeActivation`:
+
+1. Check the run's step, time and token limits; fail the run with a specific error when exceeded.
+2. Resolve the node's inputs from the variable store.
+3. Emit `NodeStartedEvent`.
+4. Run the node's `ExecuteAsync` under its error policy (retries with delay; then fail, default output, or error port).
+5. Write outputs to state; emit `NodeCompletedEvent` or `NodeFailedEvent` with duration and usage.
+6. Send `NodeActivation` on the chosen output port.
+
+Handlers are declared with the framework's `[MessageHandler]` attribute on partial executor classes, so routing code is produced by the `Microsoft.Agents.AI.Workflows.Generators` source generator rather than reflection.
+
+### 5.3 Node-to-construct mapping
+
+| Node | Compilation |
+|---|---|
+| **Begin** | The workflow's start executor. Validates the input against the declared form and seeds the `sys` and `conv` scopes. |
+| **Agent** | `AgentNodeExecutor` builds a `ChatClientAgent` through `AgentFactory`, calls `RunStreamingAsync`, forwards each `AgentResponseUpdate` as a content, reasoning or tool event, and writes `content` and `structured`. |
+| **Retrieval** | `RetrievalNodeExecutor` calls `IRetrievalService`; writes `formalized_content` and `results`. |
+| **Message** | Renders the template, streams it as content events, attaches files, optionally queues a memory write. |
+| **Await response** | A `RequestPort.Create<InputRequest, InputResponse>("await:<nodeId>")` bound with `BindAsExecutor`, between a pre-executor that builds the request and a post-executor that writes the reply to state. |
+| **Switch** | One executor evaluating cases in order; one conditional edge per case (`AddEdge<NodeActivation>(src, dst, a => a.Port == "<case>")`) plus the default. |
+| **Categorize** | `CategorizeNodeExecutor` asks the model for a category with structured output (or scores categories with a decision model), then routes like Switch. |
+| **Parallel** | `AddFanOutEdge` from the node to each branch entry; `AddFanInBarrierEdge` from the branch exits to a join executor. |
+| **Loop** | The body is compiled into the same graph. A loop-head executor initialises loop variables and a counter; a loop-tail executor evaluates the termination condition and sends the activation either back to the head (conditional edge) or onward. The counter enforces the maximum count. |
+| **Iteration** | The body is compiled into a separate `Workflow`. `IterationNodeExecutor` starts one **child run** per item with bounded concurrency. Child run ids are derived from the parent run id and item index, so a resumed parent re-attaches to finished children instead of repeating them. Outputs are collected in input order. |
+| **Code** | Calls `ICodeSandbox.ExecuteAsync` with declared inputs; maps the result to declared outputs. |
+| **HTTP request** | SSRF-guarded `HttpClient` with the node's timeout and retry policy. |
+| **Execute SQL** | Read-only connection through a database driver plugin; row and time limits. |
+| **Text, data, list, variable nodes** | Pure functions over the variable store. |
+| **Document generator** | Renders to the requested format, stores the file, emits an attachment event. |
+| **Tool node** | Invokes one `AIFunction` from the catalogue with templated arguments. |
+| **Multi-agent presets** | Built with `AgentWorkflowBuilder` (sequential, concurrent, hand-off, group chat, Magentic) and bound as a sub-workflow with `BindAsExecutor`. |
+
+### 5.4 Pipelines
+
+Ingestion pipelines use the same compiler with the pipeline node catalogue (Begin, Parser, Token chunker, Title chunker, Transformer, Compiler, Indexer). Their executors exchange **handles** to stage results held in the blob store, and each stage is idempotent, as specified in document 05.
+
+## 6. Running, suspending and resuming
+
+`WorkflowRunService` in `PrismRag.AI` is the single entry point for executing compiled workflows — agent runs, pipeline runs and compilation runs alike.
+
+```csharp
+public interface IWorkflowRunService
+{
+    IAsyncEnumerable<RunEvent> StartAsync(RunRequest request, CancellationToken ct);          // interactive: streams to the caller
+    Task<RunId> StartDetachedAsync(RunRequest request, CancellationToken ct);                 // enqueued for a worker
+    IAsyncEnumerable<RunEvent> ResumeAsync(RunId run, ExternalReply reply, CancellationToken ct);
+    IAsyncEnumerable<RunEvent> ObserveAsync(RunId run, long afterSequence, CancellationToken ct);   // replay persisted events, then follow live
+    Task CancelAsync(RunId run, CancellationToken ct);
+}
+```
+
+### 6.1 Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued: start detached
+    [*] --> Running: start interactive
+    Queued --> Running: worker leases run
+    Running --> Suspended: RequestInfoEvent (input or approval)
+    Suspended --> Running: reply received
+    Running --> Succeeded: workflow output, no pending requests
+    Running --> Failed: unhandled node failure or limit exceeded
+    Running --> Cancelled: cancel requested
+    Running --> Running: host lost → recovered from last checkpoint
+    Suspended --> Cancelled: cancel requested
+    Suspended --> Expired: optional suspension time limit
+    Succeeded --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+    Expired --> [*]
+```
+
+### 6.2 Execution
+
+1. Load the definition version; compile or fetch from the compiled-workflow cache.
+2. Create the run row (`Running`) and a checkpoint manager: `CheckpointManager.CreateJson(postgresCheckpointStore)`.
+3. Call `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId: runId)`.
+4. Consume `WatchStreamAsync()`. Each framework event is projected to a `RunEvent`, appended to `run_events` with a sequence number, and offered to live subscribers.
+5. Heartbeat the run lease while executing.
+6. On `RequestInfoEvent`: persist a pending request (run, request id, port id, payload), mark the run `Suspended`, emit `input.requested` or `approval.requested` and `run.suspended`, and end the execution. No process holds the run.
+7. On completion: persist outputs and usage, mark `Succeeded`, publish `RunCompleted` through the outbox.
+
+### 6.3 Resume
+
+1. Validate the reply against the pending request; mark it answered (idempotent on request id).
+2. Recompile the same definition version; obtain the latest `CheckpointInfo` with `CheckpointManager.GetLatestCheckpointAsync(runId)`.
+3. `InProcessExecution.ResumeStreamingAsync(workflow, checkpointInfo, checkpointManager)`, then `StreamingRun.SendResponseAsync(ExternalResponse)`.
+4. Continue as in 6.2 from step 4.
+
+### 6.4 Recovery after host loss
+
+The `runs` worker role scans for runs in `Running` whose lease expired. For each, it acquires the lease and resumes from the latest checkpoint. Work since that checkpoint is repeated, so node effects must be idempotent or guarded:
+
+| Effect | Guard |
+|---|---|
+| Model call | Repeated; cost only |
+| Tool with side effects | An idempotency key (run id, node id, step, call index) is passed to tools that accept one; otherwise the node's descriptor marks it non-repeatable and the run suspends for confirmation instead of repeating |
+| Message to the user | De-duplicated by event sequence on the client; persisted messages keyed by (run id, node id, step) |
+| Memory write, document creation | Upsert by deterministic key |
+
+### 6.5 Checkpoint store
+
+`PostgresCheckpointStore : ICheckpointStore<JsonElement>` implements `CreateCheckpointAsync(sessionId, value, parent)`, `RetrieveCheckpointAsync(sessionId, key)` and `RetrieveIndexAsync(sessionId, withParent)` over the `workflow_checkpoints` table (document 02, section 4.8).
+
+- The stored value is wrapped in an envelope `{ format, frameworkVersion, definitionHash, compressed, payload }` so that upgrades can detect and migrate older checkpoints (NFR-COMP-003).
+- Payloads are compressed and capped (default 4 MiB); exceeding the cap fails the run with guidance, since state should hold handles, not data.
+- Retention: all checkpoints while a run is active; after completion only the last is kept for the run-history retention period.
+
+### 6.6 Limits and cancellation
+
+| Limit | Default | Enforcement |
+|---|---|---|
+| Steps per run | 500 | Counter in state, checked by `NodeExecutor` |
+| Wall time per execution segment | 30 min | Linked cancellation token |
+| Model tokens per run | Unlimited unless set | Accumulated from usage events |
+| Sub-agent depth | 3 | Ambient depth in the run context |
+| Iteration concurrency | Node setting, capped by host setting | Semaphore in `IterationNodeExecutor` |
+| Concurrent runs per workspace | Quota | Admission check before start |
+
+Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token; in-flight model and tool calls observe it. A cancelled run keeps its events and partial outputs.
+
+## 7. Run events
+
+Framework events are internal. The public contract (document 05 of the product specification, section 4.2) is produced by `RunEventProjector`:
+
+| Framework or Prism-RAG workflow event | Public event |
+|---|---|
+| `WorkflowStartedEvent` | `run.started` |
+| `NodeStartedEvent` / `NodeCompletedEvent` / `NodeFailedEvent` (custom `WorkflowEvent`s from `NodeExecutor`) | `node.started` / `node.completed` / `node.failed` |
+| `AgentResponseUpdateEvent` with text content | `content.delta` |
+| … with reasoning content | `reasoning.delta` |
+| … with function-call / function-result content | `tool.started` / `tool.completed` |
+| `RequestInfoEvent` for an input port | `input.requested` + `run.suspended` |
+| `RequestInfoEvent` for a tool approval | `approval.requested` + `run.suspended` |
+| `AttachmentEvent` (custom) | `attachment` |
+| `WorkflowOutputEvent` at completion | `run.completed` |
+| `WorkflowErrorEvent`, `ExecutorFailedEvent` not handled by a node policy | `run.failed` |
+| `SuperStepStartedEvent`, `SuperStepCompletedEvent`, `ExecutorInvokedEvent`, `ExecutorCompletedEvent` | Not public; recorded in the trace for the run timeline and telemetry |
+
+Events are persisted before they are delivered, which gives resumable streams (`Last-Event-ID`), the run timeline in the UI, and an audit trail independent of the telemetry backend (NFR-OBS-006).
+
+## 8. Tools
+
+| Aspect | Design |
+|---|---|
+| Catalogue | `IAgentToolProvider` plugins describe tools; the Agents module exposes them at `/catalog/tools` with JSON Schemas for UI forms |
+| Activation | For each Agent node the factory calls `CreateToolsAsync` with a `ToolActivationContext` (workspace, run, node configuration, resolved credentials, guarded `HttpClient`, sandbox) and receives `AITool`s |
+| Credentials | Stored through `ISecretStore`; revealed only into the activation context for the duration of the run; never placed in prompts, state, events or logs |
+| Outbound HTTP | All tools use an `HttpClient` whose primary handler resolves the destination and rejects private, loopback, link-local and metadata addresses unless allow-listed, re-checking after redirects (NFR-SEC-010) |
+| Results | Treated as untrusted data: delimited in the prompt, size-capped, reduced by `ToolResultCompactionStrategy` when large |
+| Approval | A tool is wrapped as approval-required when its descriptor or the node says so. The pending call becomes an `approval.requested` event; the reply resumes the run with approve or reject |
+| Retrieval as a tool | `tools.retrieval` exposes dataset search as an `AIFunction` whose results are registered with the run's citation registry |
+| Sub-agents | Another agent definition wrapped with `AsAIFunction()`; budgets and depth are enforced by the run context |
+| Loop protection | A guard stops repeated identical tool calls (same name and arguments) after a configurable count and returns an explanatory tool result to the model |
+
+## 9. Model Context Protocol
+
+**Client.** Workspaces register MCP servers (`mcp_servers`). `McpToolProvider` (an `IAgentToolProvider`) connects with the official `ModelContextProtocol` client over Streamable HTTP or SSE — stdio only when the operator enables it — lists tools, and returns them; MCP client tools are `AIFunction`s, so they join `ChatOptions.Tools` directly. Connections are pooled per (workspace, server) with idle expiry; tool lists are cached and refreshed on the server's change notification; each call has the node's tool timeout; server URLs pass the SSRF guard.
+
+**Server.** `PrismRag.Api` hosts an MCP endpoint at `/mcp` with `ModelContextProtocol.AspNetCore`, exposing the tools in the product specification (document 05, section 6). Each tool is a thin wrapper over a module contract and runs under the caller's API-key identity and workspace scope; it is subject to the same authorization policies as the REST API.
+
+## 10. Code sandbox
+
+Code nodes, the code tool and the calculation tool of agentic retrieval execute through the `ICodeSandbox` port; nothing user- or model-written runs in a host process.
+
+| Provider | Design |
+|---|---|
+| `sandbox.container` (default when enabled) | A pool of short-lived containers per language image; no network by default; read-only root filesystem; non-root user; CPU, memory, process and time limits; inputs and outputs exchanged as files in a temporary volume; images pinned by digest |
+| `sandbox.remote` | The remote sandbox protocol: `POST /execute` with code, language, limits and file references → result, output streams, files. Lets an operator run executors on separate infrastructure |
+| Hosted sandbox services, SSH host | Optional plugins |
+| Agent Framework shell and Hyperlight helpers | Preview packages; may back optional sandbox plugins, never referenced by modules |
+| Calculation tool for agentic retrieval | An in-process interpreter (`Jint`) restricted to a script-only profile: no host objects, no I/O, statement and time limits, memory cap. Chosen because it needs no infrastructure and exposes no host surface |
+
+## 11. Agentic retrieval agent
+
+Agentic mode is a `ChatClientAgent` composed explicitly — not a general-purpose preset — so its behaviour is minimal and testable.
+
+| Element | Composition |
+|---|---|
+| Instructions | The assistant's agentic template (default shipped; editable per assistant) |
+| Tools | `grep_chunks`, `search_keyword_chunks`, `search_semantic_chunks`, `search_metadata`, `list_chunks`, `navigate_tree`, `navigate_structure` (the last two only when compiled artifacts exist), `web_search` (only when enabled for the turn), `think`, `run_script` |
+| Planning | `TodoProvider` |
+| Context control | `CompactionProvider` with the automatic pipeline strategy |
+| Budget | Effort level sets iteration cap, tool-call cap, token cap and time cap (document 06, section 9) |
+| Citations | Every tool result line carries a reference handle registered in the run's citation registry; the final answer's markers are validated against it |
+| Progress | Tool calls are projected to user-safe `progress` events (FR-RET-053) |
+
+`Microsoft.Agents.AI.Harness` (`HarnessAgent`, created with `chatClient.AsHarnessAgent(options)`) is used for the optional **deep agent** node preset, where its bundled to-do, modes, file memory and approval behaviour is wanted.
+
+## 12. Protocol adapters
+
+| Surface | Design |
+|---|---|
+| OpenAI-compatible chat completions | Implemented in `PrismRag.Api` over module contracts and stable framework primitives. The framework's hosting packages offer equivalent endpoints (`MapOpenAIChatCompletions`, `MapOpenAIResponses`) but are pre-release; the adapter can switch to them when they stabilise without changing the public contract (ADR-017). |
+| Agent-to-Agent, AG-UI | Optional adapter projects that wrap published agents with `workflow.AsAIAgent()` and map the framework's preview endpoints (`MapA2AJsonRpc`, `MapAGUIServer`). Off by default. |
+| Developer UI | The framework's DevUI may be mapped in development builds only. |
+| Declarative workflows | An optional import/export adapter converts between the canvas document and the framework's declarative workflow format (`DeclarativeWorkflowBuilder`) for interoperability; it is not the storage format (ADR-010). |
+
+## 13. Testing seams
+
+| Seam | Purpose |
+|---|---|
+| `ScriptedChatClient` | A deterministic `IChatClient` that returns scripted responses, tool calls and streaming chunks; used by unit and workflow tests |
+| `RecordingChatClient` / `ReplayChatClient` | Delegating clients that record real provider exchanges to cassette files and replay them; integration tests run offline and deterministically |
+| `HashEmbeddingGenerator` | Deterministic embeddings derived from token hashes, with controllable similarity; used wherever real embeddings are not under test |
+| `InProcessExecution.Lockstep` | Deterministic event order for workflow tests |
+| In-memory plugins for every port | Fast module tests without containers |
+| `FakeTimeProvider` | Time-dependent behaviour (leases, schedules, limits) |
+
+These live in `PrismRag.Testing` and are part of the plugin SDK so that plugin authors use the same tools.
+
+## 14. Framework surface to re-verify at the pinned version
+
+WP-0.6 compiles a small probe project against 1.28.0 that references each member below and fails the build if any is missing or changed. The probe stays in the solution as an early warning for future upgrades.
+
+| Package | Members |
+|---|---|
+| `Microsoft.Agents.AI.Abstractions` | `AIAgent` (`RunAsync`, `RunStreamingAsync`, `CreateSessionAsync`, `SerializeSessionAsync`, `DeserializeSessionAsync`), `AgentSession.StateBag`, `AgentResponse`, `AgentResponseUpdate`, `AgentRunOptions`, `AIContextProvider` (`ProvideAIContextAsync`, `StoreAIContextAsync`, `InvokingContext`, `InvokedContext`), `AIContext`, `ChatHistoryProvider` (`ProvideChatHistoryAsync`, `StoreChatHistoryAsync`), `DelegatingAIAgent` |
+| `Microsoft.Agents.AI` | `ChatClientAgent`, `ChatClientAgentOptions` (`ChatOptions`, `ChatHistoryProvider`, `AIContextProviders`), `AsAIAgent`, `AsBuilder`, `AIAgentBuilder.Use` / `UseOpenTelemetry` / `UseLogging`, `AsAIFunction`, `CompactionProvider` and the listed strategies, `TodoProvider`, `AgentSkillsProvider` / `AgentSkillsSource`, `ToolApprovalAgent` |
+| `Microsoft.Agents.AI.Workflows` | `WorkflowBuilder` (`AddEdge`, `AddEdge<T>` with condition, `AddFanOutEdge`, `AddFanInBarrierEdge`, `WithOutputFrom`, `Build`), `Executor`, `Executor<TInput>`, `MessageHandlerAttribute`, `IWorkflowContext` (`SendMessageAsync`, `YieldOutputAsync`, `AddEventAsync`, `ReadStateAsync`, `QueueStateUpdateAsync`, `RequestHaltAsync`), `RequestPort.Create`, `BindExecutor` (executor) and `BindAsExecutor` (workflow, agent, request port), `InProcessExecution` (`RunStreamingAsync`, `ResumeStreamingAsync`, `Lockstep`), `StreamingRun` (`WatchStreamAsync`, `SendResponseAsync`, `CancelRunAsync`), `CheckpointManager` (`CreateJson`, `GetLatestCheckpointAsync`), `ICheckpointStore<T>`, `CheckpointInfo`, `ExternalRequest`, `ExternalResponse`, the event types in section 7, `AgentWorkflowBuilder` factories |
+| `Microsoft.Agents.AI.Harness` | `HarnessAgent`, `HarnessAgentOptions`, `AsHarnessAgent` |
+| `Microsoft.Extensions.AI` | `IChatClient`, `ChatClientBuilder` (`UseOpenTelemetry`, `UseFunctionInvocation`, `Use`), `IEmbeddingGenerator<,>`, `AIFunction`, `AIFunctionFactory`, `ChatOptions`, `ChatResponseFormat.ForJsonSchema`, `TextReasoningContent`, `FunctionCallContent`, `FunctionResultContent`, `UsageDetails` |
+| `ModelContextProtocol` | Client creation over HTTP transports, tool listing as `AIFunction`s; server registration and endpoint mapping in `ModelContextProtocol.AspNetCore` |
+
+If a member differs at 1.28.0, the adapter in `PrismRag.AI` absorbs the difference; module code depends only on `PrismRag.AI` and `PrismRag.Abstractions.Agents`.
