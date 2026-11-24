@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Agent Framework integration: agent factory, canvas model, validator and compiler, node executor
+    base, workflow run service, checkpoint store, run event projector and context providers.
+    Its content arrives with Phase 3 (WP-3.5, WP-3.6) and Phase 6.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

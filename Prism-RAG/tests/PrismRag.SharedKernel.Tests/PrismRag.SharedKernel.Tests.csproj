@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

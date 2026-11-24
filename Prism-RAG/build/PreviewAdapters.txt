@@ -1,0 +1,3 @@
+# Projects that may reference pre-release packages, one project name per line.
+# Only optional adapter projects belong here. No module, building block or host may be listed.
+# ./build.ps1 deps-check fails when any other project resolves a pre-release package.

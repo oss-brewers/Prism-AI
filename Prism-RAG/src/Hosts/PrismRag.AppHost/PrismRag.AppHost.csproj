@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Aspire application model: describes the system for local orchestration and for generating the
+    Kubernetes assets of the Scale profile. Resources are added with WP-0.10.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>5d0c1f8e-7a43-4b9e-9f26-3c8a1e6b2d74</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../PrismRag.Worker/PrismRag.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

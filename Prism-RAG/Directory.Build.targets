@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- Banned APIs apply to every project. Console is banned everywhere except in the hosts. -->
+  <ItemGroup Label="Banned APIs">
+    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.txt" Link="BannedSymbols.txt" />
+    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.Console.txt" Link="BannedSymbols.Console.txt" Condition="'$(IsHostProject)' != 'true'" />
+  </ItemGroup>
+
+  <!-- Projects whose public surface is a contract keep a committed baseline of it. -->
+  <ItemGroup Label="Public API baseline" Condition="'$(IsPublicApiProject)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Friend assemblies" Condition="'$(IsSourceProject)' == 'true'">
+    <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
+  </ItemGroup>
+
+  <ItemGroup Label="Test projects" Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="AwesomeAssertions" />
+    <Using Include="Xunit" />
+    <Using Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup Label="Default test category" Condition="'$(IsTestProject)' == 'true' And '$(DefaultTestCategory)' != ''">
+    <AssemblyAttribute Include="Xunit.TraitAttribute">
+      <_Parameter1>Category</_Parameter1>
+      <_Parameter2>$(DefaultTestCategory)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

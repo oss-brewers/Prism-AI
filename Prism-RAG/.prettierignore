@@ -1,0 +1,25 @@
+# Build and test output
+artifacts/
+**/bin/
+**/obj/
+**/dist/
+**/coverage/
+**/node_modules/
+
+# Generated files
+package-lock.json
+**/packages.lock.json
+**/schema.d.ts
+THIRD-PARTY-NOTICES.md
+openapi/
+
+# Formatted by other tools, or prose that Prettier would re-flow
+*.md
+*.cs
+*.csproj
+*.props
+*.targets
+*.slnx
+*.config
+*.ps1
+*.sh

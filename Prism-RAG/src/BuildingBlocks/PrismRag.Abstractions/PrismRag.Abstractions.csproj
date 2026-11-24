@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Every port (search, storage, queue, parsers, chunkers, connectors, channels, sandbox, secrets) and
+    the plugin manifest contracts, without Agent Framework types. Its content arrives with WP-0.4.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

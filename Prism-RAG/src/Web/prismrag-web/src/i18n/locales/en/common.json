@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Prism-RAG"
+  },
+  "home": {
+    "placeholder": "The web client is set up. The first pages arrive with the platform core."
+  }
+}

@@ -1,5 +1,7 @@
 # Prism-RAG: files that must not be committed.
 #
+# The code lives in the Prism-RAG/ folder; the specifications sit beside it at the repository root.
+#
 # Project-specific paths are anchored to the repository root (leading slash).
 # Ignore matching is case-insensitive on Windows and macOS, so a bare folder
 # name such as "references/" or "artifacts/" would also hide a source or
@@ -18,22 +20,22 @@
 # --- .NET build output -------------------------------------------------------
 bin/
 obj/
-/artifacts/
+/Prism-RAG/artifacts/
 *.binlog
 
 # --- Test, coverage and analysis output --------------------------------------
-/TestResults/
-/tests/**/TestResults/
+/Prism-RAG/TestResults/
+/Prism-RAG/tests/**/TestResults/
 *.received.*
 StrykerOutput/
 BenchmarkDotNet.Artifacts/
 
 # --- Web workspaces (npm) ----------------------------------------------------
 node_modules/
-/src/Web/*/dist/
-/src/Web/*/coverage/
-/src/Clients/*/dist/
-/src/Clients/*/coverage/
+/Prism-RAG/src/Web/*/dist/
+/Prism-RAG/src/Web/*/coverage/
+/Prism-RAG/src/Clients/*/dist/
+/Prism-RAG/src/Clients/*/coverage/
 *.tsbuildinfo
 npm-debug.log*
 
@@ -42,7 +44,7 @@ npm-debug.log*
 *.env
 .env.local
 .env.*.local
-/deploy/compose/secrets/
+/Prism-RAG/deploy/compose/secrets/
 *.pfx
 *.publishsettings
 

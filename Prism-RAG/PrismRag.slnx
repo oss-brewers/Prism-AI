@@ -1,0 +1,39 @@
+<Solution>
+  <Folder Name="/build/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="build/Plugins.props" />
+    <File Path="build/PreviewAdapters.txt" />
+    <File Path="build/analyzers/BannedSymbols.txt" />
+    <File Path="build/analyzers/BannedSymbols.Console.txt" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <Project Path="src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <Project Path="src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
+    <Project Path="src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
+    <Project Path="src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
+    <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj" />
+    <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
+    <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
+    <Project Path="tests/PrismRag.Testing/PrismRag.Testing.csproj" />
+  </Folder>
+</Solution>

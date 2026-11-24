@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The prismrag command-line tool for administration and one-off jobs. It talks to a deployment through
+    the public API only. Its commands arrive with Phase 9; the first one (compose init) with WP-4.12.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>prismrag</AssemblyName>
+    <RootNamespace>PrismRag.Cli</RootNamespace>
+  </PropertyGroup>
+
+</Project>

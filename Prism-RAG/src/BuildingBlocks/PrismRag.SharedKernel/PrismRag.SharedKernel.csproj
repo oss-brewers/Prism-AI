@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Result and Error types, strongly typed ids, clock, guards, paging primitives and content hashes.
+    Depends on nothing outside the base class library. Its content arrives with WP-0.3.
+  -->
+
+</Project>

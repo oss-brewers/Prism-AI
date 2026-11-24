@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The public HTTP host. It can also run every background role, which is what the Minimal profile does.
+    A published build embeds the React web client under wwwroot.
+  -->
+
+  <PropertyGroup>
+    <!-- Back-end-only publish: dotnet publish -p:BuildWebClient=false -->
+    <BuildWebClient Condition="'$(BuildWebClient)' == ''">true</BuildWebClient>
+    <!-- Reuse an existing node_modules instead of a clean install: -p:WebClientSkipInstall=true -->
+    <WebClientSkipInstall Condition="'$(WebClientSkipInstall)' == ''">false</WebClientSkipInstall>
+    <WebClientDirectory>$(SolutionRoot)src/Web/prismrag-web/</WebClientDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(SolutionRoot)build/Plugins.props" />
+
+  <!--
+    Builds the web client and adds its output to the publish directory under wwwroot.
+    Nothing is written to the source tree, so wwwroot never needs an ignore rule.
+  -->
+  <Target Name="PublishWebClient" AfterTargets="ComputeFilesToPublish" Condition="'$(BuildWebClient)' == 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(SolutionRoot)" Condition="'$(WebClientSkipInstall)' != 'true'" />
+    <Exec Command="npm run build --workspace prismrag-web" WorkingDirectory="$(SolutionRoot)" />
+    <ItemGroup>
+      <_WebClientFile Include="$(WebClientDirectory)dist/**" />
+      <ResolvedFileToPublish Include="@(_WebClientFile->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot/%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Error Condition="'@(_WebClientFile)' == ''" Text="The web client build produced no files in $(WebClientDirectory)dist." />
+  </Target>
+
+</Project>

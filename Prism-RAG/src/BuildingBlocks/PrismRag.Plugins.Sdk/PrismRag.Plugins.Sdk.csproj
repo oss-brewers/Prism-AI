@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Base classes and registration helpers for plugin authors. The only project a plugin references.
+    Its content and the plugin project template arrive with WP-0.5.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+  </ItemGroup>
+
+</Project>

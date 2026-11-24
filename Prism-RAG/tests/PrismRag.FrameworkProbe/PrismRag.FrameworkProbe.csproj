@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles against the Agent Framework members the design depends on, so that a framework upgrade
+    that removes or renames one fails here first. The member-by-member probe arrives with WP-0.6.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the tests read the pinned version instead of repeating it. -->
+    <AssemblyMetadata Include="AgentFrameworkVersion" Value="$(AgentFrameworkVersion)" />
+  </ItemGroup>
+
+</Project>

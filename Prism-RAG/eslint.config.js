@@ -1,0 +1,87 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+import prismrag from './build/eslint/feature-boundary.js';
+
+const solutionRoot = path.dirname(fileURLToPath(import.meta.url));
+
+const webApp = 'src/Web/prismrag-web';
+const apiClient = 'src/Clients/prismrag-client-ts';
+
+const directNetworkMessage =
+  'Call the server through @prismrag/client (or a hook in src/api built on it), so that authentication, errors and streaming are handled in one place.';
+
+export default defineConfig(
+  {
+    ignores: [
+      'artifacts/**',
+      '**/bin/**',
+      '**/obj/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/schema.d.ts',
+    ],
+  },
+
+  js.configs.recommended,
+
+  // TypeScript: strict, type-aware rules for every .ts and .tsx file.
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: solutionRoot },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
+  },
+
+  // The React web client.
+  {
+    files: [`${webApp}/src/**/*.{ts,tsx}`],
+    extends: [jsxA11y.flatConfigs.recommended],
+    plugins: { 'react-hooks': reactHooks, prismrag },
+    languageOptions: { globals: globals.browser },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+      'prismrag/feature-boundary': 'error',
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: directNetworkMessage },
+        { name: 'XMLHttpRequest', message: directNetworkMessage },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', message: directNetworkMessage },
+        { object: 'globalThis', property: 'fetch', message: directNetworkMessage },
+        { object: 'window', property: 'XMLHttpRequest', message: directNetworkMessage },
+        { object: 'globalThis', property: 'XMLHttpRequest', message: directNetworkMessage },
+      ],
+    },
+  },
+
+  // The TypeScript API client: the one place that talks to the network.
+  {
+    files: [`${apiClient}/src/**/*.ts`],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
+
+  // Build and tool configuration runs in Node.js.
+  {
+    files: ['**/*.config.{js,ts}', '**/scripts/**/*.{js,mjs}', 'build/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+);

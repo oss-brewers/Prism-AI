@@ -1,0 +1,16 @@
+P:System.DateTime.Now;Take the time from TimeProvider (IClock in domain code) so that tests can control it.
+P:System.DateTime.UtcNow;Take the time from TimeProvider (IClock in domain code) so that tests can control it.
+P:System.DateTime.Today;Take the time from TimeProvider (IClock in domain code) so that tests can control it.
+P:System.DateTimeOffset.Now;Take the time from TimeProvider (IClock in domain code) so that tests can control it.
+P:System.DateTimeOffset.UtcNow;Take the time from TimeProvider (IClock in domain code) so that tests can control it.
+M:System.Guid.NewGuid;Create identifiers through IdFactory, which produces time-ordered ids from TimeProvider.
+M:System.Threading.Tasks.Task.Wait;Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);Blocking on a task can deadlock and starves the thread pool. Await it.
+P:System.Threading.Tasks.Task`1.Result;Blocking on a task can deadlock and starves the thread pool. Await it.
+M:System.Net.Http.HttpClient.#ctor;Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.

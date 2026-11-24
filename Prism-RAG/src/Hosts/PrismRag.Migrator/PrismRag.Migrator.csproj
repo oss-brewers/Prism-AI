@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Applies database migrations and creates search collections, then exits. Deployments run it to
+    completion before the API and the worker start. Its content arrives with Phase 1.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+</Project>

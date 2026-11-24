@@ -1,0 +1,66 @@
+<Project>
+
+  <!-- The solution root is this folder (Prism-RAG/). The specifications sit beside it at the repository root.
+       Where a project sits under the solution root decides what kind of project it is. -->
+  <PropertyGroup>
+    <SolutionRoot>$(MSBuildThisFileDirectory)</SolutionRoot>
+    <_RelativeProjectDirectory>$([MSBuild]::MakeRelative('$(SolutionRoot)', '$(MSBuildProjectDirectory)').Replace('\', '/'))/</_RelativeProjectDirectory>
+    <IsSourceProject Condition="$(_RelativeProjectDirectory.StartsWith('src/'))">true</IsSourceProject>
+    <IsHostProject Condition="$(_RelativeProjectDirectory.StartsWith('src/Hosts/'))">true</IsHostProject>
+    <_IsUnderTests Condition="$(_RelativeProjectDirectory.StartsWith('tests/'))">true</_IsUnderTests>
+    <!-- PrismRag.Testing and PrismRag.Conformance live under tests/ but are libraries, not test projects. -->
+    <IsTestProject Condition="'$(_IsUnderTests)' == 'true' And ($(MSBuildProjectName.EndsWith('Tests')) Or $(MSBuildProjectName.EndsWith('.E2E')) Or '$(MSBuildProjectName)' == 'PrismRag.FrameworkProbe')">true</IsTestProject>
+    <IsPublicApiProject Condition="'$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions.Agents' Or '$(MSBuildProjectName)' == 'PrismRag.Plugins.Sdk' Or '$(MSBuildProjectName)' == 'PrismRag.Client' Or $(MSBuildProjectName.EndsWith('.Contracts'))">true</IsPublicApiProject>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Language and framework">
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Localisation is a product requirement, so culture data stays in. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Product">
+    <Product>Prism-RAG</Product>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Continuous integration" Condition="'$(CI)' == 'true' Or '$(GITHUB_ACTIONS)' == 'true' Or '$(TF_BUILD)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Quality">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>All</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- On for every project: the unused-using rule (IDE0005) only runs in a build when this is on.
+         Missing-comment warnings (CS1591) are switched off for test projects in .editorconfig. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible Condition="'$(MSBuildProjectName)' == 'PrismRag.SharedKernel' Or '$(MSBuildProjectName)' == 'PrismRag.Abstractions' Or '$(MSBuildProjectName)' == 'PrismRag.Client'">true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Packages">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Known-vulnerability findings stay visible as warnings. The scan target is the gate for them,
+         so that a newly published advisory does not stop every local build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Test projects" Condition="'$(IsTestProject)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <!-- Every test in the assembly is a unit test unless the project says otherwise. -->
+    <DefaultTestCategory>Unit</DefaultTestCategory>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,31 @@
+# Text files are stored and checked out with LF on every platform, whatever core.autocrlf says.
+# The formatters (dotnet format, Prettier) check for LF, so a CRLF checkout would fail the format gate.
+* text=auto eol=lf
+
+# Windows command scripts need CRLF to run.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Never touch these.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.onnx binary
+*.woff binary
+*.woff2 binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.snk binary
+
+# Generated files are collapsed in diffs and left out of language statistics.
+packages.lock.json linguist-generated=true
+package-lock.json linguist-generated=true
+THIRD-PARTY-NOTICES.md linguist-generated=true
+*.verified.* linguist-generated=true

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The test toolkit: scripted model doubles, in-memory plugin implementations, fixtures and builders.
+    It ships to plugin authors, so it is a library with a public surface, not a test project.
+    Its content arrives with WP-0.7.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+  </ItemGroup>
+
+</Project>

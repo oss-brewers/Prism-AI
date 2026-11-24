@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EF Core base context and interceptors, tenancy, outbox and inbox, unit of work, cache setup, the
+    plugin loader, the SSRF-guarded HTTP client and resilience registration.
+    The plugin loader arrives with WP-0.5; persistence arrives with Phase 1.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

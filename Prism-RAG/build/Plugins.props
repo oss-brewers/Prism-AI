@@ -1,0 +1,19 @@
+<Project>
+
+  <!--
+    First-party plugins compiled into the hosts. One PrismRagPlugin item per plugin project, grouped by
+    the release that introduces it. The hosts import this file and turn every item into a project
+    reference, so adding a plugin to a build is a one-line change here.
+
+    Example:
+      <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+  -->
+
+  <ItemGroup Label="R1">
+  </ItemGroup>
+
+  <ItemGroup Label="Project references" Condition="'@(PrismRagPlugin)' != ''">
+    <ProjectReference Include="@(PrismRagPlugin)" />
+  </ItemGroup>
+
+</Project>

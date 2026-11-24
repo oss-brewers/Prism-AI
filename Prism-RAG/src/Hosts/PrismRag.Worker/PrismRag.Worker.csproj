@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <!--
+    Runs the background roles (ingestion, compilation, sync, runs, channels, scheduler).
+    It serves no public HTTP, but its health endpoints need the web server, hence the framework reference.
+  -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(SolutionRoot)build/Plugins.props" />
+
+</Project>
