@@ -144,44 +144,48 @@
 
 | Namespace | Types (as specified in design document 03) |
 |---|---|
-| `Plugins` | `IPrismRagPlugin`, `PluginManifest`, `PortId`, `PluginStability`, `IPluginBuilder`, `PrismRagPluginAttribute`, `ContractVersion` constant |
+| `Plugins` | `IPrismRagPlugin`, `PluginManifest` (with `Validate`), `PortId`, `PluginStability`, `IPluginBuilder`, `PrismRagPluginAttribute`, `ContractVersion` (`Current`, `TryParse`, `IsCompatible`) |
 | `Errors` | `PortException`, `TransientPortException`, `ThrottledPortException` (`RetryAfter`), `PermanentPortException`, `CapabilityNotSupportedException` |
-| `Models` | `IModelProviderPlugin`, `ModelProviderDescriptor`, `ProviderInstance`, `ModelDescriptor`, `ModelCapabilities` (flags), `IChatModelFactory`, `IEmbeddingModelFactory`, `IRerankModelFactory`, `ISpeechToTextModelFactory`, `ITextToSpeechModelFactory`, `IDocumentOcrModelFactory`, `IAccountBalanceProvider`, `IReranker`, `RerankScore`, `RerankOptions`, `ISpeechToText`, `Transcript`, `ITextToSpeech`, `AudioChunk`, `IDocumentOcr`, `ConnectionCheck` |
-| `Search` | `ISearchIndexProvider`, `ISearchIndex`, `SearchCapabilities`, `CollectionSpec`, `FieldSpec`, `FieldType`, `CollectionName`, `IndexScope`, `IndexRecord`, `RecordPatch`, `FieldSelection`, `SearchRequest`, `LexicalQuery`, `WeightedTerm`, `PhraseTerm`, `FieldBoost`, `DenseQuery`, `SparseQuery`, `RegexQuery`, `FusionSpec`, `RankFeatures`, `HighlightSpec`, `SearchResponse`, `SearchHit`, `ScanRequest`, `FacetRequest`, `FacetBucket`, `Filter` (abstract) with `And`, `Or`, `Not`, `Eq`, `In`, `Range`, `Contains`, `StartsWith`, `EndsWith`, `Exists` and a fluent builder |
+| `Models` | `IModelProviderPlugin`, `ModelProviderDescriptor`, `ProviderInstance`, `ModelDescriptor`, `ModelCapabilities` (flags) with `ModelCapabilitiesExtensions` (`Supports`, `ToNames`, `Parse`, `TryParse`), `IChatModelFactory`, `IEmbeddingModelFactory`, `IRerankModelFactory`, `ISpeechToTextModelFactory`, `ITextToSpeechModelFactory`, `IDocumentOcrModelFactory`, `IAccountBalanceProvider`, `AccountBalance`, `IReranker`, `RerankScore`, `RerankOptions`, `ISpeechToText`, `TranscriptionOptions`, `Transcript`, `TranscriptSegment`, `ITextToSpeech`, `SpeechOptions`, `AudioChunk`, `IDocumentOcr`, `OcrRequest`, `OcrResult`, `OcrTextBlock`, `ConnectionCheck` |
+| `Search` | `ISearchIndexProvider`, `ISearchIndex`, `SearchCapabilities`, `CollectionSpec`, `CollectionStats`, `FieldSpec`, `FieldType`, `VectorMetric`, `CollectionName`, `IndexFields`, `IndexScope`, `IndexRecord`, `SparseVector`, `RecordPatch`, `FieldSelection`, `SearchRequest`, `LexicalQuery`, `WeightedTerm`, `PhraseTerm`, `FieldBoost`, `DenseQuery`, `SparseQuery`, `RegexQuery`, `FusionSpec`, `RankFeatures`, `HighlightSpec`, `SearchResponse`, `SearchHit`, `ScanRequest`, `SortField`, `FacetRequest`, `FacetBucket`, `Filter` (abstract) with the factory methods `And`, `Or`, `Not`, `Eq`, `In`, `Range`, `Contains`, `StartsWith`, `EndsWith`, `Exists`, the fluent `AndAlso`, `OrElse`, `Negate`, one record per node type, `IFilterVisitor<TResult>`, `FilterValue`, `FilterValueKind` and `FilterSerializer` |
 | `Storage` | `IBlobStore`, `BlobCapabilities`, `BlobKey`, `BlobPrefix`, `BlobInfo`, `BlobPutOptions`, `ByteRange`, `BlobRef` |
 | `Messaging` | `IJobQueue`, `QueueCapabilities`, `JobEnvelope`, `EnqueueOptions`, `LeaseRequest`, `LeasedJob`, `LeaseToken`, `QueueStats`, `QueueSignal`, `IEventBus`, `IntegrationEvent`, `ILeaseProvider`, `ILease` |
-| `Documents` | `IDocumentParser`, `ParserDescriptor`, `IsolationMode`, `ParseRequest`, `ParserOptions`, `SourceFileInfo`, `ParsedDocument` and the `Block` hierarchy, `Position`, `BoundingBox`, `OutlineEntry`, `ImageAsset`, `StageProgress`, `StageWarning`, `ILayoutAnalyzer`, `PageImage`, `PageLayout`, `LayoutRegion`, `IChunker`, `ChunkerDescriptor`, `ChunkerOptions`, `Chunk`, `ChunkKind`, `IChunkEnricher`, `EnricherDescriptor`, `EnrichmentContext`, `IKnowledgeCompiler`, `CompilerDescriptor`, `CompilationContext`, `CompilationOutcome`, `ITextAnalyzer`, `AnalyzerDescriptor`, `AnalysisMode`, `AnalyzedToken` |
-| `Retrieval` | `IRetrievalStep`, `RetrievalDelegate`, `RetrievalContext` (contract subset), `IFusionStrategy`, `RankedList`, `FusedHit`, `IWebSearchProvider`, `WebSearchRequest`, `WebResult` |
-| `Connectors` | `IDataSourceConnector`, `ConnectorDescriptor`, `ConnectorCapabilities`, `ConnectorConfig`, `SyncRequest`, `SourceBatch`, `SourceItem`, `SourceItemRef`, `SnapshotRequest`, `IOAuthConnector`, `OAuthDescriptor`, `ConnectorCredential` |
-| `Channels` | `IChatChannel`, `ChannelDescriptor`, `ChannelConfig`, `IChannelInbox`, `InboundMessage`, `OutboundMessage`, `InboundHttpRequest`, `WebhookReply` |
-| `Sandbox` | `ICodeSandbox`, `SandboxDescriptor`, `SandboxCapabilities`, `SandboxRequest`, `SandboxResult` |
-| `Security` | `ISecretStore`, `SecretRef`, `SecretScope`, `IContentScanner`, `ScanVerdict`, `IRedactor` |
-| `Operations` | `IUsageSink`, `UsageRecord`, `HealthReport` |
-| `Common` | `ValidationOutcome`, `JsonSchemaDocument` (wrapper for descriptor schemas) |
-| *Agents assembly* | `IAgentToolProvider`, `ToolDescriptor`, `ToolActivationContext`, `IWorkflowNodeFactory`, `NodeDescriptor`, `NodePort`, `NodeCategory`, `NodeDefinition`, `GraphValidationContext`, `NodeBuildContext`, `IContextProviderFactory`, builder extension methods `AddToolProvider`, `AddNodeFactory`, `AddContextProviderFactory` |
+| `Documents` | `IDocumentParser`, `ParserDescriptor`, `IsolationMode`, `ParseRequest`, `ParserOptions`, `SourceFileInfo`, `ParsedDocument`, `DocumentInfo`, `ParsedDocumentSerializer` and the `Block` hierarchy with `TableCell`, `Position`, `BoundingBox`, `OutlineEntry`, `ImageAsset`, `StageProgress`, `StageWarning`, `ILayoutAnalyzer`, `LayoutAnalyzerDescriptor`, `LayoutOptions`, `PageImage`, `PageLayout`, `LayoutRegion`, `LayoutRegionKind`, `IChunker`, `ChunkerDescriptor`, `ChunkerOptions`, `Chunk` (with `ComputeId`), `ChunkKind`, `IChunkEnricher`, `EnricherDescriptor`, `EnrichmentContext`, `IKnowledgeCompiler`, `CompilerDescriptor`, `CompilationScope`, `CompilationContext`, `CompiledArtifact`, `CompilationOutcome`, `ITextAnalyzer`, `AnalyzerDescriptor`, `AnalysisMode`, `AnalyzedToken` |
+| `Retrieval` | `IRetrievalStep`, `RetrievalDelegate`, `RetrievalContext` (contract subset), `IFusionStrategy`, `RankedList`, `FusedHit`, `IWebSearchProvider`, `WebSearchDescriptor`, `WebSearchRequest`, `WebResult` |
+| `Connectors` | `IDataSourceConnector`, `ConnectorDescriptor`, `ConnectorCapabilities`, `ConnectorAuthMethod`, `ConnectorConfig`, `SyncRequest`, `SourceBatch`, `SourceItem`, `SourceItemRef`, `SnapshotRequest`, `IOAuthConnector`, `OAuthDescriptor`, `OAuthCallback`, `ConnectorCredential` |
+| `Channels` | `IChatChannel`, `ChannelDescriptor`, `ChannelTransport`, `ChannelConfig`, `IChannelInbox`, `InboundMessage`, `OutboundMessage`, `InboundHttpRequest`, `WebhookReply` |
+| `Sandbox` | `ICodeSandbox`, `SandboxDescriptor`, `SandboxCapabilities`, `SandboxRequest`, `SandboxFile`, `SandboxResult` |
+| `Security` | `ISecretStore`, `SecretRef`, `SecretScope`, `IContentScanner`, `ScanContext`, `ScanVerdict`, `IRedactor`, `RedactionContext`, `RedactionPurpose` |
+| `Operations` | `IUsageSink`, `UsageRecord`, `UsageKind`, `HealthReport`, `HealthState` |
+| `Common` | `ValidationOutcome`, `ValidationIssue`, `JsonSchemaDocument` (wrapper for descriptor schemas) |
+| *Agents assembly* | `IAgentToolProvider`, `ToolDescriptor`, `ToolActivationContext`, `IWorkflowNodeFactory`, `NodeDescriptor`, `NodePort`, `NodeCategory`, `NodeDefinition`, `GraphEdge`, `GraphValidationContext`, `NodeBuildContext`, `IContextProviderFactory`, `ContextProviderActivationContext`, builder extension methods `AddToolProvider`, `AddNodeFactory`, `AddContextProviderFactory` |
 
-**Tests** — `tests/PrismRag.Abstractions.Tests` (Unit)
+Every asynchronous member names its cancellation token `cancellationToken`. Records that only carry data are marked `ExcludeFromCodeCoverage`; the types with behaviour are the ones the tests below cover. The two JSON forms the contracts own (the filter tree and the parsed document) use metadata generated at build time, because `PrismRag.Abstractions` is compatible with ahead-of-time compilation.
+
+**Tests** — `tests/PrismRag.Abstractions.Tests` (Unit), covering both contract assemblies
 
 | Test class | Cases |
 |---|---|
-| `FilterTests` | builder composes And/Or/Not · structural equality · visitor visits every node type · `In` with empty set is always-false · JSON round-trip of every node type |
-| `IndexScopeTests` | cannot construct without workspace · empty dataset list rejected · equality |
-| `SearchRequestTests` | default fusion is weighted-sum 0.7/0.3 · default limit 64 · `IncludeUnavailable` default false · request without any query leg is invalid (`Validate`) |
+| `FilterTests` | builder composes And/Or/Not · structural equality · visitor visits every node type · `In` with empty set is always-false · JSON round-trip of every node type · a value keeps its kind across the round trip · text that is not a filter fails with a JSON error |
+| `IndexScopeTests` | cannot construct without workspace · empty dataset list rejected · equality by workspace and set of datasets |
+| `SearchRequestTests` | default fusion is weighted-sum 0.7/0.3 · default limit 64 · `IncludeUnavailable` default false · request without any query leg is invalid (`Validate`) · paging out of range and empty legs name the field |
 | `FusionSpecTests` | weights must be non-negative and not both zero · RRF `k` positive |
-| `BlobKeyTests` | factories produce the documented layout · rejects path traversal and control characters · workspace is always the first segment |
-| `ParsedDocumentSerializationTests` | every block type round-trips with discriminator · unknown discriminator fails clearly · `schemaVersion` written · positions preserved |
+| `SearchSchemaTests` | collection names · field factories · collection, patch, field-selection and sparse-vector rules |
+| `BlobKeyTests` | factories produce the documented layout · rejects path traversal and control characters · workspace is always the first segment · parse and JSON round-trip · prefixes · byte ranges |
+| `ParsedDocumentSerializationTests` | every block type round-trips with discriminator · unknown discriminator fails clearly · `schemaVersion` written · positions preserved · unknown schema version rejected |
 | `ChunkTests` | deterministic id formula: same inputs → same id; any input change → different id |
-| `PluginManifestTests` | id format validation · contract version parse · `Implements` non-empty |
+| `PluginManifestTests` | id format validation · contract version parse and compatibility · `Implements` non-empty · port ids |
 | `PortExceptionTests` | throttled carries retry-after · hierarchy as specified |
 | `ModelCapabilitiesTests` | flag combination and parsing |
-| `PublicApiTests` | public surface matches the committed baseline (analyzer) |
+| `ValidationOutcomeTests`, `JsonSchemaDocumentTests`, `SmallContractTests` | the small types with behaviour: outcomes, schemas, secret scopes, verdicts, health reports, webhook replies, sandbox results, the retrieval context |
+| `GraphValidationContextTests`, `PluginBuilderAgentExtensionsTests` | edges found by node and port · duplicate node ids rejected · each agent registration is added once and resolves from the container |
+| `PublicApiTests` | the committed baseline names every public type and no type that does not exist · contract version `1.0` |
 
-**Coverage:** ≥ 95 % line on types with behaviour (records without logic excluded by attribute) · **Verify:** `test-unit`, `api-check`
+**Coverage:** ≥ 95 % line and ≥ 90 % branch on types with behaviour (records without logic excluded by attribute; group `contracts` in the thresholds file) · **Verify:** `test-unit`, `api-check`, `coverage-gate`
 
-**Done when:** contracts compile with XML documentation on every public member; `PrismRag.Abstractions` references only the shared kernel and `Microsoft.Extensions.AI.Abstractions`; the public-API baselines are committed at contract version `1.0`.
+**Done when:** contracts compile with XML documentation on every public member; `PrismRag.Abstractions` references only the shared kernel, `Microsoft.Extensions.AI.Abstractions` and the four `Microsoft.Extensions` abstraction packages whose types `IPluginBuilder` exposes; the public-API baselines are committed at contract version `1.0`.
 
 ---
-
 ### WP-0.5 — Plugin loader, registry and SDK
 
 **Requirements:** FR-EXT-002, 004, 005, 007; NFR-SEC-014 · **Depends on:** 0.4 · **Size:** L

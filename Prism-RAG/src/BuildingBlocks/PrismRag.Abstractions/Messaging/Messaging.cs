@@ -1,0 +1,219 @@
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Abstractions.Messaging;
+
+/// <summary>What a job queue can do itself.</summary>
+[Flags]
+public enum QueueCapabilities
+{
+    /// <summary>Nothing beyond the basics.</summary>
+    None = 0,
+
+    /// <summary>Jobs with a higher priority are leased first.</summary>
+    Priorities = 1 << 0,
+
+    /// <summary>A job can be made invisible until a later time.</summary>
+    DelayedDelivery = 1 << 1,
+
+    /// <summary>The queue tells a waiting worker that work has arrived, so the worker need not poll.</summary>
+    PushSignals = 1 << 2,
+
+    /// <summary>A second job with the same deduplication key is dropped.</summary>
+    Deduplication = 1 << 3,
+
+    /// <summary>Leasing shares capacity fairly between fair-share keys.</summary>
+    FairShare = 1 << 4,
+}
+
+/// <summary>
+/// What travels through a queue: the id of a job and what is needed to route it. The job record itself, with
+/// its status, attempts and result, stays in the relational store whatever the queue is.
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record JobEnvelope
+{
+    /// <summary>The id of the job record.</summary>
+    public required string JobId { get; init; }
+
+    /// <summary>The queue the job is in.</summary>
+    public required string Queue { get; init; }
+
+    /// <summary>The kind of job, which selects the handler.</summary>
+    public required string JobType { get; init; }
+
+    /// <summary>The workspace the job belongs to, when it belongs to one.</summary>
+    public WorkspaceId? Workspace { get; init; }
+
+    /// <summary>The key capacity is shared fairly by, normally the workspace.</summary>
+    public string? FairShareKey { get; init; }
+
+    /// <summary>Further routing values. Never the payload of the job.</summary>
+    public IReadOnlyDictionary<string, string> Routing { get; init; } = FrozenDictionary<string, string>.Empty;
+}
+
+/// <summary>How a job is enqueued.</summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record EnqueueOptions
+{
+    /// <summary>How long the job stays invisible.</summary>
+    public TimeSpan? Delay { get; init; }
+
+    /// <summary>The priority. A higher number is leased first.</summary>
+    public int Priority { get; init; }
+
+    /// <summary>A key under which only one job may wait at a time.</summary>
+    public string? DeduplicationKey { get; init; }
+}
+
+/// <summary>A request for work.</summary>
+/// <param name="Queue">The queue to lease from.</param>
+/// <param name="MaximumCount">The most jobs to lease.</param>
+/// <param name="VisibilityTimeout">How long the jobs stay invisible to other workers unless the lease is renewed.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record LeaseRequest(string Queue, int MaximumCount, TimeSpan VisibilityTimeout)
+{
+    /// <summary>The name of the worker, for diagnosis.</summary>
+    public string? WorkerId { get; init; }
+
+    /// <summary>Lease only jobs with this fair-share key.</summary>
+    public string? FairShareKey { get; init; }
+}
+
+/// <summary>The proof that a worker holds a job. Every later call about the job passes it back.</summary>
+/// <param name="Value">The opaque token the queue issued.</param>
+public readonly record struct LeaseToken(string Value)
+{
+    /// <summary>True for the default value, which is no lease.</summary>
+    public bool IsEmpty => string.IsNullOrEmpty(Value);
+
+    /// <inheritdoc />
+    public override string ToString() => Value ?? string.Empty;
+}
+
+/// <summary>A job a worker holds for a while.</summary>
+/// <param name="Job">The job.</param>
+/// <param name="Token">The proof of the lease.</param>
+/// <param name="Attempt">How many times the job has been leased, this time included.</param>
+/// <param name="LeasedUntil">When the job becomes visible to other workers again.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record LeasedJob(JobEnvelope Job, LeaseToken Token, int Attempt, DateTimeOffset LeasedUntil);
+
+/// <summary>How full a queue is.</summary>
+/// <param name="Queue">The queue.</param>
+/// <param name="Ready">Jobs that can be leased now.</param>
+/// <param name="Leased">Jobs a worker holds.</param>
+/// <param name="Delayed">Jobs that are not yet visible.</param>
+/// <param name="DeadLettered">Jobs that were given up on.</param>
+/// <param name="OldestReadyAge">How long the oldest ready job has waited.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record QueueStats(string Queue, long Ready, long Leased, long Delayed, long DeadLettered, TimeSpan? OldestReadyAge = null);
+
+/// <summary>A hint that a queue may have work. It is not a promise: the worker still leases to find out.</summary>
+/// <param name="Queue">The queue.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record QueueSignal(string Queue);
+
+/// <summary>
+/// A queue of jobs. Delivery is at least once, so every handler is idempotent. A worker leases jobs, renews
+/// the lease while it works, and then completes, abandons or dead-letters each one.
+/// </summary>
+public interface IJobQueue
+{
+    /// <summary>What the queue can do itself.</summary>
+    QueueCapabilities Capabilities { get; }
+
+    /// <summary>Adds a job.</summary>
+    Task EnqueueAsync(JobEnvelope job, EnqueueOptions? options, CancellationToken cancellationToken);
+
+    /// <summary>Leases up to the requested number of jobs. Returns none when the queue is empty.</summary>
+    Task<IReadOnlyList<LeasedJob>> LeaseAsync(LeaseRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Extends a lease.</summary>
+    /// <exception cref="Errors.PermanentPortException">The lease was lost.</exception>
+    Task RenewAsync(LeaseToken token, TimeSpan extension, CancellationToken cancellationToken);
+
+    /// <summary>Removes a finished job.</summary>
+    Task CompleteAsync(LeaseToken token, CancellationToken cancellationToken);
+
+    /// <summary>Gives a job back so that it is tried again, at once or after a delay.</summary>
+    Task AbandonAsync(LeaseToken token, TimeSpan? delay, string? reason, CancellationToken cancellationToken);
+
+    /// <summary>Gives up on a job and sets it aside for an operator.</summary>
+    Task DeadLetterAsync(LeaseToken token, string reason, CancellationToken cancellationToken);
+
+    /// <summary>How full a queue is.</summary>
+    Task<QueueStats> GetStatsAsync(string queue, CancellationToken cancellationToken);
+
+    /// <summary>Yields a hint whenever the queue may have work. A queue without push signals yields on a timer.</summary>
+    IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Something that happened in one module and that others may react to, in a form that crosses process
+/// boundaries: a type name and a JSON payload.
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record IntegrationEvent
+{
+    /// <summary>The unique id of the event. A subscriber uses it to ignore a repeat.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>The kind of event, for example <c>knowledge.document.indexed</c>.</summary>
+    public required string Type { get; init; }
+
+    /// <summary>When it happened.</summary>
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    /// <summary>The event data as JSON.</summary>
+    public required string Payload { get; init; }
+
+    /// <summary>The workspace it happened in, when it happened in one.</summary>
+    public WorkspaceId? Workspace { get; init; }
+
+    /// <summary>The trace the event belongs to, in W3C form.</summary>
+    public string? TraceParent { get; init; }
+}
+
+/// <summary>Carries integration events between modules and hosts. Delivery is at least once.</summary>
+public interface IEventBus
+{
+    /// <summary>Publishes an event to every subscription.</summary>
+    Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Calls the handler for every event. Hosts that subscribe under the same name share the events between
+    /// them. Disposing what is returned ends the subscription.
+    /// </summary>
+    IAsyncDisposable Subscribe(string subscription, Func<IntegrationEvent, CancellationToken, Task> handler);
+}
+
+/// <summary>A lease on a named resource: while it is held, no other host holds it.</summary>
+public interface ILease : IAsyncDisposable
+{
+    /// <summary>The resource the lease is on.</summary>
+    string Resource { get; }
+
+    /// <summary>
+    /// A number that grows with every grant of the lease. A holder passes it with its writes, so that a
+    /// store can refuse a write from a holder that has been superseded.
+    /// </summary>
+    long FencingToken { get; }
+
+    /// <summary>False once the lease has expired or been released.</summary>
+    bool IsHeld { get; }
+
+    /// <summary>Extends the lease, and says whether it is still held.</summary>
+    Task<bool> RenewAsync(TimeSpan ttl, CancellationToken cancellationToken);
+
+    /// <summary>Gives the lease up.</summary>
+    Task ReleaseAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Grants leases, so that only one host at a time does a piece of work.</summary>
+public interface ILeaseProvider
+{
+    /// <summary>Takes the lease if nobody holds it, and returns null otherwise.</summary>
+    Task<ILease?> TryAcquireAsync(string resource, TimeSpan ttl, CancellationToken cancellationToken);
+}

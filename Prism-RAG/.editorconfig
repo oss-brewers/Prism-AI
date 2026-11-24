@@ -112,6 +112,12 @@ dotnet_diagnostic.CA2007.severity = error
 [src/Clients/**.cs]
 dotnet_diagnostic.CA2007.severity = error
 
+[src/BuildingBlocks/PrismRag.{Abstractions,Abstractions.Agents}/**.cs]
+# Port names are set by the design and say what the port is: IJobQueue is a queue, RetrievalDelegate a delegate.
+dotnet_diagnostic.CA1711.severity = none
+# Portable field and value types are named after what they hold (Integer, Float, String), as every search store names them.
+dotnet_diagnostic.CA1720.severity = none
+
 # ---------------------------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------------------------

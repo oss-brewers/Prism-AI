@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Tool provider, workflow node factory and context provider factory contracts: the ports that
-    mention Agent Framework types. Its content arrives with WP-0.4.
+    Tool provider, workflow node factory and context provider factory contracts: the ports that mention
+    Agent Framework types. It is the only contract assembly that references the framework, so a plugin
+    that has nothing to do with agents never loads it.
   -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI.Abstractions" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />

@@ -200,7 +200,7 @@ Central versions, grouped. Versions are those verified on 2026-11-23 (design doc
 | AI abstractions | `Microsoft.Extensions.AI`, `.OpenAI`, `.Evaluation`, `.Evaluation.Quality`, `.Evaluation.Reporting`, `Microsoft.Extensions.VectorData.Abstractions` — 11.0.1; `ModelContextProtocol`, `.AspNetCore` — 2.4.0; `Microsoft.ML.Tokenizers` (+ data) — 3.0.0; `Microsoft.ML.OnnxRuntime` — 1.32.0 |
 | Provider SDKs | `OpenAI` 2.15.0; `Azure.AI.OpenAI` 2.1.0; `Anthropic` 13.13.0; `OllamaSharp` 5.5.2; `Google.GenAI` 2.2.0; `AWSSDK.Extensions.Bedrock.MEAI` 4.0.x |
 | Framework-coupled (10.0.x line) | `Microsoft.EntityFrameworkCore.*`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `EFCore.NamingConventions`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `Microsoft.AspNetCore.Authentication.*`, `Microsoft.AspNetCore.Mvc.Testing` |
-| Platform | `Aspire.*` 17.0.0; `Microsoft.Extensions.Caching.Hybrid` 11.0.1; `Microsoft.Extensions.Http.Resilience` 11.0.1; `Microsoft.Extensions.ServiceDiscovery` 11.0.1; `Microsoft.FeatureManagement.AspNetCore` 4.8.0; `FluentValidation` 12.2.0; `Scalar.AspNetCore` 3.2.0; `OpenTelemetry.*` 1.21.0; `System.CommandLine` 3.0.0; `Spectre.Console` 0.57.2; `Pgvector.EntityFrameworkCore` 0.3.0 |
+| Platform | `Aspire.*` 17.0.0; `Microsoft.Extensions.Caching.Hybrid` 11.0.1; `Microsoft.Extensions.Http.Resilience` 11.0.1; `Microsoft.Extensions.ServiceDiscovery` 11.0.1; `Microsoft.Extensions.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Configuration.Abstractions`, `.Hosting.Abstractions`, `.Diagnostics.HealthChecks.Abstractions` 11.0.0; `Microsoft.FeatureManagement.AspNetCore` 4.8.0; `FluentValidation` 12.2.0; `Scalar.AspNetCore` 3.2.0; `OpenTelemetry.*` 1.21.0; `System.CommandLine` 3.0.0; `Spectre.Console` 0.57.2; `Pgvector.EntityFrameworkCore` 0.3.0 |
 | Store clients (plugins) | `Qdrant.Client` 1.20.0; `Elastic.Clients.Elasticsearch` 9.5.3; `OpenSearch.Client` 2.3.0; `CommunityToolkit.VectorData.*` 1.0.x; `AWSSDK.S3` 4.1.2; `Azure.Storage.Blobs` 12.30.2; `NATS.Net` 3.4.1; `StackExchange.Redis` 3.4.35 |
 | Documents (plugins) | `PdfPig`; `PDFtoImage` 5.4.0; `DocumentFormat.OpenXml` 3.5.1; `NPOI` 2.8.1; `AngleSharp` 1.10.5; `Markdig` 1.6.0; `MimeKit` 5.0.0; `MsgReader` 6.2.1; `VersOne.Epub` 3.3.6; `SkiaSharp` 4.157.0; `CsvHelper` 34.1.0; `UTF.Unknown` 2.8.0; `jieba.NET` 0.42.2; `Jint` 4.18.1 |
 | .NET client generation | `Microsoft.Kiota.Bundle` 2.2.0 |
@@ -390,6 +390,7 @@ Test invocation convention (inside the scripts): `dotnet test --solution PrismRa
                       "PrismRag.Plugins.Chunking", "PrismRag.Plugins.Analysis.Standard", "PrismRag.Plugins.Nodes" ],
       "excludeNamespaces": [ "*.Infrastructure.Migrations*", "*.Endpoints" ]   // endpoints are covered at the default threshold
     },
+    "contracts": { "line": 95, "branch": 90, "assemblies": [ "PrismRag.Abstractions", "PrismRag.Abstractions.Agents" ] },   // records without logic are excluded by attribute
     "plugins": { "line": 80, "branch": 70, "assemblies": [ "PrismRag.Plugins.*" ] },
     "web":     { "line": 80, "branch": 70,
                  "paths": [ "src/Web/prismrag-web/src/**", "src/Clients/prismrag-client-ts/src/**" ],   // matched on file paths in the web Cobertura report

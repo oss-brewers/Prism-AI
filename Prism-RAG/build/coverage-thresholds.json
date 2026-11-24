@@ -26,6 +26,11 @@
       ],
       "excludeNamespaces": ["*.Infrastructure.Migrations*", "*.Endpoints"]
     },
+    "contracts": {
+      "line": 95,
+      "branch": 90,
+      "assemblies": ["PrismRag.Abstractions", "PrismRag.Abstractions.Agents"]
+    },
     "plugins": {
       "line": 80,
       "branch": 70,

@@ -113,7 +113,11 @@ public interface IPluginBuilder
 }
 ```
 
-Agent-facing registrations (`AddToolProvider<T>`, `AddNodeFactory<T>`, `AddContextProviderFactory<T>`) are extension methods defined in `PrismRag.Abstractions.Agents`, which is the only contract package that references Agent Framework assemblies.
+Agent-facing registrations (`AddToolProvider<T>`, `AddNodeFactory<T>`, `AddContextProviderFactory<T>`) are extension methods defined in `PrismRag.Abstractions.Agents`, which is the only contract package that references Agent Framework assemblies. They add the implementation to the service collection of the builder as a singleton, once.
+
+Because the builder exposes `IServiceCollection`, `IConfiguration`, `IHostEnvironment` and `IHealthCheck`, `PrismRag.Abstractions` references the four `Microsoft.Extensions` abstraction packages that define them, besides the shared kernel and `Microsoft.Extensions.AI.Abstractions`. It references no implementation package.
+
+A plugin id is words of lower-case letters and digits, hyphenated at will, with at least one dot between them: `search.postgres`, `models.openai-compatible`. `PluginManifest.Validate()` checks the id, the display name, the form of the contract version and that at least one port is implemented; `ContractVersion.IsCompatible` holds the rule of section 12.
 
 **Rules for plugins**
 
@@ -198,6 +202,8 @@ The same pattern applies to other ports: `BlobCapabilities` (signed URLs, ranged
 `TCK-SEARCH` runs each ranking fixture twice — with the capability and with it masked — and requires identical ordering, which proves the fallbacks.
 
 ## 7. Port catalogue
+
+The sketches below are abridged. They write `ct` for the cancellation token, which the contracts name `cancellationToken`, and they leave out the small records a signature mentions. The contract assemblies are the authority: their public surface is pinned by a committed baseline (`PublicAPI.Unshipped.txt`) at contract version `1.0`.
 
 ### 7.1 Models
 
@@ -302,7 +308,9 @@ public sealed record SearchRequest(IndexScope Scope)
 }
 ```
 
-`IndexScope` is a required constructor argument of every read and write request, so a query without a workspace cannot be expressed. `CollectionSpec` describes fields with portable types (`Keyword`, `Text(language)`, `Integer`, `Float`, `Boolean`, `DateTime`, `DenseVector(dimensions, metric)`, `SparseVector`, `Json`) and each plugin maps them to its native schema. The record and field layout is in document 02, section 5.
+`IndexScope` is a required constructor argument of every read and write request, so a query without a workspace cannot be expressed. Two scopes are equal when they name the same workspace and the same set of datasets, whatever the order.
+
+A `Filter` is a tree of records (`AndFilter`, `OrFilter`, `NotFilter`, `EqualsFilter`, `InFilter`, `RangeFilter`, `ContainsFilter`, `StartsWithFilter`, `EndsWithFilter`, `ExistsFilter`) built with the static factory methods or the fluent `AndAlso`, `OrElse` and `Negate`, compared by structure, and translated by a plugin through `IFilterVisitor<TResult>`. The value a filter compares with is a `FilterValue`: text, a whole number, a number, a boolean, an instant or null, so that a filter means the same in every store. `FilterSerializer` writes a filter as JSON with an `op` discriminator, for example `{"op":"eq","field":"lang","value":"en"}`, and a value keeps its kind across the round trip (`2` is a whole number, `2.0` is not, and an instant is written as `{"date":"…"}`). `IndexFields` holds the names of the fields in document 02, section 5.2. `CollectionSpec` describes fields with portable types (`Keyword`, `Text(language)`, `Integer`, `Float`, `Boolean`, `DateTime`, `DenseVector(dimensions, metric)`, `SparseVector`, `Json`) and each plugin maps them to its native schema. The record and field layout is in document 02, section 5.
 
 ### 7.3 Storage, queue, coordination
 
@@ -338,7 +346,7 @@ public interface IJobQueue
 
 public interface IEventBus
 {
-    Task PublishAsync(IntegrationEvent @event, CancellationToken ct);
+    Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken ct);
     IAsyncDisposable Subscribe(string subscription, Func<IntegrationEvent, CancellationToken, Task> handler);
 }
 
@@ -393,7 +401,7 @@ public interface ITextAnalyzer
 }
 ```
 
-`ParsedDocument` is the canonical structured model every parser returns: document metadata, an ordered list of typed blocks (`Heading`, `Paragraph`, `ListItem`, `Table`, `Figure`, `Formula`, `Code`, `Caption`, `Header`, `Footer`), each with reading order and optional `Position` (page index, bounding box), an optional outline, and references to extracted images in the blob store. It is defined in document 05, section 4.
+`ParsedDocument` is the canonical structured model every parser returns: document metadata, an ordered list of typed blocks (`Heading`, `Paragraph`, `ListItem`, `Table`, `Figure`, `Formula`, `Code`, `HeaderFooter`, `MediaSegment`, `Record`), each with reading order and optional `Position` (page index, bounding box), an optional outline, and references to extracted images in the blob store. It is defined in document 05, section 4.
 
 `EnrichmentContext` and `CompilationContext` hand the plugin scoped services — resolved models, a chunk reader, an artifact writer, a content-hash cache and a progress sink — so plugins never touch stores directly.
 

@@ -214,7 +214,7 @@ flowchart TB
 
 1. A module references other modules only through their `*.Contracts` project.
 2. No module references a plugin project. Only hosts and test projects do.
-3. `PrismRag.Abstractions` references only `PrismRag.SharedKernel`, `Microsoft.Extensions.AI.Abstractions` and base class library packages.
+3. `PrismRag.Abstractions` references only `PrismRag.SharedKernel`, `Microsoft.Extensions.AI.Abstractions`, the four `Microsoft.Extensions` abstraction packages whose types the plugin builder exposes (dependency injection, configuration, hosting, health checks) and base class library packages.
 4. Dependencies between modules form the acyclic graph above.
 5. Domain types never reference Entity Framework, ASP.NET Core or Agent Framework types.
 6. Cross-module side effects travel as integration events through the outbox, not as direct calls, unless a synchronous answer is required.
@@ -372,6 +372,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Declarative workflows | `Microsoft.Agents.AI.Workflows.Declarative` | 1.28.0 | Stable — optional import/export adapter |
 | Hosting, A2A, AG-UI, DevUI, MCP skills, shell tools, Hyperlight | `Microsoft.Agents.AI.Hosting.*`, `.A2A`, `.Hosting.AGUI.AspNetCore`, `.DevUI`, `.Mcp`, `.Tools.Shell`, `.Hyperlight` | 1.28.0-preview / -alpha | **Preview — optional adapters only, never referenced by modules** |
 | Model abstractions | `Microsoft.Extensions.AI` | 11.0.1 | Stable; resolved transitively from the agent packages |
+| Host abstractions | `Microsoft.Extensions.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Configuration.Abstractions`, `.Hosting.Abstractions`, `.Diagnostics.HealthChecks.Abstractions` | 11.0.0 | Stable — the types the plugin builder exposes |
 | Evaluation | `Microsoft.Extensions.AI.Evaluation`, `.Quality`, `.Reporting` | 11.0.1 | Stable |
 | Vector abstractions | `Microsoft.Extensions.VectorData.Abstractions` | 11.0.1 | Stable — used by the generic vector-data search plugin |
 | Vector connectors | `CommunityToolkit.VectorData.*` (Qdrant, PgVector, AzureAISearch, InMemory, Redis, SqlServer, Weaviate, CosmosNoSql) | 1.0.x | Stable |

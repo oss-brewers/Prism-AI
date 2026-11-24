@@ -1,0 +1,153 @@
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows;
+using PrismRag.Abstractions.Common;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Abstractions.Agents;
+
+/// <summary>Which kind of graph a node may be used in.</summary>
+public enum NodeCategory
+{
+    /// <summary>Agent and conversation workflows.</summary>
+    Agent = 0,
+
+    /// <summary>Ingestion pipelines.</summary>
+    Ingestion = 1,
+
+    /// <summary>Both.</summary>
+    Shared = 2,
+}
+
+/// <summary>A connection point of a node.</summary>
+/// <param name="Name">The name of the port, unique among the inputs or the outputs of the node.</param>
+/// <param name="DataType">The kind of value that flows through it, for example <c>message</c>, <c>text</c> or <c>chunks</c>.</param>
+/// <param name="IsRequired">True when the port must be connected.</param>
+/// <param name="AllowsMultiple">True when several edges may be connected to it.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record NodePort(string Name, string DataType, bool IsRequired = true, bool AllowsMultiple = false);
+
+/// <summary>What a node type is: enough for the canvas to draw it and for the platform to validate it.</summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record NodeDescriptor
+{
+    /// <summary>The id of the node type, for example <c>agent.llm</c>.</summary>
+    public required string TypeId { get; init; }
+
+    /// <summary>The name shown on the canvas.</summary>
+    public required string DisplayName { get; init; }
+
+    /// <summary>Which kind of graph it may be used in.</summary>
+    public required NodeCategory Category { get; init; }
+
+    /// <summary>What the node does.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The schema of its configuration. The canvas renders the form from it.</summary>
+    public JsonSchemaDocument ConfigSchema { get; init; } = JsonSchemaDocument.Empty;
+
+    /// <summary>Its input ports.</summary>
+    public IReadOnlyList<NodePort> Inputs { get; init; } = [];
+
+    /// <summary>Its output ports.</summary>
+    public IReadOnlyList<NodePort> Outputs { get; init; } = [];
+
+    /// <summary>Hints for the canvas, such as <c>icon</c> and <c>colour</c>.</summary>
+    public IReadOnlyDictionary<string, string> UiHints { get; init; } = FrozenDictionary<string, string>.Empty;
+}
+
+/// <summary>One node of a graph as a person drew it.</summary>
+/// <param name="Id">The id of the node, unique in its graph.</param>
+/// <param name="TypeId">The id of its node type.</param>
+/// <param name="Config">Its configuration, as the schema of the node type describes it.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record NodeDefinition(string Id, string TypeId, JsonElement Config)
+{
+    /// <summary>The name the person gave the node.</summary>
+    public string? DisplayName { get; init; }
+}
+
+/// <summary>A connection between an output port of one node and an input port of another.</summary>
+/// <param name="SourceNodeId">The node the edge leaves.</param>
+/// <param name="SourcePort">The output port it leaves from.</param>
+/// <param name="TargetNodeId">The node the edge enters.</param>
+/// <param name="TargetPort">The input port it enters at.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record GraphEdge(string SourceNodeId, string SourcePort, string TargetNodeId, string TargetPort);
+
+/// <summary>The graph a node is validated in, so that a node can check what it is connected to.</summary>
+public sealed class GraphValidationContext
+{
+    private readonly FrozenDictionary<string, NodeDefinition> _nodes;
+
+    /// <summary>Creates the context of one graph.</summary>
+    /// <exception cref="ArgumentException">Two nodes share an id.</exception>
+    public GraphValidationContext(NodeCategory graphKind, IReadOnlyList<NodeDefinition> nodes, IReadOnlyList<GraphEdge> edges)
+    {
+        ArgumentNullException.ThrowIfNull(nodes);
+        ArgumentNullException.ThrowIfNull(edges);
+
+        if (nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() != nodes.Count)
+        {
+            throw new ArgumentException("Two nodes of a graph cannot share an id.", nameof(nodes));
+        }
+
+        GraphKind = graphKind;
+        Nodes = [.. nodes];
+        Edges = [.. edges];
+        _nodes = Nodes.ToFrozenDictionary(node => node.Id, StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether the graph is an agent workflow or an ingestion pipeline.</summary>
+    public NodeCategory GraphKind { get; }
+
+    /// <summary>The nodes.</summary>
+    public IReadOnlyList<NodeDefinition> Nodes { get; }
+
+    /// <summary>The edges.</summary>
+    public IReadOnlyList<GraphEdge> Edges { get; }
+
+    /// <summary>The node with the given id, or null.</summary>
+    public NodeDefinition? FindNode(string nodeId) => _nodes.GetValueOrDefault(nodeId);
+
+    /// <summary>The edges that enter a node, at one port or at any.</summary>
+    public IReadOnlyList<GraphEdge> IncomingEdges(string nodeId, string? port = null) =>
+        [.. Edges.Where(edge => edge.TargetNodeId == nodeId && (port is null || edge.TargetPort == port))];
+
+    /// <summary>The edges that leave a node, from one port or from any.</summary>
+    public IReadOnlyList<GraphEdge> OutgoingEdges(string nodeId, string? port = null) =>
+        [.. Edges.Where(edge => edge.SourceNodeId == nodeId && (port is null || edge.SourcePort == port))];
+}
+
+/// <summary>What the platform hands a node factory when a graph is compiled into a workflow.</summary>
+public abstract class NodeBuildContext
+{
+    /// <summary>The workspace the graph belongs to.</summary>
+    public abstract WorkspaceId Workspace { get; }
+
+    /// <summary>The id the executor must have, so that checkpoints and events can be traced back to the node.</summary>
+    public abstract string ExecutorId { get; }
+
+    /// <summary>The graph the node is part of.</summary>
+    public abstract GraphValidationContext Graph { get; }
+
+    /// <summary>The services the executor may depend on.</summary>
+    public abstract IServiceProvider Services { get; }
+}
+
+/// <summary>
+/// Makes one type of canvas node. The platform validates a node with it when a graph is saved, and asks it
+/// for an executor when the graph is compiled into an Agent Framework workflow.
+/// </summary>
+public interface IWorkflowNodeFactory
+{
+    /// <summary>What the node type is.</summary>
+    NodeDescriptor Descriptor { get; }
+
+    /// <summary>Checks a node and its connections.</summary>
+    ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph);
+
+    /// <summary>Creates the executor that runs the node.</summary>
+    ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
+}

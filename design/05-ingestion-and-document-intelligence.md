@@ -133,13 +133,13 @@ public sealed record ListItemBlock(int Depth, bool Ordered, string Text) : Block
 public sealed record TableBlock(string Html, IReadOnlyList<TableCell> Cells, string? Caption) : Block;
 public sealed record FigureBlock(string ImageId, string? Caption, string? Description, string? OcrText) : Block;
 public sealed record FormulaBlock(string Latex, string? Text) : Block;
-public sealed record CodeBlock(string Language, string Text) : Block;
+public sealed record CodeBlock(string CodeLanguage, string Text) : Block;         // the programming language; Language on the base is the natural one
 public sealed record HeaderFooterBlock(bool IsHeader, string Text) : Block;      // dropped by default; kept when removal is off
 public sealed record MediaSegmentBlock(TimeSpan Start, TimeSpan End, string? Speaker, string Text) : Block;
 public sealed record RecordBlock(IReadOnlyDictionary<string, string?> Fields, int RowIndex) : Block;   // one spreadsheet or JSON row
 ```
 
-The model is serialised as JSON with a `schemaVersion` and a type discriminator; it is what every parser returns, what chunkers consume, and what the parsed view shows.
+The model is serialised as JSON with a `schemaVersion` and a type discriminator; it is what every parser returns, what chunkers consume, and what the parsed view shows. `ParsedDocumentSerializer` is the one place that writes and reads that form: `schemaVersion` (currently 1) is the first property, each block carries a `type` (`heading`, `paragraph`, `listItem`, `table`, `figure`, `formula`, `code`, `headerFooter`, `mediaSegment`, `record`), and reading fails with a message that names the cause when a block has an unknown or missing type or the document has a schema version this host does not read. The JSON metadata is generated at build time, so the contract assembly stays usable from a trimmed host.
 
 ## 5. Parser selection and isolation
 
@@ -271,7 +271,7 @@ public sealed record Chunk
 5. **Atomic segments.** A table or figure closes the current chunk and is emitted alone as `Table` or `Figure`. With a context window *W* > 0, up to *W* tokens of the preceding text and *W* of the following text are added to `IndexText`, not to `Text`.
 6. **Oversized pieces.** A single piece larger than `chunkSize` is emitted as one chunk. If it also exceeds the embedding model's input limit it is hard-split at sentence boundaries, then at token boundaries, and flagged in warnings.
 7. **Children.** With parent-child enabled, each text chunk is split by the child delimiters into `Child` chunks carrying `ParentId`; the parent is stored for display and marked non-searchable, the children are embedded and searched.
-8. **Identity.** `Id = base32(sha256(documentId | kind | ordinal | sha256(text)))[0..26]`.
+8. **Identity.** `Id = base32(sha256(documentId | kind | ordinal | sha256(text)))[0..26]`, computed by `Chunk.ComputeId`. The kind enters the hash under a fixed name (`text`, `table`, `figure`, `child`, `qa`, `record`, `slide`, `whole`), so renaming a member of `ChunkKind` never changes an id.
 
 Token counts use the embedding model's tokenizer when known, otherwise the fallback tokenizer.
 
