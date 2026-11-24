@@ -216,7 +216,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | stylis | 4.4.0 | MIT |
 | tabster | 8.8.1 | MIT |
 | tslib | 2.9.1 | 0BSD |
-| typescript | 5.9.3 | Apache-2.0 |
+| typescript | 6.0.3 | Apache-2.0 |
 | use-sync-external-store | 1.7.0 | MIT |
 | zustand | 5.1.0 | MIT |
 
@@ -268,7 +268,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.runner.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.runner.inproc.console | 4.0.3 | Apache-2.0 |
 
-### npm packages (438)
+### npm packages (432)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -290,18 +290,19 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @babel/traverse | 7.29.15 | MIT |
 | @babel/types | 7.29.15 | MIT |
 | @bcoe/v8-coverage | 1.0.2 | MIT |
+| @cacheable/memory | 2.2.0 | MIT |
+| @cacheable/utils | 2.5.0 | MIT |
 | @emnapi/core | 2.0.0-beta.2 | MIT |
 | @emnapi/runtime | 2.0.0-beta.2 | MIT |
 | @emnapi/wasi-threads | 2.2.0 | MIT |
 | @eslint-community/eslint-utils | 4.10.1 | MIT |
 | @eslint-community/regexpp | 4.12.3 | MIT |
-| @eslint/config-array | 0.21.2 | Apache-2.0 |
-| @eslint/config-helpers | 0.4.2 | Apache-2.0 |
-| @eslint/core | 0.17.0 | Apache-2.0 |
-| @eslint/eslintrc | 3.3.7 | MIT |
-| @eslint/js | 9.39.5 | MIT |
-| @eslint/object-schema | 2.1.7 | Apache-2.0 |
-| @eslint/plugin-kit | 0.4.1 | Apache-2.0 |
+| @eslint/config-array | 0.23.6 | Apache-2.0 |
+| @eslint/config-helpers | 0.7.0 | Apache-2.0 |
+| @eslint/core | 1.2.1 | Apache-2.0 |
+| @eslint/js | 10.0.1 | MIT |
+| @eslint/object-schema | 3.0.5 | Apache-2.0 |
+| @eslint/plugin-kit | 0.7.3 | Apache-2.0 |
 | @exodus/bytes | 1.16.0 | MIT |
 | @humanfs/core | 0.19.2 | Apache-2.0 |
 | @humanfs/node | 0.16.8 | Apache-2.0 |
@@ -319,6 +320,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @jridgewell/resolve-uri | 3.1.3 | MIT |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT |
 | @jridgewell/trace-mapping | 0.3.31 | MIT |
+| @keyv/bigmap | 1.3.1 | MIT |
+| @keyv/serialize | 1.1.1 | MIT |
 | @msw/url | 0.1.3 | MIT |
 | @mswjs/interceptors | 0.45.12 | MIT |
 | @napi-rs/wasm-runtime | 1.2.6 | MIT |
@@ -353,6 +356,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @types/chai | 5.2.3 | MIT |
 | @types/debug | 4.1.13 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
+| @types/esrecurse | 4.3.1 | MIT |
 | @types/estree | 1.0.10 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
 | @types/ms | 2.1.0 | MIT |
@@ -381,7 +385,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ansi-colors | 4.1.3 | MIT |
 | ansi-regex | 5.0.1 | MIT |
 | ansi-regex | 6.6.0 | MIT |
-| ansi-styles | 4.3.0 | MIT |
 | ansi-styles | 5.2.0 | MIT |
 | ansi-styles | 6.2.3 | MIT |
 | argparse | 2.0.1 | Python-2.0 |
@@ -408,18 +411,15 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | brace-expansion | 2.1.8 | MIT |
 | brace-expansion | 5.1.0 | MIT |
 | browserslist | 4.29.6 | MIT |
+| cacheable | 2.5.0 | MIT |
 | call-bind | 1.0.9 | MIT |
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | call-bound | 1.0.4 | MIT |
-| callsites | 3.1.0 | MIT |
 | caniuse-lite | 1.0.30001827 | CC-BY-4.0 |
 | chai | 6.3.0 | MIT |
-| chalk | 4.1.2 | MIT |
 | change-case | 5.4.4 | MIT |
 | cli-width | 4.1.0 | ISC |
 | cliui | 9.0.1 | ISC |
-| color-convert | 2.0.1 | MIT |
-| color-name | 1.1.4 | MIT |
 | colorette | 1.4.0 | MIT |
 | concat-map | 0.0.1 | MIT |
 | convert-source-map | 2.0.0 | MIT |
@@ -456,14 +456,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | es-to-primitive | 1.3.4 | MIT |
 | escalade | 3.2.0 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
-| eslint | 9.39.5 | MIT |
+| eslint | 10.15.0 | MIT |
 | eslint-plugin-jsx-a11y | 6.10.2 | MIT |
 | eslint-plugin-react-hooks | 7.1.1 | MIT |
-| eslint-scope | 8.4.0 | BSD-2-Clause |
+| eslint-scope | 9.1.2 | BSD-2-Clause |
 | eslint-visitor-keys | 3.4.3 | Apache-2.0 |
-| eslint-visitor-keys | 4.2.1 | Apache-2.0 |
 | eslint-visitor-keys | 5.0.1 | Apache-2.0 |
-| espree | 10.4.0 | BSD-2-Clause |
+| espree | 11.2.0 | BSD-2-Clause |
 | esquery | 1.7.0 | BSD-3-Clause |
 | esrecurse | 4.3.0 | BSD-2-Clause |
 | estraverse | 5.3.0 | BSD-2-Clause |
@@ -477,9 +476,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | fast-string-width | 3.0.2 | MIT |
 | fast-wrap-ansi | 0.2.2 | MIT |
 | fdir | 6.5.0 | MIT |
-| file-entry-cache | 8.0.0 | MIT |
+| file-entry-cache | 11.1.5 | MIT |
 | find-up | 5.0.0 | MIT |
-| flat-cache | 4.0.1 | MIT |
+| flat-cache | 6.1.23 | MIT |
 | flatted | 3.4.4 | ISC |
 | for-each | 0.3.5 | MIT |
 | fsevents | 2.3.3 | MIT |
@@ -494,25 +493,25 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | get-proto | 1.0.1 | MIT |
 | get-symbol-description | 1.1.0 | MIT |
 | glob-parent | 6.0.2 | ISC |
-| globals | 14.0.0 | MIT |
 | globals | 17.14.0 | MIT |
 | globalthis | 1.0.4 | MIT |
 | gopd | 1.2.0 | MIT |
 | has-bigints | 1.1.0 | MIT |
-| has-flag | 4.0.0 | MIT |
 | has-property-descriptors | 1.0.2 | MIT |
 | has-proto | 1.2.0 | MIT |
 | has-symbols | 1.1.0 | MIT |
 | has-tostringtag | 1.0.2 | MIT |
+| hashery | 1.5.1 | MIT |
 | hasown | 2.0.4 | MIT |
 | headers-polyfill | 5.0.1 | MIT |
 | hermes-estree | 0.25.1 | MIT |
 | hermes-parser | 0.25.1 | MIT |
+| hookified | 1.15.1 | MIT |
+| hookified | 2.2.0 | MIT |
 | html-encoding-sniffer | 7.0.0 | MIT |
 | https-proxy-agent | 7.0.6 | MIT |
 | ignore | 5.3.2 | MIT |
 | ignore | 7.0.16 | MIT |
-| import-fresh | 3.3.1 | MIT |
 | imurmurhash | 0.1.4 | MIT |
 | indent-string | 4.0.0 | MIT |
 | index-to-position | 1.2.0 | MIT |
@@ -554,13 +553,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | js-yaml | 4.3.2 | MIT |
 | jsdom | 31.0.1 | MIT |
 | jsesc | 3.1.0 | MIT |
-| json-buffer | 3.0.1 | MIT |
 | json-schema-traverse | 0.4.1 | MIT |
 | json-schema-traverse | 1.0.0 | MIT |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT |
 | json5 | 2.2.3 | MIT |
 | jsx-ast-utils | 3.3.5 | MIT |
-| keyv | 4.5.4 | MIT |
+| keyv | 5.6.0 | MIT |
 | language-subtag-registry | 0.3.23 | CC0-1.0 |
 | language-tags | 1.0.9 | MIT |
 | levn | 0.4.1 | MIT |
@@ -577,7 +575,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 |
 | locate-path | 6.0.0 | MIT |
-| lodash.merge | 4.6.2 | MIT |
 | lru-cache | 11.5.3 | BlueOak-1.0.0 |
 | lru-cache | 5.1.1 | ISC |
 | lz-string | 1.5.0 | MIT |
@@ -606,7 +603,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | own-keys | 1.0.2 | MIT |
 | p-limit | 3.1.0 | MIT |
 | p-locate | 5.0.0 | MIT |
-| parent-module | 1.0.1 | MIT |
 | parse-json | 8.3.0 | MIT |
 | parse5 | 8.1.1 | MIT |
 | parse5-parser-stream | 8.1.1 | MIT |
@@ -621,12 +617,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | prettier | 3.10.1 | MIT |
 | pretty-format | 27.5.1 | MIT |
 | punycode | 2.3.1 | MIT |
+| qified | 0.10.1 | MIT |
 | react-is | 17.0.2 | MIT |
 | redent | 3.0.0 | MIT |
 | reflect.getprototypeof | 1.0.10 | MIT |
 | regexp.prototype.flags | 1.5.4 | MIT |
 | require-from-string | 2.0.2 | MIT |
-| resolve-from | 4.0.0 | MIT |
 | rettime | 0.11.13 | MIT |
 | rolldown | 1.2.19 | MIT |
 | safe-array-concat | 1.1.4 | MIT |
@@ -657,9 +653,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | string.prototype.trimstart | 1.0.8 | MIT |
 | strip-ansi | 7.2.0 | MIT |
 | strip-indent | 3.0.0 | MIT |
-| strip-json-comments | 3.1.1 | MIT |
 | supports-color | 10.2.2 | MIT |
-| supports-color | 7.2.0 | MIT |
 | tagged-tag | 1.0.0 | MIT |
 | tinybench | 6.2.5 | MIT |
 | tinyexec | 1.3.1 | MIT |

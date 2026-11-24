@@ -217,7 +217,7 @@ File-scoped namespaces; `var` when the type is apparent; private fields `_camelC
 
 ### 4.6 Web workspace
 
-The solution root `package.json` declares npm workspaces `src/Web/prismrag-web` and `src/Clients/prismrag-client-ts`; `package-lock.json` is committed and CI installs with `npm ci`. Versions were verified on the npm registry on 2026-11-24 and locked by WP-0.1. Two tools are held below their latest major version by the peer requirements of others: TypeScript stays on 5.9 because `typescript-eslint` 8.74.0 supports versions below 6.1 and `openapi-typescript` 7.13.0 supports 5.x only, and ESLint stays on 9 because `eslint-plugin-jsx-a11y` 6.10.2 supports nothing newer. Raise them when those packages allow it.
+The solution root `package.json` declares npm workspaces `src/Web/prismrag-web` and `src/Clients/prismrag-client-ts`; `package-lock.json` is committed and CI installs with `npm ci`. Versions were verified on the npm registry on 2026-11-24 and locked by WP-0.1. TypeScript is 6.0.3 and not 7: the TypeScript 7 package no longer ships the JavaScript compiler API that `typescript-eslint` and `openapi-typescript` are built on, so 6.0 is the newest version the tool chain can run on. Two declared peer ranges are overridden in the root `package.json`, each after a test showed that the combination works: `eslint-plugin-jsx-a11y` 6.10.2 declares ESLint up to 9 and its rules fire on ESLint 10, and `openapi-typescript` 7.13.0 declares TypeScript 5.x and generates correct types on 6.0. Remove an override when the package widens its range, and re-run those two tests when either package is upgraded.
 
 | Group | Packages |
 |---|---|
@@ -226,9 +226,9 @@ The solution root `package.json` declares npm workspaces `src/Web/prismrag-web` 
 | Forms | `@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8` 6.11.1; `react-hook-form` 7.92.0; `zod` 4.6.7 |
 | Canvas | `@xyflow/react` 13.0.3, `@dagrejs/dagre` 3.1.3 |
 | Content | `react-markdown` 10.1.0, `remark-gfm` 4.0.1, `remark-math` 6.0.0, `rehype-katex` 7.0.1, `rehype-sanitize` 6.0.0, `shiki` 4.6.0, `mermaid` 12.3.0, `pdfjs-dist` 6.5.438, `@monaco-editor/react` 4.7.0, `cytoscape` 3.35.0, `recharts` 3.11.1, `@tanstack/react-virtual` 3.14.28, `dompurify` 3.5.0 |
-| Build | `typescript` 5.9.3, `vite` 8.3.8, `@vitejs/plugin-react` 6.3.0 |
+| Build | `typescript` 6.0.3, `vite` 8.3.8, `@vitejs/plugin-react` 6.3.0 |
 | Test | `vitest` 5.1.1, `@vitest/coverage-v8` 5.1.1, `@testing-library/react` 16.3.3, `@testing-library/user-event` 14.6.13, `@testing-library/jest-dom` 8.0.0, `jsdom` 31.0.1, `msw` 3.0.7, `axe-core` 4.14.1 |
-| Lint and format | `eslint` 9.39.5, `@eslint/js` 9.39.5, `globals` 17.14.0, `typescript-eslint` 8.74.0, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `prettier` 3.10.1 |
+| Lint and format | `eslint` 10.15.0, `@eslint/js` 10.0.1, `globals` 17.14.0, `typescript-eslint` 8.74.0, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-jsx-a11y` 6.10.2, `prettier` 3.10.1 |
 
 | File | Content |
 |---|---|

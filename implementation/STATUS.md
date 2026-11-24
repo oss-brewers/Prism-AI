@@ -251,7 +251,7 @@ Delivered, all under `Prism-RAG/`:
 | Build scripts | `build.ps1`, `build.sh` and the targets `restore`, `build`, `format`, `web-lint`, `web-client-check`, `web-test`, `web-build`, `test-unit`, `verify`, `deps-check`, `notices`, `status`. Every other target of the plan fails with the work package that delivers it |
 | Generated files | `THIRD-PARTY-NOTICES.md` (139 NuGet and 544 npm packages with their licences); this tracker |
 
-Verification, all on Windows with .NET SDK 10.0.400 and Node.js 22.18.0:
+Verification, all on Windows with .NET SDK 10.0.400. The web checks ran on Node.js 22.18.0 first and again on 22.23.5 after TypeScript was raised to 6.0.3 and ESLint to 10.15.0:
 
 | Check from the plan | Result |
 |---|---|
@@ -269,7 +269,7 @@ Verification, all on Windows with .NET SDK 10.0.400 and Node.js 22.18.0:
 Not verified, and why:
 
 1. **The Linux build.** This machine is Windows. The continuous-integration pipeline of WP-0.2 is what checks it.
-2. **A supported Node.js.** The machine has 22.18.0; `jsdom` and `w3c-xmlserializer` declare 22.22.2, `react-router` 22.22.0 and `undici` 22.19.0. Everything passes with engine warnings. `package.json` now states 22.22.2 as the minimum.
+2. **The machine's own Node.js.** It is still 22.18.0, below the 22.22.2 that `package.json` requires: the upgrade to 22.23.5 was started and is waiting for an administrator to approve the installer. The web checks were therefore re-run on a separate copy of Node.js 22.23.5, where install, type-check, lint, tests and build all pass with no engine warnings.
 
 Open points handed to later work packages:
 
@@ -286,8 +286,8 @@ Differences between the plan and what was built, and decisions taken while build
 | Date | Work package | The plan said | What was done | Why |
 |---|---|---|---|---|
 | 2026-11-24 | 0.1 | The solution sits at the repository root | The solution sits in `Prism-RAG/`; the specifications, `README.md`, `LICENSE`, `.gitignore` and `.gitattributes` stay at the repository root | Decision of the product owner |
-| 2026-11-24 | 0.1 | TypeScript 7.0.2 | TypeScript 5.9.3 | `typescript-eslint` 8.74.0 supports TypeScript below 6.1 and `openapi-typescript` 7.13.0 supports 5.x only; both are the latest releases |
-| 2026-11-24 | 0.1 | ESLint 10.15.0 | ESLint 9.39.5 | `eslint-plugin-jsx-a11y` 6.10.2, the latest release, supports ESLint up to 9, and accessibility linting is required |
+| 2026-11-24 | 0.1 | TypeScript 7.0.2 | TypeScript 6.0.3 (first 5.9.3, raised the same day), with the peer range of `openapi-typescript` overridden | The TypeScript 7 package no longer ships the JavaScript compiler API that `typescript-eslint` and `openapi-typescript` are built on. `openapi-typescript` 7.13.0 declares 5.x; a generation test on 6.0.3 passed |
+| 2026-11-24 | 0.1 | ESLint 10.15.0 | ESLint 10.15.0 as planned (first 9.39.5, raised the same day), with the peer range of `eslint-plugin-jsx-a11y` overridden | The plugin declares ESLint up to 9. A seeded missing-alt-text violation is reported on ESLint 10, as are the hook, boundary, `any` and `fetch` violations |
 | 2026-11-24 | 0.1 | Test package `xunit.v3` 4.0.3 | `xunit.v3.mtp-v2` 4.0.3 plus `Microsoft.Testing.Extensions.TrxReport` 2.5.3 | The 4.0.3 project template uses the `mtp-v2` package for Microsoft.Testing.Platform 2; the `--report-trx` option needs the TRX extension |
 | 2026-11-24 | 0.1 | Test projects set `TestingPlatformDotnetTestSupport` | Not set | Not needed on `net10.0` when `global.json` selects the Microsoft.Testing.Platform runner; the 4.0.3 template omits it |
 | 2026-11-24 | 0.1 | AppHost created from the Aspire AppHost SDK | A plain SDK project referencing `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` 17.0.0 | That is the shape of the Aspire 17.0.0 AppHost template |
