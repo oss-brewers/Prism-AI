@@ -60,8 +60,9 @@ $files = @(& git -C $repositoryRoot ls-files) | Where-Object {
 $secrets = [System.Collections.Generic.List[object]]::new()
 foreach ($file in $files) {
     $path = Join-Path $repositoryRoot $file
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -gt 1MB) { continue }
-    foreach ($finding in @(Find-SecretInText -Path $file -Text (Get-Content -LiteralPath $path -Raw))) { $secrets.Add($finding) }
+    # Read through .NET: a file whose name starts with a dot is hidden on Linux, and the item cmdlets skip those.
+    if (-not [System.IO.File]::Exists($path) -or [System.IO.FileInfo]::new($path).Length -gt 1MB) { continue }
+    foreach ($finding in @(Find-SecretInText -Path $file -Text ([System.IO.File]::ReadAllText($path)))) { $secrets.Add($finding) }
 }
 Write-Host "Secrets: $($secrets.Count) suspicious line(s) in $(@($files).Count) tracked file(s)."
 foreach ($secret in $secrets) { Write-Host "  $($secret.Path):$($secret.Line) looks like a $($secret.Rule)" }
