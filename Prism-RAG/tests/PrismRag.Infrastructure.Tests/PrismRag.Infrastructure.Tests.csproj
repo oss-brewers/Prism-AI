@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
     <ProjectReference Include="../fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
     <!-- Built, and its assembly copied to the fixtures folder of the output, but not referenced. -->
     <ProjectReference Include="../fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj"

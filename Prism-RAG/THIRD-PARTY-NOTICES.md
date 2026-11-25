@@ -247,12 +247,20 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (33)
+### NuGet packages (45)
 
 | Package | Version | Licence |
 |---|---|---|
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
+| BouncyCastle.Cryptography | 2.7.0 | MIT |
 | CsCheck | 5.0.1 | Apache-2.0 |
+| Docker.DotNet.Enhanced | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.Handler.Abstractions | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.LegacyHttp | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.NativeHttp | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.NPipe | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
@@ -274,8 +282,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
+| SharpZipLib | 1.4.2 | MIT |
+| SSH.NET | 2026.0.0 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
+| Testcontainers | 4.17.0 | MIT |
+| Testcontainers.PostgreSql | 4.17.0 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
 | xunit.v3.assert | 4.0.3 | Apache-2.0 |
 | xunit.v3.common | 4.0.3 | Apache-2.0 |

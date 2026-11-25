@@ -3,6 +3,7 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Testing.Tests.Models;
 
+[Trait("Category", "Unit")]
 public sealed class CassetteTests : IDisposable
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

@@ -269,12 +269,14 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 | `…/Plugins` | `InMemorySearchIndexProvider` (`search.memory`) | Full `ISearchIndex` semantics in memory: BM25-style lexical scoring over analysed tokens, exact cosine, filter evaluation, fusion, rank features, regex, ordered scan; configurable capability mask |
 | | `InMemoryBlobStore`, `InMemoryJobQueue`, `InMemoryEventBus`, `InMemoryLeaseProvider`, `InMemorySecretStore` | Reference implementations honouring the port semantics (lease expiry driven by `TimeProvider`) |
 | | `FakeConnectorSource`, `FakeChannelPlatform`, `FakeSandbox` | Scriptable doubles for the later kits |
-| `…/Infrastructure` | `PostgresFixture` | Testcontainers PostgreSQL with `pgvector`; migrated template database; `CreateDatabaseAsync()` clones per class |
+| | `InMemoryPlugin` (`testing.memory`) | The in-memory implementations as one plugin under the provider key `memory`, with the settings that select it, so that a host starts without any outside service |
+| `…/Infrastructure` | `PostgresFixture` | Testcontainers PostgreSQL with `pgvector`; template database prepared once through the overridable `MigrateTemplateAsync`; `CreateDatabaseAsync()` clones per class; `ExecuteAsync` runs SQL through the server's own client |
 | | `TestWorkspace`, `TestPrincipal` | Ambient scope helpers (completed in Phase 1) |
 | | `Eventually`, `FakeClock` helpers | Polling assertions with fake time |
-| `…/Data` | Builders `A.*`, fixture file accessors `Fixtures.Document("report.pdf")` | |
+| `…/Data` | Builders `A.*`, fixture file accessors `Fixtures.Document("report.pdf")` | The fixture documents (`report.pdf`, `report.txt`, `table.csv`, `notes.md`) are embedded in the assembly |
 | `tests/PrismRag.Conformance` | `BlobStoreConformanceTests<TFixture>`, `JobQueueConformanceTests<TFixture>`, `LeaseProviderConformanceTests<TFixture>`, `EventBusConformanceTests<TFixture>`, `SecretStoreConformanceTests<TFixture>`, `SearchIndexConformanceTests<TFixture>` | Suites per design document 03, section 10; capability-aware skipping; fallback proof by capability masking |
-| | `ConformanceFixture` base, `RequiresCapabilityAttribute` | Kit plumbing |
+| | `ConformanceFixture` base and one fixture class per kit, `ConformanceTests<TFixture>`, `RequiresCapabilityAttribute` | Kit plumbing: a fixture can move a fake clock (`ElapseAsync`), a case skips itself when the capability is not declared |
+| | `SearchKit`, `SearchKitCorpus`, `SearchKitScenario` | The corpus of the search kit, its ranking scenarios and the reference computations (fusion, rank features, regular expression by ordered scan, highlighting) written against the port alone |
 
 **Tests**
 
@@ -283,8 +285,10 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 | `PrismRag.Testing.Tests` | `ScriptedChatClientTests` | returns scripted text · streams chunks in order · emits scripted tool call then consumes tool result · throws scripted error · records requests · fails when script exhausted |
 | | `CassetteTests` | record then replay returns identical response · volatile fields ignored in key · unknown request fails with diff · secrets scrubbed from stored file |
 | | `HashEmbeddingGeneratorTests` | deterministic · unit length · similar texts closer than unrelated · dimension honoured |
+| | `RecordedEmbeddingGeneratorTests`, `ScriptedModelTests`, `FakeSandboxTests`, `FakeConnectorSourceTests`, `FakeChannelPlatformTests`, `BuilderAndFixtureTests`, `EventuallyAndClockTests` | the other doubles, the builders, the fixture documents and the helpers |
+| | `PostgresFixtureTests` (Integration) | every caller gets a copy of the template of its own · the copies have the vector extension · a failure reports what the server said |
 | `PrismRag.Conformance.Tests` | `InMemoryBlobStoreConformance`, `InMemoryJobQueueConformance`, `InMemoryLeaseProviderConformance`, `InMemoryEventBusConformance`, `InMemorySecretStoreConformance`, `InMemorySearchIndexConformance` | Each derives its kit; all kit cases pass against the in-memory implementation |
-| | `SearchIndexFallbackTests` | each capability masked in turn yields identical ranking on the kit's fixtures |
+| | `SearchIndexFallbackTests` and the kit derived once per masked capability | each capability masked in turn yields identical ranking on the kit's fixtures · the masked store itself refuses what it does not declare |
 
 Kit case lists (minimum):
 
@@ -297,7 +301,7 @@ Kit case lists (minimum):
 | `TCK-SECRET` | round-trip · stored value differs from plaintext · delete then reveal fails · rotation keeps old secrets readable · scope is part of identity |
 | `TCK-SEARCH` | scope isolation (two workspaces) · upsert idempotent · get by id · delete by filter · patch · each filter operator · lexical: term weights and field boosts order results as fixture expects · phrase with slop · minimum-should-match · dense: nearest neighbours order · dense minimum similarity · weighted-sum fusion equals reference computation · RRF equals reference computation · rank features add to score · `IncludeUnavailable` · pagination stable · regex match in reading order · ordered scan · highlight marks terms · facets count · CJK and accented text round-trip · bulk 10,000 upsert and query |
 
-**Coverage:** `PrismRag.Testing` ≥ 85 % line (it is product-shipped SDK code) · **Verify:** `test-unit`, `test-conformance`
+**Coverage:** `PrismRag.Testing` ≥ 85 % line (it is product-shipped SDK code) · **Verify:** `test-unit`, `test-conformance`, `test-integration`, `pack`
 
 **Done when:** all kits pass against the in-memory implementations; the search kit's reference computations are implemented independently of `InMemorySearchIndexProvider` (so the kit does not test an implementation against itself); `PrismRag.Testing` and `PrismRag.Conformance` pack as NuGet packages.
 

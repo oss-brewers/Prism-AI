@@ -4,6 +4,7 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Testing.Tests.Models;
 
+[Trait("Category", "Unit")]
 public sealed class HashEmbeddingGeneratorTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -102,6 +103,7 @@ public sealed class HashEmbeddingGeneratorTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RecordedEmbeddingGeneratorTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -167,6 +169,7 @@ public sealed class RecordedEmbeddingGeneratorTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class ScriptedModelTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

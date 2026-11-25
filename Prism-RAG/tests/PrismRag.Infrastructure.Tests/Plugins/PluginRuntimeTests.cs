@@ -322,6 +322,43 @@ public sealed class PluginStartupValidatorTests
         ];
 }
 
+public sealed class InMemoryHostTests
+{
+    [Fact]
+    public async Task A_host_with_the_in_memory_plugin__starts_and_serves_every_required_port()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddPrismRagPlugins(
+            Config.From([.. PrismRag.Testing.Plugins.InMemoryPlugin.Settings.Select(setting => (setting.Key, setting.Value))]),
+            new FakeHostEnvironment(),
+            PluginCatalog.FromAssemblies(typeof(PrismRag.Testing.Plugins.InMemoryPlugin).Assembly));
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<PluginStartupValidator>().StartingAsync(TestContext.Current.CancellationToken);
+
+        var registry = provider.GetRequiredService<PluginRegistry>();
+        registry.Find("testing.memory")!.Status.Should().Be(PluginStatus.Enabled);
+        foreach (var port in PortSelectionOptions.RequiredPorts)
+        {
+            registry.FindProvider(port, "memory").Should().NotBeNull($"the in-memory plugin serves {port}");
+        }
+
+        provider.GetRequiredService<ISearchIndexProvider>().Should().BeOfType<PrismRag.Testing.Plugins.InMemorySearchIndexProvider>();
+        provider.GetRequiredService<IJobQueue>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryJobQueue>();
+        provider.GetRequiredService<IEventBus>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryEventBus>();
+        provider.GetRequiredService<ILeaseProvider>().Should().BeOfType<PrismRag.Testing.Plugins.InMemoryLeaseProvider>();
+        provider.GetRequiredService<ISecretStore>().Should().BeOfType<PrismRag.Testing.Plugins.InMemorySecretStore>();
+        provider.GetRequiredService<PortResolver<ICodeSandbox>>().TryResolve(out var sandbox).Should().BeTrue();
+        sandbox.Should().BeOfType<PrismRag.Testing.Plugins.FakeSandbox>();
+
+        // The port works end to end, not only resolves.
+        var blobs = provider.GetRequiredService<IBlobStore>();
+        var key = BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId.New(), "hello.txt");
+        await blobs.PutAsync(key, new MemoryStream("hello"u8.ToArray()), null, TestContext.Current.CancellationToken);
+        (await blobs.HeadAsync(key, TestContext.Current.CancellationToken))!.Length.Should().Be(5);
+    }
+}
 public sealed class PluginRegistryTests
 {
     [Fact]

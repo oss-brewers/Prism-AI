@@ -4,6 +4,7 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Testing.Tests.Models;
 
+[Trait("Category", "Unit")]
 public sealed class ScriptedChatClientTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

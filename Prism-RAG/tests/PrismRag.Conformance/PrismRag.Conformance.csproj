@@ -6,6 +6,14 @@
     to derive from, and no runner.
   -->
 
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismRag.Conformance</PackageId>
+    <Description>Conformance kits for Prism-RAG plugins: the abstract test suites every implementation of a port must pass.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;testing;plugins;conformance</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="xunit.v3.extensibility.core" />
     <PackageReference Include="xunit.v3.assert" />

@@ -2,9 +2,26 @@
 
   <!--
     The test toolkit: scripted model doubles, in-memory plugin implementations, fixtures and builders.
-    It ships to plugin authors, so it is a library with a public surface, not a test project.
-    Its content arrives with WP-0.7.
+    It ships to plugin authors as a package, so it is a library with a public surface, not a test project.
   -->
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismRag.Testing</PackageId>
+    <Description>Test toolkit for Prism-RAG plugins and modules: scripted model doubles, record and replay of model calls, in-memory implementations of the infrastructure ports, a PostgreSQL fixture, builders and fixture documents.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;testing;plugins</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The fixture documents travel inside the assembly, so they are there wherever the toolkit is. -->
+    <EmbeddedResource Include="Fixtures/Documents/**" LogicalName="PrismRag.Testing.Fixtures.Documents.%(Filename)%(Extension)" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />

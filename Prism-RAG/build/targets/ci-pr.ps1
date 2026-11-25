@@ -15,5 +15,6 @@ Invoke-TargetSequence -Context $Context -Steps @(
     @{ Name = 'coverage-gate' },
     @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $true }) },
     @{ Name = 'test-security' },
+    @{ Name = 'pack' },
     @{ Name = 'scan' }
 )

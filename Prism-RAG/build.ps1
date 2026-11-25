@@ -77,7 +77,7 @@ $targets = [ordered]@{
     'deps-check'       = @{ Does = 'Fail when a project outside build/PreviewAdapters.txt resolves a pre-release package'; From = 'WP-0.1' }
     'notices'          = @{ Does = 'Regenerate THIRD-PARTY-NOTICES.md from the lock files (-Check verifies it)'; From = 'WP-0.1' }
     'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
-    'pack'             = @{ Does = 'Build the NuGet packages and the npm client package'; From = 'WP-9.4' }
+    'pack'             = @{ Does = 'Build the NuGet packages (the test toolkit and the conformance kits; the rest joins with WP-9.4)'; From = 'WP-0.7' }
     'images'           = @{ Does = 'Publish container images and generate SBOMs'; From = 'WP-4.12' }
     'deploy-assets'    = @{ Does = 'Generate Kubernetes assets and validate the Compose files'; From = 'WP-9.7' }
     'verify'           = @{ Does = 'format, web-lint, build, status, deps-check and the contract checks'; From = 'WP-0.1' }

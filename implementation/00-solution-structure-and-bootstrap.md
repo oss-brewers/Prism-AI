@@ -361,7 +361,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `mutation` | Runs Stryker.NET on core projects (`-Changed` limits to files changed since the merge base) |
 | `bench` | Runs benchmarks and compares with stored baselines |
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
-| `pack` | Builds NuGet packages (`Abstractions`, `Plugins.Sdk`, `Conformance`, `Testing`, `Client`) and the npm package `@prismrag/client` |
+| `pack` | Builds NuGet packages (`Abstractions`, `Plugins.Sdk`, `Conformance`, `Testing`, `Client`) and the npm package `@prismrag/client`. From WP-0.7 it packs every project that sets `IsPackable` (`Testing` and `Conformance`) and runs in `ci-pr`; the others and the npm package join with WP-9.4 |
 | `images` | Publishes container images for the API (with the built web client), worker and migrator; generates SBOMs |
 | `deploy-assets` | Generates Kubernetes assets from the AppHost; validates the Compose files |
 | `deps-check` | Fails when a project that is not listed in `build/PreviewAdapters.txt` resolves a pre-release package |
