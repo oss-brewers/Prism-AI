@@ -102,7 +102,7 @@ A split view: document pages and the chunk list.
 
 ### 4.3 Flow canvas
 
-The canvas for agents and ingestion pipelines is built on `@xyflow/react`.
+The canvas for agents and ingestion pipelines is built on `@xyflow/react`. A prototype measured it against NFR-PERF-020 before the editor was designed in detail (100 nodes and 150 edges open in well under a second and drag at close to 60 frames a second with the processor slowed fourfold), and settled how containers, keyboard operation and the editor store are done; the measurements and the patterns are in `Prism-RAG/spikes/canvas/REPORT.md`.
 
 | Capability | Behaviour |
 |---|---|

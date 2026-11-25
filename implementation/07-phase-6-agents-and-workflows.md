@@ -496,7 +496,7 @@
 
 **Code** — `prismrag-web/src/canvas`, `prismrag-web/src/features/agents`, `prismrag-web/src/features/pipelines`
 
-The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.8.
+The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.8 in its [report](../Prism-RAG/spikes/canvas/REPORT.md): section 5 for containers, the keyboard model and the editor store, and section 6 for the limitations of the library that this work package designs around (the change-set API of version 13, a header that children must not cover, a drag handle for containers, and the editor owning the keyboard).
 
 | Item | Responsibility |
 |---|---|

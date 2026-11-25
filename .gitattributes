@@ -8,6 +8,7 @@
 
 # Never touch these.
 *.png binary
+*.webm binary
 *.jpg binary
 *.jpeg binary
 *.gif binary

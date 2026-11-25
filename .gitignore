@@ -36,6 +36,7 @@ node_modules/
 /Prism-RAG/src/Web/*/coverage/
 /Prism-RAG/src/Clients/*/dist/
 /Prism-RAG/src/Clients/*/coverage/
+/Prism-RAG/spikes/*/dist/
 *.tsbuildinfo
 npm-debug.log*
 
