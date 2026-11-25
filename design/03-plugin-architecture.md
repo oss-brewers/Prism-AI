@@ -52,7 +52,7 @@ flowchart LR
 
 | Kind | Meaning | Selection | Examples |
 |---|---|---|---|
-| **Infrastructure port** | One named provider serves the deployment (named instances allow more than one where useful) | `PrismRag:Plugins:<Port>:Provider` | Search index, blob store, job queue, cache, lease provider, secret store, sandbox, usage sink |
+| **Infrastructure port** | One named provider serves the deployment (named instances allow more than one where useful) | `PrismRag:Plugins:<Port>:Provider` | Search index, blob store, job queue, cache, lease provider, secret store, sandbox, usage sink, workflow host |
 | **Catalogue port** | Many implementations are active together; the platform lists them and resources refer to one by id | Enabled list; resources store the plugin id | Model providers, parsers, chunkers, enrichers, compilers, connectors, channels, tools, workflow nodes, web search, text analysers, retrieval steps, fusion strategies |
 
 ## 4. Plugin entry point and manifest
@@ -149,6 +149,7 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
       "Cache":       { "Provider": "memory" },
       "SecretStore": { "Provider": "dataprotection" },
       "Sandbox":     { "Provider": "none" },
+      "WorkflowHost": { "Provider": "inprocess" },   // "flowline" selects Prism Flowline (ADR-028)
       "Catalogue": {
         "parsing.pdf": { "LayoutModelPack": "default", "RenderDpi": 200 },
         "models.openai-compatible": { "DefaultTimeoutSeconds": 120 }
@@ -160,7 +161,7 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
 
 **Where a plugin reads its settings.** A plugin sees one section and nothing else: `PrismRag:Plugins:Catalogue:<plugin id>`, overlaid by `PrismRag:Plugins:<Port>:Options` of every infrastructure port the plugin implements. When the manifest names an `OptionsType`, the host binds that type from the section, validates its data annotations and puts the instance in the container; a failure names the full key, for example `PrismRag:Plugins:BlobStore:Options:Root`.
 
-**Required and optional ports.** A host cannot start without a provider for `SearchIndex`, `BlobStore`, `JobQueue`, `EventBus`, `Leases` and `SecretStore`. `Sandbox` and `UsageSink` may be left unset or set to `none`. The selected provider of each required port is also registered as a plain service, so application code asks for `IBlobStore` and never for a key; `PortResolver<TPort>` is there for code that must cope with an optional port.
+**Required and optional ports.** A host cannot start without a provider for `SearchIndex`, `BlobStore`, `JobQueue`, `EventBus`, `Leases` and `SecretStore`. `WorkflowHost` joins them when the port arrives with WP-3.15; its built-in provider is `inprocess`. `Sandbox` and `UsageSink` may be left unset or set to `none`. The selected provider of each required port is also registered as a plain service, so application code asks for `IBlobStore` and never for a key; `PortResolver<TPort>` is there for code that must cope with an optional port.
 
 **Start-up validation** (FR-EXT-002). The host fails fast, naming the setting, when: a required infrastructure port has no provider; the named provider is not registered; a plugin's options fail validation; a plugin's contract version is unsupported; a required plugin dependency is missing; or a dynamically loaded assembly is not on the allow-list. `prismrag admin plugins list` and `GET /api/v1/admin/plugins` report the same information at run time.
 
@@ -487,6 +488,31 @@ public interface IWorkflowNodeFactory
     ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
 }
 
+public interface IWorkflowHost                    // infrastructure port: executes runs and keeps them durable (ADR-028; document 04, section 6.7)
+{
+    WorkflowHostDescriptor Descriptor { get; }    // id, capabilities
+    Task StartAsync(HostStartRequest request, CancellationToken ct);            // the caller chooses the run id; a second start with the same id is ignored
+    Task ReplyAsync(RunId run, HostReply reply, CancellationToken ct);          // answers a pending request; idempotent on the request id; the run continues on any replica
+    Task CancelAsync(RunId run, CancellationToken ct);
+    IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, long afterSequence, CancellationToken ct);   // stored events after the sequence, then live ones, until the run rests
+    Task<HostRunState?> GetStateAsync(RunId run, CancellationToken ct);         // status, last sequence, pending requests; null for an unknown run
+    Task<HealthReport> CheckHealthAsync(CancellationToken ct);
+}
+
+public sealed record HostStartRequest(RunId Run, WorkspaceId Workspace, WorkflowRef Workflow, JsonElement Input, HostStartMode Mode);   // Interactive: begin at once in this process. Detached: any replica with the runs role
+public sealed record WorkflowRef(string DefinitionId, string VersionHash, RunKind Kind);     // what a host stores of a workflow; never the graph
+public sealed record HostReply(string RequestId, JsonElement Payload);
+public sealed record HostEvent(RunId Run, long Sequence, DateTimeOffset At, string Kind, string? ExecutorId, JsonElement Payload);     // serialisable; kinds in document 04, section 6.7
+public sealed record HostRunState(RunId Run, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);
+
+[Flags] public enum WorkflowHostCapabilities { None = 0, ApprovalPolicies = 1, ExternalOperations = 2, Rerun = 4 }
+
+public interface IWorkflowSource                  // implemented by PrismRag.AI, called by a host: rebuilds the graph for a start, a resume or a recovery
+{ ValueTask<Workflow> BuildAsync(WorkflowRef reference, WorkspaceId workspace, CancellationToken ct); }
+
+public interface IHostRunObserver                 // implemented by PrismRag.AI, called by a host at least once whenever a run comes to rest
+{ ValueTask OnRestingAsync(HostRunState state, CancellationToken ct); }
+
 public interface IContextProviderFactory         // contributes AIContextProvider instances to agents
 {
     string Id { get; }
@@ -504,6 +530,8 @@ public interface ICodeSandbox
 ```
 
 Tools are `Microsoft.Extensions.AI` `AITool` instances (normally `AIFunction`), so anything the ecosystem produces — including MCP tools from the official client — plugs in unchanged.
+
+A workflow host never sees a canvas, a module or a model. It is given a reference to a workflow and asks `IWorkflowSource` for the graph whenever it needs one, which is what lets a run resume in another process. It stores events in a serialisable form of its own; the public run events are projected from them by `PrismRag.AI`. It takes its checkpoint store from the container (`ICheckpointStore<JsonElement>`, which `PrismRag.AI` registers), so checkpoints have one format and one home under every host. The capabilities say what a host offers beyond the contract: approval policies set outside the workflow, an operations interface of its own, and reruns. Nothing in the platform depends on them.
 
 ### 7.8 Security and operations
 
@@ -595,6 +623,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | `TCK-SANDBOX` | `ICodeSandbox` | Result and output capture; time, memory and output limits enforced; network and filesystem denied; file in/out |
 | `TCK-TOOL` | `IAgentToolProvider` | Schema validity; argument validation; SSRF guard on outbound calls; credential never appears in results |
 | `TCK-NODE` | `IWorkflowNodeFactory` | Config schema validity; validation messages; executor handles its declared message types; checkpoint round-trip of node state |
+| `TCK-WORKFLOWHOST` | `IWorkflowHost` | Events in order with gap-free sequences, stored before they are delivered; an observer that joins late replays, then follows, on another replica too; a request suspends the run and no process holds it; a reply resumes it on another replica and a second reply is ignored; cancel while running and while suspended; a run whose replica died is taken over from its last checkpoint without repeating finished supersteps; two replicas never execute one run; a second start with the same run id is ignored; a detached start is picked up by a replica with the runs role; `IHostRunObserver` is called for every resting state; a run of one workspace cannot be observed, answered or cancelled from another — on the kit's own workflows (linear, branch, fan-out, request port, failing executor, slow executor) |
 | `TCK-WEBSEARCH` | `IWebSearchProvider` | Result shape; empty results; error mapping |
 | `TCK-ANALYZER` | `ITextAnalyzer` | Tokenisation fixtures per language; offsets; idempotence |
 
@@ -621,6 +650,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Tools | `tools.retrieval` | `tools.web`, `tools.http`, `tools.sql`, `tools.code`, `tools.scholar`, `tools.email`, `tools.mcp` | R3 |
 | Workflow nodes | — | `nodes.builtin` | R3 |
 | Sandbox | `none` | `sandbox.container`, `sandbox.remote`, hosted services | R3 |
+| Workflow host | `workflowhost.inprocess` | `workflowhost.flowline` (Prism Flowline, with its stores on PostgreSQL; ADR-028), `workflowhost.memory` (tests) | R1 / R3 |
 | Connectors | — | Tiers in FR-CON-010 | R4–R5 |
 | Channels | — | Teams, Slack, Discord, Telegram, WhatsApp; others optional | R4–R5 |
 

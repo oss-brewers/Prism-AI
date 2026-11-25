@@ -2,7 +2,7 @@
 
 **Goal.** Builders design agents on a canvas, test them with full traces, publish immutable versions, and run them durably — with tools, MCP, sandboxed code, human input, webhooks and embedding. Custom ingestion pipelines use the same canvas.
 
-**Milestone.** M6 — Agents run. **Release.** R3 (with Phase 9). **Effort.** ≈ 40 engineer-weeks. Can run in parallel with Phase 5.
+**Milestone.** M6 — Agents run. **Release.** R3 (with Phase 9). **Effort.** ≈ 45 engineer-weeks. Can run in parallel with Phase 5.
 
 **Entry criteria.** R1 released; the canvas validation of WP-0.8 reviewed.
 
@@ -14,6 +14,7 @@
 4. The SSRF, sandbox-escape and prompt-injection test sets pass.
 5. Every shipped agent template runs green in the template regression suite.
 6. NFR-PERF-020 is met by the canvas editor.
+7. `TCK-WORKFLOWHOST` passes for the built-in host and for `workflowhost.flowline`, and journey J3 passes with either selected (the second half falls away if WP-6.18 is withdrawn or moved; see that work package).
 
 | WP | Title | Size | Depends on |
 |---|---|---|---|
@@ -34,6 +35,7 @@
 | 6.15 | Canvas editor | XL | 6.3, 0.8 |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 |
 | 6.17 | Agent templates and phase checks | L | all |
+| 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 |
 
 ---
 
@@ -79,9 +81,11 @@
 
 ### WP-6.2 — Run service completion: suspend, resume, approvals, child runs
 
-**Requirements:** FR-AGT-042…046, 048; NFR-AVAIL-003; NFR-SCALE-007; design 04 §6–7 · **Size:** XL
+**Requirements:** FR-AGT-042…046, 048; FR-EXT-009; NFR-AVAIL-003; NFR-SCALE-007; design 04 §6–7 · **Size:** XL
 
 **Code** — `PrismRag.AI/Runs`
+
+Pending requests, suspension and resumption are completed in the built-in workflow host (`PrismRag.AI/Runs/InProcess`); the service validates replies and reaches the host through `IWorkflowHost.ReplyAsync` (ADR-028; design 04 §6.7).
 
 | Type | Responsibility |
 |---|---|
@@ -107,6 +111,7 @@
 | `RunLimitTests` | Component | step limit, time limit and token limit each fail the run with their specific code · depth limit blocks deeper sub-agents |
 | `SuspendedRunScaleTests` | Perf | 100,000 suspended runs consume storage only (no timers, no memory growth in hosts) |
 | `CheckpointEnvelopeTests` | Unit | current format round-trip · older supported format migrated · unsupported format → specific error |
+| `InProcessWorkflowHostConformance` (completion) | Conformance | the request-port cases of `TCK-WORKFLOWHOST` no longer skipped: the whole kit passes on the built-in host |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 
@@ -589,10 +594,53 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | Test class | Tier | Cases |
 |---|---|---|
 | `TemplateRegressionTests` | E2E | one case per template |
-| `DurableRunChaosTests` | Chaos | three scenarios above; no lost runs, no duplicated non-idempotent effects |
+| `DurableRunChaosTests` | Chaos | three scenarios above; no lost runs, no duplicated non-idempotent effects; run once per shipped workflow host |
+| `JourneyJ3OnFlowlineTests` | E2E | journey J3 through the API with `workflowhost.flowline` selected, with scripted models and the fake order API (skipped with a stated reason if WP-6.18 is withdrawn or moved) |
 | `NodeReferenceDocTests` | Unit | generated node reference covers every catalogue entry |
 | Security suites | Security | SSRF set, sandbox-escape set and prompt-injection fixtures re-run across all nodes and tools |
 
 **Verify:** `./build.ps1 ci-nightly`
 
 **Done when:** all exit criteria of this phase hold.
+
+---
+
+### WP-6.18 — Prism Flowline workflow host
+
+**Requirements:** FR-EXT-010; NFR-SEC (workspace isolation, as for every store); ADR-006, ADR-015, ADR-022, ADR-028; design 04 §6.7 · **Depends on:** 3.14, 6.2, 6.4, 1.2, 1.4 · **Size:** XL
+
+**Built only if** the report of WP-3.14 shows that the conditions of ADR-028, third point, hold. If one cannot be met, this work package is marked *Withdrawn* with FR-EXT-010 by a new decision record, and exit criterion 7 of the phase falls away. If they can be met but are not yet when the other work packages of the phase are done, the provider should not hold release R3: it then moves to R4 with a row in the deviations log.
+
+**Code** — `src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.Flowline` (plugin id `workflowhost.flowline`, provider key `flowline`). The pinned version of the `Prism.Flowline` package is added to design 01 §10 and to document 00 §4 by this work package.
+
+| Folder | Type | Responsibility |
+|---|---|---|
+| `Host` | `FlowlineWorkflowHost : IWorkflowHost` | The mapping of design 04 §6.7: start through the instance launcher with the run id as idempotency key and the workspace id as tenant; reply and cancel through instance control; observe from the event store, then the notification bus; state from the instance and approval stores |
+| | `FlowlineEventMapper` | Flowline's event envelopes → `HostEvent` kinds; an envelope it does not know becomes `custom`, never nothing |
+| | `SourceBackedWorkflowRegistry` | Flowline's registry over `IWorkflowSource`: a definition is resolved when it is first asked for and cached by `WorkflowRef` |
+| | `RestingRunNotifier` | Calls `IHostRunObserver` when an instance suspends, completes, fails, is cancelled or expires; at least once, from the replica that made the transition |
+| `Stores` | `PostgresInstanceStore`, `PostgresEventStore`, `PostgresLogStore`, `PostgresApprovalStore`, `PostgresGatePolicyStore`, `PostgresAuditStore` | Flowline's six store contracts on PostgreSQL. Claiming uses `FOR UPDATE SKIP LOCKED`; event sequences are gap-free per instance under an advisory lock; state transitions are compare-and-set. These classes use Npgsql and Flowline's contracts and no type of the platform, so that they can move into a package of Flowline's own later |
+| | `FlowlineDbContext`, migrations | Schema `flowline` in the platform's database; every table carries `workspace_id` under the row-level policy of WP-1.2; applied by the platform's migrator, expand before contract |
+| `Adapters` | `PlatformBlobStoreAdapter` | Flowline's blob contract over the platform's blob port, under a key prefix of its own |
+| | `EventBusNotificationBus`, `EventBusControlChannel` | Flowline's cross-replica notification and control signals over the platform's event bus |
+| `Composition` | `FlowlinePlugin : IPrismRagPlugin`, `FlowlineHostOptions` | Registers Flowline's runtime without its HTTP interface; registers the platform's checkpoint store before Flowline looks for one; starts Flowline's dispatcher and sweepers only on hosts with the `runs` role; options: claim interval, lease duration, concurrency, whether Flowline's instance interface is mapped under `/internal/flowline` for operators |
+
+**Tests** — `PrismRag.Plugins.WorkflowHost.Flowline.Tests`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `FlowlineWorkflowHostConformance` | Conformance (PostgreSQL container) | derives `TCK-WORKFLOWHOST`; no case skipped |
+| `PostgresInstanceStoreTests` | Integration | create, get, query by status and tenant · idempotency key returns the first instance · transition succeeds only from the expected state · two claimers never take one instance · lease renewal by another replica is refused · an expired lease can be claimed |
+| `PostgresEventStoreTests` | Integration | batch append is atomic · sequences are gap-free under concurrent appends · read after a sequence · the highest sequence of an instance |
+| `PostgresApprovalStoreTests` | Integration | create and list for an instance · a decision is recorded once per approver · quorum reached sets the state once · expired requests are claimed by one sweeper · cancel for an instance |
+| `PostgresGatePolicyStoreTests`, `PostgresLogStoreTests`, `PostgresAuditStoreTests` | Integration | round-trips; a policy is found for the tenant before the host-wide one; an instance override wins over both; log and audit queries are bounded and ordered |
+| `FlowlineStoreIsolationTests` | Security | with the row-level policy on, no store returns, changes or claims a row of another workspace, by any method of its contract |
+| `FlowlineEventMapperTests` | Unit | every Flowline event type maps to its `HostEvent` kind · an unknown type maps to `custom` with its name kept |
+| `SourceBackedWorkflowRegistryTests` | Unit | a definition unknown at start-up resolves · two versions of one definition are kept apart · a definition the source refuses yields the registry's not-found result |
+| `FlowlineMigrationTests` | Integration | the migrator creates schema `flowline` on an empty database · a host refuses to start against an older version of it |
+| `FlowlineRoleGateTests` | Component | on a host without the `runs` role no dispatcher or sweeper runs, and starts are still accepted |
+| `EndToEndOnFlowlineTests` | E2E | with `PrismRag:Plugins:WorkflowHost:Provider` set to `flowline`: the ingestion scenario of Phase 3 completes · an agent run through the run API of WP-6.4 streams its content, suspends for input, resumes on the reply and completes · the run is found by its id through Flowline's instance interface. Journey J3 on this host is checked in WP-6.17 |
+
+**Coverage:** plugin threshold; the six stores ≥ 90 % line · **Verify:** `test-unit`, `test-conformance`, `test-integration -Project PrismRag.Plugins.WorkflowHost.Flowline.Tests`, `test-security`, `test-e2e`
+
+**Done when:** the conformance half of exit criterion 7 of the phase holds; the package pin is recorded; the documentation has a page on choosing a workflow host and on what Flowline adds (approval policies per workspace, its operations interface) and what it costs (a second set of tables, a shared framework version).

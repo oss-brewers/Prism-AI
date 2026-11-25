@@ -123,6 +123,7 @@ PrismRag.<Name>/
 | Processing | `PrismRag.Plugins.Chunking`, `.Enrichment`, `.Compilation`, `.Analysis.Standard`, `.Analysis.Cjk` |
 | Agents | `PrismRag.Plugins.Nodes`, `.Tools.Retrieval`, `.Tools.Web`, `.Tools.Http`, `.Tools.Sql`, `.Tools.Code`, `.Tools.Scholar`, `.Tools.Email`, `.Tools.Mcp`, `.WebSearch.<Provider>` |
 | Sandbox | `PrismRag.Plugins.Sandbox.Container`, `.Remote` |
+| Workflow host | `PrismRag.Plugins.WorkflowHost.Flowline` (the built-in host is part of `PrismRag.AI`; ADR-028) |
 | Connectors | `PrismRag.Plugins.Connectors.<Source>` |
 | Channels | `PrismRag.Plugins.Channels.<Platform>` |
 

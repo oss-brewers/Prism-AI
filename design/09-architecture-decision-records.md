@@ -31,6 +31,7 @@ Each record gives the context, the decision, the alternatives weighed and the co
 | [025](#adr-025--explicit-agent-composition-for-agentic-retrieval) | Explicit agent composition for agentic retrieval | Accepted |
 | [026](#adr-026--no-wire-compatibility-with-the-reference-implementation) | No wire compatibility with the reference implementation | Accepted |
 | [027](#adr-027--deterministic-model-test-seams-are-part-of-the-product) | Deterministic model test seams are part of the product | Accepted |
+| [028](#adr-028--the-workflow-host-is-a-port-prism-flowline-is-an-optional-provider) | The workflow host is a port; Prism Flowline is an optional provider | Accepted |
 
 ---
 
@@ -306,3 +307,19 @@ Each record gives the context, the decision, the alternatives weighed and the co
 **Decision.** Ship scripted, recording and replaying `IChatClient` implementations, a deterministic embedding generator and in-memory plugins for every port in `PrismRag.Testing`, and include them in the plugin SDK.
 
 **Consequences.** Fast, offline, deterministic tests across the solution and for plugin authors; cassettes need refreshing when prompts change, which is a visible and reviewable diff.
+
+## ADR-028 — The workflow host is a port; Prism Flowline is an optional provider
+
+**Status.** Accepted by the repository owner on 2026-11-25. The port is planned as WP-3.15 and the Flowline provider as WP-6.18. The conditions of the third point are part of the decision: the probe WP-3.14 checks them, and if one cannot be met the provider is withdrawn by a new record, while the port stays.
+
+**Context.** Document 04, section 6 has `WorkflowRunService` call Agent Framework directly and own everything that makes a run durable: leases, recovery, the event history, pending requests and checkpoints. Prism Flowline, a product of the same owner, is a durable workflow host built on the same framework. It already has an instance store with leases, checkpointed resume, a sequenced event history with streaming, approval gates with quorum, expiry and escalation, retry classification, and an interface and a control plane for operating instances. Hosting Prism-RAG's runs on it would give one operations surface for the workflows of both products. When this record was written Flowline targeted .NET 9 and Agent Framework 1.16.0, kept its durable records in SQL Server only, built its workflow registry once at start-up, and was published to a package feed that needs a credential.
+
+**Decision.**
+
+1. The engine that executes workflow runs is an infrastructure port, `IWorkflowHost` in `PrismRag.Abstractions.Agents`, with a conformance kit, `TCK-WORKFLOWHOST`. `WorkflowRunService` stays the only entry point for modules and reaches execution through the port and nothing else. What section 6 describes becomes the built-in provider, `workflowhost.inprocess`, which needs PostgreSQL alone. Document 04, section 6.7 draws the line between the service and a host.
+2. Prism Flowline is offered as a second provider, `workflowhost.flowline`, in release R3, with the agents it hosts. Its stores are implemented on PostgreSQL inside the plugin, in the platform's database and under its workspace isolation. Its checkpoint store, blob store and cross-replica notifications are not new stores: they are the platform's own checkpoint store, blob port and event bus, reached through adapters.
+3. The provider is built only when four conditions hold, which the probe checks: Flowline targets .NET 10 and the Agent Framework version this repository pins; a workflow that was not registered at start-up can be run; executors, events and request ports made by the canvas compiler behave under Flowline as the conformance kit demands; and the package can be restored from a feed that needs no credential.
+
+**Alternatives.** *Keep the run service on the framework directly and add no port*: least work, and no way to host runs on Flowline later without reworking the service. *Replace the built-in host by Flowline*: least code to own, but it would put a second product, SQL Server stores and a credentialled package feed on the critical path of R1, against ADR-006. *Use Flowline's document format for canvases*: rejected by ADR-010 for the framework's own declarative format, and for the same reason here. *Couple the products over HTTP only* — a canvas node and an agent tool that start a workflow on a Flowline service: needs no port and no shared framework version, and remains worth doing; it does not give one record of runs.
+
+**Consequences.** ADR-002 is unchanged: both hosts execute Agent Framework workflows, so node executors, the compiler and checkpoints are the same under either. ADR-006 and ADR-008 hold for both hosts, because the Flowline provider's records are in PostgreSQL too. The port costs an interface, a kit and an in-memory host up front, and it fixes where durability lives before the run service is written, which is cheaper than moving it afterwards. A second host is a second behaviour to keep conformant; the kit is the means, and a host that fails it is not shipped. An in-process plugin shares the host's framework assemblies, so the two products must move to a new Agent Framework version together, through the probe project of document 04, section 14. A run then has two records, the platform's `runs` row and Flowline's instance; the host's record is authoritative for execution state and the platform's row is a projection of it.

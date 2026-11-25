@@ -2,7 +2,7 @@
 
 **Goal.** Documents uploaded to a dataset are parsed, chunked, embedded and indexed by a durable, resumable pipeline with live progress, and become searchable atomically.
 
-**Milestone.** M3 — Documents indexed. **Release.** R1 (part). **Effort.** ≈ 20 engineer-weeks.
+**Milestone.** M3 — Documents indexed. **Release.** R1 (part). **Effort.** ≈ 23 engineer-weeks.
 
 **Entry criteria.** Phases 1 and 2 complete.
 
@@ -21,7 +21,7 @@
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 |
 | 3.4 | Standard text analyser | M | 0.4 |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 |
-| 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4 |
+| 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 |
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 |
 | 3.8 | PDF plain-text parser | M | 3.7 |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 |
@@ -29,6 +29,8 @@
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 |
+| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 |
+| 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 |
 
 ---
 
@@ -207,19 +209,22 @@
 
 ### WP-3.6 — Workflow run service and checkpoint store
 
-**Requirements:** FR-ING-006; NFR-AVAIL-003; design 04 §6 · **Depends on:** 3.5, 1.4 · **Size:** L
+**Requirements:** FR-ING-006; FR-EXT-009; NFR-AVAIL-003; design 04 §6 · **Depends on:** 3.5, 1.4, 3.15 · **Size:** L
 
 **Code** — `PrismRag.AI/Runs` (tables owned through an `AiRuntimeDbContext` in `PrismRag.AI`)
 
+The service and the built-in workflow host are built as two things from the start (ADR-028; design 04 §6.7). `WorkflowRunService` reaches execution only through `IWorkflowHost`. The types marked *host* below are the provider `workflowhost.inprocess`, in `PrismRag.AI/Runs/InProcess`; nothing outside that folder may use them, which an architecture test checks.
+
 | Type | Responsibility |
 |---|---|
-| `Run` (entity), `RunStatus`, `RunKind` | Rows of table `runs`; state machine of design 04 §6.1 |
-| `RunEvent` (entity) + `RunEventStore` | Append with gap-free `seq` per run (advisory lock per run id); read after sequence; live subscription fan-out (in-process channel + bus notification for cross-host observers) |
+| `Run` (entity), `RunStatus`, `RunKind` | Rows of table `runs`; state machine of design 04 §6.1. The service writes the row as a projection, from `IHostRunObserver`; the lease columns are the host's |
+| `RunEvent` (entity) + `RunEventStore` (*host*) | Append with gap-free `seq` per run (advisory lock per run id); read after sequence; live subscription fan-out (in-process channel + bus notification for cross-host observers) |
 | `PostgresCheckpointStore : ICheckpointStore<JsonElement>` | `CreateCheckpointAsync`, `RetrieveCheckpointAsync`, `RetrieveIndexAsync` over `workflow_checkpoints`; envelope (format, framework version, definition hash); compression; size cap |
 | `CheckpointRetentionJob` | Keeps the latest checkpoint for finished runs; deletes the rest |
 | `RunEventProjector` | Framework and node events → public `RunEvent`s (pipeline subset now; agent events in Phase 6) |
-| `WorkflowRunService : IWorkflowRunService` | `StartAsync`, `StartDetachedAsync`, `ObserveAsync`, `CancelAsync` (resume and suspension paths completed in Phase 6); run lease with heartbeat; persistence of events before delivery |
-| `RunRecoveryService` (`BackgroundService`, role-gated) | Finds `Running` runs with expired leases, re-acquires and resumes from the latest checkpoint |
+| `WorkflowRunService : IWorkflowRunService` | `StartAsync`, `StartDetachedAsync`, `ObserveAsync`, `CancelAsync` (resume and suspension paths completed in Phase 6), each through `IWorkflowHost`; implements `IWorkflowSource` (definition version → compiled workflow) and `IHostRunObserver` (the `runs` row, the outbox) |
+| `InProcessWorkflowHost : IWorkflowHost` (*host*) | Executes with `InProcessExecution`; run lease with heartbeat; persistence of events before delivery; registered under the provider key `inprocess` |
+| `RunRecoveryService` (*host*; `BackgroundService`, role-gated) | Finds `Running` runs with expired leases, re-acquires and resumes from the latest checkpoint |
 | `RunLimits` | Step, time and token limits |
 
 **Tests** — `PrismRag.AI.Tests/Runs`
@@ -232,6 +237,8 @@
 | `WorkflowRunServiceTests` | Component (lockstep, stub nodes) | start persists run and events in order · observer joining late replays then follows · cancel stops execution and marks Cancelled · failure marks Failed with problem · events persisted before delivery (delivery failure does not lose events) |
 | `RunRecoveryTests` | Integration | run abandoned mid-way (lease expired) is resumed and completes · completed nodes are not re-executed (stub node counters) · two recovery services do not both resume the same run |
 | `CheckpointRetentionTests` | Component (fake time) | finished run keeps only the latest checkpoint |
+| `InProcessWorkflowHostConformance` | Conformance | derives `TCK-WORKFLOWHOST` on a PostgreSQL container. The cases that need a request port are skipped by capability until WP-6.2 completes them |
+| `RunServiceHostBoundaryTests` | Architecture | no type outside `PrismRag.AI/Runs/InProcess` references a host type; `WorkflowRunService` has no reference to `InProcessExecution` |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.AI.Tests`
 
@@ -476,3 +483,72 @@
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
 
 **Done when:** milestone M3 is demonstrable in the browser on the minimal profile.
+
+---
+
+### WP-3.14 — Probe: Prism Flowline as a workflow host
+
+**Requirements:** ADR-028, the conditions of its third point (enabling; it proves no requirement by itself) · **Depends on:** 0.6 · **Size:** S · *Time-boxed: 1 week*
+
+**Precondition outside this repository.** Prism Flowline targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props`. Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
+
+**Code** — `spikes/flowline` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Flowline library by project path or by a locally packed package)
+
+| Item | Content |
+|---|---|
+| Harness | Flowline's runtime registered without its HTTP interface, on its in-memory stores, beside a `WorkflowBuilder` graph made the way the canvas compiler makes one: framework executors with message handlers, a conditional edge, a fan-out with a barrier, a request port, and an executor that emits a custom event and agent updates from a scripted chat client |
+| Nine questions | The questions of design 04 §6.7, each answered by a test that passes, fails, or cannot be written, with the reason |
+| Two replicas | Two service providers on shared in-memory stores, to try a reply and a take-over on another replica |
+
+**Acceptance**
+
+| Question | Pass |
+|---|---|
+| 1. One copy of the framework | The harness loads Flowline and the pinned framework; no assembly of the framework is loaded twice |
+| 2. Workflows not known at start-up | A workflow first named after the host has started runs, resumes and recovers; or the report shows the change Flowline needs |
+| 3. Raw framework executors | Their custom events are stored and delivered in order; the report states whether a gate can be placed on them |
+| 4. Agent updates | Every update of the scripted agent arrives as an event, in order |
+| 5. Request ports | The instance suspends with no task running; a reply given on the second replica resumes it; a second reply changes nothing |
+| 6. First event of an interactive start | Median of 20 starts at most 150 ms on the developer machine; the report gives the distribution |
+| 7. Child runs | A start repeated with the same key returns the first instance |
+| 8. Runtime without its interface | Nothing listens on HTTP; background services start only where they are asked to |
+| 9. Package and licences | The library and its dependencies restore from a feed without a credential; every licence is on the permitted list |
+
+**Deliverable:** `spikes/flowline/REPORT.md` with the nine answers, the changes Flowline would need, the changes to `IWorkflowHost` the answers call for, and a recommendation on the third point of ADR-028.
+
+**Done when:** the report is reviewed, and either the conditions of ADR-028, third point, are confirmed and WP-6.18 can be planned in detail, or a new decision record withdraws the provider and keeps the port.
+
+---
+
+### WP-3.15 — Workflow host port, in-memory host and conformance kit
+
+**Requirements:** FR-EXT-001, FR-EXT-009; NFR-MNT-008; ADR-028; design 03 §7.7, §10; design 04 §6.7 · **Depends on:** 0.4, 0.7, 3.5 · **Size:** M
+
+**Code**
+
+| Project | Type | Responsibility |
+|---|---|---|
+| `PrismRag.Abstractions` | `PortId.WorkflowHost` | The twenty-fourth port id, an infrastructure port; public API baseline updated |
+| `PrismRag.Abstractions.Agents` | `IWorkflowHost`, `WorkflowHostDescriptor`, `WorkflowHostCapabilities` | The port and what a host says of itself |
+| | `HostStartRequest`, `HostStartMode`, `WorkflowRef`, `HostReply`, `HostEvent`, `HostEventKinds`, `HostRunState`, `HostRunStatus`, `HostPendingRequest` | The records of the contract. `HostEvent` serialises through a source-generated context; `HostEventKinds` holds the kinds of design 04 §6.7 |
+| | `IWorkflowSource`, `IHostRunObserver` | What a host calls back into |
+| | `PluginBuilderAgentExtensions.AddWorkflowHost` | Registration under a provider key |
+| `PrismRag.Infrastructure` | `PortSelectionOptions.WorkflowHost`, resolver | `PrismRag:Plugins:WorkflowHost:Provider`; required; start-up fails naming the setting when it is unset or unknown |
+| `PrismRag.Testing` | `InMemoryWorkflowHost` (provider key `memory`, in the plugin `testing.memory`) | A complete host in memory with a fake clock: leases, take-over, pending requests, sequenced events. Two instances can share one state, to stand for two replicas |
+| | `KitWorkflows` | The kit's workflows as an `IWorkflowSource`: linear, branch, fan-out with barrier, request port, failing executor, slow executor; each executor counts its invocations |
+| `PrismRag.Conformance` | `WorkflowHostConformanceTests<TFixture>`, `WorkflowHostFixture` | `TCK-WORKFLOWHOST`: every case of design 03 §10. The fixture gives two host instances on shared storage, a way to kill one, and the observer the kit inspects. Cases that need a capability carry `RequiresCapability` |
+
+**Tests**
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `WorkflowHostContractTests` (`PrismRag.Abstractions.Tests`) | Unit | `HostEvent` round-trips through JSON for every kind · an unknown kind is kept, not dropped · `WorkflowRef` equality · `HostStartRequest` rejects an empty run id, workspace or reference |
+| `PublicApiTests` | Unit | the baselines of both contract projects hold the new members; the contract version stays 1.0, since nothing has shipped |
+| `PortResolverTests` (additions) | Unit | host without a workflow host provider fails naming `PrismRag:Plugins:WorkflowHost:Provider` · unknown provider key fails naming it · the selected provider resolves |
+| `InMemoryWorkflowHostConformance` (`PrismRag.Conformance.Tests`) | Conformance | derives the kit on `InMemoryWorkflowHost`; no case skipped |
+| `KitWorkflowsTests` (`PrismRag.Testing.Tests`) | Unit | each kit workflow builds twice to the same graph · a build in a second service provider resumes a checkpoint of the first |
+| `InMemoryHostTests` (addition) | Unit | a host with the in-memory plugin selects `memory` for the workflow host and starts |
+
+**Coverage:** contracts group (95 % line, 90 % branch) for the new contract types; toolkit threshold for `InMemoryWorkflowHost` · **Verify:** `verify`, `test-unit`, `test-conformance`
+
+**Done when:** the kit passes on the in-memory host with no case skipped, the baselines are committed, and design 03 and 04 agree with the code. If the report of WP-3.14 exists, its changes to the port are in.

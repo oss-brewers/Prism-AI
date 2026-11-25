@@ -38,6 +38,7 @@ Status of each capability family by release (● delivered, ◐ partial, ○ not
 | OpenAI-compatible API | ● | ● | ● | ● | ● |
 | Publish and embed | ○ | ○ | ● | ● | ● |
 | Agent canvas, nodes, runs | ○ | ○ | ● | ● | ● |
+| Choice of workflow host (built-in, Prism Flowline) | ○ | ○ | ● | ● | ● |
 | Tools, MCP client, code sandbox | ○ | ○ | ● | ● | ● |
 | Custom ingestion pipelines | ○ | ○ | ● | ● | ● |
 | Admin console, CLI, usage | ◐ | ◐ | ● | ● | ● |

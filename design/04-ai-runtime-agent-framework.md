@@ -263,6 +263,8 @@ Ingestion pipelines use the same compiler with the pipeline node catalogue (Begi
 
 `WorkflowRunService` in `PrismRag.AI` is the single entry point for executing compiled workflows — agent runs, pipeline runs and compilation runs alike.
 
+Execution itself sits behind a port, `IWorkflowHost` (ADR-028). Sections 6.2 to 6.5 describe the built-in host, `workflowhost.inprocess`; section 6.7 says what belongs to the service and what to a host, and how Prism Flowline fits the port.
+
 ```csharp
 public interface IWorkflowRunService
 {
@@ -344,6 +346,71 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 
 Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token; in-flight model and tool calls observe it. A cancelled run keeps its events and partial outputs.
 
+### 6.7 The workflow host port
+
+`IWorkflowHost` (document 03, section 7.7) is the boundary between what a run means to the product and what keeps it alive.
+
+| Concern | `WorkflowRunService` (always) | A workflow host |
+|---|---|---|
+| Which workflow | Resolves the definition version, compiles it, caches it; implements `IWorkflowSource` | Stores a `WorkflowRef` with the run and asks the source for the graph at every start, resume and recovery |
+| Admission | Quotas and concurrent-run limits before a start | — |
+| The run as a resource | The `runs` row: workspace, kind, definition, session, status, usage, outputs. A projection, written from `IHostRunObserver` | The execution state: where the run stands, who holds it, what it waits for. Authoritative |
+| Execution | — | Runs supersteps, in this process for an interactive start, on a replica with the `runs` role otherwise |
+| Leases and recovery | — | One replica per run; a run whose replica died is taken over from its last checkpoint |
+| Checkpoints | Registers `PostgresCheckpointStore` (section 6.5) in the container | Uses the registered `ICheckpointStore<JsonElement>` and no other |
+| Event history | Projects host events to public run events (section 7) when they are read | Stores every event with a gap-free sequence before delivering it; replays and follows |
+| Requests and approvals | Validates a reply against what the node asked for | Keeps pending requests; a reply resumes the run on any replica |
+| Limits | Steps, time and tokens, enforced by `NodeExecutor` inside the workflow | Stops an execution segment whose token was cancelled |
+| Child runs | Deterministic child run ids; starts and awaits them through the host | Treats a child as any other run |
+| Completion | Publishes `RunCompleted` through the outbox, from `IHostRunObserver` | Calls the observer, at least once, whenever a run comes to rest |
+
+**Host events.** A host stores events in a form that survives a process: a kind, the executor it concerns, and a JSON payload.
+
+| Kind | From the framework's | Becomes (section 7) |
+|---|---|---|
+| `run.started` | `WorkflowStartedEvent` | `run.started` |
+| `superstep.started`, `superstep.completed`, `executor.invoked`, `executor.completed` | The events of the same names | Not public; the run timeline |
+| `executor.failed`, `run.failed` | `ExecutorFailedEvent`, `WorkflowErrorEvent` | `run.failed` unless a node policy handled it |
+| `agent.update` | `AgentResponseUpdateEvent` | `content.delta`, `reasoning.delta`, `tool.started`, `tool.completed` |
+| `request` | `RequestInfoEvent` | `input.requested` or `approval.requested`, and `run.suspended` |
+| `custom` (with a type name) | Any other `WorkflowEvent`, among them the node events and the attachment event of `NodeExecutor` | `node.started`, `node.completed`, `node.failed`, `attachment` |
+| `run.output` | `WorkflowOutputEvent` | `run.completed` |
+| `run.cancelled`, `run.suspended`, `run.resumed`, `run.expired` | Made by the host | The public events of the same names |
+
+**The built-in host** is sections 6.2 to 6.5 as they stand, with the tables of document 02: the lease columns of `runs`, `run_events`, `pending_requests` and `workflow_checkpoints`.
+
+**Prism Flowline as a host** (`workflowhost.flowline`, release R3; WP-6.18). The plugin registers Flowline's runtime without its HTTP interface and maps the port onto it:
+
+| Port | Flowline |
+|---|---|
+| `StartAsync` | The instance launcher, with the run id as the instance's idempotency key and the workspace id as its tenant |
+| `ReplyAsync`, `CancelAsync` | Instance control |
+| `ObserveAsync` | The event store read after a sequence, followed by the notification bus |
+| `GetStateAsync` | The instance store and the approval store |
+| `IWorkflowSource` | A workflow registry that resolves a definition when it is first asked for, not from a list fixed at start-up |
+| `IHostRunObserver` | A workflow middleware or notification sink that fires when an instance rests |
+| Checkpoints | Flowline registers its checkpoint store only when none is registered; the platform's is registered first |
+
+| Flowline needs | The plugin supplies |
+|---|---|
+| Instance, event, log, approval, gate-policy and audit stores | Six stores on PostgreSQL, in a schema of their own in the platform's database, every table carrying the workspace id under the row-level policy of ADR-022, created by the platform's migration step (ADR-015) |
+| A blob store for payloads too large for a row | An adapter over the platform's blob port |
+| A notification bus and a control channel between replicas | Adapters over the platform's event bus |
+| Its dispatcher and sweepers | Started only on hosts with the `runs` role |
+
+It offers the capabilities `ApprovalPolicies` (gates set per workspace outside the canvas), `ExternalOperations` (Flowline's instance interface and control plane can show and act on the platform's runs when an operator maps them) and `Rerun`.
+
+**What is not known yet.** The probe WP-3.14 answers these before the provider is planned in detail; each is a condition of ADR-028 or a risk to the mapping above.
+
+1. Does Flowline, built for the pinned Agent Framework version, load beside the platform without a second copy of the framework's assemblies?
+2. Can its registry resolve a workflow that was not registered at start-up, or must one generic definition stand for every canvas — and if so, what becomes of gate policies, which Flowline keys by workflow version?
+3. Executors made by `IWorkflowNodeFactory` are framework executors, not Flowline's own. Bound as raw nodes, are their custom events stored and delivered? Can a gate be placed on them at all?
+4. Are the updates of an agent that a canvas node runs itself surfaced as events, token by token, or only those of Flowline's own model executor?
+5. Does a framework request port suspend an instance with no process holding it, and does a reply resume it on another replica?
+6. How long after an interactive start does the first event arrive, given that Flowline's dispatcher claims pending instances?
+7. Is an idempotent start by run id enough for child runs to be re-attached after a recovery?
+8. Can the runtime run with its HTTP interface unmapped and its background services limited to one host role?
+9. Can the package and everything it depends on be restored from a public feed, and does each licence pass the gate of ADR-024?
 ## 7. Run events
 
 Framework events are internal. The public contract (document 05 of the product specification, section 4.2) is produced by `RunEventProjector`:

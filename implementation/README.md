@@ -108,18 +108,18 @@ Estimates in engineer-weeks for engineers experienced with .NET, assuming the to
 | 0 Foundations | 10 | 8 |
 | 1 Platform core | 12 | 16 |
 | 2 Model gateway | 9 | 11 |
-| 3 Knowledge and ingestion | 13 | 20 |
+| 3 Knowledge and ingestion | 15 | 23 |
 | 4 Retrieval and chat | 12 | 17 |
-| **R1 total** | **56** | **72** |
+| **R1 total** | **58** | **75** |
 | 5 Document intelligence | 14 | 30 |
-| 6 Agents and workflows | 17 | 40 |
+| 6 Agents and workflows | 18 | 45 |
 | 9 General availability | 12 | 26 |
-| **R2 + R3 increment** | **43** | **96** |
+| **R2 + R3 increment** | **44** | **101** |
 | 7 Knowledge depth | 11 | 32 |
 | 8 Reach | 11 | 30 |
 | **R4 increment** | **22** | **62** |
 | 10 Enterprise hardening | 7 | 18 + per-plugin work |
-| **Total to R5** | **128** | **≈ 248** |
+| **Total to R5** | **131** | **≈ 256** |
 
 With a team of eight, R1 is about ten weeks of calendar time, R3 about six months, R4 about nine months, allowing for integration and review overhead.
 
