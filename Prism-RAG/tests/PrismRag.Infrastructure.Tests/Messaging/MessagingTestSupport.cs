@@ -108,3 +108,24 @@ public sealed class OutboxScenario(string database, FakeTimeProvider clock)
         return Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken), System.Globalization.CultureInfo.InvariantCulture);
     }
 }
+
+/// <summary>A logger that counts the errors written to it.</summary>
+public sealed class CountingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+{
+    private int _errors;
+
+    public int Errors => Volatile.Read(ref _errors);
+
+    public IDisposable? BeginScope<TState>(TState state)
+        where TState : notnull => null;
+
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        if (logLevel == Microsoft.Extensions.Logging.LogLevel.Error)
+        {
+            Interlocked.Increment(ref _errors);
+        }
+    }
+}

@@ -141,8 +141,27 @@ public sealed partial class OutboxDispatcher(
             catch (Exception exception) when (exception is NpgsqlException or InvalidOperationException or TimeoutException)
             {
                 LogUnavailable(logger, exception);
-                await Task.Delay(options.PollInterval, timeProvider, stoppingToken).ConfigureAwait(false);
             }
+
+            if (!await PauseAsync(stoppingToken).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+    }
+
+    // The wait before trying the database again. False when the host stops during it, which ends the service
+    // normally rather than as cancelled.
+    private async Task<bool> PauseAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(options.PollInterval, timeProvider, stoppingToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return false;
         }
     }
 

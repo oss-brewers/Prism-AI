@@ -418,22 +418,39 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
         }
     }
 
-    [Fact]
-    public async Task Run__database_unreachable__keeps_trying_until_stopped()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Run__database_unreachable__keeps_trying_and_stops_cleanly(bool stopWhileWaiting)
     {
+        // The fake clock never advances, so after its first failure the dispatcher waits until it is stopped.
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var logger = new CountingLogger<OutboxDispatcher>();
         using var dispatcher = new OutboxDispatcher(
             new PersistenceOptions { ConnectionString = "Host=127.0.0.1;Port=1;Database=none;Timeout=1", ApplicationRole = null },
             new RecordingBus(),
             new InMemoryJobQueue(),
-            new OutboxOptions { PollInterval = TimeSpan.FromMilliseconds(50) },
-            TimeProvider.System,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<OutboxDispatcher>.Instance);
+            new OutboxOptions(),
+            clock,
+            logger);
 
         await dispatcher.StartAsync(Cancellation);
-        await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+        if (stopWhileWaiting)
+        {
+            var waited = Stopwatch.StartNew();
+            while (logger.Errors == 0 && waited.Elapsed < TimeSpan.FromSeconds(20))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Cancellation);
+            }
+        }
+
         await dispatcher.StopAsync(Cancellation);
 
-        dispatcher.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();
+        dispatcher.ExecuteTask!.Status.Should().Be(TaskStatus.RanToCompletion);
+        if (stopWhileWaiting)
+        {
+            logger.Errors.Should().Be(1);
+        }
     }
 
     private static async Task DrainAsync(OutboxDispatcher dispatcher, OutboxScenario? until = null)
