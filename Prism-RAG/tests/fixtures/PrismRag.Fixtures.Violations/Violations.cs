@@ -1,0 +1,91 @@
+using Microsoft.AspNetCore.Http;
+using PrismRag.SharedKernel;
+
+// Each type here breaks exactly one rule, and says which.
+#pragma warning disable CA1822 // The members are here to be found by reflection, not to be called.
+
+namespace PrismRag.Fixtures.Violations.Domain
+{
+    /// <summary>Breaks: a domain type must not depend on the web framework.</summary>
+    public sealed class OrderWithHttpContext
+    {
+        /// <summary>The dependency.</summary>
+        public HttpContext? Context { get; set; }
+    }
+
+    /// <summary>Breaks nothing: a domain type that depends on the shared kernel only.</summary>
+    public sealed class CleanOrder
+    {
+        /// <summary>A value.</summary>
+        public Error? LastError { get; set; }
+    }
+}
+
+namespace PrismRag.Fixtures.Violations
+{
+    /// <summary>Stands for the workspace context of the identity module.</summary>
+    public interface IWorkspaceContext
+    {
+        /// <summary>The workspace.</summary>
+        string Workspace { get; }
+    }
+
+    /// <summary>Breaks: a contract must not expose a type of the web framework.</summary>
+    public interface IContractWithFrameworkType
+    {
+        /// <summary>The exposed type.</summary>
+        IFormFile? Upload { get; }
+    }
+
+    public sealed class UndocumentedPublicType;
+
+    /// <summary>Breaks: an asynchronous method must end with Async and take a cancellation token.</summary>
+    public interface IBadlyNamedService
+    {
+        /// <summary>No suffix and no token.</summary>
+        Task Load();
+
+        /// <summary>The suffix, but no token.</summary>
+        Task<int> CountAsync();
+
+        /// <summary>Correct.</summary>
+        Task SaveAsync(CancellationToken cancellationToken);
+    }
+
+    /// <summary>Breaks nothing: its asynchronous member comes from an interface outside the product.</summary>
+    public sealed class ForeignContract : IAsyncDisposable
+    {
+        /// <inheritdoc />
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    /// <summary>Breaks: a repository must not take the workspace context as a parameter.</summary>
+    public sealed class OrderRepository
+    {
+        /// <summary>Takes the context.</summary>
+        public string Find(IWorkspaceContext context, string id) => id;
+
+        /// <summary>Correct.</summary>
+        public string FindById(string id) => id;
+    }
+
+    /// <summary>Breaks: a handler must return a result type.</summary>
+    public sealed class CreateOrderHandler
+    {
+        /// <summary>Returns a bare value.</summary>
+        public Task<string> HandleAsync(string command, CancellationToken cancellationToken) => Task.FromResult(command);
+    }
+
+    /// <summary>Breaks nothing: a handler that returns a result.</summary>
+    public sealed class CancelOrderHandler
+    {
+        /// <summary>Correct.</summary>
+        public Task<Result<string>> HandleAsync(string command, CancellationToken cancellationToken) => Task.FromResult(Result.Success(command));
+
+        /// <summary>Correct too.</summary>
+        public Result Handle(string command) => Result.Success();
+    }
+
+    /// <summary>The one type a module may make public, were this assembly the module "Violations".</summary>
+    public sealed class ViolationsModule;
+}

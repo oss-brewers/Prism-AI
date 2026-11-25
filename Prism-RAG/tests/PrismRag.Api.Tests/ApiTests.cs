@@ -1,0 +1,305 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Operations;
+using PrismRag.Api.Errors;
+using PrismRag.Infrastructure.Plugins;
+using PrismRag.SharedKernel;
+using PrismRag.Testing.Plugins;
+
+namespace PrismRag.Api.Tests;
+
+/// <summary>Builds the API host the way <c>Program</c> does, on a test server, and lets a test add endpoints of its own.</summary>
+internal static class TestApi
+{
+    public static async Task<WebApplication> StartAsync(Action<WebApplication>? map = null, bool withPlugins = true, params KeyValuePair<string, string?>[] settings)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(withPlugins ? InMemoryPlugin.Settings : []);
+        builder.Configuration.AddInMemoryCollection(settings);
+        builder.AddPrismRagApi(withPlugins ? PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly) : PluginCatalog.Empty);
+
+        var app = builder.Build();
+        map?.Invoke(app);
+        app.UsePrismRagApi();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        return app;
+    }
+}
+
+public sealed class ProblemDetailsTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData(ErrorKind.Validation, 400)]
+    [InlineData(ErrorKind.Unauthenticated, 401)]
+    [InlineData(ErrorKind.Forbidden, 403)]
+    [InlineData(ErrorKind.NotFound, 404)]
+    [InlineData(ErrorKind.Conflict, 409)]
+    [InlineData(ErrorKind.PreconditionFailed, 412)]
+    [InlineData(ErrorKind.PayloadTooLarge, 413)]
+    [InlineData(ErrorKind.Unprocessable, 422)]
+    [InlineData(ErrorKind.RateLimited, 429)]
+    [InlineData(ErrorKind.NotImplemented, 501)]
+    [InlineData(ErrorKind.DependencyFailed, 503)]
+    [InlineData(ErrorKind.Unexpected, 500)]
+    public void StatusCodeOf__each_kind_of_error__maps_to_its_status(ErrorKind kind, int expected)
+    {
+        var problem = ProblemMapping.ToProblemDetails(new Error("test.code", kind, "A message."));
+
+        problem.Status.Should().Be(expected);
+        problem.Title.Should().NotBeNullOrEmpty();
+        Enum.GetValues<ErrorKind>().Should().HaveCount(12, "a new kind of error needs a status of its own and a row in this test");
+    }
+
+    [Fact]
+    public void StatusCodeOf__a_dependency_that_timed_out__is_a_gateway_timeout()
+    {
+        ProblemMapping.StatusCodeOf(Error.DependencyFailed("model.timeout", "The model did not answer in time.")).Should().Be(504);
+        ProblemMapping.StatusCodeOf(Error.DependencyFailed("model.unavailable", "The model is down.")).Should().Be(503);
+    }
+
+    [Fact]
+    public void ToProblemDetails__an_expected_error__carries_its_code_and_message()
+    {
+        var problem = ProblemMapping.ToProblemDetails(Error.Conflict("dataset.name_taken", "A dataset with this name exists."));
+
+        problem.Detail.Should().Be("A dataset with this name exists.");
+        problem.Extensions[ProblemMapping.CodeExtension].Should().Be("dataset.name_taken");
+        problem.Extensions.Should().NotContainKey(ProblemMapping.ErrorsExtension);
+    }
+
+    [Fact]
+    public void ToProblemDetails__a_validation_error__lists_the_fields()
+    {
+        var error = new ValidationError([new("name", "A name is required."), new("name", "A name has at most 64 characters."), new("chunkSize", "The size must be positive.")]);
+
+        var problem = ProblemMapping.ToProblemDetails(error);
+
+        problem.Status.Should().Be(400);
+        problem.Extensions[ProblemMapping.CodeExtension].Should().Be("validation.failed");
+        var errors = problem.Extensions[ProblemMapping.ErrorsExtension].Should().BeAssignableTo<IReadOnlyDictionary<string, IReadOnlyList<string>>>().Subject;
+        errors["name"].Should().HaveCount(2);
+        errors["chunkSize"].Should().Equal("The size must be positive.");
+    }
+
+    [Fact]
+    public void ToProblemDetails__an_unexpected_error__hides_its_detail_and_its_code()
+    {
+        var problem = ProblemMapping.ToProblemDetails(Error.Unexpected("storage.disk_corrupt", "Sector 7 of /dev/sda1 is unreadable."));
+
+        problem.Status.Should().Be(500);
+        problem.Detail.Should().Be(ProblemMapping.UnexpectedDetail).And.NotContain("sda1");
+        problem.Extensions[ProblemMapping.CodeExtension].Should().Be("internal.error");
+    }
+
+    [Fact]
+    public async Task Http__an_error_returned_by_an_endpoint__is_a_problem_document_with_a_trace_id()
+    {
+        await using var app = await TestApi.StartAsync(app => app.MapGet("/test/missing", () => Error.NotFound("dataset.not_found", "There is no such dataset.").ToProblem()));
+
+        var response = await app.GetTestClient().GetAsync(new Uri("/test/missing", UriKind.Relative), Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        problem.GetProperty("status").GetInt32().Should().Be(404);
+        problem.GetProperty("detail").GetString().Should().Be("There is no such dataset.");
+        problem.GetProperty("code").GetString().Should().Be("dataset.not_found");
+        problem.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Http__a_result__is_the_value_no_content_or_the_problem()
+    {
+        await using var app = await TestApi.StartAsync(app =>
+        {
+            app.MapGet("/test/value", () => Result.Success(new { name = "docs" }).ToHttpResult());
+            app.MapGet("/test/done", () => Result.Success().ToHttpResult());
+            app.MapGet("/test/failed", () => Result.Failure<string>(Error.Forbidden("workspace.role_required", "An editor is needed.")).ToHttpResult());
+            app.MapGet("/test/failed-plain", () => Result.Failure(Error.RateLimited("rate.limited", "Slow down.")).ToHttpResult());
+        });
+        var client = app.GetTestClient();
+
+        var value = await client.GetAsync(new Uri("/test/value", UriKind.Relative), Cancellation);
+        var done = await client.GetAsync(new Uri("/test/done", UriKind.Relative), Cancellation);
+        var failed = await client.GetAsync(new Uri("/test/failed", UriKind.Relative), Cancellation);
+        var failedPlain = await client.GetAsync(new Uri("/test/failed-plain", UriKind.Relative), Cancellation);
+
+        value.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await value.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("name").GetString().Should().Be("docs");
+        done.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        failed.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        failedPlain.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task Http__an_unhandled_exception__is_a_problem_document_that_says_nothing_about_the_cause()
+    {
+        await using var app = await TestApi.StartAsync(app => app.MapGet("/test/throw", string () => throw new InvalidOperationException("The password of the database is hunter2.")));
+
+        var response = await app.GetTestClient().GetAsync(new Uri("/test/throw", UriKind.Relative), Cancellation);
+        var body = await response.Content.ReadAsStringAsync(Cancellation);
+        var problem = JsonDocument.Parse(body).RootElement;
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        body.Should().NotContain("hunter2").And.NotContain("InvalidOperationException");
+        problem.GetProperty("code").GetString().Should().Be("internal.error");
+        problem.GetProperty("detail").GetString().Should().Be(ProblemMapping.UnexpectedDetail);
+        problem.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Http__a_path_that_does_not_exist__is_a_problem_document_too()
+    {
+        await using var app = await TestApi.StartAsync();
+
+        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/nothing-here", UriKind.Relative), Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        problem.GetProperty("status").GetInt32().Should().Be(404);
+        problem.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
+    }
+}
+
+public sealed class SkeletonHostTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Health__a_host_with_the_in_memory_plugin__is_live_and_ready()
+    {
+        await using var app = await TestApi.StartAsync();
+        var client = app.GetTestClient();
+
+        var live = await client.GetAsync(new Uri("/health/live", UriKind.Relative), Cancellation);
+        var ready = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), Cancellation);
+
+        live.StatusCode.Should().Be(HttpStatusCode.OK);
+        ready.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ready.Content.ReadAsStringAsync(Cancellation)).Should().Be("Healthy");
+    }
+
+    [Fact]
+    public async Task Health__an_unhealthy_plugin_behind_a_selected_port__makes_the_host_not_ready_but_leaves_it_live()
+    {
+        await using var app = await TestApi.StartAsync();
+        var client = app.GetTestClient();
+        app.Services.GetRequiredService<PluginRegistry>().ReportHealth(InMemoryPlugin.PluginId, HealthReport.Unhealthy("The store is gone."), TimeProvider.System.GetUtcNow());
+
+        var live = await client.GetAsync(new Uri("/health/live", UriKind.Relative), Cancellation);
+        var ready = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), Cancellation);
+
+        live.StatusCode.Should().Be(HttpStatusCode.OK, "the process itself is fine and must not be restarted for this");
+        ready.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task Health__a_degraded_plugin__leaves_the_host_ready()
+    {
+        await using var app = await TestApi.StartAsync();
+        app.Services.GetRequiredService<PluginRegistry>().ReportHealth(InMemoryPlugin.PluginId, HealthReport.Degraded("Slow."), TimeProvider.System.GetUtcNow());
+
+        var ready = await app.GetTestClient().GetAsync(new Uri("/health/ready", UriKind.Relative), Cancellation);
+
+        ready.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ready.Content.ReadAsStringAsync(Cancellation)).Should().Be("Degraded");
+    }
+
+    [Fact]
+    public async Task SystemInfo__returns_the_version_the_roles_and_the_plugins()
+    {
+        await using var app = await TestApi.StartAsync(settings: [new("PrismRag:Host:Roles", "ingestion,scheduler")]);
+
+        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
+
+        info.GetProperty("product").GetString().Should().Be("Prism-RAG");
+        info.GetProperty("version").GetString().Should().MatchRegex(@"^\d+\.\d+\.\d+");
+        info.GetProperty("environment").GetString().Should().Be("Test");
+        info.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Should().Equal("api", "ingestion", "scheduler");
+        var plugin = info.GetProperty("plugins").EnumerateArray().Should().ContainSingle().Subject;
+        plugin.GetProperty("id").GetString().Should().Be("testing.memory");
+        plugin.GetProperty("status").GetString().Should().Be("enabled");
+        plugin.GetProperty("implements").EnumerateArray().Select(port => port.GetString()).Should().Contain(["SearchIndex", "BlobStore"]);
+        info.GetProperty("telemetry").GetProperty("exporting").GetBoolean().Should().BeFalse("no OTLP endpoint is configured in this test");
+        info.GetProperty("telemetry").GetProperty("serviceName").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task OpenApi__the_description_is_served_and_lists_the_endpoint()
+    {
+        await using var app = await TestApi.StartAsync();
+
+        var document = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/openapi/v1.json", UriKind.Relative), Cancellation);
+
+        document.GetProperty("openapi").GetString().Should().StartWith("3.");
+        document.GetProperty("paths").GetProperty("/api/v1/system/info").GetProperty("get").GetProperty("operationId").GetString().Should().Be("GetSystemInfo");
+    }
+
+    [Fact]
+    public async Task Start__a_host_without_plugins__fails_and_names_the_first_missing_port()
+    {
+        var act = () => TestApi.StartAsync(withPlugins: false);
+
+        var exception = (await act.Should().ThrowAsync<PluginLoadException>()).Which;
+        exception.Setting.Should().Be("PrismRag:Plugins:SearchIndex:Provider");
+    }
+
+    [Fact]
+    public async Task Request__produces_a_server_activity_whose_trace_id_is_the_one_in_a_problem_document()
+    {
+        var recorded = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Microsoft.AspNetCore",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity =>
+            {
+                lock (recorded)
+                {
+                    recorded.Add(activity);
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+        await using var app = await TestApi.StartAsync();
+        var client = app.GetTestClient();
+
+        var response = await client.GetAsync(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
+        var problem = await client.GetAsync(new Uri("/api/v1/nothing-here", UriKind.Relative), Cancellation);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // An activity ends a moment after its response is sent, so the test waits for both.
+        await PrismRag.Testing.Infrastructure.Eventually.BecomesTrueAsync(
+            () =>
+            {
+                lock (recorded)
+                {
+                    return recorded.Count >= 2;
+                }
+            },
+            "the activities of both requests",
+            cancellationToken: Cancellation);
+        Activity[] activities;
+        lock (recorded)
+        {
+            activities = [.. recorded];
+        }
+
+        var served = activities.Should().Contain(activity => (string?)activity.GetTagItem("http.route") == "/api/v1/system/info").Subject;
+        served.Kind.Should().Be(ActivityKind.Server);
+        var traceId = (await problem.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("traceId").GetString();
+        activities.Select(activity => activity.TraceId.ToString()).Should().Contain(traceId, "the trace id in a problem document is the id of the request's trace");
+    }
+}

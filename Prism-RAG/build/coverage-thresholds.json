@@ -62,6 +62,8 @@
     "files": [
       "**/Migrations/**",
       "**/*.g.cs",
+      "**/*.generated.cs",
+      "**/obj/**",
       "**/Program.cs",
       "**/AppHost.cs",
       "src/Clients/PrismRag.Client/Generated/**"

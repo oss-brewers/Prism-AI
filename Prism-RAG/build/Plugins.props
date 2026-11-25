@@ -12,6 +12,16 @@
   <ItemGroup Label="R1">
   </ItemGroup>
 
+  <!--
+    The walking skeleton. Until the first real providers exist (the PostgreSQL search store and queue and the
+    file-system blob store of Phases 1 to 3), the hosts get the in-memory providers of the test toolkit, so
+    that they start at all. Nothing enables them outside the Development settings, and a build that must
+    not carry them sets PrismRagIncludeTestPlugins to false. This group goes when the real providers arrive.
+  -->
+  <ItemGroup Label="Walking skeleton" Condition="'$(PrismRagIncludeTestPlugins)' != 'false'">
+    <PrismRagPlugin Include="$(SolutionRoot)tests/PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
   <ItemGroup Label="Project references" Condition="'@(PrismRagPlugin)' != ''">
     <ProjectReference Include="@(PrismRagPlugin)" />
   </ItemGroup>

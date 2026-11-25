@@ -6,14 +6,25 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (123)
+### NuGet packages (131)
 
 | Package | Version | Licence |
 |---|---|---|
 | Aspire.Hosting | 17.0.0 | MIT |
 | Aspire.Hosting.AppHost | 17.0.0 | MIT |
 | Aspire.Hosting.Dotnet | 17.0.0 | MIT |
+| Aspire.Hosting.JavaScript | 17.0.0 | MIT |
+| Aspire.Hosting.PostgreSQL | 17.0.0 | MIT |
+| AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
+| BouncyCastle.Cryptography | 2.7.0 | MIT |
+| Docker.DotNet.Enhanced | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.Handler.Abstractions | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.LegacyHttp | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.NativeHttp | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.NPipe | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
+| Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -32,23 +43,20 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Agents.AI | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Abstractions | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Workflows | 1.28.0 | MIT |
+| Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
+| Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
 | Microsoft.CodeAnalysis.BannedApiAnalyzers | 5.6.0 | MIT |
 | Microsoft.CodeAnalysis.PublicApiAnalyzers | 5.6.0 | MIT |
 | Microsoft.Extensions.AI | 10.11.0 | MIT |
-| Microsoft.Extensions.AI.Abstractions | 10.5.2 | MIT |
 | Microsoft.Extensions.AI.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 10.11.0 | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
-| Microsoft.Extensions.Caching.Abstractions | 10.0.7 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 10.10.0 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Redaction | 11.0.1 | MIT |
-| Microsoft.Extensions.Configuration | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration | 11.0.0 | MIT |
-| Microsoft.Extensions.Configuration.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Abstractions | 11.0.0 | MIT |
-| Microsoft.Extensions.Configuration.Binder | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Binder | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.CommandLine | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.15 | MIT |
@@ -56,30 +64,24 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Configuration.Json | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.UserSecrets | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.AutoActivation | 11.0.1 | MIT |
 | Microsoft.Extensions.Diagnostics | 10.0.15 | MIT |
-| Microsoft.Extensions.Diagnostics.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Diagnostics.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Diagnostics.ExceptionSummarization | 11.0.1 | MIT |
-| Microsoft.Extensions.Diagnostics.HealthChecks | 10.0.15 | MIT |
-| Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions | 10.0.15 | MIT |
+| Microsoft.Extensions.Diagnostics.HealthChecks | 11.0.0 | MIT |
 | Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Features | 10.0.15 | MIT |
-| Microsoft.Extensions.FileProviders.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.FileProviders.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.FileProviders.Physical | 10.0.15 | MIT |
 | Microsoft.Extensions.FileSystemGlobbing | 10.0.12 | MIT |
 | Microsoft.Extensions.FileSystemGlobbing | 10.0.15 | MIT |
 | Microsoft.Extensions.Hosting | 10.0.15 | MIT |
-| Microsoft.Extensions.Hosting.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Hosting.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Http | 10.0.15 | MIT |
 | Microsoft.Extensions.Http.Diagnostics | 11.0.1 | MIT |
 | Microsoft.Extensions.Http.Resilience | 11.0.1 | MIT |
 | Microsoft.Extensions.Logging | 10.0.15 | MIT |
-| Microsoft.Extensions.Logging.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Logging.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Logging.Configuration | 10.0.15 | MIT |
 | Microsoft.Extensions.Logging.Console | 10.0.15 | MIT |
@@ -88,10 +90,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Logging.EventSource | 10.0.15 | MIT |
 | Microsoft.Extensions.ObjectPool | 10.0.12 | MIT |
 | Microsoft.Extensions.ObjectPool | 10.0.15 | MIT |
-| Microsoft.Extensions.Options | 10.0.15 | MIT |
 | Microsoft.Extensions.Options | 11.0.0 | MIT |
 | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT |
-| Microsoft.Extensions.Primitives | 10.0.15 | MIT |
 | Microsoft.Extensions.Primitives | 11.0.0 | MIT |
 | Microsoft.Extensions.Resilience | 11.0.1 | MIT |
 | Microsoft.Extensions.ServiceDiscovery | 11.0.1 | MIT |
@@ -101,6 +101,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
+| Microsoft.OpenApi | 2.13.0 | MIT |
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |
 | Microsoft.Win32.SystemEvents | 6.0.0 | MIT |
@@ -109,6 +110,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
+| Npgsql | 8.0.3 | PostgreSQL |
 | OpenTelemetry | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.21.0 | Apache-2.0 |
@@ -125,6 +127,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | PolyType | 1.3.1 | MIT |
 | QRCoder | 1.8.0 | MIT |
 | Semver | 3.0.0 | MIT |
+| SharpZipLib | 1.4.2 | MIT |
+| SSH.NET | 2026.0.0 | MIT |
 | StreamJsonRpc | 2.25.29 | MIT |
 | System.Diagnostics.DiagnosticSource | 11.0.0 | MIT |
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
@@ -132,6 +136,10 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.IO.Hashing | 10.0.15 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Threading.RateLimiting | 8.0.0 | MIT |
+| Testcontainers | 4.17.0 | MIT |
+| Testcontainers.PostgreSql | 4.17.0 | MIT |
+| xunit.v3.common | 4.0.3 | Apache-2.0 |
+| xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |
 
 ### npm packages (106)
@@ -247,22 +255,17 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (45)
+### NuGet packages (37)
 
 | Package | Version | Licence |
 |---|---|---|
+| Aspire.Hosting.Testing | 17.0.0 | MIT |
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
-| BouncyCastle.Cryptography | 2.7.0 | MIT |
 | CsCheck | 5.0.1 | Apache-2.0 |
-| Docker.DotNet.Enhanced | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.Handler.Abstractions | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.LegacyHttp | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.NativeHttp | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.NPipe | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
-| Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
+| Microsoft.AspNetCore.TestHost | 10.0.15 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.AI | 11.0.1 | MIT |
@@ -270,6 +273,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
+| Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | see License.txt in the package |
 | Microsoft.Testing.Extensions.Telemetry | 2.5.2 | MIT |
@@ -282,17 +286,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
-| SharpZipLib | 1.4.2 | MIT |
-| SSH.NET | 2026.0.0 | MIT |
+| NetArchTest.eNhancedEdition | 1.4.5 | MIT |
+| Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
-| Testcontainers | 4.17.0 | MIT |
-| Testcontainers.PostgreSql | 4.17.0 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
 | xunit.v3.assert | 4.0.3 | Apache-2.0 |
-| xunit.v3.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.core.mtp-v2 | 4.0.3 | Apache-2.0 |
-| xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | xunit.v3.mtp-v2 | 4.0.3 | Apache-2.0 |
 | xunit.v3.runner.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.runner.inproc.console | 4.0.3 | Apache-2.0 |

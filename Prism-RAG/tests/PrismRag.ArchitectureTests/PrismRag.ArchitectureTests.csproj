@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Dependency and convention rules. The full rule set (module boundaries, layering, visibility) arrives with WP-0.10. -->
+  <!--
+    Dependency and convention rules. Every project under src/BuildingBlocks, src/Modules, src/Plugins and
+    src/Clients must be referenced here, or no rule would see it; a test fails when one is missing.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.eNhancedEdition" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
@@ -10,6 +17,9 @@
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,33 @@
-// The application model. PostgreSQL, the API, the worker and the web client's dev server are added with WP-0.10.
+// The application model: what the system consists of and how its parts find one another. Run it to start
+// everything for local development, with the dashboard that shows the logs, traces and metrics of all of it.
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+// PostgreSQL is the one mandatory dependency. The image carries pgvector, which the default search store needs.
+var postgres = builder.AddPostgres("postgres").WithImage("pgvector/pgvector", "pg17");
+var database = postgres.AddDatabase("prismrag");
+
+var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
+    .WithReference(database)
+    .WaitFor(database)
+    .WithHttpHealthCheck("/health/ready");
+
+builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
+    .WithReference(database)
+    .WaitFor(database)
+    .WithHttpHealthCheck("/health/ready");
+
+// The web client runs on its own development server, which passes the API paths on to the API host. A test
+// of the back end alone switches it off with PrismRag:AppHost:Web=false.
+if (!string.Equals(builder.Configuration["PrismRag:AppHost:Web"], "false", StringComparison.OrdinalIgnoreCase))
+{
+    builder.AddViteApp("web", "../../Web/prismrag-web")
+        .WithReference(api)
+        .WithEnvironment("PRISMRAG_API_URL", api.GetEndpoint("http"))
+        .WaitFor(api);
+}
+
 await builder.Build().RunAsync();
+
+/// <summary>A type of this assembly for the test host to find the application model by.</summary>
+internal static class AppHostAssembly;

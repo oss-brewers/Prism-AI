@@ -31,9 +31,11 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
+    <Project Path="tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj" />
     <Project Path="tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj" />
     <Project Path="tests/PrismRag.Conformance.Tests/PrismRag.Conformance.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
     <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
@@ -44,5 +46,6 @@
     <Project Path="tests/fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
   </Folder>
 </Solution>

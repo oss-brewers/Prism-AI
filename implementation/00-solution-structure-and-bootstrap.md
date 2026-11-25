@@ -396,7 +396,7 @@ Test invocation convention (inside the scripts): `dotnet test --solution PrismRa
                  "paths": [ "src/Web/prismrag-web/src/**", "src/Clients/prismrag-client-ts/src/**" ],   // matched on file paths in the web Cobertura report
                  "excludeFiles": [ "**/src/test/**", "**/*.d.ts", "**/schema.d.ts", "**/main.tsx", "**/*.test.ts", "**/*.test.tsx" ] }
   },
-  "exclude": { "files": [ "**/Migrations/**", "**/*.g.cs", "**/Program.cs", "src/Clients/PrismRag.Client/Generated/**" ],
+  "exclude": { "files": [ "**/Migrations/**", "**/*.g.cs", "**/*.generated.cs", "**/obj/**", "**/Program.cs", "src/Clients/PrismRag.Client/Generated/**" ],
                "attributes": [ "System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute", "System.CodeDom.Compiler.GeneratedCodeAttribute" ] }
 }
 ```

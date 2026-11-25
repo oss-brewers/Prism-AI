@@ -54,6 +54,8 @@ Application code returns `Result<T>`; an `Error` has a stable `Code`, a `Kind`, 
 
 Error codes are constants in the Contracts projects, listed in the OpenAPI description, and covered by a test that fails when a code is removed or renamed.
 
+Every problem document carries two extension members: `code`, the stable code of the error, and `traceId`, the id of the request's trace. A validation error adds `errors`, the messages by field. A failed dependency is 503, or 504 when its code ends with `.timeout`. An unhandled exception is answered by the same handler in every environment, with the code `internal.error` and nothing about the cause.
+
 ### 1.4 Streaming
 
 Streaming endpoints return `text/event-stream` using the framework's server-sent-events result. A `RunEventStream` adapter turns `IAsyncEnumerable<RunEvent>` into events with `id` = sequence, `event` = type and JSON data, sends a comment heartbeat every 15 seconds, and honours `Last-Event-ID` by reading persisted events before following live ones. Client disconnect cancels interactive chat generation; for agent runs it only detaches the observer.

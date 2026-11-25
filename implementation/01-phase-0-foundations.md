@@ -378,28 +378,34 @@ The canvas uses `@xyflow/react`. This work package confirms the performance targ
 | Project | Type | Responsibility |
 |---|---|---|
 | `PrismRag.ServiceDefaults` | `AddServiceDefaults`, `MapDefaultEndpoints` | OpenTelemetry (traces, metrics, logs; OTLP exporter), health checks (`/health/live`, `/health/ready`), resilience defaults |
-| `PrismRag.Infrastructure/Hosting` | `HostRoleOptions`, `HostRoles` (flags), `RoleGate` | Parse `PrismRag:Host:Roles`; conditional registration of role services |
+| `PrismRag.Infrastructure/Hosting` | `HostRoleOptions`, `HostRoles` (flags), `HostKind`, `RoleGate` | Parse `PrismRag:Host:Roles`; conditional registration of role services |
 | | `GracefulShutdown` | Stop intake, drain window, lease release hook |
-| | `HostHeartbeatService` | Writes `host_heartbeats` (no-op until Phase 1 persistence) |
-| `PrismRag.Api` | `Program` | Service defaults, plugin host, problem-details handler, OpenAPI document, `GET /api/v1/system/info` (version, roles, plugins) |
-| `PrismRag.Worker` | `Program` | Service defaults, plugin host, role gate |
-| `PrismRag.AppHost` | `Program` | PostgreSQL resource (with `pgvector` image), API and worker projects, the web client's Vite dev server through the JavaScript hosting integration (proxying API paths to `PrismRag.Api`), health-check wiring |
-| `tests/PrismRag.ArchitectureTests` | Rule classes | Rules below |
+| | `HostHeartbeatService`, `IHostHeartbeatWriter` | Writes `host_heartbeats` (no-op until Phase 1 persistence) |
+| | `AddPrismRagHost` | What both hosts set up the same way: roles, plugins with their readiness check, graceful shutdown, heartbeat |
+| `PrismRag.Infrastructure/Plugins` | `PluginReadinessCheck` | Makes `/health/ready` reflect the plugin registry |
+| `PrismRag.Api` | `Program`, `ApiHost` | Service defaults, plugin host, problem-details handler, OpenAPI document, `GET /api/v1/system/info` (version, roles, plugins, telemetry). `ApiHost` holds the composition so that a test builds the same host on a test server |
+| | `ProblemMapping` | The one mapper from `Error` to an RFC 9457 problem document |
+| `PrismRag.Worker` | `Program` | Service defaults, plugin host, role gate, health endpoints |
+| `PrismRag.AppHost` | `AppHost` | PostgreSQL resource (with `pgvector` image), API and worker projects, the web client's Vite dev server through the JavaScript hosting integration (proxying API paths to `PrismRag.Api`), health-check wiring |
+| `build/Plugins.props` | *Walking skeleton* group | Compiles the in-memory plugin of the test toolkit into the hosts until the first real providers exist; only the Development settings enable it |
+| `tests/PrismRag.ArchitectureTests` | `ArchitectureRules` and the rule classes | Rules below; each rule is a function that returns what breaks it |
 
 **Tests**
 
 | Project | Test class | Cases |
 |---|---|---|
-| `PrismRag.ArchitectureTests` (Unit) | `ModuleBoundaryTests` | a module assembly references other modules only via `*.Contracts` · no module references any `PrismRag.Plugins.*` assembly · no cycles between modules (graph from design document 01) |
+| `PrismRag.ArchitectureTests` (Unit) | `ModuleBoundaryTests` | a module assembly references other modules only via `*.Contracts` and along the module graph · no module references any `PrismRag.Plugins.*` assembly · no cycles between modules (graph from design document 01) · every project under `src` is referenced by the tests |
 | | `LayeringTests` | `Domain` namespaces do not reference EF Core, ASP.NET Core or Agent Framework · `Abstractions` references only allowed assemblies · `Contracts` projects expose no EF or framework types |
-| | `VisibilityTests` | types in module projects are internal except `<Name>Module` · every public type in `Abstractions` has XML documentation |
+| | `VisibilityTests` | types in module projects are internal except `<Name>Module` · every public type in the contract assemblies has XML documentation |
 | | `ConventionTests` | async methods end with `Async` and accept a `CancellationToken` · no `IWorkspaceContext` parameter on repository methods · handlers return `Result` types · test classes have a category trait or inherit the default |
 | | `PreviewDependencyTests` | only projects listed in `PreviewAdapters.txt` reference pre-release packages |
-| | `SeededViolationTests` | each rule fails against a fixture assembly containing the violation (proves the rule works) |
+| | `SeededViolationTests` | each rule fails against a seeded violation: a fixture assembly for the rules about types, a made-up reference graph for the rules about references (proves the rule works) |
 | `PrismRag.Infrastructure.Tests` (Unit) | `HostRolesTests` | parse `all` · parse list · unknown role fails · API host always has `api` · worker rejects `api` |
 | | `GracefulShutdownTests` | stops intake first · waits for in-flight work up to the window · invokes lease release |
-| `PrismRag.E2E.Tests` (E2E) | `SkeletonTests` | AppHost starts · `/health/live` 200 · `/health/ready` 200 with in-memory plugins · `/api/v1/system/info` returns version and roles · an unhandled exception returns problem details with a trace id · a request produces a trace with the expected service name |
-| `PrismRag.Api.Tests` (Component) | `ProblemDetailsTests` | each `ErrorKind` maps to its status code · validation error lists fields · unexpected error hides detail |
+| | `HostHeartbeatServiceTests` | a heartbeat at once and at every interval |
+| `PrismRag.E2E.Tests` (E2E) | `SkeletonTests` | AppHost starts · `/health/live` 200 · `/health/ready` 200 with in-memory plugins, for the API host and the worker · `/api/v1/system/info` returns version and roles · a path that does not exist returns problem details with a trace id · the API host exports telemetry under the name of its resource |
+| `PrismRag.Api.Tests` (Component) | `ProblemDetailsTests` | each `ErrorKind` maps to its status code · validation error lists fields · unexpected error hides detail · an unhandled exception returns problem details with a trace id |
+| | `SkeletonHostTests` | live and ready · an unhealthy plugin behind a selected port makes the host not ready · system info · the OpenAPI document is served · a host without plugins fails naming the first missing port · the trace id of a problem is the id of the request's trace |
 
 **Coverage:** default thresholds for touched projects · **Verify:** `./build.ps1 ci-pr`
 

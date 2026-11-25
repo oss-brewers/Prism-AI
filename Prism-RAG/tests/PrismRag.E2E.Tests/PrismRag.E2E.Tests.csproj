@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    End-to-end tests: the application model is started through the Aspire test host, with real processes
+    and a real PostgreSQL container, and the tests call the public endpoints. They need Docker.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory>E2E</DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
+  </ItemGroup>
+
+</Project>
