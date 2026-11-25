@@ -203,7 +203,9 @@ public enum SearchCapabilities
 
 The same pattern applies to other ports: `BlobCapabilities` (signed URLs, ranged reads, server-side copy), `QueueCapabilities` (priorities, delayed delivery, push signals), `ModelCapabilities` (streaming, tools, structured output, vision, reasoning), `ConnectorCapabilities` (incremental cursor, deletion detection, permissions), `SandboxCapabilities` (languages, network policy, file I/O).
 
-`TCK-SEARCH` runs each ranking fixture twice — with the capability and with it masked — and requires identical ordering, which proves the fallbacks.
+`TCK-SEARCH` runs each ranking fixture twice — with the capability and with it masked — and requires identical ordering, which proves the fallbacks. The kit holds a reference computation for each of them, written against the port alone (`SearchKit` in `PrismRag.Conformance`), and that computation is the definition of the fallback.
+
+**How a search is ranked.** The steps are the same in every store. Each query leg produces its own list: the lexical leg its best `LexicalQuery.K` matches, the dense leg its `DenseQuery.K` nearest neighbours. Several lists are fused: for a weighted sum each list is scaled to 0–1 by its own lowest and highest score (a list of equal scores counts as all 1), multiplied by its weight, and added; for reciprocal-rank fusion a record scores the weight of each list divided by the rank constant plus its rank in that list, counted from 1. Rank features are then added to the score of every candidate: the priority times its weight, plus the weight of each tag times the record's feature for that tag. The candidates are sorted by score and then by id, and only then paged, so the candidates do not depend on the page that is asked for. A regular expression on its own returns its matches in reading order; with other legs it acts as a filter.
 
 ## 7. Port catalogue
 

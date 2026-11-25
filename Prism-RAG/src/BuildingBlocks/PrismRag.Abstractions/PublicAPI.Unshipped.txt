@@ -1680,6 +1680,8 @@ PrismRag.Abstractions.Search.LexicalQuery.<Clone>$() -> PrismRag.Abstractions.Se
 PrismRag.Abstractions.Search.LexicalQuery.Equals(PrismRag.Abstractions.Search.LexicalQuery? other) -> bool
 PrismRag.Abstractions.Search.LexicalQuery.Fields.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.FieldBoost!>!
 PrismRag.Abstractions.Search.LexicalQuery.Fields.init -> void
+PrismRag.Abstractions.Search.LexicalQuery.K.get -> int
+PrismRag.Abstractions.Search.LexicalQuery.K.init -> void
 PrismRag.Abstractions.Search.LexicalQuery.LexicalQuery() -> void
 PrismRag.Abstractions.Search.LexicalQuery.MinimumShouldMatch.get -> double
 PrismRag.Abstractions.Search.LexicalQuery.MinimumShouldMatch.init -> void

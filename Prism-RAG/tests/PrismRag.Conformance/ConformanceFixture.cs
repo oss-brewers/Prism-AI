@@ -75,6 +75,21 @@ public abstract class SecretStoreFixture : ConformanceFixture
     public virtual Task<IReadOnlyList<byte[]>?> ReadStoredPayloadsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<byte[]>?>(null);
 }
 
+/// <summary>The fixture of <c>TCK-SEARCH</c>.</summary>
+public abstract class SearchIndexFixture : ConformanceFixture
+{
+    /// <summary>The search store under test.</summary>
+    public abstract PrismRag.Abstractions.Search.ISearchIndexProvider Provider { get; }
+
+    /// <summary>The number of records of the bulk case. 10,000 unless a fixture has a reason for less.</summary>
+    public virtual int BulkRecords => 10_000;
+
+    private Task<SearchKitCorpus>? _corpus;
+
+    /// <summary>The corpus of the kit, written into the store once and shared by the cases that only read.</summary>
+    public Task<SearchKitCorpus> CorpusAsync() => _corpus ??= SearchKit.SeedAsync(Provider, CancellationToken.None);
+}
+
 /// <summary>What every conformance kit shares.</summary>
 /// <typeparam name="TFixture">The fixture of the kit.</typeparam>
 public abstract class ConformanceTests<TFixture>(TFixture fixture)

@@ -41,6 +41,12 @@ public sealed record LexicalQuery
 
     /// <summary>The query as the user wrote it, for a store that analyses text itself.</summary>
     public string? RawText { get; init; }
+
+    /// <summary>
+    /// How many of its best matches the leg contributes. Like the K of the other legs it bounds the candidates
+    /// that are fused and boosted, whatever page of them is asked for.
+    /// </summary>
+    public int K { get; init; } = SearchRequest.DefaultLimit;
 }
 
 /// <summary>The vector leg of a search.</summary>
@@ -262,6 +268,11 @@ public sealed record SearchRequest(IndexScope Scope)
         if (Lexical is { Terms.Count: 0, Phrases.Count: 0 } && string.IsNullOrWhiteSpace(Lexical.RawText))
         {
             issues.Add(new ValidationIssue(nameof(Lexical), "A lexical query needs a term, a phrase or the raw text."));
+        }
+
+        if (Lexical is { K: < 1 })
+        {
+            issues.Add(new ValidationIssue(nameof(Lexical), "A lexical query must ask for at least one match."));
         }
 
         if (Regex is not null && string.IsNullOrEmpty(Regex.Pattern))

@@ -151,11 +151,13 @@ public sealed class SearchRequestTests
         var emptyVector = new SearchRequest(_scope) { Dense = new DenseQuery(ReadOnlyMemory<float>.Empty) }.Validate();
         var noNeighbours = new SearchRequest(_scope) { Dense = new DenseQuery(new float[] { 1f }, K: 0) }.Validate();
         var emptyLexical = new SearchRequest(_scope) { Lexical = new LexicalQuery() }.Validate();
+        var noMatches = new SearchRequest(_scope) { Lexical = _lexical with { K = 0 } }.Validate();
         var emptyPattern = new SearchRequest(_scope) { Regex = new RegexQuery(string.Empty) }.Validate();
 
         emptyVector.Issues.Should().ContainSingle().Which.Field.Should().Be("Dense");
         noNeighbours.Issues.Should().ContainSingle().Which.Field.Should().Be("Dense");
         emptyLexical.Issues.Should().ContainSingle().Which.Field.Should().Be("Lexical");
+        noMatches.Issues.Should().ContainSingle().Which.Field.Should().Be("Lexical");
         emptyPattern.Issues.Should().ContainSingle().Which.Field.Should().Be("Regex");
     }
 }
