@@ -1,12 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Applies database migrations and creates search collections, then exits. Deployments run it to
-    completion before the API and the worker start. Its content arrives with Phase 1.
+    Applies the migrations of every module, the seed data and the schema version, then exits (ADR-015).
+    Deployments run it to completion before the API host and the worker start.
   -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+  </ItemGroup>
 
 </Project>

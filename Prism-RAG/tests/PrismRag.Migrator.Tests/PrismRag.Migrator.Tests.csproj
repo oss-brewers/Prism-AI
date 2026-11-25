@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Covers PrismRag.Migrator and the helpers of the migrations assembly, against PostgreSQL in a container. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the runner's tests need a database (Integration); the command line's do not (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

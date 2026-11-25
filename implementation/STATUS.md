@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 (complete; it waits only for WP-0.10) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
+| 1 — Platform Core | R1 | 12 | 0 | 1 | 0 | 0 | 11 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **7** | **3** | **0** | **0** | **121** |
+| **Total** |  | **131** | **7** | **4** | **0** | **0** | **120** |
 <!-- summary:end -->
 
 ## Work packages
@@ -64,7 +64,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 1.1 | Persistence foundation and migrator | L | 0.10 | Not started |  |  |  |
+| 1.1 | Persistence foundation and migrator | L | 0.10 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-0.10, on which it depends, is closed. Base context, conventions, auditing, unit of work, dialect, schema version guard, initial migration and migrator; 77 persistence tests, 28 migrator tests and the end-to-end tests pass, the last with the migrator in the application model; coverage of the infrastructure project 98 % line; see the record below |
 | 1.2 | Workspace scope and row-level security | L | 1.1 | Not started |  |  |  |
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | Not started |  |  |  |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | Not started |  |  |  |
@@ -383,7 +383,7 @@ Three things the tests pinned down that the sketches left open:
 2. Two scopes are equal when they name the same workspace and the same set of datasets, whatever the order or repetition.
 3. A blob key cannot be built outside the documented layout: every factory checks each segment, and reading a key from text applies the same rules.### WP-0.5 — Plugin loader, registry and SDK
 
-**State on 2026-11-25:** done.
+**State on 2026-11-25:** complete; in review only because a work package cannot be done before the one it depends on, and WP-0.10 waits for a person to look at the dashboard once. When WP-0.10 is closed, this one is set to *Done* with no further work.
 
 Delivered in `src/BuildingBlocks/PrismRag.Infrastructure/Plugins`:
 
@@ -437,7 +437,7 @@ The three findings, each pinned down by a test:
 3. Workflow state is private to the executor that wrote it unless a scope name is given, and a read without one returns the default silently. The variable store always uses a named scope.
 ### WP-0.7 — Test toolkit and conformance scaffolding
 
-**State on 2026-11-25:** done.
+**State on 2026-11-25:** complete; in review only because a work package cannot be done before the one it depends on, and WP-0.10 waits for a person to look at the dashboard once. When WP-0.10 is closed, this one is set to *Done* with no further work.
 
 Delivered in `tests/PrismRag.Testing` (the toolkit, a package):
 
@@ -525,7 +525,31 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 ### WP-3.14 — Probe: Prism Flowline as a workflow host
 
 **State on 2026-11-25:** not started, and it cannot start yet: it waits for a precondition outside this repository. The probe needs Prism Flowline built for .NET 10 and for the Agent Framework version pinned here (1.28.0); on this day Flowline targets .NET 9 and 1.16.0, and its owner has said the update comes first. The wait holds up nothing else: WP-3.15 does not depend on the probe and is built from design document 04, section 6.7 if the probe has not run by then. The work package was added with ADR-028, accepted on the same day; see the deviations log.
-## Deviations and decisions log
+### WP-1.1 — Persistence foundation and migrator
+
+**State on 2026-11-25:** complete; in review only because a work package cannot be done before the one it depends on, and WP-0.10 waits for a person to look at the dashboard once. When WP-0.10 is closed, this one is set to *Done* with no further work.
+
+| Delivered | Where |
+|---|---|
+| Base context with snake-case naming, the `xmin` concurrency token, id converters and snake-case JSON keys; one context per module with its own history table, refusing another module's entities | `PrismRag.Infrastructure/Persistence` |
+| Auditing interceptor, unit of work with the domain-event hook that WP-1.3 fills, the PostgreSQL dialect, the schema version and its guard | the same |
+| `IHasDomainEvents`, implemented by `AggregateRoot<TId>` | `PrismRag.SharedKernel` |
+| The initial migration (extensions, `schema_info`, the application role `prismrag_app` and its default privileges) and the helpers migrations use | `PrismRag.Infrastructure.Migrations.Postgres` |
+| The migrator, with `--dry-run` and `--target` | `PrismRag.Migrator` |
+| The migrator in the application model; the API host and the worker wait for it to complete | `PrismRag.AppHost` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing, with further cases: 77 in `PrismRag.Infrastructure.Tests/Persistence` (unit and component, on PostgreSQL in a container) and 28 in `PrismRag.Migrator.Tests` (integration and unit) |
+| Completion criterion | `SkeletonTests` starts the application model: the migrator runs against PostgreSQL and exits with 0, then both hosts start behind the schema version guard and pass all six end-to-end tests |
+| What the database allows the application role | Read `schema_info`; read and write the rows of tables created later; nothing else: altering or creating tables, writing `schema_info` and reading the history tables are refused (`MigrationRunnerTests`) |
+| Row-level security helper | A connection acting as the application role sees no row before it sets its workspace, sees that workspace's rows after, and cannot write another workspace's (`MigrationBuilderExtensionsTests`) |
+| Scripts for operators | The plain and the idempotent script both run on an empty database, the idempotent one twice |
+| `verify`, unit, component, conformance, integration and end-to-end tiers, the coverage gate | All pass: 726 unit, 49 component, 367 conformance (12 skipped as before), 20 integration and 6 end-to-end tests. Coverage: `PrismRag.Infrastructure` 98 % line and 92 % branch, `PrismRag.Migrator` 99 % and 98 %, `PrismRag.Infrastructure.Migrations.Postgres` 98 % and 100 % |
+
+**Two things found on the way.** A shadow property named `Version` collided with `schema_info`'s own `version` column, so the concurrency token's property is named `xmin`, like its column. And EF Core writes the text of a SQL operation as it is given: every statement ran when the migrator applied it, one command at a time, but the scripts an operator would run had statements without terminators. The helpers now end each one, and the script tests would catch a regression.
+
+**Known and accepted.** The third-party notices count the packages of `Microsoft.EntityFrameworkCore.Design` (Roslyn, MSBuild) as shipped, because the notices rule counts everything a project under `src/` resolves; that package is referenced by the migrations project with `PrivateAssets="all"` and does not reach the migrator's output. The over-statement is conservative.## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
 
@@ -610,3 +634,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-25 | 0.9 | Metrics on Linux x64 and arm64 and on Windows x64 | Windows x64 on the development machine, held to eight logical processors, and Linux x64 in a container limited to eight processors and 16 GiB, the size of the reference worker. Linux arm64 only as a check that the pipeline works: two pages under emulation gave the same scores as on x64; emulated timings mean nothing | No arm64 machine was available. The pipeline matrix of WP-5.2 measures arm64 |
 | 2026-11-25 | 0.9 | `SkiaSharp` 4.157.0 pinned on its own | `SkiaSharp.NativeAssets.Linux.NoDependencies` 4.157.0 pinned beside it, in the central package list and in design document 01 and document 00 | `PDFtoImage` 5.4.0 brings version 4.150.1 of the Linux native library, which SkiaSharp 4.157.0 refuses to load: rendering failed on Linux with the versions as pinned |
 | 2026-11-25 | 0.9 | The plan's section on WP-0.9 as first written | Rewritten to describe what was built, what remains for a person, and a completion criterion that names the review of the amendments the report proposes to design document 05 | The plan and the work must agree |
+| 2026-11-25 | 1.1 | The migrator ensures the search collections (a no-op until Phase 3) | Not built in WP-1.1; WP-3.3, which already names the step, adds it with the search plugin | There is nothing to ensure until a search provider exists, and an empty step would be untested code |
+| 2026-11-25 | 1.1 | Hosts compare the schema version at start-up | The guard and the database are registered only when `ConnectionStrings:prismrag` is configured; a host without it starts as before | The component tests of Phase 0 run hosts without a database. Until a module stores data there is nothing for them to need it for; the work package that adds the first module table makes the connection string required |
+| 2026-11-25 | 1.1 | Core coverage thresholds for `PrismRag.Infrastructure/Persistence` | Default thresholds for `PrismRag.Infrastructure`, which reached 98 % line and 92 % branch | `build/coverage-thresholds.json` groups by assembly; a folder of an assembly cannot have thresholds of its own |
+| 2026-11-25 | 1.1 | The shared kernel unchanged by this work package | `IHasDomainEvents` added and implemented by `AggregateRoot<TId>` | The unit of work must find the domain events of any aggregate, whatever the type of its id, without reflection |
+| 2026-11-25 | 1.1 | Migrations add raw SQL through `MigrationBuilder.Sql` | The helpers terminate every statement; `.editorconfig` treats the generated migrations as generated code, and turns off CA2100 for the migrator's one statement that names a history table and for SQL written by tests, each with its reason | EF Core does not terminate SQL operations, which broke scripts; the analysers otherwise judge EF's output and test set-up code by the rules for product code |

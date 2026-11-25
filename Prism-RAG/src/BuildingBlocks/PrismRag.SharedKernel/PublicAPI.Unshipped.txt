@@ -68,6 +68,9 @@ PrismRag.SharedKernel.Domain.Entity<TId>.Equals(PrismRag.SharedKernel.Domain.Ent
 PrismRag.SharedKernel.Domain.Entity<TId>.Id.get -> TId
 PrismRag.SharedKernel.Domain.IDomainEvent
 PrismRag.SharedKernel.Domain.IDomainEvent.OccurredAt.get -> System.DateTimeOffset
+PrismRag.SharedKernel.Domain.IHasDomainEvents
+PrismRag.SharedKernel.Domain.IHasDomainEvents.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Domain.IDomainEvent!>!
+PrismRag.SharedKernel.Domain.IHasDomainEvents.TakeDomainEvents() -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Domain.IDomainEvent!>!
 PrismRag.SharedKernel.Error
 PrismRag.SharedKernel.Error.Code.get -> string!
 PrismRag.SharedKernel.Error.Error(PrismRag.SharedKernel.Error! original) -> void

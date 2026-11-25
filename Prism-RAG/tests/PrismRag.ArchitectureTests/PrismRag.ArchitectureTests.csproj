@@ -14,6 +14,7 @@
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />

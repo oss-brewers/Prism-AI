@@ -33,41 +33,54 @@
 
 ### WP-1.1 — Persistence foundation and migrator
 
-**Requirements:** FR-ADM-011; ADR-015; design 02 §3, §10 · **Depends on:** 0.10 · **Size:** L
+**Requirements:** FR-ADM-011; ADR-015; design 02 §3, §7, §10 · **Depends on:** 0.10 · **Size:** L
 
 **Code**
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Infrastructure/Persistence` | `PrismRagDbContext` (abstract base) | Snake-case naming, `xmin` concurrency token convention, strongly typed id converters registered by convention, JSON column helpers, `ApplyConfigurationsFromAssembly` per module |
-| | `ModuleDbContext<TModule>` pattern | One `DbContext` per module mapped to the same database with a module-specific migrations history filter; cross-module tables never mapped |
-| | `AuditingInterceptor` | Sets `created_at/by`, `updated_at/by` from `TimeProvider` and the current principal |
-| | `StronglyTypedIdConvention`, `JsonColumnConvention` | Model-building conventions |
-| | `IUnitOfWork`, `UnitOfWork` | `SaveChangesAsync` with domain-event collection hook (used by WP-1.3) |
-| | `IRelationalDialect`, `PostgresDialect` | Provider-specific SQL fragments (skip-locked, notify, advisory lock, row-level-security statements) |
-| | `SchemaVersionGuard : IHostedLifecycleService` | Compares expected schema version with `schema_info`; fails start-up on mismatch with the remedy in the message |
-| `PrismRag.Infrastructure.Migrations.Postgres` | Initial migration | Extensions (`vector`, `citext`, `ltree`, `pgcrypto`), `schema_info`, application role without table ownership |
-| | `MigrationBuilderExtensions` | `EnableWorkspaceRls(table)`, `CreateMonthlyPartitions(table, months)` |
-| `PrismRag.Migrator` | `Program`, `MigrationRunner` | Applies pending migrations for all module contexts in dependency order, applies seed resources, ensures search collections (no-op until Phase 3), writes `schema_info`; `--dry-run`, `--target` |
+| `PrismRag.SharedKernel` | `IHasDomainEvents` | Implemented by `AggregateRoot<TId>`, so that the unit of work finds the events of any aggregate whatever the type of its id |
+| `PrismRag.Infrastructure/Persistence` | `PrismRagDbContext` (abstract base) | Snake-case naming, the `xmin` concurrency token, strongly typed id converters registered by convention, JSON documents with snake-case keys |
+| | `ModuleDbContext<TModule>`, `IPersistenceModule`, `EntityConfigurationForAttribute` | One `DbContext` per module mapped to the same database, with a history table of its own (`__migrations_<module>`); configurations read from the module's assembly; a context that maps an entity of another assembly fails to build its model |
+| | `ConcurrencyToken` | A shadow property `xmin` on every entity with a table, mapped to the system column; `ConcurrencyToken.Of` gives it out for entity tags |
+| | `StronglyTypedIdConvention`, `StronglyTypedIdConverter<TId>` | Every strongly typed id of the shared kernel and of the module stored as `uuid`, nullable ones too |
+| | `IVersionedDocument`, `JsonColumnExtensions.OwnsJson`, `JsonColumnConvention` | Typed owned objects in `jsonb` columns named in snake case, with snake-case keys and a `schema_version` |
+| | `AuditingInterceptor`, `IAuditable`, `ICurrentActor`, `SystemActor` | Sets `created_at/by`, `updated_at/by` from `TimeProvider` and the current actor; never writes the created pair of an update |
+| | `IUnitOfWork`, `UnitOfWork<TContext>`, `IDomainEventSink`, `PersistenceErrors` | `SaveChangesAsync` returning a result; hands the domain events to the sinks before the save so that what they add is saved in the same transaction (WP-1.3); a stale update is `PreconditionFailed` |
+| | `IRelationalDialect`, `PostgresDialect`, `SqlIdentifier` | Provider-specific SQL fragments (skip-locked, notify, advisory lock, workspace setting, row-level security statements, monthly partitions); table names checked before they reach SQL text |
+| | `SchemaVersion`, `RelationalSchema`, `SchemaInfoRecord`, `ISchemaInfoReader` | `major.minor`; the version this build expects; `schema_info` read without a context |
+| | `SchemaVersionGuard : IHostedLifecycleService` | Fails start-up, with the remedy in the message, against a database with no version, an older version, or a newer major version; a newer minor version is accepted |
+| | `InfrastructureDbContext`, `DatabaseRoles`, `PersistenceOptions`, `AddPrismRagPersistence`, `AddModuleDbContext`, `UsePrismRagPostgres` | The context of `schema_info` and the extensions; the application role `prismrag_app`; registration from `ConnectionStrings:prismrag`, called by `AddPrismRagHost` for both hosts |
+| `PrismRag.Infrastructure.Migrations.Postgres` | Initial migration (infrastructure) | Extensions (`vector`, `citext`, `ltree`, `pgcrypto`), `schema_info` (read-only for the application role), the application role without table ownership and its default privileges |
+| | `MigrationBuilderExtensions` | `EnableWorkspaceRls(table)`, `CreateMonthlyPartitions(table, months)`, `CreateApplicationRole()`, `MakeReadOnlyForApplication(table)`; every statement terminated, so that plain and idempotent scripts run |
+| | `InfrastructureDesignTimeFactory` | For `dotnet ef migrations add` |
+| `PrismRag.Migrator` | `Program`, `MigrationRunner`, `MigrationTargets`, `ISeed`, `MigratorArguments` | Applies pending migrations for all module contexts in order, applies seed resources, takes from the application role any right on the history tables, writes `schema_info`; `--dry-run`, `--target <module>:<migration>`. The "ensure search collections" step arrives with WP-3.3 |
+| `PrismRag.AppHost` | Migrator resource | Runs the migrator against the database; the API host and the worker wait for it to complete |
+
+Until a module needs the database, a host without the connection string still starts, without the guard; the component tests of Phase 0 run hosts that way.
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Infrastructure.Tests` | `AuditingInterceptorTests` | Component | sets created fields on insert · sets updated fields on update · uses fake clock · does not change created fields on update |
-| | `ConcurrencyTokenTests` | Component | stale update throws concurrency exception · mapped to `PreconditionFailed` error |
-| | `StronglyTypedIdConventionTests` | Unit | id properties get converters · nullable ids handled |
-| | `JsonColumnTests` | Component | typed owned object round-trips through `jsonb` · `schema_version` persisted |
-| | `SchemaVersionGuardTests` | Component | matching version starts · older database fails with "run migrator" · newer major fails with "upgrade host" |
-| `PrismRag.Migrator.Tests` | `MigrationRunnerTests` | Integration | empty database → all migrations applied · second run is a no-op · `--dry-run` changes nothing · seeds applied idempotently · application role cannot alter tables |
-| | `MigrationScriptTests` | Integration | idempotent SQL script generation succeeds · down-migration of the last migration succeeds (kept for development only) |
+| `PrismRag.Infrastructure.Tests` | `AuditingInterceptorTests` | Component | sets created fields on insert · sets updated fields on update · uses fake clock · does not change created fields on update · synchronous save stamps the same way |
+| | `ConcurrencyTokenTests` | Component | stale update throws concurrency exception · mapped to `PreconditionFailed` error · each update changes the token |
+| | `StronglyTypedIdConventionTests` | Unit | id properties get converters · nullable ids handled · converter round trip · the shared kernel's ids are found |
+| | `JsonColumnTests` | Component | typed owned object round-trips through `jsonb` · `schema_version` persisted with snake-case keys · absent document is null |
+| | `SchemaVersionGuardTests` | Component | matching version starts · newer minor starts · older database fails with "run migrator" · newer major fails with "upgrade host" · no table or no row fails with "run migrator" |
+| | `UnitOfWorkTests` | Component | sinks receive the events and save with the change · without sinks the events stay · no events, no call |
+| | `ConcurrencyTokenConventionTests`, `JsonColumnConventionTests`, `ModuleBoundaryTests`, `NamingTests`, `PostgresDialectTests`, `SchemaVersionTests`, `PersistenceRegistrationTests` | Unit | the model each convention produces; a context mapping another assembly's entity fails; history table names; snake case; identifiers; SQL fragments; version parsing and the run-against rule; registration with and without a connection string |
+| `PrismRag.Migrator.Tests` | `MigrationRunnerTests` | Integration | empty database → all migrations applied and the version recorded · second run is a no-op · `--dry-run` changes nothing · seeds applied in order and idempotently · application role cannot alter tables, create tables, write `schema_info` or read the history tables · it can write a later table's rows · unknown target refused · two databases migrated at once |
+| | `MigrationScriptTests` | Integration | idempotent SQL script generation succeeds and runs twice · plain script runs · down-migration of the last migration succeeds (kept for development only) · every context matches its migrations · migrations come from the migrations assembly |
+| | `MigrationBuilderExtensionsTests` | Integration | row-level security admits the current workspace's rows only, and none when no workspace is set · monthly partitions created once · default privileges taken back · non-identifiers refused |
+| | `MigratorArgumentsTests` | Unit | command line, usage and errors |
+| `PrismRag.E2E.Tests` | `SkeletonTests` (addition) | E2E | the migrator runs to completion, with exit code 0, before the hosts start |
 
-**Coverage:** core thresholds for `PrismRag.Infrastructure/Persistence` · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.Migrator.Tests`
+**Coverage:** default thresholds for `PrismRag.Infrastructure`, `PrismRag.Infrastructure.Migrations.Postgres` and `PrismRag.Migrator` (the thresholds are set per assembly, so `Persistence` cannot have a group of its own) · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.Migrator.Tests`, `test-e2e`
 
 **Done when:** `dotnet run --project src/Hosts/PrismRag.Migrator` creates the schema under the AppHost; hosts wait for the migrator resource before starting.
 
 ---
-
 ### WP-1.2 — Workspace scope and row-level security
 
 **Requirements:** NFR-SEC-001; ADR-022; design 02 §7 · **Depends on:** 1.1 · **Size:** L

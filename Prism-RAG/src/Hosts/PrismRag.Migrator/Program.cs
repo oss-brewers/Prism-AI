@@ -1,6 +1,56 @@
-// Applies database migrations and creates search collections, then exits. Its content arrives with Phase 1.
-// Until then it has nothing to do and says so through its exit code.
+// Applies the migrations of every module, the seed data, and the schema version, then exits (ADR-015).
+// Deployments run it to completion before the API host and the worker start; the hosts refuse a schema
+// they cannot run against.
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Migrator;
+using PrismRag.ServiceDefaults;
 
-const int NotImplemented = 64;
+var arguments = MigratorArguments.Parse(args);
+if (arguments.Error is { } usage)
+{
+    await Console.Error.WriteLineAsync(usage);
+    return MigratorExitCodes.Usage;
+}
 
-return NotImplemented;
+var builder = Host.CreateApplicationBuilder(arguments.HostArguments);
+builder.AddServiceDefaults();
+
+var connectionString = builder.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
+    return MigratorExitCodes.NoDatabase;
+}
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(provider => new MigrationRunner(
+    connectionString,
+    MigrationTargets.All(connectionString),
+    provider.GetServices<ISeed>(),
+    provider.GetRequiredService<TimeProvider>(),
+    provider.GetRequiredService<ILogger<MigrationRunner>>()));
+
+using var host = builder.Build();
+try
+{
+    var report = await host.Services.GetRequiredService<MigrationRunner>().RunAsync(arguments.Options, CancellationToken.None);
+    foreach (var module in report.Modules)
+    {
+        var state = arguments.Options.DryRun
+            ? $"{module.Pending.Count} pending: {string.Join(", ", module.Pending)}"
+            : module.Applied ? $"applied {module.Pending.Count}" : "up to date";
+        Console.WriteLine($"{module.Module}: {(module.Pending.Count == 0 && arguments.Options.DryRun ? "up to date" : state)}");
+    }
+
+    Console.WriteLine(report.RecordedVersion is { } version ? $"Schema version {version} recorded." : "No schema version recorded.");
+    return MigratorExitCodes.Success;
+}
+catch (Exception exception) when (exception is not OperationCanceledException)
+{
+    await Console.Error.WriteLineAsync($"The migration failed: {exception.Message}");
+    return MigratorExitCodes.Failed;
+}

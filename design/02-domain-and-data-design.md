@@ -65,10 +65,10 @@ Chunks are not a relational entity: they live in the search index (section 5) an
 | Tenancy column | Every workspace-owned table has `workspace_id uuid not null`, first column of every secondary index |
 | Timestamps | `timestamptz`; `created_at`, `updated_at` set by an interceptor from `TimeProvider` |
 | Authorship | `created_by`, `updated_by` (user or service principal) set by the same interceptor |
-| Concurrency | PostgreSQL `xmin` as the EF concurrency token, surfaced to the API as an entity tag |
+| Concurrency | PostgreSQL `xmin` as the EF concurrency token, a shadow property of that name on every entity with a table, surfaced to the API as an entity tag |
 | Foreign keys | Declared within a module with explicit delete behaviour. Across modules, identifiers are stored without a database foreign key and integrity is kept by events |
 | Enumerations | Stored as short text values, validated by check constraints |
-| Structured settings | `jsonb` columns mapped to typed owned objects with a `schema_version` property; never untyped dictionaries in code |
+| Structured settings | `jsonb` columns mapped to typed owned objects with a `schema_version` property, their keys in snake case like the columns; never untyped dictionaries in code |
 | Soft delete | Only where recovery or audit requires it (`datasets`, `documents`, `agents`, `assistants`): `deleted_at`, filtered by a global query filter, purged by a background job after the grace period |
 | Text search on names | `citext` or lower-case functional indexes |
 | Large or append-heavy tables | Declarative range partitioning by month (`run_events`, `usage_events`, `audit_events`, `ingestion_messages`, `webhook_calls`) with retention by dropping partitions |
@@ -313,7 +313,7 @@ Three independent layers (NFR-SEC-001):
 | Layer | Mechanism |
 |---|---|
 | **Application** | `IWorkspaceContext` is set once per request (from the credential) or per job (from the envelope). The `DbContext` applies a global query filter `workspace_id = current` to every workspace-owned entity and stamps `workspace_id` on insert; saving an entity with a different workspace throws. Repositories expose no workspace parameter. |
-| **Database** | Row-level security is enabled on every workspace-owned table with the policy `workspace_id = current_setting('prismrag.workspace_id')::uuid`. A connection interceptor sets that variable at the start of each transaction. The application role does not own the tables and cannot bypass the policy; the migrator role can. |
+| **Database** | Row-level security is enabled on every workspace-owned table with the policy `workspace_id = current_setting('prismrag.workspace_id', true)::uuid`, which admits no row when the variable is not set. A connection interceptor sets that variable at the start of each transaction. The application role (`prismrag_app`) does not own the tables and cannot bypass the policy; the migrator role can. |
 | **Search and blobs** | `IndexScope` is a required argument of every search operation; plugins add the workspace filter unconditionally. Blob keys are built from the workspace by the key factory. |
 
 Cross-workspace operations (platform administration, schedulers) use an explicit `SystemScope` that must be opened in code, is audited, and is forbidden in request handlers by an architecture test.
@@ -370,7 +370,7 @@ Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId
 
 | Aspect | Design |
 |---|---|
-| Relational | EF Core migrations in `PrismRag.Infrastructure.Migrations.Postgres`. `PrismRag.Migrator` applies them, then records the version in `schema_info`. Hosts compare their expected version at start-up and refuse to run against an older or newer major schema (FR-ADM-011). |
+| Relational | EF Core migrations in `PrismRag.Infrastructure.Migrations.Postgres`. `PrismRag.Migrator` applies them, then records the version in `schema_info`. Hosts compare their expected version (`major.minor`) at start-up and refuse to run against a database with no version, an older version, or a newer major version (FR-ADM-011); a newer minor version of their own major version is accepted, which is what lets an older host run against an expanded schema during a rolling upgrade. |
 | Expand and contract | A release adds columns and tables (expand) so the previous release still runs; removal happens one release later (contract). This is what allows rolling upgrades. |
 | Row-level security | Policies are created by migrations through a helper that every new workspace-owned table must call; an integration test fails if a table with `workspace_id` lacks a policy. |
 | Search index | `CollectionSpec` versions are tracked in `schema_info`. Additive field changes are applied in place; incompatible changes create a new collection and re-index in the background, then switch (NFR-COMP-005). |

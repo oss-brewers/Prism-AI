@@ -7,14 +7,20 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgres = builder.AddPostgres("postgres").WithImage("pgvector/pgvector", "pg17");
 var database = postgres.AddDatabase("prismrag");
 
+// The schema is applied by a step of its own, which runs to completion before the hosts start (ADR-015). The
+// hosts check the schema version and refuse to start against one they cannot run against.
+var migrator = builder.AddDotnetProject("migrator", "../PrismRag.Migrator/PrismRag.Migrator.csproj")
+    .WithReference(database)
+    .WaitFor(database);
+
 var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
     .WithReference(database)
-    .WaitFor(database)
+    .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
 builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
     .WithReference(database)
-    .WaitFor(database)
+    .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
 // The web client runs on its own development server, which passes the API paths on to the API host. A test

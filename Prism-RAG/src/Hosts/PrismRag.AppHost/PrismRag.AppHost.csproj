@@ -2,7 +2,7 @@
 
   <!--
     The Aspire application model: describes the system for local orchestration and for generating the
-    Kubernetes assets of the Scale profile. It starts PostgreSQL, the API host, the worker and the development server of the web client.
+    Kubernetes assets of the Scale profile. It starts PostgreSQL, runs the migrator, then starts the API host, the worker and the development server of the web client.
   -->
 
   <PropertyGroup>
@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../PrismRag.Migrator/PrismRag.Migrator.csproj" />
     <ProjectReference Include="../PrismRag.Worker/PrismRag.Worker.csproj" />
   </ItemGroup>
 

@@ -125,6 +125,14 @@ dotnet_diagnostic.CA1720.severity = none
 # ---------------------------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------------------------
+# EF Core writes the migrations; they keep the tool's shape so that the next migration and the snapshot stay comparable.
+[src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/**.cs]
+generated_code = true
+
+# CA2100: the only text put into SQL here is a history table name, which MigrationsHistory.TableFor allows to be a plain identifier only.
+[src/Hosts/PrismRag.Migrator/MigrationRunner.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 [tests/**.cs]
 # Test names read Method_or_behaviour__condition__expected.
 dotnet_diagnostic.CA1707.severity = none
@@ -141,3 +149,5 @@ dotnet_diagnostic.CA1508.severity = none
 dotnet_diagnostic.CA1859.severity = none
 # Tests hand disposables to the object under test, which then owns them; the rule cannot see that.
 dotnet_diagnostic.CA2000.severity = none
+# The SQL a test runs is written by the test itself, to set up or inspect a database; no input reaches it.
+dotnet_diagnostic.CA2100.severity = none

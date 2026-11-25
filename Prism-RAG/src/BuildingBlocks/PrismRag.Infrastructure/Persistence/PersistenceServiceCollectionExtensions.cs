@@ -1,0 +1,110 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace PrismRag.Infrastructure.Persistence;
+
+/// <summary>Where the database is.</summary>
+public sealed class PersistenceOptions
+{
+    /// <summary>The name of the connection string, under <c>ConnectionStrings</c>. The application model gives it this name.</summary>
+    public const string ConnectionStringName = "prismrag";
+
+    /// <summary>The connection string of the database.</summary>
+    public required string ConnectionString { get; init; }
+}
+
+/// <summary>Registers persistence.</summary>
+public static class PersistenceServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the database: the options, the interceptors, the dialect, the infrastructure context and, for
+    /// a host, the schema version guard. Does nothing and returns false when no connection string named
+    /// <see cref="PersistenceOptions.ConnectionStringName"/> is configured, so that a host can still start
+    /// without a database while no module needs one.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The configuration that may hold the connection string.</param>
+    /// <param name="checkSchemaVersion">Whether the host refuses to start against a schema it cannot run against. The migrator says no.</param>
+    public static bool AddPrismRagPersistence(this IServiceCollection services, IConfiguration configuration, bool checkSchemaVersion = true)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var connectionString = configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return false;
+        }
+
+        services.TryAddSingleton(new PersistenceOptions { ConnectionString = connectionString });
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ICurrentActor, SystemActor>();
+        services.TryAddSingleton<IRelationalDialect>(PostgresDialect.Instance);
+        services.TryAddSingleton<AuditingInterceptor>();
+        services.TryAddSingleton<ISchemaInfoReader, PostgresSchemaInfoReader>();
+        services.AddModuleDbContext<InfrastructureDbContext>();
+
+        if (checkSchemaVersion)
+        {
+            services.TryAddSingleton<SchemaVersionGuard>();
+            services.AddHostedService(provider => provider.GetRequiredService<SchemaVersionGuard>());
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Registers a module's context on the configured database, with the module's history table, the naming
+    /// convention, the auditing interceptor, and the unit of work over it.
+    /// </summary>
+    /// <param name="services">The service collection, on which <see cref="AddPrismRagPersistence"/> has registered the options.</param>
+    /// <param name="migrationsAssembly">The assembly that holds the migrations. Only the migrator needs it.</param>
+    public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services, string? migrationsAssembly = null)
+        where TContext : PrismRagDbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddDbContext<TContext>((provider, options) =>
+            options.UsePrismRagPostgres<TContext>(provider.GetRequiredService<PersistenceOptions>().ConnectionString, migrationsAssembly)
+                .AddInterceptors(provider.GetRequiredService<AuditingInterceptor>()));
+        services.TryAddScoped<UnitOfWork<TContext>>();
+        return services;
+    }
+
+    /// <summary>
+    /// Points options at PostgreSQL the way every context of the product is: the module's history table, and
+    /// the migrations assembly when one is given.
+    /// </summary>
+    public static DbContextOptionsBuilder UsePrismRagPostgres<TContext>(this DbContextOptionsBuilder options, string connectionString, string? migrationsAssembly = null)
+        where TContext : PrismRagDbContext
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        return options.UseNpgsql(connectionString, npgsql =>
+        {
+            npgsql.MigrationsHistoryTable(HistoryTableOf(typeof(TContext)));
+            if (migrationsAssembly is not null)
+            {
+                npgsql.MigrationsAssembly(migrationsAssembly);
+            }
+        });
+    }
+
+    /// <summary>The history table of a context type: its module's, or the one of the context's own name.</summary>
+    public static string HistoryTableOf(Type contextType)
+    {
+        ArgumentNullException.ThrowIfNull(contextType);
+        for (var type = contextType; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ModuleDbContext<>))
+            {
+                var module = type.GetGenericArguments()[0];
+                var name = (string)module.GetProperty(nameof(IPersistenceModule.Name), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                return MigrationsHistory.TableFor(name);
+            }
+        }
+
+        throw new ArgumentException($"{contextType.Name} is not the context of a module.", nameof(contextType));
+    }
+}

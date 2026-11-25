@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 
 namespace PrismRag.E2E.Tests;
@@ -40,6 +41,18 @@ public sealed class SkeletonTests(SkeletonFixture fixture) : IClassFixture<Skele
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public async Task Migrator__runs_to_completion_before_the_hosts_start()
+    {
+        // The hosts wait for the migrator to finish, and refuse a schema they cannot run against; that they are
+        // healthy is the indirect proof. This is the direct one: it finished, and it succeeded.
+        var finished = await fixture.Application.ResourceNotifications.WaitForResourceAsync(
+            "migrator",
+            resourceEvent => resourceEvent.Snapshot.State?.Text == KnownResourceStates.Finished,
+            Cancellation);
+
+        finished.Snapshot.ExitCode.Should().Be(0);
+    }
     [Fact]
     public async Task Api__is_live_and_ready()
     {

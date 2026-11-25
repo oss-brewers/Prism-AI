@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (131)
+### NuGet packages (159)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -25,6 +25,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Docker.DotNet.Enhanced.NPipe | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
+| EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -37,6 +38,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Grpc.Net.Common | 2.83.0 | Apache-2.0 |
 | Grpc.Tools | 2.83.0 | Apache-2.0 |
 | Hex1b | 0.173.0 | MIT |
+| Humanizer.Core | 2.14.1 | MIT |
 | KubernetesClient | 19.0.2 | Apache-2.0 |
 | MessagePack | 2.5.307 | MIT |
 | MessagePack.Annotations | 2.5.307 | MIT |
@@ -45,13 +47,27 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Agents.AI.Workflows | 1.28.0 | MIT |
 | Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
+| Microsoft.Build.Framework | 18.0.2 | MIT |
+| Microsoft.CodeAnalysis.Analyzers | 3.11.0 | MIT |
 | Microsoft.CodeAnalysis.BannedApiAnalyzers | 5.6.0 | MIT |
+| Microsoft.CodeAnalysis.Common | 5.0.0 | MIT |
+| Microsoft.CodeAnalysis.CSharp | 5.0.0 | MIT |
+| Microsoft.CodeAnalysis.CSharp.Workspaces | 5.0.0 | MIT |
 | Microsoft.CodeAnalysis.PublicApiAnalyzers | 5.6.0 | MIT |
+| Microsoft.CodeAnalysis.Workspaces.Common | 5.0.0 | MIT |
+| Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.0.0 | MIT |
+| Microsoft.EntityFrameworkCore | 10.0.15 | MIT |
+| Microsoft.EntityFrameworkCore.Abstractions | 10.0.15 | MIT |
+| Microsoft.EntityFrameworkCore.Analyzers | 10.0.15 | MIT |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | MIT |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.15 | MIT |
 | Microsoft.Extensions.AI | 10.11.0 | MIT |
 | Microsoft.Extensions.AI.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 10.11.0 | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Caching.Abstractions | 10.0.15 | MIT |
+| Microsoft.Extensions.Caching.Memory | 10.0.15 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 10.10.0 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Redaction | 11.0.1 | MIT |
@@ -59,6 +75,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Configuration.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.Binder | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.CommandLine | 10.0.15 | MIT |
+| Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.0 | MIT |
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.FileExtensions | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Json | 10.0.15 | MIT |
@@ -66,6 +83,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.AutoActivation | 11.0.1 | MIT |
+| Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
 | Microsoft.Extensions.Diagnostics | 10.0.15 | MIT |
 | Microsoft.Extensions.Diagnostics.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Diagnostics.ExceptionSummarization | 11.0.1 | MIT |
@@ -102,15 +120,18 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
 | Microsoft.OpenApi | 2.13.0 | MIT |
+| Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT |
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |
 | Microsoft.Win32.SystemEvents | 6.0.0 | MIT |
 | ModelContextProtocol | 1.4.1 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.4.1 | Apache-2.0 |
+| Mono.TextTemplating | 3.0.0 | MIT |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
-| Npgsql | 8.0.3 | PostgreSQL |
+| Npgsql | 10.0.4 | PostgreSQL |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |
 | OpenTelemetry | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.21.0 | Apache-2.0 |
@@ -130,6 +151,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | SharpZipLib | 1.4.2 | MIT |
 | SSH.NET | 2026.0.0 | MIT |
 | StreamJsonRpc | 2.25.29 | MIT |
+| System.CodeDom | 6.0.0 | MIT |
+| System.Composition | 9.0.0 | MIT |
+| System.Composition.AttributedModel | 9.0.0 | MIT |
+| System.Composition.Convention | 9.0.0 | MIT |
+| System.Composition.Hosting | 9.0.0 | MIT |
+| System.Composition.Runtime | 9.0.0 | MIT |
+| System.Composition.TypedParts | 9.0.0 | MIT |
 | System.Diagnostics.DiagnosticSource | 11.0.0 | MIT |
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
 | System.Drawing.Common | 6.0.0 | MIT |
@@ -255,12 +283,15 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (37)
+### NuGet packages (47)
 
 | Package | Version | Licence |
 |---|---|---|
 | Aspire.Hosting.Testing | 17.0.0 | MIT |
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
+| bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
+| bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
+| bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | CsCheck | 5.0.1 | Apache-2.0 |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
@@ -270,11 +301,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.AI | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 11.0.0 | MIT |
-| Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
-| Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
+| Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
+| Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | see LICENSE.txt in the package |
 | Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | see License.txt in the package |
 | Microsoft.Testing.Extensions.Telemetry | 2.5.2 | MIT |
 | Microsoft.Testing.Extensions.TrxReport | 2.5.3 | MIT |
@@ -287,8 +318,15 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
+| PdfPig | 0.1.16 | Apache-2.0 |
+| PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
+| SkiaSharp | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.macOS | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
+| System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
 | xunit.v3.assert | 4.0.3 | Apache-2.0 |

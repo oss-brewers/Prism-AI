@@ -5,7 +5,7 @@ namespace PrismRag.SharedKernel.Domain;
 /// domain events its changes produce until the unit of work takes them for dispatch.
 /// </summary>
 /// <typeparam name="TId">The type of the id.</typeparam>
-public abstract class AggregateRoot<TId> : Entity<TId>
+public abstract class AggregateRoot<TId> : Entity<TId>, IHasDomainEvents
     where TId : notnull
 {
     private readonly List<IDomainEvent> _domainEvents = [];
