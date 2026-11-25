@@ -9,7 +9,10 @@ $common = @(
     '--filter-trait', 'Category=Unit',
     '--coverage', '--coverage-output-format', 'cobertura',
     '--results-directory', $results,
-    '--report-trx'
+    '--report-trx',
+    # Exit code 8 means that no test matched the filter. A test project that holds another tier only, such as
+    # the conformance tests, has no unit tests, and that is not a failure.
+    '--ignore-exit-code', '8'
 )
 
 if ($Context.Project) {
