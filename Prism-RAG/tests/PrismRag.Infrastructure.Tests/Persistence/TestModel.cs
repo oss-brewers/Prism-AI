@@ -1,5 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage;
+using PrismRag.Abstractions.Messaging;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel.Domain;
@@ -25,6 +29,34 @@ public readonly record struct WidgetId(Guid Value) : IStronglyTypedId<WidgetId>
 }
 
 public sealed record WidgetRenamed(string Name, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>The integration event a rename becomes.</summary>
+public sealed record WidgetWasRenamed(string Name) : IIntegrationEventPayload
+{
+    public static string EventType => "test.widget_renamed";
+}
+
+/// <summary>Another integration event, which no test consumer subscribes to.</summary>
+public sealed record WidgetWasAudited(string Name) : IIntegrationEventPayload
+{
+    public static string EventType => "test.widget_audited";
+}
+
+/// <summary>Maps every rename to an integration event, and a rename to "audited" to a second one as well.</summary>
+public sealed class WidgetEventMapper : IIntegrationEventMapper
+{
+    public IEnumerable<OutgoingEvent> Map(IDomainEvent domainEvent)
+    {
+        if (domainEvent is WidgetRenamed renamed)
+        {
+            yield return OutgoingEvent.Of(new WidgetWasRenamed(renamed.Name));
+            if (renamed.Name == "audited")
+            {
+                yield return OutgoingEvent.Of(new WidgetWasAudited(renamed.Name));
+            }
+        }
+    }
+}
 
 public sealed class WidgetSettings : IVersionedDocument
 {
@@ -95,7 +127,7 @@ internal sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
     public void Configure(EntityTypeBuilder<Note> builder) => builder.HasKey(note => note.Id);
 }
 
-/// <summary>A row a domain event sink writes in the same save as the change that caused it.</summary>
+/// <summary>A row an event consumer writes, in the same transaction as its inbox record.</summary>
 public sealed class WidgetLogEntry(Guid id, string text)
 {
     public Guid Id { get; private set; } = id;
@@ -161,14 +193,20 @@ public sealed class PersistenceDatabaseCollection : ICollectionFixture<PostgresF
     public const string Name = "Persistence database";
 }
 
-/// <summary>A fresh database with the test model's tables, for one test.</summary>
+/// <summary>A fresh database with the test model's tables and the platform's (the outbox and the inbox), for one test.</summary>
 public static class TestDatabases
 {
     public static async Task<string> CreateAsync(PostgresFixture server)
     {
         var connectionString = await server.CreateDatabaseAsync(cancellationToken: TestContext.Current.CancellationToken);
-        await using var context = TestDbContext.Create(connectionString);
-        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        await using (var context = TestDbContext.Create(connectionString))
+        {
+            await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var platform = new InfrastructureDbContext(
+            (DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(connectionString).Options);
+        await platform.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(TestContext.Current.CancellationToken);
         return connectionString;
     }
 }

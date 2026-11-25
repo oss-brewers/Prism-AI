@@ -29,6 +29,9 @@ public sealed class InfrastructureDbContext : ModuleDbContext<InfrastructureModu
     public DbSet<SchemaInfoRecord> SchemaInfo => Set<SchemaInfoRecord>();
 
     /// <inheritdoc />
+    protected override bool OwnsPlatformTables => true;
+
+    /// <inheritdoc />
     protected override void ConfigureModule(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

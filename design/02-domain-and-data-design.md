@@ -204,8 +204,8 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 | `quotas`, `quota_usage` | per workspace limits and period counters | |
 | `webhook_subscriptions` ws, `webhook_deliveries` ws | subscription `url`, `events`, `secret_ref`; delivery `event_id`, `attempt`, `status`, `next_attempt_at` | |
 | `operations` ws | `kind`, `status`, `progress`, `result` jsonb, `error` jsonb, `resource_ref` | Long-running operations |
-| `outbox_messages` | `occurred_at`, `type`, `payload` jsonb, `workspace_id`, `trace_context`, `dispatched_at`, `attempts` | Section 8 |
-| `inbox_messages` | `consumer`, `message_id` (unique pair), `processed_at` | Idempotent consumption |
+| `outbox_messages` | `id`, `sequence` (identity), `kind` (event or job), `type`, `destination` (a job's queue), `payload` jsonb, `workspace_id`, `trace_parent`, `ordering_key`, `occurred_at`, `next_attempt_at`, `attempts`, `dispatched_at`, `dead_at`, `last_error` | Section 8.1. `workspace_id` routes a message and is not an isolation boundary: only the dispatcher reads the table, across workspaces, so it has no row-level security |
+| `inbox_messages` | `consumer`, `message_id` (primary key pair), `processed_at` | Idempotent consumption |
 | `jobs`, `job_dead_letters` | Section 8.2 | `queue.postgres` plugin |
 | `leases` | `resource` (PK), `owner`, `fencing_token`, `expires_at` | `leases.postgres` plugin |
 | `secrets` | `id`, `scope`, `name`, `ciphertext`, `key_id` | `secrets.dataprotection` plugin |
@@ -324,12 +324,12 @@ Cross-workspace operations (platform administration, schedulers) use an explicit
 
 ### 8.1 Outbox and inbox
 
-1. A command handler changes aggregates and raises domain events.
-2. On save, a `DbContext` interceptor converts integration-worthy events to `outbox_messages` rows **in the same transaction**.
-3. The outbox dispatcher (every host) claims undispatched rows with `FOR UPDATE SKIP LOCKED`, publishes them to `IEventBus`, and marks them dispatched. PostgreSQL `LISTEN/NOTIFY` wakes it immediately; a timer covers missed notifications.
-4. Consumers record (`consumer`, `message_id`) in `inbox_messages` in the same transaction as their effect, making handling idempotent.
+1. A command handler changes aggregates and raises domain events. The dispatcher's unit-of-work behaviour saves what one command changed, in one module, as one transaction; another module learns of it through an integration event.
+2. On save, a `DbContext` interceptor takes the domain events of the saved aggregates, maps them through each module's `IIntegrationEventMapper` to integration events (most domain events stay inside their module), and adds one `outbox_messages` row per integration event **in the same transaction**, with the workspace and the W3C trace context of the change. A row's ordering key is the aggregate's type and id. After a save that wrote rows it notifies the channel `prismrag_outbox`.
+3. The outbox dispatcher (every host) claims, with `FOR UPDATE SKIP LOCKED`, the oldest waiting row of each ordering key whose next attempt is due, so that two dispatchers never send one row at once and the events of one aggregate leave in the order they were raised. It publishes events to `IEventBus` and enqueues jobs on `IJobQueue`, and marks each row dispatched in the transaction that claimed it. A failed send is retried after a delay that doubles from one second to at most five minutes; after twenty attempts the row is set aside as dead and stops holding back its aggregate. `LISTEN` wakes the dispatcher at once; a timer covers missed notifications. A process that dies after sending and before marking leaves the claim uncommitted, so the row is sent again: delivery is at least once.
+4. Consumers record (`consumer`, `message_id`) in `inbox_messages` in the same transaction as their effect, making handling idempotent. The subscription host runs each handler in a scope of its own, in the event's workspace and trace; a handler's failure rolls back its effect and the inbox record, and the bus delivers the event again.
 
-Enqueuing a job is itself an outbox effect, so "create document and queue ingestion" is atomic.
+Enqueuing a job is itself an outbox effect (`IJobScheduler` adds the row to the change's save), so "create document and queue ingestion" is atomic.
 
 ### 8.2 Job queue on PostgreSQL
 

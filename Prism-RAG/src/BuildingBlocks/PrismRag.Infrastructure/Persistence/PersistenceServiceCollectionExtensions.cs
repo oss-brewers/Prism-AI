@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Infrastructure.Persistence;
@@ -53,6 +55,8 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<AuditingInterceptor>();
         services.TryAddSingleton<WorkspaceStampInterceptor>();
         services.TryAddSingleton<RlsConnectionInterceptor>();
+        services.TryAddSingleton<OutboxInterceptor>();
+        services.TryAddSingleton<IJobScheduler, JobScheduler>();
         services.TryAddSingleton<ISchemaInfoReader, PostgresSchemaInfoReader>();
         services.AddModuleDbContext<InfrastructureDbContext>();
 
@@ -67,7 +71,7 @@ public static class PersistenceServiceCollectionExtensions
 
     /// <summary>
     /// Registers a module's context on the configured database, with the module's history table, the naming
-    /// convention, the auditing, workspace and row-level security interceptors, and the unit of work over it.
+    /// convention, the auditing, workspace, row-level security and outbox interceptors, and the unit of work over it.
     /// </summary>
     /// <param name="services">The service collection, on which <see cref="AddPrismRagPersistence"/> has registered the options.</param>
     /// <param name="migrationsAssembly">The assembly that holds the migrations. Only the migrator needs it.</param>
@@ -77,12 +81,23 @@ public static class PersistenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddDbContext<TContext>((provider, options) =>
             options.UsePrismRagPostgres<TContext>(provider.GetRequiredService<PersistenceOptions>().ConnectionString, migrationsAssembly)
-                .AddInterceptors(
-                    provider.GetRequiredService<AuditingInterceptor>(),
-                    provider.GetRequiredService<WorkspaceStampInterceptor>(),
-                    provider.GetRequiredService<RlsConnectionInterceptor>()));
+                .AddInterceptors(Interceptors(provider)));
         services.TryAddScoped<UnitOfWork<TContext>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IUnitOfWork, UnitOfWork<TContext>>(provider => provider.GetRequiredService<UnitOfWork<TContext>>()));
         return services;
+    }
+
+    private static IEnumerable<IInterceptor> Interceptors(IServiceProvider provider)
+    {
+        yield return provider.GetRequiredService<AuditingInterceptor>();
+        yield return provider.GetRequiredService<WorkspaceStampInterceptor>();
+        yield return provider.GetRequiredService<RlsConnectionInterceptor>();
+
+        // The migrator registers contexts without the outbox: it saves no aggregates.
+        if (provider.GetService<OutboxInterceptor>() is { } outbox)
+        {
+            yield return outbox;
+        }
     }
 
     /// <summary>

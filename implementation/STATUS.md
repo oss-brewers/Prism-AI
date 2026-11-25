@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 and WP-1.2 (complete; they wait only for WP-0.10, on which WP-1.1 depends) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 0 | 2 | 0 | 0 | 10 |
+| 1 — Platform Core | R1 | 12 | 0 | 3 | 0 | 0 | 9 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **7** | **5** | **0** | **0** | **119** |
+| **Total** |  | **131** | **7** | **6** | **0** | **0** | **118** |
 <!-- summary:end -->
 
 ## Work packages
@@ -66,7 +66,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 1.1 | Persistence foundation and migrator | L | 0.10 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-0.10, on which it depends, is closed. Base context, conventions, auditing, unit of work, dialect, schema version guard, initial migration and migrator; 77 persistence tests, 28 migrator tests and the end-to-end tests pass, the last with the migrator in the application model; coverage of the infrastructure project 98 % line; see the record below |
 | 1.2 | Workspace scope and row-level security | L | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. Reading another workspace's row fails at the application layer alone and at the database layer alone; 42 tenancy tests, 3 catalogue tests and the architecture rule with its seeded violations pass; see the record below |
-| 1.3 | Dispatcher, outbox and inbox | M | 1.1 | Not started |  |  |  |
+| 1.3 | Dispatcher, outbox and inbox | M | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. The kill test loses nothing and applies nothing twice; every tier and the coverage gate pass; see the record below |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | Not started |  |  |  |
 | 1.5 | Filesystem blob store | S | 0.7 | Not started |  |  |  |
 | 1.6 | Secret store on Data Protection | M | 1.1 | Not started |  |  |  |
@@ -525,6 +525,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 ### WP-3.14 — Probe: Prism Flowline as a workflow host
 
 **State on 2026-11-25:** not started, and it cannot start yet: it waits for a precondition outside this repository. The probe needs Prism Flowline built for .NET 10 and for the Agent Framework version pinned here (1.28.0); on this day Flowline targets .NET 9 and 1.16.0, and its owner has said the update comes first. The wait holds up nothing else: WP-3.15 does not depend on the probe and is built from design document 04, section 6.7 if the probe has not run by then. The work package was added with ADR-028, accepted on the same day; see the deviations log.
+
 ### WP-1.1 — Persistence foundation and migrator
 
 **State on 2026-11-25:** complete; in review only because a work package cannot be done before the one it depends on, and WP-0.10 waits for a person to look at the dashboard once. When WP-0.10 is closed, this one is set to *Done* with no further work.
@@ -532,7 +533,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Delivered | Where |
 |---|---|
 | Base context with snake-case naming, the `xmin` concurrency token, id converters and snake-case JSON keys; one context per module with its own history table, refusing another module's entities | `PrismRag.Infrastructure/Persistence` |
-| Auditing interceptor, unit of work with the domain-event hook that WP-1.3 fills, the PostgreSQL dialect, the schema version and its guard | the same |
+| Auditing interceptor, unit of work (its domain-event hook was replaced in WP-1.3 by the outbox interceptor), the PostgreSQL dialect, the schema version and its guard | the same |
 | `IHasDomainEvents`, implemented by `AggregateRoot<TId>` | `PrismRag.SharedKernel` |
 | The initial migration (extensions, `schema_info`, the application role `prismrag_app` and its default privileges) and the helpers migrations use | `PrismRag.Infrastructure.Migrations.Postgres` |
 | The migrator, with `--dry-run` and `--target` | `PrismRag.Migrator` |
@@ -549,7 +550,9 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Two things found on the way.** A shadow property named `Version` collided with `schema_info`'s own `version` column, so the concurrency token's property is named `xmin`, like its column. And EF Core writes the text of a SQL operation as it is given: every statement ran when the migrator applied it, one command at a time, but the scripts an operator would run had statements without terminators. The helpers now end each one, and the script tests would catch a regression.
 
-**Known and accepted.** The third-party notices count the packages of `Microsoft.EntityFrameworkCore.Design` (Roslyn, MSBuild) as shipped, because the notices rule counts everything a project under `src/` resolves; that package is referenced by the migrations project with `PrivateAssets="all"` and does not reach the migrator's output. The over-statement is conservative.### WP-1.2 — Workspace scope and row-level security
+**Known and accepted.** The third-party notices count the packages of `Microsoft.EntityFrameworkCore.Design` (Roslyn, MSBuild) as shipped, because the notices rule counts everything a project under `src/` resolves; that package is referenced by the migrations project with `PrivateAssets="all"` and does not reach the migrator's output. The over-statement is conservative.
+
+### WP-1.2 — Workspace scope and row-level security
 
 **State on 2026-11-25:** complete; in review only because it depends on WP-1.1, which waits for WP-0.10.
 
@@ -572,7 +575,32 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Catalogue | After every module's migrations, no table with a `workspace_id` column lacks the policy; a seeded table without it is found |
 | `verify` and every tier, the coverage gate | All pass: 764 unit, 61 component, 367 conformance (12 skipped as before), 31 integration and 6 end-to-end tests; `PrismRag.Infrastructure` 98 % line and 92 % branch |
 
-**Found on the way.** The coverage gate failed for the API host although its tests passed: the coverage target merges every report under `artifacts/test`, and the clean-up before a tier removed the reports at the top of the tier's folder but not the copies the test platform writes into a folder per run. Reports of an earlier build were merged against line numbers that had moved. `Clear-TestResults` now removes them at any depth, with a test in `tests/build`; a tier that is not run at all keeps its old reports, so the local gate runs every tier before coverage. The pipeline starts from a clean folder and was not affected.## Deviations and decisions log
+**Found on the way.** The coverage gate failed for the API host although its tests passed: the coverage target merges every report under `artifacts/test`, and the clean-up before a tier removed the reports at the top of the tier's folder but not the copies the test platform writes into a folder per run. Reports of an earlier build were merged against line numbers that had moved. `Clear-TestResults` now removes them at any depth, with a test in `tests/build`; a tier that is not run at all keeps its old reports, so the local gate runs every tier before coverage. The pipeline starts from a clean folder and was not affected.
+
+### WP-1.3 — Dispatcher, outbox and inbox
+
+**State on 2026-11-25:** complete; in review only because it depends on WP-1.1, which waits for WP-0.10.
+
+| Delivered | Where |
+|---|---|
+| The request dispatcher, one handler per request, and its behaviours in order: telemetry, validation, authorization (the hook WP-1.10 fills), unit of work | `PrismRag.Infrastructure/Dispatching` |
+| `IIntegrationEventPayload`: a payload declares its stable event type | `PrismRag.Abstractions/Messaging` |
+| The outbox: the interceptor that writes a save's integration events and scheduled jobs in the same transaction and notifies `prismrag_outbox`; the dispatcher every host runs; the job scheduler | `PrismRag.Infrastructure/Messaging` |
+| The inbox guard, the consumer handlers and the subscription host | the same |
+| `outbox_messages` and `inbox_messages`; the relational schema version 1.1 | `Messaging` migration in `PrismRag.Infrastructure.Migrations.Postgres` |
+| Dispatching and messaging registered by `AddPrismRagHost` | `PrismRag.Infrastructure/Hosting` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing, with further cases: 11 dispatcher tests, 9 interceptor, 11 dispatcher-on-PostgreSQL, 3 inbox, 7 subscription and 4 registration tests |
+| Completion criterion: the kill test | Rows saved by a process that died before dispatching wait in the outbox. A dispatcher that dies after sending and before marking leaves its claim uncommitted, so the database rolls it back as it does for a lost connection; the next dispatcher sends the event again under the same id, and the consumer's inbox keeps its effect single. Nothing is lost, nothing applied twice |
+| Order and concurrency | The events of one aggregate leave in the order they were raised; two dispatchers working one outbox at once send 30 messages exactly once; a failing message holds back its own aggregate only, and stops holding it back once set aside as dead |
+| Wake-up | A save wakes a dispatcher that polls every five minutes in under a second |
+| `verify` and every tier, the coverage gate | All pass: 779 unit, 79 component, 367 conformance (12 skipped as before), 42 integration and 6 end-to-end tests. Coverage: `PrismRag.Infrastructure` 97 % line and 91 % branch, `PrismRag.Migrator` 99 % and 98 %, `PrismRag.Infrastructure.Migrations.Postgres` 100 % and 100 % |
+
+**Found on the way.** EF Core inserts the new rows of one table in the order of their keys, not the order they were added, so the outbox's sequence followed the ids. Ids taken in the same millisecond are not ordered among themselves, and two events of one aggregate saved together could leave in the wrong order; one test in three caught it. The interceptor now sorts the ids of a save's events before it assigns them. And a test that registered an activity listener reading the subscription host's activity source failed whenever it ran first: creating the source calls the listener back before the field is set. The source's name is now a constant that listeners use.
+
+## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
 
@@ -668,3 +696,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-25 | 1.2 | `RlsCoverageTests` in `PrismRag.Infrastructure.Tests` | In `PrismRag.Migrator.Tests` | Only the migrator knows every module's migrations, which the check must run after |
 | 2026-11-25 | 1.2 | `PrismRag.Infrastructure` references `Abstractions` only (document 00, section 3.1); `PrismRag.Identity.Contracts` arrives with WP-1.7 | `PrismRag.Infrastructure` also references `PrismRag.Identity.Contracts`, which is created now with the workspace context, the membership lookup, the claim names and the header; the building-block reference test allows it | The plan puts `IWorkspaceContext` in the identity contracts and its implementation in the infrastructure. Contracts reference only the shared kernel, so there is no cycle |
 | 2026-11-25 | 1.2 | `WorkspaceResolutionMiddleware` as convention-based middleware | It implements `IMiddleware` and is registered as a service | The architecture rule for asynchronous methods exempts members that implement an interface from outside the product; `InvokeAsync(HttpContext)` of a convention-based middleware cannot take a cancellation token |
+| 2026-11-25 | 1.1 | `IDomainEventSink`, the hook the unit of work calls before a save | Removed; the outbox interceptor of WP-1.3 takes the domain events when any save of a module's context begins | A save made outside a command, by an event consumer for instance, would otherwise bypass the outbox |
+| 2026-11-25 | 1.3 | `IIntegrationEventMapper` maps a domain event to `IntegrationEvent`s | It maps to `OutgoingEvent`s, a payload and the event type it declares through `IIntegrationEventPayload.EventType`, added to `PrismRag.Abstractions` | The id, time, workspace and trace of the event are the outbox's to set, and the compiler checks that every payload declares its type |
+| 2026-11-25 | 1.3 | `IJobScheduler.EnqueueAsync(job)` | `Schedule(context, job, options)`, synchronous | The job joins the save of the change it belongs to; nothing is written before that save |
+| 2026-11-25 | 1.3 | Behaviours: validation, permission (hook), unit of work, telemetry | Telemetry, validation, authorization (`IRequestAuthorizer<T>`), unit of work, outermost first; the unit of work refuses a command that changed two modules' data | Telemetry outermost records refused requests too; one command changes one module in one transaction, and other modules learn of it through events (design document 02, section 8.1) |
+| 2026-11-25 | 1.3 | The dispatcher claims a batch of undispatched rows | It claims the oldest due row of each ordering key (the aggregate), and sets a row aside as dead after 20 failed attempts | Claiming any batch with skip-locked lets two dispatchers send one aggregate's events out of order, which the plan's tests forbid; a row that never sends must not hold its aggregate back for ever |
+| 2026-11-25 | 1.3 | The schema version not mentioned | `RelationalSchema.Current` becomes 1.1 with the `Messaging` migration | The rule of WP-1.1: a migration that adds raises the minor version, so that a host refuses a database without the outbox |
+| 2026-11-25 | 1.3 | Every table with a `workspace_id` column has row-level security (WP-1.2) | `outbox_messages` is exempt, and `RlsCoverageTests` and design document 02 say so | Its `workspace_id` routes a message to the workspace of its consumers; only the dispatcher reads the table, across workspaces |
+| 2026-11-25 | 1.3 | The kill test terminates the process | The test throws after sending, which abandons the dispatcher's uncommitted claim, and starts a second dispatcher | A process killed inside a test run is not deterministic; the database sees the same thing: a transaction that never commits |
+| 2026-11-25 | 1.3 | The dispatcher and the consumers always run | They run in a host that has a database and has an event bus and a job queue selected | Hosts without a database still start (WP-1.1), and the plugin readiness check already reports a missing provider |

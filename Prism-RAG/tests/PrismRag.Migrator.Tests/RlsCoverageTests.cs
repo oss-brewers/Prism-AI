@@ -1,4 +1,5 @@
 using Npgsql;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Testing.Infrastructure;
@@ -8,7 +9,8 @@ namespace PrismRag.Migrator.Tests;
 /// <summary>
 /// Every table with a <c>workspace_id</c> column has row-level security on and the workspace policy, after
 /// every module's migrations (design document 02, section 10). Partitions are left out: they are reached
-/// through their partitioned table, whose policy applies.
+/// through their partitioned table, whose policy applies. So is the outbox, whose <c>workspace_id</c> only routes
+/// messages (<see cref="PlatformTables.OutboxTable"/>).
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(MigratorDatabaseCollection.Name)]
@@ -22,6 +24,7 @@ public sealed class RlsCoverageTests(PostgresFixture server)
         WHERE n.nspname = 'public'
           AND c.relkind IN ('r', 'p')
           AND NOT c.relispartition
+          AND c.relname <> '{PlatformTables.OutboxTable}'
           AND (NOT c.relrowsecurity
                OR NOT EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = '{PostgresDialect.WorkspacePolicy}'))
         ORDER BY c.relname

@@ -199,7 +199,7 @@ public sealed class ModuleBoundaryConvention(Assembly moduleAssembly, string mod
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         var foreign = modelBuilder.Metadata.GetEntityTypes()
-            .Where(type => !type.HasSharedClrType && type.ClrType.Assembly != moduleAssembly)
+            .Where(type => !type.HasSharedClrType && type.ClrType.Assembly != moduleAssembly && !Messaging.PlatformTables.Types.Contains(type.ClrType))
             .Select(type => type.ClrType.FullName)
             .ToList();
         if (foreign.Count > 0)

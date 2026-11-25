@@ -46,7 +46,7 @@
 | | `StronglyTypedIdConvention`, `StronglyTypedIdConverter<TId>` | Every strongly typed id of the shared kernel and of the module stored as `uuid`, nullable ones too |
 | | `IVersionedDocument`, `JsonColumnExtensions.OwnsJson`, `JsonColumnConvention` | Typed owned objects in `jsonb` columns named in snake case, with snake-case keys and a `schema_version` |
 | | `AuditingInterceptor`, `IAuditable`, `ICurrentActor`, `SystemActor` | Sets `created_at/by`, `updated_at/by` from `TimeProvider` and the current actor; never writes the created pair of an update |
-| | `IUnitOfWork`, `UnitOfWork<TContext>`, `IDomainEventSink`, `PersistenceErrors` | `SaveChangesAsync` returning a result; hands the domain events to the sinks before the save so that what they add is saved in the same transaction (WP-1.3); a stale update is `PreconditionFailed` |
+| | `IUnitOfWork`, `UnitOfWork<TContext>`, `PersistenceErrors` | `SaveChangesAsync` returning a result, `HasChanges`, `DiscardChanges`; a stale update is `PreconditionFailed`. The domain events of a save go to the outbox through the interceptor of WP-1.3 |
 | | `IRelationalDialect`, `PostgresDialect`, `SqlIdentifier` | Provider-specific SQL fragments (skip-locked, notify, advisory lock, workspace setting, row-level security statements, monthly partitions); table names checked before they reach SQL text |
 | | `SchemaVersion`, `RelationalSchema`, `SchemaInfoRecord`, `ISchemaInfoReader` | `major.minor`; the version this build expects; `schema_info` read without a context |
 | | `SchemaVersionGuard : IHostedLifecycleService` | Fails start-up, with the remedy in the message, against a database with no version, an older version, or a newer major version; a newer minor version is accepted |
@@ -68,7 +68,7 @@ Until a module needs the database, a host without the connection string still st
 | | `StronglyTypedIdConventionTests` | Unit | id properties get converters · nullable ids handled · converter round trip · the shared kernel's ids are found |
 | | `JsonColumnTests` | Component | typed owned object round-trips through `jsonb` · `schema_version` persisted with snake-case keys · absent document is null |
 | | `SchemaVersionGuardTests` | Component | matching version starts · newer minor starts · older database fails with "run migrator" · newer major fails with "upgrade host" · no table or no row fails with "run migrator" |
-| | `UnitOfWorkTests` | Component | sinks receive the events and save with the change · without sinks the events stay · no events, no call |
+| | `UnitOfWorkTests` | Component | a pending change is saved and nothing is left pending · discarded changes are not saved |
 | | `ConcurrencyTokenConventionTests`, `JsonColumnConventionTests`, `ModuleBoundaryTests`, `NamingTests`, `PostgresDialectTests`, `SchemaVersionTests`, `PersistenceRegistrationTests` | Unit | the model each convention produces; a context mapping another assembly's entity fails; history table names; snake case; identifiers; SQL fragments; version parsing and the run-against rule; registration with and without a connection string |
 | `PrismRag.Migrator.Tests` | `MigrationRunnerTests` | Integration | empty database → all migrations applied and the version recorded · second run is a no-op · `--dry-run` changes nothing · seeds applied in order and idempotently · application role cannot alter tables, create tables, write `schema_info` or read the history tables · it can write a later table's rows · unknown target refused · two databases migrated at once |
 | | `MigrationScriptTests` | Integration | idempotent SQL script generation succeeds and runs twice · plain script runs · down-migration of the last migration succeeds (kept for development only) · every context matches its migrations · migrations come from the migrations assembly |
@@ -124,24 +124,31 @@ Until a module needs the database, a host without the connection string still st
 
 | Namespace | Type | Responsibility |
 |---|---|---|
-| `Dispatching` | `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDispatcher`, `Dispatcher` | Resolve one handler per request; pipeline behaviours: validation, permission (hook), unit of work for commands, telemetry |
-| | `ValidationBehavior`, `UnitOfWorkBehavior`, `TelemetryBehavior` | Cross-cutting behaviours |
-| `Messaging` | `IIntegrationEventMapper` | Domain event → zero or more `IntegrationEvent`s (per module) |
-| | `OutboxInterceptor` | On `SaveChanges`: collect domain events, map, insert `outbox_messages` with workspace id and W3C trace context, in the same transaction |
-| | `OutboxDispatcher : BackgroundService` | Claim batch with skip-locked; publish to `IEventBus` / enqueue jobs; mark dispatched; backoff on failure; woken by `LISTEN` and by timer |
-| | `InboxGuard` | `TryBeginAsync(consumer, messageId)` inserting into `inbox_messages`; duplicate returns false |
-| | `IIntegrationEventHandler<T>`, `EventSubscriptionHost` | Subscribes handlers to the bus with inbox protection and workspace scope restoration |
-| | `IJobScheduler` | `EnqueueAsync(job)` that writes an outbox row (so enqueue is transactional) |
+| `Dispatching` | `IRequest<TResult>`, `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDispatcher`, `Dispatcher` | Resolve exactly one handler per request (none or several is an error naming the request); run it inside the behaviours |
+| | `TelemetryBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `UnitOfWorkBehavior`, `IPipelineBehavior<,>` | In that order, outermost first: one activity per request with its outcome; every `IRequestValidator<T>` with their failures together; every `IRequestAuthorizer<T>` (the permission hook WP-1.10 fills); for commands, save the one changed unit of work, discard on failure, and refuse a command that changed two modules |
+| | `AddPrismRagDispatching`, `AddRequestHandlersFrom(assembly)` | Registration, called by `AddPrismRagHost`; a module registers its handlers, validators and authorizers |
+| `PrismRag.Abstractions/Messaging` | `IIntegrationEventPayload` | A payload record declares its stable event type as `static abstract string EventType` |
+| `Messaging` | `IIntegrationEventMapper`, `OutgoingEvent` | Domain event → zero or more integration event payloads (per module), each with its declared type |
+| | `OutboxMessage`, `InboxMessage`, `PlatformTables` | The two tables; every module's context maps the outbox (excluded from its migrations) so that its saves write to it; the infrastructure context's migration creates both |
+| | `OutboxInterceptor` | On `SaveChanges`: collect domain events, map, insert `outbox_messages` with workspace id, W3C trace context and the aggregate's ordering key, in the same transaction; notify `prismrag_outbox` after a save that wrote rows. Registered with persistence for every module context |
+| | `OutboxDispatcher : BackgroundService`, `OutboxOptions` | Claim the oldest due row of each ordering key with skip-locked; publish to `IEventBus` / enqueue jobs; mark dispatched in the claiming transaction; backoff doubling from 1 s to 5 min; dead after 20 attempts; woken by `LISTEN` and by timer |
+| | `InboxGuard` | `TryBeginAsync(context, consumer, messageId, now)` inserting into `inbox_messages` inside the effect's transaction; duplicate returns false |
+| | `IIntegrationEventHandler<T>`, `EventSubscriptionHost`, `AddIntegrationEventHandler<TEvent, THandler, TContext>(consumer)` | Subscribes each consumer to the bus; per event a scope, the event's workspace scope and trace, one transaction for the inbox record and the handler's changes; a failure rolls back and is redelivered |
+| | `IJobScheduler`, `JobScheduler` | `Schedule(context, job, options)` adds an outbox row to the change's save (so enqueue is transactional) |
+| | `AddPrismRagMessaging` | Registers the dispatcher and the subscription host for a host with a database; a host without an event bus or job queue selected runs neither |
+| `PrismRag.Infrastructure.Migrations.Postgres` | `Messaging` migration | `outbox_messages` and `inbox_messages`; the relational schema version becomes 1.1 |
 
 **Tests** — `PrismRag.Infrastructure.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `DispatcherTests` | Unit | dispatches to handler · missing handler fails clearly · validation failure short-circuits · behaviours run in documented order · command failure rolls back unit of work |
-| `OutboxInterceptorTests` | Component | events written in same transaction · rollback writes nothing · trace context captured · workspace id captured |
-| `OutboxDispatcherTests` | Integration | publishes pending rows in order per aggregate · two dispatchers never double-publish (skip-locked) · failed publish retried with backoff · crash after publish before mark → republish, consumer de-duplicates · notify wakes dispatcher within 1 s |
-| `InboxGuardTests` | Component | first delivery processes · duplicate skipped · effect and inbox row commit atomically |
-| `EventSubscriptionHostTests` | Component | handler runs in the event's workspace scope · trace is continued · handler exception leaves message for redelivery |
+| `DispatcherTests` | Unit | dispatches to handler · missing handler fails clearly · two handlers fail · validation failures reported together and short-circuit · refusal short-circuits · behaviours run in documented order · command failure rolls back unit of work · a save failure is returned · two changed modules refused · queries never save |
+| `OutboxInterceptorTests` | Component | events written in same transaction, in the order raised · events taken from the aggregate · rollback writes nothing · unmapped events write nothing · trace context captured · workspace id captured · jobs written with their options · the channel is notified · module contexts leave the outbox out of their migrations |
+| `OutboxDispatcherTests` | Integration | publishes pending rows in order per aggregate · published with the row's id, type, time, workspace and trace · jobs enqueued · two dispatchers never double-publish (skip-locked) · failed publish retried with doubling backoff, capped · a failed row holds back its aggregate only · dead after the maximum attempts · kill after save and after publish → nothing lost, consumer de-duplicates · notify wakes dispatcher within 1 s · unreachable database retried until stopped |
+| `InboxGuardTests` | Component | first delivery processes · duplicate skipped · effect and inbox row commit atomically · refused outside a transaction |
+| `EventSubscriptionHostTests` | Component | handler runs in the event's workspace scope · same event twice acts once · trace is continued · handler failure leaves message for redelivery · repeated failure leaves no trace · other event types ignored · stopping ends the subscriptions |
+| `MessagingRegistrationTests` | Unit | one handler per event type per consumer · dispatcher and consumers only with a database and the ports |
+| `PrismRag.Migrator.Tests`: `RlsCoverageTests` (change) | Integration | the outbox is exempt: its `workspace_id` routes and does not isolate |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 

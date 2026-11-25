@@ -143,6 +143,14 @@ dotnet_diagnostic.CA2100.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure/Persistence/PrismRagDbContext.cs]
 dotnet_diagnostic.CA1822.severity = none
 
+# CA1040: the request interfaces are markers on purpose; the dispatcher selects the pipeline by them, and their type parameter carries the result type.
+[src/BuildingBlocks/PrismRag.Infrastructure/Dispatching/Dispatching.cs]
+dotnet_diagnostic.CA1040.severity = none
+
+# CA2100: the statements are constants; the only name put into SQL is the role, checked to be a plain identifier.
+[src/BuildingBlocks/PrismRag.Infrastructure/Messaging/OutboxDispatcher.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 [tests/**.cs]
 # Test names read Method_or_behaviour__condition__expected.
 dotnet_diagnostic.CA1707.severity = none

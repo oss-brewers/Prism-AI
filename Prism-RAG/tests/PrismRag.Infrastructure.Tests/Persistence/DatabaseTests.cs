@@ -4,7 +4,6 @@ using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
@@ -150,7 +149,7 @@ public sealed class ConcurrencyTokenTests(PostgresFixture server)
         await second.SaveChangesAsync(Cancellation);
 
         mine.Rename("mine", TimeProvider.System.GetUtcNow());
-        var result = await new UnitOfWork<TestDbContext>(first, []).SaveChangesAsync(Cancellation);
+        var result = await new UnitOfWork<TestDbContext>(first).SaveChangesAsync(Cancellation);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Kind.Should().Be(ErrorKind.PreconditionFailed);
@@ -251,70 +250,37 @@ public sealed class UnitOfWorkTests(PostgresFixture server)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Save__sink__receives_the_events_and_saves_with_the_change()
+    public async Task Save__pending_change__is_saved_and_nothing_is_left_pending()
     {
         var database = await TestDatabases.CreateAsync(server);
         await using var context = TestDbContext.Create(database);
-        var widget = new Widget(WidgetId.New(), "a");
-        context.Widgets.Add(widget);
-        widget.Rename("b", TimeProvider.System.GetUtcNow());
-        widget.Rename("c", TimeProvider.System.GetUtcNow());
-        var sink = new RecordingSink();
-
-        var result = await new UnitOfWork<TestDbContext>(context, [sink]).SaveChangesAsync(Cancellation);
-
-        result.IsSuccess.Should().BeTrue();
-        sink.Received.Select(e => ((WidgetRenamed)e).Name).Should().Equal("b", "c");
-        widget.DomainEvents.Should().BeEmpty();
-        await using var reader = TestDbContext.Create(database);
-        (await reader.Log.Select(entry => entry.Text).ToListAsync(Cancellation)).Should().BeEquivalentTo(["b", "c"]);
-    }
-
-    [Fact]
-    public async Task Save__no_sinks__leaves_the_events_with_the_aggregate()
-    {
-        var database = await TestDatabases.CreateAsync(server);
-        await using var context = TestDbContext.Create(database);
-        var widget = new Widget(WidgetId.New(), "a");
-        context.Widgets.Add(widget);
-        widget.Rename("b", TimeProvider.System.GetUtcNow());
-
-        var result = await new UnitOfWork<TestDbContext>(context, []).SaveChangesAsync(Cancellation);
-
-        result.IsSuccess.Should().BeTrue();
-        widget.DomainEvents.Should().ContainSingle();
-    }
-
-    [Fact]
-    public async Task Save__no_events__does_not_call_the_sink()
-    {
-        var database = await TestDatabases.CreateAsync(server);
-        await using var context = TestDbContext.Create(database);
+        var unit = new UnitOfWork<TestDbContext>(context);
         context.Widgets.Add(new Widget(WidgetId.New(), "a"));
-        var sink = new RecordingSink();
+        var pendingBefore = unit.HasChanges;
 
-        await new UnitOfWork<TestDbContext>(context, [sink]).SaveChangesAsync(Cancellation);
+        var result = await unit.SaveChangesAsync(Cancellation);
 
-        sink.Calls.Should().Be(0);
+        result.IsSuccess.Should().BeTrue();
+        pendingBefore.Should().BeTrue();
+        unit.HasChanges.Should().BeFalse();
+        await using var reader = TestDbContext.Create(database);
+        (await reader.Widgets.CountAsync(Cancellation)).Should().Be(1);
     }
 
-    private sealed class RecordingSink : IDomainEventSink
+    [Fact]
+    public async Task Discard__pending_change__is_forgotten_and_a_later_save_writes_nothing()
     {
-        public List<IDomainEvent> Received { get; } = [];
+        var database = await TestDatabases.CreateAsync(server);
+        await using var context = TestDbContext.Create(database);
+        var unit = new UnitOfWork<TestDbContext>(context);
+        context.Widgets.Add(new Widget(WidgetId.New(), "a"));
 
-        public int Calls { get; private set; }
+        unit.DiscardChanges();
+        await unit.SaveChangesAsync(Cancellation);
 
-        public ValueTask CollectAsync(DbContext context, IReadOnlyList<IDomainEvent> events, CancellationToken cancellationToken)
-        {
-            Calls++;
-            Received.AddRange(events);
-            foreach (var renamed in events.OfType<WidgetRenamed>())
-            {
-                context.Add(new WidgetLogEntry(IdFactory.System.NewGuid(), renamed.Name));
-            }
-
-            return ValueTask.CompletedTask;
-        }
+        unit.HasChanges.Should().BeFalse();
+        await using var reader = TestDbContext.Create(database);
+        (await reader.Widgets.CountAsync(Cancellation)).Should().Be(0);
     }
 }
 
@@ -325,7 +291,7 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("1.0")]
+    [InlineData("1.1")]
     [InlineData("1.4")]
     public async Task Start__same_major_at_or_after__starts(string recorded)
     {

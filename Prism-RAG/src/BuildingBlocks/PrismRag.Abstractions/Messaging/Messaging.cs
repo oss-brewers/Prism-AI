@@ -176,6 +176,16 @@ public sealed record IntegrationEvent
     public string? TraceParent { get; init; }
 }
 
+/// <summary>
+/// The payload of an integration event: a record a module declares in its contracts. Its type name is what
+/// subscribers select on, so it is stable across releases.
+/// </summary>
+public interface IIntegrationEventPayload
+{
+    /// <summary>The stable name of the event type, such as <c>knowledge.document_added</c>.</summary>
+    static abstract string EventType { get; }
+}
+
 /// <summary>Carries integration events between modules and hosts. Delivery is at least once.</summary>
 public interface IEventBus
 {
