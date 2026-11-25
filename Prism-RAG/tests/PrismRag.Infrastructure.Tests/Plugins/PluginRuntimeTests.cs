@@ -35,6 +35,7 @@ internal static class TestHost
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PortResolverTests
 {
     [Fact]
@@ -125,6 +126,7 @@ public sealed class PortResolverTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PluginStartupValidatorTests
 {
     [Fact]
@@ -322,6 +324,7 @@ public sealed class PluginStartupValidatorTests
         ];
 }
 
+[Trait("Category", "Unit")]
 public sealed class InMemoryHostTests
 {
     [Fact]
@@ -359,6 +362,7 @@ public sealed class InMemoryHostTests
         (await blobs.HeadAsync(key, TestContext.Current.CancellationToken))!.Length.Should().Be(5);
     }
 }
+[Trait("Category", "Unit")]
 public sealed class PluginRegistryTests
 {
     [Fact]
@@ -418,6 +422,7 @@ public sealed class PluginRegistryTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PluginSdkTests
 {
     [Fact]

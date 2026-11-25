@@ -2,8 +2,12 @@
 
   <!--
     Base classes and registration helpers for plugin authors. The only project a plugin references.
-    Its content and the plugin project template arrive with WP-0.5.
+    The folder templates/ holds the plugin project template, which is not part of this assembly.
   -->
+
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);templates/**</DefaultItemExcludes>
+  </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />

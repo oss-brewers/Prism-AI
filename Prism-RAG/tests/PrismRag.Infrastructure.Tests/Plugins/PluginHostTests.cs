@@ -6,6 +6,7 @@ using PrismRag.Infrastructure.Plugins;
 
 namespace PrismRag.Infrastructure.Tests.Plugins;
 
+[Trait("Category", "Unit")]
 public sealed class PluginHostTests
 {
     private readonly ServiceCollection _services = [];

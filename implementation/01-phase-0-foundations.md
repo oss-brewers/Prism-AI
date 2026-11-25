@@ -206,7 +206,7 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 | | `PluginServiceCollectionExtensions.AddPrismRagPlugins(configuration, environment, catalog)` | Entry point used by hosts; also registers the selected provider of every required port as a plain service |
 | `PrismRag.Plugins.Sdk` | `PrismRagPluginBase` | Convenience base with manifest helpers |
 | | `PluginTelemetry` | `ActivitySource`/`Meter` naming helpers |
-| | `templates/prismrag-plugin` | `dotnet new` template with `--kind` choices (search, blob, queue, model, parser, chunker, connector, channel, tool, node, sandbox) producing plugin and test projects. Delivered after the conformance kits of WP-0.7, which the generated test project derives from |
+| | `templates/prismrag-plugin` | `dotnet new` template with `--kind` choices (search-index, blob, queue, model, parser, chunker, connector, channel, tool, node, sandbox) producing plugin and test projects. `--key` sets the provider key, and `--sdk-source` makes the projects reference the SDK from a source tree instead of packages. Delivered after the conformance kits of WP-0.7, which the generated test project derives from |
 
 **Tests** — `tests/PrismRag.Infrastructure.Tests/Plugins` (Unit) with small fixture plugin assemblies under `tests/fixtures`, built by the test project: one referenced like a compiled-in plugin, one loaded from disk only, and a library only the second one uses
 
@@ -220,7 +220,7 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 | `PluginStartupValidatorTests` | a host without plugins fails naming the first missing required port · unhealthy required provider blocks readiness · unhealthy optional catalogue plugin is reported not fatal · a health check that throws counts as unhealthy · a provider that cannot be created names its plugin |
 | `PluginRegistryTests` | lists manifests with status · reflects health changes |
 | `PluginSdkTests` | manifest built from constructor, assembly and contract version · overrides · telemetry names |
-| `TemplateTests` (Component) | `dotnet new prismrag-plugin --kind blob` output builds and its generated conformance class compiles |
+| `TemplateTests` (Component) | the output of `dotnet new prismrag-plugin` builds for every kind, and the generated conformance class of the blob kind compiles |
 
 **Coverage:** ≥ 95 % line, ≥ 90 % branch for `PrismRag.Infrastructure/Plugins` · **Verify:** `test-unit`, `test-component -Project PrismRag.Infrastructure.Tests`
 

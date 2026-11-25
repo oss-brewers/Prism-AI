@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Prism-RAG",
+  "classifications": ["Prism-RAG", "Plugin"],
+  "identity": "PrismRag.Plugin.Template",
+  "name": "Prism-RAG plugin",
+  "shortName": "prismrag-plugin",
+  "description": "A Prism-RAG plugin for one port, with a test project that derives the conformance kit of that port.",
+  "sourceName": "Company.Plugin",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "symbols": {
+    "kind": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "blob",
+      "description": "The port the plugin implements.",
+      "choices": [
+        { "choice": "search-index", "description": "A search store (ISearchIndexProvider)." },
+        { "choice": "blob", "description": "A blob store (IBlobStore)." },
+        { "choice": "queue", "description": "A job queue (IJobQueue)." },
+        { "choice": "model", "description": "A model provider (IModelProviderPlugin)." },
+        { "choice": "parser", "description": "A document parser (IDocumentParser)." },
+        { "choice": "chunker", "description": "A chunker (IChunker)." },
+        { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." },
+        { "choice": "channel", "description": "A chat channel (IChatChannel)." },
+        { "choice": "tool", "description": "A tool provider for agents (IAgentToolProvider)." },
+        { "choice": "node", "description": "A canvas node (IWorkflowNodeFactory)." },
+        { "choice": "sandbox", "description": "A code sandbox (ICodeSandbox)." }
+      ]
+    },
+    "key": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "custom",
+      "replaces": "plugin-key",
+      "description": "The provider key configuration selects the plugin by. Used by the kinds that serve an infrastructure port."
+    },
+    "sdk-source": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "replaces": "SDK_SOURCE_ROOT",
+      "description": "The folder of a Prism-RAG source tree (the one that holds PrismRag.slnx). When given, the projects reference the SDK from source and not from packages."
+    },
+    "UseSource": {
+      "type": "computed",
+      "value": "(sdk-source != \"\")"
+    },
+    "pluginId": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": { "source": "name", "toLower": true },
+      "replaces": "company.plugin"
+    }
+  }
+}

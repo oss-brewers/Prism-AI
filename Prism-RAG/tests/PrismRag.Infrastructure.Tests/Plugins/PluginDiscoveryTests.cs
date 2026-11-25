@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Plugins;
 
 namespace PrismRag.Infrastructure.Tests.Plugins;
 
+[Trait("Category", "Unit")]
 public sealed class PluginCatalogTests
 {
     [Fact]
@@ -135,6 +136,7 @@ public sealed class PluginCatalogTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PluginLoadOptionsTests
 {
     [Fact]
@@ -197,6 +199,7 @@ public sealed class PluginLoadOptionsTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class DynamicPluginLoaderTests : IDisposable
 {
     private const string PluginId = "fixture.dynamic";

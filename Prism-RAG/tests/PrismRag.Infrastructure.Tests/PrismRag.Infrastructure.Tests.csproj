@@ -2,6 +2,11 @@
 
   <!-- Covers PrismRag.Infrastructure and the plugin SDK. -->
 
+  <PropertyGroup>
+    <!-- This project holds two tiers: unit tests, and the component test of the plugin template. Each class says which it is. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- Names a plugin assembly the way a host does, so that PluginCatalog.FromHost can be tested on this assembly. -->
     <AssemblyMetadata Include="PrismRag.Plugin" Value="PrismRag.Fixtures.CompiledInPlugin" />
