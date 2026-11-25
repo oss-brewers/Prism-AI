@@ -372,7 +372,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Declarative workflows | `Microsoft.Agents.AI.Workflows.Declarative` | 1.28.0 | Stable — optional import/export adapter |
 | Hosting, A2A, AG-UI, DevUI, MCP skills, shell tools, Hyperlight | `Microsoft.Agents.AI.Hosting.*`, `.A2A`, `.Hosting.AGUI.AspNetCore`, `.DevUI`, `.Mcp`, `.Tools.Shell`, `.Hyperlight` | 1.28.0-preview / -alpha | **Preview — optional adapters only, never referenced by modules** |
 | Model abstractions | `Microsoft.Extensions.AI` | 11.0.1 | Stable; resolved transitively from the agent packages |
-| Host abstractions | `Microsoft.Extensions.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Configuration.Abstractions`, `.Hosting.Abstractions`, `.Diagnostics.HealthChecks.Abstractions` | 11.0.0 | Stable — the types the plugin builder exposes |
+| Host abstractions | `Microsoft.Extensions.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Configuration`, `.Configuration.Abstractions`, `.Configuration.Binder`, `.Hosting.Abstractions`, `.Logging.Abstractions`, `.Diagnostics.HealthChecks.Abstractions` | 11.0.0 | Stable — the types the plugin builder exposes, and what the plugin loader binds settings and logs with |
 | Evaluation | `Microsoft.Extensions.AI.Evaluation`, `.Quality`, `.Reporting` | 11.0.1 | Stable |
 | Vector abstractions | `Microsoft.Extensions.VectorData.Abstractions` | 11.0.1 | Stable — used by the generic vector-data search plugin |
 | Vector connectors | `CommunityToolkit.VectorData.*` (Qdrant, PgVector, AzureAISearch, InMemory, Redis, SqlServer, Weaviate, CosmosNoSql) | 1.0.x | Stable |

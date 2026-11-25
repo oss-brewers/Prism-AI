@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-24 · **Current phase:** 0 — Foundations · **Done:** WP-0.1, WP-0.2, WP-0.3, WP-0.4, WP-0.6 · **In progress:** WP-0.5 · **Next:** WP-0.7, WP-0.10, and the two spikes WP-0.8 and WP-0.9
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations · **Done:** WP-0.1, WP-0.2, WP-0.3, WP-0.4, WP-0.6 · **In progress:** WP-0.5 · **Next:** WP-0.7, WP-0.10, and the two spikes WP-0.8 and WP-0.9
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -53,7 +53,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0.2 | CI pipelines and quality gates | M | 0.1 | Done | 2026-11-24 | 2026-11-24 | Commits bcb2f35, f37f7bb and c5995eb on master; pipeline run 45480787831 green on Linux in 277 s; 67 build-script tests pass |
 | 0.3 | Shared kernel | M | 0.1 | Done | 2026-11-24 | 2026-11-24 | Commit de1aefd on master; 155 tests pass; line and branch coverage 100 %; verify and test-unit pass |
 | 0.4 | Port contracts | L | 0.3 | Done | 2026-11-24 | 2026-11-24 | 219 public types in `PrismRag.Abstractions` and 14 in `PrismRag.Abstractions.Agents`; 216 tests pass; coverage 100 % line and 98 % branch; baselines committed at contract version 1.0; see the record below |
-| 0.5 | Plugin loader, registry and SDK | L | 0.4 | In progress | 2026-11-24 |  | Started after the port contracts |
+| 0.5 | Plugin loader, registry and SDK | L | 0.4 | In progress | 2026-11-24 |  | Loader, registry, start-up validation and SDK base classes are built: 89 tests pass, coverage 99 % line and 92 % branch. The plugin template and its test wait for the conformance kits of WP-0.7 |
 | 0.6 | Framework probe and dependency lock | S | 0.1 | Done | 2026-11-24 | 2026-11-24 | Probe compiles and 25 tests pass against Agent Framework 1.28.0; three findings recorded in ProbeFindings.md; arch target passes |
 | 0.7 | Test toolkit and conformance scaffolding | L | 0.4, 0.6 | Not started |  |  |  |
 | 0.8 | Validation — canvas on the React graph library | S | 0.1 | Not started |  |  |  |
@@ -456,3 +456,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-24 | 0.4 | A plugin id is "lower-case, dot-separated" | Enforced as words of lower-case letters and digits, hyphenated at will, with at least one dot | The examples in the design include `models.openai-compatible` |
 | 2026-11-24 | 0.4 | Coverage of the contracts follows the default threshold | A `contracts` group requires 95 % line and 90 % branch for the two contract assemblies | The work package asks for 95 % on types with behaviour |
 | 2026-11-24 | 0.4 | No analyzer suppressions planned | CA1711 and CA1720 are switched off for the two contract projects | `IJobQueue`, `RetrievalDelegate` and the portable type names `Integer`, `Float` and `String` are set by the design |
+| 2026-11-25 | 0.5 | `AddPrismRagPlugins(configuration)` | `AddPrismRagPlugins(configuration, environment, catalog)`; the catalogue defaults to the plugins of the entry assembly | `IPluginBuilder` exposes the host environment, and tests pass a catalogue of their own |
+| 2026-11-25 | 0.5 | Compiled-in plugins are discovered "on referenced assemblies" | The build writes the name of each plugin assembly into the metadata of the host, and the catalogue loads those | The compiler drops a reference no code uses, so a referenced plugin would not be found; scanning the output folder does not work in a single-file deployment |
+| 2026-11-25 | 0.5 | The section a plugin reads is "the plugin's own section" | `PrismRag:Plugins:Catalogue:<id>`, overlaid by `PrismRag:Plugins:<Port>:Options` of each infrastructure port the plugin implements | The configuration example of design document 03 puts provider options under the port and catalogue settings under the plugin id |
+| 2026-11-25 | 0.5 | Required ports not listed | Six ports are required; `Sandbox` and `UsageSink` are optional and accept `none` | The configuration example sets the sandbox to `none` |
+| 2026-11-25 | 0.5 | The loader verifies the hash and loads the assembly | The bytes that were hashed are the bytes that are loaded, and a plugin's own libraries are loaded from memory too | The file cannot be swapped between check and load, and no plugin file is held open |
+| 2026-11-25 | 0.5 | `Register` is called | What it did is checked afterwards: an undeclared port, a declared port with no registration, a provider key that is taken and a removed or replaced host service stop the host | Rule 1 for plugins in design document 03, and a manifest that can be trusted by the registry |
+| 2026-11-25 | 0.5 | Template and `TemplateTests` in this work package | Built after WP-0.7 | The generated test project derives from a conformance kit, and the kits arrive with WP-0.7 |
+| 2026-11-25 | 0.2 | Test results under `artifacts/test/<tier>` | A run of a whole tier first removes the reports of earlier runs | Reports of code that had since changed were merged into the coverage figures of a later run |

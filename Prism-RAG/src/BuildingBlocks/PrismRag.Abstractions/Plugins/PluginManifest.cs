@@ -91,7 +91,7 @@ public sealed partial record PluginManifest
     {
         var issues = new List<ValidationIssue>();
 
-        if (string.IsNullOrEmpty(Id) || !IdPattern().IsMatch(Id))
+        if (!IsValidId(Id))
         {
             issues.Add(new ValidationIssue(nameof(Id), "A plugin id is lower-case words separated by dots, for example 'search.postgres'."));
         }
@@ -113,6 +113,9 @@ public sealed partial record PluginManifest
 
         return issues.Count == 0 ? ValidationOutcome.Valid : ValidationOutcome.Invalid([.. issues]);
     }
+
+    /// <summary>True when the text has the form of a plugin id: lower-case words, hyphenated at will, with at least one dot between them.</summary>
+    public static bool IsValidId(string? id) => !string.IsNullOrEmpty(id) && IdPattern().IsMatch(id);
 
     // Words of lower-case letters and digits, hyphenated at will, with at least one dot between them.
     [GeneratedRegex(@"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$")]

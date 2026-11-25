@@ -1,1 +1,17 @@
 #nullable enable
+PrismRag.Plugins.Sdk.PluginTelemetry
+PrismRag.Plugins.Sdk.PrismRagPluginBase
+PrismRag.Plugins.Sdk.PrismRagPluginBase.Manifest.get -> PrismRag.Abstractions.Plugins.PluginManifest!
+PrismRag.Plugins.Sdk.PrismRagPluginBase.PrismRagPluginBase(string! id, string! displayName, params PrismRag.Abstractions.Plugins.PortId[]! implements) -> void
+abstract PrismRag.Plugins.Sdk.PrismRagPluginBase.Register(PrismRag.Abstractions.Plugins.IPluginBuilder! builder) -> void
+const PrismRag.Plugins.Sdk.PluginTelemetry.Prefix = "PrismRag.Plugin." -> string!
+const PrismRag.Plugins.Sdk.PluginTelemetry.Wildcard = "PrismRag.Plugin.*" -> string!
+static PrismRag.Plugins.Sdk.PluginTelemetry.CreateActivitySource(PrismRag.Abstractions.Plugins.PluginManifest! manifest) -> System.Diagnostics.ActivitySource!
+static PrismRag.Plugins.Sdk.PluginTelemetry.CreateMeter(PrismRag.Abstractions.Plugins.PluginManifest! manifest) -> System.Diagnostics.Metrics.Meter!
+static PrismRag.Plugins.Sdk.PluginTelemetry.SourceName(string! pluginId) -> string!
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.HasNativeDependencies.get -> bool
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.License.get -> string?
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.OptionsType.get -> System.Type?
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.RequiresPlugins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.Stability.get -> PrismRag.Abstractions.Plugins.PluginStability
+virtual PrismRag.Plugins.Sdk.PrismRagPluginBase.Version.get -> System.Version!

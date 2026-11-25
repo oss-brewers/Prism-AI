@@ -158,6 +158,10 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
 }
 ```
 
+**Where a plugin reads its settings.** A plugin sees one section and nothing else: `PrismRag:Plugins:Catalogue:<plugin id>`, overlaid by `PrismRag:Plugins:<Port>:Options` of every infrastructure port the plugin implements. When the manifest names an `OptionsType`, the host binds that type from the section, validates its data annotations and puts the instance in the container; a failure names the full key, for example `PrismRag:Plugins:BlobStore:Options:Root`.
+
+**Required and optional ports.** A host cannot start without a provider for `SearchIndex`, `BlobStore`, `JobQueue`, `EventBus`, `Leases` and `SecretStore`. `Sandbox` and `UsageSink` may be left unset or set to `none`. The selected provider of each required port is also registered as a plain service, so application code asks for `IBlobStore` and never for a key; `PortResolver<TPort>` is there for code that must cope with an optional port.
+
 **Start-up validation** (FR-EXT-002). The host fails fast, naming the setting, when: a required infrastructure port has no provider; the named provider is not registered; a plugin's options fail validation; a plugin's contract version is unsupported; a required plugin dependency is missing; or a dynamically loaded assembly is not on the allow-list. `prismrag admin plugins list` and `GET /api/v1/admin/plugins` report the same information at run time.
 
 ## 6. Capability negotiation
@@ -534,15 +538,19 @@ Authentication providers use the standard ASP.NET Core authentication handler mo
 | **Dynamic** (opt-in) | At start-up the loader scans `DynamicDirectory/<plugin-id>/` for a `plugin.json` and assemblies, verifies the entry assembly's SHA-256 against the allow-list, and loads it into its own `AssemblyLoadContext` that shares the contract assemblies with the host. | Operators adding a plugin without rebuilding |
 | **Out-of-process** | No plugin code: MCP servers (tools), OpenAI-compatible endpoints (models), the remote parser protocol, the remote sandbox protocol, webhooks. | Untrusted or non-.NET extensions |
 
+**How a host finds its compiled-in plugins.** The build writes the name of every plugin assembly in `build/Plugins.props` into the metadata of the host assembly (`AssemblyMetadata("PrismRag.Plugin", "<assembly name>")`). `PluginCatalog.FromHost` loads those assemblies and reads their `PrismRagPlugin` attributes. A plugin is therefore found although no code of the host mentions a type of it, without a scan of the output folder, and in a single-file deployment too.
+
+**What a dynamic plugin folder holds.** `DynamicDirectory/<plugin-id>/plugin.json` is `{"id":"<plugin-id>","assembly":"<file name>"}`. The loader reads the entry assembly into memory, hashes those bytes and loads those same bytes, so the file cannot be swapped between the check and the load. The folder name, the id in `plugin.json` and the id in the manifest must agree. An assembly the host already has is taken from the host, which is what makes the contract types the same types on both sides; the plugin's own libraries are loaded from its folder, also from memory, so its files are never held open. A refusal reports the hash of the assembly, so that an operator who trusts the plugin knows what to put on the allow-list.
+
 **Loader sequence**
 
-1. Read `Load.Enabled`; resolve each id to a compiled-in or dynamic plugin.
+1. Read `Load.Enabled`; resolve each id to a compiled-in or dynamic plugin. A plugin that is present but not listed is recorded as disabled.
 2. Check contract version compatibility: same major version, plugin minor ≤ host minor (FR-EXT-007).
 3. Check `RequiresPlugins`.
 4. Bind and validate options.
-5. Call `Register`.
-6. After the container is built, resolve each selected infrastructure provider once to surface construction errors, then run health checks.
-7. Record manifests and status in the plugin registry.
+5. Call `Register`, then check what it did: a registration for a port the manifest does not declare, a declared port for which nothing was registered, a provider key another plugin already holds, and a service of the host that was removed or replaced each stop the host with a message that names the plugin.
+6. After the container is built, resolve each selected infrastructure provider once to surface construction errors, then run health checks. An unhealthy plugin that serves a selected infrastructure port stops the host; any other unhealthy or degraded plugin is recorded and logged.
+7. Record manifests, status and health in the plugin registry.
 
 **Trust model.** In-process plugins run with the full trust of the host; .NET offers no in-process sandbox. Dynamic loading is therefore off by default and allow-listed (NFR-SEC-014). Anything untrusted must use an out-of-process extension point.
 

@@ -1,0 +1,61 @@
+using System.Reflection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Search;
+using PrismRag.Abstractions.Security;
+using PrismRag.Abstractions.Storage;
+
+namespace PrismRag.Infrastructure.Plugins;
+
+/// <summary>The entry point a host uses to load its plugins.</summary>
+public static class PluginServiceCollectionExtensions
+{
+    /// <summary>
+    /// Loads the plugins the configuration enables and registers what a host needs to use them: the plugin
+    /// registry, the port selection, a resolver for every infrastructure port, the selected provider of
+    /// every required port as a plain service, and the validator that runs before the host reports ready.
+    /// </summary>
+    /// <param name="services">The service collection of the host.</param>
+    /// <param name="configuration">The configuration of the host.</param>
+    /// <param name="environment">The environment of the host.</param>
+    /// <param name="catalog">The compiled-in plugins. When null they are read from the entry assembly.</param>
+    /// <exception cref="PluginLoadException">A plugin cannot be loaded as configured.</exception>
+    public static IServiceCollection AddPrismRagPlugins(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        PluginCatalog? catalog = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        catalog ??= Assembly.GetEntryAssembly() is { } entry ? PluginCatalog.FromHost(entry) : PluginCatalog.Empty;
+
+        var registry = PluginHost.Load(services, configuration, environment, catalog, PluginLoadOptions.FromConfiguration(configuration));
+
+        services.AddSingleton(registry);
+        services.AddSingleton(PortSelectionOptions.FromConfiguration(configuration));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(typeof(PortResolver<>));
+
+        // Application code asks for the port; which plugin answers is decided by configuration alone.
+        AddSelected<ISearchIndexProvider>(services);
+        AddSelected<IBlobStore>(services);
+        AddSelected<IJobQueue>(services);
+        AddSelected<IEventBus>(services);
+        AddSelected<ILeaseProvider>(services);
+        AddSelected<ISecretStore>(services);
+
+        services.AddSingleton<PluginStartupValidator>();
+        services.AddHostedService(provider => provider.GetRequiredService<PluginStartupValidator>());
+        return services;
+    }
+
+    private static void AddSelected<TPort>(IServiceCollection services)
+        where TPort : class =>
+        services.AddSingleton(provider => provider.GetRequiredService<PortResolver<TPort>>().Resolve());
+}

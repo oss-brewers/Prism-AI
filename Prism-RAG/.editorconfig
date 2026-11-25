@@ -112,6 +112,10 @@ dotnet_diagnostic.CA2007.severity = error
 [src/Clients/**.cs]
 dotnet_diagnostic.CA2007.severity = error
 
+[src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]
+# A health check written by a plugin may throw anything; whatever it throws is recorded as an unhealthy report.
+dotnet_diagnostic.CA1031.severity = none
+
 [src/BuildingBlocks/PrismRag.{Abstractions,Abstractions.Agents}/**.cs]
 # Port names are set by the design and say what the port is: IJobQueue is a queue, RetrievalDelegate a delegate.
 dotnet_diagnostic.CA1711.severity = none

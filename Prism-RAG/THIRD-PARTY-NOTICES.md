@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (121)
+### NuGet packages (123)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -45,9 +45,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Redaction | 11.0.1 | MIT |
 | Microsoft.Extensions.Configuration | 10.0.15 | MIT |
+| Microsoft.Extensions.Configuration | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.Binder | 10.0.15 | MIT |
+| Microsoft.Extensions.Configuration.Binder | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.CommandLine | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.FileExtensions | 10.0.15 | MIT |

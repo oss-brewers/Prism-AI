@@ -2718,6 +2718,7 @@ static PrismRag.Abstractions.Operations.UsageRecord.operator !=(PrismRag.Abstrac
 static PrismRag.Abstractions.Operations.UsageRecord.operator ==(PrismRag.Abstractions.Operations.UsageRecord? left, PrismRag.Abstractions.Operations.UsageRecord? right) -> bool
 static PrismRag.Abstractions.Plugins.ContractVersion.IsCompatible(string? pluginContractVersion, string! hostContractVersion = "1.0") -> bool
 static PrismRag.Abstractions.Plugins.ContractVersion.TryParse(string? text, out System.Version! version) -> bool
+static PrismRag.Abstractions.Plugins.PluginManifest.IsValidId(string? id) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator !=(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
 static PrismRag.Abstractions.Plugins.PluginManifest.operator ==(PrismRag.Abstractions.Plugins.PluginManifest? left, PrismRag.Abstractions.Plugins.PluginManifest? right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.AgentTool.get -> PrismRag.Abstractions.Plugins.PortId

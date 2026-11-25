@@ -195,28 +195,31 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 | Project | Type | Responsibility |
 |---|---|---|
 | `PrismRag.Infrastructure/Plugins` | `PluginLoadOptions` | `Enabled`, `DynamicDirectory`, `AllowList`; validated |
-| | `PluginCatalog` | Discovers compiled-in plugins via `PrismRagPluginAttribute` on referenced assemblies |
-| | `DynamicPluginLoader` | Reads `plugin.json`, verifies SHA-256 against the allow-list, loads into a `PluginLoadContext : AssemblyLoadContext` that defers contract assemblies to the host |
-| | `PluginBuilder : IPluginBuilder` | Keyed registrations per port; scopes configuration to the plugin's section |
-| | `PluginHost` | Loader sequence of design document 03, section 8: resolve → version check → dependency check → bind/validate options → `Register` |
-| | `PluginRegistry` | Manifests, status, health; queried by admin endpoints |
+| | `PluginLoadException` | The one exception of plugin loading; carries the plugin id and the path of the setting at fault |
+| | `PluginCatalog` | Discovers compiled-in plugins via `PrismRagPluginAttribute`: `FromAssemblies` for given assemblies, `FromHost` for the assemblies a host names in its metadata (written by `build/Plugins.props`) |
+| | `DynamicPluginLoader` | Reads `plugin.json`, verifies SHA-256 against the allow-list, loads the bytes it hashed into a load context of its own that takes every assembly the host has from the host |
+| | `PluginBuilder : IPluginBuilder` | Keyed registrations per port; refuses a port the manifest does not declare and a provider key that is taken |
+| | `PluginHost` | Loader sequence of design document 03, section 8: resolve → version check → dependency check → bind/validate options → `Register` → check what was registered. Scopes configuration to the plugin's section |
+| | `PluginRegistry` | Manifests, status, registrations, health; queried by admin endpoints |
 | | `PortSelectionOptions` + `PortResolver<TPort>` | Reads `PrismRag:Plugins:<Port>:Provider` and resolves the keyed service; clear error when missing |
 | | `PluginStartupValidator : IHostedLifecycleService` | Resolves each selected provider once and runs health checks before the host reports ready |
-| | `ServiceCollectionExtensions.AddPrismRagPlugins(configuration)` | Entry point used by hosts |
+| | `PluginServiceCollectionExtensions.AddPrismRagPlugins(configuration, environment, catalog)` | Entry point used by hosts; also registers the selected provider of every required port as a plain service |
 | `PrismRag.Plugins.Sdk` | `PrismRagPluginBase` | Convenience base with manifest helpers |
 | | `PluginTelemetry` | `ActivitySource`/`Meter` naming helpers |
-| | `templates/prismrag-plugin` | `dotnet new` template with `--kind` choices (search, blob, queue, model, parser, chunker, connector, channel, tool, node, sandbox) producing plugin and test projects |
+| | `templates/prismrag-plugin` | `dotnet new` template with `--kind` choices (search, blob, queue, model, parser, chunker, connector, channel, tool, node, sandbox) producing plugin and test projects. Delivered after the conformance kits of WP-0.7, which the generated test project derives from |
 
-**Tests** — `tests/PrismRag.Infrastructure.Tests/Plugins` (Unit) with small fixture plugin assemblies built by the test project
+**Tests** — `tests/PrismRag.Infrastructure.Tests/Plugins` (Unit) with small fixture plugin assemblies under `tests/fixtures`, built by the test project: one referenced like a compiled-in plugin, one loaded from disk only, and a library only the second one uses
 
 | Test class | Cases |
 |---|---|
-| `PluginCatalogTests` | finds attributed plugin · ignores assembly without attribute · duplicate id fails |
-| `PluginHostTests` | registers enabled plugin · skips disabled plugin · unknown enabled id fails naming it · contract major mismatch rejected · plugin minor newer than host rejected · missing required plugin dependency fails · invalid options fail naming the key · `Register` exception surfaces with plugin id |
-| `PortResolverTests` | resolves configured provider · missing provider setting fails with setting path · configured key not registered lists available keys |
-| `DynamicPluginLoaderTests` | loads allow-listed assembly · rejects hash not on list · rejects when dynamic directory disabled · shares contract types with host (type identity) · malformed `plugin.json` fails clearly |
-| `PluginStartupValidatorTests` | unhealthy required provider blocks readiness · unhealthy optional catalogue plugin is reported not fatal |
+| `PluginCatalogTests` | finds attributed plugin · ignores assembly without attribute · duplicate id fails · reads the assemblies a host names · an entry point that cannot serve as one fails and says why |
+| `PluginLoadOptionsTests` | reads the section · malformed id, repeated id and malformed hash reported |
+| `PluginHostTests` | registers enabled plugin · skips disabled plugin · unknown enabled id fails naming it · contract major mismatch rejected · plugin minor newer than host rejected · missing required plugin dependency fails · invalid options fail naming the key · `Register` exception surfaces with plugin id · undeclared port, unused declared port, taken provider key and a replaced host service rejected · a plugin sees only its own settings · agent ports registered through the service collection are recorded |
+| `PortResolverTests` | resolves configured provider · missing provider setting fails with setting path · configured key not registered lists available keys · a port set to `none` has no provider |
+| `DynamicPluginLoaderTests` | loads allow-listed assembly · rejects hash not on list · rejects when dynamic directory disabled · shares contract types with host (type identity) · loads the plugin's own library from its folder · malformed `plugin.json` fails clearly |
+| `PluginStartupValidatorTests` | a host without plugins fails naming the first missing required port · unhealthy required provider blocks readiness · unhealthy optional catalogue plugin is reported not fatal · a health check that throws counts as unhealthy · a provider that cannot be created names its plugin |
 | `PluginRegistryTests` | lists manifests with status · reflects health changes |
+| `PluginSdkTests` | manifest built from constructor, assembly and contract version · overrides · telemetry names |
 | `TemplateTests` (Component) | `dotnet new prismrag-plugin --kind blob` output builds and its generated conformance class compiles |
 
 **Coverage:** ≥ 95 % line, ≥ 90 % branch for `PrismRag.Infrastructure/Plugins` · **Verify:** `test-unit`, `test-component -Project PrismRag.Infrastructure.Tests`
@@ -224,7 +227,6 @@ Every asynchronous member names its cancellation token `cancellationToken`. Reco
 **Done when:** a host with no plugins fails with a message naming the first missing required port; a host with in-memory plugins (from WP-0.7) starts; the template produces a building plugin.
 
 ---
-
 ### WP-0.6 — Framework probe and dependency lock
 
 **Requirements:** R-02; design document 04, section 14 · **Depends on:** 0.1 · **Size:** S

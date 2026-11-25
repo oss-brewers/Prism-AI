@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A library only the dynamically loaded fixture plugin uses. The host does not have it, so it can only
+    come from the folder of the plugin.
+  -->
+
+</Project>

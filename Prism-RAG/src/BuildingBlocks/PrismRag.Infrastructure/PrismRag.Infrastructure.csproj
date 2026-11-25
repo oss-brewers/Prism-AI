@@ -3,8 +3,14 @@
   <!--
     EF Core base context and interceptors, tenancy, outbox and inbox, unit of work, cache setup, the
     plugin loader, the SSRF-guarded HTTP client and resilience registration.
-    The plugin loader arrives with WP-0.5; persistence arrives with Phase 1.
+    Persistence arrives with Phase 1.
   -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />

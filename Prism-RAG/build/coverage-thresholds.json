@@ -52,7 +52,13 @@
     }
   },
   "exclude": {
-    "assemblies": ["*.Tests", "PrismRag.ArchitectureTests", "PrismRag.FrameworkProbe", "PrismRag.UI.E2E"],
+    "assemblies": [
+      "*.Tests",
+      "PrismRag.ArchitectureTests",
+      "PrismRag.FrameworkProbe",
+      "PrismRag.UI.E2E",
+      "PrismRag.Fixtures.*"
+    ],
     "files": [
       "**/Migrations/**",
       "**/*.g.cs",

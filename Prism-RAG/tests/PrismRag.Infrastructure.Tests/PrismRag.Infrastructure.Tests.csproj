@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Covers PrismRag.Infrastructure and the plugin SDK. -->
+
+  <ItemGroup>
+    <!-- Names a plugin assembly the way a host does, so that PluginCatalog.FromHost can be tested on this assembly. -->
+    <AssemblyMetadata Include="PrismRag.Plugin" Value="PrismRag.Fixtures.CompiledInPlugin" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
+    <!-- Built, and its assembly copied to the fixtures folder of the output, but not referenced. -->
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest"
+                      TargetPath="fixtures/PrismRag.Fixtures.DynamicPlugin.dll" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest"
+                      TargetPath="fixtures/PrismRag.Fixtures.DynamicDependency.dll" />
+  </ItemGroup>
+
+</Project>

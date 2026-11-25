@@ -16,4 +16,15 @@
     <ProjectReference Include="@(PrismRagPlugin)" />
   </ItemGroup>
 
+  <!--
+    The host names each plugin assembly in its own metadata. The plugin catalogue reads those names at
+    start-up, so a plugin is found although no code of the host mentions a type of it, and without a scan
+    of the output folder. A plugin assembly is named after its project file.
+  -->
+  <Target Name="PrismRagNamePluginAssemblies" BeforeTargets="GetAssemblyAttributes" Condition="'@(PrismRagPlugin)' != ''">
+    <ItemGroup>
+      <AssemblyMetadata Include="PrismRag.Plugin" Value="%(PrismRagPlugin.Filename)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

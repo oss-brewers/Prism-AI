@@ -111,7 +111,19 @@ function Invoke-TestTier {
         Invoke-Tool dotnet test --project (Resolve-TestProject $Context $Context.Project) @arguments
     }
     else {
+        Clear-TestResults $results
         Invoke-Tool dotnet test --solution $Context.Solution @arguments
+    }
+}
+
+<#
+    Removes the reports of earlier runs of a tier. A run of the whole tier replaces them all; without this, the
+    coverage of code that has since changed would be merged into the new figures. A run of one project keeps
+    them, so that the reports of the other projects stay.
+#>
+function Clear-TestResults([string]$Directory) {
+    if (Test-Path -LiteralPath $Directory) {
+        Get-ChildItem -LiteralPath $Directory -File | Where-Object { $_.Name -like '*.cobertura.xml' -or $_.Extension -eq '.trx' } | Remove-Item -Force
     }
 }
 
