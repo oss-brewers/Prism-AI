@@ -209,6 +209,8 @@ Per page unless noted; pages are processed in parallel up to the page-concurrenc
 
 Thresholds above are defaults in `PdfLayoutOptions`; each is covered by a golden test so that a change is deliberate.
 
+The pipeline was prototyped and measured in WP-0.9. [Its report](../Prism-RAG/spikes/layout/REPORT.md) gives the parameters of every model, the results per candidate pack, and, in its section 7.5, amendments proposed to steps 1, 3, 4, 5 and 7 and to section 6.3. They are not made here until the report has been reviewed.
+
 ### 6.3 Model pack
 
 `ILayoutAnalyzer` is implemented by `layout.onnx`, which loads a **model pack**: a directory with a manifest naming four ONNX models (layout detection, text detection, text recognition with its character dictionary, table structure), their input sizes, normalisation, class maps and licences, plus SHA-256 checksums.

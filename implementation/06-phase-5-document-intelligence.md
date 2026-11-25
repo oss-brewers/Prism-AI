@@ -71,6 +71,8 @@
 
 **Requirements:** FR-PARSE-010 (models); NFR-PORT-007; design 05 §6.3 · **Size:** XL
 
+**Starting point:** [the report of WP-0.9](../Prism-RAG/spikes/layout/REPORT.md): the default pack and its manifest, the pre- and post-processing parameters every model needs, and fourteen findings, among them the Linux native-library pin, the reading of embedded text and the reading-order rules.
+
 **Code** — `PrismRag.Plugins.Parsing.Layout.Onnx`
 
 | Type | Responsibility |
@@ -97,7 +99,7 @@
 | `TableGridBuilderTests` | Unit | simple grid · row span · column span · header rows flagged |
 | `ImageOpsTests` | Unit | resize with padding preserves aspect · normalisation values · coordinate mapping back to page space |
 | `InferenceSessionPoolTests` | Component (tiny test model) | lazy load · bounded concurrency · idle unload and reload |
-| `LayoutAnalyzerGoldenTests` | Eval | on `tests/fixtures/layout-golden`: region F1, OCR character accuracy and table cell F1 meet the thresholds recorded by WP-0.9 |
+| `LayoutAnalyzerGoldenTests` | Eval | on `tests/fixtures/layout-golden`: region F1, OCR character accuracy and table cell F1 meet the thresholds recorded by WP-0.9. The fixture has two parts: the generated page set of WP-0.9, rebuilt by its generator, and a hand-labelled set of 60 real pages, which WP-0.9 did not make and which a person must label before this test can stand for NFR-QUAL-007 |
 | `LayoutThroughputBench` | Perf | pages per minute and peak memory per platform |
 
 **Coverage:** ≥ 80 % line overall; post-processing classes ≥ 95 % · **Verify:** `test-unit`, `test-component`, `test-eval -Suite layout`, `bench`

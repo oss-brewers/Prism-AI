@@ -138,6 +138,8 @@
     <PackageVersion Include="MsgReader" Version="6.2.1" />
     <PackageVersion Include="VersOne.Epub" Version="3.3.6" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
+    <!-- Must equal the SkiaSharp version: PDFtoImage brings an older one, which SkiaSharp refuses to load on Linux (WP-0.9). -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="UTF.Unknown" Version="2.8.0" />
     <PackageVersion Include="jieba.NET" Version="0.42.2" />

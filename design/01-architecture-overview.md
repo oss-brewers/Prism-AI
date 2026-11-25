@@ -399,7 +399,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Format | Library | Licence |
 |---|---|---|
 | PDF text, positions, outline | PdfPig | Apache-2.0 |
-| PDF rendering | PDFium via `PDFtoImage` 5.4.0 | BSD-3 / MIT |
+| PDF rendering | PDFium via `PDFtoImage` 5.4.0 (PDFium build 152.0.7961 in the `bblanchon.PDFium` packages) | Apache-2.0 packages of a BSD-3 library / MIT |
 | Layout, OCR, table models | ONNX models in a replaceable **model pack** (default: permissively licensed detection, recognition, layout and table-structure models) | Apache-2.0 models |
 | DOCX, XLSX, PPTX | `DocumentFormat.OpenXml` 3.5.1 | MIT |
 | DOC, XLS, PPT | `NPOI` 2.8.1; optional converter plugin for difficult legacy files | Apache-2.0 |
@@ -408,7 +408,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Email | `MimeKit` 5.0.0, `MsgReader` 6.2.1 | MIT |
 | EPUB | `VersOne.Epub` 3.3.6 | Unlicense |
 | CSV | `CsvHelper` 34.1.0 | MS-PL / Apache-2.0 |
-| Images | `SkiaSharp` 4.157.0 | MIT |
+| Images | `SkiaSharp` 4.157.0, with `SkiaSharp.NativeAssets.Linux.NoDependencies` pinned at the same version: `PDFtoImage` 5.4.0 asks for 4.150.1 of it, and SkiaSharp 4.157.0 refuses to load that native library (found by WP-0.9) | MIT |
 | Charset detection | `UTF.Unknown` 2.8.0 | MPL-1.1 / GPL-2 / LGPL-2.1 tri-licence (used under MPL) |
 | CJK segmentation | `jieba.NET` 0.42.2 (optional analyser plugin) | MIT |
 | Script sandbox for calculations | `Jint` 4.18.1 | BSD-2 |

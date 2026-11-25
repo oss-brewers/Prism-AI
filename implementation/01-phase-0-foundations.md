@@ -342,15 +342,17 @@ The canvas uses `@xyflow/react`. This work package confirms the performance targ
 
 **Requirements:** NFR-QUAL-007, NFR-PERF-011; R-01, R-11 · **Depends on:** 0.1 · **Size:** L · *Time-boxed: 2 weeks*
 
-**Code** — `spikes/layout` (throw-away)
+**Code** — `spikes/layout` (throw-away; a console project outside the solution that takes its package versions from the central list)
 
 | Item | Content |
 |---|---|
-| Console harness | Renders PDF pages (PDFium wrapper), runs a candidate model pack through ONNX Runtime on CPU, produces regions, text lines and table structures |
-| Candidate packs | At least two permissively licensed combinations of layout, text detection, text recognition and table-structure models |
-| Golden set | 60 pages: single-column, two-column, scanned, tables (bordered and borderless), figures with captions, three languages; hand-labelled regions, reading order and table cells |
-| Metrics | Region detection F1, reading-order accuracy, OCR character accuracy, table cell F1, pages per minute, peak memory; Linux x64 and arm64, Windows x64 |
-| Child-process trial | The harness run as a child process with a memory limit and a deliberately crashing input |
+| Console harness | Renders PDF pages (PDFium wrapper), reads embedded text (PdfPig), runs a candidate model pack through ONNX Runtime on CPU, and produces regions in reading order, text lines and table structures: steps 1 to 7 and 14 of design document 05, section 6.2 |
+| Candidate packs | Four manifests of permissively licensed layout, text detection, text recognition and table-structure models, each file with its source, licence and SHA-256. The models are downloaded, not committed |
+| Generated page set | 60 pages drawn by the harness, so that regions, reading order, line text and table cells are known exactly: single-column, two-column, tables (bordered and borderless), figures with captions, three languages; 40 digital and 20 turned into scans |
+| Real pages | 60 pages of a public data set with regions labelled by people, for region detection only. Downloaded, not committed |
+| Hand-labelled golden set | **Not made by this work package.** It needs a person to choose redistributable real documents, among them real scans, and to label regions, reading order and table cells. It is a precondition of `LayoutAnalyzerGoldenTests` in WP-5.2 |
+| Metrics | Region detection F1, reading-order accuracy, OCR character accuracy, table cell F1, pages per minute, peak memory; on Windows x64 and on Linux x64 in a container of the reference worker's size. Linux arm64 is left to the pipeline of WP-5.2 |
+| Child-process trial | The harness run as a child process under a resident-memory watchdog, a managed-heap limit and a time limit, with deliberate crashes and broken inputs |
 
 **Acceptance**
 
@@ -363,12 +365,13 @@ The canvas uses `@xyflow/react`. This work package confirms the performance targ
 | Licences | All models and native assets permissive and redistributable or downloadable |
 | Crash containment | Parent survives child crash and memory-limit kill |
 
-**Deliverable:** `spikes/layout/REPORT.md` with results per pack and platform, the chosen default pack and its manifest, the pre- and post-processing parameters, and — if targets are missed — the fallback decision (make a remote parser plugin the recommended default for scanned documents and relax NFR-QUAL-007 for the built-in pack, recorded as a requirement change).
+The two quality measures are judged on the generated page set. Passing there is necessary, not sufficient: the report says what the generated pages lack, and the measures are judged again on the hand-labelled set in WP-5.2 and WP-5.3.
 
-**Done when:** the report is reviewed; the golden set is moved to `tests/fixtures/layout-golden`; thresholds in design document 05, section 6.2 are confirmed or amended.
+**Deliverable:** `spikes/layout/REPORT.md` with results per pack and platform, the chosen default pack and its manifest, the pre- and post-processing parameters, the findings the design must take up, and — if targets are missed — the fallback decision (make a remote parser plugin the recommended default for scanned documents and relax NFR-QUAL-007 for the built-in pack, recorded as a requirement change).
+
+**Done when:** the report is reviewed; the amendments it proposes to design document 05, section 6 are accepted or rejected and the document is changed accordingly; a person has taken on the hand-labelled golden set for `tests/fixtures/layout-golden`.
 
 ---
-
 ### WP-0.10 — Walking skeleton and architecture tests
 
 **Requirements:** NFR-AVAIL-008, NFR-OBS-001, NFR-MNT-006, NFR-PORT-009 · **Depends on:** 0.5, 0.7 · **Size:** M

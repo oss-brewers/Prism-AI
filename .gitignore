@@ -37,6 +37,9 @@ node_modules/
 /Prism-RAG/src/Clients/*/dist/
 /Prism-RAG/src/Clients/*/coverage/
 /Prism-RAG/spikes/*/dist/
+# Downloaded models and fonts, the generated page set and the run output of the layout spike.
+/Prism-RAG/spikes/layout/.assets/
+/Prism-RAG/spikes/layout/.work/
 *.tsbuildinfo
 npm-debug.log*
 

@@ -1,0 +1,5209 @@
+{
+  "pack": "c-balanced",
+  "set": "real",
+  "pages": 59,
+  "givenTables": false,
+  "truthListsMerged": true,
+  "multiColumn": true,
+  "dpi": 200,
+  "wordSnap": 1.5,
+  "environment": {
+    "os": "Microsoft Windows 10.0.26300",
+    "architecture": "X64",
+    "runtime": ".NET 10.0.15",
+    "processors": 20,
+    "threads": 8,
+    "processorsAllowed": 8,
+    "memoryArena": true,
+    "onnxRuntime": "1.32.0"
+  },
+  "loadMilliseconds": 1550,
+  "warmUpMilliseconds": 1180,
+  "wallSeconds": 61.9,
+  "peakWorkingSetMiB": 1392,
+  "summary": {
+    "all": {
+      "pages": 59,
+      "misclassified": 3,
+      "regionF1": 0.8333,
+      "regionF1AnyClass": 0.8933,
+      "regionF1ByClass": {
+        "caption": {
+          "f1": 0.9123,
+          "precision": 0.8966,
+          "recall": 0.9286,
+          "truth": 28
+        },
+        "figure": {
+          "f1": 0.8713,
+          "precision": 0.898,
+          "recall": 0.8462,
+          "truth": 52
+        },
+        "footer": {
+          "f1": 0.8431,
+          "precision": 0.7679,
+          "recall": 0.9348,
+          "truth": 46
+        },
+        "formula": {
+          "f1": 0.75,
+          "precision": 0.7059,
+          "recall": 0.8,
+          "truth": 30
+        },
+        "header": {
+          "f1": 0.8485,
+          "precision": 0.8571,
+          "recall": 0.84,
+          "truth": 50
+        },
+        "list": {
+          "f1": 0.5684,
+          "precision": 0.6,
+          "recall": 0.54,
+          "truth": 50
+        },
+        "table": {
+          "f1": 0.9444,
+          "precision": 0.8947,
+          "recall": 1,
+          "truth": 17
+        },
+        "text": {
+          "f1": 0.8469,
+          "precision": 0.8071,
+          "recall": 0.8908,
+          "truth": 357
+        },
+        "title": {
+          "f1": 0.8615,
+          "precision": 0.8485,
+          "recall": 0.875,
+          "truth": 96
+        }
+      },
+      "readingOrderSuccessor": 0,
+      "readingOrderPairwise": 0,
+      "pagesInPerfectOrder": 59,
+      "readingOrderByCategory": {
+        "financial_reports": 0,
+        "government_tenders": 0,
+        "laws_and_regulations": 0,
+        "manuals": 0,
+        "patents": 0,
+        "scientific_articles": 0
+      },
+      "characterAccuracy": null,
+      "characterAccuracyByLanguage": {},
+      "tables": 0,
+      "tablesFound": 0,
+      "cellStructureF1": 0,
+      "cellContentF1": 0,
+      "cellContentF1ByKind": {},
+      "meanMilliseconds": 1041,
+      "medianMilliseconds": 676,
+      "slowestMilliseconds": 4284,
+      "pagesPerMinute": 57.6,
+      "meanMillisecondsByStage": {
+        "embedded-text": 16,
+        "render": 33,
+        "layout": 714,
+        "lines": 0,
+        "tables": 145,
+        "order": 0,
+        "text-detection": 44,
+        "text-recognition": 89
+      }
+    },
+    "digital": {
+      "pages": 59,
+      "misclassified": 3,
+      "regionF1": 0.8333,
+      "regionF1AnyClass": 0.8933,
+      "regionF1ByClass": {
+        "caption": {
+          "f1": 0.9123,
+          "precision": 0.8966,
+          "recall": 0.9286,
+          "truth": 28
+        },
+        "figure": {
+          "f1": 0.8713,
+          "precision": 0.898,
+          "recall": 0.8462,
+          "truth": 52
+        },
+        "footer": {
+          "f1": 0.8431,
+          "precision": 0.7679,
+          "recall": 0.9348,
+          "truth": 46
+        },
+        "formula": {
+          "f1": 0.75,
+          "precision": 0.7059,
+          "recall": 0.8,
+          "truth": 30
+        },
+        "header": {
+          "f1": 0.8485,
+          "precision": 0.8571,
+          "recall": 0.84,
+          "truth": 50
+        },
+        "list": {
+          "f1": 0.5684,
+          "precision": 0.6,
+          "recall": 0.54,
+          "truth": 50
+        },
+        "table": {
+          "f1": 0.9444,
+          "precision": 0.8947,
+          "recall": 1,
+          "truth": 17
+        },
+        "text": {
+          "f1": 0.8469,
+          "precision": 0.8071,
+          "recall": 0.8908,
+          "truth": 357
+        },
+        "title": {
+          "f1": 0.8615,
+          "precision": 0.8485,
+          "recall": 0.875,
+          "truth": 96
+        }
+      },
+      "readingOrderSuccessor": 0,
+      "readingOrderPairwise": 0,
+      "pagesInPerfectOrder": 59,
+      "readingOrderByCategory": {
+        "financial_reports": 0,
+        "government_tenders": 0,
+        "laws_and_regulations": 0,
+        "manuals": 0,
+        "patents": 0,
+        "scientific_articles": 0
+      },
+      "characterAccuracy": null,
+      "characterAccuracyByLanguage": {},
+      "tables": 0,
+      "tablesFound": 0,
+      "cellStructureF1": 0,
+      "cellContentF1": 0,
+      "cellContentF1ByKind": {},
+      "meanMilliseconds": 1041,
+      "medianMilliseconds": 676,
+      "slowestMilliseconds": 4284,
+      "pagesPerMinute": 57.6,
+      "meanMillisecondsByStage": {
+        "embedded-text": 16,
+        "render": 33,
+        "layout": 714,
+        "lines": 0,
+        "tables": 145,
+        "order": 0,
+        "text-detection": 44,
+        "text-recognition": 89
+      }
+    }
+  },
+  "perPage": [
+    {
+      "id": "r01-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "title": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 8,
+        "wrong": 2,
+        "missed": 0,
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.8888888888888888
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1175,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 27.4459,
+        "render": 40.6063,
+        "layout": 647.3641,
+        "lines": 0.4906,
+        "tables": 0.0066,
+        "order": 0.0255
+      },
+      "totalMilliseconds": 716.6873
+    },
+    {
+      "id": "r02-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 4,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0.5714285714285714,
+          "recall": 1,
+          "f1": 0.7272727272727273
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 11,
+        "wrong": 4,
+        "missed": 0,
+        "precision": 0.7333333333333333,
+        "recall": 1,
+        "f1": 0.8461538461538461
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1102,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 40.4757,
+        "render": 10.2073,
+        "layout": 763.284,
+        "lines": 4.089,
+        "tables": 0.1477,
+        "order": 0.0861
+      },
+      "totalMilliseconds": 818.9394
+    },
+    {
+      "id": "r03-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "figure": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 3,
+        "wrong": 2,
+        "missed": 1,
+        "precision": 0.6,
+        "recall": 0.75,
+        "f1": 0.6666666666666666
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2486,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 216,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 216,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.0973,
+        "render": 12.2138,
+        "layout": 664.9135,
+        "lines": 0.1242,
+        "tables": 981.7182,
+        "order": 0.0224
+      },
+      "totalMilliseconds": 1665.7339
+    },
+    {
+      "id": "r04-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 2,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1,
+          "f1": 0.8
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "figure": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 5,
+        "wrong": 2,
+        "missed": 1,
+        "precision": 0.7142857142857143,
+        "recall": 0.8333333333333334,
+        "f1": 0.7692307692307693
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1601,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 208,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 208,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 22.8025,
+        "render": 11.763,
+        "layout": 1118.745,
+        "lines": 0.1285,
+        "tables": 928.264,
+        "order": 0.0219
+      },
+      "totalMilliseconds": 2082.4211
+    },
+    {
+      "id": "r05-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 1,
+        "missed": 1,
+        "precision": 0.9230769230769231,
+        "recall": 0.9230769230769231,
+        "f1": 0.9230769230769231
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 868,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 31.4541,
+        "render": 30.4549,
+        "layout": 1111.8134,
+        "lines": 0.0696,
+        "tables": 0.0104,
+        "order": 0.0402
+      },
+      "totalMilliseconds": 1174.5009
+    },
+    {
+      "id": "r06-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 1,
+          "missed": 1,
+          "precision": 0.875,
+          "recall": 0.875,
+          "f1": 0.875
+        },
+        "caption": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 2,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "table": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 3,
+        "missed": 3,
+        "precision": 0.8235294117647058,
+        "recall": 0.8235294117647058,
+        "f1": 0.8235294117647058
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3708,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 9,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 9,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 5.0975,
+        "render": 15.5407,
+        "layout": 605.9534,
+        "lines": 0.4302,
+        "tables": 329.0871,
+        "order": 0.0691
+      },
+      "totalMilliseconds": 956.89
+    },
+    {
+      "id": "r07-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1982,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 15.2514,
+        "render": 65.7822,
+        "layout": 1114.1065,
+        "lines": 0.321,
+        "tables": 0.2767,
+        "order": 0.1668
+      },
+      "totalMilliseconds": 1196.8046
+    },
+    {
+      "id": "r08-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        }
+      },
+      "regionsAnyClass": {
+        "right": 9,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9,
+        "recall": 1,
+        "f1": 0.9473684210526315
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 7261,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 37.6486,
+        "render": 25.2576,
+        "layout": 589.2873,
+        "lines": 1.6166,
+        "tables": 0.0132,
+        "order": 0.0219
+      },
+      "totalMilliseconds": 654.5925
+    },
+    {
+      "id": "r09-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 8,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2364,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 151,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 151,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 48.4752,
+        "render": 17.0192,
+        "layout": 594.3868,
+        "lines": 0.1455,
+        "tables": 1049.6018,
+        "order": 0.022
+      },
+      "totalMilliseconds": 1710.5192
+    },
+    {
+      "id": "r10-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 9,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9473684210526315,
+        "recall": 1,
+        "f1": 0.972972972972973
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3198,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 10.1304,
+        "render": 59.1247,
+        "layout": 1118.2304,
+        "lines": 0.295,
+        "tables": 0.0079,
+        "order": 0.0845
+      },
+      "totalMilliseconds": 1188.6276
+    },
+    {
+      "id": "r11-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 2,
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "table": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 9,
+        "wrong": 2,
+        "missed": 2,
+        "precision": 0.8181818181818182,
+        "recall": 0.8181818181818182,
+        "f1": 0.8181818181818182
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3025,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 43,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 43,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 12.3593,
+        "render": 18.5987,
+        "layout": 558.8528,
+        "lines": 0.1346,
+        "tables": 1074.3112,
+        "order": 0.0224
+      },
+      "totalMilliseconds": 1665.0484
+    },
+    {
+      "id": "r12-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3498,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 35.6868,
+        "render": 16.5581,
+        "layout": 1181.0387,
+        "lines": 0.2532,
+        "tables": 0.0058,
+        "order": 0.0233
+      },
+      "totalMilliseconds": 1234.3608
+    },
+    {
+      "id": "r13-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1823,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.4602,
+        "render": 11.8103,
+        "layout": 573.3184,
+        "lines": 0.1518,
+        "tables": 0.0047,
+        "order": 0.0192
+      },
+      "totalMilliseconds": 589.5567
+    },
+    {
+      "id": "r14-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 2,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "title": {
+          "right": 3,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.6,
+          "recall": 1,
+          "f1": 0.75
+        },
+        "text": {
+          "right": 8,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0.7272727272727273,
+          "recall": 1,
+          "f1": 0.8421052631578947
+        },
+        "figure": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        }
+      },
+      "regionsAnyClass": {
+        "right": 14,
+        "wrong": 4,
+        "missed": 1,
+        "precision": 0.7777777777777778,
+        "recall": 0.9333333333333333,
+        "f1": 0.8484848484848485
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3733,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 47.3069,
+        "render": 26.4097,
+        "layout": 587.5355,
+        "lines": 0.3487,
+        "tables": 0.6063,
+        "order": 0.049
+      },
+      "totalMilliseconds": 663.0501
+    },
+    {
+      "id": "r15-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "footer": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        "title": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 4,
+        "wrong": 4,
+        "missed": 1,
+        "precision": 0.5,
+        "recall": 0.8,
+        "f1": 0.6153846153846154
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2042,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 122,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 122,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 8.2559,
+        "render": 18.5333,
+        "layout": 575.6031,
+        "lines": 0.1163,
+        "tables": 975.065,
+        "order": 0.0234
+      },
+      "totalMilliseconds": 1578.3129
+    },
+    {
+      "id": "r16-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 4,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 726,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.2602,
+        "render": 6.595,
+        "layout": 1192.8212,
+        "lines": 0.0764,
+        "tables": 0.0023,
+        "order": 0.0074
+      },
+      "totalMilliseconds": 1203.4904
+    },
+    {
+      "id": "r17-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 9,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 8611,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 16.6196,
+        "render": 26.2552,
+        "layout": 568.6808,
+        "lines": 4.7512,
+        "tables": 0.0074,
+        "order": 0.0494
+      },
+      "totalMilliseconds": 617.8774
+    },
+    {
+      "id": "r18-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 5,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.8333333333333334,
+        "recall": 1,
+        "f1": 0.9090909090909091
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 4337,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 134,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 134,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.4916,
+        "render": 12.8086,
+        "layout": 642.5091,
+        "lines": 0.0849,
+        "tables": 912.1905,
+        "order": 0.011
+      },
+      "totalMilliseconds": 1574.7449
+    },
+    {
+      "id": "r19-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 7,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1,
+          "f1": 0.5
+        },
+        "text": {
+          "right": 6,
+          "wrong": 11,
+          "missed": 0,
+          "precision": 0.35294117647058826,
+          "recall": 1,
+          "f1": 0.5217391304347826
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 7,
+        "missed": 1,
+        "precision": 0.65,
+        "recall": 0.9285714285714286,
+        "f1": 0.7647058823529411
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 179,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 2.1596,
+        "render": 66.6534,
+        "layout": 1100.7585,
+        "lines": 0.0466,
+        "tables": 0.0128,
+        "order": 0.08
+      },
+      "totalMilliseconds": 1170.4562
+    },
+    {
+      "id": "r20-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "formula": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.8333333333333334,
+          "recall": 1,
+          "f1": 0.9090909090909091
+        }
+      },
+      "regionsAnyClass": {
+        "right": 10,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9090909090909091,
+        "recall": 1,
+        "f1": 0.9523809523809523
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1393,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 55.1273,
+        "render": 49.5441,
+        "layout": 612.6353,
+        "lines": 0.2269,
+        "tables": 0.0109,
+        "order": 0.019
+      },
+      "totalMilliseconds": 718.3487
+    },
+    {
+      "id": "r21-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 6,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1,
+          "f1": 0.8
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "formula": {
+          "right": 2,
+          "wrong": 1,
+          "missed": 5,
+          "precision": 0.6666666666666666,
+          "recall": 0.2857142857142857,
+          "f1": 0.4
+        }
+      },
+      "regionsAnyClass": {
+        "right": 9,
+        "wrong": 4,
+        "missed": 5,
+        "precision": 0.6923076923076923,
+        "recall": 0.6428571428571429,
+        "f1": 0.6666666666666666
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1968,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 19.0127,
+        "render": 14.705,
+        "layout": 617.511,
+        "lines": 0.2809,
+        "tables": 0.0083,
+        "order": 0.0214
+      },
+      "totalMilliseconds": 652.3614
+    },
+    {
+      "id": "r22-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 3,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571
+        },
+        "formula": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 10,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9090909090909091,
+        "recall": 1,
+        "f1": 0.9523809523809523
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1216,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 15.6512,
+        "render": 13.2185,
+        "layout": 607.3057,
+        "lines": 0.2067,
+        "tables": 0.0062,
+        "order": 0.0163
+      },
+      "totalMilliseconds": 637.1542
+    },
+    {
+      "id": "r23-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 3,
+          "wrong": 3,
+          "missed": 1,
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "formula": {
+          "right": 3,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.6,
+          "recall": 1,
+          "f1": 0.75
+        }
+      },
+      "regionsAnyClass": {
+        "right": 8,
+        "wrong": 4,
+        "missed": 0,
+        "precision": 0.6666666666666666,
+        "recall": 1,
+        "f1": 0.8
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 864,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.4165,
+        "render": 11.6036,
+        "layout": 586.7998,
+        "lines": 0.2013,
+        "tables": 0.0102,
+        "order": 0.0266
+      },
+      "totalMilliseconds": 605.8156
+    },
+    {
+      "id": "r24-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "formula": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 7,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1193,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 9.0841,
+        "render": 19.9668,
+        "layout": 645.7364,
+        "lines": 0.1343,
+        "tables": 0.0056,
+        "order": 0.0109
+      },
+      "totalMilliseconds": 675.726
+    },
+    {
+      "id": "r25-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 3,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 166,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 5.7196,
+        "render": 12.2262,
+        "layout": 636.5218,
+        "lines": 0.0642,
+        "tables": 0.0151,
+        "order": 0.0074
+      },
+      "totalMilliseconds": 655.3011
+    },
+    {
+      "id": "r26-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 7,
+          "wrong": 2,
+          "missed": 6,
+          "precision": 0.7777777777777778,
+          "recall": 0.5384615384615384,
+          "f1": 0.6363636363636364
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 11,
+        "wrong": 2,
+        "missed": 6,
+        "precision": 0.8461538461538461,
+        "recall": 0.6470588235294118,
+        "f1": 0.7333333333333333
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1335,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.3342,
+        "render": 17.4278,
+        "layout": 570.6937,
+        "lines": 0.1507,
+        "tables": 0.0026,
+        "order": 0.0189
+      },
+      "totalMilliseconds": 595.3462
+    },
+    {
+      "id": "r27-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 1,
+          "wrong": 3,
+          "missed": 1,
+          "precision": 0.25,
+          "recall": 0.5,
+          "f1": 0.3333333333333333
+        },
+        "formula": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.8,
+          "f1": 0.8888888888888888
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571
+        }
+      },
+      "regionsAnyClass": {
+        "right": 10,
+        "wrong": 3,
+        "missed": 1,
+        "precision": 0.7692307692307693,
+        "recall": 0.9090909090909091,
+        "f1": 0.8333333333333334
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1154,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 35.945,
+        "render": 13.8647,
+        "layout": 581.0005,
+        "lines": 0.2116,
+        "tables": 0.0096,
+        "order": 0.0291
+      },
+      "totalMilliseconds": 631.7656
+    },
+    {
+      "id": "r28-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.9285714285714286,
+          "recall": 1,
+          "f1": 0.9629629629629629
+        },
+        "formula": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 18,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9473684210526315,
+        "recall": 1,
+        "f1": 0.972972972972973
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 4113,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 12.1542,
+        "render": 25.1997,
+        "layout": 609.4551,
+        "lines": 0.5344,
+        "tables": 0.0065,
+        "order": 0.0689
+      },
+      "totalMilliseconds": 648.1793
+    },
+    {
+      "id": "r29-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 2,
+          "wrong": 4,
+          "missed": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1,
+          "f1": 0.5
+        },
+        "caption": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        }
+      },
+      "regionsAnyClass": {
+        "right": 11,
+        "wrong": 3,
+        "missed": 0,
+        "precision": 0.7857142857142857,
+        "recall": 1,
+        "f1": 0.88
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1646,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 23.6984,
+        "render": 24.1543,
+        "layout": 570.6715,
+        "lines": 0.289,
+        "tables": 0.0583,
+        "order": 0.0454
+      },
+      "totalMilliseconds": 619.6687
+    },
+    {
+      "id": "r30-scientific_articles",
+      "category": "scientific_articles",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 10,
+          "wrong": 6,
+          "missed": 1,
+          "precision": 0.625,
+          "recall": 0.9090909090909091,
+          "f1": 0.7407407407407407
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "formula": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 17,
+        "wrong": 5,
+        "missed": 0,
+        "precision": 0.7727272727272727,
+        "recall": 1,
+        "f1": 0.8717948717948718
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 5240,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 24.7643,
+        "render": 29.3975,
+        "layout": 624.6036,
+        "lines": 0.575,
+        "tables": 0.0433,
+        "order": 0.1319
+      },
+      "totalMilliseconds": 680.2603
+    },
+    {
+      "id": "r31-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 8,
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        },
+        "title": {
+          "right": 4,
+          "wrong": 1,
+          "missed": 4,
+          "precision": 0.8,
+          "recall": 0.5,
+          "f1": 0.6153846153846154
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 4,
+          "missed": 2,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25
+        },
+        "header": {
+          "right": 0,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 4,
+        "missed": 11,
+        "precision": 0.7647058823529411,
+        "recall": 0.5416666666666666,
+        "f1": 0.6341463414634146
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2946,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 145.6065,
+        "render": 19.2952,
+        "layout": 595.7962,
+        "lines": 0.2826,
+        "tables": 0.0074,
+        "order": 0.0288
+      },
+      "totalMilliseconds": 761.7128
+    },
+    {
+      "id": "r32-government_tenders",
+      "category": "government_tenders",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 9,
+          "wrong": 4,
+          "missed": 0,
+          "precision": 0.6923076923076923,
+          "recall": 1,
+          "f1": 0.8181818181818182
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 4,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2939,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 15.624,
+        "render": 24.1492,
+        "layout": 582.7217,
+        "lines": 0.3786,
+        "tables": 0.005,
+        "order": 0.0337
+      },
+      "totalMilliseconds": 623.6573
+    },
+    {
+      "id": "r33-government_tenders",
+      "category": "government_tenders",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "footer": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        "title": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 1,
+        "missed": 1,
+        "precision": 0.9230769230769231,
+        "recall": 0.9230769230769231,
+        "f1": 0.9230769230769231
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2843,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 5.3697,
+        "render": 26.4749,
+        "layout": 585.6952,
+        "lines": 0.328,
+        "tables": 0.0041,
+        "order": 0.0174
+      },
+      "totalMilliseconds": 618.5611
+    },
+    {
+      "id": "r34-government_tenders",
+      "category": "government_tenders",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 13,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "formula": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "title": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 24,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.96,
+        "recall": 1,
+        "f1": 0.9795918367346939
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1824,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 48.6485,
+        "render": 18.5836,
+        "layout": 601.3836,
+        "lines": 0.1967,
+        "tables": 0.0041,
+        "order": 0.0746
+      },
+      "totalMilliseconds": 669.6176
+    },
+    {
+      "id": "r35-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": true,
+      "regions": {
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 0,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 1,
+        "wrong": 2,
+        "missed": 0,
+        "precision": 0.3333333333333333,
+        "recall": 1,
+        "f1": 0.5
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 0,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 1.1665,
+        "render": 44.5373,
+        "layout": 574.417,
+        "text-detection": 902.4943,
+        "text-recognition": 262.7058,
+        "tables": 0.1807,
+        "order": 0.0096
+      },
+      "totalMilliseconds": 1786.1851
+    },
+    {
+      "id": "r36-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 9,
+          "wrong": 2,
+          "missed": 6,
+          "precision": 0.8181818181818182,
+          "recall": 0.6,
+          "f1": 0.6923076923076923
+        },
+        "formula": {
+          "right": 3,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "footer": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 0,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 3,
+        "missed": 1,
+        "precision": 0.8695652173913043,
+        "recall": 0.9523809523809523,
+        "f1": 0.9090909090909091
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3128,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 5.0058,
+        "render": 95.1106,
+        "layout": 1272.3499,
+        "lines": 0.3574,
+        "tables": 0.0027,
+        "order": 0.1486
+      },
+      "totalMilliseconds": 1373.7343
+    },
+    {
+      "id": "r38-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 0,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 2,
+        "missed": 0,
+        "precision": 0.8571428571428571,
+        "recall": 1,
+        "f1": 0.9230769230769231
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1136,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 15,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 15,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 13.1658,
+        "render": 27.9898,
+        "layout": 578.62,
+        "lines": 0.1287,
+        "tables": 307.6686,
+        "order": 0.0314
+      },
+      "totalMilliseconds": 928.2802
+    },
+    {
+      "id": "r39-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "text": {
+          "right": 10,
+          "wrong": 10,
+          "missed": 1,
+          "precision": 0.5,
+          "recall": 0.9090909090909091,
+          "f1": 0.6451612903225806
+        },
+        "footer": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        "list": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 8,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "formula": {
+          "right": 0,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        },
+        "title": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 19,
+        "wrong": 6,
+        "missed": 2,
+        "precision": 0.76,
+        "recall": 0.9047619047619048,
+        "f1": 0.8260869565217391
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 3509,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 8.3524,
+        "render": 143.9358,
+        "layout": 973.1764,
+        "lines": 0.3392,
+        "tables": 0.0029,
+        "order": 0.1954
+      },
+      "totalMilliseconds": 1126.6951
+    },
+    {
+      "id": "r40-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 11,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1100,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 2.4898,
+        "render": 9.6362,
+        "layout": 558.9863,
+        "lines": 0.1056,
+        "tables": 0.0024,
+        "order": 0.0205
+      },
+      "totalMilliseconds": 572.011
+    },
+    {
+      "id": "r41-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 15,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 4078,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 2.8309,
+        "render": 14.5172,
+        "layout": 601.8383,
+        "lines": 0.2607,
+        "tables": 0.0023,
+        "order": 0.0208
+      },
+      "totalMilliseconds": 620.2105
+    },
+    {
+      "id": "r42-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 4,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2006,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.7699,
+        "render": 20.0527,
+        "layout": 579.5752,
+        "lines": 0.1826,
+        "tables": 0.0022,
+        "order": 0.0197
+      },
+      "totalMilliseconds": 604.3729
+    },
+    {
+      "id": "r43-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 5,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.7142857142857143,
+          "recall": 1,
+          "f1": 0.8333333333333334
+        },
+        "text": {
+          "right": 8,
+          "wrong": 1,
+          "missed": 2,
+          "precision": 0.8888888888888888,
+          "recall": 0.8,
+          "f1": 0.8421052631578947
+        }
+      },
+      "regionsAnyClass": {
+        "right": 16,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9411764705882353,
+        "recall": 1,
+        "f1": 0.9696969696969697
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1464,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.6388,
+        "render": 15.2909,
+        "layout": 572.3169,
+        "lines": 0.1735,
+        "tables": 0.01,
+        "order": 0.0406
+      },
+      "totalMilliseconds": 595.2367
+    },
+    {
+      "id": "r44-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 6,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 713,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 10.5244,
+        "render": 25.1092,
+        "layout": 548.4168,
+        "lines": 0.0766,
+        "tables": 0.0037,
+        "order": 0.0101
+      },
+      "totalMilliseconds": 584.828
+    },
+    {
+      "id": "r45-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 7,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 871,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.1137,
+        "render": 41.9839,
+        "layout": 564.8617,
+        "lines": 0.077,
+        "tables": 0.003,
+        "order": 0.0084
+      },
+      "totalMilliseconds": 611.3517
+    },
+    {
+      "id": "r46-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 15,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.9375,
+          "recall": 1,
+          "f1": 0.967741935483871
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 21,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9545454545454546,
+        "recall": 1,
+        "f1": 0.9767441860465116
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2213,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 2.8319,
+        "render": 20.8167,
+        "layout": 569.392,
+        "lines": 0.2282,
+        "tables": 0.016,
+        "order": 0.0467
+      },
+      "totalMilliseconds": 594.0269
+    },
+    {
+      "id": "r47-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 2,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.6666666666666666,
+          "recall": 1,
+          "f1": 0.8
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 5,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.8333333333333334,
+        "recall": 1,
+        "f1": 0.9090909090909091
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 151,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.279,
+        "render": 15.8054,
+        "layout": 595.5869,
+        "lines": 0.0372,
+        "tables": 0.0052,
+        "order": 0.0089
+      },
+      "totalMilliseconds": 615.4454
+    },
+    {
+      "id": "r48-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "title": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 5,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "list": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 9,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.9,
+        "recall": 1,
+        "f1": 0.9473684210526315
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1244,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 9.4625,
+        "render": 18.7762,
+        "layout": 555.5808,
+        "lines": 0.1207,
+        "tables": 0.0027,
+        "order": 0.012
+      },
+      "totalMilliseconds": 584.6629
+    },
+    {
+      "id": "r49-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": true,
+      "regions": {
+        "header": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.9090909090909091,
+          "recall": 1,
+          "f1": 0.9523809523809523
+        },
+        "footer": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 2,
+        "missed": 0,
+        "precision": 0.8666666666666667,
+        "recall": 1,
+        "f1": 0.9285714285714286
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 173,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.7341,
+        "render": 71.0393,
+        "layout": 579.8123,
+        "text-detection": 879.2866,
+        "text-recognition": 2180.0187,
+        "tables": 2.081,
+        "order": 0.0235
+      },
+      "totalMilliseconds": 3713.7522
+    },
+    {
+      "id": "r50-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 14,
+          "wrong": 0,
+          "missed": 4,
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.875
+        },
+        "figure": {
+          "right": 0,
+          "wrong": 1,
+          "missed": 2,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        },
+        "title": {
+          "right": 0,
+          "wrong": 3,
+          "missed": 0,
+          "precision": 0,
+          "recall": 1,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 20,
+        "wrong": 1,
+        "missed": 3,
+        "precision": 0.9523809523809523,
+        "recall": 0.8695652173913043,
+        "f1": 0.9090909090909091
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 5062,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.6101,
+        "render": 82.4159,
+        "layout": 1082.1314,
+        "lines": 0.4797,
+        "tables": 0.0046,
+        "order": 0.0943
+      },
+      "totalMilliseconds": 1169.5242
+    },
+    {
+      "id": "r51-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 5,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 32,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 12.6863,
+        "render": 56.028,
+        "layout": 566.2017,
+        "lines": 0.0358,
+        "tables": 0.0053,
+        "order": 0.0099
+      },
+      "totalMilliseconds": 635.7454
+    },
+    {
+      "id": "r52-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 2,
+          "wrong": 1,
+          "missed": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 3,
+          "wrong": 8,
+          "missed": 5,
+          "precision": 0.2727272727272727,
+          "recall": 0.375,
+          "f1": 0.3157894736842105
+        },
+        "list": {
+          "right": 0,
+          "wrong": 11,
+          "missed": 13,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 17,
+        "missed": 15,
+        "precision": 0.41379310344827586,
+        "recall": 0.4444444444444444,
+        "f1": 0.42857142857142855
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 726,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 27.8203,
+        "render": 20.3497,
+        "layout": 583.0378,
+        "lines": 0.142,
+        "tables": 0.0043,
+        "order": 2.3592
+      },
+      "totalMilliseconds": 634.5464
+    },
+    {
+      "id": "r53-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 10,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 26,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 4658,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 164,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 164,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 13.1294,
+        "render": 78.5029,
+        "layout": 565.5016,
+        "lines": 0.4299,
+        "tables": 1649.4055,
+        "order": 0.1661
+      },
+      "totalMilliseconds": 2307.8989
+    },
+    {
+      "id": "r54-patents",
+      "category": "patents",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 3,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 2225,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 1.9965,
+        "render": 78.7733,
+        "layout": 1111.6129,
+        "lines": 0.2036,
+        "tables": 0.0023,
+        "order": 0.0075
+      },
+      "totalMilliseconds": 1193.4236
+    },
+    {
+      "id": "r55-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "precision": 1,
+          "recall": 0,
+          "f1": 0
+        },
+        "figure": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "text": {
+          "right": 1,
+          "wrong": 1,
+          "missed": 0,
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666
+        },
+        "footer": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 6,
+        "wrong": 1,
+        "missed": 0,
+        "precision": 0.8571428571428571,
+        "recall": 1,
+        "f1": 0.9230769230769231
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 209,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 2.4309,
+        "render": 28.1773,
+        "layout": 562.6723,
+        "lines": 0.0604,
+        "tables": 0.0062,
+        "order": 0.0119
+      },
+      "totalMilliseconds": 594.0969
+    },
+    {
+      "id": "r56-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "text": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "figure": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "caption": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "list": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 13,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 1220,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 3.9582,
+        "render": 33.2691,
+        "layout": 589.9638,
+        "lines": 0.1374,
+        "tables": 0.005,
+        "order": 0.0231
+      },
+      "totalMilliseconds": 628.1537
+    },
+    {
+      "id": "r57-manuals",
+      "category": "manuals",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "header": {
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 3,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 132,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 1.7696,
+        "render": 13.4003,
+        "layout": 582.4733,
+        "lines": 0.0293,
+        "tables": 0.0024,
+        "order": 0.0027
+      },
+      "totalMilliseconds": 598.5039
+    },
+    {
+      "id": "r58-laws_and_regulations",
+      "category": "laws_and_regulations",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": true,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 16,
+          "wrong": 2,
+          "missed": 0,
+          "precision": 0.8888888888888888,
+          "recall": 1,
+          "f1": 0.9411764705882353
+        }
+      },
+      "regionsAnyClass": {
+        "right": 17,
+        "wrong": 2,
+        "missed": 0,
+        "precision": 0.8947368421052632,
+        "recall": 1,
+        "f1": 0.9444444444444444
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 141,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 0.2629,
+        "render": 75.976,
+        "layout": 602.6411,
+        "text-detection": 814.6041,
+        "text-recognition": 2789.5017,
+        "tables": 0.095,
+        "order": 0.0451
+      },
+      "totalMilliseconds": 4283.9143
+    },
+    {
+      "id": "r59-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "table": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 12,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 4602,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 12,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 12,
+        "missed": 0,
+        "precision": 0,
+        "recall": 1,
+        "f1": 0
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 6.7358,
+        "render": 24.8886,
+        "layout": 1225.2647,
+        "lines": 0.3002,
+        "tables": 314.6047,
+        "order": 0.0186
+      },
+      "totalMilliseconds": 1572.4972
+    },
+    {
+      "id": "r60-financial_reports",
+      "category": "financial_reports",
+      "language": "en",
+      "scanned": false,
+      "classifiedScanned": false,
+      "regions": {
+        "header": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "text": {
+          "right": 6,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "footer": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "title": {
+          "right": 3,
+          "wrong": 0,
+          "missed": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        }
+      },
+      "regionsAnyClass": {
+        "right": 11,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "successorPairs": 0,
+      "successorPairsKept": 0,
+      "orderedPairs": 0,
+      "orderedPairsKept": 0,
+      "truthCharacters": 0,
+      "characterErrors": 5633,
+      "cellStructure": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "cellContent": {
+        "right": 0,
+        "wrong": 0,
+        "missed": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "truthTables": 0,
+      "tablesFound": 0,
+      "milliseconds": {
+        "embedded-text": 14.8151,
+        "render": 62.9237,
+        "layout": 1179.3586,
+        "lines": 0.386,
+        "tables": 0.003,
+        "order": 0.015
+      },
+      "totalMilliseconds": 1258.2246
+    }
+  ]
+}

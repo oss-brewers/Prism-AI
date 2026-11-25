@@ -6,6 +6,11 @@ artifacts/
 **/coverage/
 **/node_modules/
 
+# Spikes: downloaded assets, working files and the result files their harnesses write
+spikes/*/.assets/
+spikes/*/.work/
+spikes/*/results/
+
 # Generated files
 package-lock.json
 **/packages.lock.json
