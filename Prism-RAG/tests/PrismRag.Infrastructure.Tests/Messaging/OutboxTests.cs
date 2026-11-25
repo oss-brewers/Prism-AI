@@ -423,7 +423,8 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
     [InlineData(true)]
     public async Task Run__database_unreachable__keeps_trying_and_stops_cleanly(bool stopWhileWaiting)
     {
-        // The fake clock never advances, so after its first failure the dispatcher waits until it is stopped.
+        // The dispatcher waits on the fake clock between tries: advanced once, it tries a second time, then it
+        // waits until it is stopped.
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
         var logger = new CountingLogger<OutboxDispatcher>();
         using var dispatcher = new OutboxDispatcher(
@@ -437,11 +438,8 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
         await dispatcher.StartAsync(Cancellation);
         if (stopWhileWaiting)
         {
-            var waited = Stopwatch.StartNew();
-            while (logger.Errors == 0 && waited.Elapsed < TimeSpan.FromSeconds(20))
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(20), Cancellation);
-            }
+            await ErrorsAsync(logger, 1);
+            await ErrorsAsync(logger, 2, () => clock.Advance(new OutboxOptions().PollInterval));
         }
 
         await dispatcher.StopAsync(Cancellation);
@@ -449,7 +447,19 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
         dispatcher.ExecuteTask!.Status.Should().Be(TaskStatus.RanToCompletion);
         if (stopWhileWaiting)
         {
-            logger.Errors.Should().Be(1);
+            logger.Errors.Should().BeGreaterThanOrEqualTo(2);
+        }
+    }
+
+    // Waits for the errors, doing the step on every look: the clock may be advanced before the dispatcher has
+    // begun its wait, which would then never end.
+    private static async Task ErrorsAsync(CountingLogger<OutboxDispatcher> logger, int count, Action? step = null)
+    {
+        var waited = Stopwatch.StartNew();
+        while (logger.Errors < count && waited.Elapsed < TimeSpan.FromSeconds(20))
+        {
+            step?.Invoke();
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Cancellation);
         }
     }
 
