@@ -50,9 +50,11 @@ public sealed class TemplateTests : IDisposable
         }
 
         await DotnetAsync(output, "new", "sln", "--name", "All", "--format", "sln");
-        foreach (var project in Directory.EnumerateFiles(output, "*.csproj", SearchOption.AllDirectories))
+        // In the root of the solution and in a fixed order: the solution folders the command would otherwise make
+        // collide with the project names, depending on the order the file system lists the files in.
+        foreach (var project in Directory.EnumerateFiles(output, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
-            await DotnetAsync(output, "sln", "All.sln", "add", project);
+            await DotnetAsync(output, "sln", "All.sln", "add", "--in-root", project);
         }
 
         await DotnetAsync(output, "build", "All.sln", "--nologo", "-v", "q", "-nodeReuse:false", "--disable-build-servers");
