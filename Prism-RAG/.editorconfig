@@ -104,6 +104,8 @@ dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA1716.severity = none
 # Conversion operators already have named alternatives of our own choosing (Result.Success, Result.Failure).
 dotnet_diagnostic.CA2225.severity = none
+# Port names are set by the design and say what the port is (IJobQueue, RetrievalDelegate), and an implementation is named after its port.
+dotnet_diagnostic.CA1711.severity = none
 
 # Libraries that other hosts may consume must not capture a synchronisation context.
 [src/BuildingBlocks/PrismRag.{SharedKernel,Abstractions,Abstractions.Agents,Plugins.Sdk}/**.cs]
@@ -117,8 +119,6 @@ dotnet_diagnostic.CA2007.severity = error
 dotnet_diagnostic.CA1031.severity = none
 
 [src/BuildingBlocks/PrismRag.{Abstractions,Abstractions.Agents}/**.cs]
-# Port names are set by the design and say what the port is: IJobQueue is a queue, RetrievalDelegate a delegate.
-dotnet_diagnostic.CA1711.severity = none
 # Portable field and value types are named after what they hold (Integer, Float, String), as every search store names them.
 dotnet_diagnostic.CA1720.severity = none
 

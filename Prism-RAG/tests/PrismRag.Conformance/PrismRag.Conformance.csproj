@@ -2,8 +2,20 @@
 
   <!--
     The abstract conformance suites (TCK-*) that every implementation of a port must pass.
-    It ships to plugin authors, so it is a library, not a test project. Its content arrives with WP-0.7.
+    It ships to plugin authors, so it is a library, not a test project: it holds test classes for others
+    to derive from, and no runner.
   -->
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="AwesomeAssertions" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
