@@ -90,31 +90,32 @@ Until a module needs the database, a host without the connection string still st
 | Project | Type | Responsibility |
 |---|---|---|
 | `PrismRag.Identity.Contracts` | `IWorkspaceContext` | `WorkspaceId? Current`, `UserId? User`, `WorkspaceRole? Role`, `bool IsSystem` |
-| `PrismRag.Infrastructure/Tenancy` | `WorkspaceContext`, `WorkspaceScope` | Async-local ambient scope with `Begin(workspace, user, role)` returning a disposable; nesting rules (no implicit widening) |
-| | `SystemScope` | Explicit, audited cross-workspace scope; `Begin(reason)` |
+| | `IWorkspaceMembership`, `PrismRagClaimTypes`, `WorkspaceHeaders` | The membership lookup WP-1.8 implements; the claims a credential carries (`sub`, `prismrag:workspace`, `prismrag:workspace_role`); the header `X-Workspace-Id` (product document 05, section 1) |
+| `PrismRag.Infrastructure/Tenancy` | `WorkspaceScope`, `WorkspaceContext` | Async-local ambient scope with `Begin(workspace, user, role)` returning a disposable; nesting rules (same workspace allowed, another throws, no implicit widening); scopes disposed in reverse order |
+| | `SystemScope`, `ISystemScopeAuditor`, `LoggingSystemScopeAuditor` | Explicit, audited cross-workspace scope; `Begin(reason)`; the auditor writes to the log until the audit log of WP-1.11 exists |
 | | `IWorkspaceOwned` | Marker with `WorkspaceId` |
-| | `WorkspaceFilterConvention` | Adds `HasQueryFilter(e => e.WorkspaceId == ctx.Current)` to every `IWorkspaceOwned` entity |
-| | `WorkspaceStampInterceptor` | Stamps `WorkspaceId` on insert; throws on save when an entity's workspace differs from the current scope |
-| | `RlsConnectionInterceptor` | On transaction start: `SET LOCAL prismrag.workspace_id = …` (or the system bypass setting inside `SystemScope`) |
-| | `WorkspaceResolutionMiddleware` | Resolves workspace from credential or `X-Workspace-Id`; verifies membership (WP-1.8 supplies the lookup); opens the scope |
-| `…Migrations.Postgres` | RLS policy template | Policy `workspace_isolation` on every workspace-owned table |
+| | `WorkspaceFilter` | Adds the named query filter `workspace` (`entity.WorkspaceId == context.WorkspaceFilterValue`) to every `IWorkspaceOwned` entity; `AcrossWorkspaces()`, the one way past it, only in a system scope; `IgnoreQueryFilters` banned |
+| | `WorkspaceStampInterceptor` | Stamps `WorkspaceId` on insert; throws on save when an entity's workspace differs from the current scope, or when there is no scope |
+| | `RlsConnectionInterceptor` | On every connection a host opens: `SET ROLE prismrag_app`, then the session's `prismrag.workspace_id` and `prismrag.scope` from the ambient scope |
+| | `WorkspaceResolutionMiddleware`, `WorkspaceResolutionCodes`, `AddPrismRagTenancy` | Resolves the workspace from the credential or `X-Workspace-Id`; verifies membership through `IWorkspaceMembership`; opens the scope; problem documents for a bad header (400), no user (401), another workspace than the credential's (403) and no membership (403) |
+| `PrismRag.Infrastructure/Persistence` | `PostgresDialect` (policy, session statement) | Policy `workspace_isolation`: `workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system'` |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Infrastructure.Tests` | `WorkspaceScopeTests` | Unit | scope flows across awaits · nested same-workspace scope allowed · nested different workspace throws · disposed scope restores previous · no scope → `Current` null |
-| | `WorkspaceFilterTests` | Component | query returns only current workspace rows · `IgnoreQueryFilters` forbidden outside `SystemScope` (analyzer + runtime check) · insert stamps workspace · saving a foreign-workspace entity throws |
-| | `RowLevelSecurityTests` | Integration | raw SQL without the session setting returns zero rows · raw SQL with workspace A cannot read or update B's rows · insert with mismatched workspace is rejected by policy · application role cannot disable the policy · `SystemScope` session can read across workspaces and is audited |
-| | `RlsCoverageTests` | Integration | every table having a `workspace_id` column has row-level security enabled and the policy present (queries the catalogue) |
-| `PrismRag.ArchitectureTests` | `SystemScopeUsageTests` | Unit | `SystemScope.Begin` is not called from endpoint or handler namespaces |
+| `PrismRag.Infrastructure.Tests` | `WorkspaceScopeTests` | Unit | scope flows across awaits · nested same-workspace scope allowed · nested different workspace throws · disposed scope restores previous · disposal out of order throws · no scope → `Current` null · system scope crosses, narrows again inside, and is audited with its reason |
+| | `WorkspaceFilterTests` | Component (no row-level security: the application layer alone) | query returns only current workspace rows · no scope returns nothing · `IgnoreQueryFilters` forbidden outside `SystemScope` (banned API + runtime check of `AcrossWorkspaces`) · insert stamps workspace · insert without a scope throws · saving a foreign-workspace entity throws · a system scope writes the workspace it names |
+| | `RowLevelSecurityTests` | Integration (raw SQL: the database layer alone) | raw SQL without the session setting returns zero rows · raw SQL with workspace A cannot read or update B's rows · insert with mismatched workspace is rejected by policy · application role cannot disable the policy · the interceptor takes the role and the scope's workspace · `SystemScope` session can read across workspaces and is audited |
+| | `WorkspaceResolutionMiddlewareTests` | Unit | every resolution path and refusal |
+| `PrismRag.Migrator.Tests` | `RlsCoverageTests` | Integration | every table having a `workspace_id` column has row-level security enabled and the policy present after every module's migrations (queries the catalogue) · a seeded table without the policy is found |
+| `PrismRag.ArchitectureTests` | `Endpoints_and_handlers__do_not_open_a_system_scope`, seeded violations | Unit | `SystemScope` is not used from endpoint or handler namespaces or types; an endpoint and a handler that do are found |
 
-**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+**Coverage:** default thresholds for `PrismRag.Infrastructure` (see WP-1.1) · **Verify:** `test-unit`, `test-component`, `test-integration`
 
 **Done when:** an attempt to read another workspace's row fails at both the application and database layers independently (each test disables the other layer to prove independence).
 
 ---
-
 ### WP-1.3 — Dispatcher, outbox and inbox
 
 **Requirements:** NFR-AVAIL-003; ADR-008; design 02 §8.1 · **Depends on:** 1.1 · **Size:** M

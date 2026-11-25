@@ -1,0 +1,14 @@
+#nullable enable
+PrismRag.Identity.Contracts.IWorkspaceContext
+PrismRag.Identity.Contracts.IWorkspaceContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Identity.Contracts.IWorkspaceContext.IsSystem.get -> bool
+PrismRag.Identity.Contracts.IWorkspaceContext.Role.get -> PrismRag.SharedKernel.WorkspaceRole?
+PrismRag.Identity.Contracts.IWorkspaceContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Identity.Contracts.IWorkspaceMembership
+PrismRag.Identity.Contracts.IWorkspaceMembership.RoleOfAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.WorkspaceRole?>!
+PrismRag.Identity.Contracts.PrismRagClaimTypes
+PrismRag.Identity.Contracts.WorkspaceHeaders
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.UserId = "sub" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.Workspace = "prismrag:workspace" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.WorkspaceRole = "prismrag:workspace_role" -> string!
+const PrismRag.Identity.Contracts.WorkspaceHeaders.WorkspaceId = "X-Workspace-Id" -> string!

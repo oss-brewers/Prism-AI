@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Infrastructure.Persistence;
 
@@ -13,6 +14,13 @@ public sealed class PersistenceOptions
 
     /// <summary>The connection string of the database.</summary>
     public required string ConnectionString { get; init; }
+
+    /// <summary>
+    /// The role a host takes on every connection, so that the row-level security policies apply to it
+    /// (design document 02, section 7). The login of the connection string must be a member of it. Empty to take none,
+    /// when the login is the application role itself.
+    /// </summary>
+    public string? ApplicationRole { get; init; } = DatabaseRoles.Application;
 }
 
 /// <summary>Registers persistence.</summary>
@@ -43,6 +51,8 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<ICurrentActor, SystemActor>();
         services.TryAddSingleton<IRelationalDialect>(PostgresDialect.Instance);
         services.TryAddSingleton<AuditingInterceptor>();
+        services.TryAddSingleton<WorkspaceStampInterceptor>();
+        services.TryAddSingleton<RlsConnectionInterceptor>();
         services.TryAddSingleton<ISchemaInfoReader, PostgresSchemaInfoReader>();
         services.AddModuleDbContext<InfrastructureDbContext>();
 
@@ -57,7 +67,7 @@ public static class PersistenceServiceCollectionExtensions
 
     /// <summary>
     /// Registers a module's context on the configured database, with the module's history table, the naming
-    /// convention, the auditing interceptor, and the unit of work over it.
+    /// convention, the auditing, workspace and row-level security interceptors, and the unit of work over it.
     /// </summary>
     /// <param name="services">The service collection, on which <see cref="AddPrismRagPersistence"/> has registered the options.</param>
     /// <param name="migrationsAssembly">The assembly that holds the migrations. Only the migrator needs it.</param>
@@ -67,7 +77,10 @@ public static class PersistenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddDbContext<TContext>((provider, options) =>
             options.UsePrismRagPostgres<TContext>(provider.GetRequiredService<PersistenceOptions>().ConnectionString, migrationsAssembly)
-                .AddInterceptors(provider.GetRequiredService<AuditingInterceptor>()));
+                .AddInterceptors(
+                    provider.GetRequiredService<AuditingInterceptor>(),
+                    provider.GetRequiredService<WorkspaceStampInterceptor>(),
+                    provider.GetRequiredService<RlsConnectionInterceptor>()));
         services.TryAddScoped<UnitOfWork<TContext>>();
         return services;
     }

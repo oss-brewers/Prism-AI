@@ -167,6 +167,26 @@ internal static class ArchitectureRules
         return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} is a domain type and depends on a framework ({string.Join(", ", FrameworkNamespaces)}).")];
     }
 
+    /// <summary>The type whose use is forbidden in the request path.</summary>
+    public const string SystemScopeType = "PrismRag.Infrastructure.Tenancy.SystemScope";
+
+    /// <summary>
+    /// The endpoints and request handlers that depend on the system scope, which crosses workspaces and is for
+    /// administration and schedulers only (design document 02, section 7). An endpoint or handler is a type in
+    /// an <c>Endpoints</c> or <c>Handlers</c> namespace, or one whose name ends with <c>Endpoints</c> or <c>Handler</c>.
+    /// </summary>
+    public static IReadOnlyList<string> SystemScopeInRequestPath(Assembly assembly)
+    {
+        var result = Types.InAssembly(assembly)
+            .That().ResideInNamespaceMatching(@"(^|\.)(Endpoints|Handlers)(\.|$)")
+            .Or().HaveNameEndingWith("Endpoints")
+            .Or().HaveNameEndingWith("Handler")
+            .ShouldNot().HaveDependencyOnAny(SystemScopeType)
+            .GetResult();
+
+        return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} serves requests and uses {SystemScopeType}, which crosses workspaces.")];
+    }
+
     /// <summary>The public types of a contracts assembly that expose a type of the persistence, web or agent framework.</summary>
     public static IReadOnlyList<string> ContractFrameworkDependencies(Assembly assembly)
     {

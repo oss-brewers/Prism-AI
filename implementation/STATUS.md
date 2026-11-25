@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 (complete; it waits only for WP-0.10) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 and WP-1.2 (complete; they wait only for WP-0.10, on which WP-1.1 depends) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 0 | 1 | 0 | 0 | 11 |
+| 1 — Platform Core | R1 | 12 | 0 | 2 | 0 | 0 | 10 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **7** | **4** | **0** | **0** | **120** |
+| **Total** |  | **131** | **7** | **5** | **0** | **0** | **119** |
 <!-- summary:end -->
 
 ## Work packages
@@ -65,7 +65,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 1.1 | Persistence foundation and migrator | L | 0.10 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-0.10, on which it depends, is closed. Base context, conventions, auditing, unit of work, dialect, schema version guard, initial migration and migrator; 77 persistence tests, 28 migrator tests and the end-to-end tests pass, the last with the migrator in the application model; coverage of the infrastructure project 98 % line; see the record below |
-| 1.2 | Workspace scope and row-level security | L | 1.1 | Not started |  |  |  |
+| 1.2 | Workspace scope and row-level security | L | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. Reading another workspace's row fails at the application layer alone and at the database layer alone; 42 tenancy tests, 3 catalogue tests and the architecture rule with its seeded violations pass; see the record below |
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | Not started |  |  |  |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | Not started |  |  |  |
 | 1.5 | Filesystem blob store | S | 0.7 | Not started |  |  |  |
@@ -549,7 +549,30 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Two things found on the way.** A shadow property named `Version` collided with `schema_info`'s own `version` column, so the concurrency token's property is named `xmin`, like its column. And EF Core writes the text of a SQL operation as it is given: every statement ran when the migrator applied it, one command at a time, but the scripts an operator would run had statements without terminators. The helpers now end each one, and the script tests would catch a regression.
 
-**Known and accepted.** The third-party notices count the packages of `Microsoft.EntityFrameworkCore.Design` (Roslyn, MSBuild) as shipped, because the notices rule counts everything a project under `src/` resolves; that package is referenced by the migrations project with `PrivateAssets="all"` and does not reach the migrator's output. The over-statement is conservative.## Deviations and decisions log
+**Known and accepted.** The third-party notices count the packages of `Microsoft.EntityFrameworkCore.Design` (Roslyn, MSBuild) as shipped, because the notices rule counts everything a project under `src/` resolves; that package is referenced by the migrations project with `PrivateAssets="all"` and does not reach the migrator's output. The over-statement is conservative.### WP-1.2 — Workspace scope and row-level security
+
+**State on 2026-11-25:** complete; in review only because it depends on WP-1.1, which waits for WP-0.10.
+
+| Delivered | Where |
+|---|---|
+| `IWorkspaceContext`, `IWorkspaceMembership`, the claim names and the `X-Workspace-Id` header | `PrismRag.Identity.Contracts`, created ahead of its module |
+| The ambient workspace scope, the audited system scope, the context that reads them | `PrismRag.Infrastructure/Tenancy` |
+| The named query filter `workspace` on every `IWorkspaceOwned` entity, `AcrossWorkspaces()` as the one way past it, `IgnoreQueryFilters` on the banned list | the same, and `build/analyzers/BannedSymbols.txt` |
+| Stamping and checking the workspace of every saved entity | `WorkspaceStampInterceptor` |
+| The application role and the session's workspace and scope on every connection a host opens | `RlsConnectionInterceptor` |
+| The policy, now also admitting a system scope and safe for pooled connections | `PostgresDialect` |
+| Resolution of the workspace of a request, in the API pipeline | `WorkspaceResolutionMiddleware` |
+| The rule that endpoints and handlers do not open a system scope, proved by two seeded violations | `PrismRag.ArchitectureTests`, `PrismRag.Fixtures.Violations` |
+
+| Check | Result |
+|---|---|
+| Completion criterion: the two layers, each on its own | `WorkspaceFilterTests` run against a table without row-level security, so the filter and the stamping are all there is: another workspace's rows are neither read nor written. `RowLevelSecurityTests` use raw SQL, which no filter touches, on a connection that has taken the application role: another workspace's rows are neither read, updated, deleted nor inserted, and a connection that has not said its workspace sees none |
+| What the application role cannot do | Disable row-level security, drop the policy, or turn row security off to see more: with it off, a query the policy would filter fails |
+| System scope | Reads across workspaces in the database and, with `AcrossWorkspaces()`, through EF Core; every opening is audited with its reason |
+| Catalogue | After every module's migrations, no table with a `workspace_id` column lacks the policy; a seeded table without it is found |
+| `verify` and every tier, the coverage gate | All pass: 764 unit, 61 component, 367 conformance (12 skipped as before), 31 integration and 6 end-to-end tests; `PrismRag.Infrastructure` 98 % line and 92 % branch |
+
+**Found on the way.** The coverage gate failed for the API host although its tests passed: the coverage target merges every report under `artifacts/test`, and the clean-up before a tier removed the reports at the top of the tier's folder but not the copies the test platform writes into a folder per run. Reports of an earlier build were merged against line numbers that had moved. `Clear-TestResults` now removes them at any depth, with a test in `tests/build`; a tier that is not run at all keeps its old reports, so the local gate runs every tier before coverage. The pipeline starts from a clean folder and was not affected.## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
 
@@ -639,3 +662,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-25 | 1.1 | Core coverage thresholds for `PrismRag.Infrastructure/Persistence` | Default thresholds for `PrismRag.Infrastructure`, which reached 98 % line and 92 % branch | `build/coverage-thresholds.json` groups by assembly; a folder of an assembly cannot have thresholds of its own |
 | 2026-11-25 | 1.1 | The shared kernel unchanged by this work package | `IHasDomainEvents` added and implemented by `AggregateRoot<TId>` | The unit of work must find the domain events of any aggregate, whatever the type of its id, without reflection |
 | 2026-11-25 | 1.1 | Migrations add raw SQL through `MigrationBuilder.Sql` | The helpers terminate every statement; `.editorconfig` treats the generated migrations as generated code, and turns off CA2100 for the migrator's one statement that names a history table and for SQL written by tests, each with its reason | EF Core does not terminate SQL operations, which broke scripts; the analysers otherwise judge EF's output and test set-up code by the rules for product code |
+| 2026-11-25 | 1.2 | `RlsConnectionInterceptor` sets `SET LOCAL prismrag.workspace_id` when a transaction starts | On every connection a host opens: `SET ROLE prismrag_app`, then the workspace and the scope for the session | EF Core runs queries outside explicit transactions, where `SET LOCAL` has no effect; and row-level security never applies to the owner of a table or a superuser, which is what the hosts' login is under the application model. The login of a production deployment must be a member of `prismrag_app` |
+| 2026-11-25 | 1.2 | The policy `workspace_id = current_setting('prismrag.workspace_id', true)::uuid` | `(workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system')` | A pooled connection reads an empty string once the variable has been set and reset, and casting it to `uuid` fails instead of admitting nothing; the plan's "system bypass setting" needs a place in the policy. A role with `BYPASSRLS` was rejected because most managed PostgreSQL services cannot create one |
+| 2026-11-25 | 1.2 | `HasQueryFilter(e => e.WorkspaceId == ctx.Current)`; `IgnoreQueryFilters` allowed inside a system scope | The named filter `workspace`, which a system scope does not drop; `AcrossWorkspaces()` is the one way past it and throws outside a system scope; `IgnoreQueryFilters` is a banned API | Crossing workspaces is then explicit in the scope and in the query, and a module's own filters (soft delete) can be added beside it |
+| 2026-11-25 | 1.2 | `RlsCoverageTests` in `PrismRag.Infrastructure.Tests` | In `PrismRag.Migrator.Tests` | Only the migrator knows every module's migrations, which the check must run after |
+| 2026-11-25 | 1.2 | `PrismRag.Infrastructure` references `Abstractions` only (document 00, section 3.1); `PrismRag.Identity.Contracts` arrives with WP-1.7 | `PrismRag.Infrastructure` also references `PrismRag.Identity.Contracts`, which is created now with the workspace context, the membership lookup, the claim names and the header; the building-block reference test allows it | The plan puts `IWorkspaceContext` in the identity contracts and its implementation in the infrastructure. Contracts reference only the shared kernel, so there is no cycle |
+| 2026-11-25 | 1.2 | `WorkspaceResolutionMiddleware` as convention-based middleware | It implements `IMiddleware` and is registered as a service | The architecture rule for asynchronous methods exempts members that implement an interface from outside the product; `InvokeAsync(HttpContext)` of a convention-based middleware cannot take a cancellation token |

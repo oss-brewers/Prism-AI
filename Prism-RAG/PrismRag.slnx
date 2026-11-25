@@ -30,6 +30,9 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
     <Project Path="tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj" />

@@ -3,6 +3,7 @@ using PrismRag.Api.Errors;
 using PrismRag.Api.System;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.ServiceDefaults;
 
 namespace PrismRag.Api;
@@ -52,6 +53,9 @@ internal static class ApiHost
         // The same handler in every environment: an unhandled exception is a problem document, never a stack trace.
         app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
         app.UseStatusCodePages();
+
+        // Authentication comes before this when it arrives (WP-1.7): the workspace is resolved from the credential.
+        app.UseMiddleware<WorkspaceResolutionMiddleware>();
 
         app.MapDefaultEndpoints();
         app.MapOpenApi("/openapi/{documentName}.json");

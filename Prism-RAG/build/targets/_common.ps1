@@ -122,9 +122,18 @@ function Invoke-TestTier {
     them, so that the reports of the other projects stay.
 #>
 function Clear-TestResults([string]$Directory) {
-    if (Test-Path -LiteralPath $Directory) {
-        Get-ChildItem -LiteralPath $Directory -File | Where-Object { $_.Name -like '*.cobertura.xml' -or $_.Extension -eq '.trx' } | Remove-Item -Force
-    }
+    if (-not (Test-Path -LiteralPath $Directory)) { return }
+
+    # The test platform also writes a copy of each report into a folder of its own per run
+    # (<user>_<machine>_<time>/In/<machine>/). The coverage target gathers reports at any depth, so a copy left
+    # from an earlier build would be merged with the new figures, against line numbers that no longer match.
+    Get-ChildItem -LiteralPath $Directory -Recurse -File |
+        Where-Object { $_.Name -like '*.cobertura.xml' -or $_.Extension -eq '.trx' } |
+        Remove-Item -Force
+    Get-ChildItem -LiteralPath $Directory -Recurse -Directory |
+        Sort-Object { $_.FullName.Length } -Descending |
+        Where-Object { -not (Get-ChildItem -LiteralPath $_.FullName -Force) } |
+        Remove-Item -Force
 }
 
 <# Finds a test project file by project name. #>

@@ -151,6 +151,12 @@
           "PrismRag.Abstractions": "[0.1.0, )"
         }
       },
+      "prismrag.identity.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
       "prismrag.infrastructure": {
         "type": "Project",
         "dependencies": {
@@ -162,7 +168,8 @@
           "Microsoft.Extensions.Hosting.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "PrismRag.Abstractions": "[0.1.0, )"
+          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.Identity.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.sharedkernel": {

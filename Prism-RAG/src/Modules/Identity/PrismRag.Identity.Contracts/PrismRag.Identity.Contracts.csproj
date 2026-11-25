@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Identity module: what other modules and the building blocks may know of it. The
+    module itself arrives with WP-1.7; the workspace context and the membership lookup are needed earlier,
+    by the tenancy of WP-1.2.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

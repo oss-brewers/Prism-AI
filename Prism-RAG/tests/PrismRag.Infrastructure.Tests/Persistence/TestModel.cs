@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -78,6 +79,22 @@ public sealed class Widget : AggregateRoot<WidgetId>, IAuditable
     }
 }
 
+/// <summary>A workspace-owned entity, for the tenancy tests.</summary>
+public sealed class Note(Guid id, string text) : IWorkspaceOwned
+{
+    public Guid Id { get; private set; } = id;
+
+    public string Text { get; set; } = text;
+
+    public WorkspaceId WorkspaceId { get; set; }
+}
+
+[EntityConfigurationFor(typeof(TestDbContext))]
+internal sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
+{
+    public void Configure(EntityTypeBuilder<Note> builder) => builder.HasKey(note => note.Id);
+}
+
 /// <summary>A row a domain event sink writes in the same save as the change that caused it.</summary>
 public sealed class WidgetLogEntry(Guid id, string text)
 {
@@ -109,12 +126,14 @@ public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : Mod
 
     public DbSet<WidgetLogEntry> Log => Set<WidgetLogEntry>();
 
-    public static TestDbContext Create(string connectionString, AuditingInterceptor? interceptor = null)
+    public DbSet<Note> Notes => Set<Note>();
+
+    public static TestDbContext Create(string connectionString, params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors)
     {
         var builder = new DbContextOptionsBuilder<TestDbContext>().UsePrismRagPostgres<TestDbContext>(connectionString);
-        if (interceptor is not null)
+        if (interceptors.Length > 0)
         {
-            builder.AddInterceptors(interceptor);
+            builder.AddInterceptors(interceptors);
         }
 
         return new TestDbContext((DbContextOptions<TestDbContext>)builder.Options);

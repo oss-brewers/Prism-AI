@@ -221,7 +221,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-AVAIL-005 | 0.10 | `GracefulShutdownTests` |
 | NFR-AVAIL-006, 009 | 2.8, 1.4, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, chaos scenarios |
 | NFR-AVAIL-008 | 0.10 | `SkeletonTests` |
-| NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `IsolationSuiteTests`, `ScopeEnforcementTests` |
+| NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests`, `ScopeEnforcementTests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `EndpointMetadataTests` |
 | NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests` |

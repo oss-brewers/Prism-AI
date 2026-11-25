@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Infrastructure.Hosting;
 
@@ -34,6 +35,7 @@ public static class HostServiceCollectionExtensions
         var roles = services.AddHostRoles(configuration, kind);
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration);
         services.AddPrismRagPlugins(configuration, environment, catalog);
         services.AddHealthChecks().AddCheck<PluginReadinessCheck>(PluginReadinessCheck.Name);

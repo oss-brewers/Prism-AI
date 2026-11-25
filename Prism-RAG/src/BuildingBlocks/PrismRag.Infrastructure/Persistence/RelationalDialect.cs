@@ -22,6 +22,12 @@ public interface IRelationalDialect
     /// <summary>A statement that sets the workspace the row-level security policies admit, until the transaction ends.</summary>
     string SetWorkspace(string workspaceParameter);
 
+    /// <summary>
+    /// The statements a host runs on every connection it opens: take the application role, then set the session's
+    /// workspace and scope for the row-level security policies. No role is taken when <paramref name="role"/> is empty.
+    /// </summary>
+    string SessionScope(string? role, string workspaceParameter, string scopeParameter);
+
     /// <summary>The statements that enable row-level security on a workspace-owned table with the policy of design document 02, section 7.</summary>
     IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table);
 
@@ -34,6 +40,12 @@ public sealed class PostgresDialect : IRelationalDialect
 {
     /// <summary>The setting that holds the current workspace for the row-level security policies.</summary>
     public const string WorkspaceSetting = "prismrag.workspace_id";
+
+    /// <summary>The setting that says the session runs in a system scope, which the policies let through.</summary>
+    public const string ScopeSetting = "prismrag.scope";
+
+    /// <summary>The value of <see cref="ScopeSetting"/> in a system scope.</summary>
+    public const string SystemScopeValue = "system";
 
     /// <summary>The name of the policy every workspace-owned table carries.</summary>
     public const string WorkspacePolicy = "workspace_isolation";
@@ -56,12 +68,20 @@ public sealed class PostgresDialect : IRelationalDialect
         $"SELECT set_config('{WorkspaceSetting}', {Parameter(workspaceParameter)}, true)";
 
     /// <inheritdoc />
+    public string SessionScope(string? role, string workspaceParameter, string scopeParameter)
+    {
+        var settings = $"SELECT set_config('{WorkspaceSetting}', {Parameter(workspaceParameter)}, false), set_config('{ScopeSetting}', {Parameter(scopeParameter)}, false)";
+        return string.IsNullOrEmpty(role) ? settings : $"SET ROLE {SqlIdentifier.Require(role, nameof(role))}; {settings}";
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<string> EnableWorkspaceRowLevelSecurity(string table)
     {
         SqlIdentifier.Require(table, nameof(table));
-        // current_setting(..., true) is null when nothing was set, and a comparison with null admits no row:
-        // a connection that forgot to say its workspace sees nothing rather than everything.
-        const string Predicate = $"workspace_id = current_setting('{WorkspaceSetting}', true)::uuid";
+        // current_setting(..., true) is null when nothing was set, and empty once a pooled connection has had it set
+        // and reset; either way the comparison admits no row: a connection that forgot to say its workspace sees
+        // nothing rather than everything. A system scope, opened in code and audited, admits every row.
+        const string Predicate = $"(workspace_id = NULLIF(current_setting('{WorkspaceSetting}', true), '')::uuid OR current_setting('{ScopeSetting}', true) = '{SystemScopeValue}')";
         return
         [
             $"ALTER TABLE \"{table}\" ENABLE ROW LEVEL SECURITY",

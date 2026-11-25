@@ -14,3 +14,5 @@ P:System.Threading.Tasks.Task`1.Result;Blocking on a task can deadlock and starv
 M:System.Net.Http.HttpClient.#ctor;Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.
 M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.
 M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Get HttpClient from IHttpClientFactory so that resilience, service discovery and the SSRF guard apply.
+M:Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters``1(System.Linq.IQueryable{``0});It would drop the workspace filter. Use AcrossWorkspaces() inside a system scope.
+M:Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters``1(System.Linq.IQueryable{``0},System.Collections.Generic.IReadOnlyCollection{System.String});It may drop the workspace filter. Use AcrossWorkspaces() inside a system scope.

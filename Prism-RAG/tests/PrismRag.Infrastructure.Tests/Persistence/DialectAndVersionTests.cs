@@ -36,8 +36,18 @@ public sealed class PostgresDialectTests
         statements[0].Should().Be("ALTER TABLE \"datasets\" ENABLE ROW LEVEL SECURITY");
         statements[1].Should().Be("DROP POLICY IF EXISTS workspace_isolation ON \"datasets\"");
         statements[2].Should().Contain("CREATE POLICY workspace_isolation ON \"datasets\"")
-            .And.Contain("USING (workspace_id = current_setting('prismrag.workspace_id', true)::uuid)")
-            .And.Contain("WITH CHECK (workspace_id = current_setting('prismrag.workspace_id', true)::uuid)");
+            .And.Contain("USING ((workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system'))")
+            .And.Contain("WITH CHECK ((workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system'))");
+    }
+
+    [Fact]
+    public void SessionScope__role__takes_it_then_sets_workspace_and_scope_for_the_session()
+    {
+        _dialect.SessionScope("prismrag_app", "workspace", "scope").Should().Be(
+            "SET ROLE prismrag_app; SELECT set_config('prismrag.workspace_id', @workspace, false), set_config('prismrag.scope', @scope, false)");
+        _dialect.SessionScope(null, "workspace", "scope").Should().StartWith("SELECT set_config(");
+        var act = () => _dialect.SessionScope("app; DROP ROLE x", "workspace", "scope");
+        act.Should().Throw<ArgumentException>();
     }
 
     [Fact]

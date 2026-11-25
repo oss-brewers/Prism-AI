@@ -6,6 +6,11 @@
   -->
 
   <ItemGroup>
+    <!-- The workspace resolution middleware is ASP.NET Core middleware. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
@@ -18,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

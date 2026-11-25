@@ -188,6 +188,13 @@ public sealed class ConventionTests
 
     [Theory]
     [MemberData(nameof(ProductAssemblies))]
+    public void Endpoints_and_handlers__do_not_open_a_system_scope(string assemblyName)
+    {
+        ArchitectureRules.SystemScopeInRequestPath(Product.Named(assemblyName)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(ProductAssemblies))]
     public void Repositories__take_no_workspace_context_parameter(string assemblyName)
     {
         ArchitectureRules.RepositoryContextParameters(Product.Named(assemblyName)).Should().BeEmpty();
@@ -285,6 +292,16 @@ public sealed class SeededViolationTests
         ];
 
         ArchitectureRules.ModuleCycles(seeded).Should().ContainSingle().Which.Should().Be("Ingestion -> Retrieval -> Knowledge -> Ingestion");
+    }
+
+    [Fact]
+    public void Tenancy__a_system_scope_in_an_endpoint_or_a_handler__is_found()
+    {
+        var violations = ArchitectureRules.SystemScopeInRequestPath(_violations);
+
+        violations.Should().HaveCount(2);
+        violations.Should().Contain(violation => violation.Contains("ReportEndpoints", StringComparison.Ordinal));
+        violations.Should().Contain(violation => violation.Contains("PurgeHandler", StringComparison.Ordinal));
     }
 
     [Fact]

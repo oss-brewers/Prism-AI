@@ -15,7 +15,7 @@ public class BuildingBlockReferenceTests
         { "PrismRag.SharedKernel", [] },
         { "PrismRag.Abstractions", ["PrismRag.SharedKernel"] },
         { "PrismRag.Abstractions.Agents", ["PrismRag.SharedKernel", "PrismRag.Abstractions"] },
-        { "PrismRag.Infrastructure", ["PrismRag.SharedKernel", "PrismRag.Abstractions"] },
+        // The identity contracts for the workspace context, which the tenancy of the infrastructure implements (WP-1.2).
         { "PrismRag.Plugins.Sdk", ["PrismRag.SharedKernel", "PrismRag.Abstractions", "PrismRag.Abstractions.Agents"] },
         {
             "PrismRag.AI",

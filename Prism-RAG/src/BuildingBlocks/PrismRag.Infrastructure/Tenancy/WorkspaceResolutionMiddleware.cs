@@ -1,0 +1,112 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Identity.Contracts;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Infrastructure.Tenancy;
+
+/// <summary>The codes of the problems <see cref="WorkspaceResolutionMiddleware"/> answers with.</summary>
+public static class WorkspaceResolutionCodes
+{
+    /// <summary>The header does not hold a workspace id.</summary>
+    public const string Invalid = "workspace.invalid";
+
+    /// <summary>A workspace is named, but nobody is signed in.</summary>
+    public const string Unauthenticated = "workspace.unauthenticated";
+
+    /// <summary>The credential is bound to another workspace than the one the header names.</summary>
+    public const string Mismatch = "workspace.mismatch";
+
+    /// <summary>The user is not a member of the workspace.</summary>
+    public const string NotMember = "workspace.not_member";
+}
+
+
+/// <summary>
+/// Opens the workspace scope of a request (design document 07, step 7 of the pipeline). The workspace comes
+/// from the credential when it is bound to one, such as an API key, and otherwise from the
+/// <c>X-Workspace-Id</c> header, in which case the user's membership is checked. A request that names no
+/// workspace runs without a scope and sees no workspace's data.
+/// </summary>
+public sealed class WorkspaceResolutionMiddleware : IMiddleware
+{
+    /// <summary>Resolves the workspace and runs the rest of the pipeline inside its scope.</summary>
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+
+        var header = context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString();
+        var bound = context.User.FindFirstValue(PrismRagClaimTypes.Workspace);
+        if (header.Length == 0 && bound is null)
+        {
+            await next(context).ConfigureAwait(false);
+            return;
+        }
+
+        WorkspaceId? named = null;
+        if (header.Length > 0)
+        {
+            if (!WorkspaceId.TryParse(header, out var parsed))
+            {
+                await RefuseAsync(context, StatusCodes.Status400BadRequest, WorkspaceResolutionCodes.Invalid, $"The {WorkspaceHeaders.WorkspaceId} header does not hold a workspace id.").ConfigureAwait(false);
+                return;
+            }
+
+            named = parsed;
+        }
+
+        if (context.User.Identity?.IsAuthenticated != true || !UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user))
+        {
+            await RefuseAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated, "A workspace can be named only by a signed-in user or a key.").ConfigureAwait(false);
+            return;
+        }
+
+        WorkspaceId workspace;
+        WorkspaceRole? role;
+        if (bound is not null && WorkspaceId.TryParse(bound, out var boundWorkspace))
+        {
+            if (named is { } other && other != boundWorkspace)
+            {
+                await RefuseAsync(context, StatusCodes.Status403Forbidden, WorkspaceResolutionCodes.Mismatch, "The credential belongs to another workspace than the one named.").ConfigureAwait(false);
+                return;
+            }
+
+            workspace = boundWorkspace;
+            role = WorkspaceRoles.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.WorkspaceRole), out var granted) ? granted : null;
+        }
+        else
+        {
+            workspace = named!.Value;
+            var membership = context.RequestServices.GetService<IWorkspaceMembership>();
+            role = membership is null ? null : await membership.RoleOfAsync(user, workspace, context.RequestAborted).ConfigureAwait(false);
+            if (role is null)
+            {
+                await RefuseAsync(context, StatusCodes.Status403Forbidden, WorkspaceResolutionCodes.NotMember, "You are not a member of this workspace.").ConfigureAwait(false);
+                return;
+            }
+        }
+
+        using (WorkspaceScope.Begin(workspace, user, role))
+        {
+            await next(context).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task RefuseAsync(HttpContext context, int status, string code, string detail)
+    {
+        context.Response.StatusCode = status;
+        var problems = context.RequestServices.GetService<IProblemDetailsService>();
+        if (problems is null)
+        {
+            return;
+        }
+
+        var problem = new ProblemDetails { Status = status, Title = "The workspace could not be resolved", Detail = detail };
+        problem.Extensions["code"] = code;
+        await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem }).ConfigureAwait(false);
+    }
+}

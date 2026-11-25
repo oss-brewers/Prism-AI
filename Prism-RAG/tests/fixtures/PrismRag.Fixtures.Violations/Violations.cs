@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 
 // Each type here breaks exactly one rule, and says which.
@@ -88,4 +89,41 @@ namespace PrismRag.Fixtures.Violations
 
     /// <summary>The one type a module may make public, were this assembly the module "Violations".</summary>
     public sealed class ViolationsModule;
+}
+
+namespace PrismRag.Infrastructure.Tenancy
+{
+    /// <summary>Stands for the system scope of the infrastructure.</summary>
+    public sealed class SystemScope
+    {
+        /// <summary>Opens a scope.</summary>
+        public IDisposable? Begin(string reason) => null;
+    }
+}
+
+namespace PrismRag.Fixtures.Violations.Reports.Endpoints
+{
+    /// <summary>Breaks: an endpoint opens a system scope.</summary>
+    public sealed class ReportEndpoints(SystemScope scope)
+    {
+        /// <summary>The use.</summary>
+        public IDisposable? Run() => scope.Begin("reports");
+    }
+}
+
+namespace PrismRag.Fixtures.Violations.Maintenance
+{
+    /// <summary>Breaks: a request handler opens a system scope.</summary>
+    public sealed class PurgeHandler(SystemScope scope)
+    {
+        /// <summary>The use.</summary>
+        public IDisposable? Purge() => scope.Begin("purge");
+    }
+
+    /// <summary>Breaks nothing: a scheduler may open a system scope.</summary>
+    public sealed class NightlyPurgeJob(SystemScope scope)
+    {
+        /// <summary>The use.</summary>
+        public IDisposable? Run() => scope.Begin("nightly purge");
+    }
 }
