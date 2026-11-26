@@ -68,7 +68,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.2 | Workspace scope and row-level security | L | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. Reading another workspace's row fails at the application layer alone and at the database layer alone; 42 tenancy tests, 3 catalogue tests and the architecture rule with its seeded violations pass; see the record below |
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. The kill test loses nothing and applies nothing twice; every tier and the coverage gate pass; see the record below |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | In review | 2026-11-25 |  | Complete but for one look at the dashboard, which needs a person; it also waits for WP-1.3. Exit criterion 3 holds in the worker kill tests; every tier and the coverage gate pass; see the record below |
-| 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
+| 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | Commit b2a5599 on master. The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
 | 1.6 | Secret store on Data Protection | M | 1.1 | Not started |  |  |  |
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | Not started |  |  |  |
 | 1.8 | Workspaces, members and invitations | M | 1.7 | Not started |  |  |  |
