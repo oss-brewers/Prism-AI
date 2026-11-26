@@ -14,13 +14,13 @@ namespace PrismRag.Identity.Application;
 /// <summary>Who may register an account themselves.</summary>
 internal enum RegistrationMode
 {
-    /// <summary>Nobody: accounts come from bootstrap, administrators and (WP-1.8) invitations.</summary>
+    /// <summary>Nobody: accounts come from bootstrap and administrators.</summary>
     Closed,
 
     /// <summary>Anyone with an email address.</summary>
     Open,
 
-    /// <summary>Only people invited to a workspace (WP-1.8); until invitations exist, as closed.</summary>
+    /// <summary>Only people invited to a workspace, with the token of a pending invitation of their address.</summary>
     InvitationOnly,
 }
 
@@ -58,6 +58,8 @@ internal sealed class IdentityModuleOptions
     public TimeSpan PasswordResetLifetime { get; set; } = TimeSpan.FromMinutes(60);
 
     public TimeSpan EmailConfirmationLifetime { get; set; } = TimeSpan.FromHours(24);
+
+    public TimeSpan InvitationLifetime { get; set; } = TimeSpan.FromDays(7);
 
     public int MinimumPasswordLength { get; set; } = 12;
 
@@ -160,7 +162,7 @@ internal sealed record SignedInUser(UserId Id, string Email, string DisplayName,
 /// <summary>What a registration did. The user is null when the address was taken: the caller learns nothing of it.</summary>
 internal sealed record RegistrationOutcome(UserId? Created);
 
-internal sealed record RegisterUserCommand(string Email, string Password, string DisplayName) : ICommand<RegistrationOutcome>;
+internal sealed record RegisterUserCommand(string Email, string Password, string DisplayName, string? InvitationToken = null) : ICommand<RegistrationOutcome>;
 
 internal sealed record SignInCommand(string Email, string Password) : ICommand<SignedInUser>;
 
@@ -207,7 +209,7 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
 {
     public async Task<Result<RegistrationOutcome>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
     {
-        if (options.Registration != RegistrationMode.Open)
+        if (options.Registration == RegistrationMode.Closed)
         {
             return IdentityErrors.RegistrationClosed;
         }
@@ -216,6 +218,11 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
         if (normalised.IsFailure)
         {
             return normalised.Error;
+        }
+
+        if (options.Registration == RegistrationMode.InvitationOnly && !await IsInvitedAsync(normalised.Value, command.InvitationToken, cancellationToken).ConfigureAwait(false))
+        {
+            return IdentityErrors.RegistrationClosed;
         }
 
         if (await users.Users.AnyAsync(user => user.Email == normalised.Value, cancellationToken).ConfigureAwait(false))
@@ -238,6 +245,21 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
         users.Users.Add(user.Value);
         await EmailConfirmation.SendAsync(users, email, options, user.Value, now, cancellationToken).ConfigureAwait(false);
         return new RegistrationOutcome(user.Value.Id);
+    }
+
+    // The token of a pending, unexpired invitation sent to this very address; the invitation stays to be accepted.
+    private async Task<bool> IsInvitedAsync(string address, string? token, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        var hash = Tokens.Hash(token);
+        var now = timeProvider.GetUtcNow();
+        return await users.Invitations.AnyAsync(
+            invitation => invitation.TokenHash == hash && invitation.Email == address && invitation.Status == InvitationStatus.Pending && invitation.ExpiresAt > now,
+            cancellationToken).ConfigureAwait(false);
     }
 }
 

@@ -161,14 +161,18 @@ public static class PlatformTables
 /// <summary>An integration event on its way to the outbox: its payload and the type name the payload declares.</summary>
 /// <param name="Type">The event type.</param>
 /// <param name="Payload">The payload.</param>
-public readonly record struct OutgoingEvent(string Type, object Payload)
+/// <param name="Workspace">
+/// The workspace the event concerns, when it is not the aggregate's nor the current scope's: a workspace's own
+/// events are published in that workspace, so that their consumers act in it.
+/// </param>
+public readonly record struct OutgoingEvent(string Type, object Payload, WorkspaceId? Workspace = null)
 {
-    /// <summary>The outgoing form of a payload, under the type name it declares.</summary>
-    public static OutgoingEvent Of<TEvent>(TEvent payload)
+    /// <summary>The outgoing form of a payload, under the type name it declares, in the given workspace if any.</summary>
+    public static OutgoingEvent Of<TEvent>(TEvent payload, WorkspaceId? workspace = null)
         where TEvent : IIntegrationEventPayload
     {
         ArgumentNullException.ThrowIfNull(payload);
-        return new(TEvent.EventType, payload);
+        return new(TEvent.EventType, payload, workspace);
     }
 }
 
@@ -313,7 +317,8 @@ public sealed class OutboxInterceptor(IEnumerable<IIntegrationEventMapper> mappe
             {
                 foreach (var outgoing in _mappers.SelectMany(mapper => mapper.Map(domainEvent)))
                 {
-                    pending.Add((outgoing, workspace is { IsEmpty: false } ? workspace : null, orderingKey, domainEvent.OccurredAt));
+                    var of = outgoing.Workspace ?? workspace;
+                    pending.Add((outgoing, of is { IsEmpty: false } ? of : null, orderingKey, domainEvent.OccurredAt));
                 }
             }
         }

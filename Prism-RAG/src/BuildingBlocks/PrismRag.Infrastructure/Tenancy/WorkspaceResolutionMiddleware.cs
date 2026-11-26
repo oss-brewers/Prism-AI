@@ -20,7 +20,7 @@ public static class WorkspaceResolutionCodes
     /// <summary>The credential is bound to another workspace than the one the header names.</summary>
     public const string Mismatch = "workspace.mismatch";
 
-    /// <summary>The user is not a member of the workspace.</summary>
+    /// <summary>The workspace does not exist, or the user is not a member of it (answered 404).</summary>
     public const string NotMember = "workspace.not_member";
 }
 
@@ -28,8 +28,9 @@ public static class WorkspaceResolutionCodes
 /// <summary>
 /// Opens the workspace scope of a request (design document 07, step 7 of the pipeline). The workspace comes
 /// from the credential when it is bound to one, such as an API key, and otherwise from the
-/// <c>X-Workspace-Id</c> header, in which case the user's membership is checked. A request that names no
-/// workspace runs without a scope and sees no workspace's data.
+/// <c>X-Workspace-Id</c> header, in which case the user's membership is checked and a non-member is answered 404.
+/// A signed-in user who names no workspace acts in the personal one; any other request that names none runs
+/// without a scope and sees no workspace's data.
 /// </summary>
 public sealed class WorkspaceResolutionMiddleware : IMiddleware
 {
@@ -43,7 +44,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         var bound = context.User.FindFirstValue(PrismRagClaimTypes.Workspace);
         if (header.Length == 0 && bound is null)
         {
-            await next(context).ConfigureAwait(false);
+            await PersonalAsync(context, next).ConfigureAwait(false);
             return;
         }
 
@@ -85,7 +86,8 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             role = membership is null ? null : await membership.RoleOfAsync(user, workspace, context.RequestAborted).ConfigureAwait(false);
             if (role is null)
             {
-                await RefuseAsync(context, StatusCodes.Status403Forbidden, WorkspaceResolutionCodes.NotMember, "You are not a member of this workspace.").ConfigureAwait(false);
+                // Not-found over forbidden (design document 07, section 3): a non-member learns nothing of the workspace.
+                await RefuseAsync(context, StatusCodes.Status404NotFound, WorkspaceResolutionCodes.NotMember, "The workspace does not exist, or you are not a member of it.").ConfigureAwait(false);
                 return;
             }
         }
@@ -94,6 +96,26 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         {
             await next(context).ConfigureAwait(false);
         }
+    }
+
+    // A signed-in user who names no workspace acts in the personal one (FR-ID-013), when the lookup knows it.
+    private static async Task PersonalAsync(HttpContext context, RequestDelegate next)
+    {
+        if (context.User.Identity?.IsAuthenticated == true
+            && UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user)
+            && context.RequestServices.GetService<IMembershipLookup>() is { } lookup
+            && await lookup.PersonalWorkspaceOfAsync(user, context.RequestAborted).ConfigureAwait(false) is { } personal
+            && await lookup.RoleOfAsync(user, personal, context.RequestAborted).ConfigureAwait(false) is { } role)
+        {
+            using (WorkspaceScope.Begin(personal, user, role))
+            {
+                await next(context).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        await next(context).ConfigureAwait(false);
     }
 
     private static async Task RefuseAsync(HttpContext context, int status, string code, string detail)

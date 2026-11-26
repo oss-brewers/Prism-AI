@@ -18,7 +18,8 @@ namespace PrismRag.Identity;
 
 /// <summary>
 /// The Identity module as a host sees it: users, local sign-in with server-side cookie sessions, password reset,
-/// email confirmation and bootstrap (WP-1.7). The API host registers it and maps its endpoints.
+/// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
+/// that workspace resolution uses (WP-1.8). The API host registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -47,6 +48,17 @@ public static class IdentityModule
         services.AddHostedService(provider => provider.GetRequiredService<BootstrapCode>());
         services.AddSingleton<SessionStore>();
 
+        // Workspaces (WP-1.8): the cached membership lookup, evicted on save and by notification on every host, and
+        // the personal workspace of each new user.
+        services.AddSingleton<MembershipLookup>();
+        services.AddSingleton<IMembershipLookup>(provider => provider.GetRequiredService<MembershipLookup>());
+        services.AddSingleton<IWorkspaceMembership>(provider => provider.GetRequiredService<MembershipLookup>());
+        services.AddSingleton<MembershipChangeInterceptor>();
+        services.AddSingleton<IModuleInterceptor<IdentityDbContext>>(provider => provider.GetRequiredService<MembershipChangeInterceptor>());
+        services.AddSingleton<MembershipChangeListener>();
+        services.AddHostedService(provider => provider.GetRequiredService<MembershipChangeListener>());
+        services.AddIntegrationEventHandler<UserRegistered, PersonalWorkspaceProvisioner, IdentityDbContext>(PersonalWorkspaceProvisioner.Consumer);
+
         services.AddAuthentication(SessionCookie.Scheme).AddCookie(SessionCookie.Scheme);
         services.AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme).Configure<SessionStore>((cookie, store) =>
         {
@@ -73,11 +85,12 @@ public static class IdentityModule
         return services;
     }
 
-    /// <summary>Maps <c>/api/v1/auth/*</c> and <c>/api/v1/me</c>.</summary>
+    /// <summary>Maps <c>/api/v1/auth/*</c>, <c>/api/v1/me</c>, <c>/api/v1/workspaces</c> and <c>/api/v1/invitations</c>.</summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         AuthEndpoints.Map(endpoints);
+        WorkspaceEndpoints.Map(endpoints);
         return endpoints;
     }
 }

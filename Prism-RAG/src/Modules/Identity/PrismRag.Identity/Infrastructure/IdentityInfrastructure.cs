@@ -16,6 +16,7 @@ using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
@@ -27,7 +28,10 @@ internal sealed class IdentityPersistence : IPersistenceModule
     public static string Name => "identity";
 }
 
-/// <summary>The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c> and <c>user_sessions</c>.</summary>
+/// <summary>
+/// The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
+/// <c>workspaces</c>, <c>workspace_members</c> and <c>invitations</c>.
+/// </summary>
 internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext<IdentityPersistence>(options)
 {
     public DbSet<User> Users => Set<User>();
@@ -37,6 +41,12 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     public DbSet<UserToken> Tokens => Set<UserToken>();
 
     public DbSet<UserSession> Sessions => Set<UserSession>();
+
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+
+    public DbSet<Membership> Memberships => Set<Membership>();
+
+    public DbSet<Invitation> Invitations => Set<Invitation>();
 
     // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }
@@ -278,9 +288,27 @@ internal sealed class IdentityEventMapper : IIntegrationEventMapper
 {
     public IEnumerable<OutgoingEvent> Map(IDomainEvent domainEvent)
     {
-        if (domainEvent is UserCreated created)
+        // A workspace's own events are published in it, so that their consumers act in that workspace.
+        switch (domainEvent)
         {
-            yield return OutgoingEvent.Of(new UserRegistered(created.UserId, created.Email, created.DisplayName, created.IsPlatformAdmin));
+            case UserCreated created:
+                yield return OutgoingEvent.Of(new UserRegistered(created.UserId, created.Email, created.DisplayName, created.IsPlatformAdmin));
+                break;
+            case WorkspaceOpened opened:
+                yield return OutgoingEvent.Of(new WorkspaceCreated(opened.WorkspaceId, opened.Name, opened.Owner, opened.IsPersonal), opened.WorkspaceId);
+                break;
+            case WorkspaceClosed closed:
+                yield return OutgoingEvent.Of(new WorkspaceDeletionRequested(closed.WorkspaceId), closed.WorkspaceId);
+                break;
+            case MemberAdded added:
+                yield return OutgoingEvent.Of(new MemberJoined(added.WorkspaceId, added.UserId, added.Role.ToWireName()), added.WorkspaceId);
+                break;
+            case MemberDropped dropped:
+                yield return OutgoingEvent.Of(new MemberRemoved(dropped.WorkspaceId, dropped.UserId), dropped.WorkspaceId);
+                break;
+            case MemberRoleSet set:
+                yield return OutgoingEvent.Of(new MemberRoleChanged(set.WorkspaceId, set.UserId, set.Previous.ToWireName(), set.Role.ToWireName()), set.WorkspaceId);
+                break;
         }
     }
 }

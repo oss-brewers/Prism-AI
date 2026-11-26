@@ -12,6 +12,7 @@ using PrismRag.Identity.Infrastructure;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Identity.Tests;
@@ -24,6 +25,12 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
 
     public IReadOnlyList<string> LastSetCookies { get; private set; } = [];
 
+    /// <summary>The workspace sent in <c>X-Workspace-Id</c>, if any.</summary>
+    public WorkspaceId? Workspace { get; set; }
+
+    /// <summary>Headers sent with every request.</summary>
+    public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>A cookie as the browser holds it, as a Cookie header would carry it.</summary>
     public string? Cookie(string name) => _cookies.TryGetValue(name, out var value) ? $"{name}={value}" : null;
 
@@ -34,6 +41,11 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
 
     public async Task<HttpResponseMessage> PatchAsync(string path, object body) =>
         await SendAsync(new HttpRequestMessage(HttpMethod.Patch, path) { Content = JsonContent.Create(body) }, withAntiforgery: true);
+
+    public async Task<HttpResponseMessage> DeleteAsync(string path) => await SendAsync(new HttpRequestMessage(HttpMethod.Delete, path), withAntiforgery: true);
+
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body) =>
+        await SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) }, withAntiforgery: method != HttpMethod.Get);
 
     /// <summary>Fetches a fresh anti-forgery token: a token belongs to the user, so it changes when one signs in.</summary>
     public async Task RefreshAntiforgeryAsync()
@@ -51,6 +63,16 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
             if (_cookies.Count > 0)
             {
                 request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
+            }
+
+            if (Workspace is { } workspace)
+            {
+                request.Headers.Add(WorkspaceHeaders.WorkspaceId, workspace.ToString());
+            }
+
+            foreach (var (name, value) in Headers)
+            {
+                request.Headers.Add(name, value);
             }
 
             if (withAntiforgery && _antiforgery is not null)
@@ -117,7 +139,13 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"), Cancellation);
     }
 
-    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        var database = _app.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
+        await _app.DisposeAsync();
+        using var connection = new Npgsql.NpgsqlConnection(database);
+        Npgsql.NpgsqlConnection.ClearPool(connection);
+    }
 
     [Fact]
     public async Task SignIn__sets_an_http_only_secure_same_site_cookie_and_opens_the_profile()

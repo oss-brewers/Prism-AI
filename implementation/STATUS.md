@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 (complete; waits for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 and WP-1.8 (complete; they wait for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 1 | 6 | 0 | 0 | 5 |
+| 1 — Platform Core | R1 | 12 | 1 | 7 | 0 | 0 | 4 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **9** | **0** | **0** | **114** |
+| **Total** |  | **131** | **8** | **10** | **0** | **0** | **113** |
 <!-- summary:end -->
 
 ## Work packages
@@ -71,7 +71,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | Commit b2a5599 on master. The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
 | 1.6 | Secret store on Data Protection | M | 1.1 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.1 is. A dump of the secrets holds no plaintext, and the log-capture test finds no fixture secret value; every tier and the coverage gate pass; see the record below |
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.2 is. No account is usable until bootstrap, passwords exist only as hashes; every tier and the coverage gate pass; see the record below |
-| 1.8 | Workspaces, members and invitations | M | 1.7 | Not started |  |  |  |
+| 1.8 | Workspaces, members and invitations | M | 1.7 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.7 is. Membership changes take effect with the next request on every host; workspace switching works through the API; every tier and the coverage gate pass; see the record below |
 | 1.9 | API keys and embed tokens | M | 1.8 | Not started |  |  |  |
 | 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 | Not started |  |  |  |
 | 1.11 | API conventions and Platform module | L | 1.3, 1.10 | Not started |  |  |  |
@@ -687,6 +687,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The coverage gate showed that bootstrap used the one-time code before it checked the administrator's name, so a mistyped name cost the code and the host had to be restarted for a new one; the code is now used only once everything else is valid. Moving `ProblemMapping` out of the API host left the host's branch coverage at 73.5 %, under its 75 %: a test of the system endpoint with a named service and a degraded plugin brings it back.
 
+### WP-1.8 — Workspaces, members and invitations
+
+**State on 2026-11-26:** complete; in review only because it depends on WP-1.7, which waits for WP-1.2.
+
+| Delivered | Where |
+|---|---|
+| The `Workspace` aggregate with its memberships and invitations: one owner, transfer, roles, the invitation lifecycle, deletion | `src/Modules/Identity/PrismRag.Identity/Domain/Workspace.cs` |
+| The commands and queries of workspaces, members and invitations; invitation-only registration; the personal workspace of every new user, from `UserRegistered` | `Application/WorkspaceApplication.cs`; `RegisterUserHandler` |
+| The membership lookup, cached for a minute and evicted on every host by the `prismrag_membership` notification of the save that changes a membership | `Infrastructure/WorkspaceInfrastructure.cs` |
+| `/api/v1/workspaces` and `/api/v1/invitations` | `Endpoints/WorkspaceEndpoints.cs` |
+| Workspace resolution falling back to the personal workspace, and answering a non-member 404; an interceptor a module adds to its own context; the workspace a mapped event is published in | `PrismRag.Infrastructure` (`Tenancy`, `Persistence`, `Messaging`) |
+| The tables `workspaces`, `workspace_members` and `invitations`; the relational schema at 1.3 | the `WorkspacesAndInvitations` migration under `Migrations/Identity` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: 6 classes with 68 cases, among them the cases the plan lists for `WorkspaceTests`, `InvitationFlowTests`, `MembershipChangeTests` and `WorkspaceResolutionTests`, and 5 more cases of the workspace resolution middleware |
+| Completion criterion: membership changes take effect within one request | A removed member is refused on the very next request, though the lookup had cached the membership; on a second host on the same database, the notification evicts it well within the five seconds the test allows. A role change and an accepted invitation take effect the same way |
+| Completion criterion: workspace switching end to end | Through the API: a signed-in user lists their workspaces, creates one, acts in it with `X-Workspace-Id`, and is back in the personal workspace without the header; a header naming another user's workspace is answered 404 |
+| `verify` and every tier, the coverage gate | All pass: 913 unit, 178 component, 425 conformance (12 skipped as before), 72 integration and 6 end-to-end tests. Coverage: `PrismRag.Identity` 96.2 % line and 90.6 % branch, `PrismRag.Infrastructure` 96 % and 90.8 % |
+
+**Found on the way.** EF Core saved a new invitation or membership, reached through its workspace, as an update of a row that did not exist, because its id is made in the application; the two keys are now marked as never generated by the database. Members were listed in the order of their stored role names rather than by rank. And the test databases ran out of connections, one idle pool per test database, until each test cleared its own pool.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -823,3 +845,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.7 | A bootstrap token is printed to the log | A bootstrap code, printed at warning level, or set by `PrismRag:Identity:BootstrapCode` for automated installs | The redactor masks log properties named like tokens; the code must reach the operator |
 | 2026-11-26 | 1.7 | Anti-forgery on state-changing requests | On every state-changing request of `/api/v1/auth` and `/api/v1/me`, sign-in included, with the token from `GET /api/v1/auth/antiforgery` in `X-CSRF-TOKEN` | Sign-in is state-changing too: without the token another site could sign a visitor in to an account of its choosing |
 | 2026-11-26 | 1.7 | The relational schema version not mentioned | 1.2, with the Identity module's `Initial` migration | The rule of WP-1.1 |
+| 2026-11-26 | 1.8 | `WorkspaceResolutionTests`: a header naming a workspace of which the caller is not a member is answered 404; WP-1.2's middleware answered 403 | 404 everywhere: the middleware, and every workspace endpoint for a non-member; WP-1.2's plan row and its tests are corrected | Design document 07 answers 404 when the caller may not know a resource exists, so that identifiers reveal nothing; a 403 would confirm that the workspace exists |
+| 2026-11-26 | 1.8 | `WorkspaceResolutionTests`: an API-key caller ignores the header and uses the key's workspace | A credential bound to a workspace uses it, and a header naming another is refused (403, `workspace.mismatch`), as WP-1.2 built it; the case runs with a stand-in for a key until WP-1.9 | A client that names one workspace and holds a key of another has made a mistake; acting in the key's workspace would hide it |
+| 2026-11-26 | 1.8 | `IMembershipLookup`: cached for 60 s and invalidated by the membership events | The save that changes a membership evicts the user on its own host and notifies `prismrag_membership` in its transaction; every host listens and evicts, and clears its cache when it (re)connects. The events are still published, for other modules. Design document 02, section 9, is corrected | A bus subscription is shared by the hosts of a consumer, so an event reaches one host, and a removed member would keep access on the others for up to a minute; FR-ID-011 asks that removal revokes access at once |
+| 2026-11-26 | 1.8 | `IMembershipLookup` (contract) used by workspace resolution | It extends `IWorkspaceMembership` with `PersonalWorkspaceOfAsync`, and the middleware falls back to the personal workspace when a signed-in user names none | FR-ID-013 and the case "missing header falls back to personal workspace" need the personal workspace before any scope exists |
+| 2026-11-26 | 1.8 | `DeleteWorkspaceCommand` enqueues a deletion operation | It closes the workspace at once (no members, invitations revoked, `deleted_at` set) and publishes `WorkspaceDeletionRequested` in the workspace, on which each module removes its rows; the operation resource that reports progress arrives with WP-1.11 | No module holds workspace data yet, and the operation resource and its tracker are WP-1.11's |
+| 2026-11-26 | 1.8 | Every table with a `workspace_id` has row-level security | `workspace_members` and `invitations` are exempt (`ModuleContexts.IdentityRoutingTables`), and `RlsCoverageTests` and design document 02 say so | They decide who may enter a workspace, so they are read before any workspace scope exists, and across workspaces for a user's list; the handlers check membership themselves |
+| 2026-11-26 | 1.8 | Endpoints `/workspaces`, `/workspaces/{id}`, `/workspaces/{id}/members`, `/workspaces/{id}/invitations`, `/invitations/{token}/accept` and `/decline` | Under `/api/v1`, with `/workspaces/{id}/transfer` for a transfer, `/members/{userId}` (PATCH for the role, DELETE to remove, or to leave when it is the caller) and `/invitations/{invitationId}` (DELETE to revoke); `GetWorkspaceQuery` for `GET /workspaces/{id}` | The plan named the resources but not the operations on them |
+| 2026-11-26 | 1.8 | Not in the plan | Registration by invitation only needs the token of a pending invitation of the address; an invitation made where no email is configured hands its link to the inviter; a new invitation of an address revokes its pending one | WP-1.7 left invitation-only registration closed until invitations existed; without email an invitation could not otherwise reach anyone |
+| 2026-11-26 | 1.8 | Not in the plan | `PrismRag.Infrastructure` gains `IModuleInterceptor<TContext>`, an interceptor a module adds to its own context, and `OutgoingEvent.Workspace`, the workspace a mapped event is published in; the relational schema becomes 1.3 with the `WorkspacesAndInvitations` migration | The membership notification belongs to the identity context only, and a workspace's events must reach their consumers in that workspace rather than in the caller's scope |

@@ -31,7 +31,7 @@ internal static class AuthEndpoints
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
+        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected();
         auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken");
         auth.MapPost("/sign-in", SignInAsync).WithName("SignIn");
         auth.MapPost("/sign-out", (Delegate)SignOutAsync).WithName("SignOut");
@@ -41,11 +41,15 @@ internal static class AuthEndpoints
         auth.MapPost("/email/confirm", ConfirmEmailAsync).WithName("ConfirmEmail");
         auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap");
 
-        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").RequireAuthorization().AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
+        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").RequireAuthorization().Protected();
         me.MapGet("/", GetProfileAsync).WithName("GetProfile");
         me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile");
         me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword");
     }
+
+    /// <summary>Requires HTTPS outside development and the anti-forgery token on every state-changing request of the group.</summary>
+    public static RouteGroupBuilder Protected(this RouteGroupBuilder group) =>
+        group.AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
 
     /// <summary>Writes the problem document of an error as the response; nothing is written to a request the client abandoned.</summary>
     public static async Task WriteProblemAsync(HttpContext context, Error error, CancellationToken cancellationToken)
@@ -90,7 +94,7 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> RegisterAsync(RegisterRequest request, HttpContext context, IDispatcher dispatcher)
     {
-        var result = await dispatcher.SendAsync(new RegisterUserCommand(request.Email, request.Password, request.DisplayName), context.RequestAborted).ConfigureAwait(false);
+        var result = await dispatcher.SendAsync(new RegisterUserCommand(request.Email, request.Password, request.DisplayName, request.InvitationToken), context.RequestAborted).ConfigureAwait(false);
 
         // A new account and a taken address are answered alike; only real failures (closed, invalid) differ.
         return result.IsFailure ? result.Error.ToProblem() : Results.Accepted();

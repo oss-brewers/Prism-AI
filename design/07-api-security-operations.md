@@ -26,7 +26,7 @@ Order of middleware and filters on the API host:
 4. Rate limiter (partitioned by credential and endpoint class)
 5. Request size limits (per endpoint class)
 6. Authentication (cookie, API key, bearer token, embed token)
-7. Workspace resolution → `IWorkspaceContext`
+7. Workspace resolution → `IWorkspaceContext`: the credential's workspace (an API key belongs to one, and a header naming another is refused), else the `X-Workspace-Id` header with the caller's membership checked (a non-member is answered 404), else the signed-in user's personal workspace
 8. Authorization (policy and resource handlers)
 9. Idempotency filter (POST with `Idempotency-Key`)
 10. Validation filter

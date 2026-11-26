@@ -330,6 +330,24 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
                     _messages.Add(message.ToString(), stopping);
                     await writer.WriteLineAsync("250 queued");
                 }
+                else if (command == "EHLO")
+                {
+                    await writer.WriteLineAsync("250-localhost");
+                    await writer.WriteLineAsync("250 AUTH LOGIN");
+                }
+                else if (command == "AUTH")
+                {
+                    // LOGIN: the user name (which a client may send with the command), then the password, each in base 64 after a prompt.
+                    if (line.Split(' ').Length < 3)
+                    {
+                        await writer.WriteLineAsync("334 VXNlcm5hbWU6");
+                        await reader.ReadLineAsync(stopping);
+                    }
+
+                    await writer.WriteLineAsync("334 UGFzc3dvcmQ6");
+                    await reader.ReadLineAsync(stopping);
+                    await writer.WriteLineAsync("235 authenticated");
+                }
                 else if (command == "QUIT")
                 {
                     await writer.WriteLineAsync("221 bye");

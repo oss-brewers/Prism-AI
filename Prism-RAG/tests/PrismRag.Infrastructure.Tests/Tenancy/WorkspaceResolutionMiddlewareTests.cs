@@ -64,23 +64,64 @@ public sealed class WorkspaceResolutionMiddlewareTests
     }
 
     [Fact]
-    public async Task Header__not_a_member__is_403()
+    public async Task Header__not_a_member__is_404_so_that_the_workspace_is_not_revealed()
     {
         var context = Request(SignedIn(), _workspace.ToString(), membership: new Membership(null));
 
         await _middleware.InvokeAsync(context, Unreachable);
 
-        await ShouldBeProblemAsync(context, StatusCodes.Status403Forbidden, WorkspaceResolutionCodes.NotMember);
+        await ShouldBeProblemAsync(context, StatusCodes.Status404NotFound, WorkspaceResolutionCodes.NotMember);
     }
 
     [Fact]
-    public async Task Header__no_membership_lookup__is_403()
+    public async Task Header__no_membership_lookup__is_404()
     {
         var context = Request(SignedIn(), _workspace.ToString());
 
         await _middleware.InvokeAsync(context, Unreachable);
 
-        await ShouldBeProblemAsync(context, StatusCodes.Status403Forbidden, WorkspaceResolutionCodes.NotMember);
+        await ShouldBeProblemAsync(context, StatusCodes.Status404NotFound, WorkspaceResolutionCodes.NotMember);
+    }
+
+    [Fact]
+    public async Task No_header__a_signed_in_user__acts_in_the_personal_workspace()
+    {
+        var context = Request(SignedIn(), header: null, membership: new Membership(WorkspaceRole.Owner, personal: _workspace));
+        var seen = Observe(out var next);
+
+        await _middleware.InvokeAsync(context, next);
+
+        seen.Workspace.Should().Be(_workspace);
+        seen.User.Should().Be(_user);
+        seen.Role.Should().Be(WorkspaceRole.Owner);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task No_header__without_a_lookup_a_personal_workspace_or_its_membership__runs_without_a_scope(bool lookup, bool personal)
+    {
+        IWorkspaceMembership? membership = lookup ? new Membership(null, personal ? _workspace : null) : null;
+        var context = Request(SignedIn(), header: null, membership: membership);
+        var seen = Observe(out var next);
+
+        await _middleware.InvokeAsync(context, next);
+
+        seen.Ran.Should().BeTrue();
+        seen.Workspace.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task No_header__a_principal_without_a_user_id__runs_without_a_scope()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, "not-a-user")], authenticationType: "test"));
+        var context = Request(principal, header: null, membership: new Membership(WorkspaceRole.Owner, personal: _workspace));
+        var seen = Observe(out var next);
+
+        await _middleware.InvokeAsync(context, next);
+
+        seen.Workspace.Should().BeNull();
     }
 
     [Fact]
@@ -176,6 +217,10 @@ public sealed class WorkspaceResolutionMiddlewareTests
         if (membership is not null)
         {
             services.AddSingleton(membership);
+            if (membership is IMembershipLookup lookup)
+            {
+                services.AddSingleton(lookup);
+            }
         }
 
         var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
@@ -213,8 +258,10 @@ public sealed class WorkspaceResolutionMiddlewareTests
         public WorkspaceRole? Role { get; set; }
     }
 
-    private sealed class Membership(WorkspaceRole? role) : IWorkspaceMembership
+    private sealed class Membership(WorkspaceRole? role, WorkspaceId? personal = null) : IMembershipLookup
     {
         public Task<WorkspaceRole?> RoleOfAsync(UserId user, WorkspaceId workspace, CancellationToken cancellationToken) => Task.FromResult(role);
+
+        public Task<WorkspaceId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken) => Task.FromResult(personal);
     }
 }

@@ -65,7 +65,7 @@ Collections are plural nouns; identifiers are opaque strings. Nested paths are u
 | Topic | Rule |
 |---|---|
 | Versioning | Major version in the path. Additive changes do not raise the version. Deprecated members are marked in the description and signalled with a `Deprecation` response header. |
-| Workspace scope | The active workspace is taken from the credential (API keys belong to one workspace) or from an explicit `X-Workspace-Id` header for session and OAuth callers. |
+| Workspace scope | The active workspace is taken from the credential (API keys belong to one workspace) or from an explicit `X-Workspace-Id` header for session and OAuth callers; without the header, a signed-in user acts in their personal workspace. |
 | Errors | `application/problem+json` with `type`, `title`, `status`, `detail`, `instance`, plus `code` (stable string), `errors` (field → messages) and `traceId`. |
 | Pagination | `?limit=` (default 30, maximum 200) and `?cursor=`; responses carry `nextCursor`. Total counts are returned only when requested with `?includeTotal=true`. |
 | Filtering and sorting | `?filter[field]=`, `?sort=field,-other`. |

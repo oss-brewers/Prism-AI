@@ -25,6 +25,15 @@ public sealed class PersistenceOptions
     public string? ApplicationRole { get; init; } = DatabaseRoles.Application;
 }
 
+/// <summary>An interceptor that one module adds to its own context, after the ones every context has.</summary>
+/// <typeparam name="TContext">The module's context.</typeparam>
+#pragma warning disable CA1040 // A marker: it says which context the interceptor belongs to, and has nothing to add.
+public interface IModuleInterceptor<TContext> : IInterceptor
+    where TContext : PrismRagDbContext
+{
+}
+#pragma warning restore CA1040
+
 /// <summary>Registers persistence.</summary>
 public static class PersistenceServiceCollectionExtensions
 {
@@ -71,7 +80,8 @@ public static class PersistenceServiceCollectionExtensions
 
     /// <summary>
     /// Registers a module's context on the configured database, with the module's history table, the naming
-    /// convention, the auditing, workspace, row-level security and outbox interceptors, and the unit of work over it.
+    /// convention, the auditing, workspace, row-level security and outbox interceptors, the module's own
+    /// (<see cref="IModuleInterceptor{TContext}"/>), and the unit of work over it.
     /// </summary>
     /// <param name="services">The service collection, on which <see cref="AddPrismRagPersistence"/> has registered the options.</param>
     /// <param name="migrationsAssembly">The assembly that holds the migrations. Only the migrator needs it.</param>
@@ -81,13 +91,14 @@ public static class PersistenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddDbContext<TContext>((provider, options) =>
             options.UsePrismRagPostgres<TContext>(provider.GetRequiredService<PersistenceOptions>().ConnectionString, migrationsAssembly)
-                .AddInterceptors(Interceptors(provider)));
+                .AddInterceptors(Interceptors<TContext>(provider)));
         services.TryAddScoped<UnitOfWork<TContext>>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IUnitOfWork, UnitOfWork<TContext>>(provider => provider.GetRequiredService<UnitOfWork<TContext>>()));
         return services;
     }
 
-    private static IEnumerable<IInterceptor> Interceptors(IServiceProvider provider)
+    private static IEnumerable<IInterceptor> Interceptors<TContext>(IServiceProvider provider)
+        where TContext : PrismRagDbContext
     {
         yield return provider.GetRequiredService<AuditingInterceptor>();
         yield return provider.GetRequiredService<WorkspaceStampInterceptor>();
@@ -97,6 +108,11 @@ public static class PersistenceServiceCollectionExtensions
         if (provider.GetService<OutboxInterceptor>() is { } outbox)
         {
             yield return outbox;
+        }
+
+        foreach (var own in provider.GetServices<IModuleInterceptor<TContext>>())
+        {
+            yield return own;
         }
     }
 

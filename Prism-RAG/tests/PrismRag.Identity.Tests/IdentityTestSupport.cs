@@ -28,7 +28,10 @@ internal sealed class RecordingEmailSender(bool configured = true) : IEmailSende
 {
     public ConcurrentQueue<EmailMessage> Sent { get; } = new();
 
-    public bool IsConfigured => configured;
+    /// <summary>Whether the sender says it can send; a test may turn it off.</summary>
+    public bool Configured { get; set; } = configured;
+
+    public bool IsConfigured => Configured;
 
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
@@ -73,6 +76,8 @@ internal sealed class TestEnvironment(string name = "Test") : IHostEnvironment
 /// </summary>
 internal sealed class IdentityHarness : IAsyncDisposable
 {
+    private readonly HashSet<Guid> _delivered = [];
+
     private IdentityHarness(string database, ServiceProvider services, FakeTimeProvider time, RecordingEmailSender email, CountingHasher hasher)
     {
         Database = database;
@@ -108,9 +113,12 @@ internal sealed class IdentityHarness : IAsyncDisposable
         return database;
     }
 
-    public static async Task<IdentityHarness> CreateAsync(PostgresFixture server, params (string Key, string? Value)[] settings)
+    public static async Task<IdentityHarness> CreateAsync(PostgresFixture server, params (string Key, string? Value)[] settings) =>
+        await ForDatabaseAsync(await MigratedDatabaseAsync(server), settings);
+
+    /// <summary>Another host on a database that is migrated already, with services of its own.</summary>
+    public static Task<IdentityHarness> ForDatabaseAsync(string database, params (string Key, string? Value)[] settings)
     {
-        var database = await MigratedDatabaseAsync(server);
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero));
         var email = new RecordingEmailSender();
         var hasher = new CountingHasher(new FrameworkPasswordHasher());
@@ -129,7 +137,17 @@ internal sealed class IdentityHarness : IAsyncDisposable
         services.AddIdentityModule(configuration, new TestEnvironment());
         services.Replace(ServiceDescriptor.Singleton<IEmailSender>(email));
         services.Replace(ServiceDescriptor.Singleton<IPasswordHasher>(hasher));
-        return new IdentityHarness(database, services.BuildServiceProvider(), time, email, hasher);
+        return Task.FromResult(new IdentityHarness(database, services.BuildServiceProvider(), time, email, hasher));
+    }
+
+    /// <summary>Delivers the outbox's new events to the module's consumers, as a host's dispatcher and subscriptions do.</summary>
+    public Task<int> DeliverEventsAsync() => EventDelivery.DeliverAsync(Services, Time, _delivered);
+
+    /// <summary>Runs work with the services of a scope of its own.</summary>
+    public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await work(scope.ServiceProvider);
     }
 
     /// <summary>Sends a command or query in a scope of its own, as a request does.</summary>
@@ -160,5 +178,12 @@ internal sealed class IdentityHarness : IAsyncDisposable
         return Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken), System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    public async ValueTask DisposeAsync() => await Services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await Services.DisposeAsync();
+
+        // Each test has a database of its own: its idle connections would otherwise stay open until the server has no more.
+        using var connection = new NpgsqlConnection(Database);
+        NpgsqlConnection.ClearPool(connection);
+    }
 }

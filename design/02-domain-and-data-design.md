@@ -85,9 +85,9 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `user_logins` | `user_id`, `provider`, `provider_subject` (unique pair) | External identities |
 | `user_tokens` | `user_id`, `purpose` (password reset, email confirmation), `token_hash` (unique), `expires_at`, `used_at` | Single-use emailed tokens; only the SHA-256 of a token is kept |
 | `user_sessions` | `id` (the SHA-256 of the cookie's key), `user_id`, `ticket` bytea, `created_at`, `last_seen_at`, `expires_at` (sliding), `absolute_expires_at`, `revoked_at` | Server-side cookie sessions; revocation ends them at once |
-| `workspaces` | `name`, `owner_user_id`, `is_personal`, `settings` jsonb (require MFA, default sharing, retention) | |
-| `workspace_members` | `workspace_id`, `user_id` (unique pair), `role` (owner, admin, editor, viewer) | |
-| `invitations` | `workspace_id`, `email`, `role`, `token_hash`, `expires_at`, `status` (pending, accepted, declined, revoked) | |
+| `workspaces` | `name`, `owner_user_id`, `is_personal`, `created_at`, `deleted_at`; `settings` jsonb (require MFA, default sharing, retention) with the features that use them | One personal workspace per user among those not deleted (a unique partial index). A deleted workspace has no members left; each module removes its rows on `identity.workspace_deletion_requested` (section 11) |
+| `workspace_members` | `workspace_id`, `user_id` (unique pair), `role` (owner, admin, editor, viewer), `joined_at` | Decides who enters a workspace, so it is read before any workspace scope exists: no row-level security, like the outbox (section 7) |
+| `invitations` | `workspace_id`, `email`, `role`, `token_hash` (unique), `invited_by`, `created_at`, `expires_at`, `status` (pending, accepted, declined, revoked), `closed_at` | Only the SHA-256 of a token is kept; a pending invitation past `expires_at` is expired. Read by its token before any scope exists: no row-level security |
 | `api_keys` ws | `name`, `prefix` (8 chars, indexed), `key_hash`, `scopes` text[], `resource_scope` jsonb, `expires_at`, `last_used_at`, `revoked_at` | Lookup by prefix, constant-time hash compare |
 | `embed_tokens` ws | `resource_kind`, `resource_id`, `token_hash`, `allowed_origins` text[], `expires_at`, `revoked_at` | |
 
@@ -365,7 +365,7 @@ Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId
 |---|---|---|---|
 | Model clients | workspace, model reference, credential version | Sliding 30 min | Instance change event |
 | Model listings | instance | 10 min | Manual refresh |
-| Workspace membership and permissions | user, workspace | 60 s | Membership change event |
+| Workspace membership and permissions | user, workspace | 60 s | A change of membership, on every host at once: the save that changes it notifies `prismrag_membership` in its transaction, and each host evicts the user |
 | Dataset and assistant configuration | id, concurrency token | 5 min | Update event |
 | Transition set | dataset ids | 2 s | Time only (the guard delay depends on it) |
 | Compiled workflows | definition hash | Size-bounded | Never (content-addressed) |
@@ -373,7 +373,7 @@ Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId
 | Parse results | blob hash, parser id and version, options hash | With the generation | — |
 | Query embeddings | model key, normalised query | 10 min | — |
 
-`HybridCache` provides in-process caching with optional distributed second level and stampede protection. Event-driven invalidation travels on `IEventBus`.
+`HybridCache` provides in-process caching with optional distributed second level and stampede protection. Event-driven invalidation travels on `IEventBus`, except where every host must evict at once: a bus subscription is shared by the hosts of a consumer, so each event reaches one of them. The membership cache is evicted by a database notification instead.
 
 ## 10. Migrations
 

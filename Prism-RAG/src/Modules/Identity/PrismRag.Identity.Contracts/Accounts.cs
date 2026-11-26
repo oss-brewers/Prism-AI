@@ -12,7 +12,8 @@ public sealed record SignInRequest(string Email, string Password);
 /// <param name="Email">The email address.</param>
 /// <param name="Password">The password.</param>
 /// <param name="DisplayName">The name shown to others.</param>
-public sealed record RegisterRequest(string Email, string Password, string DisplayName);
+/// <param name="InvitationToken">The token of an invitation of the address, which registration by invitation only needs.</param>
+public sealed record RegisterRequest(string Email, string Password, string DisplayName, string? InvitationToken = null);
 
 /// <summary>A request to create the first platform administrator of a new installation.</summary>
 /// <param name="Code">The one-time bootstrap code the host printed to its log.</param>
