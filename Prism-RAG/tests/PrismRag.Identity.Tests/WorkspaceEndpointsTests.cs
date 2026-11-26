@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
+using PrismRag.Identity.Endpoints;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
@@ -39,7 +40,10 @@ internal sealed class WorkspaceApi : IAsyncDisposable
 
     public RecordingEmailSender Email { get; }
 
-    public static async Task<WorkspaceApi> StartAsync(PostgresFixture server)
+    /// <summary>The connection string of the application's database.</summary>
+    public string Database => App.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName)!;
+
+    public static async Task<WorkspaceApi> StartAsync(PostgresFixture server, Microsoft.Extensions.Time.Testing.FakeTimeProvider? time = null)
     {
         var database = await IdentityHarness.MigratedDatabaseAsync(server);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
@@ -55,6 +59,10 @@ internal sealed class WorkspaceApi : IAsyncDisposable
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
         var email = new RecordingEmailSender();
         builder.Services.Replace(ServiceDescriptor.Singleton<IEmailSender>(email));
+        if (time is not null)
+        {
+            builder.Services.AddSingleton<TimeProvider>(time);
+        }
         var app = builder.Build();
         app.UseAuthentication();
         app.Use(async (context, next) =>
@@ -73,6 +81,13 @@ internal sealed class WorkspaceApi : IAsyncDisposable
         app.UseAuthorization();
         app.MapIdentityEndpoints();
         app.MapGet("/test/scope", (IWorkspaceContext workspace) => Results.Ok(new ScopeProbe(workspace.Current, workspace.Role?.ToWireName())));
+        app.MapGet("/test/credential", (HttpContext context) => Results.Ok(new CredentialProbe(
+            context.User.FindFirstValue(PrismRagClaimTypes.Credential),
+            context.User.FindFirstValue(PrismRagClaimTypes.UserId),
+            [.. context.User.FindAll(PrismRagClaimTypes.Scope).Select(claim => claim.Value)]))).RequireAuthorization();
+        app.MapGroup("/test/protected").RequireAuthorization().Protected().MapPost("/", () => Results.NoContent());
+        app.MapGet("/api/v1/public/probe/{kind}/{id}", (string kind, string id, HttpContext context) =>
+            EmbedGrant.Of(context.User) is { } grant && grant.Opens(kind, id) ? Results.Ok(grant) : Results.NotFound()).RequireAuthorization();
         await app.StartAsync(TestContext.Current.CancellationToken);
         return new WorkspaceApi(app, email);
     }
@@ -118,6 +133,8 @@ internal sealed class WorkspaceApi : IAsyncDisposable
 }
 
 internal sealed record ScopeProbe(WorkspaceId? Workspace, string? Role);
+
+internal sealed record CredentialProbe(string? Credential, string? User, IReadOnlyList<string> Scopes);
 
 [Trait("Category", "Component")]
 [Collection(IdentityDatabaseCollection.Name)]

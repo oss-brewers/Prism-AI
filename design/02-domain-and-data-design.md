@@ -88,8 +88,8 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `workspaces` | `name`, `owner_user_id`, `is_personal`, `created_at`, `deleted_at`; `settings` jsonb (require MFA, default sharing, retention) with the features that use them | One personal workspace per user among those not deleted (a unique partial index). A deleted workspace has no members left; each module removes its rows on `identity.workspace_deletion_requested` (section 11) |
 | `workspace_members` | `workspace_id`, `user_id` (unique pair), `role` (owner, admin, editor, viewer), `joined_at` | Decides who enters a workspace, so it is read before any workspace scope exists: no row-level security, like the outbox (section 7) |
 | `invitations` | `workspace_id`, `email`, `role`, `token_hash` (unique), `invited_by`, `created_at`, `expires_at`, `status` (pending, accepted, declined, revoked), `closed_at` | Only the SHA-256 of a token is kept; a pending invitation past `expires_at` is expired. Read by its token before any scope exists: no row-level security |
-| `api_keys` ws | `name`, `prefix` (8 chars, indexed), `key_hash`, `scopes` text[], `resource_scope` jsonb, `expires_at`, `last_used_at`, `revoked_at` | Lookup by prefix, constant-time hash compare |
-| `embed_tokens` ws | `resource_kind`, `resource_id`, `token_hash`, `allowed_origins` text[], `expires_at`, `revoked_at` | |
+| `api_keys` | `workspace_id`, `user_id`, `name`, `prefix` (8 chars, unique), `key_hash`, `scopes` text[], `resource_scope` text[] (`kind:id`), `expires_at`, `last_used_at`, `revoked_at`, `created_at` | Lookup by prefix, constant-time hash compare. Found by its prefix before any workspace scope exists, so it carries no row-level security; its handlers filter by user and workspace |
+| `embed_tokens` | `workspace_id`, `resource_kind`, `resource_id`, `token_hash` (unique), `allowed_origins` text[], `expires_at`, `revoked_at`, `created_by`, `created_at` | The token is sealed by the host's Data Protection and only its hash is kept; found by the id in its seal before any scope exists, so no row-level security |
 
 ### 4.2 Models
 

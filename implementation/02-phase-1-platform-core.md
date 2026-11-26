@@ -339,29 +339,31 @@ Until a module needs the database, a host without the connection string still st
 
 | Layer | Type | Responsibility |
 |---|---|---|
-| Domain | `ApiKey` | Name, prefix, hash, scopes, optional resource scope, expiry, revocation, last-used; `IsUsable(now)` |
-| | `ApiKeySecret` (value object) | Format `prismrag_<8-char prefix>_<43-char secret>`; generation from a cryptographic RNG; parse |
-| | `EmbedToken` | Resource kind and id, allowed origins, expiry, revocation; signed compact token |
-| | `Scopes` | Constants and implication rules (`*:write` implies `*:read`) |
-| Application | `CreateApiKeyCommand` (returns secret once), `RevokeApiKeyCommand`, `ListApiKeysQuery` | |
-| | `IssueEmbedTokenCommand`, `RevokeEmbedTokenCommand`, `ValidateEmbedTokenQuery` | |
-| Infrastructure | `ApiKeyAuthenticationHandler` | Bearer scheme: parse → lookup by prefix → constant-time hash compare → principal with workspace, user, scopes; updates last-used at most once per minute |
-| | `EmbedTokenAuthenticationHandler` | Accepts only on `/api/v1/public/*`; validates signature, expiry, revocation, `Origin` |
-| Endpoints | `/api-keys` (GET, POST), `/api-keys/{id}` (DELETE) | Embed-token endpoints are added with the resources that use them |
+| Domain | `ApiKey` | Workspace, owner, name, prefix, hash, scopes, optional resource scope (`kind:id`), expiry, revocation, last-used; `IsUsable(now)`; the last use is written at most once a minute |
+| | `ApiKeySecret` (value object) | Format `prismrag_<8-char prefix>_<43-char secret>`; generation from a cryptographic RNG (prefix of letters and digits); parse; SHA-256 of the secret, compared in constant time |
+| | `EmbedToken` | Resource kind (`assistant`, `agent`, `search_app`) and id, allowed origins, expiry, revocation; only the token's hash is kept |
+| | `Scopes` | Constants (`datasets:read`, `datasets:write`, `chat:use`, `agents:run`, `admin`) and implication rules (`*:write` implies `*:read`) |
+| Application | `CreateApiKeyCommand` (returns secret once), `RevokeApiKeyCommand`, `ListApiKeysQuery` | A member's own keys in the workspace the request acts in; a user sees and revokes only their own |
+| | `IssueEmbedTokenCommand`, `RevokeEmbedTokenCommand`, `ValidateEmbedTokenQuery` | Editors and above issue and revoke; validation checks the seal, the row's hash and workspace, revocation, expiry and the request's `Origin` |
+| Infrastructure | `ApiKeyAuthenticationHandler`, `ApiKeyAuthenticator` | Bearer scheme: parse → lookup by prefix → constant-time hash compare → revocation and expiry → the owner still a member → principal with workspace, user, the owner's role, scopes and resource scope; updates last-used at most once per minute |
+| | `EmbedTokenAuthenticationHandler`, `DataProtectionEmbedTokenCodec` | Accepts only on `/api/v1/public/*`; the token (`pet_…`) is sealed by the host's Data Protection; the principal has the workspace and the one resource, and no user |
+| | `CredentialSchemes` | The default scheme forwards each request: public paths to embed tokens, a bearer key of the platform's form to API keys, the rest to the session cookie. A refusal answers 401 with its code. Requests with a key or a token skip anti-forgery, which guards cookies |
+| | `ApiKeysAndEmbedTokens` migration | Tables `api_keys` and `embed_tokens`; the relational schema becomes 1.4. A credential is found by its prefix or id before any workspace scope exists, so both are exempt from row-level security, as `workspace_members` is |
+| Endpoints | `/api/v1/api-keys` (GET, POST), `/api/v1/api-keys/{id}` (DELETE) | From a signed-in session only (`auth.session_required` with a key); embed-token endpoints are added with the resources that use them |
 
 **Tests** — `PrismRag.Identity.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ApiKeySecretTests` | Unit | generated format valid · parse round-trip · malformed rejected · prefixes unique across 100,000 generations (statistical) |
-| `ApiKeyTests` | Unit | expired not usable · revoked not usable · scope implication |
-| `ApiKeyAuthenticationTests` | Component | valid key authenticates with workspace and scopes · wrong secret with valid prefix → 401 · revoked → 401 with code `auth.key_revoked` · expired → 401 · comparison is constant-time (uses fixed-time API; verified by code inspection test on the call) · last-used throttled |
-| `ApiKeyEndpointsTests` | Component | create returns secret once; list never returns it · database holds only hash · user can manage only own keys |
-| `EmbedTokenTests` | Component | token valid for its resource on public path · rejected on management path · rejected for another resource · origin not in list rejected · expired and revoked rejected · tampered signature rejected |
+| `ApiKeySecretTests` | Unit | generated format valid · parse round-trip · malformed rejected · prefixes unique across 100,000 generations (statistical) · comparison is constant-time (an inspection of the code: the comparison is the framework's fixed-time one) |
+| `ApiKeyTests` | Unit | expired not usable · revoked not usable · scope implication · an embed token admits only its origins |
+| `ApiKeyAuthenticationTests` | Component | valid key authenticates with workspace, role and scopes · wrong secret with valid prefix → 401 · malformed or unknown → 401 · revoked → 401 with code `auth.key_revoked` · expired → 401 · a former member's key opens nothing · last-used throttled · no anti-forgery token needed, and no other workspace can be named |
+| `ApiKeyEndpointsTests` | Component | create returns secret once; list never returns it · database holds only hash · user can manage only own keys · keys are managed from a session, not with a key · field errors · a non-member's workspace refused · resource scope carried |
+| `EmbedTokenTests` | Component | token valid for its resource on public path · rejected on management path · rejected for another resource · origin not in list rejected · expired and revoked rejected · tampered seal rejected · database holds only hash · issue checks its input and needs an editor |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 
-**Done when:** the security suite's "stolen database" test finds no usable credential in `api_keys` or `embed_tokens`.
+**Done when:** no usable credential can be read from `api_keys` or `embed_tokens`: the component tests read each table's rows as text and find no secret, and the security suite's "stolen database" test (WP-9.10) runs the same check on a dump.
 
 ---
 

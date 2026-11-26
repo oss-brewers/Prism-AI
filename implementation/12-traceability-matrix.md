@@ -22,7 +22,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `FilterReadableTests`, `AuthorizationMatrixTests` |
 | FR-ID-022 | 9.1 | `UploaderAccessTests` |
 | FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ConversationCommandsTests` |
-| FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
+| FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
 | FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditCoverageTests` |
 | FR-ID-041 | 1.7, 1.12 | `AuthEndpointsTests`, `ShellJourneyTests` |
@@ -225,7 +225,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `EndpointMetadataTests` |
 | NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests` |
-| NFR-SEC-005 | 1.9 | `ApiKeyAuthenticationTests`, `StolenDatabaseTests` |
+| NFR-SEC-005 | 1.9, 9.10 | `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests`, `EmbedTokenTests`, `StolenDatabaseTests` |
 | NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests` |
 | NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, upload-abuse fixture set |
 | NFR-SEC-008 | 4.10 | `MarkdownViewTests` |

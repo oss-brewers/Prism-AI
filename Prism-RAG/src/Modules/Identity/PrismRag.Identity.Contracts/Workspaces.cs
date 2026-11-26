@@ -120,6 +120,9 @@ public interface IMembershipLookup : IWorkspaceMembership
 /// <summary>The stable codes of the workspace errors.</summary>
 public static class WorkspaceErrorCodes
 {
+    /// <summary>The request acts in no workspace: name one with <c>X-Workspace-Id</c>.</summary>
+    public const string Required = "workspace.required";
+
     /// <summary>The workspace does not exist, or the caller is not a member of it.</summary>
     public const string NotFound = "workspace.not_found";
 

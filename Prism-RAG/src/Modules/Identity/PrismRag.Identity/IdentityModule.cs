@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -19,7 +20,7 @@ namespace PrismRag.Identity;
 /// <summary>
 /// The Identity module as a host sees it: users, local sign-in with server-side cookie sessions, password reset,
 /// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
-/// that workspace resolution uses (WP-1.8). The API host registers it and maps its endpoints.
+/// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9). The API host registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -59,7 +60,18 @@ public static class IdentityModule
         services.AddHostedService(provider => provider.GetRequiredService<MembershipChangeListener>());
         services.AddIntegrationEventHandler<UserRegistered, PersonalWorkspaceProvisioner, IdentityDbContext>(PersonalWorkspaceProvisioner.Consumer);
 
-        services.AddAuthentication(SessionCookie.Scheme).AddCookie(SessionCookie.Scheme);
+        // API keys and embed tokens (WP-1.9). The default scheme sends each request to the scheme of its credential.
+        services.AddScoped<ApiKeyAuthenticator>();
+        services.AddSingleton<IEmbedTokenCodec, DataProtectionEmbedTokenCodec>();
+        services.AddAuthentication(authentication =>
+            {
+                authentication.DefaultScheme = CredentialSchemes.Default;
+                authentication.DefaultChallengeScheme = CredentialSchemes.Default;
+            })
+            .AddCookie(SessionCookie.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(CredentialSchemes.ApiKey, null)
+            .AddScheme<AuthenticationSchemeOptions, EmbedTokenAuthenticationHandler>(CredentialSchemes.EmbedToken, null)
+            .AddPolicyScheme(CredentialSchemes.Default, "Session, API key or embed token", policy => policy.ForwardDefaultSelector = CredentialSchemes.Select);
         services.AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme).Configure<SessionStore>((cookie, store) =>
         {
             cookie.SessionStore = store;
@@ -85,12 +97,13 @@ public static class IdentityModule
         return services;
     }
 
-    /// <summary>Maps <c>/api/v1/auth/*</c>, <c>/api/v1/me</c>, <c>/api/v1/workspaces</c> and <c>/api/v1/invitations</c>.</summary>
+    /// <summary>Maps <c>/api/v1/auth/*</c>, <c>/api/v1/me</c>, <c>/api/v1/workspaces</c>, <c>/api/v1/invitations</c> and <c>/api/v1/api-keys</c>.</summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         AuthEndpoints.Map(endpoints);
         WorkspaceEndpoints.Map(endpoints);
+        ApiKeyEndpoints.Map(endpoints);
         return endpoints;
     }
 }

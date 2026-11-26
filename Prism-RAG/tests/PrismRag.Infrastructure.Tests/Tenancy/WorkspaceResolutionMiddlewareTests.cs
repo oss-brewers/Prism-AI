@@ -159,6 +159,30 @@ public sealed class WorkspaceResolutionMiddlewareTests
     }
 
     [Fact]
+    public async Task Credential_bound_to_a_workspace_without_a_user__opens_its_scope_without_one()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Workspace, _workspace.ToString())], authenticationType: "embed"));
+        var context = Request(principal, header: null);
+        var seen = Observe(out var next);
+
+        await _middleware.InvokeAsync(context, next);
+
+        seen.Workspace.Should().Be(_workspace);
+        seen.User.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Credential_naming_no_valid_workspace__without_a_header__is_401()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Workspace, "not-a-workspace")], authenticationType: "embed"));
+        var context = Request(principal, header: null);
+
+        await _middleware.InvokeAsync(context, Unreachable);
+
+        await ShouldBeProblemAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated);
+    }
+
+    [Fact]
     public async Task Refusal__without_a_problem_service__still_sets_the_status()
     {
         var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };

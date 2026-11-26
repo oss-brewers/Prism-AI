@@ -60,7 +60,9 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             named = parsed;
         }
 
-        if (context.User.Identity?.IsAuthenticated != true || !UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user))
+        // A credential bound to a workspace may have no user (an embed token); a header needs a signed-in user.
+        UserId? user = UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var signedIn) ? signedIn : null;
+        if (context.User.Identity?.IsAuthenticated != true || (bound is null && user is null))
         {
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated, "A workspace can be named only by a signed-in user or a key.").ConfigureAwait(false);
             return;
@@ -79,11 +81,17 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             workspace = boundWorkspace;
             role = WorkspaceRoles.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.WorkspaceRole), out var granted) ? granted : null;
         }
+        else if (named is not { } chosen || user is not { } member)
+        {
+            // A credential that names a workspace badly, and no header with a user to fall back on.
+            await RefuseAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated, "The credential does not name a workspace.").ConfigureAwait(false);
+            return;
+        }
         else
         {
-            workspace = named!.Value;
+            workspace = chosen;
             var membership = context.RequestServices.GetService<IWorkspaceMembership>();
-            role = membership is null ? null : await membership.RoleOfAsync(user, workspace, context.RequestAborted).ConfigureAwait(false);
+            role = membership is null ? null : await membership.RoleOfAsync(member, workspace, context.RequestAborted).ConfigureAwait(false);
             if (role is null)
             {
                 // Not-found over forbidden (design document 07, section 3): a non-member learns nothing of the workspace.

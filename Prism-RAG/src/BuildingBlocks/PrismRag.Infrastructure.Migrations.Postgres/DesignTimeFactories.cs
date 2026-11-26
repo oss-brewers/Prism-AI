@@ -45,9 +45,10 @@ public static class ModuleContexts
 
     /// <summary>
     /// The identity tables whose <c>workspace_id</c> decides who may enter a workspace: they are read before any
-    /// workspace scope exists, and across workspaces for a user's list, so they carry no row-level security.
+    /// workspace scope exists (a credential is found by its prefix or id), and across workspaces for a user's list,
+    /// so they carry no row-level security.
     /// </summary>
-    public static IReadOnlyList<string> IdentityRoutingTables { get; } = ["workspace_members", "invitations"];
+    public static IReadOnlyList<string> IdentityRoutingTables { get; } = ["workspace_members", "invitations", "api_keys", "embed_tokens"];
 
     /// <summary>The identity module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Identity(string connectionString) =>

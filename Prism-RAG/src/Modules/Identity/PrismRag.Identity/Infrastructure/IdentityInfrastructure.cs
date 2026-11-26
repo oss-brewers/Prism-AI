@@ -30,7 +30,7 @@ internal sealed class IdentityPersistence : IPersistenceModule
 
 /// <summary>
 /// The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
-/// <c>workspaces</c>, <c>workspace_members</c> and <c>invitations</c>.
+/// <c>workspaces</c>, <c>workspace_members</c>, <c>invitations</c>, <c>api_keys</c> and <c>embed_tokens</c>.
 /// </summary>
 internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext<IdentityPersistence>(options)
 {
@@ -47,6 +47,10 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     public DbSet<Membership> Memberships => Set<Membership>();
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+
+    public DbSet<EmbedToken> EmbedTokens => Set<EmbedToken>();
 
     // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }

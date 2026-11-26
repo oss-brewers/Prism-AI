@@ -74,7 +74,7 @@ internal static class AuthEndpoints
         }
 
         var user = result.Value;
-        List<Claim> claims = [new(PrismRagClaimTypes.UserId, user.Id.ToString()), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
+        List<Claim> claims = [new(PrismRagClaimTypes.UserId, user.Id.ToString()), new(PrismRagClaimTypes.Credential, CredentialKinds.Session), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
         if (user.IsPlatformAdmin)
         {
             claims.Add(new Claim(PlatformAdminClaim, "true"));
@@ -155,7 +155,9 @@ internal static class AuthEndpoints
     private static async ValueTask<object?> RequireAntiforgeryAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var context = invocation.HttpContext;
-        if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+        // Cross-site request forgery rides on cookies; a request with a key or a token in its header carries no cookie to ride on.
+        var credential = context.User.FindFirstValue(PrismRagClaimTypes.Credential);
+        if (credential is not (CredentialKinds.ApiKey or CredentialKinds.EmbedToken) && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
         {
             try
             {

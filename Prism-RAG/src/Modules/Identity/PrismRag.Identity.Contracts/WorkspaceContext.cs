@@ -41,6 +41,21 @@ public static class PrismRagClaimTypes
 
     /// <summary>The role a credential bound to a workspace grants in it.</summary>
     public const string WorkspaceRole = "prismrag:workspace_role";
+
+    /// <summary>The kind of credential the request carries (<see cref="CredentialKinds"/>).</summary>
+    public const string Credential = "prismrag:credential";
+
+    /// <summary>A scope of an API key; one claim per scope.</summary>
+    public const string Scope = "prismrag:scope";
+
+    /// <summary>A resource an API key is limited to, as <c>kind:id</c>; one claim per resource.</summary>
+    public const string ResourceScope = "prismrag:resource_scope";
+
+    /// <summary>The id of the API key or embed token the request carries.</summary>
+    public const string CredentialId = "prismrag:credential_id";
+
+    /// <summary>The resource an embed token opens, as <c>kind:id</c>.</summary>
+    public const string EmbedResource = "prismrag:embed_resource";
 }
 
 /// <summary>The request header in which a caller names the workspace it acts in.</summary>
