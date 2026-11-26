@@ -16,6 +16,7 @@ This wiki is written for every reader, from someone who has never run Prism-RAG 
 | `architecture/` | Engineers who want to know how it works inside |
 | `extending/` | Plugin authors: ports, plugins, conformance kits |
 | `contributing/` | People who change Prism-RAG itself |
+| `Prism-AI/` | Evaluators and architects: Prism-RAG and Prism Flowline as one suite |
 | `reference/` | The glossary and other look-up material |
 
 ## The shape of a page

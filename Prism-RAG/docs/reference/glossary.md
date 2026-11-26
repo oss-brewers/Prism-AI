@@ -81,6 +81,8 @@ One-line definitions of the words used across the platform and this wiki, in alp
 | **pgvector** | The PostgreSQL extension for vector search, used by the default search store. |
 | **Pipeline (ingestion pipeline)** | The graph of stages that processes a document: Parser, Chunker, Transformer, Compiler, Indexer. |
 | **Plugin** | A replaceable implementation of one or more ports. See [Extending Prism-RAG](../extending/README.md). |
+| **Prism AI Suite** | The name for Prism-RAG and Prism Flowline used together: knowledge with citations, and governed, durable processes. Not a product of its own. See [The Prism AI Suite](../Prism-AI/README.md). |
+| **Prism Flowline** | A .NET workflow runtime and HTTP host of the same owner, built on Agent Framework workflows, with approval gates, an event history and an event broker. Designed as an optional workflow host of Prism-RAG (ADR-028). See [Flowline as Prism-RAG's workflow host](../Prism-AI/flowline-as-workflow-host.md). |
 | **Port** | A published contract through which the platform reaches an external dependency or a processing step. See [Port reference](../extending/port-reference.md). |
 | **Problem details** | The standard JSON error format (`application/problem+json`, RFC 9457) every API error uses. |
 | **Provider key** | The short name under which a plugin registers an infrastructure port implementation, for example `postgres` or `filesystem`, and by which configuration selects it. |
