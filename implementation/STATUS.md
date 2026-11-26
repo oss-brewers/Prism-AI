@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 1 | 4 | 0 | 0 | 7 |
+| 1 — Platform Core | R1 | 12 | 1 | 5 | 0 | 0 | 6 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **7** | **0** | **0** | **116** |
+| **Total** |  | **131** | **8** | **8** | **0** | **0** | **115** |
 <!-- summary:end -->
 
 ## Work packages
@@ -69,7 +69,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. The kill test loses nothing and applies nothing twice; every tier and the coverage gate pass; see the record below |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | In review | 2026-11-25 |  | Complete but for one look at the dashboard, which needs a person; it also waits for WP-1.3. Exit criterion 3 holds in the worker kill tests; every tier and the coverage gate pass; see the record below |
 | 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | Commit b2a5599 on master. The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
-| 1.6 | Secret store on Data Protection | M | 1.1 | Not started |  |  |  |
+| 1.6 | Secret store on Data Protection | M | 1.1 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.1 is. A dump of the secrets holds no plaintext, and the log-capture test finds no fixture secret value; every tier and the coverage gate pass; see the record below |
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | Not started |  |  |  |
 | 1.8 | Workspaces, members and invitations | M | 1.7 | Not started |  |  |  |
 | 1.9 | API keys and embed tokens | M | 1.8 | Not started |  |  |  |
@@ -642,6 +642,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** Windows will not rename a file over one that another handle has open, even when that handle allows deletion, so a write over a blob being read was refused there; Linux replaces it, and the reader goes on with what it opened. The store now tries the rename again for about two seconds and then reports a transient failure, and the test states what each system does. The pipeline then failed its changed-lines gate at 89.95 %: on Linux the retry never runs, and the stream's synchronous members had no test. Two tests now cover them.
 
+### WP-1.6 — Secret store on Data Protection
+
+**State on 2026-11-26:** complete; in review only because it depends on WP-1.1, which waits for WP-0.10.
+
+| Delivered | Where |
+|---|---|
+| The secret store on Data Protection, each secret encrypted for its workspace, the key ring in the database and encrypted with a certificate or an environment-supplied key; refused in production without either | `src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection` |
+| The tables `secrets` and `data_protection_keys`, applied by the migrator | `SecretsSchema`; `MigrationTargets` |
+| Redaction of every log entry before any provider sees it, and the selected secret store reporting what it stores and reveals | `PrismRag.Infrastructure/Security`; `AddPrismRagHost`, `AddPrismRagPlugins` |
+| The plugin compiled into the hosts and selected in development | `build/Plugins.props`, the Development settings, `AppHost.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing, with further cases: the 8 cases of `TCK-SECRET`, 11 of the store on PostgreSQL and 17 of the redactor |
+| Completion criterion: a dump of `secrets` | The kit reads every ciphertext and every key of the ring from the database; none holds the plaintext of a secret, and the ring holds no key in the clear |
+| Completion criterion: the logs | The log-capture test runs a host's pipeline (plugin, redacting logger factory, a capturing provider at debug level) through store, reveal and rotation, and logs the revealed value under a secret's name, inside another message and inside an exception; no captured entry holds the value |
+| Workspace isolation | A ciphertext for workspace A does not decrypt with B's purpose, and a row moved to B cannot be revealed |
+| `verify` and every tier, the coverage gate | All pass: 851 unit, 91 component, 425 conformance (12 skipped as before), 72 integration and 6 end-to-end tests, the hosts now on this store. Coverage: `PrismRag.Plugins.Secrets.DataProtection` 98 % line and 89 % branch, `PrismRag.Infrastructure` 96 % and 90 % |
+
+**Found on the way.** Rotation at first changed nothing: a new key was in the ring, but secrets were encrypted again with the old one. Data Protection holds a new key back until it can have reached every host, and serves a cached key ring after a change; neither can be set from outside. Rotation now retires the older keys, which makes the new key current, and builds the store's Data Protection afresh to read the ring as it is. A fake clock could not stand in for the passage of time either, because Data Protection keeps its own.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -763,3 +784,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.5 | The shared kernel unchanged | `ContentHash.FromBytes`, with its tests | The store computes the hash while it streams the content and needs to report it as a `ContentHash` |
 | 2026-11-26 | 1.5 | The completion criterion measures process memory | The kit's large-object case measures the growth of the managed heap, as written in WP-0.7: 256 MiB stream through with less than 64 MiB of growth | Process memory includes the operating system's file cache, which a file written and read back fills by design; the managed heap is what the store controls |
 | 2026-11-26 | 1.5 | The hosts keep blobs in memory in development | The Development settings select `filesystem`; the application model points both hosts at one directory, `artifacts/dev/blobs` under the solution root | The first real blob store has arrived; both hosts must see the same blobs |
+| 2026-11-26 | 1.6 | `RotateKeysAsync` re-protects every secret with the current key | It adds a key, retires (revokes) the older ones so that the new key takes over at once, rebuilds the store's Data Protection instance, and re-encrypts every secret; reads ignore the revocation, so a retired key still reads what it wrote | Data Protection does not make a new key the default until it has had time to reach every host (an internal two-day window) and serves a cached key ring after a change, so "the current key" right after creating one is still the old key. Retiring the old keys is what makes the new one current; reading through retirement keeps secrets that other hosts wrote just before the rotation |
+| 2026-11-26 | 1.6 | Key-encryption from a certificate, an environment-supplied key or a key vault | A certificate or an environment-supplied 256-bit key | A key vault needs a vault's client, which arrives with the key-vault plugins (`secrets.azure-keyvault`, `secrets.vault`) |
+| 2026-11-26 | 1.6 | `DataProtectionSetup` sets up Data Protection | The plugin builds a Data Protection instance of its own, in a container of its own | A plugin never replaces platform services, and the host will use its own Data Protection for cookies from WP-1.7 |
+| 2026-11-26 | 1.6 | `SecretRedactor`: a logging enricher and destructuring policy that masks values registered for the current scope | A logger factory in front of every provider; revealed and stored values are remembered for the whole process, for an hour after their last use | The platform logs through `Microsoft.Extensions.Logging`, which has no destructuring; wrapping the factory catches every provider whatever registered it. A value registered in an awaited call would not reach its caller's scope, and a secret has no place in any log, so the registry is not scoped |
+| 2026-11-26 | 1.6 | Every table with a `workspace_id` has row-level security | `secrets` is exempt, and `RlsCoverageTests` and design document 02 say so | Each secret is encrypted with a purpose that names its workspace, so isolation is cryptographic; the store reads rows on a connection that names no workspace |
+| 2026-11-26 | 1.6 | The hosts keep secrets in memory in development | The Development settings select `dataprotection`, with an unencrypted key ring, which only development allows; the application model passes the connection string | The first real secret store has arrived |

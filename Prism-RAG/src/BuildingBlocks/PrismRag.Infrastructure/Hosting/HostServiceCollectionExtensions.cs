@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Security;
 using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Infrastructure.Hosting;
@@ -38,6 +39,7 @@ public static class HostServiceCollectionExtensions
         var roles = services.AddHostRoles(configuration, kind);
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddPrismRagSecretRedaction();
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration);
         services.AddPrismRagPlugins(configuration, environment, catalog);

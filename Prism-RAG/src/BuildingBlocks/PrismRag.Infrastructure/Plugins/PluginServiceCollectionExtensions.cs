@@ -48,7 +48,13 @@ public static class PluginServiceCollectionExtensions
         AddSelected<IJobQueue>(services);
         AddSelected<IEventBus>(services);
         AddSelected<ILeaseProvider>(services);
-        AddSelected<ISecretStore>(services);
+
+        // Every value the secret store reveals is masked in the logs from then on.
+        services.AddSingleton<ISecretStore>(provider =>
+        {
+            var store = provider.GetRequiredService<PortResolver<ISecretStore>>().Resolve();
+            return provider.GetService<Security.SecretRedactor>() is { } redactor ? new Security.RedactingSecretStore(store, redactor) : store;
+        });
 
         services.AddSingleton<PluginStartupValidator>();
         services.AddHostedService(provider => provider.GetRequiredService<PluginStartupValidator>());

@@ -135,10 +135,10 @@ Assistants and conversations are private to their creator (FR-ID-023). A documen
 | Storage | `ISecretStore`. Tables hold only a `SecretRef`. |
 | Default provider | ASP.NET Core Data Protection: secrets are encrypted with a purpose string that includes the workspace id and secret kind; the key ring is stored in the database or a mounted volume and is itself protected by a key-encryption key supplied from the environment, a certificate or a key vault |
 | Other providers | Azure Key Vault, HashiCorp Vault, AWS Secrets Manager |
-| Rotation | Key ring rotation is automatic; `RotateKeysAsync` re-encrypts on demand. Credential versions invalidate cached clients. |
+| Rotation | Key ring rotation is automatic: Data Protection creates the next key before the current one expires. `RotateKeysAsync` rotates at once: it adds a key, retires the older ones so that the new key takes over, and re-encrypts every secret with it; a retired key stays in the ring and still reads what it wrote, so that a secret another host wrote just before the rotation stays readable. Credential versions invalidate cached clients. |
 | Access | Revealed only into short-lived activation contexts; every reveal is counted in metrics; reveals outside an expected code path are impossible because the reveal API is internal to `PrismRag.Infrastructure` and the Models, Connectors, Agents and Channels modules |
 | Display | APIs return only a masked suffix; exports contain names, never values |
-| Logging | A redacting logger enricher drops properties with secret-like names; a test asserts no secret value appears in logs or traces during the end-to-end suite |
+| Logging | A redacting logger factory in front of every log provider masks properties with secret-like names and every value the secret store has stored or revealed in the process, wherever it appears in a message, a property or an exception; a log-capture test asserts that no fixture secret value reaches a provider |
 
 ## 5. Threat model summary
 

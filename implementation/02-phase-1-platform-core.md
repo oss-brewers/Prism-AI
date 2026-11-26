@@ -233,18 +233,20 @@ Until a module needs the database, a host without the connection string still st
 
 | Type | Responsibility |
 |---|---|
-| `DataProtectionSecretStore : ISecretStore` | Table `secrets`; purpose string = `PrismRag.Secret|{workspace}|{scope kind}`; store, reveal (emits a metric and debug-level audit hook), delete, rotate (re-protect all rows with the current key) |
-| `DataProtectionSetup` | Key ring persisted to `data_protection_keys`; key-encryption from certificate, environment-supplied key, or key vault (option-selected); fails start-up in production when no key-encryption is configured |
-| `SecretsDataProtectionPlugin` | Manifest and registration (`secrets.dataprotection`) |
-| `PrismRag.Infrastructure/Security` — `SecretRedactor` | Logging enricher and destructuring policy that drops properties named like secrets and any `SecretRef`-revealed value registered for the current scope |
+| `DataProtectionSecretStore : ISecretStore` | Table `secrets`; purpose string = `PrismRag.Secret|{workspace}|{scope kind}`; store, reveal (emits a metric and a debug-level log without the value), delete, rotate (add a key, retire the older ones so that it takes over at once, re-protect all rows with it; a retired key still reads what it wrote) |
+| `DataProtectionSetup`, `DatabaseXmlRepository`, `AesGcmXmlEncryptor` | The plugin's own Data Protection instance, so that the host's is neither replaced nor shared; key ring persisted to `data_protection_keys`; key-encryption from a certificate or an environment-supplied 256-bit key (option-selected); fails start-up in production when no key-encryption is configured. Key-vault key-encryption arrives with the key-vault plugins |
+| `SecretsSchema` | The plugin's tables as SQL scripts for the migrator; `secrets` is exempt from row-level security, because a secret encrypted for one workspace does not decrypt as another's |
+| `SecretsDataProtectionPlugin` | Manifest and registration (`secrets.dataprotection`, provider key `dataprotection`) |
+| `PrismRag.Infrastructure/Security` — `SecretRedactor`, `RedactingLoggerFactory`, `RedactingSecretStore` | A logger factory in front of every provider masks properties named like secrets and every value the secret store revealed, in properties, messages and exception text; the selected secret store reports every value it stores or reveals. Values are remembered for the process, for an hour after their last reveal |
+| `PrismRag.Migrator` | The plugin's schema among the targets |
 
 **Tests** — `PrismRag.Plugins.Secrets.DataProtection.Tests`, `PrismRag.Infrastructure.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `DataProtectionSecretStoreConformance` | Conformance | derives `SecretStoreConformanceTests` |
-| `DataProtectionSecretStoreTests` | Integration | ciphertext for workspace A cannot be revealed with workspace B's purpose · rotation re-protects and old key still decrypts until retired · production mode without key-encryption fails start-up |
-| `SecretRedactorTests` | Unit | property named `apiKey`, `password`, `token`, `secret` is masked · registered secret value is masked wherever it appears in a message · non-secret values untouched |
+| `DataProtectionSecretStoreTests` | Integration | ciphertext for workspace A cannot be revealed with workspace B's purpose, nor after its row is moved to B · rotation re-protects with a new key, and the retired key still reads what it wrote · key ring stored encrypted; another host with the same key reads the secrets and one with another key cannot · certificate key-encryption · wrong settings named · production mode without key-encryption fails start-up · reveals counted and logged without the value · the log-capture test: a host's logs hold no fixture secret value |
+| `SecretRedactorTests` | Unit | property named `apiKey`, `password`, `token`, `secret` and the like is masked · registered secret value is masked wherever it appears in a message, a property or an exception · non-secret values untouched · short values not registered · values forgotten after an hour · the host's logger factory redacts and the selected store registers what it reveals |
 
 **Coverage:** ≥ 80 % line · **Verify:** `test-conformance`, `test-integration`
 

@@ -155,6 +155,10 @@ dotnet_diagnostic.CA2100.severity = none
 [src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/**.cs]
 dotnet_diagnostic.CA2100.severity = none
 
+# CA2100: every statement is a constant; values go in as parameters.
+[src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/**.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 # CA2000: a file the store opens passes to the stream it returns, or to an await-using block; the analyser does not follow it through the helper that opens it.
 [src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/FileSystemBlobStore.cs]
 dotnet_diagnostic.CA2000.severity = none

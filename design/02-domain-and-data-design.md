@@ -209,8 +209,8 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 | `jobs`, `job_dead_letters`, `job_fair_keys` | Section 8.2 | `queue.postgres` plugin; `workspace_id` routes and is not an isolation boundary, so no row-level security |
 | `leases` | `resource` (PK), `owner`, `fencing_token` (from one sequence), `expires_at` | `queue.postgres` plugin |
 | `bus_subscriptions`, `bus_events`, `bus_deliveries` | subscription `name`; event `sequence`, `id`, `type`, `payload`, `workspace_id`, `trace_parent`; delivery per subscription and event, `attempts`, `available_at`, `lease_until`, `dead_at` | `queue.postgres` plugin; section 8.2 |
-| `secrets` | `id`, `scope`, `name`, `ciphertext`, `key_id` | `secrets.dataprotection` plugin |
-| `data_protection_keys` | key ring | ASP.NET Core Data Protection |
+| `secrets` | `id`, `workspace_id` (null for the platform), `name`, `ciphertext` (which names the key that wrote it), `created_at`, `rotated_at` | `secrets.dataprotection` plugin. No row-level security: each secret is encrypted with a purpose that names its workspace, so a row moved to another workspace does not decrypt there |
+| `data_protection_keys` | `id`, `friendly_name`, `xml` (one key or revocation, encrypted with the key-encryption key) | `secrets.dataprotection` plugin; ASP.NET Core Data Protection's key ring |
 | `host_heartbeats` | `host_id`, `roles`, `version`, `started_at`, `last_seen_at`, `stats` jsonb | System status |
 | `schema_info` | `component`, `version`, `applied_at` | Relational and search-index schema versions |
 

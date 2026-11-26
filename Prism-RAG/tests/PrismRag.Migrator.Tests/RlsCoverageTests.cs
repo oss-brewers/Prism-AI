@@ -18,7 +18,8 @@ namespace PrismRag.Migrator.Tests;
 public sealed class RlsCoverageTests(PostgresFixture server)
 {
     // The tables whose workspace_id routes work to its workspace and does not isolate it: the outbox and the job queue.
-    private static readonly string[] _exempt = [PlatformTables.OutboxTable, .. QueuePostgresSchema.RoutingTables];
+    // The secrets too: each is encrypted for its workspace, so a row moved to another cannot be decrypted there.
+    private static readonly string[] _exempt = [PlatformTables.OutboxTable, .. QueuePostgresSchema.RoutingTables, .. PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.CryptographicallyIsolatedTables];
 
     private static readonly string _uncovered = $"""
         SELECT c.relname

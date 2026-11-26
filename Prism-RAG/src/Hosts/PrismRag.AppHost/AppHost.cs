@@ -14,8 +14,10 @@ var migrator = builder.AddDotnetProject("migrator", "../PrismRag.Migrator/PrismR
     .WaitFor(database);
 
 // The PostgreSQL queue, bus and leases keep their tables in the same database. A plugin reads only its own
-// settings, so it is given the connection string there, through the options of the job queue port.
+// settings, so it is given the connection string there, through the options of the job queue port; the secret
+// store likewise. In development the secret store's key ring is not encrypted; production refuses that.
 const string QueueConnection = "PrismRag__Plugins__JobQueue__Options__ConnectionString";
+const string SecretsConnection = "PrismRag__Plugins__SecretStore__Options__ConnectionString";
 
 // Both hosts keep blobs in one directory: in development, under the solution's git-ignored artifacts folder.
 const string BlobRoot = "PrismRag__Plugins__BlobStore__Options__Root";
@@ -24,6 +26,7 @@ var blobs = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", 
 var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
+    .WithEnvironment(SecretsConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
@@ -31,6 +34,7 @@ var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
 builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
+    .WithEnvironment(SecretsConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");

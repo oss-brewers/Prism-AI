@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (159)
+### NuGet packages (165)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -45,6 +45,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Agents.AI | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Abstractions | 1.28.0 | MIT |
 | Microsoft.Agents.AI.Workflows | 1.28.0 | MIT |
+| Microsoft.AspNetCore.Cryptography.Internal | 10.0.15 | MIT |
+| Microsoft.AspNetCore.DataProtection | 10.0.15 | MIT |
+| Microsoft.AspNetCore.DataProtection.Abstractions | 10.0.15 | MIT |
 | Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
 | Microsoft.Build.Framework | 18.0.2 | MIT |
@@ -81,6 +84,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Configuration.Json | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.UserSecrets | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
+| Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.AutoActivation | 11.0.1 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
@@ -163,6 +167,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Drawing.Common | 6.0.0 | MIT |
 | System.IO.Hashing | 10.0.15 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
+| System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
+| System.Security.Cryptography.Xml | 10.0.15 | MIT |
 | System.Threading.RateLimiting | 8.0.0 | MIT |
 | Testcontainers | 4.17.0 | MIT |
 | Testcontainers.PostgreSql | 4.17.0 | MIT |
@@ -283,7 +289,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (47)
+### NuGet packages (46)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -301,7 +307,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.AI | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 11.0.0 | MIT |
-| Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
