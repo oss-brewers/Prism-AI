@@ -58,6 +58,7 @@
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
+    <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />
     <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
     <Project Path="tests/PrismRag.Testing.Tests/PrismRag.Testing.Tests.csproj" />
     <Project Path="tests/PrismRag.Testing/PrismRag.Testing.csproj" />

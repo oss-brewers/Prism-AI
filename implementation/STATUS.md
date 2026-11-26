@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.9 (complete; they wait for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.10 (complete; they wait for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 1 | 8 | 0 | 0 | 3 |
+| 1 — Platform Core | R1 | 12 | 1 | 9 | 0 | 0 | 2 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **11** | **0** | **0** | **112** |
+| **Total** |  | **131** | **8** | **12** | **0** | **0** | **111** |
 <!-- summary:end -->
 
 ## Work packages
@@ -73,7 +73,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.2 is. No account is usable until bootstrap, passwords exist only as hashes; every tier and the coverage gate pass; see the record below |
 | 1.8 | Workspaces, members and invitations | M | 1.7 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.7 is. Membership changes take effect with the next request on every host; workspace switching works through the API; every tier and the coverage gate pass; see the record below |
 | 1.9 | API keys and embed tokens | M | 1.8 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.8 is. The database holds no usable key or token; every tier and the coverage gate pass; see the record below |
-| 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 | Not started |  |  |  |
+| 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.8 and WP-1.9 are. A route without security metadata, or a workspace-owned entity without an isolation seeder, fails the tests; every tier and the coverage gate pass; see the record below |
 | 1.11 | API conventions and Platform module | L | 1.3, 1.10 | Not started |  |  |  |
 | 1.12 | Client library, CLI skeleton and web shell | L | 1.11 | Not started |  |  |  |
 
@@ -730,6 +730,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A probe that allowed anonymous callers answered 200 to a revoked key, because a refused credential leaves the request anonymous rather than ending it; the tests now use an endpoint that requires a credential, as every endpoint of the API will (WP-1.10). The gate also failed once on Windows when the file-system store's test directory could not be removed while another process held a file in it; its removal is now tried again and then left to the temporary folder.
 
+### WP-1.10 — Authorization service and matrix tests
+
+**State on 2026-11-26:** complete; in review only because it depends on WP-1.8 and WP-1.9, which wait for WP-1.2.
+
+| Delivered | Where |
+|---|---|
+| `Permission`, `ResourceRef`, `IShareable`, `PermissionDecision` and `IPermissionService` | `PrismRag.Identity.Contracts/Permissions.cs` |
+| The role matrix and the permission service: active principal, membership, key scope and resource scope, role, sharing scope and ownership | `src/Modules/Identity/PrismRag.Identity/Application/Authorization.cs` |
+| Security metadata on every route (`AllowAnonymousBecause`, `RequireSignedIn`, `RequirePermission`), the permission filter, the resource resolvers and the description of the routes | `PrismRag.Infrastructure/Api/EndpointSecurity.cs` |
+| The routes of the Identity module and the API host declaring what they require; `POST /api/v1/workspaces/{id}/leave` | `Endpoints/*`, `SystemEndpoints` |
+| The security suite: the API host on PostgreSQL, the generated authorization matrix and the isolation suite | `tests/PrismRag.Security.Tests` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: 96 cases of the role matrix and the permission service, 9 of the endpoint filter and the rule, the host's route check, and the security suite's 7 cases, whose matrix calls every permission route as seven kinds of principal |
+| Completion criterion: an endpoint without security metadata fails the build | `EndpointSecurityMetadata.Undeclared` finds such a route (seeded in `EndpointSecurityTests`), and the host's tests and the security suite fail on any route of the host that declares nothing |
+| Completion criterion: a workspace-owned resource without an isolation seeder fails the build | `IsolationSuite.Unseeded` finds a workspace-owned entity without a seeder (seeded in `IsolationSuiteTests`); the product has no workspace-owned entity yet, so none is listed |
+| `verify` and every tier, the coverage gate | All pass: 1,051 unit, 204 component, 425 conformance (12 skipped as before), 72 integration, 6 end-to-end and 7 security tests. Coverage: `PrismRag.Identity` 97 % line and 92.6 % branch, `PrismRag.Infrastructure` 96.1 % and 90.6 % |
+
+**Found on the way.** The pipeline failed twice on tests of earlier work packages that a slower runner exposed. The constant-time test of WP-1.9 read its source through the path compiled into it, which a CI build maps; it now finds the source from the solution root. A concurrency test of WP-1.4 released its jobs once two had been handed out, before both ran; it now waits for two running handlers.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -882,3 +903,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.9 | Not in the plan | A default authentication scheme forwards each request to the session cookie, the API key or the embed token by its path and header; requests with a key or a token skip the anti-forgery check; keys are managed from a session only (`auth.session_required`); a session's principal says it is one | Three credentials must share the pipeline, and a key that could make keys would outlive its revocation |
 | 2026-11-26 | 1.9 | Done when the security suite's "stolen database" test finds no usable credential | The component tests read the rows of `api_keys` and `embed_tokens` as text and find no secret; `StolenDatabaseTests` belongs to WP-9.10, whose security suite does not exist yet, and the matrix names both | The criterion names a test of a later work package |
 | 2026-11-26 | 1.9 | Not in the plan | The workspace resolution middleware lets a credential bound to a workspace open it without a user (an embed token); the relational schema becomes 1.4 with the `ApiKeysAndEmbedTokens` migration | An embed token acts for no user |
+| 2026-11-26 | 1.10 | `IPermissionService.EnsureAsync` throws a forbidden or not-found error | It returns a `Result` with that error, and `DecideAsync` gives the decision with the key scope the route names; design document 07 is corrected | Handlers return results, never exceptions, which an architecture rule checks |
+| 2026-11-26 | 1.10 | `RequirePermissionAttribute` / `.RequirePermission(permission, resourceResolver)` | `.RequirePermission(permission, scope, resourceKind)`, with one `IResourceRefResolver` per kind of resource and the workspace's built in; also `.RequireSignedIn(reason)` and `.AllowAnonymousBecause(reason)`. A route that names no key scope admits keys with `admin` only | Minimal APIs carry metadata by convention, not by attribute; routes that act on the caller's own things need a declaration too |
+| 2026-11-26 | 1.10 | Design document 07: the owner of a resource may edit it and delete it | The role applies to the owner too: editing and deleting need the Editor role or above, as the product role matrix has it; design document 07 is corrected | The role matrix is the requirement, and a demoted Viewer changes nothing |
+| 2026-11-26 | 1.10 | `EndpointMetadataTests` in `PrismRag.ArchitectureTests`, "every mapped endpoint" | The rule (`EndpointSecurityMetadata.Undeclared`) runs on the API host's routes in `PrismRag.Api.Tests` and in the security suite, and its seeded violation in `PrismRag.Infrastructure.Tests`; it covers `/api`, `/openai` and `/mcp`, not the host's health and API-description routes | The architecture tests reference no host, and the rule needs the routes a host maps; the health and description routes belong to the host's defaults |
+| 2026-11-26 | 1.10 | `FilterReadableTests` (Component) | A case of `PermissionServiceTests` (Unit) on a list | No module has a shareable table yet; the expression is tested where its first resource arrives |
+| 2026-11-26 | 1.10 | `AuthorizationMatrixGenerator` and `IsolationSuite` with `IIsolationSeeder`s registered by modules | The generation is part of `AuthorizationMatrixTests` over `SecurityHost`; `IIsolationSeeder`s are listed in `IsolationSuite.Seeders` of the test project (none yet: no workspace-owned entity exists), and the suite fails for an entity without one | Modules do not reference test code |
+| 2026-11-26 | 1.10 | Not in the plan | The workspace endpoints of WP-1.8 declare permissions and are checked before their handlers; `POST /api/v1/workspaces/{id}/leave` lets any member leave, since removing a member needs `ManageMembers` | A viewer could leave only through the removal route, which the matrix keeps for owners and admins |

@@ -100,9 +100,10 @@ A request is authorised when all of the following hold:
 ```csharp
 public interface IPermissionService
 {
-    ValueTask<bool> CanAsync(Permission permission, ResourceRef resource, CancellationToken ct = default);
-    ValueTask EnsureAsync(Permission permission, ResourceRef resource, CancellationToken ct = default);   // throws a Forbidden or NotFound error
-    IQueryable<T> FilterReadable<T>(IQueryable<T> source) where T : class, IShareable;                    // applies sharing rules to list queries
+    ValueTask<PermissionDecision> DecideAsync(Permission permission, ResourceRef resource, string? scope, CancellationToken ct);  // Allow, DenyForbidden or DenyNotFound
+    ValueTask<bool> CanAsync(Permission permission, ResourceRef resource, CancellationToken ct);
+    ValueTask<Result> EnsureAsync(Permission permission, ResourceRef resource, CancellationToken ct);   // a Forbidden or NotFound error
+    IQueryable<T> FilterReadable<T>(IQueryable<T> source) where T : class, IShareable;            // applies sharing rules to list queries
 }
 ```
 
@@ -111,9 +112,11 @@ public interface IPermissionService
 | Action | Allowed for |
 |---|---|
 | Read, use | Owner; any member when scope is Workspace |
-| Edit content and configuration | Owner; Editor, Admin, Owner roles when scope is Workspace |
-| Delete; change sharing scope | Resource owner; workspace Owner and Admin |
+| Edit content and configuration | Editor, Admin and Owner roles: the resource's owner when it is Private, any of them when it is Workspace |
+| Delete; change sharing scope | Resource owner with the Editor role or above; workspace Owner and Admin |
 | Manage workspace-level configuration | Workspace Owner and Admin |
+
+The role applies to the owner of a resource too: a member demoted to Viewer reads what they made but no longer changes it, as the role matrix has it. A key acts with its owner's role; it also needs the scope its route names (a route that names none admits keys with `admin` only), and a key with a resource scope sees nothing else.
 
 Assistants and conversations are private to their creator (FR-ID-023). A document's uploader keeps access to that document only (FR-ID-022).
 
@@ -121,7 +124,7 @@ Assistants and conversations are private to their creator (FR-ID-023). A documen
 
 ### 3.2 Enforcement points
 
-- **Endpoint**: each route declares its required scope and permission; a filter calls `EnsureAsync` after loading the resource reference.
+- **Endpoint**: each route declares what it requires: `RequirePermission(permission, scope, resource kind)`, whose filter resolves the resource reference through the kind's `IResourceRefResolver` and asks `DecideAsync` before the handler runs; `RequireSignedIn(reason)` for a caller acting on their own things; or `AllowAnonymousBecause(reason)`. A route under `/api`, `/openai` or `/mcp` that declares none fails the tests.
 - **Queries**: list endpoints apply `FilterReadable`.
 - **Application services**: re-check permissions for operations reachable from several entry points (API, MCP, tools, channels).
 - **Background work**: jobs carry the initiating principal and workspace; work runs under that identity or an explicit system scope.

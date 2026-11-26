@@ -19,7 +19,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-006 | 1.7 | `BootstrapHandlerTests` |
 | FR-ID-010, 011, 013 | 1.8 | `WorkspaceTests`, `PersonalWorkspaceTests`, `InvitationFlowTests`, `MembershipChangeTests`, `WorkspaceResolutionTests`, `WorkspaceEndpointsTests` |
 | FR-ID-012 | 1.10, 9.1 | `RoleMatrixTests`, `ViewerEditorMatrixTests` |
-| FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `FilterReadableTests`, `AuthorizationMatrixTests` |
+| FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `AuthorizationMatrixTests` |
 | FR-ID-022 | 9.1 | `UploaderAccessTests` |
 | FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ConversationCommandsTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
@@ -223,7 +223,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-AVAIL-008 | 0.10 | `SkeletonTests` |
 | NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests`, `ScopeEnforcementTests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
-| NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `EndpointMetadataTests` |
+| NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `IsolationSuiteTests`, `EndpointSecurityTests`, `SkeletonHostTests` |
 | NFR-SEC-004 | 1.6, 2.1 | `DataProtectionSecretStoreTests`, `SecretRedactorTests`, `ModelsSecretLeakTests` |
 | NFR-SEC-005 | 1.9, 9.10 | `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests`, `EmbedTokenTests`, `StolenDatabaseTests` |
 | NFR-SEC-006, 015 | 1.7, 9.7, 9.10 | `AuthEndpointsTests`, `ComposeFilesTests`, `SecurityHeadersTests` |

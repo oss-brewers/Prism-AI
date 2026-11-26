@@ -1,4 +1,5 @@
 using PrismRag.Abstractions.Operations;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
 
@@ -44,6 +45,7 @@ internal static class SystemEndpoints
         endpoints.MapGet("/api/v1/system/info", GetInfo)
             .WithName("GetSystemInfo")
             .WithTags("System")
+            .AllowAnonymousBecause("The version, roles and plugins of the host, which the web client reads before sign-in.")
             .WithSummary("The version, the roles and the plugins of this host.")
             .Produces<SystemInfo>();
         return endpoints;

@@ -31,7 +31,8 @@ internal static class AuthEndpoints
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected();
+        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected()
+            .AllowAnonymousBecause("Signing in and out, registering, recovering an account and bootstrap happen without a session.");
         auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken");
         auth.MapPost("/sign-in", SignInAsync).WithName("SignIn");
         auth.MapPost("/sign-out", (Delegate)SignOutAsync).WithName("SignOut");
@@ -41,7 +42,8 @@ internal static class AuthEndpoints
         auth.MapPost("/email/confirm", ConfirmEmailAsync).WithName("ConfirmEmail");
         auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap");
 
-        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").RequireAuthorization().Protected();
+        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").Protected()
+            .RequireSignedIn("The signed-in user's own profile and password.");
         me.MapGet("/", GetProfileAsync).WithName("GetProfile");
         me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile");
         me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword");

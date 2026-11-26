@@ -312,7 +312,7 @@ Until a module needs the database, a host without the connection string still st
 | | `IMembershipLookup` (contract) | Role of a user in a workspace and the user's personal workspace, cached for 60 s; a change of membership evicts the user's entries on every host (`MembershipChangeInterceptor` notifies `prismrag_membership` in the save's transaction, `MembershipChangeListener` evicts) |
 | `PrismRag.Infrastructure` | `WorkspaceResolutionMiddleware` (change), `IModuleInterceptor<TContext>`, `OutgoingEvent.Workspace` | Without a header, a signed-in user acts in the personal workspace; a header naming a workspace the user is not a member of is answered 404. A module adds an interceptor of its own to its context. A mapped event can name its workspace |
 | Infrastructure | `WorkspacesAndInvitations` migration | Tables `workspaces`, `workspace_members`, `invitations`; the relational schema becomes 1.3. `workspace_members` and `invitations` decide who enters a workspace, so they are read before any workspace scope exists and are exempt from row-level security |
-| Endpoints | `/api/v1/workspaces` (GET, POST), `/{id}` (GET, PATCH, DELETE), `/{id}/transfer`, `/{id}/members` (GET), `/{id}/members/{userId}` (PATCH, DELETE: removing oneself is leaving), `/{id}/invitations` (GET, POST), `/{id}/invitations/{invitationId}` (DELETE), `/api/v1/invitations/{token}/accept`, `/api/v1/invitations/{token}/decline` | Signed-in users; HTTPS outside development and anti-forgery as for `/api/v1/me` |
+| Endpoints | `/api/v1/workspaces` (GET, POST), `/{id}` (GET, PATCH, DELETE), `/{id}/transfer`, `/{id}/members` (GET), `/{id}/members/{userId}` (PATCH, DELETE: an owner or admin removing themselves leaves), `/{id}/leave` (POST, any member; WP-1.10), `/{id}/invitations` (GET, POST), `/{id}/invitations/{invitationId}` (DELETE), `/api/v1/invitations/{token}/accept`, `/api/v1/invitations/{token}/decline` | Signed-in users; HTTPS outside development and anti-forgery as for `/api/v1/me` |
 
 **Tests** — `PrismRag.Identity.Tests`
 
@@ -375,26 +375,27 @@ Until a module needs the database, a host without the connection string still st
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Identity.Contracts` | `Permission` (enum per action family), `ResourceRef` (kind, id, owner, sharing scope), `IShareable`, `IPermissionService` | Contract of design 07 §3.1 |
-| `PrismRag.Identity` | `PermissionService` | Evaluation: principal active → membership → key scope and resource scope → role matrix × sharing scope × ownership; returns allow, deny-forbidden or deny-as-not-found |
-| | `RoleMatrix` | Table-driven rules from the product role matrix |
-| | `ShareableQueryExtensions.FilterReadable` | Expression: owner or (scope = Workspace) |
-| `PrismRag.Infrastructure/Api` | `RequirePermissionAttribute` / `.RequirePermission(permission, resourceResolver)` endpoint metadata | Declares scope and permission per route |
-| | `PermissionEndpointFilter` | Resolves the `ResourceRef` (through a per-resource `IResourceRefResolver`), calls `EnsureAsync`, maps to 403 or 404 |
-| | `EndpointSecurityMetadata` | Reflection-friendly description of every route's requirement, used by tests and documentation |
-| `PrismRag.Security.Tests` | `AuthorizationMatrixGenerator` | Enumerates endpoints from the running app's endpoint data source and produces test cases per role, non-member, anonymous, wrong-scope key and foreign-workspace id |
-| | `IsolationSuite` | Framework for "workspace A calls with B's ids" across all endpoints; resource seeding through per-resource `IIsolationSeeder`s registered by modules |
+| `PrismRag.Identity.Contracts` | `Permission` (`Read`, `Create`, `Edit`, `Delete`, `ManageIntegrations`, `ManageMembers`, `ViewUsage`, `ManageWorkspace`), `ResourceRef` (workspace, kind, id, owner, sharing scope; `ForWorkspace`), `IShareable` (owner and `SharingScope` of the shared kernel), `PermissionDecision`, `IPermissionService` | Contract of design 07 §3.1: `DecideAsync` (with the key scope the route names), `CanAsync`, `EnsureAsync` (a `Result`), `FilterReadable` |
+| `PrismRag.Identity` | `PermissionService` | Evaluation: principal active → membership of the resource's workspace (the key's own, for a key) → key scope and resource scope → role matrix × sharing scope × ownership; returns allow, deny-forbidden or deny-as-not-found. A route that names no key scope admits keys with `admin` only |
+| | `RoleMatrix` | Table-driven rules from the product role matrix; the role applies to a resource's owner too |
+| | `PermissionService.FilterReadable` | Expression: owner or (scope = Workspace) |
+| | Workspace endpoints (change) | Each declares its permission; `POST /workspaces/{id}/leave` for any member |
+| `PrismRag.Infrastructure/Api` | `.RequirePermission(permission, scope, resourceKind)`, `.RequireSignedIn(reason)`, `.AllowAnonymousBecause(reason)` | Endpoint metadata (`PermissionEndpoint`, `SignedInEndpoint`, `AnonymousEndpoint`) declaring what each route requires |
+| | `PermissionEndpointFilter`, `IResourceRefResolver`, `WorkspaceResourceResolver` | Resolves the `ResourceRef` through the resolver of the route's resource kind (the workspace by default: `{workspaceId}`, or the one the request acts in), calls `DecideAsync`, maps to 403 or 404 |
+| | `EndpointSecurityMetadata` | Every route under `/api`, `/openai` and `/mcp` with its requirement, used by tests and documentation; `Undeclared` lists the routes that declare none |
+| `PrismRag.Security.Tests` | `SecurityHost`, `AuthorizationMatrixTests` | The API host as production builds it, on PostgreSQL; test cases generated from its routes per role, non-member, anonymous, wrong-scope key and foreign-workspace id |
+| | `IsolationSuite`, `IIsolationSeeder` | "Workspace A calls with B's ids" across all routes that name a workspace; a seeder per workspace-owned entity, which the suite requires |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
 | `PrismRag.Identity.Tests` | `RoleMatrixTests` | Unit | one data-driven case per cell of the role matrix (action × role × scope × ownership) |
-| | `PermissionServiceTests` | Unit | inactive principal denied · non-member denied as not-found · key without scope denied · key resource scope restricts · private resource invisible to non-owner · workspace-scoped resource readable by viewer, not editable · editor edits but cannot delete others' shared resource · owner/admin deletes and changes sharing |
-| | `FilterReadableTests` | Component | list returns own private + all workspace-scoped; excludes others' private |
-| `PrismRag.Security.Tests` | `AuthorizationMatrixTests` | Security | generated: every route × principal kind returns the status the metadata predicts · a route without security metadata fails the suite |
-| | `IsolationSuiteTests` | Security | generated: every route with an id parameter, called from A with B's id, returns 404/403 and no B data in the body |
-| `PrismRag.ArchitectureTests` | `EndpointMetadataTests` | Unit | every mapped endpoint declares a permission or is explicitly marked anonymous with a justification |
+| | `PermissionServiceTests` | Unit | inactive principal denied · non-member denied as not-found · key without scope denied · key resource scope restricts · a key of another workspace finds nothing · private resource invisible to non-owner · workspace-scoped resource readable by viewer, not editable · editor edits but cannot delete others' shared resource · owner/admin deletes and changes sharing · `FilterReadable` returns own private and all workspace-scoped, not others' private |
+| `PrismRag.Infrastructure.Tests` | `EndpointSecurityTests` | Unit | the filter runs the handler only when allowed, answers 403 or 404 otherwise, asks about the route's workspace · a malformed workspace is a 404 · the resolver falls back to the acting workspace · a missing resolver fails loudly · a route without security metadata is found |
+| `PrismRag.Api.Tests` | `SkeletonHostTests.EndpointMetadata__every_api_route_of_the_host__declares_what_it_requires` | Component | every mapped route of the host declares a permission, a signed-in requirement or anonymity with a reason |
+| `PrismRag.Security.Tests` | `AuthorizationMatrixTests` | Security | generated: every route × principal kind returns the status the metadata predicts · signed-in routes refuse anonymous callers · anonymous routes admit them · a route without security metadata fails the suite |
+| | `IsolationSuiteTests` | Security | generated: every route that names a workspace, called from A with B's ids, returns 404/403 and no B data in the body · every workspace-owned entity has a seeder, and one without is found |
 
 **Coverage:** core thresholds; `RoleMatrix` 100 % branch · **Verify:** `test-unit`, `test-component`, `test-security`
 

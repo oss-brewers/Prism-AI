@@ -19,7 +19,8 @@ internal static class ApiKeyEndpoints
 {
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var keys = endpoints.MapGroup("/api/v1/api-keys").WithTags("API keys").RequireAuthorization().Protected();
+        var keys = endpoints.MapGroup("/api/v1/api-keys").WithTags("API keys").Protected()
+            .RequireSignedIn("A user's own keys, in a workspace whose membership the handler checks.");
         keys.MapGet("/", ListAsync).WithName("ListApiKeys");
         keys.MapPost("/", CreateAsync).WithName("CreateApiKey");
         keys.MapDelete("/{keyId:guid}", RevokeAsync).WithName("RevokeApiKey");

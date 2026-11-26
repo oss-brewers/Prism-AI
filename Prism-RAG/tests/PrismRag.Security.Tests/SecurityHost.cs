@@ -1,0 +1,253 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Npgsql;
+using PrismRag.Api;
+using PrismRag.Identity.Contracts;
+using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Migrations.Postgres;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Plugins;
+using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Plugins;
+
+namespace PrismRag.Security.Tests;
+
+[CollectionDefinition(Name)]
+public sealed class SecurityDatabaseCollection : ICollectionFixture<PostgresFixture>
+{
+    public const string Name = "Security database";
+}
+
+/// <summary>A caller of the API: a browser with its cookies and anti-forgery token, or a client with a bearer key, or nobody.</summary>
+internal sealed class Caller(HttpClient client, string name)
+{
+    private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
+    private string? _antiforgery;
+
+    public string Name { get; } = name;
+
+    public UserId User { get; set; }
+
+    public string Email { get; set; } = string.Empty;
+
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, WorkspaceId? workspace = null)
+    {
+        using var request = new HttpRequestMessage(method, path)
+        {
+            Content = body is null && method == HttpMethod.Get ? null : JsonContent.Create(body ?? new { }),
+        };
+        if (workspace is { } named)
+        {
+            request.Headers.Add(WorkspaceHeaders.WorkspaceId, named.ToString());
+        }
+
+        if (_antiforgery is not null && method != HttpMethod.Get)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", _antiforgery);
+        }
+
+        return await SendAsync(request);
+    }
+
+    // Keeps the cookies the server sets, as a browser does.
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
+    {
+        if (_cookies.Count > 0)
+        {
+            request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
+        }
+
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        foreach (var header in response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [])
+        {
+            var pair = header.Split(';')[0];
+            var separator = pair.IndexOf('=', StringComparison.Ordinal);
+            var value = pair[(separator + 1)..];
+            if (value.Length == 0 || header.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase))
+            {
+                _cookies.Remove(pair[..separator]);
+            }
+            else
+            {
+                _cookies[pair[..separator]] = value;
+            }
+        }
+
+        return response;
+    }
+
+    public async Task RefreshAntiforgeryAsync()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/antiforgery");
+        using var response = await SendAsync(request);
+        _antiforgery = (await response.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
+    }
+
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// The API host as production builds it, on a test server, with the in-memory plugin and its own PostgreSQL
+/// database, migrated as the migrator migrates it. Registration is open and no email is sent, so that an invitation
+/// hands its link to the inviter.
+/// </summary>
+internal sealed class SecurityHost : IAsyncDisposable
+{
+    public const string Password = "a long enough passphrase";
+
+    private readonly List<HttpClient> _clients = [];
+
+    private SecurityHost(WebApplication app, string database)
+    {
+        App = app;
+        Database = database;
+    }
+
+    public WebApplication App { get; }
+
+    public string Database { get; }
+
+    /// <summary>Every route of the API with what it declares.</summary>
+    public IReadOnlyList<EndpointSecurityMetadata> Routes => EndpointSecurityMetadata.Describe(((IEndpointRouteBuilder)App).DataSources);
+
+    public IEnumerable<EndpointDataSource> DataSources => ((IEndpointRouteBuilder)App).DataSources;
+
+    public static async Task<SecurityHost> StartAsync(PostgresFixture server)
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var database = await server.CreateDatabaseAsync(cancellationToken: cancellation);
+        await using (var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options))
+        {
+            await infrastructure.Database.MigrateAsync(cancellation);
+        }
+
+        await using (var identity = ModuleContexts.Identity(database))
+        {
+            await identity.Database.MigrateAsync(cancellation);
+        }
+
+        await using (var connection = new NpgsqlConnection(database))
+        {
+            await connection.OpenAsync(cancellation);
+            await using var record = new NpgsqlCommand("INSERT INTO schema_info VALUES ('relational', @version, now())", connection);
+            record.Parameters.AddWithValue("version", RelationalSchema.Current.ToString());
+            await record.ExecuteNonQueryAsync(cancellation);
+        }
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(InMemoryPlugin.Settings);
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:prismrag"] = database,
+            ["PrismRag:Identity:Registration"] = "Open",
+        });
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        var app = builder.Build();
+        app.UsePrismRagApi();
+        await app.StartAsync(cancellation);
+        return new SecurityHost(app, database);
+    }
+
+    /// <summary>A caller without a credential.</summary>
+    public async Task<Caller> AnonymousAsync()
+    {
+        var caller = NewCaller("anonymous");
+        await caller.RefreshAntiforgeryAsync();
+        return caller;
+    }
+
+    /// <summary>Registers an account and signs it in; its personal workspace exists when this returns.</summary>
+    public async Task<Caller> SignUpAsync(string name)
+    {
+        var caller = NewCaller(name);
+        caller.Email = $"{name}-{IdFactory.System.NewGuid():N}@example.com";
+        await caller.RefreshAntiforgeryAsync();
+        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/register", new RegisterRequest(caller.Email, Password, name))).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest(caller.Email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await caller.RefreshAntiforgeryAsync();
+        caller.User = (await ReadAsync<ProfileResponse>(await caller.SendAsync(HttpMethod.Get, "/api/v1/me"))).Id;
+        await Eventually.BecomesTrueAsync(
+            async () => (await ReadAsync<List<WorkspaceResponse>>(await caller.SendAsync(HttpMethod.Get, "/api/v1/workspaces"))).Count == 1,
+            "the personal workspace follows from the registration event",
+            cancellationToken: TestContext.Current.CancellationToken);
+        return caller;
+    }
+
+    /// <summary>A workspace of the owner's, with the members given joined in their roles.</summary>
+    public static async Task<WorkspaceId> TeamAsync(Caller owner, string name, params (Caller Member, string Role)[] members)
+    {
+        var team = (await ReadAsync<WorkspaceResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/workspaces", new CreateWorkspaceRequest(name)))).Id;
+        foreach (var (member, role) in members)
+        {
+            var invitation = await ReadAsync<InvitationResponse>(await owner.SendAsync(HttpMethod.Post, $"/api/v1/workspaces/{team}/invitations", new InviteMemberRequest(member.Email, role)));
+            var token = Uri.UnescapeDataString(invitation.Link!.Split("token=")[1]);
+            (await member.SendAsync(HttpMethod.Post, $"/api/v1/invitations/{Uri.EscapeDataString(token)}/accept")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        return team;
+    }
+
+    /// <summary>A pending invitation of the workspace, to name in routes.</summary>
+    public static async Task<Guid> PendingInvitationAsync(Caller owner, WorkspaceId workspace) =>
+        (await ReadAsync<InvitationResponse>(await owner.SendAsync(HttpMethod.Post, $"/api/v1/workspaces/{workspace}/invitations", new InviteMemberRequest($"pending-{IdFactory.System.NewGuid():N}@example.com")))).Id;
+
+    /// <summary>A client with a key the user makes in the workspace with the scopes given.</summary>
+    public async Task<Caller> KeyAsync(Caller user, WorkspaceId workspace, params string[] scopes)
+    {
+        var created = await ReadAsync<CreatedApiKeyResponse>(await user.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("matrix", scopes), workspace));
+        var client = App.GetTestClient();
+        client.BaseAddress = new Uri("https://localhost");
+        client.DefaultRequestHeaders.Add("Authorization", $"Bearer {created.Secret}");
+        _clients.Add(client);
+        return new Caller(client, $"{user.Name}'s key with {string.Join(" ", scopes)}") { User = user.User };
+    }
+
+    public static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.IsSuccessStatusCode.Should().BeTrue($"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri} answered {(int)response.StatusCode}: {body}");
+        return JsonSerializer.Deserialize<T>(body, JsonSerializerOptions.Web)!;
+    }
+
+    public static async Task<string?> CodeOfAsync(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            using var document = body.Length > 0 ? JsonDocument.Parse(body) : null;
+            return document?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("code", out var code) ? code.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var client in _clients)
+        {
+            client.Dispose();
+        }
+
+        await App.DisposeAsync();
+        using var connection = new NpgsqlConnection(Database);
+        NpgsqlConnection.ClearPool(connection);
+    }
+
+    private Caller NewCaller(string name)
+    {
+        var client = App.GetTestClient();
+        client.BaseAddress = new Uri("https://localhost");
+        _clients.Add(client);
+        return new Caller(client, name);
+    }
+}

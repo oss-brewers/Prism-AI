@@ -248,6 +248,18 @@ public sealed class SkeletonHostTests
     }
 
     [Fact]
+    public async Task EndpointMetadata__every_api_route_of_the_host__declares_what_it_requires()
+    {
+        await using var app = await TestApi.StartAsync();
+
+        var routes = EndpointSecurityMetadata.Describe(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources);
+
+        EndpointSecurityMetadata.Undeclared(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources).Should().BeEmpty();
+        routes.Should().Contain(route => route.Pattern == "/api/v1/system/info" && route.Security is AnonymousEndpoint);
+        routes.Should().Contain(route => route.Pattern == "/api/v1/workspaces/{workspaceId}" && route.Security is PermissionEndpoint);
+    }
+
+    [Fact]
     public async Task OpenApi__the_description_is_served_and_lists_the_endpoint()
     {
         await using var app = await TestApi.StartAsync();

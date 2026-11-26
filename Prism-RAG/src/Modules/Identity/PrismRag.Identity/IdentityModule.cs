@@ -10,6 +10,7 @@ using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Endpoints;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
@@ -59,6 +60,12 @@ public static class IdentityModule
         services.AddSingleton<MembershipChangeListener>();
         services.AddHostedService(provider => provider.GetRequiredService<MembershipChangeListener>());
         services.AddIntegrationEventHandler<UserRegistered, PersonalWorkspaceProvisioner, IdentityDbContext>(PersonalWorkspaceProvisioner.Consumer);
+
+        // Authorization (WP-1.10): the permission service behind every route that declares a permission.
+        services.AddHttpContextAccessor();
+        services.AddScoped<IPrincipalStatus, PrincipalStatus>();
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddPrismRagEndpointSecurity();
 
         // API keys and embed tokens (WP-1.9). The default scheme sends each request to the scheme of its credential.
         services.AddScoped<ApiKeyAuthenticator>();
