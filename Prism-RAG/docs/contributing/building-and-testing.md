@@ -1,0 +1,170 @@
+# Building and testing
+
+**Level:** Beginner → Advanced · **Status:** Available now — every target listed by `./build.ps1` without a `-` marker runs today; `test-eval` (WP-4.11), `bench` (WP-9.9), `images` (WP-4.12) and `deploy-assets` (WP-9.7) are designed and not runnable yet
+
+## In short
+
+One script, `build.ps1`, runs every build step, and the CI pipeline calls the same targets you run locally, so a green local run predicts a green pipeline. Restore once with `./build.ps1 restore`, then before every commit run `./build.ps1 verify` (format, lint, build with warnings as errors, contract checks) and `./build.ps1 test-unit`. Tests are .NET projects on xUnit v3 and Microsoft.Testing.Platform, grouped into tiers by a `Category` trait, plus Vitest for the web workspaces. Run `./build.ps1` with no arguments to see the targets; a target marked `-` does not exist yet.
+
+## Prerequisites
+
+| Tool | Version | Used for |
+|---|---|---|
+| .NET SDK | 10.0.400, from `global.json` (roll-forward `latestFeature`). CI installs exactly 10.0.400: another patch changes the trimming analyzers and a locked restore fails | Everything .NET |
+| PowerShell | 7 or later (`pwsh`) | `build.ps1`; `build.sh` is a wrapper that calls it |
+| Node.js and npm | Node.js 22.22.2 or later on the 22 line, or 24.15.0 or later (`engines` in `package.json`; `.nvmrc` says `22`); npm 10 or later | The web client and the TypeScript client |
+| Container runtime | Docker-compatible | Component, integration and end-to-end tests (Testcontainers, Aspire), and running the application model |
+| Git | Any recent | Changed-line coverage and the secret scan read the history and the tracked files |
+
+Nothing else is installed globally: the .NET tools (`dotnet-ef`, `reportgenerator`, `dotnet-stryker`, `kiota`) come from the local manifest `.config/dotnet-tools.json`, and Pester is downloaded into `artifacts/tools`.
+
+## First build
+
+From `Prism-RAG/`:
+
+```powershell
+./build.ps1 restore      # locked-mode NuGet restore, npm ci, local tools
+./build.ps1 verify
+./build.ps1 test-unit
+```
+
+`restore` runs a clean `npm ci`, which is slow: about fifteen minutes on a slow machine. Start it in the background and keep it. From a POSIX shell, `./build.sh verify` does the same as `./build.ps1 verify`.
+
+After changing a package version, run `./build.ps1 restore -Update`: it re-resolves NuGet packages and rewrites the `packages.lock.json` files, and runs `npm install` to rewrite `package-lock.json`. Then `./build.ps1 notices` regenerates `THIRD-PARTY-NOTICES.md`. Pinned versions are recorded in design document 01, section 10, and implementation document 00, section 4: change them there too.
+
+## The build targets
+
+`./build.ps1 <target> [-Project <name>] [-Projects <a,b>] [-Configuration Debug|Release] [-Check] [-Fix] [-Update] [-Changed] [-Smoke]`
+
+| Target | What it does | Options |
+|---|---|---|
+| `restore` | `dotnet restore` in locked mode, `npm ci`, `dotnet tool restore` | `-Update` re-resolves and rewrites the lock files |
+| `build` | Builds the solution with warnings as errors, then `web-build` | `-Configuration` |
+| `format` | `dotnet format` verification and Prettier check over the solution root | `-Fix` applies both |
+| `web-lint` | ESLint and the TypeScript type-check of both web workspaces | |
+| `web-client-check` | Fails when the TypeScript client's generated types differ from `openapi/v1.json` | |
+| `web-test` | Vitest with coverage for both workspaces; Cobertura under `artifacts/test/web/<workspace>` | |
+| `web-build` | Production build of the web client; fails over the bundle-size budget (entry ≤ 250 kB gzip) | |
+| `test-unit` | .NET tests with `Category=Unit`, with coverage and TRX under `artifacts/test/unit`, then `web-test` | `-Project <test project>` runs one project and skips the web tests |
+| `test-component` | `Category=Component`: a module or host in process, PostgreSQL in a container | `-Project` |
+| `test-conformance` | `Category=Conformance`: every port implementation against its kit | `-Changed` is accepted; every kit runs until there are enough plugins to select |
+| `test-integration` | `Category=Integration`: cross-module flows on real infrastructure in containers | `-Project` |
+| `test-e2e` | `Category=E2E`: journeys through the public API on the Aspire application model | `-Smoke` runs the subset marked `Smoke=true` |
+| `test-security` | `Category=Security`: the isolation suite and the authorization matrix | `-Project` |
+| `test-ui` | Builds the web client, installs Chromium (with its system libraries on Linux), runs `Category=UI` against the API host serving the build | |
+| `test-build` | The Pester tests of the build scripts (`tests/build/*.Tests.ps1`), with Pester 5.7.1 downloaded into `artifacts/tools` | |
+| `arch` | `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` (both also run in `test-unit`) | |
+| `openapi-check` | Generates the API description from the host and diffs it against `openapi/v1.json`, failing on a breaking change; regenerates the .NET client and fails if `Generated/` differs | `-Update` writes the new description and regenerates both clients, for an intended API change |
+| `api-check` | Verifies the public-API baselines (`PublicAPI.Shipped.txt`, `PublicAPI.Unshipped.txt`) | |
+| `coverage` | Merges every coverage report under `artifacts/test` into one Cobertura file and an HTML report in `artifacts/coverage` | |
+| `coverage-gate` | Applies `build/coverage-thresholds.json` to the merged report, including changed lines | `-Projects` limits the table |
+| `mutation` | Stryker.NET on each core project that has a test project; fails below 70 % | `-Project <source project>`, `-Changed` |
+| `scan` | Vulnerable NuGet and npm packages, licences of shipped npm packages, secrets in tracked files | |
+| `deps-check` | Fails when a project not listed in `build/PreviewAdapters.txt` resolves a pre-release package | |
+| `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files | `-Check` fails when it is stale |
+| `status` | Regenerates the summary and tables of `implementation/STATUS.md` from the phase files | `-Check` fails when stale or when a tracking rule is broken |
+| `pack` | NuGet packages of the test toolkit and the conformance kits into `artifacts/packages` | |
+| `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check` | |
+| `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `pack`, `scan` | |
+| `ci-nightly` | `ci-pr`, then full conformance, full end-to-end, `test-ui`, `test-eval`, `bench`, `mutation` | |
+
+Not runnable yet (marked `-` in the listing):
+
+| Target | Arrives with |
+|---|---|
+| `test-eval` — evaluation run compared with the baseline | WP-4.11 (R1) |
+| `bench` — benchmarks compared with stored baselines | WP-9.9 (R3) |
+| `images` — container images and SBOMs | WP-4.12 (R1) |
+| `deploy-assets` — Kubernetes assets and Compose validation | WP-9.7 (R3) |
+
+Run directly, a missing target fails with `The target '<name>' is not implemented yet. It arrives with WP-x.y.` Inside a composite target (`verify`, `ci-pr`, `ci-nightly`) a missing step is skipped and listed at the end, so the composites grow stricter as the plan is executed. `ci-nightly` therefore skips `test-eval` and `bench` today.
+
+`ci-pr` includes the slow clean npm install. Run it when you want to reproduce the pipeline exactly; `verify` plus the tiers you touched is the usual loop.
+
+## Test tiers and traits
+
+Every test assembly carries the trait `Category=Unit` at assembly level, set from the MSBuild property `DefaultTestCategory`. A class in another tier says so with `[Trait("Category", "<tier>")]`.
+
+| Tier | Trait | Dependencies |
+|---|---|---|
+| Unit | `Category=Unit` (default) | None: fakes, `FakeTimeProvider` |
+| Component | `Category=Component` | In-memory plugins; PostgreSQL in a container |
+| Conformance | `Category=Conformance` | The plugin's real dependency in a container, or a scripted fake |
+| Integration | `Category=Integration` | Containers: PostgreSQL with pgvector and others |
+| End-to-end | `Category=E2E` (smoke subset also `Smoke=true`) | The whole application through `Aspire.Hosting.Testing` |
+| Browser | `Category=UI` | End-to-end host and Playwright |
+| Security | `Category=Security` | The API host on PostgreSQL |
+| Evaluation, Performance, Chaos, Live | `Eval`, `Perf`, `Chaos`, `Live` | Designed (design document 10, section 2) |
+
+A project that holds another tier only (the security suite, for example) must clear `DefaultTestCategory` and set the trait on each class. Otherwise the assembly-level `Unit` trait adds to the class trait instead of being replaced, and its tests run in both tiers. An architecture test fails when a test class names no tier and does not inherit one from its project.
+
+## Running a single test
+
+Tests run on Microsoft.Testing.Platform (`global.json` selects it) with the `xunit.v3.mtp-v2` package. Filters are `--filter-trait`, `--filter-class` and `--filter-method`; the VSTest `--filter` option does not exist here.
+
+```powershell
+# One project, through the build script (coverage and TRX included)
+./build.ps1 test-unit -Project PrismRag.SharedKernel.Tests
+
+# One test, directly
+dotnet test --project tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj --filter-method "*Name*"
+
+# One class, one tier
+dotnet test --project tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj --filter-class "*WorkspaceFilterTests" --filter-trait "Category=Component"
+```
+
+A test project is an executable; `dotnet test` runs it. Exit code 8 means no test matched the filter: the build scripts accept it, because a project may hold no test of the tier being run.
+
+A single web test, from `src/Web/prismrag-web`:
+
+```powershell
+npx vitest run src/app/HomePage.test.tsx
+```
+
+## Coverage
+
+`test-unit` and the other tier targets write Cobertura reports under `artifacts/test/<tier>`. Then:
+
+```powershell
+./build.ps1 coverage
+./build.ps1 coverage-gate
+```
+
+`coverage` merges them (the same line covered twice counts once) into `artifacts/coverage`, with an HTML report. `coverage-gate` prints one row per assembly and per web workspace and fails on any shortfall, including lines changed since the base commit (`COVERAGE_BASE` when set, otherwise the merge base with `origin/master`). A tier you did not run keeps its old reports, so run every tier before the gate locally. The thresholds are in [Quality gates](quality-gates.md).
+
+## Mutation testing
+
+```powershell
+./build.ps1 mutation -Project PrismRag.SharedKernel
+```
+
+Stryker.NET changes the code in small ways and checks that a test notices. A project fails below 70 % of mutants killed; reports go to `artifacts/mutation/<project>`. Without `-Project` it runs every core project that has a test project. It is part of `ci-nightly`, not `ci-pr`.
+
+## Things that are easy to get wrong
+
+- **`npm` from PowerShell on Windows.** A PowerShell script that passes arguments to npm as an array must call `npm.cmd`, not `npm`: `npm` resolves to `npm.ps1`, which re-reads the calling line and breaks. The build scripts' `Invoke-Tool` resolves every command to its executable for this reason.
+- **A bare `--` in PowerShell.** It is PowerShell's own end-of-parameters token and never reaches npm; quote it (`'--'`), as `web-test` does, or the arguments after it go to npm instead of the tool.
+- **TypeScript is 6.0.3, not 7.** The TypeScript 7 package has no JavaScript compiler API, which `typescript-eslint` and `openapi-typescript` need. ESLint is 10.15.0. Two peer ranges are overridden in the root `package.json` (`eslint-plugin-jsx-a11y` for ESLint, `openapi-typescript` for TypeScript); when upgrading either, re-run the seeded-violation and type-generation checks recorded for WP-0.1 in `implementation/STATUS.md`.
+- **A clean npm install is slow.** `restore` and `ci-pr` run `npm ci`. For local iteration on a publish, `-p:WebClientSkipInstall=true` skips the install, and `-p:BuildWebClient=false` skips the web client altogether.
+- **CI runs on Linux.** What passes on Windows can fail there:
+  - paths are case-sensitive;
+  - files whose names start with a dot are hidden from PowerShell's item cmdlets (`Get-ChildItem`), so read them through .NET (`[System.IO.File]::ReadAllText`);
+  - the AOT-compatible projects (`PrismRag.SharedKernel`, `PrismRag.Abstractions`, `PrismRag.Client`) must not have a `packages.lock.json`: their implicit trimming-analyzer package takes its version from the SDK on the machine.
+- **Analyzers in `All` mode, warnings as errors.** A suppression goes in `.editorconfig` with a one-line reason, never in a `#pragma` without one ([Quality gates](quality-gates.md)).
+- **Stale coverage.** Old reports at any depth under a tier's folder are removed before a full run of that tier, but not before a run of one project.
+
+## After pushing
+
+Every push to `master` runs `ci-pr` on a Linux runner (`.github/workflows/ci.yml`), in Release configuration. Check it with the GitHub CLI:
+
+```powershell
+gh run list --workflow ci.yml --limit 1
+gh run view <id> --log-failed
+```
+
+## Related
+
+- [Quality gates](quality-gates.md) · [Repository layout](repository-layout.md) · [Specifications and work packages](specifications-and-work-packages.md)
+- [Run it locally](../getting-started/run-locally.md)
+- [`build.ps1`](../../build.ps1) · [`build/targets`](../../build/targets) · [`tests/build`](../../tests/build) · [CI workflow](../../../.github/workflows/ci.yml)
+- [Solution structure and bootstrap, sections 1, 6 and 8](../../../implementation/00-solution-structure-and-bootstrap.md); design document 10, [sections 2 and 10](../../../design/10-test-strategy-and-quality-gates.md)

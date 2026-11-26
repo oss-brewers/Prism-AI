@@ -1,0 +1,201 @@
+# Parsing and chunking
+
+**Level:** Beginner → Advanced · **Status:** Designed — plain-text PDF, Word, Excel, CSV, text, Markdown, HTML, JSON and XML parsing with the General and One templates arrive with WP-3.7 to WP-3.9 (release R1); the chunk list with WP-3.13 (R1); layout-aware PDF, OCR, the remaining formats, every other template, parent-child chunks, alternative parsers and chunk editing with Phase 5, WP-5.1 to WP-5.12 (R2). Nothing on this page can be used yet.
+
+## In short
+
+Before a document can be searched, Prism-RAG has to **read** it (parsing) and **cut it into passages** (chunking). Parsing turns a file — a PDF, a Word document, a spreadsheet, a web page, a recording — into an ordered list of headings, paragraphs, tables and figures, with their position on the page. Chunking then groups that content into passages of a useful size. You choose how a dataset does this by picking a **template** that suits its documents, and you can inspect and correct the result chunk by chunk.
+
+## Key ideas
+
+| Idea | What it means |
+|---|---|
+| **Parser** | The component that reads one file format. Parsers come from [plugins](../extending/README.md). |
+| **Block** | One piece of parsed content: a heading, paragraph, list item, table, figure, formula, code, header or footer, a timed segment of a recording, or a spreadsheet row. Blocks keep their reading order and, for page formats, their page and bounding box. |
+| **Layout analysis** | Using vision models to find the regions of a page (title, text, table, figure, caption, …) and their reading order, which matters for scans and multi-column pages. |
+| **OCR** | Optical character recognition: reading text from an image or a scanned page. |
+| **Chunk** | A passage built from blocks: the unit that is embedded, searched, cited and edited. |
+| **Token** | The unit models count text in; chunk sizes are measured in tokens. |
+| **Template** | A ready-made chunking strategy for one kind of document (General, Q&A, Table, Manual, Paper, Book, Laws, Presentation, Picture, One, Audio, Email). |
+| **Parent-child chunks** | Small child chunks are searched; their larger parent is returned as context. |
+| **Heading path** | The chain of headings above a chunk, such as `Part > Chapter > Section`. |
+
+```mermaid
+flowchart LR
+    F[File] --> P[Parser<br/>blocks with positions]
+    P --> V[Vision enhancement<br/>optional]
+    V --> C[Chunker<br/>chosen by the template]
+    C --> K[Chunks<br/>text, positions, heading path]
+```
+
+## Choosing a template
+
+Pick the template from the dataset's **parsing mode**. A help panel beside the selector describes each template, its formats and an example (FR-CHUNK-011).
+
+| Template | Use it for | How it chunks | Release |
+|---|---|---|---|
+| **General** | Anything; the default | Token chunker: split at delimiters, merge up to the chunk size | R1 |
+| **One** | Short documents that should stay whole | The whole document as one chunk (warned and truncated for embedding if over the model's input limit) | R1 |
+| **Q&A** | FAQs: two-column sheets or CSV, delimited text, Markdown or Word with questions as headings | One chunk per question–answer pair, `Question: … Answer: …`; the question is also indexed on its own | R2 |
+| **Table** | Spreadsheets and CSV where each row is a record | One chunk per row, `column: value` pairs; per-column roles (below); enables SQL-style question answering | R2 |
+| **Manual** | Manuals with a clear section hierarchy | Title chunker, Group mode, automatic level; tables and figures stay with their section | R2 |
+| **Paper** | Scientific papers | Title, authors and abstract as one chunk; sections by heading; references as low-priority chunks | R2 |
+| **Book** | Books | Contents pages removed; chapters and sections by heading, Group mode | R2 |
+| **Laws** | Legislation, contracts, regulations | Part / chapter / section / article numbering kept; every chunk keeps its full path | R2 |
+| **Presentation** | Slide decks, slide-like PDFs | One chunk per slide or page, with the slide image | R2 |
+| **Picture** | Images | One chunk per image, from OCR and/or a vision description | R2 |
+| **Audio** | Recordings | Token chunker over the transcript; chunks keep start and end times | R2 |
+| **Email** | EML and MSG mail | A header summary chunk; the body by the token chunker; each attachment by its own format, with the subject as context | R2 |
+
+A dataset can instead use a published version of a **custom pipeline** built on the canvas (WP-6.13, R3); see [Agents and workflows](agents-and-workflows.md#ingestion-pipelines).
+
+## Parsing
+
+### Formats
+
+| Format | Behaviour as designed | Release |
+|---|---|---|
+| PDF (plain text mode) | Fast text extraction with positions, paragraph and heading heuristics, the outline as headings; no OCR or layout models; at least 60 pages a minute on one worker | R1 |
+| PDF (layout-aware, the designed default) | See [Layout-aware PDF](#layout-aware-pdf) | R2 |
+| DOCX | Heading levels from styles, lists, tables as HTML with merged cells, images, footnotes; headers and footers removable; comments excluded by default | R1 |
+| XLSX, CSV, TSV | Each sheet as a table, or one record per row; header detection; merged cells resolved; formulas as their cached values | R1 |
+| XLS, DOC, PPT | Legacy Office, through a converter where needed | R2 |
+| PPTX | Per slide: title, text, tables, notes, images; optional slide rendering for a vision description | R2 |
+| HTML | Main content extracted; boilerplate (navigation, footer) removed when the option is on; headings, lists, tables, code and links kept as text; scripts and styles removed | R1 |
+| Markdown, text | Structure kept (headings, code fences, tables); fenced code is never split mid-fence; character set detected | R1 |
+| JSON, XML | Arrays of objects as rows; otherwise structured text | R1 |
+| EPUB | Chapters in reading order through the HTML parser | R2 |
+| EML, MSG | Headers (from, to, cc, subject, date), body, and attachments parsed by their own parsers (up to three levels deep) | R2 |
+| PNG, JPEG, TIFF, BMP, WEBP, GIF, SVG | OCR (on by default) and/or a vision description; at least one must be on | R2 |
+| WAV, MP3, AAC, FLAC, OGG, M4A | Transcribed by a speech-to-text model, with timestamps when the model gives them | R2 |
+| MP4, MOV | Audio transcribed; optional key frames described by a vision model (P2) | R4 |
+| Source code | Common source-code extensions as text (P1) | R2 |
+
+FR-PARSE-024 gives EPUB priority P0 (release R1), but the plan delivers the EPUB parser with the e-book parsers of WP-5.4 (R2).
+
+Text formats are decoded with character-set detection, so a Windows-1252 file does not come out garbled; malformed input degrades gracefully with a warning (FR-PARSE-002).
+
+### PDF options
+
+| Option | Effect | Release |
+|---|---|---|
+| Mode | Plain text, layout-aware, vision model, or a remote service (when its plugin is configured) | R1 (plain) · R2 (others) |
+| Page ranges | Several allowed, written like `1-5,8,10-`; blocks come only from those pages | R1 |
+| Outline as headings | PDF bookmarks become headings | R1 |
+| Multi-column recognition | On or off | R2 |
+| Remove table of contents | Drops leading contents pages | R2 |
+| Remove repeated headers and footers | Drops page headers, footers and text repeated at the same place on most pages | R2 |
+
+### Layout-aware PDF
+
+*Designed — WP-5.2, WP-5.3 (R2).* For complex layouts, scans, tables and figures. Per page: classify the page as digital or scanned, render it, detect layout regions, read text lines (OCR where there is no embedded text), recognise table structure into HTML tables, rebuild the reading order (columns found automatically when multi-column recognition is on), merge lines into paragraphs, and attach captions to figures and tables. Across pages: merge paragraphs and tables that continue on the next page, and remove headers, footers and contents pages when those options are on. Quality targets on the fixture set: reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 (FR-PARSE-010).
+
+The models come as a **model pack**, installed with `prismrag admin models install` and verified by checksum; it is replaceable without code changes. See [Ingestion pipeline](../architecture/ingestion-pipeline.md) for the steps and thresholds.
+
+### Alternative parsers
+
+*Designed — WP-5.6 (R2).* When their plugins are configured, a dataset or document can use instead (FR-PARSE-013): a **vision-language model** (each page image → Markdown), a cloud document-intelligence service, or a remote parsing service through the **remote parser protocol**. The platform lists only the parsers usable in the deployment (`GET /catalog/parsers`), so the UI never offers one that would fail (FR-PARSE-014).
+
+### Vision enhancement and images
+
+*Designed — WP-5.5 (R2).*
+
+- **Vision enhancement**: a vision model describes figures and, optionally, tables; the description is attached to the block and used for retrieval. Model and prompt are configurable (FR-PARSE-030). Calls are cached by image, prompt and model.
+- Embedded images are extracted, stored and referenced from their blocks and chunks, with thumbnails (FR-PARSE-031).
+- A document thumbnail (first page or slide) is generated at upload (FR-PARSE-032).
+
+### Crash isolation
+
+Heavy native parsing (PDF rendering, layout models, legacy Office) runs in a supervised child process, the **parser host**. A crash or runaway memory fails only that document, and the worker keeps running (FR-PARSE-040, WP-5.1, R2). A document that crashes the parser twice fails permanently.
+
+## Chunking
+
+### The token chunker (General template)
+
+*Designed — WP-3.9 (R1).*
+
+1. Walk the blocks in order. Tables, figures, formulas and code are kept whole; other text can be split.
+2. Split text at the **delimiters**, in order. Each delimiter stays with the piece before it.
+3. Merge pieces into a chunk while it stays within the **chunk size**; then start the next chunk.
+4. With **overlap**, each chunk starts with the tail of the previous one.
+5. A table or figure becomes its own chunk. With a **context window**, nearby text is added to what is searched, not to what is shown.
+6. A single piece larger than the chunk size stays one chunk; if it is also over the embedding model's input limit it is split at sentences, then at tokens, with a warning.
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| Recommended chunk size | 512 tokens | 64–8,192 | A target: an indivisible piece may exceed it (FR-CHUNK-001) |
+| Overlap | 0 % | 0–50 % | Of the chunk size; whole trailing pieces, at least one when above 0 (FR-CHUNK-002) |
+| Delimiters | Newline, plus sentence-ending punctuation for Latin and CJK scripts | Ordered, editable list | Custom strings allowed; a multi-character delimiter is written between back-quotes, such as `` `##` `` (FR-CHUNK-003) |
+| Table context window | 0 tokens | — | Tokens of text before and after a table added to its indexed text (FR-CHUNK-004, R2) |
+| Image context window | 0 tokens | — | The same for figures (FR-CHUNK-004, R2) |
+
+Token counts use the embedding model's tokenizer when known, otherwise the fallback (see [Model providers](model-providers.md#token-counting)).
+
+### The title chunker (Manual, Paper, Book, Laws)
+
+*Designed — WP-5.7 (R2).* It builds a tree of sections from headings — the parser's headings, or headings found by **rule sets** of regular expressions for levels H1 to H5 (built-in sets for Markdown, decimal numbering, Roman numerals and "Part / Chapter / Section / Article" in supported languages, plus your own). With several rule sets, the one with the most matches is chosen per document (FR-CHUNK-008).
+
+| Mode | Behaviour | Options |
+|---|---|---|
+| **Hierarchy** (FR-CHUNK-006) | Each section at the chosen level becomes a chunk (split further if over the token limit); its text starts with the full heading path joined by ` > ` | Target level, chunk token limit, separate parent-heading content, first chunk as global context |
+| **Group** (FR-CHUNK-007) | Sections at the chosen or automatic level are emitted in order, and adjacent small sections under the same parent are merged up to the token limit; the path is recorded but not prefixed | Level (or automatic: the deepest level whose median section fits the limit), token limit |
+
+### Parent-child chunks
+
+*Designed — WP-5.7 (R2).* An optional second split of each chunk into smaller **children** by a child delimiter. Children are embedded and matched; the parent is returned as context, once, however many of its children matched (FR-CHUNK-005, FR-RET-014). Use it when you want precise matching but fuller context in answers.
+
+### Table template column roles
+
+*Designed — WP-5.8 (R2).* For each column (FR-CHUNK-010):
+
+| Role | The column's value is |
+|---|---|
+| *Indexing* | In the chunk text, searchable |
+| *Metadata* | Only a filter field, absent from the chunk text |
+| *Both* | Both |
+| *Auto* (default) | Both, for every column |
+
+Column types are inferred so that filters and [SQL question answering](retrieval-and-search.md#structured-and-web-retrieval) can compare numbers and dates.
+
+## Inspecting and editing chunks
+
+| Feature | Behaviour as designed | Arrives with |
+|---|---|---|
+| **Chunk list** | A document's chunks in reading order, with search, paging and an availability filter (FR-CHK-001) | WP-3.13 (R1) |
+| **Chunk viewer** | The original (PDF pages or a converted preview) beside the chunk list; selecting a chunk scrolls to and highlights its source region, and clicking a region selects its chunk (FR-CHK-002) | WP-5.12 (R2) |
+| **Edit** | Change a chunk's text, keywords, questions and tags; the chunk is re-embedded and re-indexed, searchable within 5 seconds (FR-CHK-003) | WP-5.11 (R2) |
+| **Add, delete** | Add a chunk by hand; delete singly or in bulk (FR-CHK-004) | WP-5.11 (R2) |
+| **Enable, disable** | Singly or in bulk; a disabled chunk is excluded from retrieval (FR-CHK-005) | WP-5.11 (R2) |
+| **Manual edits and re-parse** | Edits survive until the next re-parse; the UI warns before re-parsing a document with manual edits and says how many (FR-CHK-006) | WP-5.11, 5.12 (R2) |
+| **Parsed view** | The blocks before chunking, with kind and position, for debugging a parse (FR-CHK-007) | WP-5.11, 5.12 (R2) |
+
+A typical repair, from journey J2: a scanned two-column report retrieves badly; the parsed view shows garbled reading order; switch the dataset's PDF mode to layout-aware with multi-column recognition and header removal, and re-parse. Search keeps returning the old version until the new one is ready.
+
+## Reference
+
+### What every chunk records
+
+Text; source document; order; page numbers and bounding boxes (when available); heading path; the kinds of block it contains; token count; image reference; and its parent, when it is a child (FR-CHUNK-020). Chunk kinds: `Text`, `Table`, `Figure`, `Child`, `QuestionAnswer`, `Record`, `Slide`, `Whole`. A chunk has a shown **text** and, where it differs, an **indexed text** (with heading path, context window or global context) that is what gets embedded and searched.
+
+### Deterministic ids
+
+A chunk's id is computed from the document id, its kind, its position and a hash of its text, so re-parsing unchanged content with unchanged settings yields identical ids (FR-CHUNK-021).
+
+### Block kinds of the parsed document
+
+`heading`, `paragraph`, `listItem`, `table`, `figure`, `formula`, `code`, `headerFooter`, `mediaSegment`, `record`. Positions are a page index and a bounding box in page points; flow formats such as DOCX have order only. The parsed document is versioned JSON (`schemaVersion` 1).
+
+### Parser selection
+
+For each file, the first rule that applies: an explicit parser in the document override or the dataset's parser settings for that format; the template's preferred parser; the default parser for the media type, detected from the content rather than trusted from the extension.
+
+### Designed routes
+
+`GET /catalog/parsers` (parsers and their availability, WP-3.7 and WP-5.6), `GET /catalog/templates` (template descriptions, WP-5.8), `GET /datasets/{id}/documents/{docId}/chunks` (WP-3.13), `PATCH`/`DELETE …/chunks/{id}`, `POST …/chunks`, `POST …/chunks:batch`, `GET …/documents/{id}/parsed` (WP-5.11).
+
+## Related
+
+- [Datasets and documents](datasets-and-documents.md) · [Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md) · [Retrieval and search](retrieval-and-search.md) · [Ingestion pipeline](../architecture/ingestion-pipeline.md) · [Port reference](../extending/port-reference.md)
+- Requirements: [FR-PARSE](../../../product/02-functional-requirements.md#6-parsing-fr-parse), [FR-CHUNK](../../../product/02-functional-requirements.md#7-chunking-fr-chunk), [FR-CHK](../../../product/02-functional-requirements.md#10-chunk-management-fr-chk)
+- Design: [parsing](../../../design/05-ingestion-and-document-intelligence.md#6-pdf-parsing), [other parsers](../../../design/05-ingestion-and-document-intelligence.md#7-other-parsers), [chunking](../../../design/05-ingestion-and-document-intelligence.md#8-chunking)
+- Work packages: WP-3.7 to 3.9 in [Phase 3](../../../implementation/04-phase-3-knowledge-and-ingestion.md); WP-5.1 to 5.12 in [Phase 5](../../../implementation/06-phase-5-document-intelligence.md)

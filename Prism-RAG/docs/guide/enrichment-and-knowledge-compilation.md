@@ -1,0 +1,140 @@
+# Enrichment and knowledge compilation
+
+**Level:** Intermediate → Advanced · **Status:** Designed — keyword, question, summary and metadata enrichment and the embedded-field choice arrive with WP-5.9 (release R2); auto-tags with WP-7.10 (R4); knowledge compilation with WP-7.3 to WP-7.7 (R4). The filename embedding weight arrives with WP-3.12 (R1). Nothing on this page can be used yet.
+
+## In short
+
+After a document is cut into chunks, Prism-RAG can ask a language model to **add to each chunk** things that make it easier to find: keywords, the questions it answers, a short summary that situates it in its document, tags, and document metadata. This is **enrichment**. It can also go further and **compile** a whole dataset into structured knowledge: a tree of summaries, a map of the people and things it mentions and how they relate, a timeline, a mind map, or a small wiki. Compiled knowledge is browsable and is used to answer questions that no single passage answers.
+
+Both are optional, cost model calls, and are switched on per dataset.
+
+## Key ideas
+
+| Idea | What it means |
+|---|---|
+| **Enrichment** | Optional model-driven steps after chunking, in the pipeline's **Transformer** stage. Each one is switched on separately and uses a chat model you choose. |
+| **Keywords, questions** | Extra text stored on a chunk and searched with it. A question like "How do I reset my password?" helps a chunk that never uses those words. |
+| **Contextual summary** | A short summary of where a chunk sits in its document, so a chunk that says "it" or "this clause" can still be found. |
+| **Tag set** | A dataset whose tagged chunks serve as examples for tagging other datasets. |
+| **Knowledge compilation** | A language model builds structured **artifacts** from chunks, per document and per dataset. |
+| **Artifact** | One compiled structure: a tree, page index, mind map, graph, timeline, wiki page or skills directory. Artifacts keep references to their source chunks. |
+| **Template, template group** | A compilation template defines one artifact type and its rules; a template group bundles templates and is what a pipeline's **Compiler** stage references, with the model to use. |
+| **Claim** | An atomic statement extracted with a verbatim quote and its source chunk. |
+
+## Enrichment
+
+*Designed — WP-5.9 (R2); auto-tags WP-7.10 (R4).*
+
+### The enrichers
+
+| Enricher | What it adds | Setting | Requirement |
+|---|---|---|---|
+| **Auto-keywords** | Up to *N* keywords or phrases per chunk, in the chunk's language | *N*: 0–30, default 0 (off); editable prompt | FR-ENR-001 |
+| **Auto-questions** | Up to *N* questions each chunk answers; stored and searchable | *N*: 0–10, default 0 (off); editable prompt | FR-ENR-002 |
+| **Contextual summary** | A concise, source-faithful summary situating the chunk in its document | On or off; editable prompt | FR-ENR-004 |
+| **Metadata extraction** | Fills the dataset's generated metadata fields for each document, respecting their type and allowed values | Fields configured in the dataset | FR-ENR-005 |
+| **Auto-tags** | Up to *N* tags per chunk from a referenced tag set | Tag-set dataset, *N* | FR-ENR-003 (R4) |
+
+### Turning enrichment on
+
+In the dataset's configuration, the **Extractor** tab will hold the switches, counts, prompts and the metadata settings. Like every parsing change, it affects documents parsed afterwards; use **Apply to existing documents** to re-run them (journey J2 enables auto-questions and contextual summary and applies the change to all documents). The UI states the cost of each switch, such as "adds one model call per chunk".
+
+### How it runs
+
+- Chunks are processed in batches of 16 (or a token budget), with up to 4 batches at a time per run, within the model's rate limit.
+- Keywords and questions take one structured-output call per batch. The summary first computes a document summary once (from its outline and opening chunks), then makes one call per chunk with it as shared context. Metadata takes one call per document over a sample of its chunks, with a JSON Schema built from the configured fields; the built-in fields `file_name` and `update_time` need no model.
+- Every call is cached by content, prompt and model: re-running on unchanged chunks makes **no** model calls (FR-ENR-006). Cost is recorded in usage under the run.
+- A failed enrichment does not discard the chunk: it is indexed without that field and the run completes with a warning — unless the stage is marked **required** (FR-ENR-007).
+
+### Metadata extraction
+
+Configure generated fields per dataset (FR-DS-012): name, description, type and, optionally, allowed values. A field with allowed values never receives another value. Extracted metadata is used by [metadata filters](retrieval-and-search.md#metadata-filters), including the automatic filters a model derives from a question.
+
+### Auto-tags
+
+A tag set is a dataset designated as a tag source (see [Datasets and documents](datasets-and-documents.md#tag-sets)). For each chunk, the nearest tagged examples in the tag set vote, weighted, on its tags; when they do not decide, a model call restricted to the tag list chooses. Tags also give **tag features** that retrieval adds to relevance (FR-RET-009). Assigned tags are always members of the tag set.
+
+## What gets embedded
+
+The **Indexer** tab of a dataset controls the vector each chunk gets.
+
+| Setting | Default | Effect | Arrives with |
+|---|---|---|---|
+| **Embedded field** | Processed text | What is embedded: the chunk's indexed text, its generated questions, its contextual summary, or a combination (joined with newlines) (FR-IDX-002) | WP-5.9 (R2) |
+| **Filename embedding weight** | 0.1 (range 0–1) | The document title's vector is blended into each chunk's: `normalize((1 − w) · v_text + w · v_title)`. 0 gives a pure content vector (FR-IDX-003) | WP-3.12 (R1) |
+
+Embedding requests are batched by token budget and retried on transient errors; over-long input is truncated to the model's limit and flagged (FR-IDX-004). Embeddings are cached by model and text, so unchanged chunks are never re-embedded.
+
+## Knowledge compilation
+
+*Designed — WP-7.3 to WP-7.7 (release R4).*
+
+### Artifact types
+
+| Type | What it builds | Notable settings | Requirement |
+|---|---|---|---|
+| **Tree** | Chunks clustered by similarity and summarised recursively into a hierarchy; optional claim extraction; optional re-chunking by the tree's leaves | Summarisation prompt, maximum tokens per summary, clustering threshold, clustering ratio | FR-KC-010 |
+| **Page index** | A hierarchical index following the document's own chapters, sections and pages, with a summary per node and its page range | — | FR-KC-011 |
+| **Mind map** | A central topic and its branches, from a document or a set of chunks; a single root | — | FR-KC-012 |
+| **Graph** | Entities and relations extracted under an entity specification and a relation specification (types, descriptions, examples); duplicates across chunks and documents resolved into one node; every entity and relation keeps its sources | Entity and relation specifications | FR-KC-013 |
+| **Timeline** | Dated events with normalised dates, descriptions and sources, in chronological order across mixed date formats | — | FR-KC-014 |
+| **Wiki** | Interlinked pages for a dataset: a **blueprint** (planned topics and page hierarchy) first, then pages written from extracted entities, concepts and claims, with citations to source chunks; updated incrementally as documents change | — | FR-KC-015 |
+| **Skills** | A navigable directory of the dataset with a summary at every level, designed for an agent to descend from summaries to the source documents | — | FR-KC-016 |
+
+Each type ships with default prompts and rules that can be edited (FR-KC-002). **Global rules** per template are free-text instructions applied to every extraction call, such as the language, the scope or "ignore appendices" (FR-KC-003).
+
+### Setting it up
+
+1. Create a **template group** (or use the built-in templates) and choose the templates it contains and the model to use. The *Compilation templates* page will edit groups and per-type settings.
+2. Reference the group from the **Compiler** stage of a [custom ingestion pipeline](agents-and-workflows.md#ingestion-pipelines) used by the dataset.
+3. Ingest documents.
+
+### When it runs
+
+| Scope | When | What |
+|---|---|---|
+| **Document** | Inside the document's ingestion run (the Compiler stage) | Per-document artifacts (tree, page index, mind map, document graph, timeline, claims) and, where configured, extra searchable records |
+| **Dataset** | In the background, after documents change | Dataset-level artifacts (the merged graph, wiki, skills) |
+
+Dataset-level work never delays a document: a document shows **Succeeded** while dataset compilation is still **Running** (FR-KC-020). The scheduler waits for a quiet period of **60 seconds** after the last change, so bursts of uploads are compiled together. At most **2** compile runs run per worker and **1** per workspace by default (FR-KC-025). Deleting or re-parsing a document removes or updates its contribution to dataset-level artifacts (FR-KC-024).
+
+### Browsing and editing artifacts
+
+The dataset's **Artifacts** page has a tab per type: collapsible trees and page indexes, mind map and graph views, the timeline, a wiki reader and editor, and the skills browser. Artifacts can be listed, viewed, searched and deleted (FR-KC-022, FR-KC-023):
+
+- **Edit** wiki pages and summaries. A manual edit is flagged and kept until that page is regenerated; an unrelated document's ingestion does not overwrite it.
+- **Regenerate** one artifact, one document's artifacts, or all of a dataset's; the replacement is atomic.
+- **Compilation status** per dataset: pending, running, last success, errors and backlog size (FR-KC-021).
+
+### How artifacts help answers
+
+- Tree summaries, wiki pages and claims are searchable records of their own kind, so a question answered only by a summary can retrieve that summary (FR-KC-030). They can be excluded per request.
+- Trees, document structure and claims back the navigation tools of [agentic retrieval](retrieval-and-search.md#agentic-retrieval).
+- **Graph expansion**: entities matched in a question bring in their neighbours' source chunks as extra candidates, capped at 25 % of Top N.
+- **Structure-aware expansion**: when a document has a compiled outline, a hit can be widened to its enclosing section within a token budget (FR-RET-015).
+
+## Reference
+
+### Designed routes
+
+| Route | Purpose | Work package |
+|---|---|---|
+| `/compilation-template-groups…`, `/compilation-templates/builtins` | Template groups; the built-in templates | WP-7.3 |
+| `GET /datasets/{id}/compilation/status` | Compilation status | WP-7.3 |
+| `POST /datasets/{id}/artifacts:regenerate` | Regenerate | WP-7.3 |
+| `/datasets/{id}/artifacts` (list by kind, get, update manual, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{name}/children`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`, `…/skills` | Browsing and editing | WP-7.7 |
+
+### Requirements by release
+
+| Release | Requirements |
+|---|---|
+| R1 | FR-IDX-001, 003 (filename weight), 004, 005 |
+| R2 | FR-ENR-001, 002, 004…007; FR-IDX-002; FR-DS-012 |
+| R4 | FR-ENR-003; FR-DS-010; FR-KC-001…030 |
+
+## Related
+
+- [Parsing and chunking](parsing-and-chunking.md) · [Datasets and documents](datasets-and-documents.md) · [Retrieval and search](retrieval-and-search.md) · [Agents and workflows](agents-and-workflows.md) · [Ingestion pipeline](../architecture/ingestion-pipeline.md)
+- Requirements: [FR-ENR](../../../product/02-functional-requirements.md#8-enrichment-fr-enr), [FR-IDX](../../../product/02-functional-requirements.md#9-indexing-fr-idx), [FR-KC](../../../product/02-functional-requirements.md#11-knowledge-compilation-fr-kc)
+- Design: [enrichment](../../../design/05-ingestion-and-document-intelligence.md#9-enrichment), [embedding](../../../design/05-ingestion-and-document-intelligence.md#10-embedding), [knowledge compilation](../../../design/05-ingestion-and-document-intelligence.md#13-knowledge-compilation)
+- Work packages: WP-5.9 in [Phase 5](../../../implementation/06-phase-5-document-intelligence.md); WP-7.3 to 7.7 and 7.10 in [Phase 7](../../../implementation/08-phase-7-knowledge-depth.md)

@@ -1,0 +1,48 @@
+# Operating Prism-RAG
+
+**Level:** Beginner → Advanced · **Status:** Partly available — see each page
+
+## In short
+
+This section is for the people who install, configure, run, watch and upgrade Prism-RAG. It explains how the hosts read their configuration, which processes make up a deployment, how the database is migrated, how to see what the system is doing, how to make it safe, how it scales and recovers, and what to do when it will not start. Prism-RAG is early in its implementation: today it runs on a development machine under the Aspire application model, and the first supported deployment (Docker Compose, Minimal profile) arrives with release R1. Every page says plainly which parts exist and which are still designed.
+
+## Where things stand
+
+| Available now | Designed, not yet built |
+|---|---|
+| API host, worker, migrator, CLI and the Aspire application model | Container images and Docker Compose profiles (WP-4.12, R1) |
+| PostgreSQL with the schema version guard and row-level security | A search store (WP-3.3, R1): without it there is no production deployment |
+| Host roles, the job queue with leases and retries, the outbox and inbox | The admin console and system status (WP-9.2, R3) |
+| Health endpoints, OpenTelemetry with OTLP export, the audit log | Dashboards, alerts, the telemetry content policy (WP-9.8, R3) |
+| HTTPS enforcement, secure cookies, rate limits, encrypted secret store | Trusted-proxy handling, the SSRF guard, the sandbox, external sign-in |
+| `prismrag admin bootstrap`, `migrate`, `status`, `config explain` | `prismrag admin settings`, `jobs`, `plugins`, `diagnostics` and the rest (WP-9.4, R3) |
+
+The authoritative record is [`implementation/STATUS.md`](../../../implementation/STATUS.md); a readable summary is [Current status](../current-status.md).
+
+## Pages
+
+| Page | What it covers | Status |
+|---|---|---|
+| [Configuration](configuration.md) | Sources and precedence, `PrismRag:` keys and environment variables, start-up validation, secrets, runtime settings, and a reference of every key in code | Partly available |
+| [Deployment profiles](deployment-profiles.md) | The processes, host roles, the Minimal, Standard and Scale profiles, sizing, and what runs today | Partly available: the Aspire model only |
+| [Database and migrations](database-and-migrations.md) | PostgreSQL, the migrator, schema versions, upgrades, backup and restore | Partly available |
+| [Monitoring and health](monitoring-and-health.md) | Health endpoints, logs, metrics and traces, the Aspire dashboard, the audit log | Partly available |
+| [Security hardening](security-hardening.md) | A production checklist: TLS, secrets and key rings, authentication, rate limits, SSRF, plugins, sandbox | Partly available |
+| [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
+| [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
+
+A page on telemetry signals, attributes and the content policy (`telemetry.md`) arrives with WP-9.8, and per-profile deployment guides under `docs/deploy/` with WP-9.7.
+
+## Where to start
+
+- **Trying it out on your machine:** [Run it locally](../getting-started/run-locally.md), then [Deployment profiles](deployment-profiles.md) to understand what you started.
+- **Planning a deployment:** [Deployment profiles](deployment-profiles.md), [Security hardening](security-hardening.md), [Database and migrations](database-and-migrations.md).
+- **Something does not start:** [Troubleshooting](troubleshooting.md).
+- **Looking up a setting:** the reference tables at the end of [Configuration](configuration.md).
+
+## Related
+
+- [Getting started](../getting-started/what-is-prism-rag.md) · [Administration guide](../guide/administration.md)
+- [Architecture](../architecture/README.md) · [Extending](../extending/README.md) · [Contributing](../contributing/README.md)
+- [Glossary](../reference/glossary.md)
+- Design document 07, [API, security and operations](../../../design/07-api-security-operations.md); [Docker Compose specification](../../../implementation/13-docker-compose.md)

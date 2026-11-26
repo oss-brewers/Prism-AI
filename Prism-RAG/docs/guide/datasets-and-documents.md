@@ -1,0 +1,188 @@
+# Datasets and documents
+
+**Level:** Beginner → Advanced · **Status:** Designed — datasets, upload, the document lifecycle, ingestion runs and their UI and CLI arrive with Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); the file manager, URL import, metadata management, document overrides and the embedding-model change with WP-5.11 and WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
+
+## In short
+
+A **dataset** is a collection of documents that are processed the same way and searched together, for example "Product manuals" or "HR policies". You create a dataset, drop files into it, and Prism-RAG reads each file, cuts it into small passages, and indexes them so they can be found later. Every document shows live progress while this happens, and you can stop, retry or re-run it. A re-run never leaves a document half-searchable: the old version stays in use until the new one is complete.
+
+## Key ideas
+
+| Idea | What it means |
+|---|---|
+| **Dataset** | A collection of documents processed with one configuration and searched with one embedding model. It belongs to a workspace and has a [sharing scope](workspaces-and-accounts.md#key-ideas). |
+| **Document** | One source file inside a dataset. |
+| **Ingestion** | Turning a document into searchable chunks: **Parse → Chunk → Enrich → (Compile) → Embed → Index**. See [Ingestion pipeline](../architecture/ingestion-pipeline.md). |
+| **Chunk** | A passage of a document, small enough to hand to a model, which search returns. See [Parsing and chunking](parsing-and-chunking.md). |
+| **Parsing mode** | How a dataset's documents are processed: a built-in **template** (General, Q&A, Table, …) or a published version of a custom **pipeline**. |
+| **Embedding model** | The model that turns chunks into vectors for semantic search. One per dataset, chosen at creation. See [Model providers](model-providers.md). |
+| **Ingestion run** | One attempt to ingest one document, with its stages, timings, counts and messages. |
+| **Generation** | One complete indexed version of a document. A re-parse builds a new generation beside the old one and switches to it in one step. |
+| **File manager** | A workspace-level store of folders and files, independent of datasets, so one file can feed several datasets. |
+
+## Datasets
+
+### Creating a dataset (designed, WP-3.1, WP-3.13)
+
+Editors and above create datasets from **Datasets → New** (or `prismrag dataset create`, or `POST /datasets`). The basic settings (FR-DS-002):
+
+| Setting | Rule or default |
+|---|---|
+| Name | Up to 128 characters, unique per owner (case-insensitive); a duplicate is rejected with a field error |
+| Description, avatar | Avatar up to 4 MB |
+| Primary language | Used for text analysis |
+| Sharing scope | Private or Workspace |
+| Embedding model | The workspace default when you choose none; its dimensions are captured at creation |
+| Retrieval priority | 0 to 100, default 0; added to this dataset's scores when several datasets are searched together |
+| Parsing mode | A built-in template (General by default) or a pinned custom pipeline version |
+
+### The dataset overview (designed)
+
+Each dataset shows its document count, chunk count, token count, total size, a summary of ingestion states and the last update (FR-DS-008). The list can be searched, sorted and paged.
+
+### Changing the configuration
+
+- **Parsing configuration** changes affect only documents parsed afterwards. To bring existing documents in line, use **Apply to existing documents**, which re-parses selected or all documents (FR-DS-007). The UI warns first if documents have manual chunk edits, and says how many.
+- **Pinned pipelines**: a dataset that uses a custom pipeline is pinned to one published version; publishing a newer version does not change the dataset until you select it (FR-DS-006, WP-6.13, R3).
+- **Embedding model**: free to change while the dataset has no chunks. Once it has chunks, a change is accepted only after a **compatibility check** on a sample of stored vectors: identical dimensions and a mean cosine similarity of at least **0.90** against re-embedded samples. Otherwise the change is refused and the previous model is kept. A change never re-embeds automatically (FR-DS-003, WP-5.11, R2).
+- **Re-embed**: an explicit operation rebuilds every vector with a new model as a background job with progress. Search keeps using the old vectors until each document switches, atomically (FR-DS-004, WP-5.13, R2).
+
+### Deleting a dataset
+
+Deletion removes the dataset's documents, chunks, vectors, artifacts and stored files (a file shared with another document or the file manager stays), as a background job that is safe to retry. Afterwards no chunk or stored file of it remains (FR-DS-009).
+
+## Documents
+
+### Adding documents (designed)
+
+| Path | How | Arrives with |
+|---|---|---|
+| **Upload** | Drag and drop several files onto the dataset's **Documents** page; large files use a resumable upload | WP-3.2, WP-3.13 (R1) |
+| **Link workspace files** | From the file manager, link files to one or more datasets; each link creates a document sharing one stored copy | WP-5.12 (R2) |
+| **From a URL** | The URL is fetched (protected against server-side request forgery, with size and type limits) and stored | WP-5.12 (R2) |
+| **From a data source** | Synchronised from a connector | WP-8.1 (R4); see [Data sources and channels](data-sources-and-channels.md) |
+
+Each path yields a document in state **Pending**. Parsing starts when you choose **Parse** on one or many documents, or automatically on upload when enabled (FR-ING-003).
+
+Upload limits (FR-FILE-002): at most **1 GiB** per file and **32 files** per request by default, and a list of allowed extensions, all configurable. An oversized upload is refused early with `413`. Uploads stream to storage while being hashed, so memory stays bounded; identical bytes uploaded twice in a workspace are stored once (content-addressed by SHA-256). The file type is detected from the file's content, with the extension as fallback; a disallowed type is refused.
+
+### The document lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: added
+    Pending --> Queued: parse
+    Queued --> Running: a worker picks it up
+    Running --> Succeeded: new version active
+    Running --> Failed: a stage failed after retries
+    Running --> Cancelled: cancel
+    Queued --> Cancelled: cancel
+    Failed --> Queued: retry (resumes at the failed stage)
+    Running --> Queued: worker lost; another resumes it
+```
+
+- **Running** shows the current stage, a percentage, counts (pages, chunks, tokens) and readable messages, pushed to the page within 2 seconds of a change (FR-ING-010).
+- **Cancel** a queued or running document; it takes effect within **10 seconds** and the previous indexed version, if any, stays searchable (FR-ING-004).
+- **Retry**: a failed stage is retried automatically with backoff (3 attempts by default). A manual retry resumes from the last completed stage rather than starting again (FR-ING-006). A permanent failure (corrupt file, unsupported content, a parser that crashed twice) fails the run with a message naming the stage, without retries.
+- **Re-parse** replaces a document's chunks **atomically**: the new version becomes searchable in one step and the old one is removed afterwards. Search never sees a partial or empty document (FR-ING-005).
+- Re-running a document whose content and configuration did not change reuses the cached parse results and embeddings, so it makes no embedding calls (FR-ING-012).
+- Every transition is recorded; an illegal one is impossible (FR-ING-002).
+
+### Other document actions
+
+| Action | Behaviour | Requirement |
+|---|---|---|
+| Enable / disable | A disabled document stays indexed but is excluded from retrieval | FR-ING-007 |
+| Rename, delete | Delete removes its chunks and artifacts and cancels an active run | FR-ING-009 |
+| Download | Returns the identical original bytes | FR-ING-009 |
+| View and edit metadata | See [Metadata](#metadata) | FR-ING-009 |
+| Bulk actions | Parse, cancel, enable, disable, delete over a selection | FR-ING-003 |
+| Per-document overrides | Parsing settings and page ranges that apply to that document only (WP-5.11, R2) | FR-ING-008 |
+| Thumbnail | The first page or slide, available before parsing finishes (WP-5.5, R2) | FR-PARSE-032 |
+
+### Watching ingestion
+
+- **Dataset ingestion log**: one entry per run with status, duration, stage timings, counts and error, with drill-down to each stage's messages, filtered by status and date. Kept **30 days** by default (FR-DS-014). A failed run shows the failing stage and its error.
+- **Workspace task list**: all queued and running work in the workspace, with bulk stop and remove (FR-ING-011).
+- **Live stream**: `GET /datasets/{id}/events` (server-sent events) pushes progress to the UI and to programs.
+
+### Limits and fairness
+
+| Control | Default | Requirement |
+|---|---|---|
+| Maximum pages per run | No cap | FR-ING-013 |
+| Embedded images per run | 1,024 | FR-ING-013 |
+| Bytes per image | 32 MiB | FR-ING-013 |
+| Image bytes per run | 1 GiB | FR-ING-013 |
+| Parallel ingestion jobs per worker | 1 (`Concurrency:ingestion`) | FR-ING-014 |
+| Parallel pages per process (layout analysis) | 2 | FR-ING-014 |
+
+Exceeding an image or size budget skips the excess with a warning instead of failing the run. Workers serve workspaces round-robin, so one busy workspace cannot starve the others.
+
+## File manager
+
+*Designed — WP-5.12 (release R2).*
+
+A workspace-level store of folders and files (FR-FILE-001…007):
+
+- Create folders; upload files by drag-and-drop, multi-select or whole folders (the tree is kept); rename, move, download, delete.
+- Batch move and batch delete, breadcrumbs, search by name.
+- **Link to datasets**: link one or more files to one or more datasets; each link creates a document in the target dataset, and all share one stored copy.
+- In-browser **preview** of PDF, images, text, Markdown, HTML (sanitised), Office documents (converted), audio and video.
+- Deleting a file unlinks and deletes its documents; the stored bytes are removed only when nothing references them any more.
+- An optional **malware-scanning hook** quarantines and reports a flagged upload before it becomes available (FR-FILE-008, WP-9.10, R3).
+
+## Metadata
+
+*Designed — WP-5.11, WP-5.12 (release R2).*
+
+Documents carry **metadata**: named fields such as `author` or `year` that you can filter searches by (see [Retrieval and search](retrieval-and-search.md#metadata-filters)).
+
+- **Metadata management** (FR-DS-011): view the union of fields across a dataset's documents with value counts; add, rename and delete fields; edit values per document or in bulk. A bulk change updates the selected documents and their chunk filters.
+- **Auto-metadata** (FR-DS-012): configure fields a model fills from each document (name, description, type, allowed values), plus the built-in fields `file_name` and `update_time`. See [Enrichment](enrichment-and-knowledge-compilation.md#metadata-extraction).
+- Documents synchronised from a data source carry source metadata (URL, path, author, modified time) and link back to the source in citations (FR-CON-009).
+
+## Tag sets
+
+*Designed — WP-7.10 (release R4).*
+
+A dataset can be designated as a **tag set**: other datasets reference it to tag their chunks automatically (see [auto-tags](enrichment-and-knowledge-compilation.md#auto-tags)). Tags can be listed with counts, renamed (every chunk carrying the tag is updated), merged and deleted (FR-DS-010).
+
+## Reference
+
+### Designed API (shape from the work packages)
+
+| Route | Purpose | Work package |
+|---|---|---|
+| `GET`, `POST /datasets`; `GET`, `PATCH` (with `If-Match`), `DELETE /datasets/{id}`; `GET /datasets/{id}/stats` | Datasets | WP-3.1 |
+| `GET`, `POST /datasets/{id}/documents` (multipart); `/uploads` (resumable) | List and upload | WP-3.2 |
+| `GET`, `PATCH`, `DELETE /datasets/{id}/documents/{docId}`; `…/content`; `…/thumbnail` | One document; download (with range support); thumbnail | WP-3.2 |
+| `POST /datasets/{id}/documents:batch` | Bulk enable, disable, delete | WP-3.2 |
+| `POST /datasets/{id}/documents:parse`, `:cancel`, `:retry` | Ingestion control | WP-3.10 |
+| `GET /datasets/{id}/ingestion-runs`, `GET /ingestion-runs/{id}`, `GET /ingestion-runs` | Ingestion log, run detail, workspace task list | WP-3.10 |
+| `GET /datasets/{id}/events` | Progress stream (SSE) | WP-3.10 |
+| `GET /datasets/{id}/documents/{docId}/chunks` | Chunks in reading order | WP-3.13 |
+| `/datasets/{id}/metadata`; `POST /datasets/{id}/embedding-model:check` | Metadata; embedding compatibility check | WP-5.11 |
+| `/files`, `/folders`, `/files:move`, `/files:link`, `/files/{id}/content`, `/files/{id}/preview` | File manager | WP-5.12 |
+
+### Designed CLI (WP-3.13)
+
+`prismrag dataset list|create|get|update|delete|stats`, `prismrag document list|upload|parse|cancel|status|delete|download` (`document upload --wait` follows progress to completion), `prismrag chunk list`.
+
+### Retention and deletion
+
+- Upload sessions keep their temporary parts for 24 hours.
+- Stored bytes are reference-counted; at zero they are deleted after a grace period.
+- Ingestion log retention: 30 days by default, with a per-workspace override.
+
+### Open points
+
+- The configuration keys for the upload limits (file size, files per request, allowed extensions) and the ingestion run limits are not named in the design.
+- Dataset versions (commit, diff, read as of a commit; FR-DS-013, P3) are unscheduled.
+
+## Related
+
+- [Parsing and chunking](parsing-and-chunking.md) · [Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md) · [Retrieval and search](retrieval-and-search.md) · [Ingestion pipeline](../architecture/ingestion-pipeline.md) · [Domain and data](../architecture/domain-and-data.md)
+- Requirements: [FR-DS](../../../product/02-functional-requirements.md#3-datasets-fr-ds), [FR-FILE](../../../product/02-functional-requirements.md#4-file-manager-fr-file), [FR-ING](../../../product/02-functional-requirements.md#5-documents-and-ingestion-fr-ing)
+- Design: [ingestion run model](../../../design/05-ingestion-and-document-intelligence.md#2-run-model), [limits and failure handling](../../../design/05-ingestion-and-document-intelligence.md#12-limits-and-failure-handling)
+- Work packages: [Phase 3](../../../implementation/04-phase-3-knowledge-and-ingestion.md); WP-5.11 to 5.13 in [Phase 5](../../../implementation/06-phase-5-document-intelligence.md)
