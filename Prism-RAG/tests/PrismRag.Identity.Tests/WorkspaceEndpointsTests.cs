@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
-using PrismRag.Identity.Endpoints;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;

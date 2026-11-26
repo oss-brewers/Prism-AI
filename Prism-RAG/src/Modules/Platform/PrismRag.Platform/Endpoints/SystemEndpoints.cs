@@ -1,9 +1,14 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
 
-namespace PrismRag.Api.System;
+namespace PrismRag.Platform.Endpoints;
 
 /// <summary>What the host says about itself.</summary>
 /// <param name="Product">The name of the product.</param>

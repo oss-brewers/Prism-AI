@@ -1,0 +1,191 @@
+#nullable enable
+const PrismRag.Platform.Contracts.AuditRecord.Failure = "failure" -> string!
+const PrismRag.Platform.Contracts.AuditRecord.Success = "success" -> string!
+const PrismRag.Platform.Contracts.OperationErrorCodes.NotFound = "operation.not_found" -> string!
+const PrismRag.Platform.Contracts.SettingErrorCodes.Invalid = "setting.invalid" -> string!
+const PrismRag.Platform.Contracts.SettingErrorCodes.Unknown = "setting.unknown" -> string!
+const PrismRag.Platform.Contracts.SettingErrorCodes.WrongScope = "setting.wrong_scope" -> string!
+override PrismRag.Platform.Contracts.AuditEventResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.AuditEventResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.AuditEventResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.AuditRecord.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.AuditRecord.GetHashCode() -> int
+override PrismRag.Platform.Contracts.AuditRecord.ToString() -> string!
+override PrismRag.Platform.Contracts.AuditVerification.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.AuditVerification.GetHashCode() -> int
+override PrismRag.Platform.Contracts.AuditVerification.ToString() -> string!
+override PrismRag.Platform.Contracts.OperationResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.OperationResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.OperationResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SetSettingRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SetSettingRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SetSettingRequest.ToString() -> string!
+override PrismRag.Platform.Contracts.SettingKey<T>.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SettingKey<T>.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SettingKey<T>.ToString() -> string!
+override PrismRag.Platform.Contracts.SettingResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SettingResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SettingResponse.ToString() -> string!
+PrismRag.Platform.Contracts.AuditEventResponse
+PrismRag.Platform.Contracts.AuditEventResponse.<Clone>$() -> PrismRag.Platform.Contracts.AuditEventResponse!
+PrismRag.Platform.Contracts.AuditEventResponse.Action.get -> string!
+PrismRag.Platform.Contracts.AuditEventResponse.Action.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Actor.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Platform.Contracts.AuditEventResponse.Actor.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.At.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.AuditEventResponse.At.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.AuditEventResponse(long Sequence, System.DateTimeOffset At, string! Action, string! Outcome, PrismRag.SharedKernel.Ids.WorkspaceId? Workspace, PrismRag.SharedKernel.Ids.UserId? Actor, string? TargetKind, string? TargetId, string? SourceAddress, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Details, string! Hash) -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Deconstruct(out long Sequence, out System.DateTimeOffset At, out string! Action, out string! Outcome, out PrismRag.SharedKernel.Ids.WorkspaceId? Workspace, out PrismRag.SharedKernel.Ids.UserId? Actor, out string? TargetKind, out string? TargetId, out string? SourceAddress, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Details, out string! Hash) -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Platform.Contracts.AuditEventResponse.Details.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Equals(PrismRag.Platform.Contracts.AuditEventResponse? other) -> bool
+PrismRag.Platform.Contracts.AuditEventResponse.Hash.get -> string!
+PrismRag.Platform.Contracts.AuditEventResponse.Hash.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Outcome.get -> string!
+PrismRag.Platform.Contracts.AuditEventResponse.Outcome.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Sequence.get -> long
+PrismRag.Platform.Contracts.AuditEventResponse.Sequence.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.SourceAddress.get -> string?
+PrismRag.Platform.Contracts.AuditEventResponse.SourceAddress.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.TargetId.get -> string?
+PrismRag.Platform.Contracts.AuditEventResponse.TargetId.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.TargetKind.get -> string?
+PrismRag.Platform.Contracts.AuditEventResponse.TargetKind.init -> void
+PrismRag.Platform.Contracts.AuditEventResponse.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Platform.Contracts.AuditEventResponse.Workspace.init -> void
+PrismRag.Platform.Contracts.AuditRecord
+PrismRag.Platform.Contracts.AuditRecord.<Clone>$() -> PrismRag.Platform.Contracts.AuditRecord!
+PrismRag.Platform.Contracts.AuditRecord.Action.get -> string!
+PrismRag.Platform.Contracts.AuditRecord.Action.init -> void
+PrismRag.Platform.Contracts.AuditRecord.Actor.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Platform.Contracts.AuditRecord.Actor.init -> void
+PrismRag.Platform.Contracts.AuditRecord.AuditRecord(string! Action, string! Outcome, PrismRag.SharedKernel.Ids.WorkspaceId? Workspace = null, PrismRag.SharedKernel.Ids.UserId? Actor = null, string? TargetKind = null, string? TargetId = null, string? SourceAddress = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Details = null) -> void
+PrismRag.Platform.Contracts.AuditRecord.Deconstruct(out string! Action, out string! Outcome, out PrismRag.SharedKernel.Ids.WorkspaceId? Workspace, out PrismRag.SharedKernel.Ids.UserId? Actor, out string? TargetKind, out string? TargetId, out string? SourceAddress, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Details) -> void
+PrismRag.Platform.Contracts.AuditRecord.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Platform.Contracts.AuditRecord.Details.init -> void
+PrismRag.Platform.Contracts.AuditRecord.Equals(PrismRag.Platform.Contracts.AuditRecord? other) -> bool
+PrismRag.Platform.Contracts.AuditRecord.Outcome.get -> string!
+PrismRag.Platform.Contracts.AuditRecord.Outcome.init -> void
+PrismRag.Platform.Contracts.AuditRecord.SourceAddress.get -> string?
+PrismRag.Platform.Contracts.AuditRecord.SourceAddress.init -> void
+PrismRag.Platform.Contracts.AuditRecord.TargetId.get -> string?
+PrismRag.Platform.Contracts.AuditRecord.TargetId.init -> void
+PrismRag.Platform.Contracts.AuditRecord.TargetKind.get -> string?
+PrismRag.Platform.Contracts.AuditRecord.TargetKind.init -> void
+PrismRag.Platform.Contracts.AuditRecord.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Platform.Contracts.AuditRecord.Workspace.init -> void
+PrismRag.Platform.Contracts.AuditVerification
+PrismRag.Platform.Contracts.AuditVerification.<Clone>$() -> PrismRag.Platform.Contracts.AuditVerification!
+PrismRag.Platform.Contracts.AuditVerification.AuditVerification(long Checked, bool Intact, long? FirstBroken) -> void
+PrismRag.Platform.Contracts.AuditVerification.Checked.get -> long
+PrismRag.Platform.Contracts.AuditVerification.Checked.init -> void
+PrismRag.Platform.Contracts.AuditVerification.Deconstruct(out long Checked, out bool Intact, out long? FirstBroken) -> void
+PrismRag.Platform.Contracts.AuditVerification.Equals(PrismRag.Platform.Contracts.AuditVerification? other) -> bool
+PrismRag.Platform.Contracts.AuditVerification.FirstBroken.get -> long?
+PrismRag.Platform.Contracts.AuditVerification.FirstBroken.init -> void
+PrismRag.Platform.Contracts.AuditVerification.Intact.get -> bool
+PrismRag.Platform.Contracts.AuditVerification.Intact.init -> void
+PrismRag.Platform.Contracts.IAuditLog
+PrismRag.Platform.Contracts.IAuditLog.AppendAsync(PrismRag.Platform.Contracts.AuditRecord! record, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IOperationTracker
+PrismRag.Platform.Contracts.IOperationTracker.CompleteAsync(System.Guid operation, string? result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IOperationTracker.FailAsync(System.Guid operation, PrismRag.SharedKernel.Error! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IOperationTracker.ReportAsync(System.Guid operation, int percent, string? message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IOperationTracker.StartAsync(string! kind, string? resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Guid>!
+PrismRag.Platform.Contracts.ISettingKey
+PrismRag.Platform.Contracts.ISettingKey.Check(object? value) -> string?
+PrismRag.Platform.Contracts.ISettingKey.DefaultValue.get -> object?
+PrismRag.Platform.Contracts.ISettingKey.Description.get -> string!
+PrismRag.Platform.Contracts.ISettingKey.Name.get -> string!
+PrismRag.Platform.Contracts.ISettingKey.Scope.get -> PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.ISettingKey.ValueType.get -> System.Type!
+PrismRag.Platform.Contracts.ISettings
+PrismRag.Platform.Contracts.ISettings.GetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T>! key, PrismRag.SharedKernel.Ids.WorkspaceId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+PrismRag.Platform.Contracts.ISettings.SetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T>! key, T value, PrismRag.SharedKernel.Ids.WorkspaceId? workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Platform.Contracts.OperationErrorCodes
+PrismRag.Platform.Contracts.OperationResponse
+PrismRag.Platform.Contracts.OperationResponse.<Clone>$() -> PrismRag.Platform.Contracts.OperationResponse!
+PrismRag.Platform.Contracts.OperationResponse.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.OperationResponse.CreatedAt.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Deconstruct(out System.Guid Id, out string! Kind, out string! Status, out int Progress, out string? Message, out string? Resource, out string? Result, out string? ErrorCode, out string? ErrorMessage, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.OperationResponse.Equals(PrismRag.Platform.Contracts.OperationResponse? other) -> bool
+PrismRag.Platform.Contracts.OperationResponse.ErrorCode.get -> string?
+PrismRag.Platform.Contracts.OperationResponse.ErrorCode.init -> void
+PrismRag.Platform.Contracts.OperationResponse.ErrorMessage.get -> string?
+PrismRag.Platform.Contracts.OperationResponse.ErrorMessage.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Id.get -> System.Guid
+PrismRag.Platform.Contracts.OperationResponse.Id.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Kind.get -> string!
+PrismRag.Platform.Contracts.OperationResponse.Kind.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Message.get -> string?
+PrismRag.Platform.Contracts.OperationResponse.Message.init -> void
+PrismRag.Platform.Contracts.OperationResponse.OperationResponse(System.Guid Id, string! Kind, string! Status, int Progress, string? Message, string? Resource, string? Result, string? ErrorCode, string? ErrorMessage, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.OperationResponse.Progress.get -> int
+PrismRag.Platform.Contracts.OperationResponse.Progress.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Resource.get -> string?
+PrismRag.Platform.Contracts.OperationResponse.Resource.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Result.get -> string?
+PrismRag.Platform.Contracts.OperationResponse.Result.init -> void
+PrismRag.Platform.Contracts.OperationResponse.Status.get -> string!
+PrismRag.Platform.Contracts.OperationResponse.Status.init -> void
+PrismRag.Platform.Contracts.OperationResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.OperationResponse.UpdatedAt.init -> void
+PrismRag.Platform.Contracts.SetSettingRequest
+PrismRag.Platform.Contracts.SetSettingRequest.<Clone>$() -> PrismRag.Platform.Contracts.SetSettingRequest!
+PrismRag.Platform.Contracts.SetSettingRequest.Deconstruct(out System.Text.Json.JsonElement Value) -> void
+PrismRag.Platform.Contracts.SetSettingRequest.Equals(PrismRag.Platform.Contracts.SetSettingRequest? other) -> bool
+PrismRag.Platform.Contracts.SetSettingRequest.SetSettingRequest(System.Text.Json.JsonElement Value) -> void
+PrismRag.Platform.Contracts.SetSettingRequest.Value.get -> System.Text.Json.JsonElement
+PrismRag.Platform.Contracts.SetSettingRequest.Value.init -> void
+PrismRag.Platform.Contracts.SettingErrorCodes
+PrismRag.Platform.Contracts.SettingKey<T>
+PrismRag.Platform.Contracts.SettingKey<T>.<Clone>$() -> PrismRag.Platform.Contracts.SettingKey<T>!
+PrismRag.Platform.Contracts.SettingKey<T>.Check(object? value) -> string?
+PrismRag.Platform.Contracts.SettingKey<T>.Deconstruct(out string! Name, out T Default, out PrismRag.Platform.Contracts.SettingScope Scope, out string! Description, out System.Func<T, string?>? Validate) -> void
+PrismRag.Platform.Contracts.SettingKey<T>.Default.get -> T
+PrismRag.Platform.Contracts.SettingKey<T>.Default.init -> void
+PrismRag.Platform.Contracts.SettingKey<T>.DefaultValue.get -> object?
+PrismRag.Platform.Contracts.SettingKey<T>.Description.get -> string!
+PrismRag.Platform.Contracts.SettingKey<T>.Description.init -> void
+PrismRag.Platform.Contracts.SettingKey<T>.Equals(PrismRag.Platform.Contracts.SettingKey<T>? other) -> bool
+PrismRag.Platform.Contracts.SettingKey<T>.Name.get -> string!
+PrismRag.Platform.Contracts.SettingKey<T>.Name.init -> void
+PrismRag.Platform.Contracts.SettingKey<T>.Scope.get -> PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.SettingKey<T>.Scope.init -> void
+PrismRag.Platform.Contracts.SettingKey<T>.SettingKey(string! Name, T Default, PrismRag.Platform.Contracts.SettingScope Scope, string! Description, System.Func<T, string?>? Validate = null) -> void
+PrismRag.Platform.Contracts.SettingKey<T>.Validate.get -> System.Func<T, string?>?
+PrismRag.Platform.Contracts.SettingKey<T>.Validate.init -> void
+PrismRag.Platform.Contracts.SettingKey<T>.ValueType.get -> System.Type!
+PrismRag.Platform.Contracts.SettingResponse
+PrismRag.Platform.Contracts.SettingResponse.<Clone>$() -> PrismRag.Platform.Contracts.SettingResponse!
+PrismRag.Platform.Contracts.SettingResponse.Deconstruct(out string! Name, out string! Description, out string! Scope, out string! Default, out string? Value) -> void
+PrismRag.Platform.Contracts.SettingResponse.Default.get -> string!
+PrismRag.Platform.Contracts.SettingResponse.Default.init -> void
+PrismRag.Platform.Contracts.SettingResponse.Description.get -> string!
+PrismRag.Platform.Contracts.SettingResponse.Description.init -> void
+PrismRag.Platform.Contracts.SettingResponse.Equals(PrismRag.Platform.Contracts.SettingResponse? other) -> bool
+PrismRag.Platform.Contracts.SettingResponse.Name.get -> string!
+PrismRag.Platform.Contracts.SettingResponse.Name.init -> void
+PrismRag.Platform.Contracts.SettingResponse.Scope.get -> string!
+PrismRag.Platform.Contracts.SettingResponse.Scope.init -> void
+PrismRag.Platform.Contracts.SettingResponse.SettingResponse(string! Name, string! Description, string! Scope, string! Default, string? Value) -> void
+PrismRag.Platform.Contracts.SettingResponse.Value.get -> string?
+PrismRag.Platform.Contracts.SettingResponse.Value.init -> void
+PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.SettingScope.Both = PrismRag.Platform.Contracts.SettingScope.Platform | PrismRag.Platform.Contracts.SettingScope.Workspace -> PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.SettingScope.Platform = 1 -> PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.SettingScope.Workspace = 2 -> PrismRag.Platform.Contracts.SettingScope
+static PrismRag.Platform.Contracts.AuditEventResponse.operator !=(PrismRag.Platform.Contracts.AuditEventResponse? left, PrismRag.Platform.Contracts.AuditEventResponse? right) -> bool
+static PrismRag.Platform.Contracts.AuditEventResponse.operator ==(PrismRag.Platform.Contracts.AuditEventResponse? left, PrismRag.Platform.Contracts.AuditEventResponse? right) -> bool
+static PrismRag.Platform.Contracts.AuditRecord.operator !=(PrismRag.Platform.Contracts.AuditRecord? left, PrismRag.Platform.Contracts.AuditRecord? right) -> bool
+static PrismRag.Platform.Contracts.AuditRecord.operator ==(PrismRag.Platform.Contracts.AuditRecord? left, PrismRag.Platform.Contracts.AuditRecord? right) -> bool
+static PrismRag.Platform.Contracts.AuditVerification.operator !=(PrismRag.Platform.Contracts.AuditVerification? left, PrismRag.Platform.Contracts.AuditVerification? right) -> bool
+static PrismRag.Platform.Contracts.AuditVerification.operator ==(PrismRag.Platform.Contracts.AuditVerification? left, PrismRag.Platform.Contracts.AuditVerification? right) -> bool
+static PrismRag.Platform.Contracts.OperationResponse.operator !=(PrismRag.Platform.Contracts.OperationResponse? left, PrismRag.Platform.Contracts.OperationResponse? right) -> bool
+static PrismRag.Platform.Contracts.OperationResponse.operator ==(PrismRag.Platform.Contracts.OperationResponse? left, PrismRag.Platform.Contracts.OperationResponse? right) -> bool
+static PrismRag.Platform.Contracts.SetSettingRequest.operator !=(PrismRag.Platform.Contracts.SetSettingRequest? left, PrismRag.Platform.Contracts.SetSettingRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetSettingRequest.operator ==(PrismRag.Platform.Contracts.SetSettingRequest? left, PrismRag.Platform.Contracts.SetSettingRequest? right) -> bool
+static PrismRag.Platform.Contracts.SettingKey<T>.operator !=(PrismRag.Platform.Contracts.SettingKey<T>? left, PrismRag.Platform.Contracts.SettingKey<T>? right) -> bool
+static PrismRag.Platform.Contracts.SettingKey<T>.operator ==(PrismRag.Platform.Contracts.SettingKey<T>? left, PrismRag.Platform.Contracts.SettingKey<T>? right) -> bool
+static PrismRag.Platform.Contracts.SettingResponse.operator !=(PrismRag.Platform.Contracts.SettingResponse? left, PrismRag.Platform.Contracts.SettingResponse? right) -> bool
+static PrismRag.Platform.Contracts.SettingResponse.operator ==(PrismRag.Platform.Contracts.SettingResponse? left, PrismRag.Platform.Contracts.SettingResponse? right) -> bool

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Platform module: what other modules and the building blocks may know of it: runtime
+    settings, the audit log and long-running operations, with their requests, responses and error codes.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

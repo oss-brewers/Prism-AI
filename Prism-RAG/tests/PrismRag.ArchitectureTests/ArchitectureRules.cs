@@ -58,7 +58,8 @@ internal static class ArchitectureRules
 
     // The functional combinators of the result type take the asynchronous step as a delegate; the caller's
     // delegate carries the cancellation token.
-    private static readonly string[] _cancellationExempt = ["PrismRag.SharedKernel.Result", "PrismRag.SharedKernel.Result`1", "PrismRag.SharedKernel.ResultExtensions"];
+    // PageRequest.BindAsync has the name and parameters minimal APIs look for when they bind a parameter.
+    private static readonly string[] _cancellationExempt = ["PrismRag.SharedKernel.Result", "PrismRag.SharedKernel.Result`1", "PrismRag.SharedKernel.ResultExtensions", "PrismRag.Infrastructure.Api.PageRequest"];
 
     // ---- Module boundaries ---------------------------------------------------------------------------------
 

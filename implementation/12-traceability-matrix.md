@@ -24,7 +24,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ConversationCommandsTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
-| FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditCoverageTests` |
+| FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditTrailTests`, `AuditCoverageTests` |
 | FR-ID-041 | 1.7, 1.12 | `AuthEndpointsTests`, `ShellJourneyTests` |
 | FR-ID-042 | 9.1 | `AccountDeletionTests`, `WorkspaceDeletionTests` |
 
@@ -177,13 +177,13 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CH-001, 003…007 | 8.6 | `ChannelInboxTests`, `ChannelDispatcherTests`, `ChannelRuntimeServiceTests`, `ChannelWebhookEndpointTests` |
 | FR-CH-002 | 8.7 | `<Channel>Conformance` |
 | FR-API-001 | 1.12 | `WebUsesPublicApiTests` |
-| FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
+| FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `ValidationFilterTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `EventStreamTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
 | FR-API-010 | 4.9, 6.12 | `ChatCompletionsEndpointTests`, `OpenAIClientCompatibilityTests`, `AgentCompletionAdapterTests`, `EmbeddingsEndpointTests` |
 | FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
 | FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests` |
 | FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests` |
 | FR-API-030, 031 | 1.12, 9.4 | `CliCommandCoverageTests`, `CliJourneyTests`, `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
-| FR-ADM-001…003, 005, 008 | 9.2 | `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `DeadLetterTests` |
+| FR-ADM-001…003, 005, 008 | 1.11, 9.2 | `SettingsTests`, `AuditLogTests`, `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `DeadLetterTests` |
 | FR-ADM-004 | 6.10 | `SandboxAdminTests` |
 | FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `RetentionJobsTests` |
 | FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
@@ -235,7 +235,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SEC-012 | 1.11 | `RateLimitingTests` |
 | NFR-SEC-013 | 0.2, 9.7 | `scan` target, `ImageTests` |
 | NFR-SEC-014 | 0.5 | `DynamicPluginLoaderTests` |
-| NFR-SEC-016 | 1.11 | `AuditLogTests` |
+| NFR-SEC-016 | 1.11 | `AuditLogTests`, `AuditTrailTests` |
 | NFR-SEC-017 | 9.10 | Penetration test report |
 | NFR-PRIV-001, 006 | 9.10 | `EgressInventoryTests` |
 | NFR-PRIV-002 | 2.3, 9.8 | `TelemetryShapeTests`, `TelemetryContentTests` |

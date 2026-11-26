@@ -66,6 +66,7 @@ public static class IdentityModule
         services.AddScoped<IPrincipalStatus, PrincipalStatus>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddPrismRagEndpointSecurity();
+        services.AddEndpointModule<IdentityEndpointModule>();
 
         // API keys and embed tokens (WP-1.9). The default scheme sends each request to the scheme of its credential.
         services.AddScoped<ApiKeyAuthenticator>();
@@ -108,9 +109,18 @@ public static class IdentityModule
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+        new IdentityEndpointModule().MapEndpoints(endpoints);
+        return endpoints;
+    }
+}
+
+/// <summary>The module's routes, which the API host maps with every other module's.</summary>
+internal sealed class IdentityEndpointModule : IEndpointModule
+{
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
         AuthEndpoints.Map(endpoints);
         WorkspaceEndpoints.Map(endpoints);
         ApiKeyEndpoints.Map(endpoints);
-        return endpoints;
     }
 }

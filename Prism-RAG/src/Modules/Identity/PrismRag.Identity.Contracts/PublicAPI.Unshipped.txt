@@ -24,6 +24,7 @@ const PrismRag.Identity.Contracts.PermissionErrorCodes.NotFound = "resource.not_
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.Credential = "prismrag:credential" -> string!
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.CredentialId = "prismrag:credential_id" -> string!
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.EmbedResource = "prismrag:embed_resource" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.PlatformAdmin = "prismrag:platform_admin" -> string!
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.ResourceScope = "prismrag:resource_scope" -> string!
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.Scope = "prismrag:scope" -> string!
 const PrismRag.Identity.Contracts.PrismRagClaimTypes.UserId = "sub" -> string!

@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.10 (complete; they wait for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.11 (complete; they wait for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 1 | 9 | 0 | 0 | 2 |
+| 1 — Platform Core | R1 | 12 | 1 | 10 | 0 | 0 | 1 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **12** | **0** | **0** | **111** |
+| **Total** |  | **131** | **8** | **13** | **0** | **0** | **110** |
 <!-- summary:end -->
 
 ## Work packages
@@ -74,7 +74,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.8 | Workspaces, members and invitations | M | 1.7 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.7 is. Membership changes take effect with the next request on every host; workspace switching works through the API; every tier and the coverage gate pass; see the record below |
 | 1.9 | API keys and embed tokens | M | 1.8 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.8 is. The database holds no usable key or token; every tier and the coverage gate pass; see the record below |
 | 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.8 and WP-1.9 are. A route without security metadata, or a workspace-owned entity without an isolation seeder, fails the tests; every tier and the coverage gate pass; see the record below |
-| 1.11 | API conventions and Platform module | L | 1.3, 1.10 | Not started |  |  |  |
+| 1.11 | API conventions and Platform module | L | 1.3, 1.10 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.3 and WP-1.10 are. `openapi/v1.json` is committed and checked for breaking changes; the four audited actions each write one record; every tier and the coverage gate pass; see the record below |
 | 1.12 | Client library, CLI skeleton and web shell | L | 1.11 | Not started |  |  |  |
 
 ### Phase 2 — Model Gateway (R1)
@@ -751,6 +751,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The pipeline failed twice on tests of earlier work packages that a slower runner exposed. The constant-time test of WP-1.9 read its source through the path compiled into it, which a CI build maps; it now finds the source from the solution root. A concurrency test of WP-1.4 released its jobs once two had been handed out, before both ran; it now waits for two running handlers.
 
+### WP-1.11 — API conventions and Platform module
+
+**State on 2026-11-26:** complete; in review only because it depends on WP-1.3 and WP-1.10, which wait for WP-0.10 and WP-1.2.
+
+| Delivered | Where |
+|---|---|
+| Endpoint modules, the request protection of every group, validation, problem documents and the catalogue of error codes, idempotency keys, entity tags, cursor paging, rate and body-size limits from the runtime settings, server-sent events, the audit filter and the platform-administration declaration | `PrismRag.Infrastructure/Api` |
+| The Platform module: typed runtime settings with a cache every host evicts on a change, the append-only audit log with its hash chain, long-running operations, the administration routes and the system information | `src/Modules/Platform` |
+| The tables `platform_settings`, `workspace_settings`, `operations`, `audit_events` and `idempotency_records`; the relational schema at 1.5 | the Platform `Initial` and the infrastructure `Idempotency` migrations |
+| The API description with security schemes, the problem schema and every error code; committed, and the web client's types generated from it | `PrismRagOpenApiTransformer`; `openapi/v1.json`; `src/Clients/prismrag-client-ts/src/schema.d.ts` |
+| The routes of the Identity module audited, and mapped as an endpoint module | `src/Modules/Identity/PrismRag.Identity/Endpoints` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: 14 cases of the Platform module, 36 of the API conventions, 2 of the API description, and 2 of the audit trail and one of the administration routes in the security suite |
+| Completion criterion: `openapi/v1.json` committed, the breaking-change check in CI | Committed; `verify` (and so the pipeline) runs `openapi-check`, which generates the description from the host and fails on a breaking change; the host's test fails when the committed description is not the one it generates. Every authentication route is in it, which completes WP-1.7's criterion |
+| Completion criterion: one audit record each for sign-in, key creation, membership change and settings change | `AuditTrailTests` performs each through the API and finds exactly one record of each, with actor, workspace, target and outcome; the chain verifies |
+| `verify` and every tier, the coverage gate | All pass: 1,070 unit, 238 component, 425 conformance (12 skipped as before), 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Platform` 98.7 % line and 92.5 % branch, `PrismRag.Identity` 97 % and 92.6 %, `PrismRag.Infrastructure` 96.2 % and 88.6 % |
+
+**Found on the way.** The hash chain broke on real clock times: PostgreSQL keeps a time to the microsecond, and the hash had been taken of the finer time in memory; the time is now cut to the microsecond before both. An audit record of a member change named the caller's personal workspace rather than the one the route names. The rate limit of the authentication routes, ten a minute from one address, stopped the security suite, which signs in many users; it raises the limits through the runtime settings, as an operator would. Registering the settings deduplicated them by their type, so only the first integer setting was known. The isolation suite found the Platform module's workspace-owned entities without seeders, as it should; they have them now.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -910,3 +931,16 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.10 | `FilterReadableTests` (Component) | A case of `PermissionServiceTests` (Unit) on a list | No module has a shareable table yet; the expression is tested where its first resource arrives |
 | 2026-11-26 | 1.10 | `AuthorizationMatrixGenerator` and `IsolationSuite` with `IIsolationSeeder`s registered by modules | The generation is part of `AuthorizationMatrixTests` over `SecurityHost`; `IIsolationSeeder`s are listed in `IsolationSuite.Seeders` of the test project (none yet: no workspace-owned entity exists), and the suite fails for an entity without one | Modules do not reference test code |
 | 2026-11-26 | 1.10 | Not in the plan | The workspace endpoints of WP-1.8 declare permissions and are checked before their handlers; `POST /api/v1/workspaces/{id}/leave` lets any member leave, since removing a member needs `ManageMembers` | A viewer could leave only through the removal route, which the matrix keeps for owners and admins |
+| 2026-11-26 | 1.11 | `IEndpointModule` with module endpoint discovery | Each module registers its routes with `AddEndpointModule<T>()` and the API host maps them with `MapPrismRagEndpoints()`; `MapIdentityEndpoints` stays for the module's own tests. `Protected()` (HTTPS and anti-forgery) moves from the Identity module to `PrismRag.Infrastructure/Api` | Discovery through the services a host registered maps only the modules the host has; the protection is needed by every module's routes |
+| 2026-11-26 | 1.11 | `ValidationEndpointFilter<T>` on every route | A route opts in with `.WithValidation<TBuilder, T>()`; unknown JSON properties are refused for every route by the host's serializer settings | The Identity module's commands are validated by the dispatcher's validators already; the filter serves routes whose body is the request itself |
+| 2026-11-26 | 1.11 | `IdempotencyEndpointFilter`: store the request hash and response | The hash covers the method, the path and the bound arguments; only a success is kept, and a failure gives the key back; a repeat while the first runs is 409. `POST /api/v1/workspaces` takes it; key creation and invitations do not | A body is read before the filter runs; a kept answer of key creation or of an invitation without email would store a secret in the clear |
+| 2026-11-26 | 1.11 | `IfMatchEndpointFilter` enforced on configuration resources | The tags, the filter (428) and the check (412) exist and are tested; no route of Phase 1 requires `If-Match`, and the settings of the administration API are written last-wins | The configuration resources (datasets, assistants, models) arrive from Phase 2 on |
+| 2026-11-26 | 1.11 | `CursorPagination` on the list endpoints | `PageRequest`, `Page<T>` and keyset paging on a time-ordered id exist and are tested; the short lists of Phase 1 (workspaces, members, invitations, keys) stay plain arrays, and the audit log pages by `before` its oldest sequence | Changing the shape of the lists of WP-1.8 and WP-1.9 would break their clients for no gain; the long lists arrive with datasets and documents |
+| 2026-11-26 | 1.11 | `RateLimitingSetup` with the framework's partitioned limiters, before authentication (design document 07, section 1.2) | A middleware of fixed windows of a minute per class and partition, after authentication; classes authentication, management and public embed; inference, uploads and webhooks join with their routes. Design document 07 is corrected | The limits are runtime settings read asynchronously, and the partition is the credential, known only after authentication |
+| 2026-11-26 | 1.11 | `ServerSentEvents` | `EventStreams` | The name clashes with the namespace `System.Net.ServerSentEvents` (CA1724) |
+| 2026-11-26 | 1.11 | `OpenApiTransformers` in `PrismRag.Infrastructure/Api` | `PrismRagOpenApiTransformer` in the API host adds the security schemes, the problem schema and `x-error-codes`; `ErrorCodeCatalog` stays in Infrastructure. Paging parameters and event schemas are added when routes take them | The OpenAPI package belongs to the host |
+| 2026-11-26 | 1.11 | `Setting` + `ISettings` with change notification through the event bus; one `settings` table | `SettingKey<T>` and `ISettings`; two tables, `platform_settings` and `workspace_settings` (the second under row-level security); the change notifies `prismrag_settings` in its transaction; values cached five minutes | A bus subscription reaches one host of its consumer, as WP-1.8 found for memberships; a platform row has no workspace for row-level security |
+| 2026-11-26 | 1.11 | `AuditEvent` in a partitioned table | `audit_events` partitioned by month for 24 months, with a default partition, append-only (the application role may only insert, and a trigger refuses every update and delete), and without row-level security (`ModuleContexts.PlatformUnisolatedTables`) | A month not yet made must still take records; platform administrators read the log across workspaces |
+| 2026-11-26 | 1.11 | Endpoints `/operations/{id}`, `/admin/settings`, `/admin/audit` | Under `/api/v1`; `/admin/audit/verify` added; the administration routes need a platform administrator (`RequirePlatformAdmin`), a new kind of security declaration the matrix tests; `GET /operations/{id}` needs membership of the workspace the request acts in | A route must say what it needs, and an operation belongs to a workspace |
+| 2026-11-26 | 1.11 | WP-1.8: `DeleteWorkspaceCommand` enqueues a deletion operation | Workspace deletion still answers 202 without an operation | An operation belongs to its workspace, whose members the deletion removes at once, so nobody could follow it; it arrives with the modules' deletion work |
+| 2026-11-26 | 1.11 | `openapi-check` generates the description | It runs the API host's `OpenApiDocumentTests`, which writes `artifacts/openapi/v1.json`, then compares; `-Update` writes `openapi/v1.json` and the web client's `schema.d.ts`; the relational schema becomes 1.5 | The host needs its plugins to start, which its test supplies |

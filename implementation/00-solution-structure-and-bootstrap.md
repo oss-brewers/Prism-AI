@@ -73,7 +73,7 @@ All projects target `net10.0` unless noted. "Refs" lists project references only
 | `PrismRag.SharedKernel` | `Result`, `Error`, strongly typed ids, `IClock` over `TimeProvider`, guards, domain event base, paging primitives | — |
 | `PrismRag.Abstractions` | All ports without Agent Framework types; plugin manifest and builder contracts; port exceptions | SharedKernel |
 | `PrismRag.Abstractions.Agents` | Tool provider, node factory and context-provider factory contracts | Abstractions |
-| `PrismRag.Infrastructure` | EF Core base context, interceptors, tenancy, outbox and inbox, unit of work, hybrid cache setup, plugin loader, SSRF-guarded HTTP, resilience registration, options validation helpers | Abstractions, Identity.Contracts (the workspace context its tenancy implements) |
+| `PrismRag.Infrastructure` | EF Core base context, interceptors, tenancy, outbox and inbox, unit of work, hybrid cache setup, plugin loader, SSRF-guarded HTTP, resilience registration, options validation helpers | Abstractions, Identity.Contracts (the workspace context its tenancy implements), Platform.Contracts (the audit log and the runtime settings its API conventions use) |
 | `PrismRag.Infrastructure.Migrations.Postgres` | EF Core migrations and row-level-security helpers | Infrastructure, all modules |
 | `PrismRag.AI` | Agent factory, canvas model, validator and compiler, node executor base, workflow run service, checkpoint store, run event projector, context providers | Abstractions, Abstractions.Agents, Infrastructure, Models.Contracts |
 | `PrismRag.Plugins.Sdk` | Base classes and registration helpers for plugin authors; project template | Abstractions, Abstractions.Agents |

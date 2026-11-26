@@ -411,38 +411,43 @@ Until a module needs the database, a host without the connection string still st
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Infrastructure/Api` | `IEndpointModule`, `EndpointModuleExtensions.MapPrismRagEndpoints` | Module endpoint discovery and group conventions (prefix, tags, default filters) |
-| | `ValidationEndpointFilter<T>` | Runs FluentValidation; 400 problem with per-field errors |
-| | `ResultExtensions.ToHttpResult` + `ProblemDetailsMapper` | `Result<T>` → typed results; `Error` → RFC 9457 with `code`, `errors`, `traceId` |
-| | `IdempotencyEndpointFilter` + `IIdempotencyStore` | `Idempotency-Key` handling: store request hash and response for 24 h; same key + different body → 422 |
-| | `ETagExtensions`, `IfMatchEndpointFilter` | Entity tag from concurrency token; `If-Match` enforcement on configuration resources |
-| | `CursorPagination` | Binding of `limit`, `cursor`, `sort`, `filter[…]`, `includeTotal`; response envelope with `nextCursor` |
-| | `RateLimitingSetup` | Partitioned limiters per endpoint class (design 07 §6) reading runtime settings |
-| | `RequestLimitsSetup` | Per-class body size limits |
-| | `ServerSentEvents` | `RunEventStream` adapter with heartbeat and `Last-Event-ID` (used from Phase 4) |
-| | `OpenApiTransformers` | Security schemes, problem schema, pagination parameters, error-code enumeration, SSE event schemas |
-| | `AuditEndpointFilter` | Writes audit events for endpoints marked auditable |
-| Module `Platform` | `Setting` + `ISettings` (contract) | Typed runtime settings with scope (platform, workspace), cache and change notification through the event bus |
-| | `AuditEvent`, `IAuditLog` (contract), `AuditLogWriter` | Append-only with hash chain; partitioned table |
-| | `Operation`, `IOperationTracker` (contract) | Long-running operation resource and progress updates |
-| | Endpoints | `/operations/{id}`, `/admin/settings`, `/admin/audit` (list, export), `/system/info` moved here |
+| `PrismRag.Infrastructure/Api` | `IEndpointModule`, `EndpointModuleExtensions` (`AddEndpointModule`, `MapPrismRagEndpoints`, `MapApiGroup`) | Each module registers its routes; the API host maps every registered module; groups under `/api/v1` with the module's tag |
+| | `RequestProtection.Protected()` | HTTPS outside development and the anti-forgery token on state-changing cookie requests, for every module's groups (moved from the Identity module) |
+| | `ValidationEndpointFilter<T>`, `.WithValidation<TBuilder, T>()` | Runs the body's FluentValidation validator; 400 problem with per-field errors. Unknown JSON properties are refused by the host's serializer settings |
+| | `ProblemMapping` (`ToProblem`, `ToHttpResult`), `ErrorCodeCatalog`, `ApiErrorCodes` | `Result<T>` → typed results; `Error` → RFC 9457 with `code`, `errors`, `traceId`; every stable code of the product, for the description |
+| | `IdempotencyEndpointFilter`, `IIdempotencyStore`, `PostgresIdempotencyStore`, `.WithIdempotency()` | `Idempotency-Key` on a POST: the request's arguments hashed and its answer kept for 24 h in `idempotency_records`; same key + different request → 422; a repeat while the first runs → 409; a failed request gives its key back |
+| | `EntityTags`, `IfMatchEndpointFilter`, `.RequireIfMatch()` | Entity tag from the concurrency token; a missing `If-Match` → 428, a stale one → 412 (by the handler, which knows the current token) |
+| | `PageRequest`, `Page<T>`, `Cursors` | Binding of `limit` (capped at 200), `cursor`, `sort`, `filter[…]`, `includeTotal`; envelope with `nextCursor`; keyset paging on a time-ordered id |
+| | `RateLimitingMiddleware`, `ApiSettings`, `EndpointClass`, `.InClass()` | A fixed window of a minute per route class (authentication per client address, management per credential, public embed per token and address), the limit read from the runtime settings so that a change applies at once; 429 with `Retry-After` |
+| | `RequestLimitsMiddleware` | Per-class body size limits; 413 before the body is read |
+| | `EventStreams`, `ServerSentEvent` | Server-sent events with heartbeat and `Last-Event-ID` (used from Phase 4) |
+| | `AuditEndpointFilter`, `.Audited(action, targetKind, targetRouteValue)` | Writes an audit record for every call of a route marked auditable, with the outcome from the answer's status |
+| | `PlatformAdminEndpoint`, `.RequirePlatformAdmin(reason)` | The security declaration of a platform-administration route |
+| `PrismRag.Api` | `PrismRagOpenApiTransformer` | Security schemes, the problem schema and the list of error codes in `x-error-codes` |
+| Module `Platform` | `SettingKey<T>`, `ISettings` (contract), `SettingsService`, `SettingsChangeListener` | Typed runtime settings with scope (platform, workspace), cache and a change notification (`prismrag_settings`) that every host listens to |
+| | `AuditRecord`, `IAuditLog` (contract), `AuditLogWriter`, `AuditLogReader` | Append-only with hash chain under an advisory lock; partitioned table with a default partition; filter, export and verification |
+| | `IOperationTracker` (contract), `OperationTracker` | Long-running operation resource and progress updates, in the workspace it was started in |
+| | `PlatformEndpointModule` | `/api/v1/operations/{id}`, `/api/v1/admin/settings` (list, set), `/api/v1/admin/audit` (list, export, verify), `/api/v1/system/info` moved here |
+| `PrismRag.Infrastructure.Migrations.Postgres` | Platform `Initial` and infrastructure `Idempotency` migrations | `platform_settings`, `workspace_settings`, `operations`, `audit_events`; `idempotency_records`; the relational schema becomes 1.5 |
+| `openapi/v1.json`, `@prismrag/client` | The committed description and the client's generated types | `./build.ps1 openapi-check` generates the description from the host and fails on a breaking change; `-Update` writes both |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Infrastructure.Tests` | `ProblemDetailsMapperTests` | Unit | each error kind → status, code, title · validation errors grouped · unexpected hides message · trace id present |
-| | `IdempotencyFilterTests` | Component | repeat with same key and body returns stored response without re-executing · same key different body → 422 · no key executes normally · concurrent duplicates execute once |
+| `PrismRag.Infrastructure.Tests` | `ProblemDetailsMapperTests` | Unit | each error kind → status, code, title · validation errors grouped · the product's codes catalogued |
+| | `IdempotencyFilterTests` | Component | repeat with same key and body returns stored response without re-executing · same key different body → 422 · no key executes normally · a failed request gives its key back · concurrent duplicates execute once |
 | | `ETagTests` | Component | GET returns entity tag · matching `If-Match` updates · stale → 412 · missing where required → 428 |
 | | `CursorPaginationTests` | Component | pages cover all items without overlap under concurrent inserts · invalid cursor → 400 · limit capped at 200 · sort and filter binding |
-| | `RateLimitingTests` | Component | exceeding limit → 429 with `Retry-After` · partitions independent · limits change at run time through settings |
-| | `ValidationFilterTests` | Component | invalid body → 400 with fields · unknown JSON property rejected |
+| | `RateLimitingTests` | Component | exceeding limit → 429 with `Retry-After` · partitions independent · limits change at run time through settings · authentication limited per address · body over the limit → 413 |
+| | `ValidationFilterTests`, `EventStreamTests` | Component | invalid body → 400 with fields · unknown JSON property rejected · events, heartbeats and `Last-Event-ID` |
 | `PrismRag.Platform.Tests` | `SettingsTests` | Component | get default · set and get · workspace scope overrides platform · change event invalidates cache on another instance (two hosts in-process) · invalid value rejected by validator |
 | | `AuditLogTests` | Component | append writes hash chain · tampering detected by verification · filter and export · append-only (update/delete rejected by trigger) |
 | | `OperationTrackerTests` | Component | create → progress → complete · failure records problem · visible only in its workspace |
 | `PrismRag.Api.Tests` | `OpenApiDocumentTests` | Component | document generates · contains security schemes and problem schema · every error code constant is listed · snapshot equals `openapi/v1.json` |
+| `PrismRag.Security.Tests` | `AuditTrailTests`; `AuthorizationMatrixTests` (change) | Security | sign-in, key creation, membership change and settings change each produce one audit record · platform-administration routes admit administrators only |
 
-**Coverage:** core thresholds for Platform; default for API infrastructure · **Verify:** `test-unit`, `test-component`, `openapi-check`
+**Coverage:** core thresholds for Platform; default for API infrastructure · **Verify:** `test-unit`, `test-component`, `test-security`, `openapi-check`
 
 **Done when:** `openapi/v1.json` is committed and the breaking-change check runs in CI; sign-in, key creation, membership change and settings change each produce one audit record.
 

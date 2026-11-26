@@ -1,0 +1,42 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Platform.Contracts;
+using PrismRag.Platform.Endpoints;
+using PrismRag.Platform.Infrastructure;
+
+namespace PrismRag.Platform;
+
+/// <summary>
+/// The Platform module as a host sees it: runtime settings, the audit log, long-running operations and the system
+/// information (WP-1.11). The API host registers it; its routes are mapped with every module's.
+/// </summary>
+public static class PlatformModule
+{
+    /// <summary>
+    /// Registers the module: its context, the settings with their cache and change listener, the audit log, the
+    /// operation tracker and its routes. Without a database the settings answer their defaults and nothing is audited.
+    /// </summary>
+    public static IServiceCollection AddPlatformModule(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddModuleDbContext<PlatformDbContext>();
+        services.AddSingleton<SettingsService>();
+        services.AddSingleton<ISettings>(provider => provider.GetRequiredService<SettingsService>());
+        services.AddSingleton<SettingsChangeListener>();
+        services.AddHostedService(provider => provider.GetRequiredService<SettingsChangeListener>());
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
+        {
+            services.AddSingleton<IAuditLog, AuditLogWriter>();
+        }
+
+        services.AddScoped<AuditLogReader>();
+        services.AddScoped<OperationTracker>();
+        services.AddScoped<IOperationTracker>(provider => provider.GetRequiredService<OperationTracker>());
+        services.AddPrismRagEndpointSecurity();
+        services.AddEndpointModule<PlatformEndpointModule>();
+        return services;
+    }
+}

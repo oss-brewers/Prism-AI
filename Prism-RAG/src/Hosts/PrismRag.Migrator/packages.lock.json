@@ -384,6 +384,7 @@
         "type": "Project",
         "dependencies": {
           "EFCore.NamingConventions": "[10.0.1, )",
+          "FluentValidation": "[12.2.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
           "Microsoft.Extensions.Configuration": "[11.0.0, )",
           "Microsoft.Extensions.Configuration.Binder": "[11.0.0, )",
@@ -392,14 +393,29 @@
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "PrismRag.Abstractions": "[0.1.0, )",
-          "PrismRag.Identity.Contracts": "[0.1.0, )"
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.infrastructure.migrations.postgres": {
         "type": "Project",
         "dependencies": {
           "PrismRag.Identity": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Platform": "[0.1.0, )"
+        }
+      },
+      "prismrag.platform": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Platform.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.platform.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.plugins.queue.postgres": {
@@ -450,6 +466,12 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.1, 11.0.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.1"
         }
+      },
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
       },
       "Microsoft.Agents.AI": {
         "type": "CentralTransitive",

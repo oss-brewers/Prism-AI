@@ -22,23 +22,23 @@ internal static class WorkspaceEndpoints
     {
         var workspaces = endpoints.MapGroup("/api/v1/workspaces").WithTags("Workspaces").RequireAuthorization().Protected();
         workspaces.MapGet("/", ListAsync).WithName("ListWorkspaces").RequireSignedIn("The workspaces the caller is a member of.");
-        workspaces.MapPost("/", CreateAsync).WithName("CreateWorkspace").RequireSignedIn("Any user may create a workspace, which they own.");
+        workspaces.MapPost("/", CreateAsync).WithName("CreateWorkspace").Audited("workspace.create", "workspace").WithIdempotency().RequireSignedIn("Any user may create a workspace, which they own.");
         workspaces.MapGet("/{workspaceId}", GetAsync).WithName("GetWorkspace").RequirePermission(Permission.Read);
-        workspaces.MapPatch("/{workspaceId}", RenameAsync).WithName("RenameWorkspace").RequirePermission(Permission.ManageMembers);
-        workspaces.MapDelete("/{workspaceId}", DeleteAsync).WithName("DeleteWorkspace").RequirePermission(Permission.ManageWorkspace);
-        workspaces.MapPost("/{workspaceId}/transfer", TransferAsync).WithName("TransferWorkspaceOwnership").RequirePermission(Permission.ManageWorkspace);
-        workspaces.MapPost("/{workspaceId}/leave", LeaveAsync).WithName("LeaveWorkspace").RequirePermission(Permission.Read);
+        workspaces.MapPatch("/{workspaceId}", RenameAsync).WithName("RenameWorkspace").Audited("workspace.rename", "workspace", "workspaceId").RequirePermission(Permission.ManageMembers);
+        workspaces.MapDelete("/{workspaceId}", DeleteAsync).WithName("DeleteWorkspace").Audited("workspace.delete", "workspace", "workspaceId").RequirePermission(Permission.ManageWorkspace);
+        workspaces.MapPost("/{workspaceId}/transfer", TransferAsync).WithName("TransferWorkspaceOwnership").Audited("workspace.transfer", "workspace", "workspaceId").RequirePermission(Permission.ManageWorkspace);
+        workspaces.MapPost("/{workspaceId}/leave", LeaveAsync).WithName("LeaveWorkspace").Audited("workspace.member_leave", "workspace", "workspaceId").RequirePermission(Permission.Read);
         workspaces.MapGet("/{workspaceId}/members", ListMembersAsync).WithName("ListWorkspaceMembers").RequirePermission(Permission.Read);
-        workspaces.MapPatch("/{workspaceId}/members/{userId}", ChangeRoleAsync).WithName("ChangeWorkspaceMemberRole").RequirePermission(Permission.ManageMembers);
-        workspaces.MapDelete("/{workspaceId}/members/{userId}", RemoveMemberAsync).WithName("RemoveWorkspaceMember").RequirePermission(Permission.ManageMembers);
+        workspaces.MapPatch("/{workspaceId}/members/{userId}", ChangeRoleAsync).WithName("ChangeWorkspaceMemberRole").Audited("workspace.member_role_change", "user", "userId").RequirePermission(Permission.ManageMembers);
+        workspaces.MapDelete("/{workspaceId}/members/{userId}", RemoveMemberAsync).WithName("RemoveWorkspaceMember").Audited("workspace.member_remove", "user", "userId").RequirePermission(Permission.ManageMembers);
         workspaces.MapGet("/{workspaceId}/invitations", ListInvitationsAsync).WithName("ListWorkspaceInvitations").RequirePermission(Permission.ManageMembers);
-        workspaces.MapPost("/{workspaceId}/invitations", InviteAsync).WithName("InviteWorkspaceMember").RequirePermission(Permission.ManageMembers);
-        workspaces.MapDelete("/{workspaceId}/invitations/{invitationId:guid}", RevokeAsync).WithName("RevokeWorkspaceInvitation").RequirePermission(Permission.ManageMembers);
+        workspaces.MapPost("/{workspaceId}/invitations", InviteAsync).WithName("InviteWorkspaceMember").Audited("workspace.member_invite", "workspace", "workspaceId").RequirePermission(Permission.ManageMembers);
+        workspaces.MapDelete("/{workspaceId}/invitations/{invitationId:guid}", RevokeAsync).WithName("RevokeWorkspaceInvitation").Audited("workspace.invitation_revoke", "invitation", "invitationId").RequirePermission(Permission.ManageMembers);
 
         var invitations = endpoints.MapGroup("/api/v1/invitations").WithTags("Workspaces").Protected()
             .RequireSignedIn("The invitee acts on an invitation sent to their own address.");
-        invitations.MapPost("/{token}/accept", AcceptAsync).WithName("AcceptInvitation");
-        invitations.MapPost("/{token}/decline", DeclineAsync).WithName("DeclineInvitation");
+        invitations.MapPost("/{token}/accept", AcceptAsync).WithName("AcceptInvitation").Audited("workspace.invitation_accept");
+        invitations.MapPost("/{token}/decline", DeclineAsync).WithName("DeclineInvitation").Audited("workspace.invitation_decline");
     }
 
     private static async Task<IResult> ListAsync(HttpContext context, IDispatcher dispatcher) =>

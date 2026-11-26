@@ -34,6 +34,15 @@ internal sealed class IdentityDesignTimeFactory : IDesignTimeDbContextFactory<Id
         (Identity.Infrastructure.IdentityDbContext)ModuleContexts.Identity(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the platform module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class PlatformDesignTimeFactory : IDesignTimeDbContextFactory<Platform.Infrastructure.PlatformDbContext>
+{
+    /// <inheritdoc />
+    public Platform.Infrastructure.PlatformDbContext CreateDbContext(string[] args) =>
+        (Platform.Infrastructure.PlatformDbContext)ModuleContexts.Platform(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>
 /// The contexts of the modules, for the migrator: a module's context is internal to the module, and this
 /// assembly, which holds the module's migrations, is the one that may build it.
@@ -49,6 +58,22 @@ public static class ModuleContexts
     /// so they carry no row-level security.
     /// </summary>
     public static IReadOnlyList<string> IdentityRoutingTables { get; } = ["workspace_members", "invitations", "api_keys", "embed_tokens"];
+
+    /// <summary>The name the platform module's migrations are recorded under.</summary>
+    public const string PlatformModule = "platform";
+
+    /// <summary>
+    /// The platform's audit log: written by every workspace and read across them by platform administrators, and
+    /// append-only; a record's <c>workspace_id</c> says where it happened and isolates nothing.
+    /// </summary>
+    public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = ["audit_events"];
+
+    /// <summary>The platform module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Platform(string connectionString) =>
+        new Platform.Infrastructure.PlatformDbContext(
+            (DbContextOptions<Platform.Infrastructure.PlatformDbContext>)new DbContextOptionsBuilder<Platform.Infrastructure.PlatformDbContext>()
+                .UsePrismRagPostgres<Platform.Infrastructure.PlatformDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The identity module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Identity(string connectionString) =>

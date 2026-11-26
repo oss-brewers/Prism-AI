@@ -36,9 +36,12 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     private Caller _stranger = null!;
     private Caller _anonymous = null!;
 
+    private Caller _administrator = null!;
+
     public async ValueTask InitializeAsync()
     {
         _host = await SecurityHost.StartAsync(server);
+        _administrator = await _host.AdministratorAsync();
         _owner = await _host.SignUpAsync("owner");
         _admin = await _host.SignUpAsync("admin");
         _editor = await _host.SignUpAsync("editor");
@@ -80,7 +83,8 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                         _ => _owner,
                     };
 
-                    using var response = await caller.SendAsync(new HttpMethod(method), path);
+                    // The team is named in the header too, for the routes that act in the workspace of the request.
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = Expected(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
@@ -113,6 +117,40 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                 if (signedIn.StatusCode == HttpStatusCode.Unauthorized)
                 {
                     failures.Add($"{method} {route.Pattern} signed in: expected anything but 401");
+                }
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Platform_administration_routes__admit_platform_administrators_only()
+    {
+        var failures = new List<string>();
+        var routes = _host.Routes.Where(route => route.Security is PlatformAdminEndpoint).ToList();
+        routes.Should().NotBeEmpty();
+        foreach (var route in routes)
+        {
+            foreach (var method in route.Methods)
+            {
+                var path = await FillAsync(route.Pattern, default);
+                using var anonymous = await _anonymous.SendAsync(new HttpMethod(method), path);
+                using var member = await _owner.SendAsync(new HttpMethod(method), path);
+                using var administrator = await _administrator.SendAsync(new HttpMethod(method), path);
+                if (anonymous.StatusCode != HttpStatusCode.Unauthorized)
+                {
+                    failures.Add($"{method} {route.Pattern} anonymous: expected 401, got {(int)anonymous.StatusCode}");
+                }
+
+                if (member.StatusCode != HttpStatusCode.Forbidden)
+                {
+                    failures.Add($"{method} {route.Pattern} as a workspace owner: expected 403, got {(int)member.StatusCode}");
+                }
+
+                if (administrator.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    failures.Add($"{method} {route.Pattern} as the administrator: got {(int)administrator.StatusCode}");
                 }
             }
         }
@@ -154,7 +192,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     {
         "401" => status == HttpStatusCode.Unauthorized,
         "403" => status == HttpStatusCode.Forbidden && code == PermissionErrorCodes.Forbidden,
-        "404" => status == HttpStatusCode.NotFound && code == PermissionErrorCodes.NotFound,
+        "404" => status == HttpStatusCode.NotFound && code is PermissionErrorCodes.NotFound or Infrastructure.Tenancy.WorkspaceResolutionCodes.NotMember,
         _ => status != HttpStatusCode.Unauthorized && code is not (PermissionErrorCodes.Forbidden or PermissionErrorCodes.NotFound),
     };
 
@@ -167,8 +205,9 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
             "invitationId" => invitation.ToString(),
-            "keyId" => Guid.Empty.ToString(),
+            "keyId" or "operationId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
+            "name" => ApiSettings.ManagementPerMinute.Name,
             _ => "x",
         });
     }

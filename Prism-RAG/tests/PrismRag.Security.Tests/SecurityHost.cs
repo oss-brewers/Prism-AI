@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Api;
 using PrismRag.Identity.Contracts;
@@ -13,6 +14,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
@@ -102,6 +104,12 @@ internal sealed class SecurityHost : IAsyncDisposable
 {
     public const string Password = "a long enough passphrase";
 
+    /// <summary>The one-time code the host is given, so that the suite can create the platform administrator.</summary>
+    public const string BootstrapCode = "security-suite-bootstrap-code";
+
+    /// <summary>A setting of workspace scope that only the suite has, for the isolation seeder of workspace settings.</summary>
+    public static readonly SettingKey<string> WorkspaceNote = new("security_suite.workspace_note", string.Empty, SettingScope.Workspace, "A note the isolation suite seeds.");
+
     private readonly List<HttpClient> _clients = [];
 
     private SecurityHost(WebApplication app, string database)
@@ -133,6 +141,11 @@ internal sealed class SecurityHost : IAsyncDisposable
             await identity.Database.MigrateAsync(cancellation);
         }
 
+        await using (var platform = ModuleContexts.Platform(database))
+        {
+            await platform.Database.MigrateAsync(cancellation);
+        }
+
         await using (var connection = new NpgsqlConnection(database))
         {
             await connection.OpenAsync(cancellation);
@@ -148,11 +161,21 @@ internal sealed class SecurityHost : IAsyncDisposable
         {
             ["ConnectionStrings:prismrag"] = database,
             ["PrismRag:Identity:Registration"] = "Open",
+            ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
         });
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        builder.Services.AddSetting(WorkspaceNote);
         var app = builder.Build();
         app.UsePrismRagApi();
         await app.StartAsync(cancellation);
+
+        // The suites sign many users in from one address: the limits are raised as an operator would, at run time.
+        var settings = app.Services.GetRequiredService<ISettings>();
+        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute })
+        {
+            var raised = await settings.SetAsync(limit, 1_000_000, null, cancellation);
+            raised.IsSuccess.Should().BeTrue(raised.IsFailure ? $"{raised.Error.Code}: {raised.Error.Message}" : string.Empty);
+        }
         return new SecurityHost(app, database);
     }
 
@@ -161,6 +184,19 @@ internal sealed class SecurityHost : IAsyncDisposable
     {
         var caller = NewCaller("anonymous");
         await caller.RefreshAntiforgeryAsync();
+        return caller;
+    }
+
+    /// <summary>Creates the platform administrator with the bootstrap code and signs in; only while no user exists.</summary>
+    public async Task<Caller> AdministratorAsync()
+    {
+        var caller = NewCaller("administrator");
+        caller.Email = $"administrator-{IdFactory.System.NewGuid():N}@example.com";
+        await caller.RefreshAntiforgeryAsync();
+        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/bootstrap", new BootstrapRequest(BootstrapCode, caller.Email, Password, "Administrator"))).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await caller.SendAsync(HttpMethod.Post, "/api/v1/auth/sign-in", new SignInRequest(caller.Email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await caller.RefreshAntiforgeryAsync();
+        caller.User = (await ReadAsync<ProfileResponse>(await caller.SendAsync(HttpMethod.Get, "/api/v1/me"))).Id;
         return caller;
     }
 

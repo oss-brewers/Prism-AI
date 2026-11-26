@@ -123,8 +123,15 @@ public static class EndpointSecurityExtensions
     public static IServiceCollection AddPrismRagEndpointSecurity(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(PermissionEndpointFilter)))
+        {
+            return services;
+        }
+
         services.AddSingleton<PermissionEndpointFilter>();
+        services.AddSingleton<AuditEndpointFilter>();
         services.AddSingleton<IResourceRefResolver, WorkspaceResourceResolver>();
+        services.AddAuthorizationBuilder().AddPolicy(PlatformAdminEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.PlatformAdmin, "true"));
         return services;
     }
 }

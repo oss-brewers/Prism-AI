@@ -1,7 +1,9 @@
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
@@ -16,15 +18,53 @@ internal interface IIsolationSeeder
     /// <summary>The workspace-owned entity the seeder makes.</summary>
     Type EntityType { get; }
 
-    /// <summary>Makes one in the workspace, as its owner; returns a text of it that must never appear in another workspace's answers.</summary>
-    Task<string> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace);
+    /// <summary>Makes one in the workspace, as its owner.</summary>
+    Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace);
+}
+
+/// <summary>What a seeder made: a text that must never appear in another workspace's answers, and the route value that names it, if a route does.</summary>
+/// <param name="Secret">The text.</param>
+/// <param name="RouteValue">The name of the route value, such as <c>operationId</c>.</param>
+/// <param name="Id">Its value.</param>
+internal sealed record IsolationSeed(string Secret, string? RouteValue = null, string? Id = null);
+
+/// <summary>An operation of the workspace (Platform), reached at <c>/api/v1/operations/{operationId}</c>.</summary>
+internal sealed class OperationSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.Operation, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var kind = $"seeded-{IdFactory.System.NewGuid():N}";
+        Guid id;
+        await using (var scope = host.App.Services.CreateAsyncScope())
+        using (WorkspaceScope.Begin(workspace, owner.User, PrismRag.SharedKernel.WorkspaceRole.Owner))
+        {
+            id = await scope.ServiceProvider.GetRequiredService<IOperationTracker>().StartAsync(kind, resource: null, TestContext.Current.CancellationToken);
+        }
+
+        return new IsolationSeed(kind, "operationId", id.ToString());
+    }
+}
+
+/// <summary>A setting of the workspace (Platform), under the suite's own setting of workspace scope.</summary>
+internal sealed class WorkspaceSettingSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WorkspaceSetting, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var value = $"seeded-{IdFactory.System.NewGuid():N}";
+        (await host.App.Services.GetRequiredService<ISettings>().SetAsync(SecurityHost.WorkspaceNote, value, workspace, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+        return new IsolationSeed(value);
+    }
 }
 
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>
@@ -84,25 +124,26 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
         var bravo = await SecurityHost.TeamAsync(bob, secretName, (bobsMember, "editor"));
         var invitation = await SecurityHost.PendingInvitationAsync(bob, bravo);
         var secrets = new List<string> { secretName, bob.Email, bobsMember.Email };
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = bravo.ToString(), ["userId"] = bobsMember.User.ToString(), ["invitationId"] = invitation.ToString() };
         foreach (var seeder in IsolationSuite.Seeders)
         {
-            secrets.Add(await seeder.SeedAsync(_host, bob, bravo));
+            var seed = await seeder.SeedAsync(_host, bob, bravo);
+            secrets.Add(seed.Secret);
+            if (seed.RouteValue is { } name)
+            {
+                ids[name] = seed.Id!;
+            }
         }
 
         var failures = new List<string>();
-        var routes = _host.Routes.Where(route => route.Pattern.Contains("{workspaceId", StringComparison.Ordinal)).ToList();
+        // Every route that names a workspace, or a resource a seeder made in B.
+        var routes = _host.Routes.Where(route => RouteValue().Matches(route.Pattern).Any(match => match.Groups["name"].Value == "workspaceId" || (ids.ContainsKey(match.Groups["name"].Value) && match.Groups["name"].Value is not ("userId" or "invitationId")))).ToList();
         routes.Should().NotBeEmpty();
         foreach (var route in routes)
         {
             foreach (var method in route.Methods)
             {
-                var path = RouteValue().Replace(route.Pattern, match => match.Groups["name"].Value switch
-                {
-                    "workspaceId" => bravo.ToString(),
-                    "userId" => bobsMember.User.ToString(),
-                    "invitationId" => invitation.ToString(),
-                    _ => "x",
-                });
+                var path = RouteValue().Replace(route.Pattern, match => ids.TryGetValue(match.Groups["name"].Value, out var id) ? id : "x");
                 using var response = await alice.SendAsync(new HttpMethod(method), path);
                 var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
                 if (response.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Forbidden))

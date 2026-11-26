@@ -201,11 +201,12 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `settings` | `scope` (platform or workspace id), `key`, `value` jsonb | Runtime settings with change notification |
-| `audit_events` (partitioned) | `at`, `workspace_id`, `actor`, `action`, `target_kind`, `target_id`, `outcome`, `source_ip`, `details` jsonb, `prev_hash`, `hash` | Hash chain makes tampering evident |
+| `platform_settings`, `workspace_settings` ws | `key`, `value` jsonb, `updated_at`; the workspace table also `workspace_id` | Runtime settings: a workspace's value wins over the platform's, which wins over the default; a change notifies `prismrag_settings` in its transaction and every host evicts its cache |
+| `audit_events` (partitioned) | `sequence`, `at`, `workspace_id`, `actor`, `action`, `target_kind`, `target_id`, `outcome`, `source_ip`, `details` jsonb, `prev_hash`, `hash` | Hash chain makes tampering evident: appends take an advisory lock, and each hash covers the previous one. Append-only (the application role may only insert, and a trigger refuses updates and deletes); a default partition takes months not yet made. Read across workspaces by platform administrators, so no row-level security |
 | `quotas`, `quota_usage` | per workspace limits and period counters | |
 | `webhook_subscriptions` ws, `webhook_deliveries` ws | subscription `url`, `events`, `secret_ref`; delivery `event_id`, `attempt`, `status`, `next_attempt_at` | |
-| `operations` ws | `kind`, `status`, `progress`, `result` jsonb, `error` jsonb, `resource_ref` | Long-running operations |
+| `operations` ws | `kind`, `status`, `progress`, `message`, `resource`, `result` jsonb, `error_code`, `error_message`, `created_by`, `created_at`, `updated_at` | Long-running operations |
+| `idempotency_records` | `principal`, `key` (primary key pair), `request_hash`, `status`, `body` jsonb, `location`, `created_at` | Requests made with an `Idempotency-Key` and their answers, kept for 24 hours (infrastructure context) |
 | `outbox_messages` | `id`, `sequence` (identity), `kind` (event or job), `type`, `destination` (a job's queue), `payload` jsonb, `workspace_id`, `trace_parent`, `ordering_key`, `occurred_at`, `next_attempt_at`, `attempts`, `dispatched_at`, `dead_at`, `last_error` | Section 8.1. `workspace_id` routes a message and is not an isolation boundary: only the dispatcher reads the table, across workspaces, so it has no row-level security |
 | `inbox_messages` | `consumer`, `message_id` (primary key pair), `processed_at` | Idempotent consumption |
 | `jobs`, `job_dead_letters`, `job_fair_keys` | Section 8.2 | `queue.postgres` plugin; `workspace_id` routes and is not an isolation boundary, so no row-level security |

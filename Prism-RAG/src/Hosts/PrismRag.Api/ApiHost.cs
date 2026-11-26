@@ -1,10 +1,10 @@
 using System.Diagnostics;
-using PrismRag.Api.System;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Platform;
 using PrismRag.ServiceDefaults;
 
 namespace PrismRag.Api;
@@ -28,6 +28,11 @@ internal static class ApiHost
         builder.AddServiceDefaults();
         builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Api, catalog);
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
+        builder.Services.AddPlatformModule();
+        builder.Services.AddPrismRagApiConventions();
+
+        // A body with a property the request does not have is refused (FR-API-002), not silently ignored.
+        builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
@@ -43,7 +48,7 @@ internal static class ApiHost
                 context.ProblemDetails.Extensions.Remove("exception");
             }
         });
-        builder.Services.AddOpenApi(OpenApiDocument);
+        builder.Services.AddOpenApi(OpenApiDocument, options => options.AddDocumentTransformer<PrismRagOpenApiTransformer>());
         return builder;
     }
 
@@ -58,13 +63,15 @@ internal static class ApiHost
 
         // The workspace is resolved from the credential, so authentication comes first, and authorization after it.
         app.UseAuthentication();
+
+        // Rate limits are per credential, so they come after authentication.
+        app.UsePrismRagRequestLimits();
         app.UseMiddleware<WorkspaceResolutionMiddleware>();
         app.UseAuthorization();
 
         app.MapDefaultEndpoints();
         app.MapOpenApi("/openapi/{documentName}.json");
-        app.MapSystemEndpoints();
-        app.MapIdentityEndpoints();
+        app.MapPrismRagEndpoints();
 
         // In a published build the host also serves the web client. Client-side routes are handled by the
         // web client, so any path that is not a file and not under the API returns its entry page.

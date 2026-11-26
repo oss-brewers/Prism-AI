@@ -54,6 +54,9 @@ public static class PrismRagClaimTypes
     /// <summary>The id of the API key or embed token the request carries.</summary>
     public const string CredentialId = "prismrag:credential_id";
 
+    /// <summary>Present, with the value <c>true</c>, when the user administers the platform.</summary>
+    public const string PlatformAdmin = "prismrag:platform_admin";
+
     /// <summary>The resource an embed token opens, as <c>kind:id</c>.</summary>
     public const string EmbedResource = "prismrag:embed_resource";
 }
