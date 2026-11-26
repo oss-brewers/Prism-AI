@@ -3199,7 +3199,7 @@
               "null",
               "string"
             ],
-            "description": "The link to accept it, only when the installation sends no email: the inviter passes it on. With email, the\r\nlink goes only to the invited address."
+            "description": "The link to accept it, only when the installation sends no email: the inviter passes it on. With email, the\nlink goes only to the invited address."
           }
         },
         "additionalProperties": false,

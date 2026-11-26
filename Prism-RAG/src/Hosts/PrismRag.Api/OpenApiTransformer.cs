@@ -51,7 +51,73 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         UseProblemForErrorResponses(document);
         document.Extensions ??= new Dictionary<string, IOpenApiExtension>();
         document.Extensions["x-error-codes"] = new JsonNodeExtension(new System.Text.Json.Nodes.JsonArray([.. ErrorCodeCatalog.All().Select(code => (System.Text.Json.Nodes.JsonNode?)code)]));
+        UseOneLineEnding(document);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Writes every description and summary with line feeds. They come from the XML documentation, which the compiler
+    /// writes with the line endings of the platform it runs on, and the committed description must be the same on each.
+    /// </summary>
+    private static void UseOneLineEnding(OpenApiDocument document)
+    {
+        static string? Normalised(string? text) => text?.ReplaceLineEndings("\n");
+
+        var visited = new HashSet<OpenApiSchema>(ReferenceEqualityComparer.Instance);
+        void Schema(IOpenApiSchema? candidate)
+        {
+            if (candidate is not OpenApiSchema schema || !visited.Add(schema))
+            {
+                return;
+            }
+
+            schema.Description = Normalised(schema.Description);
+            foreach (var property in schema.Properties?.Values ?? [])
+            {
+                Schema(property);
+            }
+
+            Schema(schema.Items);
+            Schema(schema.AdditionalProperties);
+            foreach (var part in (schema.AllOf ?? []).Concat(schema.AnyOf ?? []).Concat(schema.OneOf ?? []))
+            {
+                Schema(part);
+            }
+        }
+
+        foreach (var schema in document.Components?.Schemas?.Values ?? [])
+        {
+            Schema(schema);
+        }
+
+        foreach (var operation in (document.Paths ?? []).SelectMany(path => path.Value.Operations ?? []).Select(operation => operation.Value))
+        {
+            operation.Summary = Normalised(operation.Summary);
+            operation.Description = Normalised(operation.Description);
+            foreach (var parameter in (operation.Parameters ?? []).OfType<OpenApiParameter>())
+            {
+                parameter.Description = Normalised(parameter.Description);
+                Schema(parameter.Schema);
+            }
+
+            foreach (var response in (operation.Responses ?? []).Select(response => response.Value).OfType<OpenApiResponse>())
+            {
+                response.Description = Normalised(response.Description);
+                foreach (var media in response.Content?.Values ?? [])
+                {
+                    Schema(media.Schema);
+                }
+            }
+
+            if (operation.RequestBody is OpenApiRequestBody body)
+            {
+                body.Description = Normalised(body.Description);
+                foreach (var media in body.Content?.Values ?? [])
+                {
+                    Schema(media.Schema);
+                }
+            }
+        }
     }
 
     /// <summary>

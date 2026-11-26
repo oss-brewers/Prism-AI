@@ -15,6 +15,7 @@ spikes/*/results/
 package-lock.json
 **/packages.lock.json
 **/schema.d.ts
+src/Clients/PrismRag.Client/Generated/
 THIRD-PARTY-NOTICES.md
 openapi/
 
