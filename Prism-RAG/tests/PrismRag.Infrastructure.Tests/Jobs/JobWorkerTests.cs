@@ -288,7 +288,9 @@ public sealed class JobWorkerTests : IAsyncDisposable
         }
 
         await StartAsync(concurrency: 2);
-        await Eventually.BecomesTrueAsync(() => _script.Seen.Count == 2, "two jobs to start", cancellationToken: Cancellation);
+
+        // Released only once two handlers are inside at once: a job seen is not yet a job running.
+        await Eventually.BecomesTrueAsync(() => Volatile.Read(ref running) == 2, "two jobs to run at once", cancellationToken: Cancellation);
         gate.Release(6);
         await EndedAsync(6);
 
