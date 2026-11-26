@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 0 | 4 | 0 | 0 | 8 |
+| 1 — Platform Core | R1 | 12 | 1 | 4 | 0 | 0 | 7 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **7** | **7** | **0** | **0** | **117** |
+| **Total** |  | **131** | **8** | **7** | **0** | **0** | **116** |
 <!-- summary:end -->
 
 ## Work packages
@@ -68,7 +68,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.2 | Workspace scope and row-level security | L | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. Reading another workspace's row fails at the application layer alone and at the database layer alone; 42 tenancy tests, 3 catalogue tests and the architecture rule with its seeded violations pass; see the record below |
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. The kill test loses nothing and applies nothing twice; every tier and the coverage gate pass; see the record below |
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | In review | 2026-11-25 |  | Complete but for one look at the dashboard, which needs a person; it also waits for WP-1.3. Exit criterion 3 holds in the worker kill tests; every tier and the coverage gate pass; see the record below |
-| 1.5 | Filesystem blob store | S | 0.7 | Not started |  |  |  |
+| 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
 | 1.6 | Secret store on Data Protection | M | 1.1 | Not started |  |  |  |
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | Not started |  |  |  |
 | 1.8 | Workspaces, members and invitations | M | 1.7 | Not started |  |  |  |
@@ -623,6 +623,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** Three faults that the tests caught before anything was committed. Two workers could lease one job: the condition that makes a job leasable sat in the ranking step of the query, and when the locking step finds a row another worker has just leased, PostgreSQL checks only the locking step's own conditions again; the locking step now repeats them. Fair sharing computed afresh by every lease let the oldest key win every lease when workers finish their jobs at once; the queue now remembers when it last served each key. And the connections that listen for notifications were opened from the data source's connection string, which drops the password; they could not log in, so the bus fell back to polling and its kit cases timed out. The row-level security check also did its job: it found `bus_events`, which carries a routing `workspace_id`, and the plugin now lists it with its other routing tables.
 
+### WP-1.5 — Filesystem blob store
+
+**State on 2026-11-26:** done. It depends only on WP-0.7, which is done.
+
+| Delivered | Where |
+|---|---|
+| The blob store on a directory, with escaped and contained paths, atomic writes, ranged streaming reads, listing and copy | `src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem` |
+| The plugin `storage.filesystem`, provider key `filesystem`, with the options `Root` and `FsyncOnWrite` | the same |
+| `ContentHash.FromBytes` | `PrismRag.SharedKernel` |
+| The plugin compiled into the hosts and selected in development, with one directory for both hosts | `build/Plugins.props`, the Development settings, `AppHost.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: the 17 cases of `TCK-BLOB` and 19 of the store's own, among them a key with `..` refused, eight concurrent writers of one key leaving one complete blob, and a write that fails midway leaving no partial file and the old blob in place |
+| Completion criterion | The kit's large-object case streams 256 MiB in and out, with the hash checked, and the managed heap grows by less than 64 MiB |
+| `verify` and every tier, the coverage gate | All pass: 827 unit, 91 component, 417 conformance (12 skipped as before), 61 integration and 6 end-to-end tests, the hosts now on the file-system store. Coverage: `PrismRag.Plugins.Storage.FileSystem` 92 % line and 87 % branch |
+
+**Found on the way.** Windows will not rename a file over one that another handle has open, even when that handle allows deletion, so a write over a blob being read was refused there; Linux replaces it, and the reader goes on with what it opened. The store now tries the rename again for about two seconds and then reports a transient failure, and the test states what each system does.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -739,3 +758,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-25 | 1.4 | `WorkerKillTests` in `PrismRag.IntegrationTests` | In `PrismRag.Plugins.Queue.Postgres.Tests`; a killed worker is a lease that is never renewed, completed or given back, at the points before and after the effect | The cross-module integration project arrives with the first cross-module flow; to the queue, a killed worker is exactly that lease |
 | 2026-11-25 | 1.4 | A plugin receives secrets through `ISecretStore` | The queue plugin reads the database's connection string from its settings; the application model passes it through `PrismRag:Plugins:JobQueue:Options:ConnectionString`; design document 03, rule 2, names the exception | The secret store's own providers may stand on the same database, as the hosts' `ConnectionStrings:prismrag` does |
 | 2026-11-25 | 1.4 | The hosts run on the in-memory providers in development (WP-0.10) | The Development settings select `postgres` for the job queue, the event bus and the leases, and the worker serves the queue `ingestion` | The first real providers have arrived, as the WP-0.10 deviation foresaw; the dashboard then shows the queue's metrics |
+| 2026-11-26 | 1.5 | A sidecar metadata file (media type, hash, size) beside each blob | The key, media type, length, SHA-256 and metadata in a trailer after the content, in the blob's one file | A sidecar cannot be replaced in the same rename as the content: a reader could see new content with old metadata, and concurrent writers could leave a mismatched pair. One file makes the content and what is known about it change together |
+| 2026-11-26 | 1.5 | A write replaces a blob atomically | On Linux, also while the blob is being read; on Windows, which cannot replace an open file, the write is tried again for about two seconds and then reported as a `TransientPortException` | A Windows limitation of renaming over an open file. Deployments run on Linux; on a development machine an overwrite while a read is under way is rare, and callers already retry transient failures |
+| 2026-11-26 | 1.5 | The shared kernel unchanged | `ContentHash.FromBytes`, with its tests | The store computes the hash while it streams the content and needs to report it as a `ContentHash` |
+| 2026-11-26 | 1.5 | The completion criterion measures process memory | The kit's large-object case measures the growth of the managed heap, as written in WP-0.7: 256 MiB stream through with less than 64 MiB of growth | Process memory includes the operating system's file cache, which a file written and read back fills by design; the managed heap is what the store controls |
+| 2026-11-26 | 1.5 | The hosts keep blobs in memory in development | The Development settings select `filesystem`; the application model points both hosts at one directory, `artifacts/dev/blobs` under the solution root | The first real blob store has arrived; both hosts must see the same blobs |

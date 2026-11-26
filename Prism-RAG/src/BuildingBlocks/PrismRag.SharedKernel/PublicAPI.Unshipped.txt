@@ -318,3 +318,4 @@ virtual PrismRag.SharedKernel.Error.<Clone>$() -> PrismRag.SharedKernel.Error!
 virtual PrismRag.SharedKernel.Error.EqualityContract.get -> System.Type!
 virtual PrismRag.SharedKernel.Error.Equals(PrismRag.SharedKernel.Error? other) -> bool
 virtual PrismRag.SharedKernel.Error.PrintMembers(System.Text.StringBuilder! builder) -> bool
+static PrismRag.SharedKernel.ContentHash.FromBytes(System.ReadOnlySpan<byte> sha256) -> PrismRag.SharedKernel.ContentHash

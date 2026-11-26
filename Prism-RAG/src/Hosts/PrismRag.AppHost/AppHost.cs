@@ -17,15 +17,21 @@ var migrator = builder.AddDotnetProject("migrator", "../PrismRag.Migrator/PrismR
 // settings, so it is given the connection string there, through the options of the job queue port.
 const string QueueConnection = "PrismRag__Plugins__JobQueue__Options__ConnectionString";
 
+// Both hosts keep blobs in one directory: in development, under the solution's git-ignored artifacts folder.
+const string BlobRoot = "PrismRag__Plugins__BlobStore__Options__Root";
+var blobs = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "artifacts", "dev", "blobs"));
+
 var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
+    .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
 builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
+    .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 

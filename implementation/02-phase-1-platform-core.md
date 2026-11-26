@@ -207,16 +207,17 @@ Until a module needs the database, a host without the connection string still st
 
 | Type | Responsibility |
 |---|---|
-| `FileSystemBlobStore : IBlobStore` | Root directory; key → path with escaping and traversal protection; atomic write (temporary file then rename); streaming read with range; sidecar metadata file (media type, hash, size); list by prefix; copy |
-| `FileSystemBlobOptions` | `Root` (required, must exist or be creatable), `FsyncOnWrite` |
-| `StorageFileSystemPlugin` | Manifest and registration (`storage.filesystem`) |
+| `FileSystemBlobStore : IBlobStore` | Root directory; key → path with escaping (safe and distinct on case-insensitive file systems, Windows device names and trailing dots escaped, long segments shortened with a hash) and traversal protection; atomic write (temporary file then rename); streaming read with range; the blob's key, media type, length, SHA-256 and metadata in a trailer after its content, so that they are replaced in the same rename as the content; list by prefix; copy. On Windows, which cannot replace an open file, a write over a blob being read is tried again for about two seconds and then reported as transient |
+| `FileSystemBlobOptions` | `Root` (required, must exist or be creatable), `FsyncOnWrite` (default on) |
+| `StorageFileSystemPlugin` | Manifest and registration (`storage.filesystem`, provider key `filesystem`) |
+| `PrismRag.SharedKernel`: `ContentHash.FromBytes` | A hash computed while content was streamed, from its 32 bytes |
 
 **Tests** — `PrismRag.Plugins.Storage.FileSystem.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `FileSystemBlobStoreConformance` | Conformance | derives `BlobStoreConformanceTests` |
-| `FileSystemBlobStoreTests` | Unit | key with `..` rejected · concurrent writers of the same key leave one complete file · interrupted write leaves no partial file · options validation |
+| `FileSystemBlobStoreTests` | Unit | key with `..` rejected · every path under the root, with no separator, reserved name or trailing dot · names that differ in case stay distinct · long segments round-trip · concurrent writers of the same key leave one complete file · interrupted or cancelled write leaves no partial file and keeps the blob it was replacing · metadata and hash kept and copied · damaged file reported · temporary files ignored by listing · a reader keeps what it opened while the blob is replaced · options validation · the host serves the plugin |
 
 **Coverage:** ≥ 80 % line · **Verify:** `test-conformance -Project PrismRag.Plugins.Storage.FileSystem.Tests`
 

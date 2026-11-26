@@ -34,6 +34,27 @@ public class ContentHashTests
     }
 
     [Fact]
+    public void FromBytes__the_bytes_of_a_hash__is_that_hash_and_keeps_its_own_copy()
+    {
+        var bytes = Convert.FromHexString(AbcSha256);
+
+        var hash = ContentHash.FromBytes(bytes);
+        bytes[0] = 0;
+
+        hash.Should().Be(ContentHash.OfString("abc"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    [InlineData(33)]
+    public void FromBytes__not_32_bytes__is_refused(int length)
+    {
+        var act = () => ContentHash.FromBytes(new byte[length]);
+
+        act.Should().Throw<ArgumentException>().WithMessage("*32 bytes*");
+    }
+    [Fact]
     public void Combine__is_order_sensitive_and_deterministic()
     {
         var first = ContentHash.OfString("first");

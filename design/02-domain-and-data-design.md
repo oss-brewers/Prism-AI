@@ -307,6 +307,8 @@ Keys are opaque to callers (`BlobKey` is built by helper factories). Layout:
 
 Every key starts with the workspace, so a store-level policy can add another isolation layer where the provider supports it.
 
+**On a file system** (`storage.filesystem`) each key segment is a directory, escaped so that any key is a safe and distinct name on every file system, and a blob is one file: its content, then a trailer with its key, media type, length, SHA-256 and metadata. A write goes to a temporary file and is renamed over the blob, so the content and what is known about it change together and a failed write leaves nothing. Several hosts share the blobs through one directory on a shared volume.
+
 ## 7. Tenancy enforcement
 
 Three independent layers (NFR-SEC-001):

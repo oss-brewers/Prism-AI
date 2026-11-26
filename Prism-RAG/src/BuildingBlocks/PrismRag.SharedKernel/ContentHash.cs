@@ -37,6 +37,13 @@ public readonly struct ContentHash : IEquatable<ContentHash>
     /// <summary>The hash of a sequence of bytes.</summary>
     public static ContentHash OfBytes(ReadOnlySpan<byte> data) => new(SHA256.HashData(data));
 
+    /// <summary>A hash computed elsewhere, for example while content was streamed to a store, from its 32 bytes.</summary>
+    /// <exception cref="ArgumentException">The value is not 32 bytes long.</exception>
+    public static ContentHash FromBytes(ReadOnlySpan<byte> sha256) =>
+        sha256.Length == ByteLength
+            ? new ContentHash(sha256.ToArray())
+            : throw new ArgumentException($"A SHA-256 hash is {ByteLength} bytes, not {sha256.Length}.", nameof(sha256));
+
     /// <summary>The hash of the UTF-8 encoding of a text.</summary>
     public static ContentHash OfString(string text)
     {

@@ -315,6 +315,12 @@
           "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.storage.filesystem": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.servicedefaults": {
         "type": "Project",
         "dependencies": {
