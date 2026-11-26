@@ -301,6 +301,10 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
         catch (SocketException)
         {
         }
+        catch (ObjectDisposedException)
+        {
+            // The listener was disposed while the loop waited to accept, before it saw the cancellation.
+        }
 
         _messages.Dispose();
         _stopping.Dispose();

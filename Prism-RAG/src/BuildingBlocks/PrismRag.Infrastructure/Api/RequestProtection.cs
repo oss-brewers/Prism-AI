@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,6 +24,13 @@ public static class RequestProtection
     public static RouteGroupBuilder Protected(this RouteGroupBuilder group)
     {
         ArgumentNullException.ThrowIfNull(group);
+
+        // Every route of the API may answer with a problem document; the description says so once, here.
+        foreach (var status in new[] { StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict })
+        {
+            group.WithMetadata(new ProducesResponseTypeMetadata(status, typeof(ProblemDetails), ["application/problem+json"]));
+        }
+
         return group.AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
     }
 

@@ -1,0 +1,283 @@
+using System.Text.Json;
+
+namespace PrismRag.Cli.Tests;
+
+[Trait("Category", "Unit")]
+public sealed class CommandTreeTests
+{
+    private static CliEnvironment Environment => new()
+    {
+        Out = TextWriter.Null,
+        Error = TextWriter.Null,
+        In = TextReader.Null,
+        ConfigurationDirectory = Path.GetTempPath(),
+    };
+
+    [Theory]
+    [InlineData("auth login --server https://rag.example.com --email priya@example.com --password-stdin")]
+    [InlineData("auth login --server https://rag.example.com --api-key-stdin")]
+    [InlineData("auth logout")]
+    [InlineData("auth status --output json")]
+    [InlineData("--profile staging auth status")]
+    [InlineData("workspace list -o json")]
+    [InlineData("workspace use Team")]
+    [InlineData("key list")]
+    [InlineData("key create --name ci --scope datasets:read --scope chat:use --expires 2027-01-31")]
+    [InlineData("key revoke 0198c8f5-1b2c-7000-8000-000000000001 --yes")]
+    [InlineData("admin bootstrap --server https://rag.example.com --code abc --email a@example.com --display-name Admin --password-stdin")]
+    [InlineData("admin migrate --dry-run --connection-string Host=db --migrator /opt/prismrag/PrismRag.Migrator")]
+    [InlineData("admin status")]
+    [InlineData("admin config explain --directory /srv/prismrag --environment Production")]
+    public void Every_command__parses_its_options(string commandLine)
+    {
+        var parsed = CommandTree.Build(Environment).Parse(commandLine.Split(' '));
+
+        parsed.Errors.Should().BeEmpty();
+        parsed.CommandResult.Command.Action.Should().NotBeNull("the command does something: {0}", commandLine);
+    }
+
+    [Theory]
+    [InlineData("key create --scope datasets:read")]
+    [InlineData("auth status --output yaml")]
+    [InlineData("key revoke not-a-key-id --yes")]
+    [InlineData("workspace use")]
+    [InlineData("auth login --server not a url")]
+    [InlineData("nonsense")]
+    public void A_wrong_command_line__is_refused(string commandLine) =>
+        CommandTree.Build(Environment).Parse(commandLine.Split(' ')).Errors.Should().NotBeEmpty();
+
+    [Fact]
+    public async Task Output_json__emits_valid_json()
+    {
+        var folder = Directory.CreateTempSubdirectory("prismrag-config-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), """
+                {
+                  "ConnectionStrings": { "prismrag": "Host=db;Username=prismrag;Password=hunter2" },
+                  "PrismRag": { "Identity": { "Registration": "Invitation", "BootstrapCode": "one-time" }, "Hosts": [ "api", "worker" ] }
+                }
+                """, TestContext.Current.CancellationToken);
+            using var cli = new CliRunner(variables: new Dictionary<string, string>
+            {
+                ["PrismRag__Identity__Registration"] = "Open",
+                ["PATH"] = "/usr/bin",
+            })
+            {
+                WorkingDirectory = folder,
+            };
+
+            var result = await cli.RunAsync("admin config explain -o json");
+
+            result.ExitCode.Should().Be(0, result.Error);
+            using var document = JsonDocument.Parse(result.Output);
+            var settings = document.RootElement.EnumerateArray().ToDictionary(item => item.GetProperty("key").GetString()!, item => (Value: item.GetProperty("value").GetString(), Source: item.GetProperty("source").GetString()));
+            settings["PrismRag:Identity:Registration"].Should().Be(("Open", "environment variable PrismRag__Identity__Registration"), "an environment variable overrides the file");
+            settings["ConnectionStrings:prismrag"].Value.Should().Be("Host=db;Username=prismrag;Password=********");
+            settings["PrismRag:Identity:BootstrapCode"].Value.Should().Be("one-time", "a code is not named as a secret");
+            settings["PrismRag:Hosts:1"].Should().Be(("worker", "appsettings.json"));
+            settings.Should().NotContainKey("PATH", "the machine's own variables are not the host's configuration");
+            result.Output.Should().NotContain("hunter2");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("PrismRag:Models:OpenAI:ApiKey", "sk-live", "********")]
+    [InlineData("PrismRag:Email:Smtp:Password", "secret", "********")]
+    [InlineData("PrismRag:Secrets:Token", "t", "********")]
+    [InlineData("PrismRag:Secrets:Token", "", "")]
+    [InlineData("PrismRag:Identity:Registration", "Open", "Open")]
+    [InlineData("ConnectionStrings:prismrag", "Host=db;PWD=x;Port=5432", "Host=db;PWD=********;Port=5432")]
+    public void A_secret__is_masked(string key, string value, string shown) => ConfigurationExplainer.Masked(key, value).Should().Be(shown);
+
+    [Fact]
+    public async Task Output_table__lists_the_settings_for_a_person()
+    {
+        var folder = Directory.CreateTempSubdirectory("prismrag-config-").FullName;
+        try
+        {
+            using var cli = new CliRunner(variables: new Dictionary<string, string> { ["ConnectionStrings__prismrag"] = "Host=db;Password=hunter2" });
+
+            var result = await cli.RunAsync($"admin config explain --directory {folder} --environment Staging");
+
+            result.ExitCode.Should().Be(0, result.Error);
+            result.Output.Should().Contain("ConnectionStrings:prismrag").And.Contain("Password=********").And.NotContain("hunter2");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_missing_profile__gives_guidance()
+    {
+        using var cli = new CliRunner();
+
+        var status = await cli.RunAsync("auth status");
+        var keys = await cli.RunAsync("key list --profile staging");
+
+        status.ExitCode.Should().Be(3);
+        status.Error.Should().Contain("There is no profile 'default'").And.Contain("prismrag auth login --server");
+        keys.ExitCode.Should().Be(3);
+        keys.Error.Should().Contain("--profile staging", "the guidance repeats the profile named");
+        status.Output.Should().BeEmpty("guidance goes to standard error");
+    }
+
+    [Theory]
+    [InlineData("admin config explain --directory /no/such/folder", 2, "There is no folder")]
+    [InlineData("admin migrate", 1, "No migrator was found")]
+    [InlineData("admin migrate --migrator /no/such/migrator", 1, "There is no migrator at")]
+    [InlineData("auth login", 2, "--server")]
+    [InlineData("admin bootstrap --server https://rag.example.com", 2, "Give --code")]
+    public async Task A_command_that_cannot_go_on__says_why(string commandLine, int exitCode, string message)
+    {
+        using var cli = new CliRunner { ExecutableDirectory = Path.GetTempPath() };
+
+        var result = await cli.RunAsync(commandLine);
+
+        result.ExitCode.Should().Be(exitCode, result.Error);
+        result.Error.Should().Contain(message);
+    }
+
+    [Fact]
+    public async Task Help__lists_the_commands()
+    {
+        using var cli = new CliRunner();
+
+        var result = await cli.RunAsync("--help");
+
+        result.ExitCode.Should().Be(0);
+        result.Output.Should().Contain("auth").And.Contain("workspace").And.Contain("key").And.Contain("admin");
+    }
+
+    [Theory]
+    [InlineData("admin bootstrap --server https://rag.example.com --code c --email a@example.com --display-name A", "", "Pass the password on standard input with --password-stdin.")]
+    [InlineData("admin bootstrap --server https://rag.example.com --code c --email a@example.com --display-name A --password-stdin", "", "Standard input held no password.")]
+    [InlineData("auth login --server https://rag.example.com --api-key-stdin", "  ", "Standard input held no API key.")]
+    [InlineData("auth login --server https://rag.example.com --password-stdin", "secret", "Give --email.")]
+    public async Task Without_a_person_at_the_terminal__nothing_is_asked_for(string commandLine, string input, string message)
+    {
+        using var cli = new CliRunner();
+
+        var result = await cli.RunAsync(commandLine, input);
+
+        result.ExitCode.Should().Be(2);
+        result.Error.Should().Contain(message);
+    }
+
+    [Fact]
+    public async Task Revoking_without_a_person_at_the_terminal__needs_yes()
+    {
+        using var cli = new CliRunner();
+        await File.WriteAllTextAsync(Path.Combine(cli.ConfigurationDirectory, "profiles.json"), """
+            { "current": "default", "profiles": { "default": { "server": "https://rag.example.com", "apiKey": "prismrag_x_y" } } }
+            """, TestContext.Current.CancellationToken);
+
+        var result = await cli.RunAsync("key revoke 0198c8f5-1b2c-7000-8000-000000000001");
+
+        result.ExitCode.Should().Be(2);
+        result.Error.Should().Contain("Pass --yes");
+    }
+
+    [Fact]
+    public async Task A_profile_without_a_credential__says_to_sign_in()
+    {
+        using var cli = new CliRunner();
+        await File.WriteAllTextAsync(Path.Combine(cli.ConfigurationDirectory, "profiles.json"), """
+            { "profiles": { "staging": { "server": "https://staging.example.com" } } }
+            """, TestContext.Current.CancellationToken);
+
+        var result = await cli.RunAsync("key list --profile staging");
+
+        result.ExitCode.Should().Be(3);
+        result.Error.Should().Be($"The profile 'staging' is not signed in. Sign in: prismrag auth login --profile staging{System.Environment.NewLine}");
+    }
+
+    [Fact]
+    public async Task Migrate__runs_the_migrator_it_is_given_and_ends_with_its_exit_code()
+    {
+        // The .NET host stands in for the migrator: it refuses the option, and the CLI passes its words and its code on.
+        var root = Path.GetFullPath(Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
+        var dotnet = Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
+        using var expected = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dotnet, "--dry-run") { RedirectStandardOutput = true, RedirectStandardError = true })!;
+        await expected.WaitForExitAsync(TestContext.Current.CancellationToken);
+        using var cli = new CliRunner();
+
+        var result = await cli.RunAsync($"admin migrate --dry-run --connection-string Host=db --migrator {dotnet}");
+
+        result.ExitCode.Should().Be(expected.ExitCode);
+        (result.Output + result.Error).Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void The_migrator__is_found_beside_the_tool()
+    {
+        var folder = Directory.CreateTempSubdirectory("prismrag-tool-").FullName;
+        try
+        {
+            var migrator = Path.Combine(folder, "PrismRag.Migrator");
+            File.WriteAllText(migrator, string.Empty);
+
+            AdminCommands.FindMigrator(null, folder).Should().Be(migrator);
+            AdminCommands.FindMigrator(migrator, Path.GetTempPath()).Should().Be(migrator);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Config_explain__reads_the_file_of_the_environment_the_variables_name()
+    {
+        var folder = Directory.CreateTempSubdirectory("prismrag-config-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.json"), """{ "PrismRag": { "Mode": "base", "Empty": null } }""", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder, "appsettings.Staging.json"), """{ "PrismRag": { "Mode": "staging", "Limit": 5, "On": true } }""", TestContext.Current.CancellationToken);
+            using var dotnet = new CliRunner(variables: new Dictionary<string, string> { ["DOTNET_ENVIRONMENT"] = "Staging" }) { WorkingDirectory = folder };
+            using var aspnet = new CliRunner(variables: new Dictionary<string, string> { ["ASPNETCORE_ENVIRONMENT"] = "Staging" }) { WorkingDirectory = folder };
+
+            foreach (var cli in new[] { dotnet, aspnet })
+            {
+                var result = await cli.RunAsync("admin config explain -o json");
+                using var document = JsonDocument.Parse(result.Output);
+                var settings = document.RootElement.EnumerateArray().ToDictionary(item => item.GetProperty("key").GetString()!, item => item.GetProperty("value").GetString());
+                settings.Should().Contain(new KeyValuePair<string, string?>("PrismRag:Mode", "staging"))
+                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:Limit", "5"))
+                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:On", "true"))
+                    .And.Contain(new KeyValuePair<string, string?>("PrismRag:Empty", string.Empty));
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void The_process_environment__names_the_configuration_folder()
+    {
+        var before = System.Environment.GetEnvironmentVariable(CliEnvironment.ConfigurationDirectoryVariable);
+        try
+        {
+            System.Environment.SetEnvironmentVariable(CliEnvironment.ConfigurationDirectoryVariable, Path.Combine(Path.GetTempPath(), "prismrag-elsewhere"));
+            var named = CliEnvironment.FromProcess();
+            System.Environment.SetEnvironmentVariable(CliEnvironment.ConfigurationDirectoryVariable, null);
+            var standard = CliEnvironment.FromProcess();
+
+            named.ConfigurationDirectory.Should().Be(Path.Combine(Path.GetTempPath(), "prismrag-elsewhere"));
+            standard.ConfigurationDirectory.Should().EndWith("prismrag");
+            standard.Variable("PRISMRAG_NO_SUCH_VARIABLE").Should().BeNull();
+        }
+        finally
+        {
+            System.Environment.SetEnvironmentVariable(CliEnvironment.ConfigurationDirectoryVariable, before);
+        }
+    }
+}

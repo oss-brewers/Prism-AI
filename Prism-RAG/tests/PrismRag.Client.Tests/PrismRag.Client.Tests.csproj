@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the .NET client: the event-stream reader on its own (Unit), and authentication, the workspace header and
+    problem documents against the API host on a test server with PostgreSQL in a container (Component).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+  </ItemGroup>
+
+</Project>

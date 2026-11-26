@@ -175,4 +175,37 @@ function Compare-OpenApiDocument {
     return $changes.ToArray()
 }
 
-Export-ModuleMember -Function Compare-OpenApiDocument
+<#
+    Compares a generated client as committed with the same client generated again, file by file, and returns the
+    relative paths that differ, are missing or are new. Line endings are ignored: the generator writes the platform's,
+    and git stores LF. Only source files count; the generator's lock file names where it was run.
+#>
+function Compare-GeneratedClient {
+    param(
+        [Parameter(Mandatory)][string]$Committed,
+        [Parameter(Mandatory)][string]$Regenerated,
+        [string[]]$Include = @('*.cs')
+    )
+
+    function Read-Tree([string]$Root) {
+        $files = @{}
+        if (-not (Test-Path -LiteralPath $Root)) { return $files }
+        $full = (Resolve-Path -LiteralPath $Root).Path
+        foreach ($file in Get-ChildItem -LiteralPath $full -Recurse -File -Include $Include) {
+            $relative = [System.IO.Path]::GetRelativePath($full, $file.FullName).Replace([System.IO.Path]::DirectorySeparatorChar, '/')
+            $files[$relative] = [System.IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n")
+        }
+        return $files
+    }
+
+    $before = Read-Tree $Committed
+    $after = Read-Tree $Regenerated
+    $paths = @($before.Keys) + @($after.Keys) | Sort-Object -Unique
+    foreach ($path in $paths) {
+        if (-not $after.ContainsKey($path)) { [pscustomobject]@{ Path = $path; Change = 'no longer generated' } }
+        elseif (-not $before.ContainsKey($path)) { [pscustomobject]@{ Path = $path; Change = 'not committed' } }
+        elseif ($before[$path] -cne $after[$path]) { [pscustomobject]@{ Path = $path; Change = 'differs' } }
+    }
+}
+
+Export-ModuleMember -Function Compare-OpenApiDocument, Compare-GeneratedClient

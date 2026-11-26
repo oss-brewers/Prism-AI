@@ -141,7 +141,7 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 | `src/Hosts/PrismRag.AppHost` | Aspire AppHost | Host projects |
 | `src/Web/prismrag-web` | npm workspace: React single-page application (TypeScript, Vite). Folders: `src/app`, `src/api`, `src/components`, `src/canvas`, `src/features/<area>`, `src/i18n`, `src/theme`, `src/lib`, `src/embed`, `src/test` | `@prismrag/client` |
 | `src/Clients/prismrag-client-ts` | npm workspace `@prismrag/client`: schema types generated from `openapi/v1.json`, typed fetch client, server-sent-event helper | — |
-| `src/Clients/PrismRag.Client` | .NET class library (`net8.0;net10.0`) generated with Kiota, plus streaming helpers; used by the CLI and .NET integrators | — |
+| `src/Clients/PrismRag.Client` | .NET class library (`net10.0`): the client Kiota generates from `openapi/v1.json` in `Generated/`, committed and checked against the description by `openapi-check`, plus the factory, authentication and streaming helpers; used by the CLI and .NET integrators | — |
 
 `PrismRag.Api` embeds the built web client: a publish-time MSBuild target runs `npm ci` and `npm run build --workspace prismrag-web` and copies the output to `wwwroot/`. A property (`BuildWebClient=false`) skips it for back-end-only builds. In development the AppHost runs the Vite dev server as a resource, and Vite proxies API paths to `PrismRag.Api`.
 
@@ -161,7 +161,8 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 | `PrismRag.FrameworkProbe` | Unit | Compiles against every Agent Framework member the product uses |
 | `PrismRag.Evaluation` + `.Tests` | Eval | Evaluation runner and its own tests |
 | Web unit and component tests (`*.test.ts`, `*.test.tsx` next to the code in `src/Web/prismrag-web/src` and `src/Clients/prismrag-client-ts/src`) | Unit | Vitest with React Testing Library and Mock Service Worker. In work packages, a suite listed as `XxxTests` under `prismrag-web` (Vitest) is the file `Xxx.test.tsx` |
-| `PrismRag.UI.E2E` | UI | Playwright journeys (Playwright for .NET) against the Aspire test host serving the built web client |
+| `PrismRag.Testing.ApiHost` | Library | The API host with the in-memory plugin and a migrated database of its own, on a test server or on a port of the machine, for the tests of the clients, the CLI and the browser journeys |
+| `PrismRag.UI.E2E` | UI | Playwright journeys (Playwright for .NET) in Chromium, with an accessibility audit on each page, against the API host on a port serving the production build of the web client |
 | `PrismRag.Benchmarks`, `PrismRag.LoadTests` | Perf | Micro-benchmarks and load scenarios |
 
 ## 4. Build files
@@ -351,7 +352,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-integration` | … `Category=Integration` |
 | `test-e2e` | … `Category=E2E` (`-Smoke` for the pull-request subset) |
 | `test-security` | … `Category=Security` |
-| `test-ui` | Builds the web client, installs browsers, runs `Category=UI` (Playwright for .NET against the Aspire test host) |
+| `test-ui` | Builds the web client, installs Chromium, runs `Category=UI` (Playwright for .NET against the API host serving the build); part of the nightly pipeline |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
 | `test-build` | Runs the tests of the build scripts in `tests/build` with Pester, which is downloaded at a pinned version into `artifacts/tools` |
 | `arch` | Runs `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` |

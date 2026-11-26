@@ -1,0 +1,187 @@
+using System.Net;
+using System.Net.Sockets;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using PrismRag.Api;
+using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Migrations.Postgres;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Plugins;
+using PrismRag.Platform.Contracts;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Plugins;
+
+namespace PrismRag.Testing.ApiHost;
+
+/// <summary>How an <see cref="ApiTestHost"/> runs.</summary>
+public sealed class ApiTestHostOptions
+{
+    /// <summary>
+    /// Listen on a port of this machine, in the Development environment, so that a browser can reach it over plain
+    /// HTTP. Otherwise the host runs on a test server, reached through <see cref="ApiTestHost.CreateHandler"/>.
+    /// </summary>
+    public bool OnPort { get; init; }
+
+    /// <summary>The folder of a built web client for the host to serve; none when not given.</summary>
+    public string? WebRoot { get; init; }
+
+    /// <summary>Configuration to add, such as a registration mode.</summary>
+    public IReadOnlyDictionary<string, string?> Settings { get; init; } = new Dictionary<string, string?>();
+}
+
+/// <summary>
+/// The API host as production builds it, with the in-memory plugin and its own PostgreSQL database, migrated as the
+/// migrator migrates it. Registration is open, no email is sent (so an invitation hands its link to the inviter), the
+/// bootstrap code is <see cref="BootstrapCode"/>, and the rate limits are raised, as an operator would, for suites that
+/// sign many users in from one address.
+/// </summary>
+public sealed class ApiTestHost : IAsyncDisposable
+{
+    /// <summary>The one-time code the host is given, to create the platform administrator.</summary>
+    public const string BootstrapCode = "api-test-host-bootstrap-code";
+
+    /// <summary>A password the host accepts.</summary>
+    public const string Password = "a long enough passphrase";
+
+    private string? _contentRoot;
+
+    private ApiTestHost(WebApplication app, string database, Uri address)
+    {
+        App = app;
+        Database = database;
+        Address = address;
+    }
+
+    /// <summary>The running host.</summary>
+    public WebApplication App { get; }
+
+    /// <summary>The connection string of the host's database.</summary>
+    public string Database { get; }
+
+    /// <summary>The address to call: <c>https://localhost</c> on a test server, <c>http://localhost:port</c> on a port.</summary>
+    public Uri Address { get; }
+
+    /// <summary>Migrates a new database and starts the host on it.</summary>
+    /// <param name="server">The PostgreSQL server to make the database on.</param>
+    /// <param name="options">How the host runs.</param>
+    /// <param name="cancellationToken">Stops the start.</param>
+    /// <returns>The started host; dispose of it to stop it.</returns>
+    public static async Task<ApiTestHost> StartAsync(PostgresFixture server, ApiTestHostOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        options ??= new ApiTestHostOptions();
+        var database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
+
+        // On a port the host runs as Development, to accept plain HTTP; an empty content root of its own keeps it from
+        // reading the Development settings of the API project, which the build copies beside the tests.
+        var contentRoot = options.OnPort ? Directory.CreateTempSubdirectory("prismrag-host-").FullName : null;
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = options.OnPort ? Environments.Development : "Test",
+            ContentRootPath = contentRoot,
+            WebRootPath = options.WebRoot,
+        });
+        Uri address;
+        if (options.OnPort)
+        {
+            address = new Uri($"http://localhost:{FreePort()}");
+            builder.WebHost.UseUrls(address.ToString());
+        }
+        else
+        {
+            address = new Uri("https://localhost");
+            builder.WebHost.UseTestServer();
+        }
+
+        builder.Configuration.AddInMemoryCollection(InMemoryPlugin.Settings);
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:prismrag"] = database,
+            ["PrismRag:Identity:Registration"] = "Open",
+            ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
+        });
+        builder.Configuration.AddInMemoryCollection(options.Settings);
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        var app = builder.Build();
+        app.UsePrismRagApi();
+        await app.StartAsync(cancellationToken).ConfigureAwait(false);
+
+        var settings = app.Services.GetRequiredService<ISettings>();
+        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute })
+        {
+            var raised = await settings.SetAsync(limit, 1_000_000, null, cancellationToken).ConfigureAwait(false);
+            if (raised.IsFailure)
+            {
+                throw new InvalidOperationException($"The rate limit could not be raised: {raised.Error.Code}: {raised.Error.Message}");
+            }
+        }
+
+        return new ApiTestHost(app, database, address) { _contentRoot = contentRoot };
+    }
+
+    /// <summary>A handler that sends requests to the host: into the test server, or over the network to its port.</summary>
+    public HttpMessageHandler CreateHandler() => App.Services.GetRequiredService<IServer>() is TestServer test
+        ? test.CreateHandler()
+        : new SocketsHttpHandler { UseCookies = false };
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await App.StopAsync().ConfigureAwait(false);
+        await App.DisposeAsync().ConfigureAwait(false);
+        NpgsqlConnection.ClearAllPools();
+        if (_contentRoot is not null)
+        {
+            Directory.Delete(_contentRoot, recursive: true);
+        }
+    }
+
+    private static async Task MigrateAsync(string database, CancellationToken cancellationToken)
+    {
+        var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options);
+        await using (infrastructure.ConfigureAwait(false))
+        {
+            await infrastructure.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var identity = ModuleContexts.Identity(database);
+        await using (identity.ConfigureAwait(false))
+        {
+            await identity.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var platform = ModuleContexts.Platform(database);
+        await using (platform.ConfigureAwait(false))
+        {
+            await platform.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var connection = new NpgsqlConnection(database);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var record = new NpgsqlCommand("INSERT INTO schema_info VALUES ('relational', @version, now())", connection);
+            await using (record.ConfigureAwait(false))
+            {
+                record.Parameters.AddWithValue("version", RelationalSchema.Current.ToString());
+                await record.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    // Kestrel cannot bind localhost to port 0, so a free port is found first.
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}

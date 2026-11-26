@@ -1,0 +1,55 @@
+{
+  "loading": "Loading…",
+  "save": "Save",
+  "actions": "Actions",
+  "workspace": {
+    "label": "Workspace",
+    "personal": "{{name}} (personal)"
+  },
+  "profile": {
+    "title": "Profile",
+    "displayName": "Name",
+    "locale": "Language",
+    "timeZone": "Time zone",
+    "theme": "Theme",
+    "saved": "Your profile is saved."
+  },
+  "members": {
+    "title": "Members of {{name}}",
+    "error": "The members could not be loaded",
+    "name": "Name",
+    "email": "Email address",
+    "role": "Role",
+    "roleOf": "Role of {{name}}",
+    "remove": "Remove",
+    "removeTitle": "Remove member",
+    "removeMessage": "{{name}} loses access to the workspace at once."
+  },
+  "invitations": {
+    "title": "Invitations",
+    "email": "Email address",
+    "role": "Role",
+    "status": "Status",
+    "send": "Send invitation",
+    "link": "Invitation link",
+    "none": "No invitations yet.",
+    "revoke": "Revoke"
+  },
+  "keys": {
+    "title": "API keys",
+    "name": "Name",
+    "scopes": "Scopes",
+    "prefix": "Prefix",
+    "status": "Status",
+    "active": "Active",
+    "revoked": "Revoked",
+    "create": "Create key",
+    "secret": "Your new key (shown once)",
+    "secretDone": "I have copied it",
+    "none": "You have no API keys in this workspace.",
+    "error": "The keys could not be loaded",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke key",
+    "revokeMessage": "Programs that use {{name}} stop working at once."
+  }
+}

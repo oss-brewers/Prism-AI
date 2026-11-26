@@ -23,16 +23,16 @@ internal sealed class PlatformEndpointModule : IEndpointModule
         endpoints.MapSystemEndpoints();
 
         var operations = endpoints.MapApiGroup("operations", "Operations").Protected();
-        operations.MapGet("/{operationId:guid}", GetOperationAsync).WithName("GetOperation").RequirePermission(Permission.Read);
+        operations.MapGet("/{operationId:guid}", GetOperationAsync).WithName("GetOperation").Produces<OperationResponse>().RequirePermission(Permission.Read);
 
         var settings = endpoints.MapApiGroup("admin/settings", "Administration").Protected();
-        settings.MapGet("/", ListSettingsAsync).WithName("ListSettings").RequirePlatformAdmin("The platform's runtime settings.");
-        settings.MapPut("/{name}", SetSettingAsync).WithName("SetSetting").RequirePlatformAdmin("Changes a runtime setting of the platform.").Audited("setting.change", "setting", "name");
+        settings.MapGet("/", ListSettingsAsync).WithName("ListSettings").Produces<IReadOnlyList<SettingResponse>>().RequirePlatformAdmin("The platform's runtime settings.");
+        settings.MapPut("/{name}", SetSettingAsync).WithName("SetSetting").Produces(StatusCodes.Status204NoContent).RequirePlatformAdmin("Changes a runtime setting of the platform.").Audited("setting.change", "setting", "name");
 
         var audit = endpoints.MapApiGroup("admin/audit", "Administration").Protected();
-        audit.MapGet("/", ListAuditAsync).WithName("ListAuditEvents").RequirePlatformAdmin("The audit log of the platform.");
-        audit.MapGet("/export", ExportAuditAsync).WithName("ExportAuditEvents").RequirePlatformAdmin("The audit log of the platform, as JSON lines.");
-        audit.MapGet("/verify", VerifyAuditAsync).WithName("VerifyAuditLog").RequirePlatformAdmin("Checks the hash chain of the audit log.");
+        audit.MapGet("/", ListAuditAsync).WithName("ListAuditEvents").Produces<IReadOnlyList<AuditEventResponse>>().RequirePlatformAdmin("The audit log of the platform.");
+        audit.MapGet("/export", ExportAuditAsync).WithName("ExportAuditEvents").Produces(StatusCodes.Status200OK, contentType: "application/x-ndjson").RequirePlatformAdmin("The audit log of the platform, as JSON lines.");
+        audit.MapGet("/verify", VerifyAuditAsync).WithName("VerifyAuditLog").Produces<AuditVerification>().RequirePlatformAdmin("Checks the hash chain of the audit log.");
     }
 
     private static async Task<IResult> GetOperationAsync(Guid operationId, OperationTracker tracker, HttpContext context) =>

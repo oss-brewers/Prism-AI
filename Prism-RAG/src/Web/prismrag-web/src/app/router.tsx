@@ -1,10 +1,104 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { createBrowserRouter, redirect, type LoaderFunctionArgs, type RouteObject } from 'react-router';
 
+import { queryKeys, readSession, type Profile } from '@/api/hooks';
+
+import { AppShell, RouteError } from './AppShell';
 import { HomePage } from './HomePage';
 
-/** The route table. Feature routes are added here as lazy routes, so that only the shell is loaded up front. */
-export const routes: RouteObject[] = [{ path: '/', element: <HomePage /> }];
+/** The features that can be switched off; a route of a feature that is off is not there at all. */
+export interface FeatureFlags {
+  readonly administration: boolean;
+}
 
-export function createAppRouter() {
-  return createBrowserRouter(routes);
+export const defaultFlags: FeatureFlags = { administration: true };
+
+async function sessionOf(queryClient: QueryClient): Promise<Profile | null> {
+  return queryClient.query({ queryKey: queryKeys.session, queryFn: readSession, staleTime: 30_000 });
+}
+
+/** Where a request without a session is sent: to sign in, and back to the page afterwards. */
+function toSignIn(request: Request) {
+  const url = new URL(request.url);
+  return redirect(`/sign-in?returnTo=${encodeURIComponent(url.pathname + url.search)}`);
+}
+
+/** A signed-in user may go on; anyone else is sent to sign in, and back here afterwards. */
+export function requireSession(queryClient: QueryClient) {
+  return async ({ request }: LoaderFunctionArgs) => (await sessionOf(queryClient)) ?? toSignIn(request);
+}
+
+/** Only a platform administrator may go on; anyone else is sent home, or to sign in without a session. */
+export function requirePlatformAdmin(queryClient: QueryClient) {
+  return async ({ request }: LoaderFunctionArgs) => {
+    const session = await sessionOf(queryClient);
+    if (session === null) {
+      return toSignIn(request);
+    }
+
+    return session.isPlatformAdmin ? session : redirect('/');
+  };
+}
+
+/**
+ * The route table. Feature pages are lazy routes, so that only the shell is loaded up front; the pages behind the
+ * shell need a session, and the administration pages a platform administrator.
+ */
+export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = defaultFlags): RouteObject[] {
+  const auth =
+    (
+      page:
+        | 'SignInPage'
+        | 'RegisterPage'
+        | 'BootstrapPage'
+        | 'ForgotPasswordPage'
+        | 'ResetPasswordPage'
+        | 'AcceptInvitationPage',
+    ) =>
+    async () => {
+      const pages = await import('@/features/auth/AuthPages');
+      return { Component: pages[page] };
+    };
+  const settings = (page: 'ProfilePage' | 'MembersPage' | 'ApiKeysPage') => async () => {
+    const pages = await import('@/features/settings/SettingsPages');
+    return { Component: pages[page] };
+  };
+
+  return [
+    { path: '/sign-in', lazy: auth('SignInPage'), errorElement: <RouteError /> },
+    { path: '/register', lazy: auth('RegisterPage'), errorElement: <RouteError /> },
+    { path: '/bootstrap', lazy: auth('BootstrapPage'), errorElement: <RouteError /> },
+    { path: '/forgot-password', lazy: auth('ForgotPasswordPage'), errorElement: <RouteError /> },
+    { path: '/reset-password', lazy: auth('ResetPasswordPage'), errorElement: <RouteError /> },
+    { path: '/accept-invitation', lazy: auth('AcceptInvitationPage'), errorElement: <RouteError /> },
+    {
+      path: '/',
+      element: <AppShell flags={flags} />,
+      loader: requireSession(queryClient),
+      errorElement: <RouteError />,
+      children: [
+        { index: true, element: <HomePage /> },
+        { path: 'profile', lazy: settings('ProfilePage') },
+        { path: 'members', lazy: settings('MembersPage') },
+        { path: 'api-keys', lazy: settings('ApiKeysPage') },
+        ...(flags.administration
+          ? [
+              {
+                path: 'admin',
+                loader: requirePlatformAdmin(queryClient),
+                lazy: async () => {
+                  const { AdministrationPage } = await import('./AdministrationPage');
+                  return { Component: AdministrationPage };
+                },
+              },
+            ]
+          : []),
+        { path: '*', element: <RouteError notFound /> },
+      ],
+    },
+  ];
+}
+
+export function createAppRouter(queryClient: QueryClient) {
+  return createBrowserRouter(createRoutes(queryClient));
 }

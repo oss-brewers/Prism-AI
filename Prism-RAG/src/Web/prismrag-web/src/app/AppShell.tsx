@@ -1,0 +1,73 @@
+import { Button, Switch, Text, makeStyles, tokens } from '@fluentui/react-components';
+import { useTranslation } from 'react-i18next';
+import { NavLink, Outlet, isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
+
+import { messageOf, useSession, useSignOut } from '@/api/hooks';
+import { ErrorState } from '@/components';
+import { WorkspaceSwitcher } from '@/features/settings/WorkspaceSwitcher';
+
+import { useTheme } from './theme';
+import type { FeatureFlags } from './router';
+
+const useStyles = makeStyles({
+  shell: { display: 'grid', gridTemplateColumns: '220px 1fr', minHeight: '100vh' },
+  nav: {
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: tokens.spacingVerticalS,
+    padding: tokens.spacingHorizontalL,
+    backgroundColor: tokens.colorNeutralBackground2,
+  },
+  content: { minWidth: 0 },
+});
+
+/** The frame of every signed-in page: the navigation, the workspace switcher, the theme and sign-out. */
+export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
+  const { t } = useTranslation('common');
+  const styles = useStyles();
+  const navigate = useNavigate();
+  const session = useSession();
+  const signOut = useSignOut();
+  const { dark, setDark } = useTheme();
+
+  return (
+    <div className={styles.shell}>
+      <nav className={styles.nav} aria-label={t('nav.label')}>
+        <Text weight="semibold">{t('app.name')}</Text>
+        <WorkspaceSwitcher />
+        <NavLink to="/">{t('nav.home')}</NavLink>
+        <NavLink to="/profile">{t('nav.profile')}</NavLink>
+        <NavLink to="/members">{t('nav.members')}</NavLink>
+        <NavLink to="/api-keys">{t('nav.apiKeys')}</NavLink>
+        {flags.administration && session.data?.isPlatformAdmin ? (
+          <NavLink to="/admin">{t('nav.administration')}</NavLink>
+        ) : null}
+        <Switch
+          label={t('nav.theme')}
+          checked={dark}
+          onChange={(_, data) => {
+            setDark(data.checked);
+          }}
+        />
+        <Button
+          onClick={() => {
+            signOut.mutate(undefined, { onSuccess: () => void navigate('/sign-in') });
+          }}
+        >
+          {t('nav.signOut')}
+        </Button>
+      </nav>
+      <div className={styles.content}>
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+/** The page of a route that failed to load, or of an address that has no page. */
+export function RouteError({ notFound = false }: { readonly notFound?: boolean }) {
+  const { t } = useTranslation('common');
+  const error = useRouteError();
+  const missing = notFound || (isRouteErrorResponse(error) && error.status === 404);
+  return <ErrorState title={t('error.title')} message={missing ? t('error.notFound') : messageOf(error)} />;
+}

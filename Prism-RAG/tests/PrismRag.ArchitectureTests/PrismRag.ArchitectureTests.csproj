@@ -27,6 +27,8 @@
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
     <ProjectReference Include="../fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
   </ItemGroup>
 

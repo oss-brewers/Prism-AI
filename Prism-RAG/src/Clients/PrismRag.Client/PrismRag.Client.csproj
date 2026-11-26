@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The .NET client of the Prism-RAG API, used by the prismrag CLI and by .NET integrators. Generated/ is written by
+    Kiota from openapi/v1.json (./build.ps1 openapi-check -Update) and never edited by hand; the factory, the
+    authentication and workspace handlers and the event-stream reader around it are written here.
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>PrismRag.Client</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Generated/kiota-lock.json" />
+  </ItemGroup>
+
+</Project>

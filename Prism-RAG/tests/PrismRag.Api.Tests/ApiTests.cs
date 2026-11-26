@@ -18,9 +18,9 @@ namespace PrismRag.Api.Tests;
 /// <summary>Builds the API host the way <c>Program</c> does, on a test server, and lets a test add endpoints of its own.</summary>
 internal static class TestApi
 {
-    public static async Task<WebApplication> StartAsync(Action<WebApplication>? map = null, bool withPlugins = true, params KeyValuePair<string, string?>[] settings)
+    public static async Task<WebApplication> StartAsync(Action<WebApplication>? map = null, bool withPlugins = true, string? webRoot = null, params KeyValuePair<string, string?>[] settings)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test" });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Test", WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(withPlugins ? InMemoryPlugin.Settings : []);
         builder.Configuration.AddInMemoryCollection(settings);

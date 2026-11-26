@@ -2,6 +2,7 @@
 //
 //   node scripts/generate.mjs           writes src/schema.d.ts
 //   node scripts/generate.mjs --check   changes nothing and exits 1 when src/schema.d.ts is out of date
+//   --description <path>                 reads another description, as the drift test does with a modified copy
 //
 // The check is what keeps the web client honest: a change to the API that is not reflected in the
 // generated types fails the build instead of failing at run time.
@@ -12,15 +13,19 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const description = path.resolve(packageRoot, '../../../openapi/v1.json');
+const descriptionArgument = process.argv.indexOf('--description');
+const description =
+  descriptionArgument > 0
+    ? path.resolve(process.argv[descriptionArgument + 1])
+    : path.resolve(packageRoot, '../../../openapi/v1.json');
 const output = path.join(packageRoot, 'src', 'schema.d.ts');
 const checkOnly = process.argv.includes('--check');
 
 const normalise = (text) => text.replaceAll('\r\n', '\n').trimEnd();
 
 if (!existsSync(description)) {
-  console.log('openapi/v1.json does not exist yet (it arrives with WP-1.11), so there are no API types to generate.');
-  process.exit(0);
+  console.error(`The API description ${description} does not exist.`);
+  process.exit(1);
 }
 
 const { default: openapiTS, astToString } = await import('openapi-typescript');

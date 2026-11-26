@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Browser journeys (Category=UI): the built web client, served by the API host on a port of this machine with
+    PostgreSQL in a container, driven by Playwright in Chromium, with an accessibility audit (axe) on each page.
+    ./build.ps1 test-ui builds the web client and installs the browser first.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory>UI</DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Deque.AxeCore.Playwright" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+  </ItemGroup>
+
+</Project>

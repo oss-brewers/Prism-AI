@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The prismrag command-line tool for administration and one-off jobs. It talks to a deployment through
-    the public API only. Its commands arrive with Phase 9; the first one (compose init) with WP-4.12.
+    The prismrag command-line tool for administration and one-off jobs. It talks to a deployment through the public
+    API only, with the .NET client; admin migrate starts the migrator, and admin config explain reads the configuration
+    files and environment a host on this machine would read.
   -->
 
   <PropertyGroup>
@@ -10,5 +11,14 @@
     <AssemblyName>prismrag</AssemblyName>
     <RootNamespace>PrismRag.Cli</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Spectre.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Clients/PrismRag.Client/PrismRag.Client.csproj" />
+  </ItemGroup>
 
 </Project>

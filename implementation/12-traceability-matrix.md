@@ -182,7 +182,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
 | FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests` |
 | FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests` |
-| FR-API-030, 031 | 1.12, 9.4 | `CliCommandCoverageTests`, `CliJourneyTests`, `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
+| FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
 | FR-ADM-001…003, 005, 008 | 1.11, 9.2 | `SettingsTests`, `AuditLogTests`, `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `DeadLetterTests` |
 | FR-ADM-004 | 6.10 | `SandboxAdminTests` |
 | FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `RetentionJobsTests` |
@@ -260,7 +260,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PORT-006 | 9.6 | `<Storage>BlobStoreConformance`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
 | NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests` |
-| NFR-UX-001…007 | 9.11 (and each UI work package) | `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
+| NFR-UX-001…007 | 1.12, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
 | NFR-COMP-001 | 9.12 | `ApiDeprecationTests`, `openapi-check` |
 | NFR-COMP-002 | 6.3, 9.12 | `ImportExportTests`, `CanvasImportCompatibilityTests` |
 | NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `UpgradeTests` |

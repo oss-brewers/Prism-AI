@@ -20,6 +20,7 @@
   <ItemGroup>
     <!-- The security suites build the host as production does. -->
     <InternalsVisibleTo Include="PrismRag.Security.Tests" />
+    <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
   </ItemGroup>
 
   <ItemGroup>

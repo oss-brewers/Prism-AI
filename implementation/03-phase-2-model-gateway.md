@@ -288,6 +288,7 @@ Kit cases:
 
 | Project | Item | Responsibility |
 |---|---|---|
+| `prismrag-web/src/components` | `SchemaForm` | Moves onto the JSON-Schema form library with the Fluent theme (`@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8`) behind the props WP-1.12 gave it, for nested objects, conditional fields and the UI hints of the provider schemas; WP-1.12 built only the flat subset |
 | `prismrag-web/src/features/settings` | `ModelProvidersPage` | Catalogue cards; instance list per provider; add/edit instance dialog rendered by `SchemaForm` from the provider's schema; check-connection button with result; model list with capability badges and enable toggles; add manual model dialog |
 | | `DefaultModelsPanel` | One selector per capability from `/models?capability=` |
 | | `ModelPlaygroundDialog` | Send a prompt (streaming) or an embedding request to a chosen model; show output and usage |

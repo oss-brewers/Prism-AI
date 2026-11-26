@@ -1,0 +1,154 @@
+using System.CommandLine;
+using System.Diagnostics;
+using PrismRag.Client.Generated.Models;
+
+namespace PrismRag.Cli;
+
+/// <summary><c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c> and <c>admin config explain</c>.</summary>
+internal static class AdminCommands
+{
+    public static Command Build(CliEnvironment environment)
+    {
+        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration.");
+        admin.Add(Bootstrap(environment));
+        admin.Add(Migrate(environment));
+        admin.Add(Status(environment));
+        var config = new Command("config", "The configuration a host on this machine reads.");
+        config.Add(Explain(environment));
+        admin.Add(config);
+        return admin;
+    }
+
+    private static Command Bootstrap(CliEnvironment environment)
+    {
+        var code = new Option<string?>("--code") { Description = "The one-time code the API host printed when it started without users." };
+        var email = new Option<string?>("--email") { Description = "The administrator's address." };
+        var displayName = new Option<string?>("--display-name") { Description = "The administrator's name." };
+        var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
+        var command = new Command("bootstrap", "Create the first platform administrator of a new deployment with the code its API host printed.")
+        {
+            AuthCommands.ServerOption, code, email, displayName, passwordFromInput,
+        };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var profile = context.ProfileOrNew();
+            profile.Server = context.Parsed.GetValue(AuthCommands.ServerOption) ?? profile.Server ?? throw new CliException("Give the deployment's address with --server.", CliExitCodes.Usage);
+            var request = new BootstrapRequest
+            {
+                Code = context.Require(context.Parsed.GetValue(code), "Bootstrap code", "--code"),
+                Email = context.Require(context.Parsed.GetValue(email), "Email", "--email"),
+                DisplayName = context.Require(context.Parsed.GetValue(displayName), "Name", "--display-name"),
+            };
+            request.Password = context.ReadSecret(context.Parsed.GetValue(passwordFromInput), "Password", "password", "--password-stdin");
+            using var anonymous = context.Connect(profile, anonymous: true);
+            await anonymous.Client.V1.Auth.Bootstrap.PostAsync(request, cancellationToken: cancellationToken);
+
+            // The profile now names the server, so that auth login needs no --server.
+            context.Save(makeCurrent: true);
+            context.Output.Result(
+                new { server = profile.Server, email = request.Email },
+                $"Created the platform administrator {request.Email}. Sign in: prismrag auth login --email {request.Email}{context.ProfileArgument}");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command Migrate(CliEnvironment environment)
+    {
+        var dryRun = new Option<bool>("--dry-run") { Description = "List the pending migrations of each module without applying them." };
+        var connection = new Option<string?>("--connection-string") { Description = "The database; the migrator's own configuration when not given." };
+        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISMRAG_MIGRATOR, or the one beside this tool, when not given." };
+        var command = new Command("migrate", "Migrate the database of a deployment on this machine with its migrator, then report each module.") { dryRun, connection, migrator };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var executable = FindMigrator(context.Parsed.GetValue(migrator) ?? context.Environment.Variable(CliEnvironment.MigratorVariable), context.Environment.ExecutableDirectory);
+            var start = new ProcessStartInfo(executable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            if (context.Parsed.GetValue(dryRun))
+            {
+                start.ArgumentList.Add("--dry-run");
+            }
+
+            if (context.Parsed.GetValue(connection) is { Length: > 0 } database)
+            {
+                start.Environment["ConnectionStrings__prismrag"] = database;
+            }
+
+            using var process = Process.Start(start) ?? throw new CliException($"The migrator {executable} did not start.");
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var error = process.StandardError.ReadToEndAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+            await context.Environment.Out.WriteAsync(await output);
+            await context.Environment.Error.WriteAsync(await error);
+            return process.ExitCode;
+        }));
+        return command;
+    }
+
+    /// <summary>The migrator to run: the one named, or the one published beside this tool.</summary>
+    public static string FindMigrator(string? named, string besideDirectory)
+    {
+        if (named is { Length: > 0 })
+        {
+            return File.Exists(named) ? named : throw new CliException($"There is no migrator at {named}.");
+        }
+
+        foreach (var name in new[] { "PrismRag.Migrator", "PrismRag.Migrator.exe" })
+        {
+            var path = Path.Combine(besideDirectory, name);
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new CliException($"No migrator was found beside this tool in {besideDirectory}. Name it with --migrator or {CliEnvironment.MigratorVariable}, or run the migrator container of the deployment.");
+    }
+
+    private static Command Status(CliEnvironment environment)
+    {
+        var command = new Command("status", "Show the deployment's version, environment, host roles and plugins.");
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var profile = context.FindProfile() is { Server: not null } known
+                ? known
+                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
+            using var connected = context.Connect(profile);
+            var info = await connected.Client.V1.System.Info.GetAsync(cancellationToken: cancellationToken);
+            if (context.Output.Format == OutputFormat.Json)
+            {
+                context.Output.Result(new { info?.Product, info?.Version, info?.Environment, roles = info?.Roles ?? [], plugins = (info?.Plugins ?? []).Select(plugin => new { plugin.Id, plugin.Version, plugin.Status, plugin.Health }) }, string.Empty);
+                return CliExitCodes.Success;
+            }
+
+            context.Output.Result(new { }, $"{info?.Product} {info?.Version} ({info?.Environment}) at {profile.Server}; host roles: {string.Join(", ", info?.Roles ?? [])}");
+            context.Output.Rows(
+                info?.Plugins ?? [],
+                ("Plugin", plugin => plugin.Id),
+                ("Version", plugin => plugin.Version),
+                ("Status", plugin => plugin.Status),
+                ("Health", plugin => plugin.Health));
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command Explain(CliEnvironment environment)
+    {
+        var directory = new Option<string?>("--directory") { Description = "The folder the host runs in, with its appsettings files; the current folder when not given." };
+        var environmentName = new Option<string?>("--environment") { Description = "The host's environment, such as Production; DOTNET_ENVIRONMENT or ASPNETCORE_ENVIRONMENT when not given." };
+        var command = new Command("explain", "Show each setting a host started here would read, masked when secret, and where it comes from.") { directory, environmentName };
+        command.SetAction(CommandTree.Run(environment, (context, _) =>
+        {
+            var folder = context.Parsed.GetValue(directory) ?? context.Environment.WorkingDirectory;
+            if (!Directory.Exists(folder))
+            {
+                throw new CliException($"There is no folder {folder}.", CliExitCodes.Usage);
+            }
+
+            var settings = ConfigurationExplainer.Explain(folder, context.Parsed.GetValue(environmentName), context.Environment.Variables);
+            context.Output.Rows(settings, ("Key", setting => setting.Key), ("Value", setting => setting.Value), ("Source", setting => setting.Source));
+            return Task.FromResult(CliExitCodes.Success);
+        }));
+        return command;
+    }
+}

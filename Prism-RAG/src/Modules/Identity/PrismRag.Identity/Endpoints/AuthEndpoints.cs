@@ -29,20 +29,20 @@ internal static class AuthEndpoints
     {
         var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected()
             .AllowAnonymousBecause("Signing in and out, registering, recovering an account and bootstrap happen without a session.");
-        auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken");
-        auth.MapPost("/sign-in", SignInAsync).WithName("SignIn").Audited("auth.sign_in");
-        auth.MapPost("/sign-out", (Delegate)SignOutAsync).WithName("SignOut").Audited("auth.sign_out");
-        auth.MapPost("/register", RegisterAsync).WithName("Register");
-        auth.MapPost("/password/reset-request", RequestResetAsync).WithName("RequestPasswordReset");
-        auth.MapPost("/password/reset", ResetAsync).WithName("ResetPassword").Audited("auth.password_reset");
-        auth.MapPost("/email/confirm", ConfirmEmailAsync).WithName("ConfirmEmail");
-        auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap").Audited("auth.bootstrap");
+        auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken").Produces<AntiforgeryResponse>();
+        auth.MapPost("/sign-in", SignInAsync).WithName("SignIn").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_in");
+        auth.MapPost("/sign-out", (Delegate)SignOutAsync).WithName("SignOut").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_out");
+        auth.MapPost("/register", RegisterAsync).WithName("Register").Produces(StatusCodes.Status202Accepted);
+        auth.MapPost("/password/reset-request", RequestResetAsync).WithName("RequestPasswordReset").Produces(StatusCodes.Status202Accepted);
+        auth.MapPost("/password/reset", ResetAsync).WithName("ResetPassword").Produces(StatusCodes.Status204NoContent).Audited("auth.password_reset");
+        auth.MapPost("/email/confirm", ConfirmEmailAsync).WithName("ConfirmEmail").Produces(StatusCodes.Status204NoContent);
+        auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap").Produces(StatusCodes.Status201Created).Audited("auth.bootstrap");
 
         var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").Protected()
             .RequireSignedIn("The signed-in user's own profile and password.");
-        me.MapGet("/", GetProfileAsync).WithName("GetProfile");
-        me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile");
-        me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword").Audited("auth.password_change");
+        me.MapGet("/", GetProfileAsync).WithName("GetProfile").Produces<ProfileResponse>();
+        me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile").Produces<ProfileResponse>();
+        me.MapPost("/password", ChangePasswordAsync).WithName("ChangePassword").Produces(StatusCodes.Status204NoContent).Audited("auth.password_change");
     }
 
     /// <summary>Writes the problem document of an error as the response; nothing is written to a request the client abandoned.</summary>

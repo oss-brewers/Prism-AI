@@ -63,7 +63,7 @@ $targets = [ordered]@{
     'test-integration' = @{ Does = 'Integration tests on real infrastructure'; From = 'WP-0.2' }
     'test-e2e'         = @{ Does = 'End-to-end journeys through the public API (-Smoke: pull-request subset)'; From = 'WP-0.2' }
     'test-security'    = @{ Does = 'Isolation, authorization and injection suites'; From = 'WP-0.2' }
-    'test-ui'          = @{ Does = 'Browser journeys against the Aspire test host'; From = 'WP-1.12' }
+    'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline'; From = 'WP-4.11' }
     'test-build'       = @{ Does = 'Tests of these build scripts'; From = 'WP-0.2' }
     'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.6' }

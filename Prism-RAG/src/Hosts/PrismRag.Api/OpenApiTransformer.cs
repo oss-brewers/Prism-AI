@@ -35,15 +35,73 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
             {
                 ["type"] = new OpenApiSchema { Type = JsonSchemaType.String },
                 ["title"] = new OpenApiSchema { Type = JsonSchemaType.String },
-                ["status"] = new OpenApiSchema { Type = JsonSchemaType.Integer },
+                ["status"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" },
                 ["detail"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                ["instance"] = new OpenApiSchema { Type = JsonSchemaType.String },
                 ["code"] = new OpenApiSchema { Type = JsonSchemaType.String, Description = "The stable code of the error; see x-error-codes." },
                 ["traceId"] = new OpenApiSchema { Type = JsonSchemaType.String },
-                ["errors"] = new OpenApiSchema { Type = JsonSchemaType.Object, Description = "The messages by field, for a validation error." },
+                ["errors"] = new OpenApiSchema
+                {
+                    Type = JsonSchemaType.Object,
+                    Description = "The messages by field, for a validation error.",
+                    AdditionalProperties = new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String } },
+                },
             },
         };
+        UseProblemForErrorResponses(document);
         document.Extensions ??= new Dictionary<string, IOpenApiExtension>();
         document.Extensions["x-error-codes"] = new JsonNodeExtension(new System.Text.Json.Nodes.JsonArray([.. ErrorCodeCatalog.All().Select(code => (System.Text.Json.Nodes.JsonNode?)code)]));
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Points every problem response at <c>Problem</c>. The framework describes them with its own problem schema, which
+    /// has no stable code, field errors or trace id, so generated clients would drop exactly what a caller acts on.
+    /// </summary>
+    private static void UseProblemForErrorResponses(OpenApiDocument document)
+    {
+        var problem = new OpenApiSchemaReference("Problem", document);
+        var responses = (document.Paths ?? [])
+            .SelectMany(path => path.Value.Operations ?? [])
+            .SelectMany(operation => operation.Value.Responses ?? [])
+            .Select(response => response.Value);
+        foreach (var response in responses)
+        {
+            foreach (var media in (response.Content ?? new Dictionary<string, OpenApiMediaType>()).Where(media => media.Key == "application/problem+json"))
+            {
+                media.Value.Schema = problem;
+            }
+        }
+
+        foreach (var replaced in new[] { "ProblemDetails", "HttpValidationProblemDetails" })
+        {
+            document.Components!.Schemas!.Remove(replaced);
+        }
+    }
+}
+
+/// <summary>Describes the strongly typed ids as the strings they are written as, such as <c>usr_</c> followed by 32 hexadecimal digits.</summary>
+internal sealed class StronglyTypedIdSchemaTransformer : IOpenApiSchemaTransformer
+{
+    /// <inheritdoc />
+    public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(context);
+        if (IsStronglyTypedId(context.JsonTypeInfo.Type))
+        {
+            schema.Type = JsonSchemaType.String;
+            schema.Properties?.Clear();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Whether a type, or the type a nullable wraps, is a strongly typed id.</summary>
+    public static bool IsStronglyTypedId(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying.GetInterfaces().Any(candidate => candidate.IsGenericType && candidate.GetGenericTypeDefinition() == typeof(PrismRag.SharedKernel.Ids.IStronglyTypedId<>));
     }
 }

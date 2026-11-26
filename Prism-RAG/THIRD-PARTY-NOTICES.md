@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (165)
+### NuGet packages (179)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -26,6 +26,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
+| FluentValidation | 12.2.0 | Apache-2.0 |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -86,6 +87,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.AutoActivation | 11.0.1 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
 | Microsoft.Extensions.Diagnostics | 10.0.15 | MIT |
@@ -121,6 +123,14 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Telemetry | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
+| Microsoft.IO.RecyclableMemoryStream | 3.0.1 | MIT |
+| Microsoft.Kiota.Abstractions | 2.2.0 | MIT |
+| Microsoft.Kiota.Bundle | 2.2.0 | MIT |
+| Microsoft.Kiota.Http.HttpClientLibrary | 2.2.0 | MIT |
+| Microsoft.Kiota.Serialization.Form | 2.2.0 | MIT |
+| Microsoft.Kiota.Serialization.Json | 2.2.0 | MIT |
+| Microsoft.Kiota.Serialization.Multipart | 2.2.0 | MIT |
+| Microsoft.Kiota.Serialization.Text | 2.2.0 | MIT |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
 | Microsoft.OpenApi | 2.13.0 | MIT |
@@ -153,9 +163,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | QRCoder | 1.8.0 | MIT |
 | Semver | 3.0.0 | MIT |
 | SharpZipLib | 1.4.2 | MIT |
+| Spectre.Console | 0.57.2 | MIT |
+| Spectre.Console.Ansi | 0.57.2 | MIT |
 | SSH.NET | 2026.0.0 | MIT |
+| Std.UriTemplate | 2.0.13 | Apache-2.0 |
 | StreamJsonRpc | 2.25.29 | MIT |
 | System.CodeDom | 6.0.0 | MIT |
+| System.CommandLine | 3.0.0 | MIT |
 | System.Composition | 9.0.0 | MIT |
 | System.Composition.AttributedModel | 9.0.0 | MIT |
 | System.Composition.Convention | 9.0.0 | MIT |
@@ -289,7 +303,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (46)
+### NuGet packages (52)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -299,6 +313,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | CsCheck | 5.0.1 | Apache-2.0 |
+| Deque.AxeCore.Commons | 4.14.0 | MPL-2.0 |
+| Deque.AxeCore.Playwright | 4.14.0 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
@@ -311,6 +327,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
 | Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | see LICENSE.txt in the package |
+| Microsoft.Playwright | 1.65.1 | MIT |
 | Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | see License.txt in the package |
 | Microsoft.Testing.Extensions.Telemetry | 2.5.2 | MIT |
 | Microsoft.Testing.Extensions.TrxReport | 2.5.3 | MIT |
@@ -323,6 +340,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
+| Newtonsoft.Json | 13.0.1 | MIT |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
@@ -330,6 +348,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | SkiaSharp.NativeAssets.Linux.NoDependencies | 4.157.0 | MIT |
 | SkiaSharp.NativeAssets.macOS | 4.157.0 | MIT |
 | SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
+| System.ComponentModel.Annotations | 5.0.0 | MIT |
+| System.IO.Abstractions | 17.0.24 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |

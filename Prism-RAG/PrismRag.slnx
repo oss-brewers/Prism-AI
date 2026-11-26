@@ -22,6 +22,9 @@
     <Project Path="src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
     <Project Path="src/BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
   </Folder>
+  <Folder Name="/src/Clients/">
+    <Project Path="src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+  </Folder>
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <Project Path="src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
@@ -50,6 +53,8 @@
     <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
     <Project Path="tests/PrismRag.Api.Tests/PrismRag.Api.Tests.csproj" />
     <Project Path="tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj" />
+    <Project Path="tests/PrismRag.Cli.Tests/PrismRag.Cli.Tests.csproj" />
+    <Project Path="tests/PrismRag.Client.Tests/PrismRag.Client.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance.Tests/PrismRag.Conformance.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
@@ -63,8 +68,10 @@
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
     <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />
     <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
+    <Project Path="tests/PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
     <Project Path="tests/PrismRag.Testing.Tests/PrismRag.Testing.Tests.csproj" />
     <Project Path="tests/PrismRag.Testing/PrismRag.Testing.csproj" />
+    <Project Path="tests/PrismRag.UI.E2E/PrismRag.UI.E2E.csproj" />
   </Folder>
   <Folder Name="/tests/fixtures/">
     <Project Path="tests/fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />

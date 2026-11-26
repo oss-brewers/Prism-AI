@@ -8,6 +8,8 @@ export default mergeConfig(
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // A journey through a page with several requests and dialogs takes seconds under coverage.
+      testTimeout: 20_000,
       coverage: {
         provider: 'v8',
         reporter: ['cobertura', 'lcov', 'text-summary'],

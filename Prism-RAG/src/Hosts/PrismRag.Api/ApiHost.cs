@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.OpenApi;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
@@ -48,7 +49,15 @@ internal static class ApiHost
                 context.ProblemDetails.Extensions.Remove("exception");
             }
         });
-        builder.Services.AddOpenApi(OpenApiDocument, options => options.AddDocumentTransformer<PrismRagOpenApiTransformer>());
+        builder.Services.AddOpenApi(OpenApiDocument, options =>
+        {
+            options.AddDocumentTransformer<PrismRagOpenApiTransformer>();
+            options.AddSchemaTransformer<StronglyTypedIdSchemaTransformer>();
+
+            // An id is written in place as a string, not as a shared component: a generated client would otherwise
+            // make each id a class of its own.
+            options.CreateSchemaReferenceId = type => StronglyTypedIdSchemaTransformer.IsStronglyTypedId(type.Type) ? null : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+        });
         return builder;
     }
 
@@ -76,11 +85,9 @@ internal static class ApiHost
         // In a published build the host also serves the web client. Client-side routes are handled by the
         // web client, so any path that is not a file and not under the API returns its entry page.
         // Run from source there is no wwwroot, and the web client is served by its own development server.
-        if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html")))
+        if (StaticClient.IsPresent(app.Environment))
         {
-            app.UseDefaultFiles();
-            app.UseStaticFiles();
-            app.MapFallbackToFile("index.html");
+            app.UsePrismRagWebClient();
         }
 
         return app;

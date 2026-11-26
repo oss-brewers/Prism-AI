@@ -129,3 +129,37 @@ Describe 'Compare-OpenApiDocument' {
         $breaking[0].Detail | Should -Be 'integer became string'
     }
 }
+
+Describe 'Compare-GeneratedClient' {
+    BeforeEach {
+        $script:Committed = Join-Path $TestDrive "committed-$([guid]::NewGuid())"
+        $script:Regenerated = Join-Path $TestDrive "regenerated-$([guid]::NewGuid())"
+        foreach ($root in $script:Committed, $script:Regenerated) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $root 'Models') | Out-Null
+            Set-Content -LiteralPath (Join-Path $root 'Client.cs') -Value 'class Client {}' -NoNewline
+            Set-Content -LiteralPath (Join-Path $root 'Models/User.cs') -Value "class User`n{`n}" -NoNewline
+        }
+    }
+
+    It 'the same client passes, whatever the line endings' {
+        Set-Content -LiteralPath (Join-Path $script:Regenerated 'Models/User.cs') -Value "class User`r`n{`r`n}" -NoNewline
+
+        @(Compare-GeneratedClient -Committed $script:Committed -Regenerated $script:Regenerated) | Should -HaveCount 0
+    }
+
+    It 'a changed, a new and a removed file are each reported' {
+        Set-Content -LiteralPath (Join-Path $script:Regenerated 'Client.cs') -Value 'class Client { int Seeded; }' -NoNewline
+        Set-Content -LiteralPath (Join-Path $script:Regenerated 'Models/Dataset.cs') -Value 'class Dataset {}' -NoNewline
+        Remove-Item -LiteralPath (Join-Path $script:Regenerated 'Models/User.cs')
+
+        $drift = @(Compare-GeneratedClient -Committed $script:Committed -Regenerated $script:Regenerated)
+
+        $drift | ForEach-Object { "$($_.Path): $($_.Change)" } | Should -Be @('Client.cs: differs', 'Models/Dataset.cs: not committed', 'Models/User.cs: no longer generated')
+    }
+
+    It 'the generator''s lock file does not count' {
+        Set-Content -LiteralPath (Join-Path $script:Regenerated 'kiota-lock.json') -Value '{ "descriptionLocation": "elsewhere" }'
+
+        @(Compare-GeneratedClient -Committed $script:Committed -Regenerated $script:Regenerated) | Should -HaveCount 0
+    }
+}

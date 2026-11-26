@@ -21,9 +21,9 @@ internal static class ApiKeyEndpoints
     {
         var keys = endpoints.MapGroup("/api/v1/api-keys").WithTags("API keys").Protected()
             .RequireSignedIn("A user's own keys, in a workspace whose membership the handler checks.");
-        keys.MapGet("/", ListAsync).WithName("ListApiKeys");
-        keys.MapPost("/", CreateAsync).WithName("CreateApiKey").Audited("api_key.create", "api_key");
-        keys.MapDelete("/{keyId:guid}", RevokeAsync).WithName("RevokeApiKey").Audited("api_key.revoke", "api_key", "keyId");
+        keys.MapGet("/", ListAsync).WithName("ListApiKeys").Produces<IReadOnlyList<ApiKeyResponse>>();
+        keys.MapPost("/", CreateAsync).WithName("CreateApiKey").Produces<CreatedApiKeyResponse>(StatusCodes.Status201Created).Audited("api_key.create", "api_key");
+        keys.MapDelete("/{keyId:guid}", RevokeAsync).WithName("RevokeApiKey").Produces(StatusCodes.Status204NoContent).Audited("api_key.revoke", "api_key", "keyId");
     }
 
     private static async Task<IResult> ListAsync(HttpContext context, IWorkspaceContext workspace, IDispatcher dispatcher) =>

@@ -1,0 +1,62 @@
+#nullable enable
+PrismRag.Client.PrismRagClient
+PrismRag.Client.PrismRagClient.Api.get -> PrismRag.Client.Generated.PrismRagApiClient!
+PrismRag.Client.PrismRagClient.Dispose() -> void
+PrismRag.Client.PrismRagClient.Http.get -> System.Net.Http.HttpClient!
+PrismRag.Client.PrismRagClient.StreamEventsAsync(string! path, string? lastEventId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
+PrismRag.Client.PrismRagClient.V1.get -> PrismRag.Client.Generated.Api.V1.V1RequestBuilder!
+PrismRag.Client.PrismRagClient.Workspace.get -> string?
+PrismRag.Client.PrismRagClient.Workspace.set -> void
+PrismRag.Client.PrismRagClientOptions
+PrismRag.Client.PrismRagClientOptions.ApiKey.get -> string?
+PrismRag.Client.PrismRagClientOptions.ApiKey.init -> void
+PrismRag.Client.PrismRagClientOptions.BaseAddress.get -> System.Uri!
+PrismRag.Client.PrismRagClientOptions.BaseAddress.init -> void
+PrismRag.Client.PrismRagClientOptions.Cookies.get -> System.Net.CookieContainer?
+PrismRag.Client.PrismRagClientOptions.Cookies.init -> void
+PrismRag.Client.PrismRagClientOptions.MaxRetries.get -> int
+PrismRag.Client.PrismRagClientOptions.MaxRetries.init -> void
+PrismRag.Client.PrismRagClientOptions.PrismRagClientOptions() -> void
+PrismRag.Client.PrismRagClientOptions.Timeout.get -> System.TimeSpan?
+PrismRag.Client.PrismRagClientOptions.Timeout.init -> void
+PrismRag.Client.PrismRagClientOptions.Transport.get -> System.Net.Http.HttpMessageHandler?
+PrismRag.Client.PrismRagClientOptions.Transport.init -> void
+PrismRag.Client.PrismRagClientOptions.Workspace.get -> string?
+PrismRag.Client.PrismRagClientOptions.Workspace.set -> void
+PrismRag.Client.Problems
+PrismRag.Client.ServerEvent
+PrismRag.Client.ServerEvent.<Clone>$() -> PrismRag.Client.ServerEvent!
+PrismRag.Client.ServerEvent.Data.get -> string!
+PrismRag.Client.ServerEvent.Data.init -> void
+PrismRag.Client.ServerEvent.Deconstruct(out string? Id, out string! Event, out string! Data) -> void
+PrismRag.Client.ServerEvent.Equals(PrismRag.Client.ServerEvent? other) -> bool
+PrismRag.Client.ServerEvent.Event.get -> string!
+PrismRag.Client.ServerEvent.Event.init -> void
+PrismRag.Client.ServerEvent.Id.get -> string?
+PrismRag.Client.ServerEvent.Id.init -> void
+PrismRag.Client.ServerEvent.ServerEvent(string? Id, string! Event, string! Data) -> void
+PrismRag.Client.ServerEventStreamOptions
+PrismRag.Client.ServerEventStreamOptions.LastEventId.get -> string?
+PrismRag.Client.ServerEventStreamOptions.LastEventId.init -> void
+PrismRag.Client.ServerEventStreamOptions.Retries.get -> int
+PrismRag.Client.ServerEventStreamOptions.Retries.init -> void
+PrismRag.Client.ServerEventStreamOptions.RetryDelay.get -> System.TimeSpan
+PrismRag.Client.ServerEventStreamOptions.RetryDelay.init -> void
+PrismRag.Client.ServerEventStreamOptions.ServerEventStreamOptions() -> void
+PrismRag.Client.ServerSentEventReader
+PrismRag.Client.ServerSentEventReader.LastEventId.get -> string?
+PrismRag.Client.ServerSentEventReader.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
+PrismRag.Client.ServerSentEventReader.ReconnectionInterval.get -> System.TimeSpan?
+PrismRag.Client.ServerSentEventReader.ServerSentEventReader(System.IO.Stream! stream) -> void
+PrismRag.Client.StreamExtensions
+const PrismRag.Client.PrismRagClient.WorkspaceHeader = "X-Workspace-Id" -> string!
+override PrismRag.Client.ServerEvent.Equals(object? obj) -> bool
+override PrismRag.Client.ServerEvent.GetHashCode() -> int
+override PrismRag.Client.ServerEvent.ToString() -> string!
+static PrismRag.Client.PrismRagClient.Create(PrismRag.Client.PrismRagClientOptions! options) -> PrismRag.Client.PrismRagClient!
+static PrismRag.Client.PrismRagClient.CreateHttpClient(PrismRag.Client.PrismRagClientOptions! options) -> System.Net.Http.HttpClient!
+static PrismRag.Client.Problems.Describe(this PrismRag.Client.Generated.Models.Problem! problem) -> string!
+static PrismRag.Client.Problems.FieldErrors(this PrismRag.Client.Generated.Models.Problem! problem) -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+static PrismRag.Client.ServerEvent.operator !=(PrismRag.Client.ServerEvent? left, PrismRag.Client.ServerEvent? right) -> bool
+static PrismRag.Client.ServerEvent.operator ==(PrismRag.Client.ServerEvent? left, PrismRag.Client.ServerEvent? right) -> bool
+static PrismRag.Client.StreamExtensions.StreamEventsAsync(this System.Net.Http.HttpClient! client, System.Uri! requestUri, PrismRag.Client.ServerEventStreamOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!

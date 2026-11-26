@@ -1,6 +1,12 @@
-// The prismrag command-line tool. Its commands arrive with WP-4.12 and Phase 9.
-// Until then it has nothing to do and says so through its exit code.
+// The prismrag command-line tool: sign in to a deployment, choose a workspace, manage API keys, and administer it.
+// The command tree is in CommandTree; the process passes its real console, environment and network.
+using PrismRag.Cli;
 
-const int NotImplemented = 64;
+using var cancellation = new CancellationTokenSource();
+Console.CancelKeyPress += (_, press) =>
+{
+    press.Cancel = true;
+    cancellation.Cancel();
+};
 
-return NotImplemented;
+return await CommandTree.RunAsync(args, CliEnvironment.FromProcess(), cancellation.Token);

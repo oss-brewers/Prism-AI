@@ -3,6 +3,25 @@
     "name": "Prism-RAG"
   },
   "home": {
-    "placeholder": "The web client is set up. The first pages arrive with the platform core."
-  }
+    "title": "Welcome, {{name}}",
+    "intro": "Choose a page from the navigation: your profile, the members of the workspace, or your API keys."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "profile": "Profile",
+    "members": "Members",
+    "apiKeys": "API keys",
+    "administration": "Administration",
+    "signOut": "Sign out",
+    "theme": "Dark theme"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "notFound": "There is no page at this address."
+  },
+  "cancel": "Cancel",
+  "copy": "Copy",
+  "copied": "Copied",
+  "required": "This field is required."
 }

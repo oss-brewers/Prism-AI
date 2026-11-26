@@ -114,6 +114,21 @@ dotnet_diagnostic.CA2007.severity = error
 [src/Clients/**.cs]
 dotnet_diagnostic.CA2007.severity = error
 
+# Kiota writes the generated client from openapi/v1.json; openapi-check regenerates it and fails on any difference.
+# Its public surface is the description's, which openapi-check also guards for breaking changes, so the public API
+# baseline tracks only the hand-written surface around it.
+[src/Clients/PrismRag.Client/Generated/**.cs]
+generated_code = true
+dotnet_diagnostic.RS0016.severity = none
+dotnet_diagnostic.RS0037.severity = none
+dotnet_diagnostic.RS0041.severity = none
+
+# RS0030, CA2000: the client runs outside a host (the CLI, an integrator's program), so it builds its own HttpClient with
+# Kiota's retry and redirect handlers; the handlers it creates pass to that client, which disposes of them.
+[src/Clients/PrismRag.Client/PrismRagClient.cs]
+dotnet_diagnostic.RS0030.severity = none
+dotnet_diagnostic.CA2000.severity = none
+
 [src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]
 # A health check written by a plugin may throw anything; whatever it throws is recorded as an unhealthy report.
 dotnet_diagnostic.CA1031.severity = none

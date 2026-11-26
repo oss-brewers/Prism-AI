@@ -57,6 +57,7 @@
       "PrismRag.ArchitectureTests",
       "PrismRag.FrameworkProbe",
       "PrismRag.UI.E2E",
+      "PrismRag.Testing.ApiHost",
       "PrismRag.Fixtures.*"
     ],
     "files": [
