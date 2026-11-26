@@ -247,6 +247,47 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task OpenRead__the_stream__reads_synchronously_too_and_refuses_to_write_or_seek()
+    {
+        var key = BlobKey.Temporary(_workspace, "sync.txt");
+        await _store.PutAsync(key, Text("synchronous"), null, Cancellation);
+
+        await using var stream = await _store.OpenReadAsync(key, new ByteRange(0, 4), Cancellation);
+        var buffer = new byte[16];
+        var read = ReadSynchronously(stream, buffer);
+#pragma warning disable CA1835 // The array overload is what this case is about: callers may use it.
+        var more = await stream.ReadAsync(buffer, 0, buffer.Length, Cancellation);
+#pragma warning restore CA1835
+
+        Encoding.UTF8.GetString(buffer, 0, read).Should().Be("sync");
+        more.Should().Be(0, "the range ends after four bytes");
+        stream.Length.Should().Be(4);
+        stream.Position.Should().Be(4);
+        stream.CanRead.Should().BeTrue();
+        stream.CanWrite.Should().BeFalse();
+        stream.CanSeek.Should().BeFalse();
+        FluentActions.Invoking(() => stream.Position = 0).Should().Throw<NotSupportedException>();
+        FluentActions.Invoking(() => stream.Seek(0, SeekOrigin.Begin)).Should().Throw<NotSupportedException>();
+        FluentActions.Invoking(() => stream.SetLength(1)).Should().Throw<NotSupportedException>();
+        FluentActions.Invoking(() => stream.Write(buffer, 0, 1)).Should().Throw<NotSupportedException>();
+    }
+
+    [Fact]
+    public async Task Arguments__an_empty_key_or_prefix__are_refused()
+    {
+        var head = () => _store.HeadAsync(default, Cancellation);
+        var list = async () =>
+        {
+            await foreach (var _ in _store.ListAsync(default, Cancellation))
+            {
+            }
+        };
+
+        await head.Should().ThrowAsync<ArgumentException>().WithMessage("*key is empty*");
+        await list.Should().ThrowAsync<ArgumentException>().WithMessage("*needs a prefix*");
+    }
+
+    [Fact]
     public void Options__a_root_that_cannot_be_created__is_refused_naming_the_setting()
     {
         var file = System.IO.Path.Combine(_directory.Path, "a-file");
@@ -272,6 +313,14 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     }
 
     public void Dispose() => _directory.Dispose();
+
+    // The synchronous members are what the case is about, so they are called outside an async method.
+    private static int ReadSynchronously(Stream stream, byte[] buffer)
+    {
+        var read = stream.Read(buffer, 0, buffer.Length);
+        stream.Flush();
+        return read;
+    }
 
     private static MemoryStream Text(string text) => new(Encoding.UTF8.GetBytes(text));
 

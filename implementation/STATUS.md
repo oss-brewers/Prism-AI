@@ -636,11 +636,11 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Check | Result |
 |---|---|
-| The listed tests of the plan | All present and passing: the 17 cases of `TCK-BLOB` and 19 of the store's own, among them a key with `..` refused, eight concurrent writers of one key leaving one complete blob, and a write that fails midway leaving no partial file and the old blob in place |
+| The listed tests of the plan | All present and passing: the 17 cases of `TCK-BLOB` and 21 of the store's own, among them a key with `..` refused, eight concurrent writers of one key leaving one complete blob, and a write that fails midway leaving no partial file and the old blob in place |
 | Completion criterion | The kit's large-object case streams 256 MiB in and out, with the hash checked, and the managed heap grows by less than 64 MiB |
-| `verify` and every tier, the coverage gate | All pass: 827 unit, 91 component, 417 conformance (12 skipped as before), 61 integration and 6 end-to-end tests, the hosts now on the file-system store. Coverage: `PrismRag.Plugins.Storage.FileSystem` 92 % line and 87 % branch |
+| `verify` and every tier, the coverage gate | All pass: 827 unit, 91 component, 417 conformance (12 skipped as before), 61 integration and 6 end-to-end tests, the hosts now on the file-system store. Coverage: `PrismRag.Plugins.Storage.FileSystem` 98 % line and 89 % branch |
 
-**Found on the way.** Windows will not rename a file over one that another handle has open, even when that handle allows deletion, so a write over a blob being read was refused there; Linux replaces it, and the reader goes on with what it opened. The store now tries the rename again for about two seconds and then reports a transient failure, and the test states what each system does.
+**Found on the way.** Windows will not rename a file over one that another handle has open, even when that handle allows deletion, so a write over a blob being read was refused there; Linux replaces it, and the reader goes on with what it opened. The store now tries the rename again for about two seconds and then reports a transient failure, and the test states what each system does. The pipeline then failed its changed-lines gate at 89.95 %: on Linux the retry never runs, and the stream's synchronous members had no test. Two tests now cover them.
 
 ## Deviations and decisions log
 
