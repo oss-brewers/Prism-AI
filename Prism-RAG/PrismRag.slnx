@@ -42,6 +42,7 @@
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PrismRag.Abstractions.Tests/PrismRag.Abstractions.Tests.csproj" />
@@ -51,6 +52,7 @@
     <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
     <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
+    <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />

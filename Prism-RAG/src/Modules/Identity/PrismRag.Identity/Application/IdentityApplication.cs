@@ -1,0 +1,489 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using PrismRag.Identity.Contracts;
+using PrismRag.Identity.Domain;
+using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Identity.Application;
+
+/// <summary>Who may register an account themselves.</summary>
+internal enum RegistrationMode
+{
+    /// <summary>Nobody: accounts come from bootstrap, administrators and (WP-1.8) invitations.</summary>
+    Closed,
+
+    /// <summary>Anyone with an email address.</summary>
+    Open,
+
+    /// <summary>Only people invited to a workspace (WP-1.8); until invitations exist, as closed.</summary>
+    InvitationOnly,
+}
+
+/// <summary>How the module sends email; with no host, emails are not sent.</summary>
+internal sealed class SmtpOptions
+{
+    public string? Host { get; set; }
+
+    public int Port { get; set; } = 587;
+
+    public bool EnableSsl { get; set; } = true;
+
+    public string? From { get; set; }
+
+    public string? UserName { get; set; }
+
+    public string? Password { get; set; }
+}
+
+/// <summary>The settings of the identity module, read from <c>PrismRag:Identity</c>.</summary>
+internal sealed class IdentityModuleOptions
+{
+    public const string Section = "PrismRag:Identity";
+
+    public RegistrationMode Registration { get; set; } = RegistrationMode.Closed;
+
+    public int MaximumFailedSignIns { get; set; } = 5;
+
+    public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
+
+    public TimeSpan SessionSlidingExpiration { get; set; } = TimeSpan.FromHours(8);
+
+    public TimeSpan SessionAbsoluteExpiration { get; set; } = TimeSpan.FromDays(7);
+
+    public TimeSpan PasswordResetLifetime { get; set; } = TimeSpan.FromMinutes(60);
+
+    public TimeSpan EmailConfirmationLifetime { get; set; } = TimeSpan.FromHours(24);
+
+    public int MinimumPasswordLength { get; set; } = 12;
+
+    /// <summary>The address of the web client, for the links in emails, such as <c>https://rag.example.com</c>.</summary>
+    public string? PublicBaseUrl { get; set; }
+
+    /// <summary>A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty.</summary>
+    public string? BootstrapCode { get; set; }
+
+    public SmtpOptions Smtp { get; } = new();
+}
+
+/// <summary>The outcome of checking a password against a hash.</summary>
+internal enum PasswordCheck
+{
+    Failed,
+    Success,
+
+    /// <summary>The password is right, but the hash is of an older strength and is replaced.</summary>
+    SuccessRehashNeeded,
+}
+
+/// <summary>Hashes passwords. Implemented over the framework's hasher (<see cref="Infrastructure.FrameworkPasswordHasher"/>).</summary>
+internal interface IPasswordHasher
+{
+    string Hash(string password);
+
+    PasswordCheck Verify(string hash, string password);
+}
+
+/// <summary>An email to send.</summary>
+internal sealed record EmailMessage(string To, string Subject, string Body);
+
+/// <summary>Sends email. Without SMTP settings nothing is sent.</summary>
+internal interface IEmailSender
+{
+    bool IsConfigured { get; }
+
+    Task SendAsync(EmailMessage message, CancellationToken cancellationToken);
+}
+
+/// <summary>The one-time code that guards bootstrap while no user exists.</summary>
+internal interface IBootstrapCode
+{
+    /// <summary>Uses the code up if it is the one; true when it was.</summary>
+    bool TryConsume(string code);
+}
+
+/// <summary>The password rules: a length, and not the email address.</summary>
+internal static class PasswordPolicy
+{
+    public const int MaximumLength = 128;
+
+    public static IEnumerable<KeyValuePair<string, string>> Check(string? password, int minimum, string field, string? email = null)
+    {
+        if (password is null || password.Length < minimum)
+        {
+            yield return new(field, $"Use at least {minimum} characters.");
+        }
+        else if (password.Length > MaximumLength)
+        {
+            yield return new(field, $"Use at most {MaximumLength} characters.");
+        }
+        else if (email is not null && string.Equals(password.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            yield return new(field, "The password cannot be the email address.");
+        }
+    }
+}
+
+/// <summary>Emailed tokens: random, and kept only as a hash.</summary>
+internal static class Tokens
+{
+    public static string New() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+}
+
+/// <summary>The errors of the module's handlers.</summary>
+internal static class IdentityErrors
+{
+    public static Error InvalidCredentials { get; } = Error.Unauthenticated(IdentityErrorCodes.InvalidCredentials, "The email or the password is wrong, or the account cannot sign in now.");
+
+    public static Error RegistrationClosed { get; } = Error.Forbidden(IdentityErrorCodes.RegistrationClosed, "Registration is not open. Ask an administrator for an account or an invitation.");
+
+    public static Error BootstrapUnavailable { get; } = Error.Conflict(IdentityErrorCodes.BootstrapUnavailable, "This installation already has users; bootstrap is over.");
+
+    public static Error BootstrapCodeInvalid { get; } = Error.Unauthenticated(IdentityErrorCodes.BootstrapCodeInvalid, "The bootstrap code is wrong. Use the code the host printed to its log.");
+
+    public static Error TokenInvalid { get; } = Error.Validation(IdentityErrorCodes.TokenInvalid, "The link is not valid any more. Ask for a new one.");
+
+    public static Error PasswordMismatch { get; } = new ValidationError([new("currentPassword", "The current password is wrong.")], IdentityErrorCodes.PasswordMismatch);
+
+    public static Error UserNotFound { get; } = Error.NotFound(IdentityErrorCodes.UserNotFound, "The user does not exist.");
+}
+
+/// <summary>The user a sign-in succeeded for.</summary>
+internal sealed record SignedInUser(UserId Id, string Email, string DisplayName, bool IsPlatformAdmin);
+
+/// <summary>What a registration did. The user is null when the address was taken: the caller learns nothing of it.</summary>
+internal sealed record RegistrationOutcome(UserId? Created);
+
+internal sealed record RegisterUserCommand(string Email, string Password, string DisplayName) : ICommand<RegistrationOutcome>;
+
+internal sealed record SignInCommand(string Email, string Password) : ICommand<SignedInUser>;
+
+internal sealed record ChangePasswordCommand(UserId User, string CurrentPassword, string NewPassword) : ICommand<bool>;
+
+internal sealed record RequestPasswordResetCommand(string Email) : ICommand<bool>;
+
+internal sealed record ResetPasswordCommand(string Token, string NewPassword) : ICommand<bool>;
+
+internal sealed record ConfirmEmailCommand(string Token) : ICommand<bool>;
+
+internal sealed record BootstrapCommand(string Code, string Email, string Password, string DisplayName) : ICommand<UserId>;
+
+internal sealed record GetProfileQuery(UserId User) : IQuery<ProfileResponse>;
+
+internal sealed record UpdateProfileCommand(UserId User, UpdateProfileRequest Change) : ICommand<ProfileResponse>;
+
+/// <summary>Checks the passwords of the commands that set one.</summary>
+internal sealed class PasswordValidators(IdentityModuleOptions options) :
+    IRequestValidator<RegisterUserCommand>,
+    IRequestValidator<BootstrapCommand>,
+    IRequestValidator<ResetPasswordCommand>,
+    IRequestValidator<ChangePasswordCommand>
+{
+    public IEnumerable<KeyValuePair<string, string>> Validate(RegisterUserCommand request) =>
+        PasswordPolicy.Check(request.Password, options.MinimumPasswordLength, "password", request.Email);
+
+    public IEnumerable<KeyValuePair<string, string>> Validate(BootstrapCommand request) =>
+        PasswordPolicy.Check(request.Password, options.MinimumPasswordLength, "password", request.Email);
+
+    public IEnumerable<KeyValuePair<string, string>> Validate(ResetPasswordCommand request) =>
+        PasswordPolicy.Check(request.NewPassword, options.MinimumPasswordLength, "newPassword");
+
+    public IEnumerable<KeyValuePair<string, string>> Validate(ChangePasswordCommand request) =>
+        PasswordPolicy.Check(request.NewPassword, options.MinimumPasswordLength, "newPassword");
+}
+
+/// <summary>
+/// Registers a user when registration is open. A taken address is answered exactly as a new one, so that the
+/// endpoint cannot be used to find out who has an account; the owner of the address is emailed instead.
+/// </summary>
+internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
+    ICommandHandler<RegisterUserCommand, RegistrationOutcome>
+{
+    public async Task<Result<RegistrationOutcome>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
+    {
+        if (options.Registration != RegistrationMode.Open)
+        {
+            return IdentityErrors.RegistrationClosed;
+        }
+
+        var normalised = EmailAddress.Normalise(command.Email);
+        if (normalised.IsFailure)
+        {
+            return normalised.Error;
+        }
+
+        if (await users.Users.AnyAsync(user => user.Email == normalised.Value, cancellationToken).ConfigureAwait(false))
+        {
+            if (email.IsConfigured)
+            {
+                await email.SendAsync(new EmailMessage(normalised.Value, "Someone tried to register with your address", "An account with this address exists already. If this was you, sign in or reset your password."), cancellationToken).ConfigureAwait(false);
+            }
+
+            return new RegistrationOutcome(null);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var user = User.Create(UserId.New(new IdFactory(timeProvider)), normalised.Value, command.DisplayName, hasher.Hash(command.Password), isPlatformAdmin: false, now);
+        if (user.IsFailure)
+        {
+            return user.Error;
+        }
+
+        users.Users.Add(user.Value);
+        await EmailConfirmation.SendAsync(users, email, options, user.Value, now, cancellationToken).ConfigureAwait(false);
+        return new RegistrationOutcome(user.Value.Id);
+    }
+}
+
+/// <summary>Sends the confirmation email of a new address, when email is configured.</summary>
+internal static class EmailConfirmation
+{
+    public static async Task SendAsync(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options, User user, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!email.IsConfigured)
+        {
+            return;
+        }
+
+        var token = Tokens.New();
+        users.Tokens.Add(new UserToken(Guid.CreateVersion7(now), user.Id, TokenPurpose.EmailConfirmation, Tokens.Hash(token), now + options.EmailConfirmationLifetime));
+        await email.SendAsync(new EmailMessage(user.Email, "Confirm your email address", $"Confirm your address: {Links.Of(options, "confirm-email", token)}"), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>The links of emails, to the web client's pages.</summary>
+internal static class Links
+{
+    public static string Of(IdentityModuleOptions options, string page, string token) =>
+        $"{(options.PublicBaseUrl ?? string.Empty).TrimEnd('/')}/{page}?token={Uri.EscapeDataString(token)}";
+}
+
+/// <summary>
+/// Checks credentials. Every failure is the same error, and an unknown address costs the same work as a known
+/// one (a hash is verified either way), so that neither the answer nor its timing tells whether the account
+/// exists. Failures are counted and lock the account for a while; a hash of an older strength is replaced.
+/// </summary>
+internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<IdentityDbContext> unit, IPasswordHasher hasher, IdentityModuleOptions options, TimeProvider timeProvider) :
+    ICommandHandler<SignInCommand, SignedInUser>
+{
+    private static readonly Lazy<string> _decoy = new(() => new Infrastructure.FrameworkPasswordHasher().Hash("not a password anyone has"));
+
+    public async Task<Result<SignedInUser>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
+    {
+        var normalised = EmailAddress.Normalise(command.Email);
+        var user = normalised.IsSuccess
+            ? await users.Users.SingleOrDefaultAsync(candidate => candidate.Email == normalised.Value, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (user?.PasswordHash is not { } hash)
+        {
+            hasher.Verify(_decoy.Value, command.Password ?? string.Empty);
+            return IdentityErrors.InvalidCredentials;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var check = hasher.Verify(hash, command.Password ?? string.Empty);
+        if (!user.CanSignIn(now) || check == PasswordCheck.Failed)
+        {
+            if (user.CanSignIn(now))
+            {
+                user.RecordFailedSignIn(now, options.MaximumFailedSignIns, options.LockoutDuration);
+
+                // A failure is returned, which discards a command's changes; the count must stay, so it is saved here.
+                await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return IdentityErrors.InvalidCredentials;
+        }
+
+        if (check == PasswordCheck.SuccessRehashNeeded)
+        {
+            user.SetPasswordHash(hasher.Hash(command.Password!));
+        }
+
+        user.RecordSignIn(now);
+        return new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin);
+    }
+}
+
+/// <summary>Changes the signed-in user's password after checking the current one.</summary>
+internal sealed class ChangePasswordHandler(IdentityDbContext users, IPasswordHasher hasher) : ICommandHandler<ChangePasswordCommand, bool>
+{
+    public async Task<Result<bool>> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
+    {
+        var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Id == command.User, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return IdentityErrors.UserNotFound;
+        }
+
+        if (user.PasswordHash is not { } hash || hasher.Verify(hash, command.CurrentPassword ?? string.Empty) == PasswordCheck.Failed)
+        {
+            return IdentityErrors.PasswordMismatch;
+        }
+
+        user.SetPasswordHash(hasher.Hash(command.NewPassword));
+        return true;
+    }
+}
+
+/// <summary>Sends a reset link to an active account. The answer is the same whether or not the account exists.</summary>
+internal sealed class RequestPasswordResetHandler(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
+    ICommandHandler<RequestPasswordResetCommand, bool>
+{
+    public async Task<Result<bool>> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken)
+    {
+        var normalised = EmailAddress.Normalise(command.Email);
+        if (normalised.IsFailure)
+        {
+            return true;
+        }
+
+        var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Email == normalised.Value, cancellationToken).ConfigureAwait(false);
+        if (user is null || user.Status != UserStatus.Active || !email.IsConfigured)
+        {
+            return true;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var token = Tokens.New();
+        users.Tokens.Add(new UserToken(Guid.CreateVersion7(now), user.Id, TokenPurpose.PasswordReset, Tokens.Hash(token), now + options.PasswordResetLifetime));
+        await email.SendAsync(
+            new EmailMessage(user.Email, "Reset your password", $"Set a new password within {options.PasswordResetLifetime.TotalMinutes:0} minutes: {Links.Of(options, "reset-password", token)}"),
+            cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+}
+
+/// <summary>Sets a new password with a reset token, once; every session of the user ends.</summary>
+internal sealed class ResetPasswordHandler(IdentityDbContext users, IPasswordHasher hasher, TimeProvider timeProvider) : ICommandHandler<ResetPasswordCommand, bool>
+{
+    public async Task<Result<bool>> HandleAsync(ResetPasswordCommand command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var token = await TokenLookup.FindAsync(users, command.Token, TokenPurpose.PasswordReset, now, cancellationToken).ConfigureAwait(false);
+        if (token is null)
+        {
+            return IdentityErrors.TokenInvalid;
+        }
+
+        var user = await users.Users.SingleAsync(candidate => candidate.Id == token.UserId, cancellationToken).ConfigureAwait(false);
+        user.SetPasswordHash(hasher.Hash(command.NewPassword));
+        token.Use(now);
+        await foreach (var session in users.Sessions.Where(session => session.UserId == user.Id && session.RevokedAt == null).AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            session.Revoke(now);
+        }
+
+        return true;
+    }
+}
+
+/// <summary>Confirms an email address with a confirmation token, once.</summary>
+internal sealed class ConfirmEmailHandler(IdentityDbContext users, TimeProvider timeProvider) : ICommandHandler<ConfirmEmailCommand, bool>
+{
+    public async Task<Result<bool>> HandleAsync(ConfirmEmailCommand command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var token = await TokenLookup.FindAsync(users, command.Token, TokenPurpose.EmailConfirmation, now, cancellationToken).ConfigureAwait(false);
+        if (token is null)
+        {
+            return IdentityErrors.TokenInvalid;
+        }
+
+        var user = await users.Users.SingleAsync(candidate => candidate.Id == token.UserId, cancellationToken).ConfigureAwait(false);
+        user.ConfirmEmail();
+        token.Use(now);
+        return true;
+    }
+}
+
+/// <summary>Finds a usable token of a purpose by its hash.</summary>
+internal static class TokenLookup
+{
+    public static async Task<UserToken?> FindAsync(IdentityDbContext users, string? token, TokenPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return null;
+        }
+
+        var hash = Tokens.Hash(token);
+        var found = await users.Tokens.SingleOrDefaultAsync(candidate => candidate.TokenHash == hash && candidate.Purpose == purpose, cancellationToken).ConfigureAwait(false);
+        return found is not null && found.IsUsable(now) ? found : null;
+    }
+}
+
+/// <summary>
+/// Creates the first platform administrator, only while no user exists and only with the host's one-time code
+/// (FR-ID-006). The address counts as confirmed: the operator typed it.
+/// </summary>
+internal sealed class BootstrapHandler(IdentityDbContext users, IPasswordHasher hasher, IBootstrapCode code, TimeProvider timeProvider) : ICommandHandler<BootstrapCommand, UserId>
+{
+    public async Task<Result<UserId>> HandleAsync(BootstrapCommand command, CancellationToken cancellationToken)
+    {
+        if (await users.Users.AnyAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return IdentityErrors.BootstrapUnavailable;
+        }
+
+        var normalised = EmailAddress.Normalise(command.Email);
+        if (normalised.IsFailure)
+        {
+            return normalised.Error;
+        }
+
+        // The account is checked before the code is used up, so that a mistyped name does not cost the one code.
+        var user = User.Create(UserId.New(new IdFactory(timeProvider)), normalised.Value, command.DisplayName, hasher.Hash(command.Password), isPlatformAdmin: true, timeProvider.GetUtcNow());
+        if (user.IsFailure)
+        {
+            return user.Error;
+        }
+
+        if (!code.TryConsume(command.Code ?? string.Empty))
+        {
+            return IdentityErrors.BootstrapCodeInvalid;
+        }
+
+        user.Value.ConfirmEmail();
+        users.Users.Add(user.Value);
+        return user.Value.Id;
+    }
+}
+
+/// <summary>The signed-in user's profile.</summary>
+internal sealed class GetProfileHandler(IdentityDbContext users) : IQueryHandler<GetProfileQuery, ProfileResponse>
+{
+    public async Task<Result<ProfileResponse>> HandleAsync(GetProfileQuery query, CancellationToken cancellationToken)
+    {
+        var user = await users.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Id == query.User, cancellationToken).ConfigureAwait(false);
+        return user is null ? IdentityErrors.UserNotFound : Profiles.Of(user);
+    }
+}
+
+/// <summary>Changes the signed-in user's name and preferences.</summary>
+internal sealed class UpdateProfileHandler(IdentityDbContext users) : ICommandHandler<UpdateProfileCommand, ProfileResponse>
+{
+    public async Task<Result<ProfileResponse>> HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
+    {
+        var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Id == command.User, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return IdentityErrors.UserNotFound;
+        }
+
+        var changed = user.ChangeProfile(command.Change.DisplayName, command.Change.Locale, command.Change.TimeZone, command.Change.Theme);
+        return changed.IsFailure ? changed.Error : Profiles.Of(user);
+    }
+}
+
+internal static class Profiles
+{
+    public static ProfileResponse Of(User user) =>
+        new(user.Id, user.Email, user.DisplayName, user.EmailConfirmed, user.IsPlatformAdmin, user.Preferences.Locale, user.Preferences.TimeZone, user.Preferences.Theme);
+}

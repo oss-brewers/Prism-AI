@@ -324,6 +324,7 @@ internal static class MigrationTargets
     public static IReadOnlyList<MigrationTarget> All(string connectionString) =>
     [
         new(InfrastructureModule.Name, 0, () => new InfrastructureDbContext(OptionsFor<InfrastructureDbContext>(connectionString))),
+        new(ModuleContexts.IdentityModule, 10, () => ModuleContexts.Identity(connectionString)),
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
     ];

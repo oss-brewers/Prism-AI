@@ -81,8 +81,10 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `email` (unique, case-insensitive), `display_name`, `password_hash`, `status` (active, disabled), `is_platform_admin`, `locale`, `time_zone`, `theme`, `avatar_blob`, `mfa_state` jsonb, `last_sign_in_at` | `password_hash` null for external-only accounts |
+| `users` | `email` (unique, case-insensitive), `display_name`, `password_hash`, `status` (active, disabled), `is_platform_admin`, `email_confirmed`, `locale`, `time_zone`, `theme`, `avatar_blob`, `failed_sign_ins`, `locked_until`, `created_at`, `last_sign_in_at`; `mfa_state` jsonb with FR-ID-005 | `password_hash` null for external-only accounts |
 | `user_logins` | `user_id`, `provider`, `provider_subject` (unique pair) | External identities |
+| `user_tokens` | `user_id`, `purpose` (password reset, email confirmation), `token_hash` (unique), `expires_at`, `used_at` | Single-use emailed tokens; only the SHA-256 of a token is kept |
+| `user_sessions` | `id` (the SHA-256 of the cookie's key), `user_id`, `ticket` bytea, `created_at`, `last_seen_at`, `expires_at` (sliding), `absolute_expires_at`, `revoked_at` | Server-side cookie sessions; revocation ends them at once |
 | `workspaces` | `name`, `owner_user_id`, `is_personal`, `settings` jsonb (require MFA, default sharing, retention) | |
 | `workspace_members` | `workspace_id`, `user_id` (unique pair), `role` (owner, admin, editor, viewer) | |
 | `invitations` | `workspace_id`, `email`, `role`, `token_hash`, `expires_at`, `status` (pending, accepted, declined, revoked) | |

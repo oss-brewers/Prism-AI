@@ -1,0 +1,83 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using PrismRag.Identity.Application;
+using PrismRag.Identity.Contracts;
+using PrismRag.Identity.Endpoints;
+using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Messaging;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.SharedKernel;
+
+namespace PrismRag.Identity;
+
+/// <summary>
+/// The Identity module as a host sees it: users, local sign-in with server-side cookie sessions, password reset,
+/// email confirmation and bootstrap (WP-1.7). The API host registers it and maps its endpoints.
+/// </summary>
+public static class IdentityModule
+{
+    /// <summary>
+    /// Registers the module: its context, handlers, password hasher, email sender, bootstrap code, and cookie
+    /// authentication with sessions kept on the server, plus anti-forgery. Settings come from <c>PrismRag:Identity</c>.
+    /// </summary>
+    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        var options = new IdentityModuleOptions();
+        configuration.GetSection(IdentityModuleOptions.Section).Bind(options);
+        services.AddSingleton(options);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddModuleDbContext<IdentityDbContext>();
+        services.AddPrismRagDispatching();
+        services.AddRequestHandlersFrom(typeof(IdentityModule).Assembly);
+        services.AddSingleton<Application.IPasswordHasher, FrameworkPasswordHasher>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IIntegrationEventMapper, IdentityEventMapper>();
+        services.AddSingleton<BootstrapCode>();
+        services.AddSingleton<IBootstrapCode>(provider => provider.GetRequiredService<BootstrapCode>());
+        services.AddHostedService(provider => provider.GetRequiredService<BootstrapCode>());
+        services.AddSingleton<SessionStore>();
+
+        services.AddAuthentication(SessionCookie.Scheme).AddCookie(SessionCookie.Scheme);
+        services.AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme).Configure<SessionStore>((cookie, store) =>
+        {
+            cookie.SessionStore = store;
+            cookie.Cookie.Name = SessionCookie.Name;
+            cookie.Cookie.HttpOnly = true;
+            cookie.Cookie.SameSite = SameSiteMode.Lax;
+            cookie.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            cookie.SlidingExpiration = true;
+            cookie.ExpireTimeSpan = options.SessionSlidingExpiration;
+
+            // An API answers with a status and a problem, never a redirect to a sign-in page.
+            cookie.Events.OnRedirectToLogin = context => AuthEndpoints.WriteProblemAsync(context.HttpContext, Error.Unauthenticated(IdentityErrorCodes.Required, "Sign in first."), context.HttpContext.RequestAborted);
+            cookie.Events.OnRedirectToAccessDenied = context => AuthEndpoints.WriteProblemAsync(context.HttpContext, Error.Forbidden("auth.forbidden", "You may not do this."), context.HttpContext.RequestAborted);
+        });
+        services.AddAuthorization();
+        services.AddAntiforgery(antiforgery =>
+        {
+            antiforgery.HeaderName = AuthEndpoints.AntiforgeryHeader;
+            antiforgery.Cookie.Name = "prismrag_antiforgery";
+            antiforgery.Cookie.SameSite = SameSiteMode.Strict;
+            antiforgery.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        });
+        return services;
+    }
+
+    /// <summary>Maps <c>/api/v1/auth/*</c> and <c>/api/v1/me</c>.</summary>
+    public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        AuthEndpoints.Map(endpoints);
+        return endpoints;
+    }
+}

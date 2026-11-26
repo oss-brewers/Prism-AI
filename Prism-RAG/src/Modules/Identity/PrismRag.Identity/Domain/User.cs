@@ -1,0 +1,341 @@
+using System.Globalization;
+using System.Net.Mail;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Domain;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Identity.Domain;
+
+/// <summary>Whether a user may sign in.</summary>
+internal enum UserStatus
+{
+    /// <summary>The user may sign in.</summary>
+    Active,
+
+    /// <summary>An administrator disabled the user; sign-in is refused.</summary>
+    Disabled,
+}
+
+/// <summary>An email address in the one form the platform keeps: trimmed and in lower case.</summary>
+internal static class EmailAddress
+{
+    /// <summary>The longest address accepted (RFC 5321).</summary>
+    public const int MaximumLength = 254;
+
+    /// <summary>The normalised address, or a validation error for the field.</summary>
+    public static Result<string> Normalise(string? email, string field = "email")
+    {
+        var trimmed = email?.Trim() ?? string.Empty;
+        if (trimmed.Length is 0 or > MaximumLength || !MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed || !trimmed.Contains('.', StringComparison.Ordinal))
+        {
+            return new ValidationError(field, "Enter a valid email address.");
+        }
+
+        return trimmed.ToLowerInvariant();
+    }
+}
+
+/// <summary>How the user wants the product to look and speak.</summary>
+/// <param name="Locale">A culture name, such as <c>en-GB</c>.</param>
+/// <param name="TimeZone">An IANA time zone, such as <c>Europe/London</c>.</param>
+/// <param name="Theme">One of <see cref="Themes"/>.</param>
+internal sealed record UserPreferences(string Locale, string TimeZone, string Theme)
+{
+    /// <summary>The themes there are.</summary>
+    public static readonly IReadOnlyList<string> Themes = ["system", "light", "dark"];
+
+    /// <summary>What a new user starts with.</summary>
+    public static UserPreferences Default { get; } = new("en-GB", "UTC", "system");
+
+    /// <summary>The preferences with the given members changed, each checked; null members are kept.</summary>
+    public Result<UserPreferences> With(string? locale, string? timeZone, string? theme)
+    {
+        var failures = new List<KeyValuePair<string, string>>();
+        if (locale is not null && !IsLocale(locale))
+        {
+            failures.Add(new("locale", "Choose a known language and region, such as en-GB."));
+        }
+
+        if (timeZone is not null && !IsTimeZone(timeZone))
+        {
+            failures.Add(new("timeZone", "Choose an IANA time zone, such as Europe/London."));
+        }
+
+        if (theme is not null && !Themes.Contains(theme))
+        {
+            failures.Add(new("theme", "The theme is system, light or dark."));
+        }
+
+        return failures.Count > 0
+            ? new ValidationError(failures)
+            : new UserPreferences(locale ?? Locale, timeZone ?? TimeZone, theme ?? Theme);
+    }
+
+    private static bool IsLocale(string name)
+    {
+        try
+        {
+            return name.Length > 0 && !CultureInfo.GetCultureInfo(name, predefinedOnly: true).Equals(CultureInfo.InvariantCulture);
+        }
+        catch (CultureNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsTimeZone(string id) => id.Contains('/', StringComparison.Ordinal) || id == "UTC"
+        ? TimeZoneInfo.TryFindSystemTimeZoneById(id, out _)
+        : false;
+}
+
+/// <summary>A registered user was created.</summary>
+/// <param name="UserId">The user.</param>
+/// <param name="Email">The normalised email address.</param>
+/// <param name="DisplayName">The name.</param>
+/// <param name="IsPlatformAdmin">Whether the user administers the platform.</param>
+/// <param name="OccurredAt">When.</param>
+internal sealed record UserCreated(UserId UserId, string Email, string DisplayName, bool IsPlatformAdmin, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>
+/// A person who can sign in. The email address is unique and normalised; the password exists only as a hash; a
+/// run of failed sign-ins locks the account for a while; a disabled user cannot sign in at all.
+/// </summary>
+internal sealed class User : AggregateRoot<UserId>
+{
+    /// <summary>The longest display name.</summary>
+    public const int MaximumDisplayNameLength = 100;
+
+    private User(UserId id, string email, string displayName, bool isPlatformAdmin, DateTimeOffset now)
+        : base(id)
+    {
+        Email = email;
+        DisplayName = displayName;
+        IsPlatformAdmin = isPlatformAdmin;
+        CreatedAt = now;
+        Preferences = UserPreferences.Default;
+    }
+
+    private User()
+        : base(default)
+    {
+    }
+
+    /// <summary>The normalised email address.</summary>
+    public string Email { get; private set; } = string.Empty;
+
+    /// <summary>The name shown to others.</summary>
+    public string DisplayName { get; private set; } = string.Empty;
+
+    /// <summary>The hash of the password, or null for an account that signs in elsewhere only.</summary>
+    public string? PasswordHash { get; private set; }
+
+    /// <summary>Whether the user may sign in.</summary>
+    public UserStatus Status { get; private set; }
+
+    /// <summary>Whether the user administers the platform.</summary>
+    public bool IsPlatformAdmin { get; private set; }
+
+    /// <summary>Whether the email address has been confirmed.</summary>
+    public bool EmailConfirmed { get; private set; }
+
+    /// <summary>How the user wants the product to look and speak.</summary>
+    public UserPreferences Preferences { get; private set; } = UserPreferences.Default;
+
+    /// <summary>The blob key of the avatar, if the user has one.</summary>
+    public string? AvatarBlob { get; private set; }
+
+    /// <summary>Sign-ins that failed since the last one that succeeded.</summary>
+    public int FailedSignIns { get; private set; }
+
+    /// <summary>Until when sign-in is refused after too many failures.</summary>
+    public DateTimeOffset? LockedUntil { get; private set; }
+
+    /// <summary>When the user was created.</summary>
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>When the user last signed in.</summary>
+    public DateTimeOffset? LastSignInAt { get; private set; }
+
+    /// <summary>Creates a user with a password hash. The email must be normalised already.</summary>
+    public static Result<User> Create(UserId id, string normalisedEmail, string displayName, string passwordHash, bool isPlatformAdmin, DateTimeOffset now)
+    {
+        var name = displayName?.Trim() ?? string.Empty;
+        if (name.Length is 0 or > MaximumDisplayNameLength)
+        {
+            return new ValidationError("displayName", $"Enter a name of 1 to {MaximumDisplayNameLength} characters.");
+        }
+
+        var user = new User(id, normalisedEmail, name, isPlatformAdmin, now) { PasswordHash = passwordHash };
+        user.AddDomainEvent(new UserCreated(id, normalisedEmail, name, isPlatformAdmin, now));
+        return user;
+    }
+
+    /// <summary>Whether the user may try to sign in now: active, and not locked.</summary>
+    public bool CanSignIn(DateTimeOffset now) => Status == UserStatus.Active && (LockedUntil is null || LockedUntil <= now);
+
+    /// <summary>Records a failed sign-in, and locks the account once the failures reach the limit.</summary>
+    public void RecordFailedSignIn(DateTimeOffset now, int limit, TimeSpan lockout)
+    {
+        FailedSignIns++;
+        if (FailedSignIns >= limit)
+        {
+            LockedUntil = now + lockout;
+            FailedSignIns = 0;
+        }
+    }
+
+    /// <summary>Records a successful sign-in.</summary>
+    public void RecordSignIn(DateTimeOffset now)
+    {
+        FailedSignIns = 0;
+        LockedUntil = null;
+        LastSignInAt = now;
+    }
+
+    /// <summary>Replaces the password hash, after a reset, a change or an upgrade of the hashing.</summary>
+    public void SetPasswordHash(string hash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hash);
+        PasswordHash = hash;
+        FailedSignIns = 0;
+        LockedUntil = null;
+    }
+
+    /// <summary>Marks the email address confirmed.</summary>
+    public void ConfirmEmail() => EmailConfirmed = true;
+
+    /// <summary>Stops the user from signing in.</summary>
+    public void Disable() => Status = UserStatus.Disabled;
+
+    /// <summary>Lets the user sign in again.</summary>
+    public void Enable() => Status = UserStatus.Active;
+
+    /// <summary>Changes the display name and the preferences; each given value is checked.</summary>
+    public Result ChangeProfile(string? displayName, string? locale, string? timeZone, string? theme)
+    {
+        var preferences = Preferences.With(locale, timeZone, theme);
+        var name = displayName?.Trim();
+        if (name is not null && name.Length is 0 or > MaximumDisplayNameLength)
+        {
+            return new ValidationError("displayName", $"Enter a name of 1 to {MaximumDisplayNameLength} characters.");
+        }
+
+        if (preferences.IsFailure)
+        {
+            return preferences.Error;
+        }
+
+        DisplayName = name ?? DisplayName;
+        Preferences = preferences.Value;
+        return Result.Success();
+    }
+}
+
+/// <summary>What an emailed token is for.</summary>
+internal enum TokenPurpose
+{
+    /// <summary>Setting a new password.</summary>
+    PasswordReset,
+
+    /// <summary>Confirming the email address.</summary>
+    EmailConfirmation,
+}
+
+/// <summary>A single-use, expiring token sent by email. Only its hash is kept.</summary>
+internal sealed class UserToken
+{
+    public UserToken(Guid id, UserId userId, TokenPurpose purpose, string tokenHash, DateTimeOffset expiresAt)
+    {
+        Id = id;
+        UserId = userId;
+        Purpose = purpose;
+        TokenHash = tokenHash;
+        ExpiresAt = expiresAt;
+    }
+
+    public Guid Id { get; private set; }
+
+    public UserId UserId { get; private set; }
+
+    public TokenPurpose Purpose { get; private set; }
+
+    /// <summary>The SHA-256 of the token, as hex.</summary>
+    public string TokenHash { get; private set; }
+
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    public DateTimeOffset? UsedAt { get; private set; }
+
+    /// <summary>Whether the token can be used now.</summary>
+    public bool IsUsable(DateTimeOffset now) => UsedAt is null && ExpiresAt > now;
+
+    /// <summary>Uses the token up.</summary>
+    public void Use(DateTimeOffset now) => UsedAt = now;
+}
+
+/// <summary>A signed-in session on the server: the cookie holds only its key, whose hash is the session's id.</summary>
+internal sealed class UserSession
+{
+    public UserSession(string id, UserId userId, byte[] ticket, DateTimeOffset now, DateTimeOffset expiresAt, DateTimeOffset absoluteExpiresAt)
+    {
+        Id = id;
+        UserId = userId;
+        Ticket = ticket;
+        CreatedAt = now;
+        LastSeenAt = now;
+        ExpiresAt = expiresAt;
+        AbsoluteExpiresAt = absoluteExpiresAt;
+    }
+
+    private UserSession()
+    {
+        Id = string.Empty;
+        Ticket = [];
+    }
+
+    /// <summary>The SHA-256 of the cookie's key, as hex, so that a copy of the table opens no session.</summary>
+    public string Id { get; private set; }
+
+    public UserId UserId { get; private set; }
+
+    /// <summary>The serialised authentication ticket.</summary>
+    public byte[] Ticket { get; set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset LastSeenAt { get; private set; }
+
+    /// <summary>When the session ends if it is not used: it slides with use, up to <see cref="AbsoluteExpiresAt"/>.</summary>
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    /// <summary>When the session ends however it is used.</summary>
+    public DateTimeOffset AbsoluteExpiresAt { get; private set; }
+
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    /// <summary>Whether the session is valid now.</summary>
+    public bool IsValid(DateTimeOffset now) => RevokedAt is null && now < ExpiresAt && now < AbsoluteExpiresAt;
+
+    /// <summary>Extends the session after use, never past its absolute end.</summary>
+    public void Touch(DateTimeOffset now, TimeSpan sliding)
+    {
+        LastSeenAt = now;
+        var next = now + sliding;
+        ExpiresAt = next < AbsoluteExpiresAt ? next : AbsoluteExpiresAt;
+    }
+
+    /// <summary>Ends the session.</summary>
+    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+}
+
+/// <summary>An identity of the user at an external provider (FR-ID-003, later): the table exists from the start.</summary>
+internal sealed class UserLogin(Guid id, UserId userId, string provider, string providerSubject)
+{
+    public Guid Id { get; private set; } = id;
+
+    public UserId UserId { get; private set; } = userId;
+
+    public string Provider { get; private set; } = provider;
+
+    public string ProviderSubject { get; private set; } = providerSubject;
+}

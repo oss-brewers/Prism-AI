@@ -1016,6 +1016,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
+          "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
@@ -1024,9 +1025,17 @@
           "PrismRag.Testing": "[0.1.0, )"
         }
       },
+      "prismrag.identity": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Identity.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )"
+        }
+      },
       "prismrag.identity.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
@@ -1048,6 +1057,7 @@
       "prismrag.infrastructure.migrations.postgres": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )"
         }
       },

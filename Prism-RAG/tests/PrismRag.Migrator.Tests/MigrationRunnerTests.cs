@@ -103,7 +103,7 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         var report = await Databases.Runner(database, new CountingSeed()).RunAsync(new MigrationRunOptions(DryRun: true), Cancellation);
 
-        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component);
+        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, ModuleContexts.IdentityModule, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component);
         report.Modules.Should().OnlyContain(module => module.Pending.Count > 0 && !module.Applied);
         report.Seeds.Should().BeEmpty();
         report.RecordedVersion.Should().BeNull();
@@ -333,8 +333,13 @@ public sealed class MigrationScriptTests(PostgresFixture server)
     [Fact]
     public void Targets__migrations__come_from_the_migrations_assembly()
     {
-        var target = MigrationTargets.All("Host=localhost;Database=never_opened").Should().ContainSingle(target => target.CreateContext != null).Subject;
-        using var context = target.CreateContext!();
+        foreach (var target in MigrationTargets.All("Host=localhost;Database=never_opened").Where(target => target.CreateContext != null))
+        {
+            using var each = target.CreateContext!();
+            each.GetService<IMigrationsAssembly>().Assembly.GetName().Name.Should().Be(MigrationsAssembly.Name, target.Module);
+        }
+
+        using var context = MigrationTargets.All("Host=localhost;Database=never_opened")[0].CreateContext!();
 
         context.GetService<IMigrationsAssembly>().Assembly.GetName().Name.Should().Be(MigrationsAssembly.Name);
         context.Database.GetMigrations().Should().NotBeEmpty();

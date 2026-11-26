@@ -1,6 +1,7 @@
 using System.Diagnostics;
-using PrismRag.Api.Errors;
 using PrismRag.Api.System;
+using PrismRag.Identity;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
@@ -26,6 +27,7 @@ internal static class ApiHost
 
         builder.AddServiceDefaults();
         builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Api, catalog);
+        builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
@@ -54,12 +56,15 @@ internal static class ApiHost
         app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
         app.UseStatusCodePages();
 
-        // Authentication comes before this when it arrives (WP-1.7): the workspace is resolved from the credential.
+        // The workspace is resolved from the credential, so authentication comes first, and authorization after it.
+        app.UseAuthentication();
         app.UseMiddleware<WorkspaceResolutionMiddleware>();
+        app.UseAuthorization();
 
         app.MapDefaultEndpoints();
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapSystemEndpoints();
+        app.MapIdentityEndpoints();
 
         // In a published build the host also serves the web client. Client-side routes are handled by the
         // web client, so any path that is not a file and not under the API returns its entry page.

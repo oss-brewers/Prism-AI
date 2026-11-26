@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Operations;
-using PrismRag.Api.Errors;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.SharedKernel;
 using PrismRag.Testing.Plugins;
@@ -233,6 +233,18 @@ public sealed class SkeletonHostTests
         plugin.GetProperty("implements").EnumerateArray().Select(port => port.GetString()).Should().Contain(["SearchIndex", "BlobStore"]);
         info.GetProperty("telemetry").GetProperty("exporting").GetBoolean().Should().BeFalse("no OTLP endpoint is configured in this test");
         info.GetProperty("telemetry").GetProperty("serviceName").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task SystemInfo__names_the_configured_service_and_the_plugin_health()
+    {
+        await using var app = await TestApi.StartAsync(settings: [new("OTEL_SERVICE_NAME", "prismrag-api-test")]);
+        app.Services.GetRequiredService<PluginRegistry>().ReportHealth(InMemoryPlugin.PluginId, HealthReport.Degraded("Slow."), TimeProvider.System.GetUtcNow());
+
+        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
+
+        info.GetProperty("telemetry").GetProperty("serviceName").GetString().Should().Be("prismrag-api-test");
+        info.GetProperty("plugins").EnumerateArray().Single().GetProperty("health").GetString().Should().Be("degraded");
     }
 
     [Fact]

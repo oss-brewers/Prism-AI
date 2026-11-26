@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
   </ItemGroup>
 
   <Import Project="$(SolutionRoot)build/Plugins.props" />

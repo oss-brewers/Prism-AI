@@ -262,34 +262,36 @@ Until a module needs the database, a host without the connection string still st
 
 | Layer | Type | Responsibility |
 |---|---|---|
-| Domain | `User` (aggregate) | Email (normalised), display name, status, platform-admin flag, preferences (locale, time zone, theme), avatar; `Disable`, `Enable`, `ChangePreferences` |
-| | `IPasswordHasher` adapter | Wraps the Identity framework hasher configuration; `Verify` returns success, failed or rehash-needed |
-| Application | `RegisterUserCommand` + handler | Registration mode check (closed, open, invitation-only); creates user and personal workspace (workspace creation delegated to WP-1.8 handler); emits `UserRegistered` |
-| | `SignInCommand` + handler | Lockout policy; uniform failure; issues session |
-| | `SignOutCommand`, `ChangePasswordCommand`, `RequestPasswordResetCommand`, `ResetPasswordCommand`, `ConfirmEmailCommand` | Single-use expiring tokens (hashed at rest) |
-| | `BootstrapCommand` + handler | Allowed only while no user exists and with the bootstrap token; creates the first platform administrator |
+| Domain | `User` (aggregate) | Email (normalised), display name, status, platform-admin flag, preferences (locale, time zone, theme), avatar; failed sign-ins and lockout; `Disable`, `Enable`, `ChangeProfile`; raises `UserCreated` |
+| | `UserToken`, `UserSession`, `UserLogin` | Emailed tokens kept as hashes, single use, expiring; server-side sessions keyed by the hash of the cookie's key, sliding and absolute; external identities (the table, for FR-ID-003) |
+| | `IPasswordHasher` adapter (`FrameworkPasswordHasher`) | Wraps the Identity framework hasher (PBKDF2-HMAC-SHA512, 210,000 iterations); `Verify` returns success, failed or rehash-needed |
+| Application | `RegisterUserCommand` + handler | Registration mode check (closed, open, invitation-only); creates the user; a taken address is answered as a new one and its owner is emailed; the personal workspace follows from the `UserRegistered` integration event (WP-1.8) |
+| | `SignInCommand` + handler | Lockout policy; uniform failure (also for an unknown, locked or disabled account, and with a hash verified either way); rehash on success |
+| | `ChangePasswordCommand`, `RequestPasswordResetCommand`, `ResetPasswordCommand`, `ConfirmEmailCommand` | Single-use expiring tokens (hashed at rest); a reset ends every session |
+| | `BootstrapCommand` + handler | Allowed only while no user exists and with the bootstrap code; creates the first platform administrator |
 | | `GetProfileQuery`, `UpdateProfileCommand` | Profile and preferences |
-| Infrastructure | `IdentityDbContext`, configurations | Tables `users`, `user_logins`, `user_tokens`, `user_sessions` |
-| | `SessionService` | Server-side session records; cookie ticket store; revocation |
-| | `BootstrapTokenProvider` | Generates and logs the one-time token at start-up when no user exists |
-| | `IEmailSender` + `SmtpEmailSender`, `NullEmailSender` | Email for reset and confirmation |
-| Endpoints | `/auth/sign-in`, `/auth/sign-out`, `/auth/register`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/bootstrap`, `/me` (GET, PATCH), `/me/password` | Cookie issuance with HTTP-only, secure, same-site; anti-forgery token endpoint |
+| Infrastructure | `IdentityDbContext`, configurations, the `Initial` migration | Tables `users`, `user_logins`, `user_tokens`, `user_sessions` |
+| | `SessionStore` (the cookie's `ITicketStore`) | Server-side session records; cookie ticket store; revocation on sign-out and reset |
+| | `BootstrapCode` | Generates (or takes from configuration) and logs the one-time code at start-up when no user exists |
+| | `IEmailSender` + `SmtpEmailSender` | Email for reset and confirmation; without SMTP settings nothing is sent |
+| | `IdentityEventMapper` | `UserCreated` → `UserRegistered` (`identity.user_registered`) through the outbox |
+| Endpoints | `/api/v1/auth/sign-in`, `/sign-out`, `/register`, `/password/reset-request`, `/password/reset`, `/email/confirm`, `/bootstrap`, `/antiforgery`; `/api/v1/me` (GET, PATCH), `/api/v1/me/password` | Cookie issuance with HTTP-only, secure, same-site; anti-forgery token endpoint and validation of every state-changing request; HTTPS required outside development; `IdentityModule.AddIdentityModule` and `MapIdentityEndpoints`, called by the API host |
+| `PrismRag.Infrastructure/Api` | `ProblemMapping` (moved from the API host) | So that module endpoints map results to problems as the host does; the rest of the API conventions follow with WP-1.11 |
 
 **Tests** — `PrismRag.Identity.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `UserTests` | Unit | email normalised and validated · disable prevents sign-in · preferences validated (locale, time zone) |
-| `RegisterUserHandlerTests` | Component | open mode creates user and personal workspace · closed mode rejects · duplicate email rejected without revealing existence · weak password rejected with field error |
-| `SignInHandlerTests` | Component | correct credentials issue session · wrong password uniform error · unknown email same error and timing class · lockout after N failures · disabled user rejected · rehash-needed upgrades hash |
-| `PasswordResetTests` | Component | token works once · expired token rejected · reset invalidates sessions · request for unknown email returns success without sending |
-| `BootstrapHandlerTests` | Component | succeeds on empty database with valid token · rejected when a user exists · rejected with wrong token · creates platform admin with personal workspace |
-| `AuthEndpointsTests` | Component | sign-in sets cookie flags · state-changing request without anti-forgery token rejected · sign-out revokes session · `/me` requires authentication · plain HTTP rejected outside development |
-| `SessionServiceTests` | Component | sliding and absolute expiry (fake time) · revoked session rejected |
-
+| `UserTests`, `PasswordHasherTests` | Unit | email normalised and validated · disable prevents sign-in · lockout after the limit and for its duration · preferences validated (locale, time zone, theme) · session slides but never past its absolute end · hasher verifies and reports a weaker hash · password policy |
+| `RegisterUserHandlerTests` | Component | open mode creates the user and publishes `UserRegistered` for its personal workspace · closed and invitation-only modes reject · duplicate email accepted alike without revealing existence, owner emailed · weak password rejected with field error |
+| `SignInHandlerTests` | Component | correct credentials sign in · wrong password uniform error · unknown email same error and the same hashing work · lockout after N failures, lifted after the duration · disabled user rejected · rehash-needed upgrades hash |
+| `PasswordResetTests` | Component | token works once · expired token rejected · reset invalidates sessions · request for unknown email returns success without sending · email confirmation once · password change needs the current one · profile read and changed |
+| `BootstrapHandlerTests` | Component | succeeds on empty database with valid code, once · rejected when a user exists · rejected with wrong code, which stays usable · code made and logged only while no user exists; the administrator's personal workspace follows from the event |
+| `AuthEndpointsTests` | Component | sign-in sets cookie flags and opens `/me` · wrong password is a 401 with the uniform code · state-changing request without anti-forgery token rejected · sign-out revokes the session, so a copied cookie opens nothing · `/me` requires authentication · profile and password through `/me` · anonymous flows answer as designed · plain HTTP rejected outside development |
+| `SessionServiceTests` | Component | sliding and absolute expiry (fake time) · revoked session rejected, its record kept, the key never stored |
 **Coverage:** core thresholds for Identity domain and application · **Verify:** `test-unit`, `test-component -Project PrismRag.Identity.Tests`
 
-**Done when:** a fresh deployment has no usable account until bootstrap; passwords exist only as hashes; all auth endpoints appear in `openapi/v1.json`.
+**Done when:** a fresh deployment has no usable account until bootstrap; passwords exist only as hashes; all auth endpoints appear in the generated API description (committed as `openapi/v1.json` with WP-1.11).
 
 ---
 
@@ -305,6 +307,7 @@ Until a module needs the database, a host without the connection string still st
 | Application | `CreateWorkspaceCommand`, `RenameWorkspaceCommand`, `DeleteWorkspaceCommand` (enqueues deletion operation), `TransferOwnershipCommand` | |
 | | `InviteMemberCommand`, `AcceptInvitationCommand`, `DeclineInvitationCommand`, `RevokeInvitationCommand`, `RemoveMemberCommand`, `LeaveWorkspaceCommand`, `ChangeMemberRoleCommand` | Events `MemberJoined`, `MemberRemoved`, `MemberRoleChanged` |
 | | `ListMyWorkspacesQuery`, `ListMembersQuery`, `ListInvitationsQuery` | |
+| | `PersonalWorkspaceProvisioner : IIntegrationEventHandler<UserRegistered>` | Gives every new user, the bootstrap administrator included, a personal workspace with the user as owner (FR-ID-010); WP-1.7 publishes the event in the save that creates the user |
 | | `IMembershipLookup` (contract) | Cached (60 s, event-invalidated) lookup used by workspace resolution and authorization |
 | Endpoints | `/workspaces`, `/workspaces/{id}`, `/workspaces/{id}/members`, `/workspaces/{id}/invitations`, `/invitations/{token}/accept`, `/invitations/{token}/decline` | |
 

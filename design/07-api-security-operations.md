@@ -80,11 +80,11 @@ Commands that outlive a request create an `operations` row and return `202` with
 | Channel webhooks | Platform signature | Verified by the channel plugin. |
 | MCP | API key | Same as programs. |
 
-**Local accounts.** ASP.NET Core Identity stores users. Passwords are hashed with the framework's memory-hard hasher configuration; lockout after repeated failures; optional TOTP and passkeys. Registration can be closed, open, or invitation-only. Password reset and email confirmation use single-use, expiring tokens.
+**Local accounts.** The Identity module stores users in its own tables. Passwords are hashed with the framework's hasher from ASP.NET Core Identity (PBKDF2 with HMAC-SHA512, a salt per password, 210,000 iterations), behind an adapter whose rehash path replaces a weaker hash at the next sign-in. PBKDF2 is not memory-hard, as FR-ID-002 asks; moving to a memory-hard function (Argon2id) is open for the product owner, and the rehash path would upgrade every hash at the next sign-in. Lockout after repeated failures, with one answer for every failed sign-in; optional TOTP and passkeys. Registration can be closed (the default), open, or invitation-only. Password reset and email confirmation use single-use, expiring tokens, kept only as hashes.
 
-**Bootstrap.** On an empty database the host exposes a one-time bootstrap endpoint guarded by a token printed to the host log, or the operator runs `prismrag admin bootstrap`. No account exists until then (FR-ID-006).
+**Bootstrap.** On an empty database the host exposes a one-time bootstrap endpoint (`POST /api/v1/auth/bootstrap`) guarded by a code printed to the host log (or set by configuration, for automated installs), or the operator runs `prismrag admin bootstrap`. No account exists until then (FR-ID-006).
 
-**Sessions.** Cookie lifetime 8 hours sliding, 7 days absolute (configurable); server-side session records allow revocation; sign-out invalidates the record.
+**Sessions.** Cookie lifetime 8 hours sliding, 7 days absolute (configurable); the cookie carries only a random key, and the authentication ticket lives in a server-side session record kept under the key's hash, so that revocation takes effect at once; sign-out and a password reset invalidate the records. The anti-forgery token is required on every state-changing request of the session endpoints, sign-in included.
 
 ## 3. Authorization
 

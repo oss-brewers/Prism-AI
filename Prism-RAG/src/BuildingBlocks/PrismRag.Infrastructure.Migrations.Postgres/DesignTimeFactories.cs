@@ -24,3 +24,29 @@ public sealed class InfrastructureDesignTimeFactory : IDesignTimeDbContextFactor
         return new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)options);
     }
 }
+
+/// <summary>Builds the identity module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class IdentityDesignTimeFactory : IDesignTimeDbContextFactory<Identity.Infrastructure.IdentityDbContext>
+{
+    /// <inheritdoc />
+    public Identity.Infrastructure.IdentityDbContext CreateDbContext(string[] args) =>
+        (Identity.Infrastructure.IdentityDbContext)ModuleContexts.Identity(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
+/// <summary>
+/// The contexts of the modules, for the migrator: a module's context is internal to the module, and this
+/// assembly, which holds the module's migrations, is the one that may build it.
+/// </summary>
+public static class ModuleContexts
+{
+    /// <summary>The name the identity module's migrations are recorded under.</summary>
+    public const string IdentityModule = "identity";
+
+    /// <summary>The identity module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Identity(string connectionString) =>
+        new Identity.Infrastructure.IdentityDbContext(
+            (DbContextOptions<Identity.Infrastructure.IdentityDbContext>)new DbContextOptionsBuilder<Identity.Infrastructure.IdentityDbContext>()
+                .UsePrismRagPostgres<Identity.Infrastructure.IdentityDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+}

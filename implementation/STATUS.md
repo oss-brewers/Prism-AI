@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 (complete; waits for WP-1.2) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 1 | 5 | 0 | 0 | 6 |
+| 1 — Platform Core | R1 | 12 | 1 | 6 | 0 | 0 | 5 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **8** | **0** | **0** | **115** |
+| **Total** |  | **131** | **8** | **9** | **0** | **0** | **114** |
 <!-- summary:end -->
 
 ## Work packages
@@ -70,7 +70,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | In review | 2026-11-25 |  | Complete but for one look at the dashboard, which needs a person; it also waits for WP-1.3. Exit criterion 3 holds in the worker kill tests; every tier and the coverage gate pass; see the record below |
 | 1.5 | Filesystem blob store | S | 0.7 | Done | 2026-11-26 | 2026-11-26 | Commit b2a5599 on master. The 256 MiB streaming case of the kit passes with the heap growing under 64 MiB; every tier and the coverage gate pass; see the record below |
 | 1.6 | Secret store on Data Protection | M | 1.1 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.1 is. A dump of the secrets holds no plaintext, and the log-capture test finds no fixture secret value; every tier and the coverage gate pass; see the record below |
-| 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | Not started |  |  |  |
+| 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.2 is. No account is usable until bootstrap, passwords exist only as hashes; every tier and the coverage gate pass; see the record below |
 | 1.8 | Workspaces, members and invitations | M | 1.7 | Not started |  |  |  |
 | 1.9 | API keys and embed tokens | M | 1.8 | Not started |  |  |  |
 | 1.10 | Authorization service and matrix tests | L | 1.8, 1.9 | Not started |  |  |  |
@@ -663,6 +663,30 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** Rotation at first changed nothing: a new key was in the ring, but secrets were encrypted again with the old one. Data Protection holds a new key back until it can have reached every host, and serves a cached key ring after a change; neither can be set from outside. Rotation now retires the older keys, which makes the new key current, and builds the store's Data Protection afresh to read the ring as it is. A fake clock could not stand in for the passage of time either, because Data Protection keeps its own.
 
+### WP-1.7 — Users, local authentication and bootstrap
+
+**State on 2026-11-26:** complete; in review only because it depends on WP-1.2, which waits for WP-0.10 through WP-1.1.
+
+| Delivered | Where |
+|---|---|
+| The Identity module: users with normalised addresses, preferences and lockout, emailed tokens kept as hashes, server-side sessions and the table of external logins | `src/Modules/Identity/PrismRag.Identity` (`Domain`, `Application`, `Infrastructure`) |
+| Registration (closed, open or invitation-only), sign-in with a uniform failure, password change and reset, email confirmation, bootstrap of the first administrator, profile | the handlers in `Application/IdentityApplication.cs` |
+| Cookie sessions kept on the server, the bootstrap code, SMTP email, the `UserRegistered` event through the outbox | `SessionStore`, `BootstrapCode`, `SmtpEmailSender`, `IdentityEventMapper` |
+| `/api/v1/auth/*` and `/api/v1/me`, HTTPS outside development and anti-forgery on every state-changing request; the API host maps them | `Endpoints/AuthEndpoints.cs`, `IdentityModule`, `ApiHost` |
+| The request and response contracts, the event and the error codes | `PrismRag.Identity.Contracts/Accounts.cs` |
+| The tables `users`, `user_logins`, `user_tokens` and `user_sessions`; the relational schema at 1.2 | the `Initial` migration under `Migrations/Identity`; `MigrationTargets` |
+| `ProblemMapping`, moved so that module endpoints answer as the host does | `PrismRag.Infrastructure/Api` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: 7 classes with 47 cases, and 23 more cases for missing and malformed input, the SMTP sender (against a small SMTP server in the test) and the settings of a development host |
+| Completion criterion: no usable account until bootstrap | A fresh database has no user; the host logs a one-time code while none exists, bootstrap succeeds once with it and is refused once a user exists |
+| Completion criterion: passwords only as hashes | Registration stores a PBKDF2 hash: the hasher's test finds no trace of the password in a hash, and the rehash test verifies the stored value against the password. Emailed tokens and session keys are kept as SHA-256 hashes: the `user_sessions` table holds no cookie key, and a revoked session opens nothing |
+| Completion criterion: the API description | Every endpoint has a name and a tag for the generated description; the committed `openapi/v1.json` arrives with WP-1.11 (see the deviations) |
+| `verify` and every tier, the coverage gate | All pass: 889 unit, 129 component, 425 conformance (12 skipped as before), 72 integration and 6 end-to-end tests. Coverage: `PrismRag.Identity` 100 % line and 98.6 % branch (endpoints excluded, as for every core module), `PrismRag.Identity.Contracts` 100 % |
+
+**Found on the way.** The coverage gate showed that bootstrap used the one-time code before it checked the administrator's name, so a mistyped name cost the code and the host had to be restarted for a new one; the code is now used only once everything else is valid. Moving `ProblemMapping` out of the API host left the host's branch coverage at 73.5 %, under its 75 %: a test of the system endpoint with a named service and a degraded plugin brings it back.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -790,3 +814,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.6 | `SecretRedactor`: a logging enricher and destructuring policy that masks values registered for the current scope | A logger factory in front of every provider; revealed and stored values are remembered for the whole process, for an hour after their last use | The platform logs through `Microsoft.Extensions.Logging`, which has no destructuring; wrapping the factory catches every provider whatever registered it. A value registered in an awaited call would not reach its caller's scope, and a secret has no place in any log, so the registry is not scoped |
 | 2026-11-26 | 1.6 | Every table with a `workspace_id` has row-level security | `secrets` is exempt, and `RlsCoverageTests` and design document 02 say so | Each secret is encrypted with a purpose that names its workspace, so isolation is cryptographic; the store reads rows on a connection that names no workspace |
 | 2026-11-26 | 1.6 | The hosts keep secrets in memory in development | The Development settings select `dataprotection`, with an unencrypted key ring, which only development allows; the application model passes the connection string | The first real secret store has arrived |
+| 2026-11-26 | 1.7 | Registration and bootstrap create the user's personal workspace through WP-1.8's handler | They create the user and publish `UserRegistered` (`identity.user_registered`) in the same save; WP-1.8 adds the consumer that creates the personal workspace, and its plan section names it | WP-1.8 does not exist yet; the event keeps the two steps reliable without a call between them |
+| 2026-11-26 | 1.7 | All auth endpoints appear in `openapi/v1.json` | The endpoints carry names and tags for the generated description; the committed `openapi/v1.json` and its check arrive with WP-1.11, and the completion criterion now says so | The plan puts the committed description in WP-1.11 |
+| 2026-11-26 | 1.7 | Endpoints at `/auth/*` and `/me`, registered through `IEndpointModule` (WP-1.11) | At `/api/v1/auth/*` and `/api/v1/me`, mapped by `IdentityModule.MapIdentityEndpoints`, which the API host calls; `ProblemMapping` moved from the API host to `PrismRag.Infrastructure/Api` | Product document 05 puts every resource under `/api/v1`; endpoint discovery arrives with WP-1.11, and a module's endpoints need the host's mapping of results to problems now |
+| 2026-11-26 | 1.7 | Passwords hashed with "the framework's memory-hard hasher" (design document 07; FR-ID-002 asks for memory-hard hashes) | The framework hasher, PBKDF2 with HMAC-SHA512 at 210,000 iterations, behind an adapter whose rehash path replaces a weaker hash at the next sign-in; design document 07 now states what it is | PBKDF2 is not memory-hard. Moving to Argon2id needs a third-party package and is a decision for the product owner; the adapter makes it a change of one class |
+| 2026-11-26 | 1.7 | A failed sign-in is answered uniformly; lockout and a disabled user are separate cases | One error, `auth.invalid_credentials`, for a wrong password, an unknown address, a locked account and a disabled one | A distinct answer for a locked or disabled account would tell a caller that the account exists |
+| 2026-11-26 | 1.7 | `SignOutCommand` | Sign-out is the cookie handler's sign-out, which revokes the server-side session through the session store | The session store owns the record; a command would only wrap that call |
+| 2026-11-26 | 1.7 | A bootstrap token is printed to the log | A bootstrap code, printed at warning level, or set by `PrismRag:Identity:BootstrapCode` for automated installs | The redactor masks log properties named like tokens; the code must reach the operator |
+| 2026-11-26 | 1.7 | Anti-forgery on state-changing requests | On every state-changing request of `/api/v1/auth` and `/api/v1/me`, sign-in included, with the token from `GET /api/v1/auth/antiforgery` in `X-CSRF-TOKEN` | Sign-in is state-changing too: without the token another site could sign a visitor in to an account of its choosing |
+| 2026-11-26 | 1.7 | The relational schema version not mentioned | 1.2, with the Identity module's `Initial` migration | The rule of WP-1.1 |

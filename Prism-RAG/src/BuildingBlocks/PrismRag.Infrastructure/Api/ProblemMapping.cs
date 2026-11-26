@@ -1,13 +1,14 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using PrismRag.SharedKernel;
 
-namespace PrismRag.Api.Errors;
+namespace PrismRag.Infrastructure.Api;
 
 /// <summary>
 /// The one place that turns an <see cref="Error"/> into an RFC 9457 problem document. The kind of the error
 /// decides the status; the code of the error is in the document, so that a client can act on it.
 /// </summary>
-internal static class ProblemMapping
+public static class ProblemMapping
 {
     /// <summary>The extension member that holds the stable code of the error.</summary>
     public const string CodeExtension = "code";

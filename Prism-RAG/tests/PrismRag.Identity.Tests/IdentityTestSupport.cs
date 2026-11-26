@@ -1,0 +1,164 @@
+using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
+using Npgsql;
+using PrismRag.Identity.Application;
+using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Migrations.Postgres;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Testing.Infrastructure;
+
+namespace PrismRag.Identity.Tests;
+
+[CollectionDefinition(Name)]
+public sealed class IdentityDatabaseCollection : ICollectionFixture<PostgresFixture>
+{
+    public const string Name = "Identity database";
+}
+
+/// <summary>An email sender that keeps what it is asked to send.</summary>
+internal sealed class RecordingEmailSender(bool configured = true) : IEmailSender
+{
+    public ConcurrentQueue<EmailMessage> Sent { get; } = new();
+
+    public bool IsConfigured => configured;
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    {
+        Sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The token in the link of the last email.</summary>
+    public string LastToken => Uri.UnescapeDataString(Sent.Last().Body.Split("token=")[1].Trim());
+}
+
+/// <summary>A hasher that counts its verifications, over the real one.</summary>
+internal sealed class CountingHasher(IPasswordHasher inner) : IPasswordHasher
+{
+    private int _verifications;
+
+    public int Verifications => Volatile.Read(ref _verifications);
+
+    public string Hash(string password) => inner.Hash(password);
+
+    public PasswordCheck Verify(string hash, string password)
+    {
+        Interlocked.Increment(ref _verifications);
+        return inner.Verify(hash, password);
+    }
+}
+
+internal sealed class TestEnvironment(string name = "Test") : IHostEnvironment
+{
+    public string EnvironmentName { get; set; } = name;
+
+    public string ApplicationName { get; set; } = "PrismRag.Identity.Tests";
+
+    public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+    public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+}
+
+/// <summary>
+/// A database migrated as the migrator migrates it (the infrastructure and the identity module), and the identity
+/// module registered on it as a host registers it, with a fake clock, a recording email sender and a counting hasher.
+/// </summary>
+internal sealed class IdentityHarness : IAsyncDisposable
+{
+    private IdentityHarness(string database, ServiceProvider services, FakeTimeProvider time, RecordingEmailSender email, CountingHasher hasher)
+    {
+        Database = database;
+        Services = services;
+        Time = time;
+        Email = email;
+        Hasher = hasher;
+    }
+
+    public string Database { get; }
+
+    public ServiceProvider Services { get; }
+
+    public FakeTimeProvider Time { get; }
+
+    public RecordingEmailSender Email { get; }
+
+    public CountingHasher Hasher { get; }
+
+    public static async Task<string> MigratedDatabaseAsync(PostgresFixture server)
+    {
+        var database = await server.CreateDatabaseAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await using (var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options))
+        {
+            await infrastructure.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var identity = ModuleContexts.Identity(database))
+        {
+            await identity.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        }
+
+        return database;
+    }
+
+    public static async Task<IdentityHarness> CreateAsync(PostgresFixture server, params (string Key, string? Value)[] settings)
+    {
+        var database = await MigratedDatabaseAsync(server);
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero));
+        var email = new RecordingEmailSender();
+        var hasher = new CountingHasher(new FrameworkPasswordHasher());
+        var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { ["ConnectionStrings:prismrag"] = database };
+        foreach (var (key, value) in settings)
+        {
+            values[key] = value;
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddPrismRagTenancy();
+        services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
+        services.AddIdentityModule(configuration, new TestEnvironment());
+        services.Replace(ServiceDescriptor.Singleton<IEmailSender>(email));
+        services.Replace(ServiceDescriptor.Singleton<IPasswordHasher>(hasher));
+        return new IdentityHarness(database, services.BuildServiceProvider(), time, email, hasher);
+    }
+
+    /// <summary>Sends a command or query in a scope of its own, as a request does.</summary>
+    public async Task<PrismRag.SharedKernel.Result<T>> SendAsync<T>(ICommand<T> command)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(command, TestContext.Current.CancellationToken);
+    }
+
+    public async Task<PrismRag.SharedKernel.Result<T>> QueryAsync<T>(IQuery<T> query)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IDispatcher>().QueryAsync(query, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Runs work on the module's context, in a scope of its own.</summary>
+    public async Task<T> WithContextAsync<T>(Func<IdentityDbContext, Task<T>> work)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await work(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+    }
+
+    public async Task<long> CountAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public async ValueTask DisposeAsync() => await Services.DisposeAsync();
+}
