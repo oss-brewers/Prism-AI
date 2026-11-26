@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -66,13 +65,25 @@ public sealed class ApiKeySecretTests
     public void Comparison__of_the_secret__is_in_constant_time()
     {
         // Inspection of the code: the one comparison of a presented secret with the stored hash is the framework's fixed-time one.
-        var source = File.ReadAllText(Path.Combine(Path.GetDirectoryName(SourceFile())!, "..", "..", "src", "Modules", "Identity", "PrismRag.Identity", "Domain", "Credentials.cs"));
+        var source = File.ReadAllText(Path.Combine(SolutionRoot(), "src", "Modules", "Identity", "PrismRag.Identity", "Domain", "Credentials.cs"));
         var matches = source[source.IndexOf("public bool Matches(", StringComparison.Ordinal)..];
 
         matches[..matches.IndexOf(';', StringComparison.Ordinal)].Should().Contain("CryptographicOperations.FixedTimeEquals(");
     }
 
-    private static string SourceFile([CallerFilePath] string path = "") => path;
+    // The folder of PrismRag.slnx above the test's binaries: a CI build maps the paths compiled into them, so the source is found from here.
+    private static string SolutionRoot()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "PrismRag.slnx")))
+            {
+                return folder.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("No PrismRag.slnx above " + AppContext.BaseDirectory);
+    }
 }
 
 [Trait("Category", "Unit")]
