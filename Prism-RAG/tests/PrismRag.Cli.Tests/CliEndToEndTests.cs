@@ -12,8 +12,11 @@ public sealed class CliDatabaseCollection : ICollectionFixture<PostgresFixture>
     public const string Name = "CLI database";
 }
 
-/// <summary>The CLI against the API host on a test server, from a deployment's first administrator to its API keys.</summary>
-[Trait("Category", "E2E")]
+/// <summary>
+/// The CLI against the API host on a test server, from a deployment's first administrator to its API keys. It runs in
+/// process with PostgreSQL in a container, which is the component tier here; end-to-end tests start the application model.
+/// </summary>
+[Trait("Category", "Component")]
 [Collection(CliDatabaseCollection.Name)]
 public sealed class CliEndToEndTests(PostgresFixture server)
 {

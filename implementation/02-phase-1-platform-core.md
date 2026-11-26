@@ -484,7 +484,7 @@ Until a module needs the database, a host without the connection string still st
 | `PrismRag.Client.Tests` | `ServerSentEventReaderTests` | Unit | parses id/event/data · multi-line data · comment heartbeat ignored · reconnect sends `Last-Event-ID` · cancellation stops reading |
 | | `ClientAuthTests` | Component | API-key header sent · workspace header sent · 401 surfaces as typed exception with problem details · a session signs in with the anti-forgery token and resumes from its cookies · a validation failure carries the messages by field |
 | `PrismRag.Cli.Tests` | `CommandTreeTests` | Unit | every command parses its options · `--output json` emits valid JSON · missing profile gives guidance |
-| | `CliEndToEndTests` | E2E | `admin bootstrap` → `auth login` → `key create` → `key list` against the API host on a test server (`ApiTestHost`) · a key signs a second profile in, and stops when revoked · workspaces, status and sign-out |
+| | `CliEndToEndTests` | Component | `admin bootstrap` → `auth login` → `key create` → `key list` against the API host on a test server (`ApiTestHost`) · a key signs a second profile in, and stops when revoked · workspaces, status and sign-out |
 | `@prismrag/client` (Vitest) | `ClientTests` | Unit | workspace header attached · anti-forgery header on POST, PUT, PATCH and DELETE only · problem details mapped to `ApiError` with field errors · network failure surfaces as a typed error |
 | | `StreamEventsTests` | Unit | parses id/event/data · multi-line data · heartbeat comments ignored · reconnect sends `Last-Event-ID` · abort stops reading · malformed event skipped with a warning |
 | | `SchemaDriftTests` | Unit | `check` fails when `schema.d.ts` differs from the committed description (run against a modified copy) |
