@@ -25,6 +25,9 @@ public enum QueueCapabilities
 
     /// <summary>Leasing shares capacity fairly between fair-share keys.</summary>
     FairShare = 1 << 4,
+
+    /// <summary><see cref="IJobQueue.ReleaseAsync"/> gives a job back without counting the lease as an attempt.</summary>
+    UncountedRelease = 1 << 5,
 }
 
 /// <summary>
@@ -142,6 +145,14 @@ public interface IJobQueue
 
     /// <summary>Gives up on a job and sets it aside for an operator.</summary>
     Task DeadLetterAsync(LeaseToken token, string reason, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives a job back at once because the worker is stopping, not because the job failed. A queue that declares
+    /// <see cref="QueueCapabilities.UncountedRelease"/> does not count the lease as an attempt, so a restart does
+    /// not use up a job's attempts; any other queue gives the job back as <see cref="AbandonAsync"/> does.
+    /// </summary>
+    /// <exception cref="Errors.PermanentPortException">The lease was lost.</exception>
+    Task ReleaseAsync(LeaseToken token, CancellationToken cancellationToken) => AbandonAsync(token, null, "released by a stopping worker", cancellationToken);
 
     /// <summary>How full a queue is.</summary>
     Task<QueueStats> GetStatsAsync(string queue, CancellationToken cancellationToken);

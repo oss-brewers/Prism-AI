@@ -2,6 +2,7 @@ using Npgsql;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Migrator.Tests;
@@ -9,14 +10,17 @@ namespace PrismRag.Migrator.Tests;
 /// <summary>
 /// Every table with a <c>workspace_id</c> column has row-level security on and the workspace policy, after
 /// every module's migrations (design document 02, section 10). Partitions are left out: they are reached
-/// through their partitioned table, whose policy applies. So is the outbox, whose <c>workspace_id</c> only routes
-/// messages (<see cref="PlatformTables.OutboxTable"/>).
+/// through their partitioned table, whose policy applies. So are the outbox and the job queue's tables, whose
+/// <c>workspace_id</c> only routes work (<see cref="PlatformTables.OutboxTable"/>, <see cref="QueuePostgresSchema.RoutingTables"/>).
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(MigratorDatabaseCollection.Name)]
 public sealed class RlsCoverageTests(PostgresFixture server)
 {
-    private const string Uncovered = $"""
+    // The tables whose workspace_id routes work to its workspace and does not isolate it: the outbox and the job queue.
+    private static readonly string[] _exempt = [PlatformTables.OutboxTable, .. QueuePostgresSchema.RoutingTables];
+
+    private static readonly string _uncovered = $"""
         SELECT c.relname
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -24,7 +28,7 @@ public sealed class RlsCoverageTests(PostgresFixture server)
         WHERE n.nspname = 'public'
           AND c.relkind IN ('r', 'p')
           AND NOT c.relispartition
-          AND c.relname <> '{PlatformTables.OutboxTable}'
+          AND c.relname <> ALL (ARRAY['{string.Join("', '", _exempt)}'])
           AND (NOT c.relrowsecurity
                OR NOT EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = '{PostgresDialect.WorkspacePolicy}'))
         ORDER BY c.relname
@@ -69,7 +73,7 @@ public sealed class RlsCoverageTests(PostgresFixture server)
     {
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand(Uncovered, connection);
+        await using var command = new NpgsqlCommand(_uncovered, connection);
         await using var reader = await command.ExecuteReaderAsync(Cancellation);
         var tables = new List<string>();
         while (await reader.ReadAsync(Cancellation))

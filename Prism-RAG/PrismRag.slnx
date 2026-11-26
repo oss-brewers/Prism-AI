@@ -30,6 +30,10 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Plugins/" />
+  <Folder Name="/src/Plugins/Messaging/">
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
   </Folder>
@@ -43,6 +47,7 @@
     <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />
     <Project Path="tests/PrismRag.Testing.Tests/PrismRag.Testing.Tests.csproj" />
     <Project Path="tests/PrismRag.Testing/PrismRag.Testing.csproj" />

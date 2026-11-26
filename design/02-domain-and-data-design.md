@@ -206,8 +206,9 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 | `operations` ws | `kind`, `status`, `progress`, `result` jsonb, `error` jsonb, `resource_ref` | Long-running operations |
 | `outbox_messages` | `id`, `sequence` (identity), `kind` (event or job), `type`, `destination` (a job's queue), `payload` jsonb, `workspace_id`, `trace_parent`, `ordering_key`, `occurred_at`, `next_attempt_at`, `attempts`, `dispatched_at`, `dead_at`, `last_error` | Section 8.1. `workspace_id` routes a message and is not an isolation boundary: only the dispatcher reads the table, across workspaces, so it has no row-level security |
 | `inbox_messages` | `consumer`, `message_id` (primary key pair), `processed_at` | Idempotent consumption |
-| `jobs`, `job_dead_letters` | Section 8.2 | `queue.postgres` plugin |
-| `leases` | `resource` (PK), `owner`, `fencing_token`, `expires_at` | `leases.postgres` plugin |
+| `jobs`, `job_dead_letters`, `job_fair_keys` | Section 8.2 | `queue.postgres` plugin; `workspace_id` routes and is not an isolation boundary, so no row-level security |
+| `leases` | `resource` (PK), `owner`, `fencing_token` (from one sequence), `expires_at` | `queue.postgres` plugin |
+| `bus_subscriptions`, `bus_events`, `bus_deliveries` | subscription `name`; event `sequence`, `id`, `type`, `payload`, `workspace_id`, `trace_parent`; delivery per subscription and event, `attempts`, `available_at`, `lease_until`, `dead_at` | `queue.postgres` plugin; section 8.2 |
 | `secrets` | `id`, `scope`, `name`, `ciphertext`, `key_id` | `secrets.dataprotection` plugin |
 | `data_protection_keys` | key ring | ASP.NET Core Data Protection |
 | `host_heartbeats` | `host_id`, `roles`, `version`, `started_at`, `last_seen_at`, `stats` jsonb | System status |
@@ -335,18 +336,22 @@ Enqueuing a job is itself an outbox effect (`IJobScheduler` adds the row to the 
 
 | Column | Purpose |
 |---|---|
-| `id`, `queue`, `payload` jsonb, `workspace_id` | Identity and routing |
+| `id`, `queue`, `job_id`, `job_type`, `payload` jsonb (the envelope), `workspace_id` | Identity and routing |
 | `priority`, `available_at` | Ordering and delay |
 | `fair_key` | Usually the workspace; used for fair-share leasing |
-| `dedup_key` (unique where not finished) | Prevents duplicate enqueue |
-| `attempt`, `max_attempts` | Retry control |
-| `lease_owner`, `lease_until` | Visibility timeout |
-| `status` (ready, leased, done, dead) | |
+| `dedup_key` (unique per queue) | Prevents duplicate enqueue while a job waits or runs |
+| `attempt`, `max_attempts` | Leases so far and the most a job may have (the plugin's `MaximumLeases`) |
+| `lease_token`, `lease_owner`, `lease_until` | Visibility timeout |
+| `status` (ready, leased) | A completed job's row is deleted, and a dead one moves to `job_dead_letters`; the module's own record of the job keeps its history |
 | `last_error` | Diagnostics |
 
-**Lease query.** Select ready jobs whose `available_at` has passed, ordered so that each `fair_key` receives a turn before any key receives a second (window function over `fair_key`), then by priority and age; lock with `FOR UPDATE SKIP LOCKED`; set the lease. Expired leases return to `ready` by a reaper. `NOTIFY` on enqueue gives sub-second pickup; polling is the fallback.
+**Lease query.** Select jobs that are ready and due, or leased with the lease run out and leases left. A job's turn is the number of jobs its `fair_key` holds leased now plus its place among its key's jobs (window function over `fair_key`), so each key receives a turn before any key receives a second; between keys with the same turn the key served longest ago goes first (`job_fair_keys`, updated by every lease), so keys alternate even when workers finish at once; then priority and age. Lock with `FOR UPDATE SKIP LOCKED`, repeating the leasable condition in the locking step so that a row another worker leased meanwhile is skipped; set the lease. Expired leases return to `ready` by a reaper, which also sets aside a job whose lease ran out on its last allowed lease. `NOTIFY` on enqueue gives sub-second pickup; polling is the fallback. Every time comes from the application's clock, passed as a parameter.
 
-**Semantics.** At-least-once. Handlers are idempotent by design (stage results keyed by hashes, deterministic ids, upserts). After `max_attempts` a job moves to `job_dead_letters` with its error and can be re-driven from the admin console.
+**Semantics.** At-least-once. Handlers are idempotent by design (stage results keyed by hashes, deterministic ids, upserts, the inbox of section 8.1). The worker's retry policy decides how often a failed job is tried; after the last attempt it moves to `job_dead_letters` with its error and can be re-driven from the admin console. A worker that is stopping gives its jobs back without counting the lease as an attempt (`IJobQueue.ReleaseAsync`).
+
+**Event bus.** A subscription is a row, kept across restarts. Publishing writes the event once and one delivery row per subscription, and notifies the subscriptions. The handlers of one subscription, in any host, claim deliveries with `SKIP LOCKED`; a failed delivery is tried again after a delay that doubles, and is set aside for that subscription after a maximum; an event every subscription has received is removed after a retention.
+
+**Schema.** The plugin keeps these tables in the platform's database and ships them as ordered SQL scripts (`PluginSchema`). The migrator applies them, with a history table of their own, because the hosts' database role cannot change the schema (ADR-015).
 
 Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative, so status, retries and dead-lettering behave identically across plugins.
 

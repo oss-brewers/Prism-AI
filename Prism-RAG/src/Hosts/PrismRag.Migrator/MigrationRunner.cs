@@ -5,14 +5,30 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Plugins.Queue.Postgres;
+using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Migrator;
 
-/// <summary>A module whose migrations the migrator applies: its name, its place in the order, and how to make its context.</summary>
-/// <param name="Module">The module's name, as in its history table.</param>
+/// <summary>
+/// A part of the schema the migrator applies: a module's EF Core migrations, or the SQL scripts of a plugin that
+/// keeps tables in the platform's database. Each has a history table of its own.
+/// </summary>
+/// <param name="Module">The module's or the plugin schema's name, as in its history table.</param>
 /// <param name="Order">Lower first. The infrastructure module, which creates what the others need, is 0.</param>
-/// <param name="CreateContext">Makes the module's context on the database, with the migrations assembly set.</param>
-internal sealed record MigrationTarget(string Module, int Order, Func<DbContext> CreateContext);
+/// <param name="CreateContext">Makes the module's context on the database, with the migrations assembly set; null for a plugin's scripts.</param>
+internal sealed record MigrationTarget(string Module, int Order, Func<DbContext>? CreateContext)
+{
+    /// <summary>The scripts of a plugin's schema; null for a module.</summary>
+    public IReadOnlyList<PluginSchemaScript>? Scripts { get; init; }
+
+    /// <summary>The target of a plugin's schema.</summary>
+    public static MigrationTarget ForPlugin(PluginSchema schema, int order)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        return new(schema.Component, order, CreateContext: null) { Scripts = schema.Scripts };
+    }
+}
 
 /// <summary>Data the platform needs in every database, applied after the migrations on every run. A seed must be idempotent.</summary>
 internal interface ISeed
@@ -69,10 +85,21 @@ internal sealed partial class MigrationRunner(
             throw new ArgumentException($"There is no module '{module}'. The modules are: {string.Join(", ", _targets.Select(target => target.Module))}.", nameof(options));
         }
 
+        if (options.TargetModule is { } scripted && _targets.Single(target => target.Module == scripted).Scripts is not null)
+        {
+            throw new ArgumentException($"'{scripted}' is the schema of a plugin. Its scripts are applied in order and cannot be moved to a chosen step.", nameof(options));
+        }
+
         var outcomes = new List<ModuleOutcome>();
         foreach (var target in _targets)
         {
-            var context = target.CreateContext();
+            if (target.Scripts is { } scripts)
+            {
+                outcomes.Add(await ApplyScriptsAsync(target.Module, scripts, options.DryRun, cancellationToken).ConfigureAwait(false));
+                continue;
+            }
+
+            var context = target.CreateContext!();
             await using (context.ConfigureAwait(false))
             {
                 var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
@@ -129,6 +156,97 @@ internal sealed partial class MigrationRunner(
 
             await RecordVersionAsync(connection, cancellationToken).ConfigureAwait(false);
             return new MigrationReport(outcomes, applied, RelationalSchema.Current);
+        }
+    }
+
+    /// <summary>
+    /// Applies the scripts of a plugin's schema that its history table does not list, each in a transaction of its
+    /// own that also records it. A transaction-scoped advisory lock keeps two migrators from applying one script twice.
+    /// </summary>
+    private async Task<ModuleOutcome> ApplyScriptsAsync(string module, IReadOnlyList<PluginSchemaScript> scripts, bool dryRun, CancellationToken cancellationToken)
+    {
+        var history = MigrationsHistory.TableFor(module);
+        var connection = new NpgsqlConnection(connectionString);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var exists = await ScalarAsync(connection, null, $"SELECT to_regclass('\"{history}\"') IS NOT NULL", cancellationToken).ConfigureAwait(false) is true;
+            var applied = exists ? await AppliedAsync(connection, null, history, cancellationToken).ConfigureAwait(false) : [];
+            var pending = scripts.Select(script => script.Id).Where(id => !applied.Contains(id)).ToList();
+            if (dryRun)
+            {
+                LogPending(logger, module, pending.Count);
+                return new ModuleOutcome(module, pending, Applied: false);
+            }
+
+            if (pending.Count == 0)
+            {
+                return new ModuleOutcome(module, pending, Applied: false);
+            }
+
+            LogApplying(logger, module, pending.Count);
+            await ExecuteAsync(connection, null, $"CREATE TABLE IF NOT EXISTS \"{history}\" (migration_id varchar(150) PRIMARY KEY, product_version varchar(32) NOT NULL)", cancellationToken).ConfigureAwait(false);
+            foreach (var script in scripts.Where(script => pending.Contains(script.Id)))
+            {
+                var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+                await using (transaction.ConfigureAwait(false))
+                {
+                    await ExecuteAsync(connection, transaction, $"SELECT pg_advisory_xact_lock(hashtext('{history}'))", cancellationToken).ConfigureAwait(false);
+                    if ((await AppliedAsync(connection, transaction, history, cancellationToken).ConfigureAwait(false)).Contains(script.Id))
+                    {
+                        continue;
+                    }
+
+                    await ExecuteAsync(connection, transaction, script.Sql, cancellationToken).ConfigureAwait(false);
+                    var record = new NpgsqlCommand($"INSERT INTO \"{history}\" (migration_id, product_version) VALUES (@id, 'plugin')", connection, transaction);
+                    await using (record.ConfigureAwait(false))
+                    {
+                        record.Parameters.AddWithValue("id", script.Id);
+                        await record.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            return new ModuleOutcome(module, pending, Applied: true);
+        }
+    }
+
+    private static async Task<HashSet<string>> AppliedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string history, CancellationToken cancellationToken)
+    {
+        var command = new NpgsqlCommand($"SELECT migration_id FROM \"{history}\"", connection, transaction);
+        await using (command.ConfigureAwait(false))
+        {
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                var ids = new HashSet<string>(StringComparer.Ordinal);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    ids.Add(reader.GetString(0));
+                }
+
+                return ids;
+            }
+        }
+    }
+
+    private static async Task<object?> ScalarAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, CancellationToken cancellationToken)
+    {
+        var command = new NpgsqlCommand(sql, connection, transaction);
+        await using (command.ConfigureAwait(false))
+        {
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, CancellationToken cancellationToken)
+    {
+        var command = new NpgsqlCommand(sql, connection, transaction);
+        await using (command.ConfigureAwait(false))
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -195,13 +313,17 @@ internal sealed partial class MigrationRunner(
     private static partial void LogNotRecorded(ILogger logger);
 }
 
-/// <summary>The modules whose migrations the migrator applies, in order.</summary>
+/// <summary>The modules whose migrations, and the plugin schemas whose scripts, the migrator applies, in order.</summary>
 internal static class MigrationTargets
 {
-    /// <summary>Every module, on the given database.</summary>
+    /// <summary>
+    /// Every module and every first-party plugin that keeps tables in the platform's database. A plugin's tables
+    /// are created whether or not a host enables it, so that enabling it later needs no migration.
+    /// </summary>
     public static IReadOnlyList<MigrationTarget> All(string connectionString) =>
     [
         new(InfrastructureModule.Name, 0, () => new InfrastructureDbContext(OptionsFor<InfrastructureDbContext>(connectionString))),
+        MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
     ];
 
     private static DbContextOptions<TContext> OptionsFor<TContext>(string connectionString)

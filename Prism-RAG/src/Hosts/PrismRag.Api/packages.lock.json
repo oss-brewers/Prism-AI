@@ -207,11 +207,6 @@
         "resolved": "2.13.0",
         "contentHash": "wavlgBYnn7uU/ZGhFHNl0UlDOlwz+6KRduKkqdCCbfxxANaQ1rmBpETVGdwXanAM6twQOxsvI3CBEGF4OScbeQ=="
       },
-      "Npgsql": {
-        "type": "Transitive",
-        "resolved": "10.0.4",
-        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
-      },
       "OpenTelemetry.Api": {
         "type": "Transitive",
         "resolved": "1.21.0",
@@ -318,6 +313,20 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.Identity.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.queue.postgres": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql": "[10.0.4, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.sdk": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
       "prismrag.servicedefaults": {
@@ -552,6 +561,12 @@
         "dependencies": {
           "Google.Protobuf": "3.30.2"
         }
+      },
+      "Npgsql": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.4, )",
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",

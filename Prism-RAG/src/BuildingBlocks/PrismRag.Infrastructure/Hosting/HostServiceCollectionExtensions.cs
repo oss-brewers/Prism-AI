@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
@@ -17,7 +18,7 @@ public static class HostServiceCollectionExtensions
     /// <summary>
     /// Registers the roles of the host, its plugins with their readiness check, the database when one is
     /// configured (with the check that refuses a schema the host cannot run against), the dispatcher, the outbox
-    /// dispatcher and the event consumers, graceful shutdown and the heartbeat. Returns the roles, so that the host can register the services of each role it runs.
+    /// dispatcher and the event consumers, the job worker for the queues the host serves, graceful shutdown and the heartbeat. Returns the roles, so that the host can register the services of each role it runs.
     /// </summary>
     /// <param name="services">The service collection of the host.</param>
     /// <param name="configuration">The configuration of the host.</param>
@@ -42,6 +43,7 @@ public static class HostServiceCollectionExtensions
         services.AddPrismRagPlugins(configuration, environment, catalog);
         services.AddPrismRagDispatching();
         services.AddPrismRagMessaging();
+        services.AddPrismRagJobs(configuration);
         services.AddHealthChecks().AddCheck<PluginReadinessCheck>(PluginReadinessCheck.Name);
 
         services.AddSingleton(provider =>

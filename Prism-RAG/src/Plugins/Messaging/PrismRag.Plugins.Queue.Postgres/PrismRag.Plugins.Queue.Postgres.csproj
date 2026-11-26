@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The job queue, the event bus and the lease provider on PostgreSQL (plugin queue.postgres, design document 02,
+    section 8.2). It keeps its tables in the platform's database; the migrator creates them from the scripts in
+    QueuePostgresSchema, because the hosts' database role cannot change the schema.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

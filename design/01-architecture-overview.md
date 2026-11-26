@@ -387,7 +387,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 
 | Concern | Default | Alternatives (plugins) |
 |---|---|---|
-| Relational | PostgreSQL 17 · EF Core 10.0.x · Npgsql provider 10.0.x | SQL Server, MySQL (tier 2, separate migration assemblies) |
+| Relational | PostgreSQL 17 · EF Core 10.0.x · Npgsql provider 10.0.x · Npgsql 10.0.x (the queue plugin) | SQL Server, MySQL (tier 2, separate migration assemblies) |
 | Search | PostgreSQL: `pgvector` ≥ 0.8 + `tsvector` | Qdrant (`Qdrant.Client` 1.20.0) · Elasticsearch (`Elastic.Clients.Elasticsearch` 9.5.3) · OpenSearch (`OpenSearch.Client` 2.3.0) · Azure AI Search · generic `Microsoft.Extensions.VectorData` bridge |
 | Blob | Filesystem | S3-compatible (`AWSSDK.S3` 4.1.2) · Azure Blob (`Azure.Storage.Blobs` 12.30.2) · Google Cloud Storage |
 | Queue / bus | PostgreSQL | NATS JetStream (`NATS.Net` 3.4.1) · RabbitMQ · Azure Service Bus |

@@ -164,31 +164,37 @@ Until a module needs the database, a host without the connection string still st
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Queue.Postgres` | `PostgresJobQueue : IJobQueue` | Tables `jobs`, `job_dead_letters`; fair-share lease query (window over `fair_key`, then priority, then age) with skip-locked; `NOTIFY` on enqueue; `WaitForWorkAsync` via `LISTEN` with polling fallback |
-| | `PostgresEventBus : IEventBus` | Subscription table with per-subscription cursor over outbox-published events; competing consumers by skip-locked |
-| | `PostgresLeaseProvider : ILeaseProvider` | Table `leases` with fencing token; renew, release, expiry |
-| | `LeaseReaper` | Returns expired job leases to ready; increments attempt |
-| | `QueuePostgresPlugin : IPrismRagPlugin` | Manifest and registrations (`queue.postgres`, `leases.postgres`) |
-| `PrismRag.Infrastructure/Jobs` | `IJobHandler<TPayload>` | `Task<JobOutcome> HandleAsync(TPayload, JobContext, CancellationToken)`; outcomes: Completed, Retry(delay), Fail(permanent), Cancelled |
-| | `JobWorker` (`BackgroundService`) | Per-queue loop: wait for work, lease up to free slots, run handlers in workspace scope with restored trace context, renew leases on a timer, map outcomes to complete / abandon / dead-letter |
+| `PrismRag.Abstractions` | `IJobQueue.ReleaseAsync`, `QueueCapabilities.UncountedRelease` | Gives a job back without counting the lease as an attempt, for a worker that is stopping; a queue without the capability gives the job back as `AbandonAsync` does (a default interface method) |
+| `PrismRag.Plugins.Sdk` | `PluginSchema`, `PluginSchemaScript` | The tables a plugin keeps in the platform's database, as ordered SQL scripts the migrator applies |
+| `PrismRag.Plugins.Queue.Postgres` | `QueuePostgresSchema` | Tables `jobs`, `job_dead_letters`, `job_fair_keys`, `leases`, `bus_subscriptions`, `bus_events`, `bus_deliveries`; the routing tables exempt from row-level security |
+| | `PostgresJobQueue : IJobQueue` | Fair-share lease query (a key's leased jobs plus the job's place in its key, then the key served longest ago, then priority, then age) with skip-locked; completion deletes the row; `NOTIFY` on enqueue; `WaitForWorkAsync` via `LISTEN` with polling fallback; times from `TimeProvider` |
+| | `PostgresEventBus : IEventBus` | Durable subscriptions; publishing writes the event once and one delivery row per subscription; the handlers of a subscription compete by skip-locked; failed deliveries retried with doubling delay and set aside after a maximum |
+| | `PostgresLeaseProvider : ILeaseProvider` | Table `leases`, one statement per grant; fencing tokens from one sequence; renew, release, expiry |
+| | `LeaseReaper` | Returns expired job leases to ready; sets aside jobs whose lease ran out on their last allowed lease; removes delivered events after the retention |
+| | `QueuePostgresOptions`, `QueueDatabaseHealthCheck`, `QueuePostgresPlugin : IPrismRagPlugin` | Settings (`ConnectionString` required); a health check; manifest and registrations (`queue.postgres`, provider key `postgres` for the three ports) |
+| `PrismRag.Migrator` | `MigrationTarget.ForPlugin` | Applies a plugin's schema scripts with a history table of their own (`__migrations_queue_postgres`), each once, under an advisory lock |
+| `PrismRag.Infrastructure/Jobs` | `IJobPayload<TSelf>`, `IJobHandler<TPayload>` | `Task<JobOutcome> HandleAsync(TPayload, JobContext, CancellationToken)`; the payload is a typed read of the envelope; outcomes: Completed, Retry(reason, delay), Fail(reason), Cancelled |
+| | `JobWorker` (`BackgroundService`) | Per-queue loop: wait for work, lease up to free slots, run handlers in workspace scope with restored trace context, renew leases at a third of their term, map outcomes to complete / abandon / dead-letter, release running jobs on shutdown |
 | | `JobRetryPolicy` | Exponential backoff with jitter, max attempts per job type |
-| | `JobRegistry` | Maps job type names to payload types and handlers |
-| | `JobMetrics` | Queue depth and age gauges, duration histogram, outcome counter |
+| | `JobRegistry`, `AddJobHandler`, `AddPrismRagJobs` | Maps job type names to handlers; registers the worker for the queues under `PrismRag:Jobs:Queues` |
+| | `JobMetrics` | Queue depth, age and dead-letter gauges, duration histogram, outcome counter (meter `PrismRag.Jobs`) |
+| `PrismRag.Infrastructure/Messaging` | `JobScheduler` (change) | Puts the trace context of the change in the job's routing values |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Plugins.Queue.Postgres.Tests` | `PostgresJobQueueConformance` | Conformance | derives `JobQueueConformanceTests` |
+| `PrismRag.Plugins.Queue.Postgres.Tests` | `PostgresJobQueueConformance` | Conformance | derives `JobQueueConformanceTests` (with the new release case) |
 | | `PostgresLeaseProviderConformance`, `PostgresEventBusConformance` | Conformance | derive their kits |
-| | `FairShareLeaseTests` | Integration | 100 jobs for workspace A and 5 for B: B's jobs are leased within the first 10 · priority respected within a key · starvation bound holds with 10 keys |
-| | `LeaseReaperTests` | Integration | expired lease returns job · attempt incremented · exceeding max attempts dead-letters |
-| `PrismRag.Infrastructure.Tests` | `JobWorkerTests` | Component (in-memory queue, fake time) | runs handler in job's workspace scope · renews lease while running · Completed → complete · Retry → abandon with delay · Fail → dead-letter with reason · handler exception → retry per policy · cancellation on shutdown abandons without consuming an attempt · concurrency limit respected |
-| | `JobRetryPolicyTests` | Unit | delays grow exponentially within jitter bounds · capped at maximum |
-| `PrismRag.IntegrationTests` | `WorkerKillTests` | Integration | kill worker mid-job → job re-leased after expiry and completed once in effect (handler is idempotent counter with inbox guard) |
+| | `FairShareLeaseTests` | Integration | 100 jobs for workspace A and 5 for B: B's jobs are leased within the first 10, leased one at a time or ten at once · keys take turns when workers finish at once · priority respected within a key · starvation bound holds with 10 keys |
+| | `LeaseReaperTests` | Integration | expired lease returns job · attempt incremented · exceeding max leases dead-letters · held lease left alone · delivered events removed after retention · runs until stopped |
+| | `WorkerKillTests` | Integration | job scheduled with a state change reaches the queue only if the change commits · worker killed before the effect → job re-leased after expiry and completed once in effect · killed after the effect → the rerun does not count again (handler is idempotent counter with inbox guard) · killed twice → once in effect |
+| | `QueuePostgresPluginTests`, `QueueDatabaseHealthCheckTests` | Unit, Integration | manifest; the host serves the three ports from the plugin; a missing connection string names the setting; health |
+| `PrismRag.Infrastructure.Tests` | `JobWorkerTests` | Component (in-memory queue, fake time) | runs handler in job's workspace scope and trace · renews lease while running · Completed or Cancelled → complete · Retry → abandon with delay · Fail → dead-letter with reason · handler exception → retry per policy, dead-letter on the last attempt · unknown job type → dead-letter · lease lost → handler cancelled, nothing reported · cancellation on shutdown releases without consuming an attempt · concurrency limit respected · statistics read for the metrics |
+| | `JobRetryPolicyTests`, `JobRegistrationTests` | Unit | delays grow exponentially within jitter bounds · capped at maximum · per-type settings · one handler per job type · worker only for configured queues with a queue selected · scheduled job carries the trace |
+| `PrismRag.Migrator.Tests` | `MigrationRunnerTests` (additions), `RlsCoverageTests` (change) | Integration | plugin schema created once and recorded · application role uses its tables but not its history · a plugin schema cannot be targeted · the queue's routing tables are exempt from row-level security |
 
 **Coverage:** plugin ≥ 80 % line; job framework core thresholds · **Verify:** `test-conformance -Project PrismRag.Plugins.Queue.Postgres.Tests`, `test-integration`
-
 **Done when:** exit criterion 3 of this phase holds; queue depth and age are visible as metrics in the dashboard.
 
 ---

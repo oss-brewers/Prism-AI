@@ -13,13 +13,19 @@ var migrator = builder.AddDotnetProject("migrator", "../PrismRag.Migrator/PrismR
     .WithReference(database)
     .WaitFor(database);
 
+// The PostgreSQL queue, bus and leases keep their tables in the same database. A plugin reads only its own
+// settings, so it is given the connection string there, through the options of the job queue port.
+const string QueueConnection = "PrismRag__Plugins__JobQueue__Options__ConnectionString";
+
 var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
     .WithReference(database)
+    .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
 builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
     .WithReference(database)
+    .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 

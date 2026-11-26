@@ -207,6 +207,13 @@ public sealed class JobScheduler(TimeProvider timeProvider) : IJobScheduler
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(job);
+
+        // The job continues the trace of the change that scheduled it.
+        if (Activity.Current?.Id is { } trace && !job.Routing.ContainsKey(Jobs.JobRouting.TraceParent))
+        {
+            job = job with { Routing = new Dictionary<string, string>(job.Routing, StringComparer.Ordinal) { [Jobs.JobRouting.TraceParent] = trace } };
+        }
+
         context.Add(new OutboxMessage(
             new IdFactory(timeProvider).NewGuid(),
             OutboxMessage.JobKind,

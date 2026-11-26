@@ -139,6 +139,19 @@ public abstract class JobQueueConformanceTests<TFixture>(TFixture fixture) : Con
     }
 
     [Fact]
+    public async Task Release__gives_the_job_back_at_once_without_counting_the_attempt()
+    {
+        Requires(Queue.Capabilities, QueueCapabilities.UncountedRelease);
+        await Queue.EnqueueAsync(Job("one"), null, Cancellation);
+        var leased = (await LeaseAsync()).Single();
+
+        await Queue.ReleaseAsync(leased.Token, Cancellation);
+
+        (await LeaseAsync()).Should().ContainSingle().Which.Attempt.Should().Be(1, "a stopping worker did not use the attempt up");
+        await FluentActions.Awaiting(() => Queue.ReleaseAsync(leased.Token, Cancellation)).Should().ThrowAsync<PermanentPortException>();
+    }
+
+    [Fact]
     public async Task DeadLetter__after_the_last_attempt__sets_the_job_aside()
     {
         await Queue.EnqueueAsync(Job("poison"), null, Cancellation);

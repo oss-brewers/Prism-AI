@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-25 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) · **In progress:** none · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -28,7 +28,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | Phase | Release | Work packages | Done | In review | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
-| 1 — Platform Core | R1 | 12 | 0 | 3 | 0 | 0 | 9 |
+| 1 — Platform Core | R1 | 12 | 0 | 4 | 0 | 0 | 8 |
 | 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **7** | **6** | **0** | **0** | **118** |
+| **Total** |  | **131** | **7** | **7** | **0** | **0** | **117** |
 <!-- summary:end -->
 
 ## Work packages
@@ -67,7 +67,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1.1 | Persistence foundation and migrator | L | 0.10 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-0.10, on which it depends, is closed. Base context, conventions, auditing, unit of work, dialect, schema version guard, initial migration and migrator; 77 persistence tests, 28 migrator tests and the end-to-end tests pass, the last with the migrator in the application model; coverage of the infrastructure project 98 % line; see the record below |
 | 1.2 | Workspace scope and row-level security | L | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. Reading another workspace's row fails at the application layer alone and at the database layer alone; 42 tenancy tests, 3 catalogue tests and the architecture rule with its seeded violations pass; see the record below |
 | 1.3 | Dispatcher, outbox and inbox | M | 1.1 | In review | 2026-11-25 |  | Complete, and becomes Done when WP-1.1 is. The kill test loses nothing and applies nothing twice; every tier and the coverage gate pass; see the record below |
-| 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | Not started |  |  |  |
+| 1.4 | PostgreSQL queue, bus and leases; job worker framework | L | 1.3 | In review | 2026-11-25 |  | Complete but for one look at the dashboard, which needs a person; it also waits for WP-1.3. Exit criterion 3 holds in the worker kill tests; every tier and the coverage gate pass; see the record below |
 | 1.5 | Filesystem blob store | S | 0.7 | Not started |  |  |  |
 | 1.6 | Secret store on Data Protection | M | 1.1 | Not started |  |  |  |
 | 1.7 | Users, local authentication and bootstrap | L | 1.2, 1.6 | Not started |  |  |  |
@@ -600,6 +600,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** EF Core inserts the new rows of one table in the order of their keys, not the order they were added, so the outbox's sequence followed the ids. Ids taken in the same millisecond are not ordered among themselves, and two events of one aggregate saved together could leave in the wrong order; one test in three caught it. The interceptor now sorts the ids of a save's events before it assigns them. And a test that registered an activity listener reading the subscription host's activity source failed whenever it ran first: creating the source calls the listener back before the field is set. The source's name is now a constant that listeners use. The first push failed in the pipeline on a test that stops a dispatcher which cannot reach its database: when the stop came during the wait before the next try, the cancellation escaped the error handler and the service ended as cancelled instead of stopping cleanly. The Linux runner fails the connection faster than Windows, so only it stopped there. The wait now ends the service normally, and the test lets one wait run out, so the dispatcher tries again, then stops it during the next; the pipeline's changed-lines gate had caught that a completed wait was not tested.
 
+### WP-1.4 — PostgreSQL queue, bus and leases; job worker framework
+
+**State on 2026-11-26:** complete in code and tests; in review because it depends on WP-1.3, and because one part of its completion criterion is for a person: to open the dashboard of the application model and see the metrics `prismrag.jobs.queue.depth` and `prismrag.jobs.queue.age` of the queue `ingestion`, which the worker serves in development.
+
+| Delivered | Where |
+|---|---|
+| The job queue, the event bus and the lease provider on PostgreSQL, one plugin (`queue.postgres`, provider key `postgres`), with the reaper and a health check | `src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres` |
+| The plugin's tables as SQL scripts, which the migrator applies with a history table of their own | `QueuePostgresSchema`; `PluginSchema` in the SDK; `MigrationTarget.ForPlugin` |
+| A way for a stopping worker to give a job back without using up an attempt, with a new kit case | `IJobQueue.ReleaseAsync`, `QueueCapabilities.UncountedRelease`; `TCK-QUEUE` |
+| The job framework: handlers, outcomes, the retry policy, the registry, the worker and its metrics | `PrismRag.Infrastructure/Jobs` |
+| A scheduled job carries the trace of the change that scheduled it | `JobScheduler` |
+| The plugin compiled into the hosts and selected in development; the application model gives it the connection string | `build/Plugins.props`, the Development settings, `AppHost.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing, with further cases: the 20 kit cases of the queue (one of them new), 8 of the leases and 4 of the bus on PostgreSQL; 5 fair-share, 5 reaper, 4 kill, 3 plugin and 1 health tests; 12 worker, 7 retry-policy and 5 registration tests; 3 new migrator tests |
+| Completion criterion: exit criterion 3 | A job scheduled in the same save as a state change reaches the queue only if the change commits. A worker that dies holding the job, before the effect, after it, or twice in a row, leaves a lease that runs out; the next worker runs the job, and the effect counts once because the inbox record and the effect commit together |
+| Fairness | With 100 jobs of one workspace and 5 of another, the five are leased within the first ten, whether workers hold their jobs or finish them at once; ten keys are all served within the first ten leases |
+| Concurrency | Fifty consumers leasing 500 jobs at once never lease one twice |
+| `verify` and every tier, the coverage gate | All pass: 799 unit, 91 component, 400 conformance (12 skipped as before), 61 integration and 6 end-to-end tests; the end-to-end tests run the hosts on the PostgreSQL queue, bus and leases. Coverage: `PrismRag.Plugins.Queue.Postgres` 91 % line and 79 % branch, `PrismRag.Infrastructure` 96 % and 91 %, `PrismRag.Migrator` 99 % and 98 % |
+
+**Found on the way.** Three faults that the tests caught before anything was committed. Two workers could lease one job: the condition that makes a job leasable sat in the ranking step of the query, and when the locking step finds a row another worker has just leased, PostgreSQL checks only the locking step's own conditions again; the locking step now repeats them. Fair sharing computed afresh by every lease let the oldest key win every lease when workers finish their jobs at once; the queue now remembers when it last served each key. And the connections that listen for notifications were opened from the data source's connection string, which drops the password; they could not log in, so the bus fell back to polling and its kit cases timed out. The row-level security check also did its job: it found `bus_events`, which carries a routing `workspace_id`, and the plugin now lists it with its other routing tables.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -705,3 +728,14 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-25 | 1.3 | Every table with a `workspace_id` column has row-level security (WP-1.2) | `outbox_messages` is exempt, and `RlsCoverageTests` and design document 02 say so | Its `workspace_id` routes a message to the workspace of its consumers; only the dispatcher reads the table, across workspaces |
 | 2026-11-25 | 1.3 | The kill test terminates the process | The test throws after sending, which abandons the dispatcher's uncommitted claim, and starts a second dispatcher | A process killed inside a test run is not deterministic; the database sees the same thing: a transaction that never commits |
 | 2026-11-25 | 1.3 | The dispatcher and the consumers always run | They run in a host that has a database and has an event bus and a job queue selected | Hosts without a database still start (WP-1.1), and the plugin readiness check already reports a missing provider |
+| 2026-11-25 | 1.4 | `IJobQueue` as WP-0.4 left it; "cancellation on shutdown abandons without consuming an attempt" | `IJobQueue.ReleaseAsync` (a default interface method that abandons) and the capability `QueueCapabilities.UncountedRelease`, with a `TCK-QUEUE` case; the in-memory and PostgreSQL queues declare it | The port counted an attempt at every lease, so a stopping worker could not give a job back without using an attempt up, and every deploy would have spent the attempts of long jobs |
+| 2026-11-25 | 1.4 | How the plugin's tables are created is not said | The plugin ships them as ordered SQL scripts (`PluginSchema` in the SDK); the migrator references the first-party plugin and applies them with a history table of their own, whether or not a host enables the plugin. Design document 03 has a seventh plugin rule for it | The hosts' database role cannot change the schema (WP-1.1), and a plugin may not reference the infrastructure, so the EF Core migrations of the modules are not open to it |
+| 2026-11-25 | 1.4 | `status` ready, leased, done, dead | ready and leased; completion deletes the row and a dead job moves to `job_dead_letters` | Keeps the table the lease query scans small; the module's own record of the job keeps its history |
+| 2026-11-25 | 1.4 | Fair share by a window over `fair_key`, then priority, then age | The turn also counts the jobs a key holds leased, and between equal turns the key served longest ago goes first (`job_fair_keys`) | A window computed afresh by every lease lets the oldest key win every lease when workers finish at once; the kit's alternation case and the starvation bound need the queue to remember whom it served |
+| 2026-11-25 | 1.4 | The PostgreSQL bus keeps a cursor per subscription over outbox-published events | Durable subscriptions and one delivery row per subscription and event | A cursor cannot retry one failing event while the others pass, nor let handlers in several hosts share a subscription; and a plugin cannot read the platform's outbox |
+| 2026-11-25 | 1.4 | Registrations `queue.postgres` and `leases.postgres` | One plugin, `queue.postgres`, serving the queue, the bus and the leases under the provider key `postgres` | The three share one database access and the reaper; design document 03's configuration already selects `postgres` for all three |
+| 2026-11-25 | 1.4 | `IJobHandler<TPayload>`, with the registry mapping type names to payload types | The payload is a typed read of the envelope (`IJobPayload<TSelf>`, with a static `JobType` and `FromEnvelope`) | The envelope carries an id and routing values, never the job's data (design document 02, section 8.2) |
+| 2026-11-25 | 1.4 | The worker restores the trace context from the envelope | `JobScheduler` writes it into the envelope's routing values under `traceparent` | The envelope has no field for it |
+| 2026-11-25 | 1.4 | `WorkerKillTests` in `PrismRag.IntegrationTests` | In `PrismRag.Plugins.Queue.Postgres.Tests`; a killed worker is a lease that is never renewed, completed or given back, at the points before and after the effect | The cross-module integration project arrives with the first cross-module flow; to the queue, a killed worker is exactly that lease |
+| 2026-11-25 | 1.4 | A plugin receives secrets through `ISecretStore` | The queue plugin reads the database's connection string from its settings; the application model passes it through `PrismRag:Plugins:JobQueue:Options:ConnectionString`; design document 03, rule 2, names the exception | The secret store's own providers may stand on the same database, as the hosts' `ConnectionStrings:prismrag` does |
+| 2026-11-25 | 1.4 | The hosts run on the in-memory providers in development (WP-0.10) | The Development settings select `postgres` for the job queue, the event bus and the leases, and the worker serves the queue `ingestion` | The first real providers have arrived, as the WP-0.10 deviation foresaw; the dashboard then shows the queue's metrics |

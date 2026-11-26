@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Migrator.Tests;
@@ -102,13 +103,63 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         var report = await Databases.Runner(database, new CountingSeed()).RunAsync(new MigrationRunOptions(DryRun: true), Cancellation);
 
-        report.Modules.Should().ContainSingle().Which.Pending.Should().NotBeEmpty();
-        report.Modules[0].Applied.Should().BeFalse();
+        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, QueuePostgresSchema.Component);
+        report.Modules.Should().OnlyContain(module => module.Pending.Count > 0 && !module.Applied);
         report.Seeds.Should().BeEmpty();
         report.RecordedVersion.Should().BeNull();
         (await Databases.TableExistsAsync(database, "schema_info")).Should().BeFalse();
         (await Databases.TableExistsAsync(database, "__migrations_infrastructure")).Should().BeFalse();
         (await Databases.TableExistsAsync(database, CountingSeed.Table)).Should().BeFalse();
+        (await Databases.TableExistsAsync(database, MigrationsHistory.TableFor(QueuePostgresSchema.Component))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Run__plugin_schema__creates_its_tables_once_and_records_each_script()
+    {
+        var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
+
+        var first = await Databases.Runner(database).RunAsync(new MigrationRunOptions(), Cancellation);
+        var second = await Databases.Runner(database).RunAsync(new MigrationRunOptions(), Cancellation);
+
+        first.Modules.Should().ContainSingle(module => module.Module == QueuePostgresSchema.Component && module.Applied)
+            .Which.Pending.Should().Equal(QueuePostgresSchema.Schema.Scripts.Select(script => script.Id));
+        second.Modules.Should().ContainSingle(module => module.Module == QueuePostgresSchema.Component).Which.Applied.Should().BeFalse();
+        foreach (var table in new[] { "jobs", "job_dead_letters", "leases", "bus_subscriptions", "bus_events", "bus_deliveries" })
+        {
+            (await Databases.TableExistsAsync(database, table)).Should().BeTrue(table);
+        }
+
+        (await Databases.ScalarAsync(database, $"SELECT count(*) FROM {MigrationsHistory.TableFor(QueuePostgresSchema.Component)}"))
+            .Should().Be(QueuePostgresSchema.Schema.Scripts.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task Run__plugin_schema__the_application_role_uses_its_tables_but_not_its_history()
+    {
+        var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
+        await Databases.Runner(database).RunAsync(new MigrationRunOptions(), Cancellation);
+
+        await using var connection = new NpgsqlConnection(database);
+        await connection.OpenAsync(Cancellation);
+        await RunAsync(connection, $"SET ROLE {DatabaseRoles.Application}");
+        var write = await Databases.SqlStateOfAsync(connection, "INSERT INTO leases VALUES ('r', gen_random_uuid(), nextval('lease_fencing_tokens'), now())");
+        var history = await Databases.SqlStateOfAsync(connection, $"SELECT count(*) FROM {MigrationsHistory.TableFor(QueuePostgresSchema.Component)}");
+        var alter = await Databases.SqlStateOfAsync(connection, "ALTER TABLE jobs ADD COLUMN extra int");
+
+        write.Should().BeNull();
+        history.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
+        alter.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Fact]
+    public async Task Run__target_a_plugin_schema__is_refused_before_anything_changes()
+    {
+        var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
+
+        var act = () => Databases.Runner(database).RunAsync(new MigrationRunOptions(TargetModule: QueuePostgresSchema.Component, TargetMigration: "0"), Cancellation);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*schema of a plugin*");
+        (await Databases.TableExistsAsync(database, "__migrations_infrastructure")).Should().BeFalse();
     }
 
     [Fact]
@@ -231,7 +282,7 @@ public sealed class MigrationScriptTests(PostgresFixture server)
     public async Task Script__idempotent__generates_and_runs_twice_on_an_empty_database()
     {
         var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
-        await using var context = MigrationTargets.All(database)[0].CreateContext();
+        await using var context = MigrationTargets.All(database)[0].CreateContext!();
 
         var script = context.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
         await Databases.ExecuteAsync(database, script);
@@ -245,7 +296,7 @@ public sealed class MigrationScriptTests(PostgresFixture server)
     public async Task Script__plain__runs_on_an_empty_database()
     {
         var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
-        await using var context = MigrationTargets.All(database)[0].CreateContext();
+        await using var context = MigrationTargets.All(database)[0].CreateContext!();
 
         var script = context.GetService<IMigrator>().GenerateScript();
         await Databases.ExecuteAsync(database, script);
@@ -262,7 +313,7 @@ public sealed class MigrationScriptTests(PostgresFixture server)
         var report = await Databases.Runner(database).RunAsync(new MigrationRunOptions(TargetModule: InfrastructureModule.Name, TargetMigration: "0"), Cancellation);
 
         report.RecordedVersion.Should().BeNull();
-        report.Modules.Should().ContainSingle().Which.Applied.Should().BeTrue();
+        report.Modules.Should().ContainSingle(module => module.Applied).Which.Module.Should().Be(InfrastructureModule.Name);
         (await Databases.TableExistsAsync(database, "schema_info")).Should().BeFalse();
         (await Databases.ScalarAsync(database, "SELECT count(*) FROM __migrations_infrastructure")).Should().Be("0");
     }
@@ -272,9 +323,9 @@ public sealed class MigrationScriptTests(PostgresFixture server)
     {
         var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
 
-        foreach (var target in MigrationTargets.All(database))
+        foreach (var target in MigrationTargets.All(database).Where(target => target.CreateContext is not null))
         {
-            await using var context = target.CreateContext();
+            await using var context = target.CreateContext!();
             context.Database.HasPendingModelChanges().Should().BeFalse($"the model of '{target.Module}' must match its last migration; add a migration with dotnet ef");
         }
     }
@@ -282,8 +333,8 @@ public sealed class MigrationScriptTests(PostgresFixture server)
     [Fact]
     public void Targets__migrations__come_from_the_migrations_assembly()
     {
-        var target = MigrationTargets.All("Host=localhost;Database=never_opened").Should().ContainSingle().Subject;
-        using var context = target.CreateContext();
+        var target = MigrationTargets.All("Host=localhost;Database=never_opened").Should().ContainSingle(target => target.CreateContext != null).Subject;
+        using var context = target.CreateContext!();
 
         context.GetService<IMigrationsAssembly>().Assembly.GetName().Name.Should().Be(MigrationsAssembly.Name);
         context.Database.GetMigrations().Should().NotBeEmpty();

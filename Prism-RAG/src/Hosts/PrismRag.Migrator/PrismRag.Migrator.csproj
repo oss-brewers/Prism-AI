@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
+    <!-- The schemas of the first-party plugins that keep tables in the platform's database. -->
+    <ProjectReference Include="../../Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
   </ItemGroup>
 
 </Project>

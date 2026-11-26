@@ -23,7 +23,8 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
 
     /// <inheritdoc />
     public QueueCapabilities Capabilities =>
-        QueueCapabilities.Priorities | QueueCapabilities.DelayedDelivery | QueueCapabilities.PushSignals | QueueCapabilities.Deduplication | QueueCapabilities.FairShare;
+        QueueCapabilities.Priorities | QueueCapabilities.DelayedDelivery | QueueCapabilities.PushSignals | QueueCapabilities.Deduplication | QueueCapabilities.FairShare
+        | QueueCapabilities.UncountedRelease;
 
     /// <summary>The jobs that were dead-lettered, with the reason given.</summary>
     public IReadOnlyList<(JobEnvelope Job, string Reason)> DeadLetters
@@ -123,6 +124,23 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
             entry.Token = null;
             entry.LeasedUntil = null;
             entry.VisibleAt = now + (delay ?? TimeSpan.Zero);
+            queue = entry.Job.Queue;
+        }
+
+        Signal(queue);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task ReleaseAsync(LeaseToken token, CancellationToken cancellationToken)
+    {
+        string queue;
+        lock (_gate)
+        {
+            var entry = Held(token, _timeProvider.GetUtcNow());
+            entry.Token = null;
+            entry.LeasedUntil = null;
+            entry.Attempt--;
             queue = entry.Job.Queue;
         }
 

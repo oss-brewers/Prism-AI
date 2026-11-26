@@ -151,6 +151,10 @@ dotnet_diagnostic.CA1040.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure/Messaging/OutboxDispatcher.cs]
 dotnet_diagnostic.CA2100.severity = none
 
+# CA2100: every statement is a constant; the only names put into SQL text are the plugin's own channel names.
+[src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/**.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 [tests/**.cs]
 # Test names read Method_or_behaviour__condition__expected.
 dotnet_diagnostic.CA1707.severity = none

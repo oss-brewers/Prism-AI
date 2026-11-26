@@ -122,11 +122,12 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
 **Rules for plugins**
 
 1. A plugin registers services only through `IPluginBuilder`; it must not replace platform services.
-2. A plugin reads only its own configuration section and receives secrets through `ISecretStore` references, never from raw configuration in production.
+2. A plugin reads only its own configuration section and receives secrets through `ISecretStore` references, never from raw configuration in production. The one exception is a plugin the secret store itself stands on: the PostgreSQL queue reads the platform database's connection string from its settings, as the hosts read `ConnectionStrings:prismrag`.
 3. A plugin holds no static mutable state; lifetime is managed by the container.
 4. All I/O is asynchronous and honours the cancellation token.
 5. A plugin throws `PortException` subclasses (`TransientPortException`, `ThrottledPortException` with retry-after, `PermanentPortException`, `CapabilityNotSupportedException`) so the platform can apply uniform resilience.
 6. A plugin emits telemetry through the supplied `ActivitySource` and `Meter` names (`PrismRag.Plugin.<id>`).
+7. A plugin that keeps tables in the platform's database ships them as ordered SQL scripts (`PluginSchema` in the SDK), which the migrator applies; a host never changes the schema.
 
 ## 5. Configuration
 
@@ -347,6 +348,7 @@ public interface IJobQueue
     Task CompleteAsync(LeaseToken token, CancellationToken ct);
     Task AbandonAsync(LeaseToken token, TimeSpan? delay, string? reason, CancellationToken ct);
     Task DeadLetterAsync(LeaseToken token, string reason, CancellationToken ct);
+    Task ReleaseAsync(LeaseToken token, CancellationToken ct);   // a stopping worker gives the job back; uncounted with QueueCapabilities.UncountedRelease
     Task<QueueStats> GetStatsAsync(string queue, CancellationToken ct);
     IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken ct);     // wake-up hints; polling fallback
 }
@@ -609,7 +611,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 |---|---|---|
 | `TCK-SEARCH` | `ISearchIndexProvider`, `ISearchIndex` | Scope enforcement (a record is never returned outside its workspace); upsert idempotency; filter semantics for every operator; lexical ranking fixtures; dense ranking fixtures; fusion equivalence with and without server-side fusion; rank features; generation visibility; pagination stability; regex; ordered scan; unicode and CJK round-trip; 10,000-record bulk behaviour |
 | `TCK-BLOB` | `IBlobStore` | Streamed put/get of a 256 MiB object with bounded memory; ranged reads; overwrite rules; listing by prefix; copy; delete idempotency; key escaping |
-| `TCK-QUEUE` | `IJobQueue` | At-least-once delivery; lease expiry and redelivery; renew; delayed delivery; dedup key; dead-letter after max attempts; fair-share ordering; concurrent consumers never double-lease |
+| `TCK-QUEUE` | `IJobQueue` | At-least-once delivery; lease expiry and redelivery; renew; delayed delivery; dedup key; dead-letter after max attempts; fair-share ordering; concurrent consumers never double-lease; release without counting the attempt (with `UncountedRelease`) |
 | `TCK-LEASE` | `ILeaseProvider` | Mutual exclusion under contention; expiry; fencing token monotonicity |
 | `TCK-BUS` | `IEventBus` | Fan-out to subscriptions; redelivery on handler failure; ordering not assumed |
 | `TCK-SECRET` | `ISecretStore` | Round-trip; ciphertext differs from plaintext; rotation keeps old secrets readable |

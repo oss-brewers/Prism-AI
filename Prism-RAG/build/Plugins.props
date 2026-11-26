@@ -10,6 +10,7 @@
   -->
 
   <ItemGroup Label="R1">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
   </ItemGroup>
 
   <!--
