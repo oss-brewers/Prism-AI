@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The office parsers (plugin parsing.office, design document 05, section 7): Word and Excel files through OpenXML,
+    in process. Images go to the blob store. They build on the text parsers' document builder.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

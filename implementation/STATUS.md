@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) · **In progress:** WP-3.7 · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 (complete; its golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 3 | 1 | 0 | 9 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 4 | 0 | 0 | 9 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **11** | **25** | **1** | **0** | **94** |
+| **Total** |  | **131** | **11** | **26** | **0** | **0** | **94** |
 <!-- summary:end -->
 
 ## Work packages
@@ -101,7 +101,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.4 | Standard text analyser | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Commit 150f867 on master; analyser kit and unit tests pass; see the record |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Done | 2026-11-27 | 2026-11-27 | The WP-3.5 commit on master; 59 canvas tests pass; see the record |
 | 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
-| 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In progress | 2026-11-27 |  | The kits, the text parsers and parser selection are done; the web and office parsers are under way |
+| 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In review | 2026-11-27 |  | Complete; the golden files wait for a person's review (P6 in todo.md). See the record |
 | 3.8 | PDF plain-text parser | M | 3.7 | Not started |  |  |  |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | Not started |  |  |  |
 | 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | Not started |  |  |  |
@@ -1094,6 +1094,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The framework sends an activation along every edge a source has when the edges are plain, so a node with several ports gets conditional edges, one per port, and a node with one port plain ones. A step counter in workflow state would be written by every node of a fan-out in one superstep; the step travels in the activation instead.
 
+### WP-3.7 — Parser and chunker conformance kits; text, web and office parsers
+
+**State on 2026-11-27:** complete; in review, as its golden files wait for a person's review (P6 in `todo.md`).
+
+| Delivered | Where |
+|---|---|
+| `TCK-PARSER` (`DocumentParserConformanceTests<TFixture>`, `DocumentParserFixture`, `ParserFixtureFile`, `ParsedDocumentGolden`, `SolutionRoot`) and `TCK-CHUNKER` (`ChunkerConformanceTests<TFixture>`, `ChunkerFixture`, `ChunkerSamples`), proved on a trivial parser and chunker | `tests/PrismRag.Conformance`, `tests/PrismRag.Conformance.Tests/DocumentKitConformance.cs` |
+| The text parsers (plugin `parsing.text`): `PlainTextParser`, `MarkdownParser`, `JsonParser`, `XmlParser`, `CsvParser`, with `TextDecoder` for the charset | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text` |
+| The web page parser (plugin `parsing.web`): `HtmlParser` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web` |
+| The office parsers (plugin `parsing.office`): `DocxParser`, `XlsxParser` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office` |
+| `ParserRegistry` (the catalogue with availability) and `ParserSelector` (design 05 §5.1) | `src/BuildingBlocks/PrismRag.Infrastructure/Documents/ParserSelection.cs` |
+| The hosts compile the parsers in, and the development settings enable them | `build/Plugins.props`, `appsettings.Development.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | The conformance classes of every parser; `CharsetTests`, `MarkdownParserTests`, `CsvParserTests` (56 tests in all); `HtmlParserConformance`, `HtmlParserTests` (12); `DocxParserConformance`, `XlsxParserConformance`, `DocxParserTests`, `XlsxParserTests`, `OfficeShapeTests` (31, with the 100,000-row sheet streamed within 384 MiB of heap growth); `ParserSelectorTests` (5); the kits' self-tests (10). All pass |
+| Completion criterion: every P0 format has at least three fixtures with reviewed golden files | Plain text 3, Markdown 3, JSON 3, XML 3, CSV 4 and TSV 3, HTML 4, DOCX 3, XLSX 3, each with its golden file; the review by a person is P6 |
+| `verify`, every tier, the coverage gate | Green: unit 1,733, component 367, conformance 870, integration 105, end-to-end 6, security 12, architecture 221. Coverage line/branch: text parsers 98.3 %/91.8 %, web 100 %/96.8 %, office 93.5 %/77.8 %; changed lines 96.1 % |
+
+**Found on the way.** A fixture pattern such as `*.json` also matched the golden files beside the fixtures; the kit leaves out `*.parsed.json`. An HTML heading left open swallowed the blocks after it, as the HTML parsing rules nest them inside it; the parser takes the heading's text up to its first block and reads the rest as blocks. The title of an HTML page was read after the head had been removed. The default Word template's "List Bullet 2" nests by its own indentation at numbering level 0, so the style's number gives the depth too. Two web tests of WP-2.9 queried fields of a dialog that are still hidden while it opens, which failed under the coverage run; their queries now allow for it.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1365,3 +1386,5 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.5 | The built-in pipeline documents are not named | `BuiltInPipelines` ships `general` and `enriched`, which the golden tests compile | The golden tests need documents to compile |
 | 2026-11-27 | 3.7 | Golden `ParsedDocument` comparison through Verify | A golden file `<fixture>.parsed.json` beside each fixture, compared as canonical JSON with image keys scrubbed and rewritten with `PRISMRAG_UPDATE_GOLDEN=1`, as the canvas golden tests of WP-3.5 do | The kit is a library other plugins derive from; a golden file it owns needs no snapshot tool of the deriving project, and the fixtures are found from the solution root, as source paths are mapped in the pipeline |
 | 2026-11-27 | 3.7 | CSV through CsvHelper's classic reader | CsvHelper 34.1.0 has a new API (`CsvReader.FromText` with `CsvReaderOptions`); the parser uses it, with malformed data refused | The pinned version no longer has `CsvConfiguration` |
+| 2026-11-27 | 3.7 | Footnotes of a Word document read | Not read yet | No test asks for them; they join with the parsed view, WP-3.13 |
+| 2026-11-27 | 3.7 | The web and office parsers stand alone | They build on the text parsers' `TextParserBase` and `DocumentBuilder`, by a project reference, as the OpenAI-compatible plugin builds on the OpenAI common one | One way of reading files and numbering blocks for every parser |

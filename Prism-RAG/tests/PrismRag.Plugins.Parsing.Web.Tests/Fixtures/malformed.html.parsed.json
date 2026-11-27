@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "html",
+    "parserId": "web.html",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Unclosed heading",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "A paragraph without end",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Text in a div",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "and another paragraph",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Loose item",
+      "order": 4
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><td>cell</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "cell",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "After the table",
+      "order": 6
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

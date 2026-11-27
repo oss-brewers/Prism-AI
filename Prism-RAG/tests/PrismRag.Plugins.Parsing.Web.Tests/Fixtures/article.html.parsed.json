@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "html",
+    "parserId": "web.html",
+    "parserVersion": "1.0",
+    "title": "Solar power explained",
+    "language": "en"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Solar power explained",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Solar panels turn sunlight into electricity. See the guide (/guide) for more.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Kinds of panels",
+      "order": 2
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Monocrystalline",
+      "order": 3
+    },
+    {
+      "type": "listItem",
+      "depth": 1,
+      "ordered": false,
+      "text": "High efficiency",
+      "order": 4
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Polycrystalline",
+      "order": 5
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Clean the panel",
+      "order": 6
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Check the inverter",
+      "order": 7
+    },
+    {
+      "type": "code",
+      "codeLanguage": "python",
+      "text": "print(\"hello\")\nprint(\"sun\")",
+      "order": 8
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

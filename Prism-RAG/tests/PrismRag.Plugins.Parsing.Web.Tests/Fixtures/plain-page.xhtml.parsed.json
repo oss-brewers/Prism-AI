@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xhtml",
+    "parserId": "web.html",
+    "parserVersion": "1.0",
+    "title": "Eine Seite",
+    "language": "de"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Erster Absatz mit einem Verweis (https://example.org/x).",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Zweiter Absatz.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Mit Umbruch.",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Ein Bild",
+      "order": 3
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

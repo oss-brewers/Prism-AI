@@ -142,6 +142,14 @@
           "Docker.DotNet.Enhanced.Handler.Abstractions": "4.3.3"
         }
       },
+      "DocumentFormat.OpenXml.Framework": {
+        "type": "Transitive",
+        "resolved": "3.5.1",
+        "contentHash": "U5txtc3ORno73xQx9Lf2gWzfaSZnZwKHfLkTAslhlew9lxe5XbUiCt0dY1fHeAf8yRqszUAe5i/+xLC9R/Xfsw==",
+        "dependencies": {
+          "System.IO.Packaging": "10.0.2"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -691,6 +699,11 @@
         "resolved": "17.0.24",
         "contentHash": "hA7bacntMiZv1Yf9xtjwl/GP3GT1mG84QxhAk7ijAUD0pJhJaVVwXScE13vMpXnNtlaRDW6SeyZdWg2j2qrh4w=="
       },
+      "System.IO.Packaging": {
+        "type": "Transitive",
+        "resolved": "10.0.2",
+        "contentHash": "JTpM4z0wpoIHHDvlCU27HsXo+zVnpWib94HXQpzzr+jc/P9NYf4w353AK4MXyGq/grm1mbLi7eXsOsDU8sGmNg=="
+      },
       "System.Memory.Data": {
         "type": "Transitive",
         "resolved": "10.0.10",
@@ -801,7 +814,9 @@
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
@@ -932,6 +947,13 @@
           "PrismRag.Plugins.Models.OpenAI.Common": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.parsing.office": {
+        "type": "Project",
+        "dependencies": {
+          "DocumentFormat.OpenXml": "[3.5.1, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.parsing.text": {
         "type": "Project",
         "dependencies": {
@@ -939,6 +961,13 @@
           "Markdig": "[1.6.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )",
           "UTF.Unknown": "[2.8.0, )"
+        }
+      },
+      "prismrag.plugins.parsing.web": {
+        "type": "Project",
+        "dependencies": {
+          "AngleSharp": "[1.10.5, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
         }
       },
       "prismrag.plugins.queue.postgres": {
@@ -1010,11 +1039,26 @@
           "PrismRag.Testing": "[0.1.0, )"
         }
       },
+      "AngleSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.10.5, )",
+        "resolved": "1.10.5",
+        "contentHash": "+XcQgYnOCjizDLpBImAscxgyje0ypUdWXvP+TDEVowygb50J6frELXN3YD2SjOR/BuJInWUr6tFUwl9WN1l31w=="
+      },
       "CsvHelper": {
         "type": "CentralTransitive",
         "requested": "[34.1.0, )",
         "resolved": "34.1.0",
         "contentHash": "h5nMzKDFkOE/rJs4HBa1Tlj+fFvJlO+XXJd8gvguaK3Gzm7rO14C0ljyZ8tMBHsfg0szoL5RIIpEMGnaslR1uA=="
+      },
+      "DocumentFormat.OpenXml": {
+        "type": "CentralTransitive",
+        "requested": "[3.5.1, )",
+        "resolved": "3.5.1",
+        "contentHash": "zxdOf5VVCe/uNklbRhj8dVBzQGj3DoqkUuqOp9cAZVuN8mNYDjof1lvSQA2OQNr8Ptc9d7pbA7Azq/ReaI3FpA==",
+        "dependencies": {
+          "DocumentFormat.OpenXml.Framework": "3.5.1"
+        }
       },
       "EFCore.NamingConventions": {
         "type": "CentralTransitive",

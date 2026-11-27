@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0",
+    "title": "Report",
+    "author": "Ada Lovelace"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Figures",
+      "order": 0
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The figure above is orange.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [
+    {
+      "id": "img-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/png",
+      "width": 96,
+      "height": 96
+    }
+  ],
+  "warnings": []
+}

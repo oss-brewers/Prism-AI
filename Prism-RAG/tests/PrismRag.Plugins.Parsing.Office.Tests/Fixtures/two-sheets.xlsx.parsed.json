@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xlsx",
+    "parserId": "office.xlsx",
+    "parserVersion": "1.0",
+    "author": "openpyxl"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Summary",
+      "order": 0
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><td>Total</td><td>42</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Total",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "42",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Details",
+      "order": 2
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Item</th><th>Count</th></tr><tr><td>Panels</td><td>30</td></tr><tr><td>Inverters</td><td>12</td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td>After a gap</td><td></td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Item",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Count",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Panels",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "30",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Inverters",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "12",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "After a gap",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 3
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0",
+    "title": "Energy guide",
+    "author": "Ada Lovelace"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Energy guide",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "An introduction to the sources of energy.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sources",
+      "order": 2
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Solar",
+      "order": 3
+    },
+    {
+      "type": "listItem",
+      "depth": 1,
+      "ordered": false,
+      "text": "Rooftop panels",
+      "order": 4
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Wind",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Steps",
+      "order": 6
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Clean the panel",
+      "order": 7
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Check the inverter",
+      "order": 8
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

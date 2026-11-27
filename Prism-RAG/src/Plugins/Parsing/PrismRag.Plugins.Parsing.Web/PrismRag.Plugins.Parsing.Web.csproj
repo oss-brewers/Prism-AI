@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The web page parser (plugin parsing.web, design document 05, section 7): HTML read into a DOM by AngleSharp,
+    never run, with the main content kept and the boilerplate dropped. It builds on the text parsers' reading of
+    files and charsets.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

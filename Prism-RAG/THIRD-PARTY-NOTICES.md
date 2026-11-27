@@ -6,10 +6,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (193)
+### NuGet packages (197)
 
 | Package | Version | Licence |
 |---|---|---|
+| AngleSharp | 1.10.5 | MIT |
 | Aspire.Hosting | 17.0.0 | MIT |
 | Aspire.Hosting.AppHost | 17.0.0 | MIT |
 | Aspire.Hosting.Dotnet | 17.0.0 | MIT |
@@ -26,6 +27,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Docker.DotNet.Enhanced.NPipe | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.Unix | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.X509 | 4.3.3 | MIT |
+| DocumentFormat.OpenXml | 3.5.1 | MIT |
+| DocumentFormat.OpenXml.Framework | 3.5.1 | MIT |
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
 | FluentValidation | 12.2.0 | Apache-2.0 |
 | Fractions | 7.3.0 | see license.txt in the package |
@@ -191,6 +194,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
 | System.Drawing.Common | 6.0.0 | MIT |
 | System.IO.Hashing | 10.0.15 | MIT |
+| System.IO.Packaging | 10.0.2 | MIT |
 | System.Memory.Data | 10.0.10 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
