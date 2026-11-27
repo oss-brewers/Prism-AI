@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Dispatching;
@@ -177,7 +178,7 @@ internal sealed class UpdateInstanceHandler(ModelsDbContext context, ProviderCat
     }
 }
 
-internal sealed class DeleteInstanceHandler(ModelsDbContext context, ISecretStore secrets, ModelDiscovery discovery) : ICommandHandler<DeleteInstanceCommand, bool>
+internal sealed class DeleteInstanceHandler(ModelsDbContext context, ISecretStore secrets, ModelDiscovery discovery, TimeProvider timeProvider) : ICommandHandler<DeleteInstanceCommand, bool>
 {
     public async Task<Result<bool>> HandleAsync(DeleteInstanceCommand command, CancellationToken cancellationToken)
     {
@@ -188,6 +189,7 @@ internal sealed class DeleteInstanceHandler(ModelsDbContext context, ISecretStor
 
         // A default that names the instance would point at nothing.
         context.DefaultModels.RemoveRange(await context.DefaultModels.Where(row => row.WorkspaceId == command.Workspace && row.Provider == instance.ProviderId && row.Instance == instance.Name).ToListAsync(cancellationToken).ConfigureAwait(false));
+        instance.Delete(timeProvider.GetUtcNow());
         context.ProviderInstances.Remove(instance);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (instance.SecretRef is { } reference)
@@ -487,10 +489,11 @@ internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderC
 }
 
 /// <summary>
-/// The workspace's default model for a capability, for a feature that is given no model of its own (FR-MOD-009); the
-/// model resolver of WP-2.2 answers <c>ResolveDefaultAsync</c> with it.
+/// The default model for a capability, for a feature that is given no model of its own (FR-MOD-009): the workspace's,
+/// then the operator's platform default (<see cref="ModelSelectionRules"/>). The model resolver answers
+/// <c>ResolveDefaultAsync</c> with it.
 /// </summary>
-internal sealed class DefaultModelsService(ModelsDbContext context)
+internal sealed class DefaultModelsService(ModelsDbContext context, IOptions<ModelsOptions> options)
 {
     public async Task<Result<ModelRef>> ResolveDefaultAsync(WorkspaceId workspace, ModelCapabilities capability, CancellationToken cancellationToken)
     {
@@ -500,8 +503,7 @@ internal sealed class DefaultModelsService(ModelsDbContext context)
         }
 
         var row = await context.DefaultModels.AsNoTracking().FirstOrDefaultAsync(existing => existing.WorkspaceId == workspace && existing.Capability == name, cancellationToken).ConfigureAwait(false);
-        return row is null
-            ? Error.Unprocessable(ModelsErrorCodes.NotConfigured, $"The workspace has no default {name} model. An administrator chooses one under default models.")
-            : row.Reference;
+        ModelRef? platform = options.Value.PlatformDefaults.TryGetValue(name, out var text) && ModelRef.TryParse(text, out var parsed) ? parsed : null;
+        return ModelSelectionRules.Select(named: null, row?.Reference, platform, name);
     }
 }

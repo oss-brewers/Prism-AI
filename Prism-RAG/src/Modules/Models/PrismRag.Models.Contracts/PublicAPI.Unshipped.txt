@@ -66,6 +66,16 @@ PrismRag.Models.Contracts.DefaultModelResponse.DefaultModelResponse(string! Capa
 PrismRag.Models.Contracts.DefaultModelResponse.Equals(PrismRag.Models.Contracts.DefaultModelResponse? other) -> bool
 PrismRag.Models.Contracts.DefaultModelResponse.Model.get -> string?
 PrismRag.Models.Contracts.DefaultModelResponse.Model.init -> void
+PrismRag.Models.Contracts.IModelResolver
+PrismRag.Models.Contracts.IModelResolver.DescribeAsync(PrismRag.Models.Contracts.ModelRef model, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ModelDescriptor!>
+PrismRag.Models.Contracts.IModelResolver.GetChatClientAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+PrismRag.Models.Contracts.IModelResolver.GetDocumentOcrAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IDocumentOcr!>
+PrismRag.Models.Contracts.IModelResolver.GetEmbeddingGeneratorAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!>
+PrismRag.Models.Contracts.IModelResolver.GetRerankerAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.IReranker!>
+PrismRag.Models.Contracts.IModelResolver.GetSpeechToTextAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ISpeechToText!>
+PrismRag.Models.Contracts.IModelResolver.GetTextToSpeechAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ITextToSpeech!>
+PrismRag.Models.Contracts.IModelResolver.InWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId owningWorkspace) -> PrismRag.Models.Contracts.IModelResolver!
+PrismRag.Models.Contracts.IModelResolver.ResolveDefaultAsync(PrismRag.Abstractions.Models.ModelCapabilities capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Models.Contracts.ModelRef>
 PrismRag.Models.Contracts.InstanceModelResponse
 PrismRag.Models.Contracts.InstanceModelResponse.<Clone>$() -> PrismRag.Models.Contracts.InstanceModelResponse!
 PrismRag.Models.Contracts.InstanceModelResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -119,6 +129,12 @@ PrismRag.Models.Contracts.ModelRef.ModelRef() -> void
 PrismRag.Models.Contracts.ModelRef.ModelRef(string! Model, string! Instance, string! Provider) -> void
 PrismRag.Models.Contracts.ModelRef.Provider.get -> string!
 PrismRag.Models.Contracts.ModelRef.Provider.init -> void
+PrismRag.Models.Contracts.ModelResolutionException
+PrismRag.Models.Contracts.ModelResolutionException.Error.get -> PrismRag.SharedKernel.Error!
+PrismRag.Models.Contracts.ModelResolutionException.ModelResolutionException() -> void
+PrismRag.Models.Contracts.ModelResolutionException.ModelResolutionException(PrismRag.SharedKernel.Error! error) -> void
+PrismRag.Models.Contracts.ModelResolutionException.ModelResolutionException(string! message) -> void
+PrismRag.Models.Contracts.ModelResolutionException.ModelResolutionException(string! message, System.Exception! innerException) -> void
 PrismRag.Models.Contracts.ModelUse
 PrismRag.Models.Contracts.ModelUse.<Clone>$() -> PrismRag.Models.Contracts.ModelUse!
 PrismRag.Models.Contracts.ModelUse.Deconstruct(out string! Feature, out string? ResourceId) -> void
@@ -126,9 +142,28 @@ PrismRag.Models.Contracts.ModelUse.Equals(PrismRag.Models.Contracts.ModelUse? ot
 PrismRag.Models.Contracts.ModelUse.Feature.get -> string!
 PrismRag.Models.Contracts.ModelUse.Feature.init -> void
 PrismRag.Models.Contracts.ModelUse.ModelUse(string! Feature, string? ResourceId = null) -> void
+PrismRag.Models.Contracts.ModelUse.Requires.get -> PrismRag.Abstractions.Models.ModelCapabilities
+PrismRag.Models.Contracts.ModelUse.Requires.init -> void
 PrismRag.Models.Contracts.ModelUse.ResourceId.get -> string?
 PrismRag.Models.Contracts.ModelUse.ResourceId.init -> void
 PrismRag.Models.Contracts.ModelsErrorCodes
+PrismRag.Models.Contracts.ProviderInstanceChanged
+PrismRag.Models.Contracts.ProviderInstanceChanged.<Clone>$() -> PrismRag.Models.Contracts.ProviderInstanceChanged!
+PrismRag.Models.Contracts.ProviderInstanceChanged.CredentialVersion.get -> int
+PrismRag.Models.Contracts.ProviderInstanceChanged.CredentialVersion.init -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.Deconstruct(out System.Guid InstanceId, out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out string! ProviderId, out string! Name, out int CredentialVersion, out bool Deleted) -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.Deleted.get -> bool
+PrismRag.Models.Contracts.ProviderInstanceChanged.Deleted.init -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.Equals(PrismRag.Models.Contracts.ProviderInstanceChanged? other) -> bool
+PrismRag.Models.Contracts.ProviderInstanceChanged.InstanceId.get -> System.Guid
+PrismRag.Models.Contracts.ProviderInstanceChanged.InstanceId.init -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.Name.get -> string!
+PrismRag.Models.Contracts.ProviderInstanceChanged.Name.init -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.ProviderId.get -> string!
+PrismRag.Models.Contracts.ProviderInstanceChanged.ProviderId.init -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.ProviderInstanceChanged(System.Guid InstanceId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, string! ProviderId, string! Name, int CredentialVersion, bool Deleted) -> void
+PrismRag.Models.Contracts.ProviderInstanceChanged.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Models.Contracts.ProviderInstanceChanged.WorkspaceId.init -> void
 PrismRag.Models.Contracts.ProviderInstanceResponse
 PrismRag.Models.Contracts.ProviderInstanceResponse.<Clone>$() -> PrismRag.Models.Contracts.ProviderInstanceResponse!
 PrismRag.Models.Contracts.ProviderInstanceResponse.BaseUrl.get -> System.Uri?
@@ -241,6 +276,9 @@ override PrismRag.Models.Contracts.ModelRef.ToString() -> string!
 override PrismRag.Models.Contracts.ModelUse.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.ModelUse.GetHashCode() -> int
 override PrismRag.Models.Contracts.ModelUse.ToString() -> string!
+override PrismRag.Models.Contracts.ProviderInstanceChanged.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ProviderInstanceChanged.GetHashCode() -> int
+override PrismRag.Models.Contracts.ProviderInstanceChanged.ToString() -> string!
 override PrismRag.Models.Contracts.ProviderInstanceResponse.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.ProviderInstanceResponse.GetHashCode() -> int
 override PrismRag.Models.Contracts.ProviderInstanceResponse.ToString() -> string!
@@ -276,6 +314,9 @@ static PrismRag.Models.Contracts.ModelRef.operator !=(PrismRag.Models.Contracts.
 static PrismRag.Models.Contracts.ModelRef.operator ==(PrismRag.Models.Contracts.ModelRef left, PrismRag.Models.Contracts.ModelRef right) -> bool
 static PrismRag.Models.Contracts.ModelUse.operator !=(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
 static PrismRag.Models.Contracts.ModelUse.operator ==(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
+static PrismRag.Models.Contracts.ProviderInstanceChanged.EventType.get -> string!
+static PrismRag.Models.Contracts.ProviderInstanceChanged.operator !=(PrismRag.Models.Contracts.ProviderInstanceChanged? left, PrismRag.Models.Contracts.ProviderInstanceChanged? right) -> bool
+static PrismRag.Models.Contracts.ProviderInstanceChanged.operator ==(PrismRag.Models.Contracts.ProviderInstanceChanged? left, PrismRag.Models.Contracts.ProviderInstanceChanged? right) -> bool
 static PrismRag.Models.Contracts.ProviderInstanceResponse.operator !=(PrismRag.Models.Contracts.ProviderInstanceResponse? left, PrismRag.Models.Contracts.ProviderInstanceResponse? right) -> bool
 static PrismRag.Models.Contracts.ProviderInstanceResponse.operator ==(PrismRag.Models.Contracts.ProviderInstanceResponse? left, PrismRag.Models.Contracts.ProviderInstanceResponse? right) -> bool
 static PrismRag.Models.Contracts.SetDefaultModelRequest.operator !=(PrismRag.Models.Contracts.SetDefaultModelRequest? left, PrismRag.Models.Contracts.SetDefaultModelRequest? right) -> bool

@@ -28,20 +28,23 @@ Nothing in this table needs a preview package. Preview framework packages (hosti
 
 ## Model gateway
 
-*Phase 2 — WP-2.1 to WP-2.8.* The Models module turns a model reference into a client. Every model call in the product goes through it.
+*Phase 2 — WP-2.1 to WP-2.8; the resolver and its client cache arrived with WP-2.2.* The Models module turns a model reference into a client. Every model call in the product goes through it.
 
 ```csharp
-// Design sketch (design 04 §2)
+// PrismRag.Models.Contracts (WP-2.2); a null model takes the default for the capability
 public interface IModelResolver
 {
-    ValueTask<IChatClient> GetChatClientAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<IReranker> GetRerankerAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    // speech, describe, resolve default …
+    ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default);
+    ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default);
+    ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default);
+    // speech to text, text to speech, document recognition, describe, resolve default …
+    IModelResolver InWorkspace(WorkspaceId owningWorkspace);
 }
 public readonly record struct ModelRef(string Model, string Instance, string Provider);   // "model@instance@provider"
 public sealed record ModelUse(string Feature, string? ResourceId);                        // for metering: "chat", "ingestion.embed", …
 ```
+
+The resolver works in the workspace the request or job acts in. A feature that names no model gets the workspace's default for the capability, then the operator's platform default, and otherwise fails with `model.not_configured`. A model that is unknown, disabled or unable to do what is asked is refused with a `model.` code, thrown as `ModelResolutionException`. Provider clients are kept for 30 minutes after their last use and are made again whenever the instance's endpoint, region, settings or credential change. No code but the resolver asks a provider plugin for a client; an architecture test checks this.
 
 The resolver asks the provider plugin (`IModelProviderPlugin` with its `IChatModelFactory`, `IEmbeddingModelFactory`, … — see [Port reference](../extending/port-reference.md#modelprovider--imodelproviderplugin)) for a raw client and wraps it, outermost first:
 

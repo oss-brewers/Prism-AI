@@ -1,6 +1,6 @@
 # Model providers
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); no first-party provider plugin exists yet (OpenAI and OpenAI-compatible with WP-2.5, Ollama with WP-2.6), and the model resolver, gateway, metering, settings pages and CLI arrive with WP-2.2 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); no first-party provider plugin exists yet (OpenAI and OpenAI-compatible with WP-2.5, Ollama with WP-2.6), the model resolver, which hands features their model clients, exists inside the platform (WP-2.2); the gateway, metering, settings pages and CLI arrive with WP-2.3 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
 
 ## In short
 
@@ -42,9 +42,9 @@ A workspace Owner or Admin (role matrix: "Manage model providers, default models
 4. See the instance's **models**: discovered from the provider's listing API when it has one (cached for 10 minutes), otherwise from a preset catalogue shipped with the plugin. A locally hosted model can be added by hand with its type and context size (FR-MOD-006).
 5. **Enable or disable** models per instance. A disabled model disappears from every selector and is rejected by the API (FR-MOD-008).
 
-Credentials are encrypted at rest through the secret store, never returned by any API after creation (only a masked suffix is shown), and never logged (FR-MOD-004). Changing a credential or the endpoint gives the instance a new credential version, which retires every cached client built with the old one.
+Credentials are encrypted at rest through the secret store, never returned by any API after creation (only a masked suffix is shown), and never logged (FR-MOD-004). Changing the credential, the endpoint, the region or the settings gives the instance a new credential version, which retires every cached client built with the old one; the instance's models are listed again too.
 
-### Choosing default models (the API is available, WP-2.1; the resolver arrives with WP-2.2)
+### Choosing default models
 
 The **Default models** panel has one selector per capability: chat, embedding, rerank, vision, speech-to-text, text-to-speech and OCR (FR-MOD-009). A default must be an enabled model with that capability.
 
@@ -55,7 +55,7 @@ Which model a feature uses:
 3. Otherwise the **platform default** that the operator configured (FR-MOD-010); new workspaces start with the operator's defaults.
 4. Otherwise the operation fails with `model.not_configured`.
 
-A **shared** resource resolves its models in its owner's workspace, so members can use a shared agent without configuring providers themselves. A model without the needed capability (for example a non-vision model for an image) is refused when you configure it and again at run time.
+A **shared** resource resolves its models in its owner's workspace, so members, viewers included, can use a shared agent without configuring providers themselves. Resources are shared within a workspace, never across workspaces. A model without the needed capability (for example a non-vision model for an image) is refused when you configure it and again at run time.
 
 Example: creating a dataset without choosing an embedding model uses the workspace's default embedding model.
 

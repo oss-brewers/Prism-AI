@@ -42,6 +42,7 @@ internal sealed class ProviderInstanceConfiguration : IEntityTypeConfiguration<P
         builder.Property(instance => instance.SecretRef).HasMaxLength(500);
         builder.Property(instance => instance.CredentialHint).HasMaxLength(20);
         builder.Ignore(instance => instance.SettingValues);
+        builder.Ignore(instance => instance.DomainEvents);
         builder.HasIndex(instance => new { instance.WorkspaceId, instance.ProviderId, instance.Name }).IsUnique();
         builder.HasMany(instance => instance.Models).WithOne().HasForeignKey(model => model.InstanceId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(instance => instance.Models).HasField("_models").UsePropertyAccessMode(PropertyAccessMode.Field);

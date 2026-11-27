@@ -195,6 +195,13 @@ public sealed class ConventionTests
 
     [Theory]
     [MemberData(nameof(ProductAssemblies))]
+    public void Model_clients__are_obtained_only_from_the_model_resolver(string assemblyName)
+    {
+        ArchitectureRules.ProviderFactoryUsers(Product.Named(assemblyName)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(ProductAssemblies))]
     public void Repositories__take_no_workspace_context_parameter(string assemblyName)
     {
         ArchitectureRules.RepositoryContextParameters(Product.Named(assemblyName)).Should().BeEmpty();
@@ -302,6 +309,14 @@ public sealed class SeededViolationTests
         violations.Should().HaveCount(2);
         violations.Should().Contain(violation => violation.Contains("ReportEndpoints", StringComparison.Ordinal));
         violations.Should().Contain(violation => violation.Contains("PurgeHandler", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Model_clients__a_feature_that_calls_a_provider_factory__is_found_and_the_provider_is_not()
+    {
+        var violations = ArchitectureRules.ProviderFactoryUsers(_violations);
+
+        violations.Should().ContainSingle().Which.Should().Contain("DirectModelCaller");
     }
 
     [Fact]

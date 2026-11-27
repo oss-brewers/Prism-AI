@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using PrismRag.Abstractions.Models;
 
 namespace PrismRag.Models.Contracts;
 
@@ -63,4 +64,12 @@ public readonly record struct ModelRef(string Model, string Instance, string Pro
 /// <summary>What a model is used for, so that its use is metered against a feature and a resource.</summary>
 /// <param name="Feature">The feature, such as <c>chat</c>, <c>ingestion.embed</c> or <c>enrichment.keywords</c>.</param>
 /// <param name="ResourceId">The resource the use belongs to, such as a dataset or an assistant, if any.</param>
-public sealed record ModelUse(string Feature, string? ResourceId = null);
+public sealed record ModelUse(string Feature, string? ResourceId = null)
+{
+    /// <summary>
+    /// What the use needs beyond the kind of client asked for, such as <see cref="ModelCapabilities.Vision"/> for a chat
+    /// with images. A model without it is refused (design document 04, section 2.2), and a use that needs vision and
+    /// names no model takes the workspace's default vision model.
+    /// </summary>
+    public ModelCapabilities Requires { get; init; }
+}

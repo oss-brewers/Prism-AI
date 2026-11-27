@@ -1,6 +1,6 @@
 # What works today
 
-**Level:** Beginner · **Status:** Snapshot of 2026-11-26. The live source of truth is [`implementation/STATUS.md`](../../implementation/STATUS.md)
+**Level:** Beginner · **Status:** Snapshot of 2026-11-27. The live source of truth is [`implementation/STATUS.md`](../../implementation/STATUS.md)
 
 ## In short
 
@@ -26,7 +26,7 @@ A work package is named `WP-<phase>.<number>`; for example WP-4.9 is the ninth p
 |---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 |
 | 1 — Platform core | R1 | 12 | 1 | 11 | 0 |
-| 2 — Model gateway | R1 | 9 | 0 | 0 | 9 |
+| 2 — Model gateway | R1 | 9 | 0 | 2 | 7 |
 | 3 — Knowledge and ingestion | R1 | 15 | 0 | 0 | 15 |
 | 4 — Retrieval and chat | R1 | 12 | 0 | 0 | 12 |
 | 5 — Document intelligence | R2 | 14 | 0 | 0 | 14 |
@@ -76,7 +76,7 @@ Everything below is specified in full and planned, but you cannot use it yet:
 | Connectors, chat channels, MCP server, external retrieval API | R4 | WP-8.1 to WP-8.11 |
 | Multi-factor authentication, fine-grained permissions, migration toolkit | R5 | WP-10.1 to WP-10.7 |
 
-The next phase to start is **Phase 2 — Model gateway**. Phase 3 needs it to embed documents. Phase 3 also contains two packages for the optional Prism Flowline workflow host: WP-3.14 is a fit probe, and WP-3.15 adds the workflow host port. The probe waits on an update of Prism Flowline itself.
+**Phase 2 — Model gateway** is under way: provider instances and default models (WP-2.1) and the model resolver (WP-2.2) are complete. Phase 3 needs the phase to embed documents. Phase 3 also contains two packages for the optional Prism Flowline workflow host: WP-3.14 is a fit probe, and WP-3.15 adds the workflow host port. The probe waits on an update of Prism Flowline itself.
 
 ## Check progress yourself
 

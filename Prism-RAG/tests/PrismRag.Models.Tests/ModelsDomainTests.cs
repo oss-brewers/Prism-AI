@@ -108,6 +108,35 @@ public sealed class ProviderInstanceTests
     }
 
     [Fact]
+    public void A_settings_change__raises_the_credential_version__and_the_same_settings_do_not()
+    {
+        var instance = Instance();
+
+        instance.Update(_provider, null, null, null, new Dictionary<string, string> { ["organisation"] = "org-1" }, credentialChanged: false, _now).IsSuccess.Should().BeTrue();
+        instance.CredentialVersion.Should().Be(1, "the settings are as they were");
+        instance.Update(_provider, null, null, null, new Dictionary<string, string> { ["organisation"] = "org-2" }, credentialChanged: false, _now).IsSuccess.Should().BeTrue();
+
+        instance.CredentialVersion.Should().Be(2, "a client is made from the settings too");
+    }
+
+    [Fact]
+    public void A_change_clients_are_made_from__and_a_deletion__are_recorded_as_events()
+    {
+        var instance = Instance();
+
+        instance.Update(_provider, "renamed", null, null, null, credentialChanged: false, _now);
+        instance.DomainEvents.Should().BeEmpty("a rename changes no client");
+        instance.Update(_provider, null, null, null, null, credentialChanged: true, _now);
+        instance.Delete(_now);
+
+        var events = instance.TakeDomainEvents();
+        events.Should().Equal(
+            new InstanceClientsChanged(instance.Id, instance.WorkspaceId, "acme", "renamed", 2, Deleted: false, _now),
+            new InstanceClientsChanged(instance.Id, instance.WorkspaceId, "acme", "renamed", 2, Deleted: true, _now));
+        instance.DomainEvents.Should().BeEmpty("each event is handed over once");
+    }
+
+    [Fact]
     public void A_credential__is_kept_as_a_reference_and_a_masked_end()
     {
         var instance = Instance();

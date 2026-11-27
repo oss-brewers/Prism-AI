@@ -5,6 +5,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Domain;
@@ -14,12 +15,13 @@ namespace PrismRag.Models.Domain;
 /// its credential in the secret store, and the workspace's own entries for its models: overrides of discovered
 /// models and models added by hand.
 /// </summary>
-internal sealed class ProviderInstance : IWorkspaceOwned
+internal sealed class ProviderInstance : IWorkspaceOwned, IHasDomainEvents
 {
     /// <summary>The longest name an instance may have.</summary>
     public const int MaximumNameLength = 100;
 
     private readonly List<InstanceModel> _models = [];
+    private readonly List<IDomainEvent> _events = [];
 
     private ProviderInstance()
     {
@@ -46,8 +48,11 @@ internal sealed class ProviderInstance : IWorkspaceOwned
     /// <summary>The masked end of the credential, kept so that a listing never needs to reveal it.</summary>
     public string? CredentialHint { get; private set; }
 
-    /// <summary>Raised whenever the credential or the endpoint changes, so that cached clients are made again.</summary>
+    /// <summary>Raised whenever the credential, the endpoint, the region or the settings change, so that cached clients are made again.</summary>
     public int CredentialVersion { get; private set; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<IDomainEvent> DomainEvents => _events;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -87,7 +92,7 @@ internal sealed class ProviderInstance : IWorkspaceOwned
         };
     }
 
-    /// <summary>Changes what is given. A new endpoint, region or credential raises the credential version.</summary>
+    /// <summary>Changes what is given. A new endpoint, region, settings or credential raises the credential version.</summary>
     public Result Update(ModelProviderDescriptor provider, string? name, Uri? baseUrl, string? region, IReadOnlyDictionary<string, string>? settings, bool credentialChanged, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(provider);
@@ -114,17 +119,35 @@ internal sealed class ProviderInstance : IWorkspaceOwned
         }
 
         var endpointChanged = (baseUrl is not null && baseUrl != BaseUrl) || (region is not null && region != Region);
+        var newSettings = settings is null ? Settings : JsonSerializer.Serialize(settings);
+        var settingsChanged = newSettings != Settings;
         Name = newName;
         BaseUrl = baseUrl ?? BaseUrl;
         Region = region ?? Region;
-        Settings = settings is null ? Settings : JsonSerializer.Serialize(settings);
-        if (endpointChanged || credentialChanged)
+        Settings = newSettings;
+        UpdatedAt = StoredTime.Of(now);
+
+        // A client is made from the endpoint, the region, the settings and the credential: a change to any of them
+        // makes the clients made before it out of date.
+        if (endpointChanged || settingsChanged || credentialChanged)
         {
             CredentialVersion++;
+            _events.Add(new InstanceClientsChanged(Id, WorkspaceId, ProviderId, Name, CredentialVersion, Deleted: false, UpdatedAt));
         }
 
-        UpdatedAt = StoredTime.Of(now);
         return Result.Success();
+    }
+
+    /// <summary>Records that the instance is being deleted, so that what was made from it is freed.</summary>
+    public void Delete(DateTimeOffset now) =>
+        _events.Add(new InstanceClientsChanged(Id, WorkspaceId, ProviderId, Name, CredentialVersion, Deleted: true, StoredTime.Of(now)));
+
+    /// <inheritdoc />
+    public IReadOnlyList<IDomainEvent> TakeDomainEvents()
+    {
+        IDomainEvent[] events = [.. _events];
+        _events.Clear();
+        return events;
     }
 
     /// <summary>Keeps the reference to a newly stored credential and its masked end.</summary>
@@ -298,6 +321,9 @@ internal sealed class InstanceModel : IWorkspaceOwned
             IsManual = true,
         };
 }
+
+/// <summary>An instance changed what its clients are made from, or is being deleted; the module maps it to <see cref="ProviderInstanceChanged"/>.</summary>
+internal sealed record InstanceClientsChanged(Guid Instance, WorkspaceId Workspace, string Provider, string Name, int CredentialVersion, bool Deleted, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>The default model of a workspace for one capability (FR-MOD-009).</summary>
 internal sealed class DefaultModel : IWorkspaceOwned

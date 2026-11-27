@@ -2,11 +2,13 @@
 
   <!--
     The contracts of the Models module: what other modules and the building blocks may know of it: model
-    references, the use a model is put to, the requests and responses of the model routes, and the error codes.
+    references, the use a model is put to, the model resolver, the requests and responses of the model routes,
+    the event of a changed provider instance, and the error codes.
   -->
 
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

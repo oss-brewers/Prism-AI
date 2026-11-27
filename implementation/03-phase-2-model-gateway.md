@@ -36,7 +36,7 @@
 | Layer | Type | Responsibility |
 |---|---|---|
 | Contracts | `ModelRef` (with `Parse`/`ToString` for `model@instance@provider`), `ModelUse`, `ModelsErrorCodes`, DTOs | Public vocabulary |
-| Domain | `ProviderInstance` (aggregate) → `InstanceModel` | Name unique per workspace and provider; settings validated against the plugin's schema; `SecretRef`; `CredentialVersion` incremented on credential or endpoint change; enable/disable model; add manual model |
+| Domain | `ProviderInstance` (aggregate) → `InstanceModel` | Name unique per workspace and provider; settings validated against the plugin's schema; `SecretRef`; `CredentialVersion` incremented on every change a client is made from (credential, endpoint, region, settings); enable/disable model; add manual model |
 | | `DefaultModels` (aggregate per workspace) | One reference per capability; must be enabled and capable |
 | | `ModelCatalogMerger` (domain service) | Merge discovered models, plugin presets and stored overrides into the effective model list |
 | Application | `ListProvidersQuery` | From `IModelProviderPlugin` descriptors (catalogue) |
@@ -78,9 +78,9 @@
 
 | Type | Responsibility |
 |---|---|
-| `IModelResolver` (contract) | As specified in design 04 §2 |
-| `ModelResolver` | Resolve reference → instance + effective `ModelDescriptor` → provider plugin factory → raw client → gateway pipeline (WP-2.3); capability check; owner-workspace resolution for shared resources (takes an explicit owning workspace argument from callers that act on shared resources) |
-| `ModelClientCache` | Keyed by (workspace, reference, credential version, capability); sliding expiry; disposes evicted clients; invalidated by `ProviderInstanceChanged` |
+| `IModelResolver`, `ModelResolutionException`, `ProviderInstanceChanged` (contracts) | As specified in design 04 §2; a failure carries its `Error` with a `model.` code; the event is published when an instance changes what its clients are made from, or is deleted |
+| `ModelResolver` | Resolve reference → instance + effective `ModelDescriptor` → provider plugin factory → raw client → gateway pipeline (WP-2.3); capability check, including what `ModelUse.Requires` adds; owner-workspace resolution for shared resources (`InWorkspace(owningWorkspace)`, the explicit owning workspace argument of callers that act on shared resources) |
+| `ModelClientCache` | Keyed by (workspace, instance id, model, credential version, kind of client); sliding expiry of 30 minutes; a newer credential version drops the older clients; disposes evicted clients; hands out clients whose disposal leaves the cached one open; invalidated by `ProviderInstanceChanged` (`ModelClientCacheInvalidator`, consumer `models.client_cache`) |
 | `ModelSelectionRules` | Explicit → workspace default → platform default → error `model.not_configured` |
 
 **Tests** — `PrismRag.Models.Tests`
@@ -88,12 +88,13 @@
 | Test class | Tier | Cases |
 |---|---|---|
 | `ModelResolverTests` | Component | returns chat client for chat-capable model · embedding generator for embedding model · capability mismatch → `model.capability_missing` · disabled model rejected · unknown instance → not found · default used when reference absent · no default → `model.not_configured` |
-| `ModelClientCacheTests` | Unit | same key returns same client · credential version change creates new client and disposes old · event invalidates · sliding expiry (fake time) |
+| `ModelClientCacheTests` | Unit | same key returns same client · credential version change creates new client and disposes old · event invalidates · sliding expiry (fake time) · a handed-out client's disposal leaves the cached one open |
+| `ModelSelectionRulesTests` | Unit | named first · workspace default · platform default · none → `model.not_configured` |
 | `SharedResourceResolutionTests` | Component | resolution in the owning workspace succeeds for a member who has no instances of their own · never resolves across workspaces without the explicit owner argument |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 
-**Done when:** every model client used anywhere in the solution is obtained from `IModelResolver` (architecture test: no other project calls provider factories).
+**Done when:** every model client used anywhere in the solution is obtained from `IModelResolver` (architecture test `Model_clients__are_obtained_only_from_the_model_resolver`: no other project calls provider factories).
 
 ---
 

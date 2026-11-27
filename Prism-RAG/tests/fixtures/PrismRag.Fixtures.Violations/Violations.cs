@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 
@@ -125,5 +126,32 @@ namespace PrismRag.Fixtures.Violations.Maintenance
     {
         /// <summary>The use.</summary>
         public IDisposable? Run() => scope.Begin("nightly purge");
+    }
+}
+
+namespace PrismRag.Abstractions.Models
+{
+    /// <summary>Stands for a model provider's chat client factory.</summary>
+    public interface IChatModelFactory
+    {
+        /// <summary>Makes a client.</summary>
+        object CreateChatClient(string model);
+    }
+}
+
+namespace PrismRag.Fixtures.Violations.Features
+{
+    /// <summary>Breaks: a feature asks a provider for a client instead of the model resolver.</summary>
+    public sealed class DirectModelCaller(IChatModelFactory factory)
+    {
+        /// <summary>The use.</summary>
+        public object Chat() => factory.CreateChatClient("gpt-4o");
+    }
+
+    /// <summary>Breaks nothing: a provider plugin implements the factory.</summary>
+    public sealed class FixtureProvider : IChatModelFactory
+    {
+        /// <summary>Makes a client.</summary>
+        public object CreateChatClient(string model) => model;
     }
 }

@@ -46,18 +46,28 @@ namespace PrismRag.Models.Contracts;
 
 public interface IModelResolver
 {
-    ValueTask<IChatClient> GetChatClientAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<IReranker> GetRerankerAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
-    ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef model, ModelUse use, CancellationToken ct = default);
+    // A null model takes the default for the capability (section 2.2).
+    ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
+    ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
+    ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
+    ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
+    ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
+    ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken ct = default);
     ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken ct = default);
     ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken ct = default);
+    IModelResolver InWorkspace(WorkspaceId owningWorkspace);                              // a shared resource's owner (section 2.2)
 }
 
 public readonly record struct ModelRef(string Model, string Instance, string Provider);   // "model@instance@provider"
-public sealed record ModelUse(string Feature, string? ResourceId);                        // for metering: "chat", "ingestion.embed", "enrichment.keywords", …
+public sealed record ModelUse(string Feature, string? ResourceId)                         // for metering: "chat", "ingestion.embed", "enrichment.keywords", …
+{
+    public ModelCapabilities Requires { get; init; }                                      // beyond the kind of client, such as Vision
+}
+
+public sealed class ModelResolutionException : Exception { public Error Error { get; } } // a model.* code of ModelsErrorCodes
 ```
+
+A reference is resolved in the workspace the work acts in. The resolver finds the instance, merges its models as the workspace sees them (FR-MOD-006), and refuses a model that is unknown (`model.instance_not_found`, `model.not_found`), disabled (`model.disabled`) or unable to do what is asked (`model.capability_missing`), including a model whose provider plugin implements no factory for the kind of client. A failure is thrown as `ModelResolutionException`, whose `Error` a request handler returns as its result. A client is for the operation at hand: a caller gets one per operation and need not keep it, and disposing it leaves the cached provider client open.
 
 ### 2.1 Client pipeline
 
@@ -83,14 +93,14 @@ caller
 | Caching | Opt-in distributed response cache keyed by model, messages and options, used only for deterministic background calls (enrichment, compilation) with temperature 0 |
 | Reasoning content | Reasoning parts (`TextReasoningContent`) are kept separate from answer text in streaming and storage; providers that inline reasoning tags are normalised by the plugin |
 | Structured output | `ChatResponseFormat.ForJsonSchema` and the typed `GetResponseAsync<T>` helpers; a repair pass re-prompts once on invalid JSON |
-| Client lifetime | Clients are cached per (workspace, model reference, credential version) and disposed when the instance changes |
+| Client lifetime | Provider clients are cached per (workspace, instance id, model, credential version, kind of client), with a sliding expiry of 30 minutes. The credential version rises with every change a client is made from (endpoint, region, settings, credential), so a resolution never gets a client of an older configuration, and asking for a newer version drops the older clients at once. `ProviderInstanceChanged` frees an instance's clients in the host that receives it, and a dropped client is disposed |
 | Embeddings | Same pipeline shape: metering → telemetry → rate limiting → batching (token-aware) → provider generator; an embedding cache keyed by (model, dimensions, SHA-256 of text) sits in the Ingestion module |
 
 ### 2.2 Model selection rules
 
 1. A feature uses the model named on its resource (assistant, node, dataset, memory).
-2. If none is named, the workspace default for the capability applies; if none is set, the platform default; otherwise the operation fails with a specific problem code.
-3. A shared resource resolves models in the **owning** workspace, so members need no provider configuration of their own (FR-AGT-007).
+2. If none is named, the workspace default for the capability applies; if none is set, the platform default (`PrismRag:Models:PlatformDefaults`); otherwise the operation fails with `model.not_configured`. A use that needs vision takes the default vision model.
+3. A shared resource resolves models in the **owning** workspace, so members need no provider configuration of their own (FR-AGT-007). A resource is shared only inside its workspace (document 02, section 7), so the owning workspace is the one the work acts in; code that acts on a resource outside any workspace scope, such as a job or a scheduler, binds the resolver to the owner with `InWorkspace`. The binding never crosses workspaces: it opens the owner's scope, which fails while another workspace's scope is open.
 4. Capability mismatches (for example a non-vision model for image input) are rejected at configuration time and again at run time.
 
 ## 3. Agents

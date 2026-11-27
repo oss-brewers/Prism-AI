@@ -95,7 +95,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `provider_instances` ws | `provider_id` (plugin id), `name` (unique per workspace + provider), `base_url`, `region`, `settings` jsonb, `secret_ref`, `credential_hint` (the masked end of the credential, so that a listing never reveals it), `credential_version` | |
+| `provider_instances` ws | `provider_id` (plugin id), `name` (unique per workspace + provider), `base_url`, `region`, `settings` jsonb, `secret_ref`, `credential_hint` (the masked end of the credential, so that a listing never reveals it), `credential_version` (raised by every change a client is made from: endpoint, region, settings or credential) | |
 | `instance_models` ws | `instance_id`, `model_name`, `capabilities` (flags), `context_window`, `max_output_tokens`, `dimensions`, `tokenizer_id`, `enabled`, `is_manual`, `extra` jsonb | Overrides and manually added models; discovered models are cached, not stored |
 | `default_models` ws | `capability`, `model`, `instance`, `provider` (unique per workspace + capability) | A default names its instance; renaming the instance renames it, deleting the instance removes it |
 | `model_groups` ws, `model_group_members` | group `name`; member `position`, model reference | Failover chain |
@@ -364,7 +364,7 @@ Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId
 
 | Cache | Key | Lifetime | Invalidation |
 |---|---|---|---|
-| Model clients | workspace, model reference, credential version | Sliding 30 min | Instance change event |
+| Model clients | workspace, instance, model, credential version, kind of client | Sliding 30 min | Newer credential version; `ProviderInstanceChanged` |
 | Model listings | instance | 10 min | Manual refresh |
 | Workspace membership and permissions | user, workspace | 60 s | A change of membership, on every host at once: the save that changes it notifies `prismrag_membership` in its transaction, and each host evicts the user |
 | Dataset and assistant configuration | id, concurrency token | 5 min | Update event |

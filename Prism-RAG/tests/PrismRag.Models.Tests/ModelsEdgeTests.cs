@@ -112,7 +112,7 @@ public sealed class ProviderInstanceEdgeTests
 
         instance.SettingValues.Should().Equal(new Dictionary<string, string> { ["threads"] = "8" });
         refused.Error.Code.Should().Be(ModelsErrorCodes.Invalid);
-        instance.CredentialVersion.Should().Be(1, "settings are not the endpoint or the credential");
+        instance.CredentialVersion.Should().Be(2, "the accepted settings raise the version once, as a client is made from them; the refused ones change nothing");
     }
 
     [Fact]

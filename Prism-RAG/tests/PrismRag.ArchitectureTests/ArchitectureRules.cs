@@ -188,6 +188,35 @@ internal static class ArchitectureRules
         return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} serves requests and uses {SystemScopeType}, which crosses workspaces.")];
     }
 
+    /// <summary>The factories through which a model-provider plugin makes its clients.</summary>
+    public static readonly string[] ProviderFactoryTypes =
+    [
+        "PrismRag.Abstractions.Models.IChatModelFactory",
+        "PrismRag.Abstractions.Models.IEmbeddingModelFactory",
+        "PrismRag.Abstractions.Models.IRerankModelFactory",
+        "PrismRag.Abstractions.Models.ISpeechToTextModelFactory",
+        "PrismRag.Abstractions.Models.ITextToSpeechModelFactory",
+        "PrismRag.Abstractions.Models.IDocumentOcrModelFactory",
+    ];
+
+    /// <summary>
+    /// The types that use a provider's client factories, which only the model resolver of the Models module may do, so
+    /// that every model client is metered, limited and traced (WP-2.2). A plugin implements them, which is not a use.
+    /// </summary>
+    public static IReadOnlyList<string> ProviderFactoryUsers(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        if (assembly.GetName().Name == "PrismRag.Models")
+        {
+            return [];
+        }
+
+        var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(ProviderFactoryTypes).GetResult();
+        return [.. (result.FailingTypes ?? [])
+            .Where(type => !ProviderFactoryTypes.Contains(type.FullName) && !type.ReflectionType.GetInterfaces().Any(contract => ProviderFactoryTypes.Contains(contract.FullName)))
+            .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IModelResolver.")];
+    }
+
     /// <summary>The public types of a contracts assembly that expose a type of the persistence, web or agent framework.</summary>
     public static IReadOnlyList<string> ContractFrameworkDependencies(Assembly assembly)
     {

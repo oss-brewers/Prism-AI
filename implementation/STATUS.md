@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12, WP-2.1 and WP-2.2 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 0 | 1 | 0 | 0 | 8 |
+| 2 — Model Gateway | R1 | 9 | 0 | 2 | 0 | 0 | 7 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **15** | **0** | **0** | **108** |
+| **Total** |  | **131** | **8** | **16** | **0** | **0** | **107** |
 <!-- summary:end -->
 
 ## Work packages
@@ -82,7 +82,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.6, WP-1.10 and WP-1.11 are. Exit criterion 1 of the phase holds through the API; isolation seeders for every Models entity; see the record below |
-| 2.2 | Model resolver and client cache | M | 2.1 | Not started |  |  |  |
+| 2.2 | Model resolver and client cache | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Every model client comes from `IModelResolver`, which an architecture test checks; see the record below |
 | 2.3 | Gateway pipeline | L | 2.2 | Not started |  |  |  |
 | 2.4 | Tokenizers and token budgeting | M | 0.4 | Not started |  |  |  |
 | 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | Not started |  |  |  |
@@ -817,6 +817,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The secret-leak test caught a check of a saved instance quoting the provider's refusal with the key in it: the key is now read, as every reveal is audited, only to be masked in the message. A change answered times to the tick while PostgreSQL keeps them to the microsecond, so an instance read back differed from the one created; the module keeps its times to the microsecond. The authorization matrix filled an unknown route value with `x`, which a `guid` route never matched, and could not fill a catch-all value such as `{**model}`. A second test provider, `unreachable`, which ships no presets and whose calls all fail, lets the routes show how a provider that cannot be reached is reported.
 
+### WP-2.2 — Model resolver and client cache
+
+**State on 2026-11-27:** complete; in review only because it depends on WP-2.1, which waits for WP-1.6, WP-1.10 and WP-1.11.
+
+| Delivered | Where |
+|---|---|
+| The contracts: `IModelResolver` (chat, embedding, rerank, speech to text, text to speech and document recognition clients; describe; resolve the default; `InWorkspace` for the owning workspace), `ModelResolutionException` carrying its `Error`, `ModelUse.Requires`, and the integration event `ProviderInstanceChanged` (`models.provider_instance_changed`) | `src/Modules/Models/PrismRag.Models.Contracts/ModelResolution.cs` |
+| `ModelResolver`: finds the instance and the model as the workspace sees it, refuses an unknown, disabled or unable model with its `model.` code, and hands out the client the provider plugin makes; `ModelSelectionRules`: named → workspace default → platform default → `model.not_configured` | `src/Modules/Models/PrismRag.Models/Application/ModelResolution.cs` |
+| `ModelClientCache`: provider clients by workspace, instance, model, credential version and kind of client, kept 30 minutes after their last use, dropped and disposed when a newer credential version is asked for or the instance changes; clients handed out whose disposal leaves the cached one open | the same file |
+| The instance raises `ProviderInstanceChanged` through the outbox when its endpoint, region, settings or credential change, or when it is deleted; `ModelClientCacheInvalidator` (consumer `models.client_cache`) frees its clients | `Domain/ProviderInstances.cs`, `ModelsEventMapper` |
+| The architecture rule that only the Models module uses the provider factories, with its seeded violation | `Model_clients__are_obtained_only_from_the_model_resolver`, `tests/fixtures/PrismRag.Fixtures.Violations` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `ModelClientCacheTests` (Unit), `ModelResolverTests` and `SharedResourceResolutionTests` (Component); with `ModelSelectionRulesTests` and two `ProviderInstanceTests` cases added. The Models tests hold 96 cases |
+| Completion criterion: every model client is obtained from `IModelResolver` | The architecture test passes for every product assembly and finds the seeded feature that calls a factory, while passing the seeded provider that implements one |
+| `verify`, every tier, the coverage gate | All pass: 1,219 unit, 304 component, 425 conformance, 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Models` 99.4 % line and 96.4 % branch, `PrismRag.Models.Contracts` 100 % |
+
+**Found on the way.** A change of an instance's settings did not raise its credential version, so a client made from the old settings would have been handed out again; every change a client is made from now raises it. The event bus shares a subscription's events among the hosts that subscribe, so the changed-instance event reaches one host, not each: a resolution is kept correct by the credential version in the cache key, and the event only frees the old clients early where it arrives.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1005,3 +1025,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.1 | Settings "validated against the plugin's schema" | Checked against the flat subset of JSON Schema the plugins use: properties that are strings, numbers, integers or booleans, enumerations, required properties, no others | No JSON Schema validator is among the pinned packages; the subset is what a form of settings needs |
 | 2026-11-27 | 2.1 | `PlatformDefaultModelsSeeder` with "operator-configured defaults" | The key `PrismRag:Models:PlatformDefaults:<capability>`, a model reference per capability, checked at start-up and copied into each new workspace; the reference names an instance by name | The design named no key. The resolution order of WP-2.2 (workspace, then platform default) still applies at run time |
 | 2026-11-27 | 2.1 | `ResolveDefaultAsync` | An internal `DefaultModelsService.ResolveDefaultAsync`, answering `model.not_configured` when there is no default; WP-2.2's `IModelResolver` uses it | The resolver is WP-2.2's contract |
+| 2026-11-27 | 2.2 | `IModelResolver` as in design 04 §2: `GetChatClientAsync(ModelRef model, …)` and the other getters | The getters take `ModelRef?`; a null model takes the default for the capability | Selection rule 2 needs a way to say "no model named"; one call replaces resolving the default and then the client. Design 04 §2 corrected |
+| 2026-11-27 | 2.2 | The getters of design 04 §2 (chat, embedding, rerank, speech to text, text to speech) | `GetDocumentOcrAsync` added | Document recognition has a default model and a provider factory (`IDocumentOcrModelFactory`), but no way to get its client. Design 04 §2 corrected |
+| 2026-11-27 | 2.2 | "Capability check" | `ModelUse.Requires` names what a use needs beyond the kind of client, such as vision; a use that needs vision and names no model takes the default vision model | Rule 4 of design 04 §2.2 asks for the check at run time, and the kind of client alone cannot say that a chat needs vision. Design 04 §2 corrected |
+| 2026-11-27 | 2.2 | "Takes an explicit owning workspace argument from callers that act on shared resources" | `IModelResolver.InWorkspace(owningWorkspace)` returns a resolver bound to the owner. It opens the owner's scope, so it works where no other workspace's scope is open, as in a job, and throws while another workspace's scope is open | Design 02 §7 shares a resource only inside its workspace, so the owner is the workspace the work acts in, or the one a job names; the argument must never widen a request to another workspace. Design 04 §2.2 corrected |
+| 2026-11-27 | 2.2 | The contract returns clients | A failure is thrown as `ModelResolutionException`, which carries the `Error` with its `model.` code | A request handler returns that error as its result; the contract's return types leave no room for a result |
+| 2026-11-27 | 2.1, 2.2 | `CredentialVersion` "incremented on credential or endpoint change" | Raised by every change a client is made from: credential, endpoint, region or settings | A settings change, such as an organisation, changes the client, and the cache keys clients by the version. Plan WP-2.1 and design 02 §4.2 corrected |
+| 2026-11-27 | 2.2 | `ModelClientCache` "keyed by (workspace, reference, credential version, capability)" | Keyed by (workspace, instance id, model, credential version, kind of client); asking for a newer version drops the older clients of the instance at once; sliding expiry of 30 minutes (design 02's cache table) | A reference names its instance by name, which a rename changes; the kind of client is what the capability decides. Design 02, design 04 §2.1 and the plan corrected |
+| 2026-11-27 | 2.2 | "Invalidated by `ProviderInstanceChanged`" | The event is published through the outbox and handled by an inbox consumer, which the event bus delivers to one of the hosts that subscribe | The bus has no broadcast; a host that does not receive the event still never hands out an out-of-date client, because the credential version is in the key, and drops the old clients at the next resolution or at expiry. Design 04 §2.1 says so |
+| 2026-11-27 | 2.2 | The contracts of a module reference the shared kernel | `PrismRag.Models.Contracts` also references `PrismRag.Abstractions` | The resolver's contract returns the model types of the port contracts (`IChatClient`, `IReranker`, `ModelDescriptor`, `ModelCapabilities`); the architecture rules allow a contracts project to reference a building block |
