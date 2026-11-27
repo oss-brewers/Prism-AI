@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4 and WP-3.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 1 | 3 | 0 | 0 | 11 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 3 | 0 | 0 | 10 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **10** | **25** | **0** | **0** | **96** |
+| **Total** |  | **131** | **11** | **25** | **0** | **0** | **95** |
 <!-- summary:end -->
 
 ## Work packages
@@ -98,8 +98,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.1 | Datasets | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Datasets CRUD passes the authorization matrix and the isolation suite; see the record below |
 | 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | In review | 2026-11-27 |  | Complete; waits for WP-3.1. See its record |
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | In review | 2026-11-27 |  | Complete; waits for WP-1.1. See its record |
-| 3.4 | Standard text analyser | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | The WP-3.4 commit on master; analyser kit and unit tests pass; see the record |
-| 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Not started |  |  |  |
+| 3.4 | Standard text analyser | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Commit 150f867 on master; analyser kit and unit tests pass; see the record |
+| 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Done | 2026-11-27 | 2026-11-27 | The WP-3.5 commit on master; 59 canvas tests pass; see the record |
 | 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | Not started |  |  |  |
 | 3.8 | PDF plain-text parser | M | 3.7 | Not started |  |  |  |
@@ -1072,6 +1072,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A resource named `stopwords.de.txt` is taken by MSBuild for a German culture resource and moved to a satellite assembly, so the plugin found none of its lists; the items are marked culture-neutral. A light stemmer is not idempotent on its own (`speeded`, `speed`, `spe`), so each is applied until it changes nothing, which the kit's idempotence case requires. The first gate run stopped at the branch coverage of the plugin (86 %): the ranges of the scripts and ideographs had no case each, and two branches could not be reached; they now have cases, or are gone. A text with a lone surrogate, which normalisation refuses, is read with U+FFFD in its place.
 
+### WP-3.5 — Canvas model, validator and compiler (pipeline subset)
+
+**State on 2026-11-27:** done.
+
+| Delivered | Where |
+|---|---|
+| `CanvasDocument`, `CanvasNode`, `CanvasEdge`, `CanvasGraph`, `CanvasVariables`, `CanvasKind`: the immutable model of design 04 §4, containers' bodies included | `src/BuildingBlocks/PrismRag.AI/Canvas/CanvasModel.cs` |
+| `CanvasSerializer` (strict reading, canonical writing, `DefinitionHash` without the layout) and `CanvasUpgrader` (the chain of version upgraders, empty at 1.0) | `CanvasSerializer.cs` |
+| `NodeCatalog`, `PipelineNodeTypes`, `JsonSchemaChecker`, `CanvasValidator` with `ValidationIssue` and `CanvasIssueCodes` | `NodeCatalog.cs`, `JsonSchemaChecker.cs`, `CanvasValidator.cs` |
+| `CanvasCompiler`, `CompiledWorkflow`, `CompiledWorkflowCache` | `CanvasCompiler.cs` |
+| `NodeActivation`, `NodeExecutor`, `NodeStartedEvent`, `NodeCompletedEvent`, `NodeFailedEvent`, `RunLimits` | `NodeExecutor.cs` |
+| `BuiltInPipelines` with the documents `general` and `enriched` | `BuiltInPipelines.cs`, `Pipelines/*.json` |
+| `PrismRag.AI.Tests` | `tests/PrismRag.AI.Tests` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `CanvasSerializerTests`, `CanvasValidatorTests`, `CanvasCompilerTests`, `CompiledWorkflowCacheTests`, `NodeExecutorTests`, `CanvasGoldenTests` and `JsonSchemaCheckerTests` (Unit): 59, all passing; the golden graphs are `tests/PrismRag.AI.Tests/Canvas/Golden/*.mmd`, written with `PRISMRAG_UPDATE_GOLDEN=1` |
+| Completion criterion: the compiler depends on no module and is fully exercised with stub factories | `PrismRag.AI` references the contracts and the infrastructure only; every test compiles and runs with stub factories in lockstep |
+| `verify`, every tier, the coverage gate | All pass: 1,658 unit, 367 component, 812 conformance (30 skipped for capabilities a store does not declare), 105 integration (one skipped), 6 end-to-end and 12 security tests, and the architecture tests. Coverage: `PrismRag.AI` 97.2 % line and 91.6 % branch |
+
+**Found on the way.** The framework sends an activation along every edge a source has when the edges are plain, so a node with several ports gets conditional edges, one per port, and a node with one port plain ones. A step counter in workflow state would be written by every node of a fan-out in one superstep; the step travels in the activation instead.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1337,3 +1359,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.4 | `ITextAnalyzer` as designed, the registry choosing among analysers by their languages | `ITextAnalyzer.ForLanguage(language)`, a default member that returns the analyser itself; the standard analyser returns one bound to the language | The standard analyser serves every language, and `Analyze` takes no language; without the binding the registry could not give it the stop words and stems of a dataset's language |
 | 2026-11-27 | 3.4 | Fine mode splits compounds | It splits identifiers at joiners and at boundaries between letters and digits; German compounds are not split | Splitting compounds needs a dictionary, which comes with a dictionary-based analyser |
 | 2026-11-27 | 3.4 | An n-gram language detector | Script first; for Latin text, stop words, the character trigrams of the stop words, and distinctive letters, for the four languages with lists | Enough to route the languages the analyser stems; other Latin languages fall back to the dataset's language |
+| 2026-11-27 | 3.5 | Node handlers declared with `[MessageHandler]` on partial executor classes, routed by the source generator (design 04 §5.2) | `NodeExecutor` derives from the framework's `Executor<NodeActivation>`, whose single handler needs no generated routing | A node executor handles one message type; the generator pays off for executors with several handlers, which come with Phase 6 |
+| 2026-11-27 | 3.5 | `NodeExecutor` checks the run's limits | It checks the step limit, counted along the activations; the time and token limits come with the run service, WP-3.6 | The run, which owns the clock and the token count, arrives there |
+| 2026-11-27 | 3.5 | Node configuration validated against its JSON Schema | Against the subset of JSON Schema node schemas use, by `JsonSchemaChecker` in `PrismRag.AI`; keywords outside it are ignored | No JSON Schema validator is pinned, and the configurations need only the subset |
+| 2026-11-27 | 3.5 | The built-in pipeline documents are not named | `BuiltInPipelines` ships `general` and `enriched`, which the golden tests compile | The golden tests need documents to compile |

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "pipeline",
+  "nodes": [
+    { "id": "begin", "type": "begin" },
+    { "id": "parse", "type": "parser" },
+    { "id": "chunk", "type": "chunker.title" },
+    { "id": "enrich", "type": "transformer" },
+    { "id": "compile", "type": "compiler" },
+    { "id": "index", "type": "indexer" }
+  ],
+  "edges": [
+    { "from": "begin", "to": "parse" },
+    { "from": "parse", "to": "chunk" },
+    { "from": "chunk", "to": "enrich" },
+    { "from": "enrich", "to": "compile" },
+    { "from": "compile", "to": "index" }
+  ]
+}

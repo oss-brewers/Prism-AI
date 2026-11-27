@@ -1,0 +1,12 @@
+flowchart TD
+  begin_begin["begin:begin (Start)"];
+  parser_parse["parser:parse"];
+  chunker_title_chunk["chunker.title:chunk"];
+  transformer_enrich["transformer:enrich"];
+  compiler_compile["compiler:compile"];
+  indexer_index["indexer:index"];
+  begin_begin --> parser_parse;
+  parser_parse --> chunker_title_chunk;
+  chunker_title_chunk --> transformer_enrich;
+  transformer_enrich --> compiler_compile;
+  compiler_compile --> indexer_index;

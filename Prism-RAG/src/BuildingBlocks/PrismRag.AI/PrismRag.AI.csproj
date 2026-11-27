@@ -7,6 +7,10 @@
   -->
 
   <ItemGroup>
+    <EmbeddedResource Include="Canvas/Pipelines/*.json" LogicalName="PrismRag.AI.Canvas.Pipelines.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />

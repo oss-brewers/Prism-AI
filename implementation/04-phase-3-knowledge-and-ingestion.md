@@ -185,13 +185,15 @@
 | `CanvasDocument`, `CanvasNode`, `CanvasEdge`, `CanvasVariables`, `CanvasKind` | Immutable model with JSON converters; `schemaVersion` |
 | `CanvasSerializer` | Strict deserialisation (unknown properties rejected), canonical serialisation, `DefinitionHash` (hash of canonical JSON without `layout`) |
 | `CanvasUpgrader` | Chain of version upgraders (identity for 1.0; structure in place for later versions) |
-| `NodeCatalog` | Registry of `IWorkflowNodeFactory` by type id and category |
+| `NodeCatalog` | Registry of `IWorkflowNodeFactory` by type id and category; `PipelineNodeTypes` names the pipeline catalogue's type ids (`begin`, `parser`, `chunker.token`, `chunker.title`, `transformer`, `compiler`, `indexer`) |
+| `JsonSchemaChecker` | The subset of JSON Schema node configurations use (type, properties, required, additionalProperties, enum, const, numeric and length bounds, items), each fault with its JSON pointer |
+| `BuiltInPipelines` | The shipped pipeline documents, embedded: `general` (parse, token chunks, index) and `enriched` (parse, title chunks, transform, compile, index) |
 | `CanvasValidator` | Checklist rules: single Begin; reachability; ports exist; config matches JSON Schema; factory `Validate`; pipeline cardinality (one Parser, one chunker, one Indexer, ≤ 1 Transformer, ≤ 1 Compiler; chunker follows Parser; Indexer last); cycle detection (allowed only within Loop bodies) |
 | `ValidationIssue` | `NodeId`, `Severity`, `Code`, `Message` |
 | `CanvasCompiler` | Validated document → `Workflow` via `WorkflowBuilder`; deterministic executor ids (`<type>:<nodeId>`); default-port edges; `CompiledWorkflow` record (workflow, definition hash, node map) |
 | `CompiledWorkflowCache` | Size-bounded cache by definition hash |
 | `NodeActivation` | Edge message record |
-| `NodeExecutor` (abstract) | Base executor with the six-step protocol of design 04 §5.2 (limits, input resolution hook, events, error policy, output write, activation) — error policy and variable store are completed in Phase 6; here: events, limits, activation |
+| `NodeExecutor` (abstract) | Base executor with the six-step protocol of design 04 §5.2 (limits, input resolution hook, events, error policy, output write, activation) — error policy and variable store are completed in Phase 6; here: events, the step limit (counted along the activations; time and token limits with WP-3.6), activation; it derives from the framework's `Executor<NodeActivation>` and declares that it sends `NodeActivation` and the output types its node yields |
 
 **Tests** — `PrismRag.AI.Tests/Canvas`
 
@@ -199,7 +201,8 @@
 |---|---|---|
 | `CanvasSerializerTests` | Unit | round-trip · unknown property rejected · canonical form stable under property reordering · hash ignores layout · hash changes with any config change |
 | `CanvasValidatorTests` | Unit | one case per rule (valid and violating documents from fixtures): no Begin, two Begins, unreachable node, dangling port, schema violation, two Parsers, no Indexer, chunker before Parser, cycle outside a loop |
-| `CanvasCompilerTests` | Unit | linear pipeline compiles to executors and edges in order · same document compiles to structurally identical workflows (determinism) · unknown node type fails naming the type · compiled workflow runs in lockstep with stub node factories and emits node events in order |
+| `CanvasCompilerTests` | Unit | linear pipeline compiles to executors and edges in order · same document compiles to structurally identical workflows (determinism) · unknown node type fails naming the type · compiled workflow runs in lockstep with stub node factories and emits node events in order · a node with several ports activates only the edges of the port it chose · a factory naming its executor otherwise is refused |
+| `JsonSchemaCheckerTests` | Unit | each keyword reports a value that breaks it · a value that meets the schema has no faults |
 | `CompiledWorkflowCacheTests` | Unit | hit by hash · eviction at capacity |
 | `NodeExecutorTests` | Unit | emits started and completed events with duration · step limit exceeded fails run with `run.step_limit` · exception in `ExecuteAsync` emits failed event |
 | `CanvasGoldenTests` | Unit | each built-in pipeline document compiles; graph description (Mermaid from the framework's visualiser) matches the golden file |

@@ -1,0 +1,65 @@
+using System.Collections.Frozen;
+using PrismRag.Abstractions.Agents;
+
+namespace PrismRag.AI.Canvas;
+
+/// <summary>The node types of the pipeline catalogue (FR-ING-020), by the role each plays in a pipeline.</summary>
+public static class PipelineNodeTypes
+{
+    /// <summary>The start of every canvas.</summary>
+    public const string Begin = "begin";
+
+    /// <summary>Reads the file into the parsed document model.</summary>
+    public const string Parser = "parser";
+
+    /// <summary>Splits by tokens.</summary>
+    public const string TokenChunker = "chunker.token";
+
+    /// <summary>Splits by titles.</summary>
+    public const string TitleChunker = "chunker.title";
+
+    /// <summary>Enriches chunks with a model.</summary>
+    public const string Transformer = "transformer";
+
+    /// <summary>Compiles knowledge artifacts.</summary>
+    public const string Compiler = "compiler";
+
+    /// <summary>Embeds and indexes the chunks.</summary>
+    public const string Indexer = "indexer";
+
+    /// <summary>The chunkers.</summary>
+    public static IReadOnlySet<string> Chunkers { get; } = new HashSet<string>(StringComparer.Ordinal) { TokenChunker, TitleChunker };
+}
+
+/// <summary>The node factories the plugins registered, by node type id (design document 04, section 4).</summary>
+public sealed class NodeCatalog
+{
+    private readonly FrozenDictionary<string, IWorkflowNodeFactory> _factories;
+
+    /// <summary>Creates the catalogue.</summary>
+    /// <exception cref="ArgumentException">Two factories declare the same type id.</exception>
+    public NodeCatalog(IEnumerable<IWorkflowNodeFactory> factories)
+    {
+        ArgumentNullException.ThrowIfNull(factories);
+        var all = factories.ToList();
+        if (all.GroupBy(factory => factory.Descriptor.TypeId, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
+        {
+            throw new ArgumentException($"Two node factories declare the type '{duplicate.Key}'.", nameof(factories));
+        }
+
+        _factories = all.ToFrozenDictionary(factory => factory.Descriptor.TypeId, StringComparer.Ordinal);
+    }
+
+    /// <summary>Every factory.</summary>
+    public IEnumerable<IWorkflowNodeFactory> Factories => _factories.Values;
+
+    /// <summary>The factory of a type, or null.</summary>
+    public IWorkflowNodeFactory? Find(string typeId) => _factories.GetValueOrDefault(typeId);
+
+    /// <summary>The factories a canvas of the kind may use: those of its category and the shared ones.</summary>
+    public IEnumerable<IWorkflowNodeFactory> For(CanvasKind kind) => _factories.Values.Where(factory => Allows(kind, factory.Descriptor.Category));
+
+    /// <summary>True when a canvas of the kind may use a node of the category.</summary>
+    public static bool Allows(CanvasKind kind, NodeCategory category) =>
+        category == NodeCategory.Shared || (kind == CanvasKind.Pipeline ? category == NodeCategory.Ingestion : category == NodeCategory.Agent);
+}
