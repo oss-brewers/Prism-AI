@@ -24,7 +24,7 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 
 | Port id | Kind | Interface | Register with | Kit | Status |
 |---|---|---|---|---|---|
-| `SearchIndex` | Infrastructure (required) | `ISearchIndexProvider` | `AddSearchIndexProvider<T>(key)` | `TCK-SEARCH` | Test double only (`memory`); `search.postgres` arrives with WP-3.3 |
+| `SearchIndex` | Infrastructure (required) | `ISearchIndexProvider` | `AddSearchIndexProvider<T>(key)` | `TCK-SEARCH` | `search.postgres` (`postgres`, the default); the test double `memory` |
 | `BlobStore` | Infrastructure (required) | `IBlobStore` | `AddBlobStore<T>(key)` | `TCK-BLOB` | **Implementation available** (`filesystem`) |
 | `JobQueue` | Infrastructure (required) | `IJobQueue` | `AddJobQueue<T>(key)` | `TCK-QUEUE` | **Implementation available** (`postgres`) |
 | `EventBus` | Infrastructure (required) | `IEventBus` | `AddEventBus<T>(key)` | `TCK-BUS` | **Implementation available** (`postgres`) |
@@ -82,7 +82,7 @@ Every request takes an `IndexScope` (workspace plus datasets) as a constructor a
 | Provider | Key | Status |
 |---|---|---|
 | `testing.memory` → `InMemorySearchIndexProvider` (with a capability mask) | `memory` | Available, tests and development only |
-| `search.postgres` (pgvector plus full text; the default) | `postgres` | Designed — WP-3.3 (R1) |
+| `search.postgres` (pgvector plus full text; the default) | `postgres` | Available — WP-3.3 (R1) |
 | `search.qdrant` | | Designed — WP-5.13 (R2) |
 | `search.elasticsearch`, `search.opensearch`, `search.azure-ai-search`, `search.vectordata` | | Designed — WP-10.3 (R5) |
 

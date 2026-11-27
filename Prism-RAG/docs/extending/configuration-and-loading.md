@@ -13,7 +13,7 @@ Three groups of settings decide what a host loads: `PrismRag:Plugins:Load` (whic
   "PrismRag": {
     "Plugins": {
       "Load": {
-        "Enabled": [ "queue.postgres", "storage.filesystem", "secrets.dataprotection", "testing.memory" ],
+        "Enabled": [ "queue.postgres", "search.postgres", "storage.filesystem", "secrets.dataprotection", "testing.memory" ],
         "DynamicDirectory": null,   // a folder enables loading from disk; null (the default) switches it off
         "AllowList": []             // SHA-256, in hexadecimal, of each assembly that may be loaded from disk
       },
@@ -55,7 +55,7 @@ Read by `PortSelectionOptions.FromConfiguration` ([`PortResolver.cs`](../../src/
 
 | Setting | Required | Keys available today | Development value |
 |---|---|---|---|
-| `PrismRag:Plugins:SearchIndex:Provider` | Yes | `memory` (`testing.memory`) | `memory` |
+| `PrismRag:Plugins:SearchIndex:Provider` | Yes | `postgres` (`search.postgres`), `memory` | `postgres` |
 | `PrismRag:Plugins:BlobStore:Provider` | Yes | `filesystem` (`storage.filesystem`), `memory` | `filesystem` |
 | `PrismRag:Plugins:JobQueue:Provider` | Yes | `postgres` (`queue.postgres`), `memory` | `postgres` |
 | `PrismRag:Plugins:EventBus:Provider` | Yes | `postgres`, `memory` | `postgres` |
@@ -109,6 +109,19 @@ When the manifest names an `OptionsType`, the host binds it from that section, v
 | `EventMaximumDeliveries` | `20` (1–1000) | Failed deliveries before the event is set aside for that subscription |
 | `EventRetention` | `01:00:00` | How long a fully delivered event is kept for diagnosis |
 
+**`search.postgres`** — `PostgresSearchOptions` (under `PrismRag:Plugins:SearchIndex:Options`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ConnectionString` | — (required) | The platform database, whose migrator installed the plugin's functions; it needs `pgvector` 0.8 or later |
+| `ApplicationRole` | `prismrag_app` | The role every transaction takes, under the collections' row-level security; empty for a login that is that role |
+| `Partitions` | `8` (1–256) | Hash partitions of a new collection |
+| `HnswM`, `HnswEfConstruction` | `16`, `64` | HNSW parameters of a new collection |
+| `HnswEfSearch` | `100` (1–1000) | Candidates a dense search considers; raised to the K asked for |
+| `StatementTimeout` | `00:00:30` | The longest a statement runs before the database stops it |
+
+The migrator ensures the chunk collection of every vector dimension the datasets use when `PrismRag:Plugins:SearchIndex:Provider` is `postgres` in its own configuration; a host ensures a collection for a new dimension when it first needs one.
+
 **`secrets.dataprotection`** — `DataProtectionSecretsOptions` (under `PrismRag:Plugins:SecretStore:Options`)
 
 | Key | Default | Meaning |
@@ -127,8 +140,8 @@ The hosts import [`build/Plugins.props`](../../build/Plugins.props). Each `Prism
 
 | Group | Plugins |
 |---|---|
-| R1 | `PrismRag.Plugins.Queue.Postgres`, `PrismRag.Plugins.Storage.FileSystem`, `PrismRag.Plugins.Secrets.DataProtection` |
-| Walking skeleton | `PrismRag.Testing` (the plugin `testing.memory`), until the real search store arrives. Excluded with the MSBuild property `PrismRagIncludeTestPlugins=false` |
+| R1 | `PrismRag.Plugins.Queue.Postgres`, `PrismRag.Plugins.Search.Postgres`, `PrismRag.Plugins.Storage.FileSystem`, `PrismRag.Plugins.Secrets.DataProtection`, and the model plugins |
+| Walking skeleton | `PrismRag.Testing` (the plugin `testing.memory`), for the code sandbox until a real one arrives. Excluded with the MSBuild property `PrismRagIncludeTestPlugins=false` |
 
 ## Dynamic loading
 

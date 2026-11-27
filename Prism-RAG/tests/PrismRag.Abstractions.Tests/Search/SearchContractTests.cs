@@ -379,3 +379,19 @@ public sealed class SearchSchemaTests
         (SearchCapabilities.Lexical | SearchCapabilities.Dense).HasFlag(SearchCapabilities.Dense).Should().BeTrue();
     }
 }
+
+public sealed class ChunkCollectionTests
+{
+    [Fact]
+    public void The_chunk_collection__has_the_fields_of_the_record_schema_and_a_vector_of_its_dimensions()
+    {
+        var spec = ChunkCollection.Spec(1024);
+
+        spec.Name.Should().Be(CollectionName.Chunks(1024));
+        spec.FindField(IndexFields.Vector)!.Dimensions.Should().Be(1024);
+        spec.FindField(IndexFields.Text)!.Type.Should().Be(FieldType.Text);
+        spec.FindField(IndexFields.Questions)!.IsArray.Should().BeTrue();
+        spec.FindField(IndexFields.Metadata)!.Type.Should().Be(FieldType.Json);
+        spec.Fields.Select(field => field.Name).Should().NotContain([IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation]);
+    }
+}

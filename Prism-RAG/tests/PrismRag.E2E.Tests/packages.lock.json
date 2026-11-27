@@ -1063,6 +1063,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )",
@@ -1147,6 +1148,7 @@
         "dependencies": {
           "PrismRag.Infrastructure.Migrations.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )"
         }
@@ -1220,6 +1222,13 @@
           "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.search.postgres": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql": "[10.0.4, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.secrets.dataprotection": {
         "type": "Project",
         "dependencies": {
@@ -1271,6 +1280,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )",

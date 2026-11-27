@@ -527,3 +527,39 @@ public sealed record FieldSelection
     public override int GetHashCode() =>
         Fields.Aggregate(IncludeVectors.GetHashCode(), (hash, field) => HashCode.Combine(hash, field.GetHashCode(StringComparison.Ordinal)));
 }
+
+/// <summary>
+/// The collection of chunk records for one vector dimension, with the fields of design document 02, section 5.2.
+/// The scope fields and the id are properties of every record, so they are not listed.
+/// </summary>
+public static class ChunkCollection
+{
+    /// <summary>The description of <see cref="CollectionName.Chunks"/> for vectors of the given number of dimensions.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The number of dimensions is not positive.</exception>
+    public static CollectionSpec Spec(int dimensions) => new(CollectionName.Chunks(dimensions),
+    [
+        FieldSpec.Keyword(IndexFields.Kind),
+        FieldSpec.Integer(IndexFields.Ordinal),
+        FieldSpec.Keyword(IndexFields.ParentId),
+        FieldSpec.Text(IndexFields.Text),
+        FieldSpec.Text(IndexFields.Title),
+        FieldSpec.Text(IndexFields.Keywords, isArray: true),
+        FieldSpec.Text(IndexFields.Questions, isArray: true),
+        FieldSpec.Text(IndexFields.Summary),
+        FieldSpec.Keyword(IndexFields.Tags, isArray: true),
+        FieldSpec.Json(IndexFields.TagFeatures),
+        FieldSpec.Float(IndexFields.Priority),
+        FieldSpec.Boolean(IndexFields.Available),
+        FieldSpec.Integer(IndexFields.Pages, isArray: true),
+        FieldSpec.Json(IndexFields.Positions),
+        FieldSpec.Keyword(IndexFields.HeadingPath, isArray: true),
+        FieldSpec.Keyword(IndexFields.ImageRef),
+        FieldSpec.Integer(IndexFields.TokenCount),
+        FieldSpec.Keyword(IndexFields.Language),
+        FieldSpec.Json(IndexFields.Metadata),
+        FieldSpec.Keyword(IndexFields.SourceUrl),
+        FieldSpec.Boolean(IndexFields.IsManual),
+        FieldSpec.DateTime(IndexFields.UpdatedAt),
+        FieldSpec.DenseVector(IndexFields.Vector, dimensions),
+    ]);
+}

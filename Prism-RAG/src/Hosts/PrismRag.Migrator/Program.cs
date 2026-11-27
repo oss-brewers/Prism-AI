@@ -27,6 +27,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
 builder.Services.AddSingleton(provider => new MigrationRunner(
     connectionString,
     MigrationTargets.All(connectionString),

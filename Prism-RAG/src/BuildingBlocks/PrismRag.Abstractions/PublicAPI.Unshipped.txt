@@ -1485,6 +1485,7 @@ PrismRag.Abstractions.Search.AndFilter
 PrismRag.Abstractions.Search.AndFilter.AndFilter(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.Filter!>! operands) -> void
 PrismRag.Abstractions.Search.AndFilter.Equals(PrismRag.Abstractions.Search.AndFilter? other) -> bool
 PrismRag.Abstractions.Search.AndFilter.Operands.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.Filter!>!
+PrismRag.Abstractions.Search.ChunkCollection
 PrismRag.Abstractions.Search.CollectionName
 PrismRag.Abstractions.Search.CollectionName.CollectionName() -> void
 PrismRag.Abstractions.Search.CollectionName.CollectionName(string! value) -> void
@@ -2795,6 +2796,7 @@ static PrismRag.Abstractions.Sandbox.SandboxResult.operator !=(PrismRag.Abstract
 static PrismRag.Abstractions.Sandbox.SandboxResult.operator ==(PrismRag.Abstractions.Sandbox.SandboxResult? left, PrismRag.Abstractions.Sandbox.SandboxResult? right) -> bool
 static PrismRag.Abstractions.Search.AndFilter.operator !=(PrismRag.Abstractions.Search.AndFilter? left, PrismRag.Abstractions.Search.AndFilter? right) -> bool
 static PrismRag.Abstractions.Search.AndFilter.operator ==(PrismRag.Abstractions.Search.AndFilter? left, PrismRag.Abstractions.Search.AndFilter? right) -> bool
+static PrismRag.Abstractions.Search.ChunkCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!
 static PrismRag.Abstractions.Search.CollectionName.Chunks(int dimensions) -> PrismRag.Abstractions.Search.CollectionName
 static PrismRag.Abstractions.Search.CollectionName.Memory(int dimensions) -> PrismRag.Abstractions.Search.CollectionName
 static PrismRag.Abstractions.Search.CollectionName.operator !=(PrismRag.Abstractions.Search.CollectionName left, PrismRag.Abstractions.Search.CollectionName right) -> bool

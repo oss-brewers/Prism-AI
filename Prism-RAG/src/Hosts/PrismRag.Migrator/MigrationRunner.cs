@@ -7,6 +7,7 @@ using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Sdk;
+using PrismRag.Plugins.Search.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
 
 namespace PrismRag.Migrator;
@@ -330,6 +331,7 @@ internal static class MigrationTargets
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
+        MigrationTarget.ForPlugin(SearchPostgresSchema.Schema, 120),
     ];
 
     private static DbContextOptions<TContext> OptionsFor<TContext>(string connectionString)

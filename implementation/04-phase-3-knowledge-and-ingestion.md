@@ -113,13 +113,14 @@
 
 | Type | Responsibility |
 |---|---|
-| `PostgresSearchIndexProvider : ISearchIndexProvider` | Capabilities: Lexical, Dense, ServerSideFusion, RankFeatures, Regex, FilterPushdown, Highlight, Facets, OrderedScan, PartialUpdate, ServerSideAnalysis. `EnsureCollectionAsync` creates table `chunks_d{n}` (hash-partitioned on `workspace_id`), HNSW index per partition (cosine), GIN on `tsvector` columns and `metadata`, b-tree on scope columns, row-level security policy; additive field changes via `ALTER TABLE` |
+| `PostgresSearchIndexProvider : ISearchIndexProvider` | Capabilities: Lexical, Dense, ServerSideFusion, RankFeatures, Regex, FilterPushdown, Highlight, Facets, OrderedScan, PartialUpdate, ServerSideAnalysis. `EnsureCollectionAsync` calls `prismrag_search_ensure_collection`, a `SECURITY DEFINER` function of `SearchPostgresSchema`, which creates table `chunks_d{n}` (hash-partitioned on `workspace_id`), HNSW index per partition (by the vector's metric), a `tsvector` column with a GIN index per text field, GIN on the `jsonb` document of the other fields (which holds `metadata`), b-tree on scope columns, row-level security on the table and every partition; additive field changes via `ALTER TABLE`; the register `search_collections` holds each collection's fields |
 | `PostgresSearchIndex : ISearchIndex` | Upsert (binary COPY into a staging table then merge); delete, patch, get; `SearchAsync`; `ScanAsync` (keyset pagination by ordered fields); `FacetAsync` |
 | `SqlFilterTranslator` | `Filter` tree → parameterised SQL (typed JSONB access for metadata keys; never string concatenation of values) |
 | `LexicalQueryTranslator` | Weighted terms and phrases → `tsquery` per field with per-field weights; computes the lexical score as the boosted sum of `ts_rank_cd` over fields; minimum-should-match evaluated by matched-term count |
 | `HybridSqlBuilder` | Two CTEs (lexical top-K, dense top-K with `<=>` and iterative index scan), min-max normalisation, weighted-sum or RRF fusion, rank-feature addition, final ordering and paging in one statement |
-| `TextSearchConfigResolver` | Language code → PostgreSQL text-search configuration, with a `simple` fallback and pre-analysed token columns for languages without a configuration |
-| `PostgresSearchOptions` | HNSW `m`, `ef_construction`, `ef_search`, partitions, statement timeout; validated |
+| `TextSearchConfigResolver` | Language code → PostgreSQL text-search configuration, with a `simple` fallback; installed as `prismrag_search_config`, which the generated `tsvector` columns call. Pre-analysed token columns for languages without a configuration wait for an analyser that serves them (WP-3.4 covers Latin scripts; CJK with WP-7.x) |
+| `PostgresSearchOptions` | Connection string, application role, HNSW `m`, `ef_construction`, `ef_search`, partitions, statement timeout; validated |
+| `PostgresSearchCollections` | The ensure operation on a connection the caller holds, which the migrator's step `SearchCollectionsSeed` ("ensure search collections") calls for the chunk collection (`ChunkCollection.Spec`) of every dimension the datasets use |
 | `SearchPostgresPlugin` | Manifest (`search.postgres`), registration, health check |
 
 **Tests** — `PrismRag.Plugins.Search.Postgres.Tests`
@@ -130,9 +131,10 @@
 | `SqlFilterTranslatorTests` | Unit | each operator → expected SQL and parameters (snapshot) · nested And/Or/Not · metadata number, date, boolean and text comparisons · `In` with many values · injection attempt in a value stays a parameter |
 | `LexicalQueryTranslatorTests` | Unit | weights and boosts mapped · phrase with slop · special characters escaped · empty query → no lexical leg |
 | `HybridSqlBuilderTests` | Unit | weighted-sum statement snapshot · RRF statement snapshot · lexical-only and dense-only variants · rank features included when requested |
-| `CollectionLifecycleTests` | Integration | ensure is idempotent · second dimension creates a second table · additive field migration preserves data · row-level security present on created tables |
-| `ScopeEnforcementTests` | Integration | a query for workspace A never returns B's rows even with a filter that matches them · unscoped raw SQL as the application role returns nothing |
-| `SearchPerformanceTests` | Perf | 100,000 records: hybrid query p95 ≤ 400 ms on the CI reference runner (baseline recorded) |
+| `CollectionLifecycleTests` | Integration | ensure is idempotent · second dimension creates a second table · additive field migration preserves data · row-level security present on created tables · a field with another definition, a table that is not a collection and a missing collection refused · drop removes only a registered collection |
+| `ScopeEnforcementTests` | Integration | a query for workspace A never returns B's rows even with a filter that matches them · unscoped raw SQL as the application role returns nothing · the application role cannot write another workspace's row or change the schema |
+| `PostgresFallbackTests` | Integration | with each capability masked, every scenario of the kit ranks as the store with the capability ranks it |
+| `SearchPerformanceTests` | Perf | 100,000 records of 384 dimensions: hybrid query p95 ≤ 400 ms on the CI reference runner (baseline recorded); the tier runs with `bench` (WP-9.9) |
 | `BulkUpsertTests` | Integration | 10,000 records upserted in ≤ 10 s · upsert is idempotent · concurrent upserts for different documents do not deadlock |
 
 **Coverage:** ≥ 80 % line, ≥ 70 % branch; translators ≥ 95 % line · **Verify:** `test-conformance -Project PrismRag.Plugins.Search.Postgres.Tests`, `bench`

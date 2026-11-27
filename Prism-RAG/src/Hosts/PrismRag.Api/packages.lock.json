@@ -430,6 +430,13 @@
           "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.search.postgres": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql": "[10.0.4, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.secrets.dataprotection": {
         "type": "Project",
         "dependencies": {

@@ -1,0 +1,221 @@
+using PrismRag.Plugins.Sdk;
+
+namespace PrismRag.Plugins.Search.Postgres;
+
+/// <summary>
+/// What the migrator installs for the plugin (design document 02, section 5.1): the <c>vector</c> extension, the
+/// register of collections, the functions the generated columns call, and the two functions through which a host
+/// creates and drops collections. Those two run as their owner, the migrating role, and accept only a validated
+/// description of a collection, so the hosts' role, which cannot change the schema, can still add a collection
+/// for a new vector dimension, and nothing else.
+/// </summary>
+public static class SearchPostgresSchema
+{
+    /// <summary>The name the scripts are recorded under.</summary>
+    public const string Component = "search_postgres";
+
+    /// <summary>The register of collections and their fields.</summary>
+    public const string CollectionsTable = "search_collections";
+
+    /// <summary>The function that creates a collection or adds fields to it.</summary>
+    public const string EnsureFunction = "prismrag_search_ensure_collection";
+
+    /// <summary>The function that drops a collection.</summary>
+    public const string DropFunction = "prismrag_search_drop_collection";
+
+    /// <summary>The scripts, oldest first.</summary>
+    public static PluginSchema Schema { get; } = new(Component, [new("20261127_initial", Initial())]);
+
+    /// <summary>The row-level security predicate of every collection, the same as the platform's tables have.</summary>
+    internal const string RowLevelSecurityPredicate =
+        "(workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system')";
+
+    private static string Initial() => $$$"""
+        CREATE EXTENSION IF NOT EXISTS vector;
+
+        CREATE TABLE {{{CollectionsTable}}} (
+            name varchar(63) PRIMARY KEY,
+            fields jsonb NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+        );
+
+        -- The text of a field: a string as it is, the strings of an array joined by line breaks.
+        CREATE FUNCTION prismrag_search_text(value jsonb) RETURNS text
+        LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $text$
+            SELECT CASE jsonb_typeof(value)
+                WHEN 'string' THEN value #>> '{}'
+                WHEN 'array' THEN (SELECT string_agg(element #>> '{}', E'\n') FROM jsonb_array_elements(value) AS element WHERE jsonb_typeof(element) = 'string')
+            END
+        $text$;
+
+        -- The values of a field as an array: an array as it is, a value as an array of one, nothing as none.
+        CREATE FUNCTION prismrag_search_values(value jsonb) RETURNS jsonb
+        LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $values$
+            SELECT CASE
+                WHEN value IS NULL OR value = 'null'::jsonb THEN '[]'::jsonb
+                WHEN jsonb_typeof(value) = 'array' THEN value
+                ELSE jsonb_build_array(value)
+            END
+        $values$;
+
+        -- The text-search configuration of a language code (TextSearchConfigResolver).
+        CREATE FUNCTION prismrag_search_config(language text) RETURNS regconfig
+        LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $config$
+            SELECT CASE lower(split_part(coalesce(language, ''), '-', 1))
+        {{{TextSearchConfigResolver.SqlCases()}}}        ELSE 'simple'::regconfig
+            END
+        $config$;
+
+        CREATE FUNCTION {{{EnsureFunction}}}(collection text, spec jsonb, partitions integer, hnsw_m integer, hnsw_ef_construction integer)
+        RETURNS void
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = public, pg_temp
+        AS $ensure$
+        DECLARE
+            predicate constant text := $predicate${{{RowLevelSecurityPredicate}}}$predicate$;
+            application_role boolean := EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app');
+            registered jsonb;
+            field jsonb;
+            known jsonb;
+            field_name text;
+            field_type text;
+            dimensions integer;
+            operator_class text;
+            partition_name text;
+        BEGIN
+            IF collection IS NULL OR collection !~ '^[a-z][a-z0-9_]{0,39}$' THEN
+                RAISE EXCEPTION 'A collection name is a lower-case identifier of at most 40 characters, not "%".', collection USING ERRCODE = '22023';
+            END IF;
+            IF partitions IS NULL OR partitions NOT BETWEEN 1 AND 256 OR hnsw_m NOT BETWEEN 2 AND 100 OR hnsw_ef_construction NOT BETWEEN 4 AND 1000 THEN
+                RAISE EXCEPTION 'The partitions or HNSW parameters of the collection "%" are out of range.', collection USING ERRCODE = '22023';
+            END IF;
+            IF jsonb_typeof(spec) IS DISTINCT FROM 'array' THEN
+                RAISE EXCEPTION 'The fields of the collection "%" are not a list.', collection USING ERRCODE = '22023';
+            END IF;
+
+            FOR field IN SELECT value FROM jsonb_array_elements(spec) LOOP
+                field_name := field ->> 'name';
+                field_type := field ->> 'type';
+                IF field_name IS NULL OR field_name !~ '^[a-z][a-z0-9_]{0,47}$' THEN
+                    RAISE EXCEPTION 'A field name is a lower-case identifier of at most 48 characters, not "%".', field_name USING ERRCODE = '22023';
+                END IF;
+                IF field_type IS NULL OR field_type NOT IN ('keyword', 'text', 'integer', 'float', 'boolean', 'datetime', 'dense_vector', 'sparse_vector', 'json') THEN
+                    RAISE EXCEPTION 'The field "%" has the type "%", which the store does not know.', field_name, field_type USING ERRCODE = '22023';
+                END IF;
+                IF field_type = 'dense_vector' AND (field_name <> 'vector' OR (field ->> 'dimensions')::integer NOT BETWEEN 1 AND 16000
+                    OR coalesce(field ->> 'metric', '') NOT IN ('cosine', 'dot_product', 'euclidean')) THEN
+                    RAISE EXCEPTION 'The store keeps one dense vector, named vector, of 1 to 16000 dimensions; the field "%" is not one.', field_name USING ERRCODE = '22023';
+                END IF;
+            END LOOP;
+
+            -- Two hosts ensuring the same collection at once: the second waits, then finds it.
+            PERFORM pg_advisory_xact_lock(hashtext('prismrag_search:' || collection));
+            SELECT c.fields INTO registered FROM {{{CollectionsTable}}} AS c WHERE c.name = collection;
+
+            IF registered IS NULL THEN
+                IF to_regclass(format('%I', collection)) IS NOT NULL THEN
+                    RAISE EXCEPTION 'A table named "%" exists and is not a search collection.', collection USING ERRCODE = '42P07';
+                END IF;
+
+                EXECUTE format($ddl$
+                    CREATE TABLE %I (
+                        workspace_id uuid NOT NULL,
+                        id text COLLATE "C" NOT NULL,
+                        dataset_id uuid NOT NULL,
+                        document_id uuid NULL,
+                        generation integer NOT NULL,
+                        fields jsonb NOT NULL,
+                        available boolean GENERATED ALWAYS AS (fields -> 'available' IS DISTINCT FROM 'false'::jsonb) STORED,
+                        ts_config regconfig GENERATED ALWAYS AS (prismrag_search_config(fields ->> 'lang')) STORED,
+                        PRIMARY KEY (workspace_id, id)
+                    ) PARTITION BY HASH (workspace_id)
+                    $ddl$, collection);
+                EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', collection);
+                EXECUTE format('CREATE POLICY workspace_isolation ON %I USING %s WITH CHECK %s', collection, predicate, predicate);
+
+                -- A partition read directly is under the same policy as the table.
+                FOR i IN 0 .. partitions - 1 LOOP
+                    partition_name := collection || '_p' || i;
+                    EXECUTE format('CREATE TABLE %I PARTITION OF %I FOR VALUES WITH (MODULUS %s, REMAINDER %s)', partition_name, collection, partitions, i);
+                    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', partition_name);
+                    EXECUTE format('CREATE POLICY workspace_isolation ON %I USING %s WITH CHECK %s', partition_name, predicate, predicate);
+                    IF application_role THEN
+                        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', partition_name);
+                    END IF;
+                END LOOP;
+
+                EXECUTE format('CREATE INDEX %I ON %I (workspace_id, dataset_id, document_id)', 'ix_' || substr(md5(collection || ':scope'), 1, 24), collection);
+                EXECUTE format('CREATE INDEX %I ON %I USING gin (fields jsonb_path_ops)', 'ix_' || substr(md5(collection || ':fields'), 1, 24), collection);
+                IF application_role THEN
+                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', collection);
+                END IF;
+
+                registered := '[]'::jsonb;
+                INSERT INTO {{{CollectionsTable}}} (name, fields) VALUES (collection, registered);
+            END IF;
+
+            -- A field that exists must be the same; a new one is added. Only text and the vector need columns.
+            FOR field IN SELECT value FROM jsonb_array_elements(spec) LOOP
+                field_name := field ->> 'name';
+                field_type := field ->> 'type';
+                known := NULL;
+                SELECT value INTO known FROM jsonb_array_elements(registered) WHERE value ->> 'name' = field_name;
+                IF known IS NOT NULL THEN
+                    IF known IS DISTINCT FROM field THEN
+                        RAISE EXCEPTION 'The field "%" of the collection "%" exists with another definition. A collection changes only by gaining fields.', field_name, collection USING ERRCODE = '42P16';
+                    END IF;
+                    CONTINUE;
+                END IF;
+
+                IF field_type = 'text' THEN
+                    EXECUTE format(
+                        'ALTER TABLE %I ADD COLUMN %I tsvector GENERATED ALWAYS AS (to_tsvector(prismrag_search_config(fields ->> %L), coalesce(prismrag_search_text(fields -> %L), %L))) STORED',
+                        collection, 'tsv_' || field_name, 'lang', field_name, '');
+                    EXECUTE format('CREATE INDEX %I ON %I USING gin (%I)', 'ix_' || substr(md5(collection || ':tsv:' || field_name), 1, 24), collection, 'tsv_' || field_name);
+                ELSIF field_type = 'dense_vector' THEN
+                    dimensions := (field ->> 'dimensions')::integer;
+                    operator_class := CASE field ->> 'metric' WHEN 'cosine' THEN 'vector_cosine_ops' WHEN 'dot_product' THEN 'vector_ip_ops' ELSE 'vector_l2_ops' END;
+                    EXECUTE format('ALTER TABLE %I ADD COLUMN embedding vector(%s) NULL', collection, dimensions);
+                    EXECUTE format('CREATE INDEX %I ON %I USING hnsw (embedding %s) WITH (m = %s, ef_construction = %s)',
+                        'ix_' || substr(md5(collection || ':vector'), 1, 24), collection, operator_class, hnsw_m, hnsw_ef_construction);
+                END IF;
+
+                registered := registered || jsonb_build_array(field);
+            END LOOP;
+
+            UPDATE {{{CollectionsTable}}} SET fields = registered WHERE name = collection;
+        END
+        $ensure$;
+
+        CREATE FUNCTION {{{DropFunction}}}(collection text)
+        RETURNS void
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = public, pg_temp
+        AS $drop$
+        BEGIN
+            PERFORM pg_advisory_xact_lock(hashtext('prismrag_search:' || collection));
+            -- Only a registered collection: the function cannot drop any other table.
+            IF EXISTS (SELECT FROM {{{CollectionsTable}}} AS c WHERE c.name = collection) THEN
+                EXECUTE format('DROP TABLE IF EXISTS %I', collection);
+                DELETE FROM {{{CollectionsTable}}} AS c WHERE c.name = collection;
+            END IF;
+        END
+        $drop$;
+
+        REVOKE ALL ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) FROM PUBLIC;
+        REVOKE ALL ON FUNCTION {{{DropFunction}}}(text) FROM PUBLIC;
+
+        DO $grants$
+        BEGIN
+            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
+                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prismrag_app;
+                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prismrag_app;
+                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prismrag_app;
+                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prismrag_app;
+            END IF;
+        END
+        $grants$;
+        """;
+}

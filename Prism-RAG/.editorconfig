@@ -170,6 +170,12 @@ dotnet_diagnostic.CA2100.severity = none
 [src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/**.cs]
 dotnet_diagnostic.CA2100.severity = none
 
+# CA2100: the statements are built from the plugin's own fragments; every value goes in as a parameter, and the only
+# names put into SQL text are a collection's table, which CollectionName allows to be a plain identifier only, its
+# text columns, named by fields the register holds, and the role, checked to be a plain identifier.
+[src/Plugins/Search/PrismRag.Plugins.Search.Postgres/**.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 # CA2100: every statement is a constant; values go in as parameters.
 [src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/**.cs]
 dotnet_diagnostic.CA2100.severity = none

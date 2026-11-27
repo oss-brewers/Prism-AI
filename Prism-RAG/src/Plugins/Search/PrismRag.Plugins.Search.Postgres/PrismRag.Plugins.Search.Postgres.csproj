@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The search store on PostgreSQL (plugin search.postgres, design document 02, section 5): one table per
+    collection, hash-partitioned by workspace, with pgvector for the dense leg and the text-search types for the
+    lexical one. The migrator installs the functions that create collections; the hosts call them, because their
+    database role cannot change the schema itself.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -15,6 +15,7 @@
     <!-- The schemas of the first-party plugins that keep tables in the platform's database. -->
     <ProjectReference Include="../../Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <ProjectReference Include="../../Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
   </ItemGroup>
 
 </Project>

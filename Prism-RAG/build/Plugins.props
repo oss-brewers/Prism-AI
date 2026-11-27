@@ -11,6 +11,7 @@
 
   <ItemGroup Label="R1">
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
@@ -19,9 +20,9 @@
   </ItemGroup>
 
   <!--
-    The walking skeleton. Until the first real providers exist (the PostgreSQL search store and queue and the
-    file-system blob store of Phases 1 to 3), the hosts get the in-memory providers of the test toolkit, so
-    that they start at all. Nothing enables them outside the Development settings, and a build that must
+    The walking skeleton. Until a real code sandbox exists (the PostgreSQL search store and queue and the
+    file-system blob store arrived in Phases 1 to 3), the hosts get the in-memory providers of the test
+    toolkit, so that they start at all. Nothing enables them outside the Development settings, and a build that must
     not carry them sets PrismRagIncludeTestPlugins to false. This group goes when the real providers arrive.
   -->
   <ItemGroup Label="Walking skeleton" Condition="'$(PrismRagIncludeTestPlugins)' != 'false'">

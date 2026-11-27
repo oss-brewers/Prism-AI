@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 2 | 0 | 0 | 13 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 3 | 0 | 0 | 12 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **24** | **0** | **0** | **98** |
+| **Total** |  | **131** | **9** | **25** | **0** | **0** | **97** |
 <!-- summary:end -->
 
 ## Work packages
@@ -97,7 +97,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 3.1 | Datasets | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Datasets CRUD passes the authorization matrix and the isolation suite; see the record below |
 | 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | In review | 2026-11-27 |  | Complete; waits for WP-3.1. See its record |
-| 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | Not started |  |  |  |
+| 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | In review | 2026-11-27 |  | Complete; waits for WP-1.1. See its record |
 | 3.4 | Standard text analyser | M | 0.4 | Not started |  |  |  |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Not started |  |  |  |
 | 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
@@ -1028,6 +1028,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A route that declared `multipart/form-data` was refused with 415 before the permission filter ran, so a caller of another workspace learnt the route exists; the route declares no type and refuses a body that is not multipart itself. The framework's range processing needs a stream that seeks, which the blob store's is not; the route reads one range from the store. An empty multipart body threw rather than answering `upload.no_files`. The blob collector resolved the blob store when the host started, so a host without one failed to start rather than reporting the missing port; it resolves it when it runs.
 
+### WP-3.3 — PostgreSQL search plugin
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-1.1.
+
+| Delivered | Where |
+|---|---|
+| `PrismRag.Plugins.Search.Postgres` (plugin `search.postgres`, key `postgres`): `PostgresSearchIndexProvider`, `PostgresSearchIndex`, `SqlFilterTranslator`, `LexicalQueryTranslator`, `HybridSqlBuilder`, `TextSearchConfigResolver`, `PostgresSearchOptions`, the health check | `src/Plugins/Search/PrismRag.Plugins.Search.Postgres` |
+| The plugin's schema (`search_postgres`): the `vector` extension, the register `search_collections`, the functions the generated columns call, and the `SECURITY DEFINER` functions that create, extend and drop a collection | `SearchPostgresSchema.cs` |
+| A collection: a table hash-partitioned by workspace, row-level security on it and on every partition, HNSW on the vector, a `tsvector` column and GIN index per text field analysed by the record's language, GIN on the `jsonb` document of the other fields | the same |
+| Upsert by binary `COPY` into a staging table, then one merge per workspace; delete and patch by filter; get; scan by keyset over any fields; facets | `PostgresSearchIndex.cs`, `ScanKeys.cs` |
+| Hybrid search in one statement: lexical and dense top K, fused by weighted sum or reciprocal rank, rank features, highlights, paging | `HybridSqlBuilder.cs`, `LexicalQueryTranslator.cs` |
+| `ChunkCollection.Spec(dimensions)`, the chunk collection of design 02, section 5.2 | `PrismRag.Abstractions/Search/SearchSchema.cs` |
+| The migrator applies the plugin's scripts and ensures the chunk collections of the datasets' dimensions (`SearchCollectionsSeed`) | `src/Hosts/PrismRag.Migrator` |
+| The hosts compile the plugin in, and the development settings and the application model select it | `build/Plugins.props`, `appsettings.Development.json`, `AppHost.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PostgresSearchIndexConformance` and five masked runs (300 cases, 12 skipped for the masked capabilities), `SqlFilterTranslatorTests`, `LexicalQueryTranslatorTests`, `HybridSqlBuilderTests` (Unit), `CollectionLifecycleTests`, `ScopeEnforcementTests`, `BulkUpsertTests`, `PostgresFallbackTests` (Integration), all passing; `SearchPerformanceTests` (Perf), run by hand on the development machine: p50 237 ms, p95 311 ms over 100,000 records of 384 dimensions, with 24 words so that each query term is in about 80 % of the records. The first run, which analysed each term once per record, gave p95 493 ms; the terms are now analysed once per query for every configuration |
+| Completion criterion: the kit passes including the masked-capability runs, and the migrator's step calls the provider | Both: the kit passes on the full store and with fusion, rank features, regular expressions, highlights, facets and partial updates masked; `SearchCollectionsSeedTests` show the step ensuring a collection per dimension in use, and nothing for another store |
+| `verify`, every tier, the coverage gate | All pass: 1,544 unit, 367 component, 803 conformance (30 skipped for capabilities a store does not declare), 105 integration (one skipped), 6 end-to-end and 12 security tests, and the architecture tests. Coverage: `PrismRag.Plugins.Search.Postgres` 98.7 % line and 90.6 % branch, `PrismRag.Abstractions` 99.2 %, `PrismRag.Migrator` 98.4 % |
+
+**Found on the way.** The pipeline failed on the second WP-3.2 commit (`ebc5d19`): its changed lines were 89.9 % covered, below the 90 % required, because the local gate had measured them against an older base. `9407c95` covers the stream of parts and a session for a missing dataset. The platform writes ids as a prefix and 32 hexadecimal digits (`ds_…`), so a filter on a scope field parses that form, and a text test or a facet on one sees it, as in the other stores. An id column sorts by byte (`COLLATE "C"`), so ties in a ranking break the same way they do in the kit's reference computation. A literal `'{}'` cannot stand in a raw interpolated string with one `$`; the statements read the text of a JSON value another way there.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1285,3 +1308,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.2 | The upload route declares `multipart/form-data` | It declares no content type, and its handler refuses a body that is not multipart (`upload.no_files`); the OpenAPI description has no body for it | A declared type is enforced before the permission filter, which told a caller of another workspace that the route exists |
 | 2026-11-27 | 3.2 | Download with the framework's range processing | One range is read from the blob store itself and answered 206 with `Content-Range` | The store's stream does not seek |
 | 2026-11-27 | 3.2 | Resumable uploads at `/uploads` | At `/datasets/{id}/uploads`, with the parts at `…/{uploadId}/parts/{number}` | A session belongs to a dataset, so the dataset's permission filter guards it as it guards the document routes |
+| 2026-11-27 | 3.3 | `EnsureCollectionAsync` runs `CREATE TABLE` and `ALTER TABLE` itself | It calls a `SECURITY DEFINER` function the migrator installs, which validates the description and runs the DDL as its owner; dropping goes through a second function that drops only registered collections | The hosts' database role cannot change the schema (ADR-015, design 02 section 7); a new embedding dimension still needs a collection at run time. Recorded for confirmation as D10 in `todo.md` |
+| 2026-11-27 | 3.3 | One column per field, GIN on `tsvector` columns and `metadata` | Text fields have a `tsvector` column each; every other field is a key of one `jsonb` document with a GIN index | A field added later needs no table change unless it is text, and a filter reads any field the same way |
+| 2026-11-27 | 3.3 | Pre-analysed token columns for languages without a text-search configuration | Such a language uses `simple`, which keeps every word folded to lower case | No analyser serves those languages yet (WP-3.4 covers Latin scripts) |
+| 2026-11-27 | 3.3 | `SearchPerformanceTests` verified with `bench` | Written in the tier `Perf`, run by hand for the baseline in this record; `bench` arrives with WP-9.9 | No target runs the tier before then |
+| 2026-11-27 | 3.3 | The search store in development is the test double | The development settings and the application model select `search.postgres` | The real store exists now |

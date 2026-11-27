@@ -225,7 +225,7 @@ Records are grouped into **collections by vector dimension and metric**, shared 
 
 | Store | Isolation and partitioning inside a collection |
 |---|---|
-| PostgreSQL | Table `chunks_d{n}` hash-partitioned on `workspace_id`; row-level security on `workspace_id`; HNSW index per partition; b-tree on (`workspace_id`, `dataset_id`, `document_id`); GIN on the `tsvector` and on `metadata` |
+| PostgreSQL | Table `chunks_d{n}` hash-partitioned on `workspace_id`; row-level security on `workspace_id`, on the table and on each partition; HNSW index per partition; b-tree on (`workspace_id`, `dataset_id`, `document_id`); one `tsvector` column with a GIN index per text field, analysed with the configuration of the record's `lang`; the other fields in one `jsonb` document with a GIN index, which holds `metadata`. The hosts' role cannot change the schema, so a collection is created and extended through a `SECURITY DEFINER` function the migrator installs, which accepts only a validated description of the collection |
 | Qdrant | One collection per dimension; `workspace_id` as the tenant payload key with tenant-optimised indexing; payload indexes on filter fields; BM25 sparse vector for lexical search |
 | Elasticsearch / OpenSearch | One index per dimension with routing by `workspace_id`; filter on `workspace_id` and `dataset_id`; language analysers per `lang` sub-field |
 | Azure AI Search | One index per dimension; filterable `workspace_id`; semantic and vector profiles |
