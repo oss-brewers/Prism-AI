@@ -264,10 +264,12 @@ Kit cases:
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Infrastructure/Resilience` | `ProviderResiliencePipelines` | Named `HttpClient` per provider instance with: total timeout, attempt timeout, retry (exponential + jitter, honours `Retry-After`, max 3, only when no response bytes were consumed), circuit breaker (failure ratio over a sampling window), concurrency limiter |
-| | `SsrfGuardHandler` | Primary-handler wrapper validating resolved addresses; used here for user-supplied base URLs (full tool use in Phase 6) |
-| `PrismRag.Models` | `ProviderHealthTracker` | Tracks breaker state per instance; exposes status to the UI and health checks (degraded, never failing readiness) |
-| | `ModelErrors` mapping | `PortException` → `Error` codes `model.unavailable`, `model.rate_limited`, `model.timeout`, `model.auth_failed`, `model.bad_request` |
+| `PrismRag.Abstractions` | `IProviderHttpClientFactory`; `AuthenticationPortException`, `TimeoutPortException` | The port through which a model plugin gets the HTTP client of an instance, with an optional handler of its own outermost; the two failures the error mapping tells apart |
+| `PrismRag.Infrastructure/Resilience` | `ProviderHttpClients`, `AddProviderResilience`, `ProviderHttpOptions` | One named client whose resilience pipeline is selected per provider instance: concurrency limiter, total timeout, retry (exponential + jitter, honours `Retry-After`, max 3, only for failures before the response, so never a stream once begun), circuit breaker (failure ratio over a sampling window), attempt timeout; options under `PrismRag:Models:Http`, validated at start-up. The pipeline's failures become port exceptions |
+| | `SsrfGuard` | The primary handler: resolves the host once, refuses private addresses unless the host is allowed, checks every connection (redirects included) and connects to the address it checked; used here for user-supplied base URLs (full tool use in Phase 6) |
+| | `ProviderHealthTracker`, `ProviderHealthCheck` | Tracks breaker state per instance; exposes status to the UI (`GET /api/v1/system/providers`, platform administrators) and health checks (degraded, never failing readiness) |
+| `PrismRag.Models.Contracts` | `ModelErrors` mapping | `PortException` → `Error` codes `model.unavailable`, `model.rate_limited`, `model.timeout`, `model.auth_failed`, `model.bad_request` |
+| `PrismRag.Plugins.Models.*` | the OpenAI, OpenAI-compatible and Ollama plugins | Take the instance's client from `IProviderHttpClientFactory` when the host gives one; map 401/403 and 408 to the new failures |
 
 **Tests** — `PrismRag.Infrastructure.Tests`, `PrismRag.Models.Tests`
 
@@ -280,7 +282,7 @@ Kit cases:
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 
-**Done when:** the fault-injection cases in the gateway component suite pass and provider health is visible on `/admin/status` (stubbed page until Phase 9).
+**Done when:** the fault-injection cases in the gateway component suite pass and provider health is visible at `GET /api/v1/system/providers`; the stubbed `/admin/status` page that shows it until Phase 9 comes with WP-2.9.
 
 ---
 
@@ -295,6 +297,7 @@ Kit cases:
 | `prismrag-web/src/components` | `SchemaForm` | Moves onto the JSON-Schema form library with the Fluent theme (`@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8`) behind the props WP-1.12 gave it, for nested objects, conditional fields and the UI hints of the provider schemas; WP-1.12 built only the flat subset |
 | `prismrag-web/src/features/settings` | `ModelProvidersPage` | Catalogue cards; instance list per provider; add/edit instance dialog rendered by `SchemaForm` from the provider's schema; check-connection button with result; model list with capability badges and enable toggles; add manual model dialog |
 | | `DefaultModelsPanel` | One selector per capability from `/models?capability=` |
+| `prismrag-web/src/features/admin` | `ProviderHealthPanel` | The stubbed `/admin/status` page until Phase 9: each provider instance with the state of its circuit, from `GET /api/v1/system/providers` |
 | | `ModelPlaygroundDialog` | Send a prompt (streaming) or an embedding request to a chosen model; show output and usage |
 | `prismrag-web/src/components` | `ModelSelector` | Reusable, grouped by provider and instance, filtered by capability |
 | `PrismRag.Cli` | `provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset`, `model chat|embed` | |
@@ -306,6 +309,7 @@ Kit cases:
 | `prismrag-web` (Vitest) | `ModelProvidersPageTests` | Unit (Vitest) | renders catalogue · add instance validates schema-required fields · secret field never pre-filled on edit · check connection shows success and error states · toggle model calls API |
 | | `ModelSelectorTests` | Unit | filters by capability · groups correctly · shows default marker · empty state guides to settings |
 | | `DefaultModelsPanelTests` | Unit | set and reset per capability |
+| | `ProviderHealthPanelTests` | Unit | lists each instance with its state · empty state when every provider is healthy |
 | `PrismRag.Cli.Tests` | `ProviderCommandsTests` | E2E | add instance → check → list models → set default → `model chat` streams output (scripted provider) |
 | `PrismRag.UI.E2E` | `ModelSetupJourneyTests` | UI | step 3 of journey J1 end to end; accessibility audit |
 

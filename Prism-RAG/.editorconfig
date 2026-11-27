@@ -198,6 +198,11 @@ dotnet_diagnostic.CA2100.severity = none
 [tests/PrismRag.Conformance/ProviderHttpScript.cs]
 dotnet_diagnostic.RS0030.severity = none
 
+# RS0030, CA2000: the providers' HTTP clients are made here, over the factory's pooled handler with its resilience pipeline and guard, which is what the rule asks for; a client owns its handlers, and a connection's stream its socket.
+[src/BuildingBlocks/PrismRag.Infrastructure/Resilience/ProviderResilience.cs]
+dotnet_diagnostic.RS0030.severity = none
+dotnet_diagnostic.CA2000.severity = none
+
 # CA1308: email addresses are kept in lower case, the form people read and type; the column compares without case anyway.
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none
@@ -222,3 +227,7 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.CA2025.severity = none
 # The SQL a test runs is written by the test itself, to set up or inspect a database; no input reaches it.
 dotnet_diagnostic.CA2100.severity = none
+
+# RS0030: the tests of the guard drive its primary handler directly, with a client of their own, to see what it refuses before any connection.
+[tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
+dotnet_diagnostic.RS0030.severity = none

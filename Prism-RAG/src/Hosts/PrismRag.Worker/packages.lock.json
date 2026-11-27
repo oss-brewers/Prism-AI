@@ -305,6 +305,7 @@
           "Microsoft.Extensions.Configuration.Binder": "[11.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks": "[11.0.0, )",
           "Microsoft.Extensions.Hosting.Abstractions": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
           "Microsoft.ML.Tokenizers": "[3.0.0, )",
           "Microsoft.ML.Tokenizers.Data.Cl100kBase": "[3.0.0, )",

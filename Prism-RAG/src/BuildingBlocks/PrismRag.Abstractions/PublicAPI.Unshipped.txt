@@ -787,6 +787,10 @@ PrismRag.Abstractions.Documents.TableCell.RowSpan.init -> void
 PrismRag.Abstractions.Documents.TableCell.TableCell(int Row, int Column, string! Text, int RowSpan = 1, int ColumnSpan = 1, bool IsHeader = false) -> void
 PrismRag.Abstractions.Documents.TableCell.Text.get -> string!
 PrismRag.Abstractions.Documents.TableCell.Text.init -> void
+PrismRag.Abstractions.Errors.AuthenticationPortException
+PrismRag.Abstractions.Errors.AuthenticationPortException.AuthenticationPortException() -> void
+PrismRag.Abstractions.Errors.AuthenticationPortException.AuthenticationPortException(string! message) -> void
+PrismRag.Abstractions.Errors.AuthenticationPortException.AuthenticationPortException(string! message, System.Exception! innerException) -> void
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException.Capability.get -> string?
 PrismRag.Abstractions.Errors.CapabilityNotSupportedException.CapabilityNotSupportedException() -> void
@@ -808,6 +812,10 @@ PrismRag.Abstractions.Errors.ThrottledPortException.ThrottledPortException() -> 
 PrismRag.Abstractions.Errors.ThrottledPortException.ThrottledPortException(string! message) -> void
 PrismRag.Abstractions.Errors.ThrottledPortException.ThrottledPortException(string! message, System.Exception! innerException) -> void
 PrismRag.Abstractions.Errors.ThrottledPortException.ThrottledPortException(string! message, System.TimeSpan retryAfter, System.Exception? innerException = null) -> void
+PrismRag.Abstractions.Errors.TimeoutPortException
+PrismRag.Abstractions.Errors.TimeoutPortException.TimeoutPortException() -> void
+PrismRag.Abstractions.Errors.TimeoutPortException.TimeoutPortException(string! message) -> void
+PrismRag.Abstractions.Errors.TimeoutPortException.TimeoutPortException(string! message, System.Exception! innerException) -> void
 PrismRag.Abstractions.Errors.TransientPortException
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException() -> void
 PrismRag.Abstractions.Errors.TransientPortException.TransientPortException(string! message) -> void
@@ -991,6 +999,8 @@ PrismRag.Abstractions.Models.IModelProviderPlugin
 PrismRag.Abstractions.Models.IModelProviderPlugin.CheckConnectionAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ConnectionCheck!>!
 PrismRag.Abstractions.Models.IModelProviderPlugin.Descriptor.get -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
 PrismRag.Abstractions.Models.IModelProviderPlugin.ListModelsAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.ModelDescriptor!>!>!
+PrismRag.Abstractions.Models.IProviderHttpClientFactory
+PrismRag.Abstractions.Models.IProviderHttpClientFactory.CreateClient(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Net.Http.DelegatingHandler? outermost = null) -> System.Net.Http.HttpClient!
 PrismRag.Abstractions.Models.IRerankModelFactory
 PrismRag.Abstractions.Models.IRerankModelFactory.CreateReranker(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.IReranker!
 PrismRag.Abstractions.Models.IReranker

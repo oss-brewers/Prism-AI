@@ -67,15 +67,33 @@ A **playground** lets an admin send a test prompt (streaming) or an embedding re
 
 Every model call records input, output, cached and reasoning tokens and a call count, per workspace, user, model and **feature** (`chat`, `ingestion.embed`, `enrichment.keywords`, …) (FR-MOD-014). Owners and Admins see a usage report by day, feature, model and user, with CSV export, at `GET /api/v1/workspaces/{id}/usage` and `/usage/export` (the last 30 days unless `from` and `to` say otherwise; a year at most; `feature` and `model` filter). Recording never slows the call down. The events are kept for 13 months (`PrismRag:Models:Usage:EventRetentionMonths`); a daily summary is kept beyond them, and the report reads it for older days. Documents, pages and storage join the report, with quotas, in WP-9.3; see [Administration](administration.md).
 
-### Limits and resilience (designed, WP-2.3, WP-2.8)
+### Limits and resilience (available, WP-2.3, WP-2.8)
 
-- **Retries**: transient and rate-limit errors are retried at most 3 times, with exponential backoff and jitter, honouring the provider's `Retry-After`. A streamed answer is never retried once its first token has arrived.
+- **Retries**: transient and rate-limit errors are retried at most 3 times, with exponential backoff and jitter, honouring the provider's `Retry-After`. A streamed answer is never retried once it has begun.
 - **Rate limits per instance**: request and token budgets from the model's metadata or settings. Interactive work (chat) fails fast beyond a short wait; background work (ingestion, compilation) waits in a lower-priority lane.
-- **Circuit breaker**: an instance that keeps failing is marked unhealthy and calls stop for a while; its state is shown to admins as provider health (degraded, never failing readiness).
-- **Timeouts**: a total and a per-attempt timeout on every call.
-- **Safety**: user-supplied base URLs are checked against server-side request forgery.
+- **Circuit breaker**: each instance has its own. When half the calls of the last 30 seconds fail (10 calls at least), calls stop for 30 seconds and fail with `model.unavailable`; then one call probes the provider. Platform administrators see each instance's state at `GET /api/v1/system/providers` (`closed`, `open` or `half-open`), and the `model-providers` health check is degraded while a circuit is not closed, never failing readiness.
+- **Timeouts**: 180 seconds for a call with its retries, 120 seconds for one attempt.
+- **Concurrency**: 32 calls at a time to an instance from each host, 64 more waiting; beyond that a call fails with `model.rate_limited`.
+- **Safety**: a provider is never reached at a loopback, private, link-local, cloud-metadata or multicast address, however its base URL writes it, and a redirect to one is refused too. A model server on your own network, or Ollama on the same machine, must be allowed by name in `PrismRag:Models:Http:AllowedHosts`, such as `PrismRag__Models__Http__AllowedHosts__0=ollama`. The Development settings allow `localhost`.
 
-Errors you may see: `model.unavailable`, `model.rate_limited`, `model.timeout`, `model.auth_failed`, `model.bad_request`, `model.not_configured`.
+| Setting under `PrismRag:Models:Http` | Default | Meaning |
+|---|---|---|
+| `TotalTimeout`, `AttemptTimeout` | `00:03:00`, `00:02:00` | A call with its retries; one attempt |
+| `MaxRetries`, `RetryDelay` | `3`, `00:00:01` | Retries of a transient failure, and the first delay, doubled each time with jitter |
+| `FailureRatio`, `MinimumThroughput`, `SamplingDuration`, `BreakDuration` | `0.5`, `10`, `00:00:30`, `00:00:30` | When an instance's circuit opens, and for how long |
+| `MaxConcurrency`, `QueueLimit` | `32`, `64` | Calls at a time to an instance, and calls waiting |
+| `AllowedHosts`, `AllowPrivateNetworks` | empty, `false` | Hosts that may resolve to a private address; whether every host may |
+
+Errors you may see when a call fails:
+
+| Error code | Status | When |
+|---|---|---|
+| `model.rate_limited` | 429 | The provider or the instance's limits refused the call; `Retry-After` says when to try again, where known |
+| `model.timeout` | 504 | The provider did not answer in time |
+| `model.unavailable` | 503 | The provider failed, could not be reached, or its circuit is open |
+| `model.auth_failed` | 503 | The provider refused the instance's credentials: check its key |
+| `model.bad_request` | 422 | The provider refused the request itself, or the base URL resolves to a private address that is not allowed |
+| `model.not_configured` | 422 | No model is chosen for what was asked |
 
 ### Model groups (designed, WP-9.5, R3)
 

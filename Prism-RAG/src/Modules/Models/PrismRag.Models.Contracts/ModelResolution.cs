@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Models;
 using PrismRag.SharedKernel;
@@ -101,4 +102,27 @@ public sealed record ProviderInstanceChanged(Guid InstanceId, WorkspaceId Worksp
 {
     /// <inheritdoc />
     public static string EventType => "models.provider_instance_changed";
+}
+
+/// <summary>
+/// The errors a feature answers with when a model call fails (WP-2.8): each port failure of a provider becomes an error
+/// with a <c>model.</c> code and the HTTP status of its kind.
+/// </summary>
+public static class ModelErrors
+{
+    /// <summary>The error a provider's failure is.</summary>
+    public static Error From(PortException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception switch
+        {
+            ThrottledPortException throttled => Error.RateLimited(
+                ModelsErrorCodes.RateLimited,
+                throttled.RetryAfter is { } wait ? $"The model provider is limiting calls. Try again in {Math.Ceiling(wait.TotalSeconds):0} seconds." : "The model provider is limiting calls. Try again shortly."),
+            TimeoutPortException => Error.DependencyFailed(ModelsErrorCodes.Timeout, "The model provider did not answer in time."),
+            TransientPortException => Error.DependencyFailed(ModelsErrorCodes.ProviderUnavailable, "The model provider is not answering. Try again shortly."),
+            AuthenticationPortException => Error.DependencyFailed(ModelsErrorCodes.AuthFailed, "The model provider refused the instance's credentials. An administrator checks the instance's key."),
+            _ => Error.Unprocessable(ModelsErrorCodes.BadRequest, "The model provider refused the request."),
+        };
+    }
 }

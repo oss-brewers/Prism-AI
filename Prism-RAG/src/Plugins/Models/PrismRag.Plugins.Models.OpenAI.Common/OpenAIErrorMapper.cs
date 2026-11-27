@@ -23,9 +23,10 @@ public static class OpenAIErrorMapper
             PortException => null,
             OperationCanceledException when cancellationToken.IsCancellationRequested => null,
             ClientResultException result => FromStatus(result.Status, result),
+            HttpRequestException { InnerException: PortException inner } => inner,
             HttpRequestException http when http.StatusCode is { } status => FromStatus((int)status, http),
             HttpRequestException or IOException => new TransientPortException("The provider could not be reached.", exception),
-            OperationCanceledException or TimeoutException => new TransientPortException("The provider did not answer in time.", exception),
+            OperationCanceledException or TimeoutException => new TimeoutPortException("The provider did not answer in time.", exception),
             JsonException or FormatException or InvalidOperationException or ArgumentOutOfRangeException or KeyNotFoundException =>
                 new PermanentPortException("The provider's answer could not be read.", exception),
             _ => null,
@@ -38,9 +39,10 @@ public static class OpenAIErrorMapper
         ArgumentNullException.ThrowIfNull(cause);
         return status switch
         {
-            401 or 403 => new PermanentPortException("The provider refused the credentials.", cause),
+            401 or 403 => new AuthenticationPortException("The provider refused the credentials.", cause),
             429 => new ThrottledPortException("The provider is limiting requests.", RetryAfter(cause) ?? TimeSpan.FromSeconds(1), cause),
-            0 or 408 or >= 500 => new TransientPortException($"The provider failed ({(status == 0 ? "no answer" : status.ToString(CultureInfo.InvariantCulture))}).", cause),
+            408 => new TimeoutPortException("The provider timed out the request (408).", cause),
+            0 or >= 500 => new TransientPortException($"The provider failed ({(status == 0 ? "no answer" : status.ToString(CultureInfo.InvariantCulture))}).", cause),
             _ => new PermanentPortException($"The provider refused the request ({status.ToString(CultureInfo.InvariantCulture)}).", cause),
         };
     }

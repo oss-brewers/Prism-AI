@@ -197,13 +197,14 @@ public sealed class OpenAIErrorMapperTests
     {
         var none = CancellationToken.None;
         OpenAIErrorMapper.Map(Failure(400), none).Should().BeOfType<PermanentPortException>();
-        OpenAIErrorMapper.Map(Failure(403), none).Should().BeOfType<PermanentPortException>();
+        OpenAIErrorMapper.Map(Failure(403), none).Should().BeOfType<AuthenticationPortException>();
         OpenAIErrorMapper.Map(Failure(429), none).Should().BeOfType<ThrottledPortException>().Which.RetryAfter.Should().Be(TimeSpan.FromSeconds(1));
-        OpenAIErrorMapper.Map(Failure(408), none).Should().BeOfType<TransientPortException>();
+        OpenAIErrorMapper.Map(Failure(408), none).Should().BeOfType<TimeoutPortException>();
+        OpenAIErrorMapper.Map(new HttpRequestException("guarded", new PermanentPortException("private")), none).Should().BeOfType<PermanentPortException>();
         OpenAIErrorMapper.Map(new HttpRequestException("down", null, HttpStatusCode.BadGateway), none).Should().BeOfType<TransientPortException>();
         OpenAIErrorMapper.Map(new HttpRequestException("refused"), none).Should().BeOfType<TransientPortException>();
         OpenAIErrorMapper.Map(new IOException("reset"), none).Should().BeOfType<TransientPortException>();
-        OpenAIErrorMapper.Map(new TimeoutException(), none).Should().BeOfType<TransientPortException>();
+        OpenAIErrorMapper.Map(new TimeoutException(), none).Should().BeOfType<TimeoutPortException>();
         OpenAIErrorMapper.Map(new System.Text.Json.JsonException(), none).Should().BeOfType<PermanentPortException>();
         OpenAIErrorMapper.Map(new PermanentPortException("kept"), none).Should().BeNull("a port failure stays as it is");
         OpenAIErrorMapper.Map(new NotSupportedException(), none).Should().BeNull();

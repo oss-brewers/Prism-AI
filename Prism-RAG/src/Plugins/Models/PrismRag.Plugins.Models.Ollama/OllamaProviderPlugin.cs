@@ -40,7 +40,7 @@ public sealed class ModelsOllamaPlugin() : PrismRagPluginBase(PluginId, "Ollama 
 /// each can do and its context size from the server's model information, and a connection check. A key is sent when the
 /// instance has one, for a server behind a proxy that asks for it.
 /// </summary>
-public sealed class OllamaProviderPlugin(ISecretStore secrets) : IModelProviderPlugin, IChatModelFactory, IEmbeddingModelFactory
+public sealed class OllamaProviderPlugin(ISecretStore secrets, IProviderHttpClientFactory? httpClients = null) : IModelProviderPlugin, IChatModelFactory, IEmbeddingModelFactory
 {
     /// <summary>The provider's id.</summary>
     public const string ProviderId = "ollama";
@@ -175,11 +175,22 @@ public sealed class OllamaProviderPlugin(ISecretStore secrets) : IModelProviderP
         var timeout = instance.Settings.TryGetValue("timeoutSeconds", out var text) && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
             ? TimeSpan.FromSeconds(seconds)
             : DefaultTimeout;
-        var http = new HttpClient(new OllamaHttpHandler(secrets, instance.Credential) { InnerHandler = new SocketsHttpHandler() }, disposeHandler: true)
+        // With the host's factory the client has the instance's resilience pipeline and the guard against private
+        // addresses beneath the plugin's own handler; without one, as in the plugin's own tests, it has only the handler.
+        var handler = new OllamaHttpHandler(secrets, instance.Credential);
+        HttpClient http;
+        if (httpClients is not null)
         {
-            BaseAddress = instance.Endpoint ?? DefaultEndpoint,
-            Timeout = timeout,
-        };
+            http = httpClients.CreateClient(instance, handler);
+        }
+        else
+        {
+            handler.InnerHandler = new SocketsHttpHandler();
+            http = new HttpClient(handler, disposeHandler: true);
+        }
+
+        http.BaseAddress = instance.Endpoint ?? DefaultEndpoint;
+        http.Timeout = timeout;
         return new OllamaApiClient(http, model ?? string.Empty);
     }
 }
@@ -220,9 +231,10 @@ internal static class OllamaErrors
 {
     public static PortException FromStatus(int status, TimeSpan? retryAfter) => status switch
     {
-        401 or 403 => new PermanentPortException("The Ollama server refused the credentials."),
+        401 or 403 => new AuthenticationPortException("The Ollama server refused the credentials."),
         429 => new ThrottledPortException("The Ollama server is limiting requests.", retryAfter ?? TimeSpan.FromSeconds(1)),
-        408 or >= 500 => new TransientPortException($"The Ollama server failed ({status.ToString(CultureInfo.InvariantCulture)})."),
+        408 => new TimeoutPortException("The Ollama server timed out the request (408)."),
+        >= 500 => new TransientPortException($"The Ollama server failed ({status.ToString(CultureInfo.InvariantCulture)})."),
         _ => new PermanentPortException($"The Ollama server refused the request ({status.ToString(CultureInfo.InvariantCulture)})."),
     };
 
@@ -231,8 +243,9 @@ internal static class OllamaErrors
     {
         PortException => null,
         OperationCanceledException when cancellationToken.IsCancellationRequested => null,
+        HttpRequestException { InnerException: PortException inner } => inner,
         HttpRequestException or IOException => new TransientPortException("The Ollama server could not be reached.", exception),
-        OperationCanceledException or TimeoutException => new TransientPortException("The Ollama server did not answer in time.", exception),
+        OperationCanceledException or TimeoutException => new TimeoutPortException("The Ollama server did not answer in time.", exception),
         JsonException or FormatException or InvalidOperationException => new PermanentPortException("The Ollama server's answer could not be read.", exception),
         _ => null,
     };

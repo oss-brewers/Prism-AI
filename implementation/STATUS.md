@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 and WP-2.7 (complete; they wait for WP-2.5 or WP-2.3) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.8 (complete; they wait for WP-2.5 or WP-2.3) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 1 | 6 | 0 | 0 | 2 |
+| 2 — Model Gateway | R1 | 9 | 1 | 7 | 0 | 0 | 1 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **20** | **0** | **0** | **102** |
+| **Total** |  | **131** | **9** | **21** | **0** | **0** | **101** |
 <!-- summary:end -->
 
 ## Work packages
@@ -88,7 +88,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | In review | 2026-11-27 |  | Complete but for one Live run, which needs credentials; becomes Done when that run is made and WP-2.3 is Done. Both plugins pass `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED`; see the record below |
 | 2.6 | Ollama plugin | S | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. Both kits pass; see the record below |
 | 2.7 | Usage metering and reporting | M | 2.3 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.3 is. A controlled run of scripted calls gives a report whose totals match exactly; see the record below |
-| 2.8 | Provider resilience and error mapping | M | 2.5 | Not started |  |  |  |
+| 2.8 | Provider resilience and error mapping | M | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. The fault-injection cases pass and provider health is visible at `GET /api/v1/system/providers`; see the record below |
 | 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | Not started |  |  |  |
 
 ### Phase 3 — Knowledge and Ingestion (R1)
@@ -939,6 +939,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The solution gives every entity PostgreSQL's `xmin` as its row version, and an insert into a partitioned table cannot return a system column, so the first insert of a usage event failed; an append-only row now goes without one. Under the load of the whole conformance tier, the scripted server of the model kits took longer than a case's timeout to answer its first request, and a request that timed out reached the server during the next case; the server now answers one request of its own before any case runs, and the kits' instances wait ten seconds. A user id is written in the report as its GUID, not as the prefixed id the API uses for users elsewhere.
 
+### WP-2.8 — Provider resilience and error mapping
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-2.5.
+
+| Delivered | Where |
+|---|---|
+| `IProviderHttpClientFactory`, the port through which a model plugin gets an instance's HTTP client, with a handler of its own outermost if it needs one; `AuthenticationPortException` and `TimeoutPortException` | `PrismRag.Abstractions/Models`, `PrismRag.Abstractions/Errors` |
+| `AddProviderResilience`: one named client whose resilience pipeline is chosen per instance, a concurrency limiter, total timeout, retry (exponential with jitter, `Retry-After`, three at most, only before the response), circuit breaker and attempt timeout, with its failures as port exceptions; options under `PrismRag:Models:Http`, validated at start-up | `src/BuildingBlocks/PrismRag.Infrastructure/Resilience/ProviderResilience.cs` |
+| `SsrfGuard`, the primary handler: the host resolved once, loopback, private, link-local, metadata and multicast addresses and their IPv4-mapped forms refused unless the host is allowed, every connection checked (a redirect's too), and the connection made to the address checked | the same file |
+| `ProviderHealthTracker` and the `model-providers` health check, degraded while a circuit is open or half-open and never unhealthy; `GET /api/v1/system/providers` for platform administrators | the same file, `PrismRag.Platform/Endpoints/SystemEndpoints.cs` |
+| `ModelErrors.From`: `model.rate_limited` (429), `model.timeout` (504), `model.unavailable` and `model.auth_failed` (503), `model.bad_request` (422) | `PrismRag.Models.Contracts/ModelResolution.cs` |
+| The OpenAI, OpenAI-compatible and Ollama plugins take the instance's client from the factory when the host gives one, and map 401/403 and 408 to the new failures; the Development settings allow `localhost`, for Ollama on the same machine | `src/Plugins/Models`, `appsettings.Development.json` of the API host and the worker |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `ProviderResilienceTests` (Component, scripted handler and fake time), `SsrfGuardHandlerTests`, `ProviderHealthTrackerTests`, `ModelErrorMappingTests` (Unit), and `ProviderHealthEndpointTests` |
+| Completion criterion: the fault-injection cases pass and provider health is visible | The seven fault cases pass; `GET /api/v1/system/providers` lists each instance with its circuit's state, and the authorization matrix admits only platform administrators to it. The stubbed admin page that shows it is planned with WP-2.9 |
+| Existing suites | The plugin suites and both model kits pass over the changed plugins |
+| `verify`, every tier, the coverage gate | All pass: 1,369 unit, 333 component, 503 conformance, 79 integration, 6 end-to-end and 10 security tests, and the architecture tests. Coverage: `PrismRag.Infrastructure` 96.5 % line and 89.7 % branch, `PrismRag.Models` 98.8 % and 92.1 %, `PrismRag.Platform` 98.7 % and 92.8 %; 367 of 388 changed lines covered (94.6 %, 90 % required) |
+
+**Found on the way.** The guard first connected only to the first address a host resolved to, so `localhost`, which resolves to `::1` before `127.0.0.1`, failed against a server that listened on IPv4 only; it now tries each allowed address in turn. The formatter turned the test server's read into `ReadExactlyAsync`, which waited for a full buffer that never came; the server now reads the request's lines. An unavailable provider answers 503, not 502: the problem mapping gives `DependencyFailed` 503 and its timeouts 504.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1171,3 +1193,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.7 | The columns of `usage_events` and `usage_daily` (design 02 section 4.2) | `usage_events` also has `kind` and `units`; `usage_daily` keys on kind, feature, provider, instance, model and user, the empty id standing for the platform's own work, and counts calls and failures; `UsageRecord` gains `Instance` and `ReasoningTokens` | The report groups by model and user, and a key cannot hold a null. Design 02 corrected |
 | 2026-11-27 | 2.7 | Every entity has the `xmin` row version | `[AppendOnlyRow]` leaves a row without one | PostgreSQL cannot return a system column from an insert into a partitioned table. Design 02 section 3 corrected |
 | 2026-11-27 | 2.7 | `PartitionMaintenanceTests` in `PrismRag.Platform.Tests` | In `PrismRag.Infrastructure.Tests`, where the maintenance is | The job of the Platform module only runs it |
+| 2026-11-27 | 2.8 | `ProviderResiliencePipelines` and `SsrfGuardHandler` | `ProviderHttpClients` with `AddProviderResilience`, and `SsrfGuard`, which makes the primary handler | One named client with a pipeline selected per instance is what the resilience library offers; the guard is the handler's connect callback, not a handler of its own. The plan is corrected; the test classes keep their names |
+| 2026-11-27 | 2.8 | `ProviderHealthTracker` in `PrismRag.Models` | In `PrismRag.Infrastructure/Resilience`, with the pipeline whose breaker reports to it | The breaker's callbacks are in the infrastructure; the Platform route reads the tracker without referring to the Models module |
+| 2026-11-27 | 2.8 | Provider health visible on `/admin/status` (stubbed page) | `GET /api/v1/system/providers` now; the stubbed page, `ProviderHealthPanel`, with WP-2.9 | WP-2.9 builds the web client's model pages; WP-2.9 of the plan gains the panel and its test |
+| 2026-11-27 | 2.8 | The port exceptions of design 03 section 4 (rule 5 for plugins) | `AuthenticationPortException` (permanent) and `TimeoutPortException` (transient) added, and `IProviderHttpClientFactory` | The error mapping tells a refused key and a timeout from other failures; the plugins reach the platform's pipeline only through a port. Design 03 corrected |
+| 2026-11-27 | 2.8 | A private address is refused | The Development settings allow `localhost` | Ollama on the developer's machine is the common local set-up |

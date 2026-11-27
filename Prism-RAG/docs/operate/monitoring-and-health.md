@@ -25,9 +25,9 @@ A trace follows work across process boundaries: a scheduled job carries the trac
 | Endpoint | Checks | Use it for |
 |---|---|---|
 | `/health/live` | Only the checks tagged `live`: today the check `self`, which always passes while the process runs | A liveness probe: restart the process when it stops answering |
-| `/health/ready` | Every registered check, including `plugins` (the health of every enabled plugin) | A readiness probe: send traffic or work only when it passes |
+| `/health/ready` | Every registered check, including `plugins` (the health of every enabled plugin) and `model-providers` (the circuits of the model provider instances) | A readiness probe: send traffic or work only when it passes |
 
-Both endpoints use the framework's health-check responses: the body is `Healthy`, `Degraded` or `Unhealthy`; `Unhealthy` is answered with status 503, the other two with 200. The `plugins` check reports:
+Both endpoints use the framework's health-check responses: the body is `Healthy`, `Degraded` or `Unhealthy`; `Unhealthy` is answered with status 503, the other two with 200. The `model-providers` check is `Degraded` while any instance's circuit is open or half-open, and names them; it is never `Unhealthy`, since one provider being down does not stop a host from taking work. Platform administrators see each instance at `GET /api/v1/system/providers`. The `plugins` check reports:
 
 - **Unhealthy** when a plugin that serves a selected infrastructure port (the queue, the blob store, the secret store and so on) is unhealthy;
 - **Degraded** when some other plugin has trouble: this is reported but does not take the host out of service;

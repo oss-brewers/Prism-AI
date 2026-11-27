@@ -112,6 +112,7 @@ PrismRag.Models.Contracts.InstanceModelResponse.Stale.get -> bool
 PrismRag.Models.Contracts.InstanceModelResponse.Stale.init -> void
 PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.get -> string?
 PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.init -> void
+PrismRag.Models.Contracts.ModelErrors
 PrismRag.Models.Contracts.ModelLane
 PrismRag.Models.Contracts.ModelLane.Background = 1 -> PrismRag.Models.Contracts.ModelLane
 PrismRag.Models.Contracts.ModelLane.Interactive = 0 -> PrismRag.Models.Contracts.ModelLane
@@ -317,6 +318,8 @@ PrismRag.Models.Contracts.UsageTotals.OutputTokens.init -> void
 PrismRag.Models.Contracts.UsageTotals.ReasoningTokens.get -> long
 PrismRag.Models.Contracts.UsageTotals.ReasoningTokens.init -> void
 PrismRag.Models.Contracts.UsageTotals.UsageTotals(long Calls, long Failures, long InputTokens, long OutputTokens, long CachedTokens, long ReasoningTokens, long DurationMilliseconds) -> void
+const PrismRag.Models.Contracts.ModelsErrorCodes.AuthFailed = "model.auth_failed" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.BadRequest = "model.bad_request" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.CapabilityMissing = "model.capability_missing" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNameTaken = "model.instance_name_taken" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNotFound = "model.instance_not_found" -> string!
@@ -327,7 +330,9 @@ const PrismRag.Models.Contracts.ModelsErrorCodes.ModelNotFound = "model.not_foun
 const PrismRag.Models.Contracts.ModelsErrorCodes.NotConfigured = "model.not_configured" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnavailable = "model.unavailable" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnknown = "model.provider_unknown" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.RateLimited = "model.rate_limited" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ReferenceInvalid = "model.reference_invalid" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.Timeout = "model.timeout" -> string!
 const PrismRag.Models.Contracts.UsageErrorCodes.RangeInvalid = "usage.range_invalid" -> string!
 override PrismRag.Models.Contracts.AddManualModelRequest.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.AddManualModelRequest.GetHashCode() -> int
@@ -394,6 +399,7 @@ static PrismRag.Models.Contracts.DefaultModelResponse.operator !=(PrismRag.Model
 static PrismRag.Models.Contracts.DefaultModelResponse.operator ==(PrismRag.Models.Contracts.DefaultModelResponse? left, PrismRag.Models.Contracts.DefaultModelResponse? right) -> bool
 static PrismRag.Models.Contracts.InstanceModelResponse.operator !=(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
 static PrismRag.Models.Contracts.InstanceModelResponse.operator ==(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelErrors.From(PrismRag.Abstractions.Errors.PortException! exception) -> PrismRag.SharedKernel.Error!
 static PrismRag.Models.Contracts.ModelProviderResponse.operator !=(PrismRag.Models.Contracts.ModelProviderResponse? left, PrismRag.Models.Contracts.ModelProviderResponse? right) -> bool
 static PrismRag.Models.Contracts.ModelProviderResponse.operator ==(PrismRag.Models.Contracts.ModelProviderResponse? left, PrismRag.Models.Contracts.ModelProviderResponse? right) -> bool
 static PrismRag.Models.Contracts.ModelRef.Parse(string! text) -> PrismRag.Models.Contracts.ModelRef

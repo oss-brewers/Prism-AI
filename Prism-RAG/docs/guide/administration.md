@@ -158,6 +158,7 @@ All but the last two require a platform administrator's session; anyone else, an
 | `GET /api/v1/admin/audit/export` | JSON lines |
 | `GET /api/v1/admin/audit/verify` | `{ checked, intact, firstBroken }` |
 | `GET /api/v1/system/info` | System information (anonymous) |
+| `GET /api/v1/system/providers` | `[{ instance, state, since }]`: each model provider instance whose circuit has changed state in this host, with `closed`, `open` or `half-open` |
 | `GET /api/v1/operations/{operationId}` | An operation of the current workspace (any member); `operation.not_found` (404) |
 
 ### Where the audit log and settings live

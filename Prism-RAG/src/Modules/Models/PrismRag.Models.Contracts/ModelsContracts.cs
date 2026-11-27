@@ -35,8 +35,20 @@ public static class ModelsErrorCodes
     /// <summary>The text is not a model reference, or the capability is not one that has a default.</summary>
     public const string ReferenceInvalid = "model.reference_invalid";
 
-    /// <summary>The provider could not be reached or asked for its models.</summary>
+    /// <summary>The provider could not be reached or asked for its models, or is failing for now.</summary>
     public const string ProviderUnavailable = "model.unavailable";
+
+    /// <summary>The provider, or its instance's budget, is limiting calls; try again after the delay given.</summary>
+    public const string RateLimited = "model.rate_limited";
+
+    /// <summary>The provider did not answer in time.</summary>
+    public const string Timeout = "model.timeout";
+
+    /// <summary>The provider refused the instance's credentials.</summary>
+    public const string AuthFailed = "model.auth_failed";
+
+    /// <summary>The provider refused the request as it was made.</summary>
+    public const string BadRequest = "model.bad_request";
 }
 
 /// <summary>A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001).</summary>

@@ -2254,6 +2254,80 @@
         }
       }
     },
+    "/api/v1/system/providers": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "The health of the model provider instances whose circuit has changed state.",
+        "operationId": "GetProviderHealth",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderHealthResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/{operationId}": {
       "get": {
         "tags": [
@@ -5357,6 +5431,27 @@
         "additionalProperties": false,
         "description": "The signed-in user\u0027s profile."
       },
+      "ProviderHealthResponse": {
+        "required": [
+          "instance",
+          "state",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "instance": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderInstanceResponse": {
         "required": [
           "id",
@@ -6125,6 +6220,8 @@
     "invitation.expired",
     "invitation.not_found",
     "invitation.other_address",
+    "model.auth_failed",
+    "model.bad_request",
     "model.capability_missing",
     "model.disabled",
     "model.exists",
@@ -6134,7 +6231,9 @@
     "model.not_configured",
     "model.not_found",
     "model.provider_unknown",
+    "model.rate_limited",
     "model.reference_invalid",
+    "model.timeout",
     "model.unavailable",
     "operation.not_found",
     "permission.forbidden",

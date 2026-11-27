@@ -135,3 +135,45 @@ public sealed class CapabilityNotSupportedException : PermanentPortException
     /// <summary>The capability it lacks.</summary>
     public string? Capability { get; }
 }
+
+/// <summary>The provider refused the credentials: a key that is wrong, expired or without the right. It is permanent.</summary>
+public sealed class AuthenticationPortException : PermanentPortException
+{
+    /// <summary>Creates the exception.</summary>
+    public AuthenticationPortException()
+    {
+    }
+
+    /// <summary>Creates the exception with a message.</summary>
+    public AuthenticationPortException(string message)
+        : base(message)
+    {
+    }
+
+    /// <summary>Creates the exception with a message and the provider's own exception as its cause.</summary>
+    public AuthenticationPortException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>The provider did not answer in time. It is transient: the same call may succeed.</summary>
+public sealed class TimeoutPortException : TransientPortException
+{
+    /// <summary>Creates the exception.</summary>
+    public TimeoutPortException()
+    {
+    }
+
+    /// <summary>Creates the exception with a message.</summary>
+    public TimeoutPortException(string message)
+        : base(message)
+    {
+    }
+
+    /// <summary>Creates the exception with a message and the provider's own exception as its cause.</summary>
+    public TimeoutPortException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}

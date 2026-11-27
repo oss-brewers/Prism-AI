@@ -336,7 +336,7 @@ Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/
 
 | Tag | Routes |
 |---|---|
-| System | `GET /api/v1/system/info` (anonymous) |
+| System | `GET /api/v1/system/info` (anonymous); `GET /api/v1/system/providers` (platform administrators) |
 | Authentication | `GET /api/v1/auth/antiforgery`; `POST /api/v1/auth/sign-in`, `sign-out`, `register`, `password/reset-request`, `password/reset`, `email/confirm`, `bootstrap` |
 | Profile | `GET`, `PATCH /api/v1/me`; `POST /api/v1/me/password` |
 | Workspaces | `/api/v1/workspaces` and its members, invitations, transfer and leave; `/api/v1/invitations/{token}/accept`, `/decline` |

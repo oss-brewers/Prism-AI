@@ -125,7 +125,7 @@ A plugin id is words of lower-case letters and digits, hyphenated at will, with 
 2. A plugin reads only its own configuration section and receives secrets through `ISecretStore` references, never from raw configuration in production. The one exception is a plugin the secret store itself stands on: the PostgreSQL queue reads the platform database's connection string from its settings, as the hosts read `ConnectionStrings:prismrag`.
 3. A plugin holds no static mutable state; lifetime is managed by the container.
 4. All I/O is asynchronous and honours the cancellation token.
-5. A plugin throws `PortException` subclasses (`TransientPortException`, `ThrottledPortException` with retry-after, `PermanentPortException`, `CapabilityNotSupportedException`) so the platform can apply uniform resilience.
+5. A plugin throws `PortException` subclasses (`TransientPortException` and its `TimeoutPortException`, `ThrottledPortException` with retry-after, `PermanentPortException` and its `AuthenticationPortException`, `CapabilityNotSupportedException`) so the platform can apply uniform resilience. A plugin that calls a model provider over HTTP takes the instance's client from `IProviderHttpClientFactory`, which carries the platform's resilience pipeline and the guard against private addresses.
 6. A plugin emits telemetry through the supplied `ActivitySource` and `Meter` names (`PrismRag.Plugin.<id>`).
 7. A plugin that keeps tables in the platform's database ships them as ordered SQL scripts (`PluginSchema` in the SDK), which the migrator applies; a host never changes the schema.
 

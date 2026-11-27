@@ -785,3 +785,30 @@ public sealed class ReasoningNormalizerTests
         empty.Should().Throw<ArgumentException>();
     }
 }
+
+[Trait("Category", "Unit")]
+public sealed class ModelErrorMappingTests
+{
+    [Fact]
+    public void Each_port_failure__becomes_its_model_error_and_status()
+    {
+        var cases = new (PortException Failure, string Code, int Status)[]
+        {
+            (new ThrottledPortException("busy", TimeSpan.FromSeconds(3)), ModelsErrorCodes.RateLimited, 429),
+            (new ThrottledPortException("busy"), ModelsErrorCodes.RateLimited, 429),
+            (new TimeoutPortException("slow"), ModelsErrorCodes.Timeout, 504),
+            (new TransientPortException("down"), ModelsErrorCodes.ProviderUnavailable, 503),
+            (new AuthenticationPortException("no"), ModelsErrorCodes.AuthFailed, 503),
+            (new PermanentPortException("bad"), ModelsErrorCodes.BadRequest, 422),
+        };
+
+        foreach (var (failure, code, status) in cases)
+        {
+            var error = ModelErrors.From(failure);
+            error.Code.Should().Be(code);
+            PrismRag.Infrastructure.Api.ProblemMapping.StatusCodeOf(error).Should().Be(status, $"{failure.GetType().Name} answers {status}");
+        }
+
+        ModelErrors.From(new ThrottledPortException("busy", TimeSpan.FromSeconds(3))).Message.Should().Contain("3 seconds");
+    }
+}

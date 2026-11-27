@@ -12,9 +12,11 @@ namespace PrismRag.Plugins.Models.OpenAI.Common;
 /// <summary>
 /// Makes the OpenAI SDK's client for a provider instance: its endpoint, its organisation and project, its timeout, and a
 /// key read from the secret store on the first request, so that a synchronous factory never waits on the store. The
-/// SDK's own retries are off: the platform's resilience pipeline (WP-2.8) retries.
+/// SDK's own retries are off: the platform's resilience pipeline retries, on the HTTP client of the instance that the
+/// host's <see cref="IProviderHttpClientFactory"/> gives, with the guard against private addresses (WP-2.8). Without a
+/// factory, as in a plugin's own tests, the SDK makes its own client.
 /// </summary>
-public sealed class OpenAIConnection(ISecretStore secrets)
+public sealed class OpenAIConnection(ISecretStore secrets, IProviderHttpClientFactory? httpClients = null)
 {
     /// <summary>The setting of an instance's timeout, in seconds.</summary>
     public const string TimeoutSetting = "timeoutSeconds";
@@ -44,6 +46,11 @@ public sealed class OpenAIConnection(ISecretStore secrets)
             NetworkTimeout = TimeoutOf(instance),
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
         };
+        if (httpClients is not null)
+        {
+            options.Transport = new HttpClientPipelineTransport(httpClients.CreateClient(instance));
+        }
+
         options.AddPolicy(new SecretKeyPolicy(secrets, instance.Credential), PipelinePosition.PerTry);
         if (!streamUsage)
         {

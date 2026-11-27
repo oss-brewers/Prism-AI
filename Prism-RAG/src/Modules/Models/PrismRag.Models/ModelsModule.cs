@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Resilience;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Models.Application;
 using PrismRag.Models.Contracts;
@@ -61,6 +62,7 @@ public static class ModelsModule
         services.AddSingleton<TelemetryContentPolicy>();
         services.AddSingleton<ModelGateway>();
         services.TryAddSingleton<ITokenCounterProvider, TokenCounterProvider>();
+        services.AddProviderResilience(configuration);
         services.AddSetting(TelemetryContentPolicy.WorkspaceOptIn);
         services.AddSingleton<IIntegrationEventMapper, ModelsEventMapper>();
         services.AddPrismRagDispatching();

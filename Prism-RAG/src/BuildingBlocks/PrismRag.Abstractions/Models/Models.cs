@@ -299,3 +299,17 @@ public interface IDocumentOcr
     /// <summary>Recognises the text of a page image or a document.</summary>
     Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Gives a model provider plugin the HTTP client of one of its instances (WP-2.8): the platform's resilience pipeline of
+/// that instance (timeouts, retries that honour <c>Retry-After</c>, a circuit breaker, a concurrency limit) and the guard
+/// against requests to private addresses. A plugin that has a factory uses it rather than making a client of its own.
+/// </summary>
+public interface IProviderHttpClientFactory
+{
+    /// <summary>
+    /// A client for the instance. A handler of the plugin's own, such as one that signs requests or reads the provider's
+    /// error statuses, goes outermost, so that it sees each request once and each final answer after the retries.
+    /// </summary>
+    HttpClient CreateClient(ProviderInstance instance, DelegatingHandler? outermost = null);
+}
