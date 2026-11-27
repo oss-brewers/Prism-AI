@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Text;
 using PrismRag.Models.Application;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Endpoints;
@@ -28,7 +29,7 @@ public static class ModelsModule
     /// Registers the module: its context, the catalogue of the installed model-provider plugins, the discovery cache and
     /// connection checks, the handlers, the operator's platform defaults (<c>PrismRag:Models</c>), the model resolver
     /// (<see cref="Contracts.IModelResolver"/>) and its client cache, the gateway (<c>PrismRag:Models:Gateway</c>) with the
-    /// usage queue and its flush service, and the routes.
+    /// usage queue and its flush service, the token counters (<see cref="ITokenCounterProvider"/>), and the routes.
     /// </summary>
     public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -54,6 +55,7 @@ public static class ModelsModule
         services.AddSingleton<EmbeddingPipelineBuilder>();
         services.AddSingleton<TelemetryContentPolicy>();
         services.AddSingleton<ModelGateway>();
+        services.TryAddSingleton<ITokenCounterProvider, TokenCounterProvider>();
         services.AddSetting(TelemetryContentPolicy.WorkspaceOptIn);
         services.AddSingleton<IIntegrationEventMapper, ModelsEventMapper>();
         services.AddPrismRagDispatching();

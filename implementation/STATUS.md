@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 0 | 3 | 0 | 0 | 6 |
+| 2 — Model Gateway | R1 | 9 | 1 | 3 | 0 | 0 | 5 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **17** | **0** | **0** | **106** |
+| **Total** |  | **131** | **9** | **17** | **0** | **0** | **105** |
 <!-- summary:end -->
 
 ## Work packages
@@ -84,7 +84,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.6, WP-1.10 and WP-1.11 are. Exit criterion 1 of the phase holds through the API; isolation seeders for every Models entity; see the record below |
 | 2.2 | Model resolver and client cache | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Every model client comes from `IModelResolver`, which an architecture test checks; see the record below |
 | 2.3 | Gateway pipeline | L | 2.2 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.2 is. A scripted call through the resolver is metered once, traced once and held to its limits; see the record below |
-| 2.4 | Tokenizers and token budgeting | M | 0.4 | Not started |  |  |  |
+| 2.4 | Tokenizers and token budgeting | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Budgeting never produces a request above the window (property test); every tier and the coverage gate pass; see the record below |
 | 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | Not started |  |  |  |
 | 2.6 | Ollama plugin | S | 2.5 | Not started |  |  |  |
 | 2.7 | Usage metering and reporting | M | 2.3 | Not started |  |  |  |
@@ -858,6 +858,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The plan put telemetry above redaction, which would have recorded content before the redactor saw it, while its own telemetry test asks for content "after redaction"; redaction now comes first. The framework's telemetry client owns a meter, so a pipeline made for every call would have leaked meters: only the metering decorator, which carries the call's use, is made per call.
 
+### WP-2.4 — Tokenizers and token budgeting
+
+**State on 2026-11-27:** done. Its one dependency, WP-0.4, is done.
+
+| Delivered | Where |
+|---|---|
+| The contracts `ITokenCounter` and `ITokenCounterProvider` | `src/Modules/Models/PrismRag.Models.Contracts/TokenCounting.cs` |
+| The exact counters over the `cl100k_base` and `o200k_base` encodings, the approximate fallback counter, and the provider that chooses by a model's tokenizer id, registered by the Models module | `src/BuildingBlocks/PrismRag.Infrastructure/Text/TokenCounters.cs` |
+| `TokenBudget` (design 06 §12 step 4, with `context.too_small`) and `MessageFitter` for whole turns of history and passages in rank order | `Text/TokenBudgeting.cs` |
+| `Microsoft.ML.Tokenizers` 3.0.0 with its two data packages; the third-party notices; the API description, whose error codes now hold `context.too_small` | `PrismRag.Infrastructure.csproj`, `THIRD-PARTY-NOTICES.md`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `TiktokenTokenCounterTests`, `FallbackTokenCounterTests`, `TokenBudgetTests`, `MessageFitterTests`, `TokenCounterProviderTests` (Unit), 31 cases with the property tests |
+| Completion criterion: budgeting never produces a request above the window, in a property test over random prompts, histories and passages | `TokenBudgetProperties`: over windows of 512 to 16,000 tokens, outputs up to 2,000, and texts of many scripts, the request as sent and its output fit the window, with the exact counter and the fallback; a request that cannot fit fails with `context.too_small` |
+| `verify`, every tier, the coverage gate | All pass: 1,290 unit, 309 component, 425 conformance, 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Infrastructure` 96.4 % line and 89.3 % branch, `PrismRag.Models.Contracts` 100 % |
+
+**Found on the way.** The plan's fallback, characters ÷ 3 for Latin scripts and a token a character for CJK, counted fewer tokens than `cl100k_base` for numbers, lone spaces and line breaks, accented and Indic letters, symbols, and some CJK characters, which `cl100k_base` takes two tokens for. A probe over 50,000 random mixtures of the test fragments found the rules that never under-count, and the property test keeps them so. The gateway of WP-2.3 still estimates tokens for its rate limits and batches; it moves to the counters when the first real provider plugins declare their tokenizers (WP-2.5).
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1065,3 +1084,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.3 | `UsageFlushService` writes to `IUsageSink` | `DiscardingUsageSink` is registered when no other sink is, until the usage store of WP-2.7 | WP-2.7 delivers the store |
 | 2026-11-27 | 2.3 | `TelemetryShapeTests` through the host | In process over the pipeline builder and the framework's telemetry client; `GatewayThroughResolverTests` adds the call through the host's resolver | The content switches and a redactor are set per test without a host of their own |
 | 2026-11-27 | 2.3 | Analyser rules | CA2000 is off for the resolver and the pipeline builders, whose decorators each own the one beneath; CA2025 is off in tests, which hold a task to check it before they await it | The rules cannot follow the ownership; each suppression is in `.editorconfig` with its reason |
+| 2026-11-27 | 2.4 | `FallbackTokenCounter`: "characters ÷ 3 for Latin scripts; per-character for CJK ranges" | ASCII letters and digits ÷ 3 per word or number; a token for each ASCII symbol and for each space a following letter does not absorb; one for each other letter of the Latin, Greek, Cyrillic, Hebrew and Arabic scripts; two for each character of CJK, of other scripts and of other symbols; three outside the basic plane | The plan's rule counted fewer tokens than `cl100k_base` for numbers, spaces, line breaks, accented and Indic letters, symbols and some CJK characters, against the plan's own property "never under-counts". The plan corrected |
+| 2026-11-27 | 2.4 | `ITokenCounter` with `Count`, `Truncate` and `Split` | Also `Name` and `IsApproximate`; `Count(messages)` adds four tokens of framing a message and three for the reply's priming | The budget's margin depends on whether a counter is exact, and the fallback is "flagged as approximate". The plan corrected |
+| 2026-11-27 | 2.4 | The error `context.too_small` | `TokenBudgetErrorCodes.ContextTooSmall` in `PrismRag.Infrastructure.Text`, listed in the API description's error codes | The budget lives in the infrastructure, where its callers in every module reach it |
+| 2026-11-27 | 2.4 | `PrismRag.Infrastructure` references Abstractions, Identity.Contracts and Platform.Contracts | Also Models.Contracts, whose counter contracts its `Text` counters implement | The plan puts the contracts in the Models contracts and the counters in the infrastructure. The solution structure document (section 3.1) corrected |
+| 2026-11-27 | 2.4 | `MessageFitter` fits "whole turns" | A turn is a user's message and the messages that answer it; messages before the first user message make a turn of their own. Passages stop at the first that does not fit, keeping rank order | The plan did not say what a turn is. The plan corrected |
+| 2026-11-27 | 2.3, 2.4 | The gateway's token estimate stands in "until the tokenizers of WP-2.4" | The gateway keeps its estimate for now | No provider plugin declares a tokenizer yet; the first ones, with WP-2.5, switch the gateway to the counters |

@@ -144,12 +144,12 @@
 
 | Type | Responsibility |
 |---|---|
-| `ITokenCounter` | `int Count(string text)`, `int Count(IEnumerable<ChatMessage>)`, `string Truncate(string text, int maxTokens)`, `IReadOnlyList<Range> Split(string text, int maxTokens)` |
-| `ITokenCounterProvider` | `ITokenCounter For(ModelDescriptor model)` selecting by `TokenizerId`, with a fallback counter |
+| `ITokenCounter` | `string Name`, `bool IsApproximate`, `int Count(string text)`, `int Count(IEnumerable<ChatMessage>)` (each message's text and four tokens of framing, and three for the reply's priming), `string Truncate(string text, int maxTokens)`, `IReadOnlyList<Range> Split(string text, int maxTokens)` |
+| `ITokenCounterProvider` | `ITokenCounter For(ModelDescriptor model)` selecting by `TokenizerId`, with a fallback counter; `TokenCounterProvider` registered by the Models module |
 | `TiktokenTokenCounter` | Over `Microsoft.ML.Tokenizers` encodings (cl100k, o200k) |
-| `FallbackTokenCounter` | Conservative estimate (characters ÷ 3 for Latin scripts; per-character for CJK ranges) flagged as approximate |
-| `TokenBudget` | Value type: window, reserved output, safety margin (5 % exact, 10 % approximate); `Allocate(prompt, history, question)` implementing design 06 §12 step 4 |
-| `MessageFitter` | Fits history (whole turns, most recent first) and passages (rank order) into allocations; returns what was dropped |
+| `FallbackTokenCounter` | Conservative estimate flagged as approximate: ASCII letters and digits ÷ 3 per word or number, a token for each ASCII symbol and for each space a following letter does not absorb, one for each other letter of the alphabetic scripts, two for each character of CJK, of other scripts and of other symbols (per-character, as cl100k takes up to two), three outside the basic plane |
+| `TokenBudget` | Value type: window, reserved output, safety margin (5 % exact, 10 % approximate); `Allocate(prompt, history, question)` implementing design 06 §12 step 4, failing with `TokenBudgetErrorCodes.ContextTooSmall` (`context.too_small`) |
+| `MessageFitter` | Fits history (whole turns, most recent first; a turn is a user's message and what answers it) and passages (rank order, stopping at the first that does not fit) into allocations; returns what was dropped (`FittedHistory`, `FittedPassages<T>`) |
 
 **Tests** — `PrismRag.Infrastructure.Tests/Text`
 

@@ -5686,6 +5686,7 @@
     "auth.required",
     "auth.session_required",
     "auth.token_invalid",
+    "context.too_small",
     "embed_token.not_found",
     "idempotency.in_progress",
     "idempotency.key_invalid",

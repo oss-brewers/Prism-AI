@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- Property tests of the token counters and budgets (WP-2.4). -->
+    <PackageReference Include="CsCheck" />
   </ItemGroup>
 
   <ItemGroup>

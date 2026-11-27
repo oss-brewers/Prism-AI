@@ -76,6 +76,15 @@ PrismRag.Models.Contracts.IModelResolver.GetSpeechToTextAsync(PrismRag.Models.Co
 PrismRag.Models.Contracts.IModelResolver.GetTextToSpeechAsync(PrismRag.Models.Contracts.ModelRef? model, PrismRag.Models.Contracts.ModelUse! use, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Abstractions.Models.ITextToSpeech!>
 PrismRag.Models.Contracts.IModelResolver.InWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId owningWorkspace) -> PrismRag.Models.Contracts.IModelResolver!
 PrismRag.Models.Contracts.IModelResolver.ResolveDefaultAsync(PrismRag.Abstractions.Models.ModelCapabilities capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PrismRag.Models.Contracts.ModelRef>
+PrismRag.Models.Contracts.ITokenCounter
+PrismRag.Models.Contracts.ITokenCounter.Count(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages) -> int
+PrismRag.Models.Contracts.ITokenCounter.Count(string! text) -> int
+PrismRag.Models.Contracts.ITokenCounter.IsApproximate.get -> bool
+PrismRag.Models.Contracts.ITokenCounter.Name.get -> string!
+PrismRag.Models.Contracts.ITokenCounter.Split(string! text, int maxTokens) -> System.Collections.Generic.IReadOnlyList<System.Range>!
+PrismRag.Models.Contracts.ITokenCounter.Truncate(string! text, int maxTokens) -> string!
+PrismRag.Models.Contracts.ITokenCounterProvider
+PrismRag.Models.Contracts.ITokenCounterProvider.For(PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Models.Contracts.ITokenCounter!
 PrismRag.Models.Contracts.InstanceModelResponse
 PrismRag.Models.Contracts.InstanceModelResponse.<Clone>$() -> PrismRag.Models.Contracts.InstanceModelResponse!
 PrismRag.Models.Contracts.InstanceModelResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!

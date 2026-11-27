@@ -2,7 +2,8 @@
 
   <!--
     EF Core base context and interceptors, tenancy, outbox and inbox, unit of work, cache setup, the
-    plugin loader, the SSRF-guarded HTTP client and resilience registration.
+    plugin loader, the SSRF-guarded HTTP client and resilience registration, and the token counters and budgets
+    that fit a prompt to a model's context window (WP-2.4).
   -->
 
   <ItemGroup>
@@ -21,6 +22,10 @@
     <PackageReference Include="EFCore.NamingConventions" />
     <!-- Validation of request bodies (WP-1.11). -->
     <PackageReference Include="FluentValidation" />
+    <!-- Exact token counts for the tiktoken encodings (WP-2.4). -->
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +33,8 @@
     <ProjectReference Include="../../Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <!-- For the audit filter and the runtime settings the conventions of WP-1.11 read. -->
     <ProjectReference Include="../../Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <!-- The token counter contracts the counters of Text implement (WP-2.4). -->
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

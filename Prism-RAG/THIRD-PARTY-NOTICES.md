@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (179)
+### NuGet packages (185)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -66,11 +66,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.EntityFrameworkCore.Design | 10.0.15 | MIT |
 | Microsoft.EntityFrameworkCore.Relational | 10.0.15 | MIT |
 | Microsoft.Extensions.AI | 10.11.0 | MIT |
+| Microsoft.Extensions.AI | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 10.11.0 | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.15 | MIT |
+| Microsoft.Extensions.Caching.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.Caching.Memory | 10.0.15 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 10.10.0 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
@@ -132,6 +134,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Kiota.Serialization.Multipart | 2.2.0 | MIT |
 | Microsoft.Kiota.Serialization.Text | 2.2.0 | MIT |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
+| Microsoft.ML.Tokenizers | 3.0.0 | MIT |
+| Microsoft.ML.Tokenizers.Data.Cl100kBase | 3.0.0 | MIT |
+| Microsoft.ML.Tokenizers.Data.O200kBase | 3.0.0 | MIT |
 | Microsoft.NET.StringTools | 18.4.0 | MIT |
 | Microsoft.OpenApi | 2.13.0 | MIT |
 | Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT |
@@ -181,6 +186,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Drawing.Common | 6.0.0 | MIT |
 | System.IO.Hashing | 10.0.15 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
+| System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
 | System.Security.Cryptography.Xml | 10.0.15 | MIT |
 | System.Threading.RateLimiting | 8.0.0 | MIT |
@@ -303,7 +309,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (52)
+### NuGet packages (49)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -321,8 +327,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.AspNetCore.TestHost | 10.0.15 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
-| Microsoft.Extensions.AI | 11.0.1 | MIT |
-| Microsoft.Extensions.Caching.Abstractions | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
@@ -350,7 +354,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
 | System.ComponentModel.Annotations | 5.0.0 | MIT |
 | System.IO.Abstractions | 17.0.24 | MIT |
-| System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
