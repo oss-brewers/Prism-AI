@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 (complete; its golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 and WP-3.8 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 4 | 0 | 0 | 9 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 5 | 0 | 0 | 8 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **11** | **26** | **0** | **0** | **94** |
+| **Total** |  | **131** | **11** | **27** | **0** | **0** | **93** |
 <!-- summary:end -->
 
 ## Work packages
@@ -102,7 +102,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Done | 2026-11-27 | 2026-11-27 | The WP-3.5 commit on master; 59 canvas tests pass; see the record |
 | 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In review | 2026-11-27 |  | Complete; the golden files wait for a person's review (P6 in todo.md). See the record |
-| 3.8 | PDF plain-text parser | M | 3.7 | Not started |  |  |  |
+| 3.8 | PDF plain-text parser | M | 3.7 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden files for the review of P6 in todo.md. See the record |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | Not started |  |  |  |
 | 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | Not started |  |  |  |
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | Not started |  |  |  |
@@ -1115,6 +1115,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A fixture pattern such as `*.json` also matched the golden files beside the fixtures; the kit leaves out `*.parsed.json`. An HTML heading left open swallowed the blocks after it, as the HTML parsing rules nest them inside it; the parser takes the heading's text up to its first block and reads the rest as blocks. The title of an HTML page was read after the head had been removed. The default Word template's "List Bullet 2" nests by its own indentation at numbering level 0, so the style's number gives the depth too. Two web tests of WP-2.9 queried fields of a dialog that are still hidden while it opens, which failed under the coverage run; their queries now allow for it.
 
+### WP-3.8 — PDF plain-text parser
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-3.7 and its golden files wait for the review of P6 in `todo.md`.
+
+| Delivered | Where |
+|---|---|
+| `PdfTextParser` (`pdf.text`, in process): PdfPig words → lines by baseline → paragraphs by gap, first-line indent, font size and weight; a word broken after a hyphen joined again; headings from the outline, or else ranked by font size; page and box in page points on every block; the warning `parse.no-text-layer` for a page without text; a password-protected file refused permanently | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf` |
+| `PdfOutlineReader`, `PdfPageRange`, `PdfParserOptions` (`mode`, `pageRanges`, `outlineAsHeadings`) and the plugin `parsing.pdf` | the same project |
+| The hosts compile the parser in, and the development settings enable it | `build/Plugins.props`, `appsettings.Development.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PdfTextParserConformance` (golden files for `report.pdf`, `letter.pdf` and `chapters.pdf`), `PdfTextParserTests` (10), `PdfPageRangeTests` (15), `PdfOutlineReaderTests` (2). All pass |
+| `PdfTextThroughputBench` (tier `Perf`) | 200 pages in 0.27 s on the development machine, about 44,800 pages a minute against the 60 of NFR-PERF-010; this is the baseline until the benchmark job of WP-9.9 records one on the reference runner |
+| Completion criterion: positions visible in the parsed JSON | Every block of the three golden files carries `position` with `pageIndex` and `box` |
+| `verify`, every tier, the coverage gate | Green: unit 1,766, component 367, conformance 876, integration 105, end-to-end 6, security 12, architecture 227. Coverage of `PrismRag.Plugins.Parsing.Pdf` 99.4 % line, 98.0 % branch; changed lines 95.6 % |
+
+**Found on the way.** The plan lists the PDF library without a version; the package was already pinned at 0.1.16 in `Directory.Packages.props`, and both lists of pinned versions now say so. The fixtures are written by a script with PyMuPDF so that every line break is exact; the password-protected and scanned files sit in `Fixtures/Special`, outside the kit's fixture set, as they have no golden output. The throughput benchmark builds its 200-page document in code with PdfPig's writer instead of keeping a large fixture.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1388,3 +1407,4 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.7 | CSV through CsvHelper's classic reader | CsvHelper 34.1.0 has a new API (`CsvReader.FromText` with `CsvReaderOptions`); the parser uses it, with malformed data refused | The pinned version no longer has `CsvConfiguration` |
 | 2026-11-27 | 3.7 | Footnotes of a Word document read | Not read yet | No test asks for them; they join with the parsed view, WP-3.13 |
 | 2026-11-27 | 3.7 | The web and office parsers stand alone | They build on the text parsers' `TextParserBase` and `DocumentBuilder`, by a project reference, as the OpenAI-compatible plugin builds on the OpenAI common one | One way of reading files and numbering blocks for every parser |
+| 2026-11-27 | 3.8 | The PDF library's version | Not stated in the plan | 0.1.16, the version `Directory.Packages.props` already pinned; design 01 §10.4 and plan 00 §4 now state it |

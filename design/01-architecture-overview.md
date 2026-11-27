@@ -399,7 +399,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 
 | Format | Library | Licence |
 |---|---|---|
-| PDF text, positions, outline | PdfPig | Apache-2.0 |
+| PDF text, positions, outline | `PdfPig` 0.1.16 | Apache-2.0 |
 | PDF rendering | PDFium via `PDFtoImage` 5.4.0 (PDFium build 152.0.7961 in the `bblanchon.PDFium` packages) | Apache-2.0 packages of a BSD-3 library / MIT |
 | Layout, OCR, table models | ONNX models in a replaceable **model pack** (default: permissively licensed detection, recognition, layout and table-structure models) | Apache-2.0 models |
 | DOCX, XLSX, PPTX | `DocumentFormat.OpenXml` 3.5.1 | MIT |

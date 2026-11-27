@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The PDF plain-text parser (plugin parsing.pdf, design document 05, section 6.1): the embedded text of a digital
+    PDF through PdfPig, in process and without native code. The layout-aware mode comes in Phase 5. It builds on the
+    text parsers' document builder.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

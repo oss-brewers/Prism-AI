@@ -726,6 +726,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
@@ -877,6 +878,13 @@
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.parsing.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "PdfPig": "[0.1.16, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.parsing.text": {
         "type": "Project",
         "dependencies": {
@@ -966,6 +974,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
@@ -1405,6 +1414,12 @@
         "dependencies": {
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
         }
+      },
+      "PdfPig": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
       },
       "Spectre.Console": {
         "type": "CentralTransitive",

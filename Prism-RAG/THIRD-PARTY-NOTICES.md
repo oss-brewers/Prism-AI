@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (197)
+### NuGet packages (198)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -168,6 +168,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
+| PdfPig | 0.1.16 | Apache-2.0 |
 | Polly.Core | 8.4.2 | BSD-3-Clause |
 | Polly.Core | 8.7.0 | BSD-3-Clause |
 | Polly.Extensions | 8.4.2 | BSD-3-Clause |
@@ -330,7 +331,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (142)
+### NuGet packages (141)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -443,7 +444,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | NJsonSchema.Extensions | 0.2.0 | MIT |
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | NSwag.Core | 13.16.1 | MIT |
-| PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
