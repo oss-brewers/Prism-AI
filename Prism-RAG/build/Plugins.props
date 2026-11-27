@@ -13,6 +13,7 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />

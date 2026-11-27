@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "csv",
+    "parserId": "text.csv",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "record",
+      "fields": {
+        "name": "Ada",
+        "age": "36",
+        "city": "London"
+      },
+      "rowIndex": 0,
+      "order": 0
+    },
+    {
+      "type": "record",
+      "fields": {
+        "name": "Grace",
+        "age": "85",
+        "city": "New York"
+      },
+      "rowIndex": 1,
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

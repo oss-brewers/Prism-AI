@@ -1,0 +1,4 @@
+[
+  { "id": 1, "name": "Ada", "active": true, "tags": ["math", "engines"] },
+  { "id": 2, "name": "Grace", "active": false, "note": null }
+]

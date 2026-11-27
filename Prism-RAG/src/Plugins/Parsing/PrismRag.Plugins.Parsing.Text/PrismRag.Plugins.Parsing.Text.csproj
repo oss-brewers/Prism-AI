@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The text parsers (plugin parsing.text, design document 05, section 7): plain text, Markdown, JSON, XML and
+    CSV/TSV, with the charset of each file detected. Managed code only; they run in process.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="CsvHelper" />
+    <PackageReference Include="UTF.Unknown" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

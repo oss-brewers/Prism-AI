@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "md",
+    "parserId": "text.markdown",
+    "parserVersion": "1.0",
+    "title": "Annual report",
+    "author": "Ada Lovelace",
+    "language": "en"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Summary",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "The year in one paragraph.",
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

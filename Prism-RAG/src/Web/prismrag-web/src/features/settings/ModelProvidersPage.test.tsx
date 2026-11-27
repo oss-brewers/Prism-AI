@@ -132,15 +132,15 @@ describe('ModelProvidersPageTests', () => {
     renderWithProviders(<ModelProvidersPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Add Acme models' }));
     const { dialog } = await findDialog();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'main');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/, hidden: true }), 'main');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add provider', hidden: true }));
 
     expect(within(dialog).getByText('This field is required.')).toBeInTheDocument();
     expect(created).toHaveLength(0);
 
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Organisation/ }), 'acme-org');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Organisation/, hidden: true }), 'acme-org');
     await userEvent.type(within(dialog).getByLabelText(/^API key/), 'sk-new');
-    await userEvent.type(within(dialog).getByRole('spinbutton', { name: /^Retries/ }), '2');
+    await userEvent.type(within(dialog).getByRole('spinbutton', { name: /^Retries/, hidden: true }), '2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add provider', hidden: true }));
 
     await waitFor(() => {
@@ -169,7 +169,7 @@ describe('ModelProvidersPageTests', () => {
     const key = within(dialog).getByLabelText(/^API key \(leave empty/);
     expect(key).toHaveValue('');
     expect(key).toHaveAttribute('type', 'password');
-    expect(within(dialog).getByRole('textbox', { name: /^Organisation/ })).toHaveValue('acme-org');
+    expect(within(dialog).getByRole('textbox', { name: /^Organisation/, hidden: true })).toHaveValue('acme-org');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save', hidden: true }));
 
     await waitFor(() => {
@@ -226,8 +226,8 @@ describe('ModelProvidersPageTests', () => {
     renderWithProviders(<ModelProvidersPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Add a model by hand' }));
     const { dialog } = await findDialog();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Model name/ }), 'hand-made');
-    await userEvent.type(within(dialog).getByRole('spinbutton', { name: /^Context window/ }), '4096');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Model name/, hidden: true }), 'hand-made');
+    await userEvent.type(within(dialog).getByRole('spinbutton', { name: /^Context window/, hidden: true }), '4096');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add model', hidden: true }));
     expect(within(dialog).getByText('Choose at least one capability.')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Chat', hidden: true }));
@@ -334,7 +334,10 @@ describe('ModelPlaygroundDialogTests', () => {
 
     renderWithProviders(<ModelPlaygroundDialog model={chatModel} onClose={() => undefined} />);
     const { dialog } = await findDialog();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Prompt/ }), 'What is two and two?');
+    await userEvent.type(
+      within(dialog).getByRole('textbox', { name: /^Prompt/, hidden: true }),
+      'What is two and two?',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send', hidden: true }));
 
     expect(await within(dialog).findByText('Two and two is four.')).toBeInTheDocument();
@@ -359,7 +362,7 @@ describe('ModelPlaygroundDialogTests', () => {
 
     renderWithProviders(<ModelPlaygroundDialog model={chatModel} onClose={() => undefined} />);
     const { dialog } = await findDialog();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Prompt/ }), 'Hello?');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Prompt/, hidden: true }), 'Hello?');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send', hidden: true }));
     expect(await within(dialog).findByText('The model provider is not answering.')).toBeInTheDocument();
 
@@ -382,7 +385,7 @@ describe('ModelPlaygroundDialogTests', () => {
 
     renderWithProviders(<ModelPlaygroundDialog model={embeddingModel} onClose={() => undefined} />);
     const { dialog } = await findDialog();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Texts/ }), 'first{enter}second');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Texts/, hidden: true }), 'first{enter}second');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Embed', hidden: true }));
 
     expect(await within(dialog).findByText('2 vectors of 3 dimensions')).toBeInTheDocument();

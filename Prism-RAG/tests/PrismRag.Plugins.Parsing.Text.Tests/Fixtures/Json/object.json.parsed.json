@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "json",
+    "parserId": "text.json",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "title",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Settings",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "limits",
+      "order": 2
+    },
+    {
+      "type": "code",
+      "codeLanguage": "json",
+      "text": "{\n  \"files\": 32,\n  \"size\": \"1 GiB\"\n}",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "enabled",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "true",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "owners",
+      "order": 6
+    },
+    {
+      "type": "code",
+      "codeLanguage": "json",
+      "text": "[\n  \"ada\",\n  \"grace\"\n]",
+      "order": 7
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

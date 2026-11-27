@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "log",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "2026-11-27 09:00 started the import\n2026-11-27 09:05 finished with 12 records",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "2026-11-27 09:06 shut down",
+      "order": 1
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

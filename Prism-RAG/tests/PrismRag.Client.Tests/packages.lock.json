@@ -820,6 +820,7 @@
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
@@ -956,6 +957,15 @@
           "PrismRag.Plugins.Models.OpenAI.Common": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.parsing.text": {
+        "type": "Project",
+        "dependencies": {
+          "CsvHelper": "[34.1.0, )",
+          "Markdig": "[1.6.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )",
+          "UTF.Unknown": "[2.8.0, )"
+        }
+      },
       "prismrag.plugins.queue.postgres": {
         "type": "Project",
         "dependencies": {
@@ -1025,6 +1035,12 @@
           "PrismRag.Testing": "[0.1.0, )"
         }
       },
+      "CsvHelper": {
+        "type": "CentralTransitive",
+        "requested": "[34.1.0, )",
+        "resolved": "34.1.0",
+        "contentHash": "h5nMzKDFkOE/rJs4HBa1Tlj+fFvJlO+XXJd8gvguaK3Gzm7rO14C0ljyZ8tMBHsfg0szoL5RIIpEMGnaslR1uA=="
+      },
       "EFCore.NamingConventions": {
         "type": "CentralTransitive",
         "requested": "[10.0.1, )",
@@ -1041,6 +1057,12 @@
         "requested": "[12.2.0, )",
         "resolved": "12.2.0",
         "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
+      },
+      "Markdig": {
+        "type": "CentralTransitive",
+        "requested": "[1.6.0, )",
+        "resolved": "1.6.0",
+        "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
       },
       "Microsoft.Agents.AI": {
         "type": "CentralTransitive",
@@ -1460,6 +1482,12 @@
         "dependencies": {
           "Testcontainers": "4.17.0"
         }
+      },
+      "UTF.Unknown": {
+        "type": "CentralTransitive",
+        "requested": "[2.8.0, )",
+        "resolved": "2.8.0",
+        "contentHash": "bpDbg9Hjuenm/vMhxavOb/cLivRBQxhU4Dc6iRPPoEUM80qlAnRQ7c2niLQJPxLV/XBEGGhda5cNLkcQuHxULA=="
       },
       "xunit.v3.assert": {
         "type": "CentralTransitive",

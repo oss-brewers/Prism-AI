@@ -1,0 +1,6 @@
+{
+  "title": "Settings",
+  "limits": { "files": 32, "size": "1 GiB" },
+  "enabled": true,
+  "owners": ["ada", "grace"]
+}

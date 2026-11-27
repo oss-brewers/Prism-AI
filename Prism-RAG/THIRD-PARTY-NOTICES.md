@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (190)
+### NuGet packages (193)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -18,6 +18,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT |
+| CsvHelper | 34.1.0 | MS-PL OR Apache-2.0 |
 | Docker.DotNet.Enhanced | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.Handler.Abstractions | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.LegacyHttp | 4.3.3 | MIT |
@@ -41,6 +42,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Hex1b | 0.173.0 | MIT |
 | Humanizer.Core | 2.14.1 | MIT |
 | KubernetesClient | 19.0.2 | Apache-2.0 |
+| Markdig | 1.6.0 | BSD-2-Clause |
 | MessagePack | 2.5.307 | MIT |
 | MessagePack.Annotations | 2.5.307 | MIT |
 | Microsoft.Agents.AI | 1.28.0 | MIT |
@@ -197,6 +199,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Threading.RateLimiting | 8.0.0 | MIT |
 | Testcontainers | 4.17.0 | MIT |
 | Testcontainers.PostgreSql | 4.17.0 | MIT |
+| UTF.Unknown | 2.8.0 | MPL-1.1 |
 | xunit.v3.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |

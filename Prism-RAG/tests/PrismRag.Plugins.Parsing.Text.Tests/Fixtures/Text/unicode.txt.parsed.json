@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Café, naïve, résumé and Ünïcödé.",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "太陽光発電は再生可能エネルギーです。",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Ελληνικά και русский текст.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

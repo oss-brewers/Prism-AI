@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "md",
+    "parserId": "text.markdown",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Energy guide",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "An introduction with emphasis, code and a link.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Sources",
+      "order": 2
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Solar",
+      "order": 3
+    },
+    {
+      "type": "listItem",
+      "depth": 1,
+      "ordered": false,
+      "text": "Rooftop panels",
+      "order": 4
+    },
+    {
+      "type": "listItem",
+      "depth": 1,
+      "ordered": false,
+      "text": "Solar farms",
+      "order": 5
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Wind",
+      "order": 6
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "First step",
+      "order": 7
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Second step",
+      "order": 8
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Storage",
+      "order": 9
+    },
+    {
+      "type": "paragraph",
+      "text": "A quoted remark over two lines.",
+      "order": 10
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}
