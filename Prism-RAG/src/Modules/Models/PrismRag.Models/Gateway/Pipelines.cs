@@ -36,7 +36,7 @@ internal readonly record struct EmbeddingBatchLimits(int MaxInputs, int MaxToken
 /// An input that alone exceeds the token limit is sent alone, and its embedding is flagged with
 /// <see cref="OversizeProperty"/>, as the provider may have cut it short.
 /// </summary>
-internal sealed class BatchingEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner, EmbeddingBatchLimits limits, int concurrency)
+internal sealed class BatchingEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner, EmbeddingBatchLimits limits, int concurrency, ITokenCounter? counter = null)
     : DelegatingEmbeddingGenerator<string, Embedding<float>>(inner)
 {
     /// <summary>The property of an embedding whose input was longer than the model takes in one request.</summary>
@@ -105,7 +105,7 @@ internal sealed class BatchingEmbeddingGenerator(IEmbeddingGenerator<string, Emb
         int start = 0, count = 0, tokens = 0;
         for (var index = 0; index < inputs.Count; index++)
         {
-            var size = TokenEstimate.Of(inputs[index]);
+            var size = TokenEstimate.Of(inputs[index], counter);
             if (size > limits.MaxTokens)
             {
                 Close();
@@ -172,7 +172,7 @@ internal sealed class SharedEmbeddingGenerator(IEmbeddingGenerator<string, Embed
 }
 
 /// <summary>What a pipeline is built for: the workspace, the instance and its settings, the model, the lane, and whether content is recorded.</summary>
-internal sealed record PipelineSpec(WorkspaceId Workspace, Guid Instance, IReadOnlyDictionary<string, string> Settings, ModelDescriptor Model, ModelLane Lane, bool CaptureContent);
+internal sealed record PipelineSpec(WorkspaceId Workspace, Guid Instance, IReadOnlyDictionary<string, string> Settings, ModelDescriptor Model, ModelLane Lane, bool CaptureContent, ITokenCounter? Counter = null);
 
 /// <summary>
 /// Builds the decorators beneath the per-call metering, outermost first (design document 04, section 2.1):
@@ -204,7 +204,7 @@ internal sealed class ChatClientPipelineBuilder(IEnumerable<IRedactor> redactors
 
         if (budgets.For(spec.Instance, InstanceRateLimits.From(spec.Settings, spec.Model)) is { } budget)
         {
-            client = probe("rate-limiting", new RateLimitingChatClient(client, budget, spec.Model, spec.Lane, settings.InteractiveMaxWait, timeProvider));
+            client = probe("rate-limiting", new RateLimitingChatClient(client, budget, spec.Model, spec.Lane, settings.InteractiveMaxWait, timeProvider, spec.Counter));
         }
 
         client = probe("telemetry", new OpenTelemetryChatClient(client, loggers.CreateLogger<ChatClientPipelineBuilder>(), ActivitySourceName) { EnableSensitiveData = spec.CaptureContent });
@@ -225,10 +225,10 @@ internal sealed class EmbeddingPipelineBuilder(RateLimiterRegistry budgets, IOpt
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(spec);
         var settings = options.Value;
-        IEmbeddingGenerator<string, Embedding<float>> generator = new BatchingEmbeddingGenerator(provider, EmbeddingBatchLimits.Of(spec.Model), settings.EmbeddingConcurrency);
+        IEmbeddingGenerator<string, Embedding<float>> generator = new BatchingEmbeddingGenerator(provider, EmbeddingBatchLimits.Of(spec.Model), settings.EmbeddingConcurrency, spec.Counter);
         if (budgets.For(spec.Instance, InstanceRateLimits.From(spec.Settings, spec.Model)) is { } budget)
         {
-            generator = new RateLimitingEmbeddingGenerator(generator, budget, spec.Lane, settings.InteractiveMaxWait, timeProvider);
+            generator = new RateLimitingEmbeddingGenerator(generator, budget, spec.Lane, settings.InteractiveMaxWait, timeProvider, spec.Counter);
         }
 
         return new OpenTelemetryEmbeddingGenerator<string, Embedding<float>>(generator, loggers.CreateLogger<EmbeddingPipelineBuilder>(), ChatClientPipelineBuilder.ActivitySourceName) { EnableSensitiveData = spec.CaptureContent };

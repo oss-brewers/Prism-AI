@@ -448,7 +448,7 @@ The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrat
 | Snapshots | Verify | 33.7.2 |
 | Property-based | CsCheck | 5.0.1 |
 | Containers | Testcontainers | 4.17.0 |
-| HTTP fakes | WireMock.Net | 2.32.0 |
+| HTTP fakes | WireMock.Net.Minimal | 2.32.0 |
 | Full-system tests | `Aspire.Hosting.Testing` | 17.0.0 |
 | Web unit and component tests | Vitest with `@vitest/coverage-v8`, React Testing Library, `user-event`, jsdom, Mock Service Worker, `axe-core` | 5.1.1; 16.3.3; 14.6.13; 31.0.1; 3.0.7; 4.14.1 |
 | Browser tests | Playwright for .NET with `Deque.AxeCore.Playwright` | 1.65.1; 4.14.0 |

@@ -76,14 +76,18 @@ internal sealed class GatewayOptionsValidator : IValidateOptions<GatewayOptions>
 internal sealed record ModelCallContext(WorkspaceId Workspace, UserId? User, ModelRef Model, Guid Instance, ModelDescriptor Descriptor, ModelUse Use);
 
 /// <summary>
-/// A cautious estimate of the tokens of a text, for rate limiting and batching before the provider counts them: a
-/// token for every three characters, rounded up. The tokenizers of WP-2.4 count exactly.
+/// The tokens of a text, for rate limiting and batching before the provider counts them: by the model's counter where
+/// the pipeline has one (WP-2.4), otherwise a cautious estimate of a token for every three characters, rounded up.
 /// </summary>
 internal static class TokenEstimate
 {
     public static int Of(string? text) => string.IsNullOrEmpty(text) ? 0 : (text.Length + 2) / 3;
 
     public static int Of(IEnumerable<ChatMessage> messages) => messages.Sum(message => Of(message.Text) + 4);
+
+    public static int Of(string? text, ITokenCounter? counter) => counter is null ? Of(text) : counter.Count(text ?? string.Empty);
+
+    public static int Of(IEnumerable<ChatMessage> messages, ITokenCounter? counter) => counter is null ? Of(messages) : counter.Count(messages);
 }
 
 /// <summary>

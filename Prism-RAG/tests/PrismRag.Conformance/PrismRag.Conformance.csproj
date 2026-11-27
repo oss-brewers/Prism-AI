@@ -18,6 +18,8 @@
     <PackageReference Include="xunit.v3.extensibility.core" />
     <PackageReference Include="xunit.v3.assert" />
     <PackageReference Include="AwesomeAssertions" />
+    <!-- The scripted HTTP server of the model kits (TCK-MODEL-*, WP-2.5); the minimal package, without the compiler the full one brings. -->
+    <PackageReference Include="WireMock.Net.Minimal" />
   </ItemGroup>
 
   <ItemGroup>

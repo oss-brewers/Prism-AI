@@ -178,8 +178,8 @@ dotnet_diagnostic.CA2100.severity = none
 [src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/FileSystemBlobStore.cs]
 dotnet_diagnostic.CA2000.severity = none
 
-# CA2000: each decorator of a model pipeline owns the one beneath it, and the client cache owns the pipeline; the resolver hands each call's selector to the metering client it returns.
-[src/Modules/Models/PrismRag.Models/{Application/ModelResolution.cs,Gateway/Pipelines.cs}]
+# CA2000: each decorator of a model pipeline, and of a plugin's client, owns the one beneath it, and the client cache owns the pipeline; the resolver hands each call's selector to the metering client it returns.
+[{src/Modules/Models/PrismRag.Models/Application/ModelResolution.cs,src/Modules/Models/PrismRag.Models/Gateway/Pipelines.cs,src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/OpenAICompatibleProviderPlugin.cs}]
 dotnet_diagnostic.CA2000.severity = none
 
 # CA1308: email addresses are kept in lower case, the form people read and type; the column compares without case anyway.

@@ -1,6 +1,6 @@
 # Model providers
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); no first-party provider plugin exists yet (OpenAI and OpenAI-compatible with WP-2.5, Ollama with WP-2.6), the model resolver, which hands features their model clients, exists inside the platform (WP-2.2); the gateway, metering, settings pages and CLI arrive with WP-2.3 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); the OpenAI and OpenAI-compatible provider plugins are available (WP-2.5), Ollama arrives with WP-2.6; the model resolver and the gateway that meters, traces, redacts and rate-limits every call exist inside the platform (WP-2.2, WP-2.3); usage reports, resilience, the settings pages and the CLI arrive with WP-2.7 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
 
 ## In short
 
@@ -85,8 +85,8 @@ A **model group** is an ordered list of models used as a failover chain: if the 
 
 | Provider plugin | Capabilities | Arrives with |
 |---|---|---|
-| OpenAI | Chat, embedding, speech-to-text, text-to-speech | WP-2.5 (R1) |
-| OpenAI-compatible (vLLM, LM Studio, LocalAI, gateways and routers) | Chat, embedding; requires a base URL, key optional; per-instance switches `supportsTools`, `supportsJsonSchema`, `streamUsage`, `reasoningTagStyle` | WP-2.5 (R1) |
+| OpenAI | Chat, embedding, speech-to-text, text-to-speech; settings `organisation`, `project`, `timeoutSeconds`, `requestsPerMinute`, `tokensPerMinute`; a catalogue of known models with their capabilities and context sizes | Available (WP-2.5) |
+| OpenAI-compatible (vLLM, LM Studio, LocalAI, gateways and routers) | Chat, embedding; requires a base URL, key optional; per-instance switches `supportsTools`, `supportsJsonSchema`, `streamUsage` (when off, usage is estimated and marked approximate), `reasoningTagStyle` (`none`, `think` or `reasoning`); an endpoint without a model listing gets its models added by hand | Available (WP-2.5) |
 | Ollama | Chat, embedding; models listed from the local server, context size from model info | WP-2.6 (R1) |
 | Generic HTTP rerank (Cohere-, Jina-, Voyage-style and text-embeddings-inference) | Rerank | WP-5.10 (R2) |
 | Azure OpenAI / Azure AI Foundry | Chat, embedding, speech; key or managed identity; deployments as models | WP-9.5 (R3) |
@@ -108,7 +108,7 @@ Chat supports streaming and tool calling (P0), and structured (JSON-schema) outp
 
 ### Token counting
 
-Prism-RAG counts tokens with the model's own tokenizer when it is known (OpenAI encodings `cl100k` and `o200k` through `Microsoft.ML.Tokenizers`). Otherwise a fallback estimates conservatively — characters ÷ 3 for Latin scripts, one token per character for CJK — and is flagged as approximate. Budgets keep a safety margin of 5 % with an exact tokenizer and 10 % with the fallback (FR-MOD-016; WP-2.4).
+Prism-RAG counts tokens with the model's own tokenizer when it is known (OpenAI encodings `cl100k` and `o200k` through `Microsoft.ML.Tokenizers`). Otherwise a fallback estimates conservatively — a token for every three letters or digits of a word or number, one for each other letter, symbol and unabsorbed space, two for each CJK character — and is flagged as approximate; it never counts fewer tokens than the OpenAI encodings. Budgets keep a safety margin of 5 % with an exact tokenizer and 10 % with the fallback (FR-MOD-016; WP-2.4).
 
 ### The API (available now, WP-2.1)
 

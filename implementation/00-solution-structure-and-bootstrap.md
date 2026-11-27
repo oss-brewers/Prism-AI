@@ -208,7 +208,7 @@ Central versions, grouped. Versions are those verified on 2026-11-23 (design doc
 | .NET client generation | `Microsoft.Kiota.Bundle` 2.2.0 |
 | Aspire web integration | `Aspire.Hosting.JavaScript` 17.0.0 (runs the Vite dev server from the AppHost) |
 | Browser tests | `Microsoft.Playwright` 1.65.1; `Deque.AxeCore.Playwright` 4.14.0 |
-| Tests | `xunit.v3.mtp-v2` 4.0.3 (the Microsoft.Testing.Platform 2 flavour of xUnit v3); `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0; `Microsoft.Testing.Extensions.TrxReport` 2.5.3; `AwesomeAssertions` 9.6.0; `NSubstitute` 6.2.0; `Verify.XunitV3` 33.7.2; `CsCheck` 5.0.1; `Bogus` 35.6.5; `Testcontainers.*` 4.17.0; `WireMock.Net` 2.32.0; `Aspire.Hosting.Testing` 17.0.0; `NetArchTest.eNhancedEdition` 1.4.5; `BenchmarkDotNet` 0.15.8; `Microsoft.Extensions.TimeProvider.Testing` 11.0.1 |
+| Tests | `xunit.v3.mtp-v2` 4.0.3 (the Microsoft.Testing.Platform 2 flavour of xUnit v3); `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0; `Microsoft.Testing.Extensions.TrxReport` 2.5.3; `AwesomeAssertions` 9.6.0; `NSubstitute` 6.2.0; `Verify.XunitV3` 33.7.2; `CsCheck` 5.0.1; `Bogus` 35.6.5; `Testcontainers.*` 4.17.0; `WireMock.Net.Minimal` 2.32.0; `Aspire.Hosting.Testing` 17.0.0; `NetArchTest.eNhancedEdition` 1.4.5; `BenchmarkDotNet` 0.15.8; `Microsoft.Extensions.TimeProvider.Testing` 11.0.1 |
 
 Preview Agent Framework packages are **not** in the central file's default group; an optional adapter project that needs one declares it under a separate, clearly labelled `Preview` item group.
 

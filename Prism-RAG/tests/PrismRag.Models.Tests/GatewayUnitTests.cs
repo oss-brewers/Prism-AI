@@ -721,6 +721,18 @@ public sealed class GatewayOptionsTests
         TokenEstimate.Of([new ChatMessage(ChatRole.User, "abc")]).Should().Be(5);
     }
 
+    [Fact]
+    public void With_the_models_counter__the_counter_counts()
+    {
+        var counter = PrismRag.Infrastructure.Text.FallbackTokenCounter.Instance;
+        List<ChatMessage> messages = [new(ChatRole.User, "hello world")];
+
+        TokenEstimate.Of("hello world", counter).Should().Be(counter.Count("hello world"));
+        TokenEstimate.Of((string?)null, counter).Should().Be(0);
+        TokenEstimate.Of(messages, counter).Should().Be(counter.Count(messages));
+        TokenEstimate.Of("hello world", null).Should().Be(TokenEstimate.Of("hello world"));
+    }
+
     private sealed class MemorySettings : ISettings
     {
         private readonly Dictionary<(string, WorkspaceId?), object?> _values = [];

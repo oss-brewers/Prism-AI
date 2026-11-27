@@ -38,6 +38,11 @@
     <Project Path="src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/" />
+  <Folder Name="/src/Plugins/Models/">
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/Secrets/">
     <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
   </Folder>
@@ -68,6 +73,8 @@
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
     <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />

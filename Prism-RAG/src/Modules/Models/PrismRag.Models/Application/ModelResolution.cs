@@ -254,7 +254,7 @@ internal sealed class ModelResolver : IModelResolver
 
         var capture = await _parts.Gateway.Content.CaptureAsync(workspace, cancellationToken).ConfigureAwait(false);
         var key = new ModelClientKey(workspace, instance.Id, descriptor.Name, instance.CredentialVersion, kind);
-        var resolved = new ResolvedModel(plugin, PluginInstances.Of(instance), new PipelineSpec(workspace, instance.Id, instance.SettingValues, descriptor, use.Lane, capture));
+        var resolved = new ResolvedModel(plugin, PluginInstances.Of(instance), new PipelineSpec(workspace, instance.Id, instance.SettingValues, descriptor, use.Lane, capture, _parts.Gateway.Tokens.For(descriptor)));
         var client = _parts.Cache.GetOrCreate(key, () => create(resolved)
             ?? throw Failure(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{plugin.Descriptor.DisplayName} makes no {clients}.")));
         return (client, new ModelCallContext(workspace, WorkspaceScope.CurrentUser, reference, instance.Id, descriptor, use), capture);
@@ -307,8 +307,8 @@ internal sealed class ModelResolver : IModelResolver
 /// <summary>A model ready for its provider's factory: the plugin, the instance as the plugin sees it, and what its pipelines are built for.</summary>
 internal sealed record ResolvedModel(IModelProviderPlugin Plugin, PluginInstance PluginInstance, PipelineSpec Spec);
 
-/// <summary>What the resolver wraps a provider client with: the pipeline builders, the usage queue, the content policy and the clock.</summary>
-internal sealed record ModelGateway(ChatClientPipelineBuilder ChatBuilder, EmbeddingPipelineBuilder EmbeddingBuilder, UsageChannel Usage, TelemetryContentPolicy Content, TimeProvider Time);
+/// <summary>What the resolver wraps a provider client with: the pipeline builders, the usage queue, the content policy, the clock and the token counters.</summary>
+internal sealed record ModelGateway(ChatClientPipelineBuilder ChatBuilder, EmbeddingPipelineBuilder EmbeddingBuilder, UsageChannel Usage, TelemetryContentPolicy Content, TimeProvider Time, ITokenCounterProvider Tokens);
 
 /// <summary>Turns the module's domain events into the integration events others may know of.</summary>
 internal sealed class ModelsEventMapper : IIntegrationEventMapper

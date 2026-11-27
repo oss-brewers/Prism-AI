@@ -182,7 +182,7 @@ internal static class BudgetWait
 /// Holds a chat call to its instance's budgets: it reserves a request and the tokens the call may use (an estimate of
 /// the prompt and the most it may write), and settles the reservation with the tokens the provider reports.
 /// </summary>
-internal sealed class RateLimitingChatClient(IChatClient inner, InstanceBudget budget, ModelDescriptor model, ModelLane lane, TimeSpan interactiveMaxWait, TimeProvider timeProvider) : DelegatingChatClient(inner)
+internal sealed class RateLimitingChatClient(IChatClient inner, InstanceBudget budget, ModelDescriptor model, ModelLane lane, TimeSpan interactiveMaxWait, TimeProvider timeProvider, ITokenCounter? counter = null) : DelegatingChatClient(inner)
 {
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -227,17 +227,17 @@ internal sealed class RateLimitingChatClient(IChatClient inner, InstanceBudget b
     }
 
     private int Reservation(IEnumerable<ChatMessage> messages, ChatOptions? options) =>
-        TokenEstimate.Of(messages) + (options?.MaxOutputTokens ?? model.MaxOutputTokens ?? 0);
+        TokenEstimate.Of(messages, counter) + (options?.MaxOutputTokens ?? model.MaxOutputTokens ?? 0);
 }
 
 /// <summary>Holds an embedding call to its instance's budgets, reserving the estimated tokens of its inputs.</summary>
-internal sealed class RateLimitingEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner, InstanceBudget budget, ModelLane lane, TimeSpan interactiveMaxWait, TimeProvider timeProvider)
+internal sealed class RateLimitingEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner, InstanceBudget budget, ModelLane lane, TimeSpan interactiveMaxWait, TimeProvider timeProvider, ITokenCounter? counter = null)
     : DelegatingEmbeddingGenerator<string, Embedding<float>>(inner)
 {
     public override async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
         var list = values as IReadOnlyCollection<string> ?? [.. values];
-        var reserved = list.Sum(TokenEstimate.Of);
+        var reserved = list.Sum(value => TokenEstimate.Of(value, counter));
         await BudgetWait.AcquireAsync(budget, reserved, lane, interactiveMaxWait, timeProvider, cancellationToken).ConfigureAwait(false);
         var used = 0;
         try

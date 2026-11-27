@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 1 | 3 | 0 | 0 | 5 |
+| 2 — Model Gateway | R1 | 9 | 1 | 4 | 0 | 0 | 4 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **17** | **0** | **0** | **105** |
+| **Total** |  | **131** | **9** | **18** | **0** | **0** | **104** |
 <!-- summary:end -->
 
 ## Work packages
@@ -84,8 +84,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.6, WP-1.10 and WP-1.11 are. Exit criterion 1 of the phase holds through the API; isolation seeders for every Models entity; see the record below |
 | 2.2 | Model resolver and client cache | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Every model client comes from `IModelResolver`, which an architecture test checks; see the record below |
 | 2.3 | Gateway pipeline | L | 2.2 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.2 is. A scripted call through the resolver is metered once, traced once and held to its limits; see the record below |
-| 2.4 | Tokenizers and token budgeting | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Budgeting never produces a request above the window (property test); every tier and the coverage gate pass; see the record below |
-| 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | Not started |  |  |  |
+| 2.4 | Tokenizers and token budgeting | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Commit d1c90fe on master. Budgeting never produces a request above the window (property test); every tier and the coverage gate pass; see the record below |
+| 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | In review | 2026-11-27 |  | Complete but for one Live run, which needs credentials; becomes Done when that run is made and WP-2.3 is Done. Both plugins pass `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED`; see the record below |
 | 2.6 | Ollama plugin | S | 2.5 | Not started |  |  |  |
 | 2.7 | Usage metering and reporting | M | 2.3 | Not started |  |  |  |
 | 2.8 | Provider resilience and error mapping | M | 2.5 | Not started |  |  |  |
@@ -877,6 +877,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The plan's fallback, characters ÷ 3 for Latin scripts and a token a character for CJK, counted fewer tokens than `cl100k_base` for numbers, lone spaces and line breaks, accented and Indic letters, symbols, and some CJK characters, which `cl100k_base` takes two tokens for. A probe over 50,000 random mixtures of the test fragments found the rules that never under-count, and the property test keeps them so. The gateway of WP-2.3 still estimates tokens for its rate limits and batches; it moves to the counters when the first real provider plugins declare their tokenizers (WP-2.5).
 
+### WP-2.5 — Model conformance kits; OpenAI and OpenAI-compatible plugins
+
+**State on 2026-11-27:** complete but for the Live tier, which needs a person with credentials; in review, as it depends on WP-2.3, which waits for WP-2.1.
+
+| Delivered | Where |
+|---|---|
+| `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED`: the kit cases of the plan, against a scripted HTTP server a fixture scripts through `IChatWire` and `IEmbeddingWire` in its provider's protocol; `ProviderHttpScript` on WireMock | `tests/PrismRag.Conformance/ModelConformanceTests.cs`, `ProviderHttpScript.cs` |
+| What both plugins share: the SDK's client for an instance, with its key read from the secret store once per client and the SDK's retries off; error mapping to the port failures with the provider's retry-after; an embedding generator that orders vectors by index; listing, connection check and presets; speech adapters | `src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common` |
+| The OpenAI plugin (`models.openai`): chat, embedding, speech-to-text and text-to-speech, a settings schema, a catalogue of eleven known models | `src/Plugins/Models/PrismRag.Plugins.Models.OpenAI` |
+| The OpenAI-compatible plugin (`models.openai-compatible`): a base URL, an optional key, the quirks `supportsTools`, `supportsJsonSchema`, `streamUsage` and `reasoningTagStyle`, and models by hand where the endpoint lists none | `src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible` |
+| Both plugins compiled into the hosts (release R1 in `build/Plugins.props`); the gateway now counts tokens with the model's counter where the model declares a tokenizer, as the OpenAI presets do | `build/Plugins.props`, `PrismRag.Models/Gateway` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `OpenAIChatConformance`, `OpenAIEmbeddingConformance`, `OpenAIProviderPluginTests`; `CompatibleChatConformance`, `CompatibleEmbeddingConformance`, `QuirksTests`; with `CompatibleQuirkyChatConformance` and `OpenAIErrorMapperTests` added. Cases a model does not declare are skipped: reasoning for OpenAI, whose chat completions send none; tools and schemas for the quirky endpoint |
+| Completion criterion: exit criterion 3 for both plugins | `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED` pass for the OpenAI and the OpenAI-compatible plugins (Ollama with WP-2.6) |
+| Completion criterion: cassettes for the Live tier recorded and scrubbed | Open. `LiveSmokeTests` of both plugins call the real endpoints when `PRISMRAG_LIVE_OPENAI_API_KEY`, or `PRISMRAG_LIVE_COMPATIBLE_BASE_URL` with its models, are set; no credentials are on this machine, so a person runs them once |
+| `verify`, every tier, the coverage gate | All pass: 1,330 unit, 309 component, 482 conformance, 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Plugins.Models.OpenAI` 100 % line and 75 % branch, `…OpenAI.Common` 91.0 % and 74 %, `…OpenAICompatible` 92.9 % and 94 %, `PrismRag.Conformance` 98.2 % and 85.5 % |
+
+**Found on the way.** A scripted delay that slept in the server's callback held WireMock's thread, so later requests timed out and one consumed the answer scripted for the next test; the callback now awaits the delay. The `Microsoft.Extensions.AI` adapter keeps the order the provider lists embeddings in, not the order of the inputs the provider marks each with, so the plugins have their own generator. Under the load of the whole unit tier, the two-second timeout of the scripted instances failed ordinary calls; only the kit's timeout case keeps a short one now. The full WireMock package brings the compiler, whose analyser package is a pre-release, which the dependency policy refuses; the minimal package serves the kits.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1090,3 +1111,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.4 | `PrismRag.Infrastructure` references Abstractions, Identity.Contracts and Platform.Contracts | Also Models.Contracts, whose counter contracts its `Text` counters implement | The plan puts the contracts in the Models contracts and the counters in the infrastructure. The solution structure document (section 3.1) corrected |
 | 2026-11-27 | 2.4 | `MessageFitter` fits "whole turns" | A turn is a user's message and the messages that answer it; messages before the first user message make a turn of their own. Passages stop at the first that does not fit, keeping rank order | The plan did not say what a turn is. The plan corrected |
 | 2026-11-27 | 2.3, 2.4 | The gateway's token estimate stands in "until the tokenizers of WP-2.4" | The gateway keeps its estimate for now | No provider plugin declares a tokenizer yet; the first ones, with WP-2.5, switch the gateway to the counters |
+| 2026-11-27 | 2.5 | `ProviderHttpScript` on WireMock.Net 2.32.0 | On WireMock.Net.Minimal 2.32.0 | The full package depends on the compiler, whose analyser package is a pre-release, which the dependency rule refuses outside the listed adapters; the kits ship to plugin authors. Design 01 section 10 and the solution structure document section 4 corrected |
+| 2026-11-27 | 2.5 | "The fixture supplies a factory and a scripted HTTP server speaking the provider's wire protocol" | `ChatModelFixture` and `EmbeddingModelFixture` supply the factory, an instance on the server and an `IChatWire` or `IEmbeddingWire`, through which the kit scripts answers and reads requests in the provider's protocol | The cases must not know a protocol; the wire is the one place a fixture speaks it. The plan corrected |
+| 2026-11-27 | 2.5 | The OpenAI settings schema holds "API key, organisation, base URL override" | `organisation`, `project`, `timeoutSeconds`, `requestsPerMinute`, `tokensPerMinute`; the key is the instance's credential and a base URL override its endpoint | WP-2.1 keeps the key in the secret store and the endpoint on the instance. The plan corrected |
+| 2026-11-27 | 2.5 | Clients "via the official SDK and `Microsoft.Extensions.AI.OpenAI` adapters" | Chat through the adapter; embeddings through a generator of the plugins over the SDK | The adapter keeps the provider's order of the vectors, not the inputs' order the provider marks; the kit's ordering case caught it. The plan corrected |
+| 2026-11-27 | 2.5 | A key for the SDK's client | The key is read from the secret store on a client's first request, by a pipeline policy, and kept for the client's life; the SDK's own retries are off | A factory is synchronous and a reveal asynchronous and audited; the cached client lives as long as its credential version. Retries are the platform's (WP-2.8) |
+| 2026-11-27 | 2.5 | `streamUsage=false` "estimates usage with the token counter" | The plugin sends no `stream_options`, and estimates a stream's usage at a token for every three characters, flagged with `prismrag.approximate` in `UsageDetails.AdditionalCounts` | A plugin references only the plugin SDK and cannot reach the platform's counters. The plan corrected |
+| 2026-11-27 | 2.5 | "Model listing" | A listed model's capabilities are read from its name (embedding, speech-to-text, text-to-speech); other OpenAI models take theirs from the presets, and the compatible endpoint's chat models from its quirks | The OpenAI listing gives only names. The plan corrected |
+| 2026-11-27 | 2.5 | The tool-call case of `TCK-MODEL-CHAT` | The kit asks for a call, sends the result back itself, and checks both on the wire, rather than through the framework's tool loop | The case tests the plugin's mapping of calls and results; the loop is the gateway's (WP-2.3) |
+| 2026-11-27 | 2.5 | "Cassettes for the Live tier are recorded and scrubbed" | Open: `LiveSmokeTests` call the real endpoints when their environment variables hold credentials | No credentials are available here; the work package stays in review until a person runs them |
+| 2026-11-27 | 2.4, 2.5 | The gateway keeps its estimate until providers declare tokenizers | The gateway counts with the model's counter, from `ITokenCounterProvider`, and estimates only for a model without a known tokenizer | The OpenAI presets declare `cl100k_base` and `o200k_base` |

@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (185)
+### NuGet packages (189)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -69,6 +69,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.AI | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 10.11.0 | MIT |
+| Microsoft.Extensions.AI.OpenAI | 11.0.1 | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | 11.0.1 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
 | Microsoft.Extensions.Caching.Abstractions | 10.0.15 | MIT |
@@ -151,6 +152,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Newtonsoft.Json | 13.0.4 | MIT |
 | Npgsql | 10.0.4 | PostgreSQL |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |
+| OpenAI | 2.15.0 | MIT |
 | OpenTelemetry | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.21.0 | Apache-2.0 |
@@ -173,6 +175,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | SSH.NET | 2026.0.0 | MIT |
 | Std.UriTemplate | 2.0.13 | Apache-2.0 |
 | StreamJsonRpc | 2.25.29 | MIT |
+| System.ClientModel | 1.16.0 | MIT |
 | System.CodeDom | 6.0.0 | MIT |
 | System.CommandLine | 3.0.0 | MIT |
 | System.Composition | 9.0.0 | MIT |
@@ -185,6 +188,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
 | System.Drawing.Common | 6.0.0 | MIT |
 | System.IO.Hashing | 10.0.15 | MIT |
+| System.Memory.Data | 10.0.10 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
@@ -309,18 +313,84 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (49)
+### NuGet packages (142)
 
 | Package | Version | Licence |
 |---|---|---|
+| AnyOf | 0.5.0.1 | MIT |
 | Aspire.Hosting.Testing | 17.0.0 | MIT |
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
 | bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
+| Castle.Core | 5.1.1 | Apache-2.0 |
 | CsCheck | 5.0.1 | Apache-2.0 |
 | Deque.AxeCore.Commons | 4.14.0 | MPL-2.0 |
 | Deque.AxeCore.Playwright | 4.14.0 | MIT |
+| Fare | 2.2.1 | https://github.com/moodmosaic/Fare/blob/master/LICENSE |
+| Handlebars.Net | 2.1.6 | MIT |
+| Handlebars.Net.Helpers | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Core | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Humanizer | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Json | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Random | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Xeger | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.XPath | 2.5.5 | MIT |
+| Handlebars.Net.Helpers.Xslt | 2.5.5 | MIT |
+| Humanizer | 2.14.1 | MIT |
+| Humanizer.Core.af | 2.14.1 | MIT |
+| Humanizer.Core.ar | 2.14.1 | MIT |
+| Humanizer.Core.az | 2.14.1 | MIT |
+| Humanizer.Core.bg | 2.14.1 | MIT |
+| Humanizer.Core.bn-BD | 2.14.1 | MIT |
+| Humanizer.Core.cs | 2.14.1 | MIT |
+| Humanizer.Core.da | 2.14.1 | MIT |
+| Humanizer.Core.de | 2.14.1 | MIT |
+| Humanizer.Core.el | 2.14.1 | MIT |
+| Humanizer.Core.es | 2.14.1 | MIT |
+| Humanizer.Core.fa | 2.14.1 | MIT |
+| Humanizer.Core.fi-FI | 2.14.1 | MIT |
+| Humanizer.Core.fr | 2.14.1 | MIT |
+| Humanizer.Core.fr-BE | 2.14.1 | MIT |
+| Humanizer.Core.he | 2.14.1 | MIT |
+| Humanizer.Core.hr | 2.14.1 | MIT |
+| Humanizer.Core.hu | 2.14.1 | MIT |
+| Humanizer.Core.hy | 2.14.1 | MIT |
+| Humanizer.Core.id | 2.14.1 | MIT |
+| Humanizer.Core.is | 2.14.1 | MIT |
+| Humanizer.Core.it | 2.14.1 | MIT |
+| Humanizer.Core.ja | 2.14.1 | MIT |
+| Humanizer.Core.ko-KR | 2.14.1 | MIT |
+| Humanizer.Core.ku | 2.14.1 | MIT |
+| Humanizer.Core.lv | 2.14.1 | MIT |
+| Humanizer.Core.ms-MY | 2.14.1 | MIT |
+| Humanizer.Core.mt | 2.14.1 | MIT |
+| Humanizer.Core.nb | 2.14.1 | MIT |
+| Humanizer.Core.nb-NO | 2.14.1 | MIT |
+| Humanizer.Core.nl | 2.14.1 | MIT |
+| Humanizer.Core.pl | 2.14.1 | MIT |
+| Humanizer.Core.pt | 2.14.1 | MIT |
+| Humanizer.Core.ro | 2.14.1 | MIT |
+| Humanizer.Core.ru | 2.14.1 | MIT |
+| Humanizer.Core.sk | 2.14.1 | MIT |
+| Humanizer.Core.sl | 2.14.1 | MIT |
+| Humanizer.Core.sr | 2.14.1 | MIT |
+| Humanizer.Core.sr-Latn | 2.14.1 | MIT |
+| Humanizer.Core.sv | 2.14.1 | MIT |
+| Humanizer.Core.th-TH | 2.14.1 | MIT |
+| Humanizer.Core.tr | 2.14.1 | MIT |
+| Humanizer.Core.uk | 2.14.1 | MIT |
+| Humanizer.Core.uz-Cyrl-UZ | 2.14.1 | MIT |
+| Humanizer.Core.uz-Latn-UZ | 2.14.1 | MIT |
+| Humanizer.Core.vi | 2.14.1 | MIT |
+| Humanizer.Core.zh-CN | 2.14.1 | MIT |
+| Humanizer.Core.zh-Hans | 2.14.1 | MIT |
+| Humanizer.Core.zh-Hant | 2.14.1 | MIT |
+| JmesPath.Net | 1.1.0 | Apache-2.0 |
+| JmesPath.Net.Parser | 1.1.0 | https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE |
+| JsonConverter.Abstractions | 0.13.0 | MIT |
+| JsonConverter.Newtonsoft.Json | 0.13.0 | MIT |
+| JsonConverter.System.Text.Json | 0.13.0 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
@@ -329,6 +399,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
+| Microsoft.IdentityModel.Abstractions | 6.34.0 | MIT |
+| Microsoft.IdentityModel.JsonWebTokens | 6.34.0 | MIT |
+| Microsoft.IdentityModel.Logging | 6.34.0 | MIT |
+| Microsoft.IdentityModel.Protocols | 6.34.0 | MIT |
+| Microsoft.IdentityModel.Protocols.OpenIdConnect | 6.34.0 | MIT |
+| Microsoft.IdentityModel.Tokens | 6.34.0 | MIT |
 | Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
 | Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | see LICENSE.txt in the package |
 | Microsoft.Playwright | 1.65.1 | MIT |
@@ -343,19 +419,40 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
+| Namotion.Reflection | 2.1.2 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
 | Newtonsoft.Json | 13.0.1 | MIT |
+| NJsonSchema | 10.9.0 | MIT |
+| NJsonSchema.Extensions | 0.2.0 | MIT |
+| NSubstitute | 6.2.0 | BSD-3-Clause |
+| NSwag.Core | 13.16.1 | MIT |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
+| RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
+| RandomDataGenerator.Net | 1.0.19.1 | MIT |
+| Scriban.Signed | 7.5.3 | BSD-2-Clause |
+| SharpYaml | 2.1.5 | MIT |
+| SimMetrics.Net | 1.0.5 | https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE |
 | SkiaSharp | 4.157.0 | MIT |
 | SkiaSharp.NativeAssets.Linux.NoDependencies | 4.157.0 | MIT |
 | SkiaSharp.NativeAssets.macOS | 4.157.0 | MIT |
 | SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
+| Stef.Validation | 0.3.0 | MIT |
 | System.ComponentModel.Annotations | 5.0.0 | MIT |
+| System.Diagnostics.EventLog | 6.0.0 | MIT |
+| System.IdentityModel.Tokens.Jwt | 6.34.0 | MIT |
 | System.IO.Abstractions | 17.0.24 | MIT |
 | System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
+| TinyMapper.Signed | 4.0.0 | MIT |
+| WireMock.Net.Abstractions | 2.32.0 | MIT |
+| WireMock.Net.Minimal | 2.32.0 | Apache-2.0 |
+| WireMock.Net.OpenApiParser | 2.32.0 | MIT |
+| WireMock.Net.Shared | 2.32.0 | Apache-2.0 |
+| WireMock.Org.Abstractions | 2.32.0 | MIT |
+| XPath2 | 1.1.5 | MS-PL |
+| XPath2.Extensions | 1.1.5 | MIT |
 | xunit.analyzers | 2.3.0 | Apache-2.0 |
 | xunit.v3.assert | 4.0.3 | Apache-2.0 |
 | xunit.v3.core.mtp-v2 | 4.0.3 | Apache-2.0 |

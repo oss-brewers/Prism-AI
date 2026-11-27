@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The OpenAI-compatible model plugin against a scripted endpoint: the model kits with its quirks off and on
+    (Conformance), and the quirks themselves (Unit). The OpenAI wire of the OpenAI plugin's tests is shared.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../PrismRag.Plugins.Models.OpenAI.Tests/OpenAIWire.cs" Link="OpenAIWire.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

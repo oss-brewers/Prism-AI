@@ -175,13 +175,13 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Conformance` | `ChatModelConformanceTests<TFixture>` (`TCK-MODEL-CHAT`) | Cases below; the fixture supplies a factory and a scripted HTTP server speaking the provider's wire protocol |
-| | `EmbeddingModelConformanceTests<TFixture>` (`TCK-MODEL-EMBED`) | Cases below |
-| | `ProviderHttpScript` | WireMock helpers: scripted responses, streaming bodies, error statuses, delays |
-| `PrismRag.Plugins.Models.OpenAI` | `OpenAIProviderPlugin : IModelProviderPlugin, IChatModelFactory, IEmbeddingModelFactory, ISpeechToTextModelFactory, ITextToSpeechModelFactory` | Descriptor with settings schema (API key, organisation, base URL override); model listing; preset catalogue with capabilities and context sizes (embedded resource); clients via the official SDK and `Microsoft.Extensions.AI.OpenAI` adapters |
-| | `OpenAIErrorMapper` | SDK and HTTP errors → `PortException` subclasses with retry-after |
-| `PrismRag.Plugins.Models.OpenAICompatible` | `OpenAICompatibleProviderPlugin` | Requires base URL; optional key; per-instance quirks (`supportsTools`, `supportsJsonSchema`, `streamUsage`, `reasoningTagStyle`); model listing via `/models` with manual fallback |
-| | Shared base in `…Models.OpenAI.Common` | Client construction and mapping reused by both |
+| `PrismRag.Conformance` | `ChatModelConformanceTests<TFixture>` (`TCK-MODEL-CHAT`) | Cases below; the fixture (`ChatModelFixture`) supplies a factory, an instance on a scripted HTTP server and an `IChatWire` that scripts the server in the provider's wire protocol |
+| | `EmbeddingModelConformanceTests<TFixture>` (`TCK-MODEL-EMBED`) | Cases below; `EmbeddingModelFixture` with an `IEmbeddingWire` |
+| | `ProviderHttpScript` | WireMock (`WireMock.Net.Minimal`) helpers: scripted responses per path, streaming bodies, error statuses, delays that hold no server thread, recorded requests |
+| `PrismRag.Plugins.Models.OpenAI` | `OpenAIProviderPlugin : IModelProviderPlugin, IModelPresets, IChatModelFactory, IEmbeddingModelFactory, ISpeechToTextModelFactory, ITextToSpeechModelFactory` | Descriptor with settings schema (organisation, project, timeout, rate limits; the key is the instance's credential and a base URL override its endpoint); model listing; preset catalogue with capabilities and context sizes (embedded resource `presets.json`); chat through the official SDK and the `Microsoft.Extensions.AI.OpenAI` adapter |
+| | `OpenAIErrorMapper`, `ErrorMappingChatClient` | SDK and HTTP errors → `PortException` subclasses with retry-after |
+| `PrismRag.Plugins.Models.OpenAICompatible` | `OpenAICompatibleProviderPlugin`, `CompatibleQuirks`, `QuirksChatClient` | Requires base URL; optional key; per-instance quirks (`supportsTools`, `supportsJsonSchema`, `streamUsage`, `reasoningTagStyle`: `none`, `think`, `reasoning`); model listing via `/models` with manual fallback |
+| | Shared base in `…Models.OpenAI.Common` | `OpenAIConnection` (client construction; the key from the secret store once per client; the SDK's retries off), `OpenAIEmbeddingGenerator` (vectors in the order of the inputs by index), `OpenAIModels` (listing, check, capabilities from names, presets), the speech adapters, and the mapping, reused by both |
 
 **Tests**
 
@@ -196,9 +196,10 @@ Kit cases:
 |---|---|---|---|
 | `PrismRag.Plugins.Models.OpenAI.Tests` | `OpenAIChatConformance`, `OpenAIEmbeddingConformance` | Conformance | derive the kits |
 | | `OpenAIProviderPluginTests` | Unit | descriptor schema valid · preset catalogue loads · list models merges API and presets · check connection success and failure |
-| `PrismRag.Plugins.Models.OpenAICompatible.Tests` | `CompatibleChatConformance`, `CompatibleEmbeddingConformance` | Conformance | derive the kits with quirks on and off |
-| | `QuirksTests` | Unit | `supportsTools=false` hides tool capability · `streamUsage=false` estimates usage with the token counter and flags it approximate · reasoning tag style normalised |
-| Both | `LiveSmokeTests` | Live | one chat and one embedding call against a real endpoint when credentials are present |
+| | `OpenAIErrorMapperTests` | Unit | retry-after in milliseconds, seconds and dates · each kind of failure · the instance's timeout |
+| `PrismRag.Plugins.Models.OpenAICompatible.Tests` | `CompatibleChatConformance`, `CompatibleQuirkyChatConformance`, `CompatibleEmbeddingConformance` | Conformance | derive the kits with quirks off and on |
+| | `QuirksTests` | Unit | `supportsTools=false` hides tool capability · `streamUsage=false` sends no `stream_options`, estimates usage and flags it approximate · reasoning tag style normalised across chunks · no listing → models by hand · no base URL → told to enter one |
+| Both | `LiveSmokeTests` | Live | one chat and one embedding call against a real endpoint when credentials are present (`PRISMRAG_LIVE_OPENAI_API_KEY`; `PRISMRAG_LIVE_COMPATIBLE_BASE_URL` with its models and key) |
 
 **Coverage:** plugins ≥ 80 % line · **Verify:** `test-conformance`
 
