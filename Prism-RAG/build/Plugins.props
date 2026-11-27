@@ -17,6 +17,7 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />

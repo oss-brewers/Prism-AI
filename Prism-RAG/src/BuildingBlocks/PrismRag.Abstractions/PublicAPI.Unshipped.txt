@@ -362,6 +362,8 @@ PrismRag.Abstractions.Documents.ChunkerOptions.<Clone>$() -> PrismRag.Abstractio
 PrismRag.Abstractions.Documents.ChunkerOptions.ChunkerOptions(PrismRag.SharedKernel.Ids.DocumentId Document) -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.CountTokens.get -> System.Func<string!, int>?
 PrismRag.Abstractions.Documents.ChunkerOptions.CountTokens.init -> void
+PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.get -> int?
+PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.init -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document) -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Abstractions.Documents.ChunkerOptions.Document.init -> void

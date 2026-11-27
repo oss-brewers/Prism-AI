@@ -328,7 +328,7 @@ The service and the built-in workflow host are built as two things from the star
 | `OversizeSplitter` | Sentence-boundary then token-boundary hard split above the embedding input limit |
 | `ChunkIdFactory` | Deterministic id formula |
 | `OneChunker : IChunker` | Whole document as one chunk with a truncation warning when over the embedding limit |
-| `TokenChunkerOptions` | Chunk size 512 (64–8,192), overlap % 0 (0–50), delimiters, table and image context windows; validated |
+| `TokenChunkerOptions` | Chunk size 512 (64–8,192), overlap % 0 (0–50), delimiters, table and image context windows (0–2,048); validated |
 | `ChunkingPlugin` | Manifest (`chunking.builtin`) and registrations |
 
 **Tests** — `PrismRag.Plugins.Chunking.Tests`

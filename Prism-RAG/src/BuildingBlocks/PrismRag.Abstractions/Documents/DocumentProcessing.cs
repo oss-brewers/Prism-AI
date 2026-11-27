@@ -345,6 +345,9 @@ public sealed record ChunkerOptions(DocumentId Document)
 
     /// <summary>Counts tokens the way the embedding model of the dataset does. Null means the chunker estimates.</summary>
     public Func<string, int>? CountTokens { get; init; }
+
+    /// <summary>The most tokens the embedding model of the dataset takes, or null when it is not known.</summary>
+    public int? EmbeddingInputLimit { get; init; }
 }
 
 /// <summary>Cuts a parsed document into chunks.</summary>

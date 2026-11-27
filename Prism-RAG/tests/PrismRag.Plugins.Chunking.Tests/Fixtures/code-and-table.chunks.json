@@ -1,0 +1,51 @@
+[
+  {
+    "id": "pcreozuiqlqwm4kkzwzh2vnyng",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Configuration\n{ \"mode\": \"fast\" }",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["heading", "code"]
+    }
+  },
+  {
+    "id": "f76jrp27iqnayidexuz3jtyvtw",
+    "kind": "Table",
+    "ordinal": 1,
+    "text": "Setting\tDefault\nmode\tfast\nretries\t3",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 12,
+    "fields": {
+      "blockTypes": ["table"],
+      "html": "<table><tr><th>Setting</th><th>Default</th></tr><tr><td>mode</td><td>fast</td></tr><tr><td>retries</td><td>3</td></tr></table>"
+    }
+  },
+  {
+    "id": "vjkztesod3iwaykhkrx5gdvnn7",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "indented code block",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["code"]
+    }
+  }
+]

@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 and WP-3.8 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 5 | 0 | 0 | 8 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 6 | 0 | 0 | 7 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **11** | **27** | **0** | **0** | **93** |
+| **Total** |  | **131** | **11** | **28** | **0** | **0** | **92** |
 <!-- summary:end -->
 
 ## Work packages
@@ -103,7 +103,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In review | 2026-11-27 |  | Complete; the golden files wait for a person's review (P6 in todo.md). See the record |
 | 3.8 | PDF plain-text parser | M | 3.7 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden files for the review of P6 in todo.md. See the record |
-| 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | Not started |  |  |  |
+| 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden chunk files for the review of P6 in todo.md. See the record |
 | 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | Not started |  |  |  |
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | Not started |  |  |  |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | Not started |  |  |  |
@@ -1134,6 +1134,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The plan lists the PDF library without a version; the package was already pinned at 0.1.16 in `Directory.Packages.props`, and both lists of pinned versions now say so. The fixtures are written by a script with PyMuPDF so that every line break is exact; the password-protected and scanned files sit in `Fixtures/Special`, outside the kit's fixture set, as they have no golden output. The throughput benchmark builds its 200-page document in code with PdfPig's writer instead of keeping a large fixture.
 
+### WP-3.9 — Token chunker and One chunker
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-3.7 and its golden chunk files join the review of P6 in `todo.md`.
+
+| Delivered | Where |
+|---|---|
+| `TokenChunker` (`token`): `SegmentLinearizer`, `DelimiterSplitter`, `OversizeSplitter`, `ChunkAssembler`, `ChunkIdFactory`, `TokenChunkerOptions` (design 05 §8.1 steps 1–6 and 8) | `src/Plugins/Processing/PrismRag.Plugins.Chunking` |
+| `OneChunker` (`one`): the whole document as one chunk, searched by its longest start within the embedding limit and warned about when it is larger | the same project |
+| The plugin `chunking.builtin`, compiled into the hosts and enabled in the development settings | `ChunkingPlugin.cs`, `build/Plugins.props`, `appsettings.Development.json` |
+| `ChunkerOptions.EmbeddingInputLimit`, so that a chunker knows the embedding model's input limit | `src/BuildingBlocks/PrismRag.Abstractions/Documents/DocumentProcessing.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `TokenChunkerConformance`, `OverlappingTokenChunkerConformance` (20 % overlap), `OneChunkerConformance`; `DelimiterSplitterTests`, `ChunkAssemblerTests`, `OversizeSplitterTests`, `ChunkIdFactoryTests`, `TokenChunkerProperties` (CsCheck, 1,000 iterations each), `TokenChunkerGoldenTests` (three parsed documents of the parser fixtures with golden chunk files), `OneChunkerTests`, with `TokenChunkerTests` and `TokenChunkerOptionsTests` (59 tests in all). All pass |
+| Mutation score of `PrismRag.Plugins.Chunking` (target 80 %) | 88.6 %: 288 killed, 53 by time-out, 41 survived, 3 without coverage |
+| Completion criterion: property tests run 1,000 iterations green in CI | The three properties run 1,000 iterations each in `test-unit`, which CI runs on every push; green locally |
+| `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
+
+**Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1408,3 +1428,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.7 | Footnotes of a Word document read | Not read yet | No test asks for them; they join with the parsed view, WP-3.13 |
 | 2026-11-27 | 3.7 | The web and office parsers stand alone | They build on the text parsers' `TextParserBase` and `DocumentBuilder`, by a project reference, as the OpenAI-compatible plugin builds on the OpenAI common one | One way of reading files and numbering blocks for every parser |
 | 2026-11-27 | 3.8 | The PDF library's version | Not stated in the plan | 0.1.16, the version `Directory.Packages.props` already pinned; design 01 §10.4 and plan 00 §4 now state it |
+| 2026-11-27 | 3.9 | The chunker contract | `ChunkerOptions` carries the settings and the token counter | It also carries `EmbeddingInputLimit`, which step 6 of design 05 §8.1 needs; design 05 says so |
+| 2026-11-27 | 3.9 | Overlap of at least one piece | Always, when the overlap is not zero | Only for a piece of at most half the target, and dropped when the next piece would not fit beside it; design 05 §8.1 step 4 says so |
+| 2026-11-27 | 3.9 | Text of a table chunk | Not stated | The caption and cells, the HTML in `Fields.html`; warnings and block types in `Fields.warnings` and `Fields.blockTypes`; design 05 §8.1 says so |
+| 2026-11-27 | 3.9 | Default delimiters | A line break and sentence-ending punctuation | Without the full stop; D11 in `todo.md` |
+| 2026-11-27 | 3.9 | Context windows | Range not stated | 0 to 2,048 tokens |
