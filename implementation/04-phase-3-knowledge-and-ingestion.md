@@ -79,11 +79,11 @@
 | | `DocumentGeneration` | States building → active → retiring → removed; stage-result blob keys; config and content hashes |
 | | `MediaTypeSniffer` | Magic-number detection with extension fallback; rejects disallowed types |
 | Application | `DocumentUploader` (the `UploadDocumentsCommand` of the first plan) | Streams each part to `IBlobStore` while hashing (`HashingStream`), under the limits of `PrismRag:Knowledge:Uploads` (`MaxFileBytes`, `MaxFilesPerRequest`, `AllowedExtensions`); de-duplicates by (workspace, sha256); creates `Document`s in one change; with `autoParse` the event `DocumentsUploaded` says so, and ingestion (WP-3.10) starts the runs, as Knowledge may not depend on Ingestion |
-| | `ResumableUploadService` | Create session, put part, complete (compose, verify hash), abort; temporary blobs with 24 h expiry |
+| | `ResumableUploadService` | Create session, put part (at most 64 MiB, numbered 1 to 10,000, sent again to replace it), complete (the parts read in order into `DocumentUploader`, which verifies the hash given), abort; each part a temporary blob; a session not completed in 24 h is removed with its parts by `BlobCollector` |
 | | `UpdateDocumentCommand` (rename, enable or disable), `DocumentBatchCommand` and `DocumentRemover` (index delete by filter, release blob; the event `DocumentsDeleted`, from which ingestion cancels an active run with WP-3.10), `GetDocumentQuery`, `ListDocumentsQuery` (status filter, search, sort) |
 | | `GetDocumentContentQuery` | Streamed, one range read from the store itself; the thumbnail route arrives with thumbnails, WP-5.5 |
 | | `BlobCollector`, `BlobCollectorService` | Deletes blobs at reference count zero after a grace period (24 h), on the scheduler role, under `PrismRag:Knowledge:Blobs` |
-| Endpoints | `/datasets/{id}/documents` (GET, POST multipart), `/uploads` (resumable), `/datasets/{id}/documents/{docId}` (GET, PATCH, DELETE), `…/content`, `…/thumbnail`, bulk `POST /datasets/{id}/documents:batch` (enable, disable, delete) |
+| Endpoints | `/datasets/{id}/documents` (GET, POST multipart), `/datasets/{id}/uploads` (resumable: POST, GET and DELETE `…/{uploadId}`, PUT `…/{uploadId}/parts/{number}`, POST `…/{uploadId}/complete`), `/datasets/{id}/documents/{docId}` (GET, PATCH, DELETE), `…/content`, `…/thumbnail`, bulk `POST /datasets/{id}/documents:batch` (enable, disable, delete) |
 
 **Tests** — `PrismRag.Knowledge.Tests`
 
@@ -94,7 +94,7 @@
 | `BlobReferenceTests` | Unit | add and release · release below zero rejected |
 | `UploadDocumentsTests` | Component | single file creates document Pending · same bytes twice share one blob · oversize rejected with 413 before full read · more than 32 files rejected · disallowed type rejected; auto-parse starting a run moves to `StartIngestionTests`, WP-3.10 |
 | `StreamingUploadMemoryTests` | Integration | 1 GiB synthetic upload completes with managed heap growth ≤ 64 MiB |
-| `ResumableUploadTests` | Component | parts in any order compose correctly · wrong final hash rejected · abandoned session expires and parts are removed |
+| `ResumableUploadTests` | Component | parts in any order compose correctly · wrong final hash rejected · abandoned session expires and parts are removed · a gap, a bad part number, a disallowed type or size refused · abort removes the parts |
 | `DeleteDocumentTests` (in `DocumentLifecycleTests`) | Component | removes records by filter · releases blob · foreign-workspace id → 404; cancelling an active run moves to WP-3.10 |
 | `DownloadTests` | Component | bytes identical · range request · attachment disposition and `nosniff` headers |
 | `BlobGarbageCollectorTests` | Component (fake time) | zero-reference blob removed after grace · referenced blob kept |

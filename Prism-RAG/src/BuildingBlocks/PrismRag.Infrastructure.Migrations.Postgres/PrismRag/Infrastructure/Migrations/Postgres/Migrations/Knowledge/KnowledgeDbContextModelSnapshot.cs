@@ -120,6 +120,61 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         });
                 });
 
+            modelBuilder.Entity("PrismRag.Knowledge.Application.UploadSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Parts")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parts");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_upload_sessions");
+
+                    b.HasIndex("DatasetId")
+                        .HasDatabaseName("ix_upload_sessions_dataset_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_upload_sessions_expires_at");
+
+                    b.ToTable("upload_sessions", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Knowledge.Domain.Blob", b =>
                 {
                     b.Property<Guid>("Id")
@@ -429,6 +484,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasDatabaseName("ix_document_generations_document_id_generation");
 
                     b.ToTable("document_generations", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Application.UploadSession", b =>
+                {
+                    b.HasOne("PrismRag.Knowledge.Domain.Dataset", null)
+                        .WithMany()
+                        .HasForeignKey("DatasetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_upload_sessions_datasets_dataset_id");
                 });
 
             modelBuilder.Entity("PrismRag.Knowledge.Domain.Document", b =>

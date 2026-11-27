@@ -38,6 +38,7 @@ public static class KnowledgeModule
             .Validate(options => options.GracePeriod >= TimeSpan.Zero && options.Interval > TimeSpan.Zero && options.BatchSize > 0, $"{BlobCollectorOptions.Section}: the grace period is not negative, and the interval and batch are more than zero.").ValidateOnStart();
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
+        services.AddScoped<ResumableUploadService>();
         services.AddSingleton<BlobCollector>();
         services.AddHostedService<BlobCollectorService>();
         services.AddPrismRagEndpointSecurity();

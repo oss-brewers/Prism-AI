@@ -6,6 +6,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -34,6 +35,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The uploads property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads.UploadsRequestBuilder Uploads
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads.UploadsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Datasets.Item.WithDatasetItemRequestBuilder"/> and sets the default values.

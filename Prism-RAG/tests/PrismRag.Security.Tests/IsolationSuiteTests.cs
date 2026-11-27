@@ -142,6 +142,23 @@ internal sealed class BlobSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>An upload session of the workspace (Knowledge), reached at <c>/api/v1/datasets/{datasetId}/uploads/{uploadId}</c>; its file name is the secret.</summary>
+internal sealed class UploadSessionSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Application.UploadSession, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (dataset, _) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
+        var name = $"seeded-upload-{IdFactory.System.NewGuid():N}.txt";
+        using var body = System.Net.Http.Json.JsonContent.Create(new { fileName = name });
+        using var created = await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/uploads", body, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var session = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!;
+        return new IsolationSeed(name, "uploadId", session);
+    }
+}
+
 /// <summary>A generation of a document of the workspace (Knowledge), which ingestion writes; written here as the table's owner.</summary>
 internal sealed class DocumentGenerationSeeder : IIsolationSeeder
 {
@@ -247,7 +264,7 @@ internal sealed class UsageDailySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

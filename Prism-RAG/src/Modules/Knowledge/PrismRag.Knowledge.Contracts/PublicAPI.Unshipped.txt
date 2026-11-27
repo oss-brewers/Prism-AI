@@ -10,6 +10,15 @@ PrismRag.Knowledge.Contracts.ChunkerSettings.Delimiters.init -> void
 PrismRag.Knowledge.Contracts.ChunkerSettings.Equals(PrismRag.Knowledge.Contracts.ChunkerSettings? other) -> bool
 PrismRag.Knowledge.Contracts.ChunkerSettings.OverlapPercent.get -> int
 PrismRag.Knowledge.Contracts.ChunkerSettings.OverlapPercent.init -> void
+PrismRag.Knowledge.Contracts.CompleteUploadRequest
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CompleteUploadRequest!
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.AutoParse.get -> bool
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.AutoParse.init -> void
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.CompleteUploadRequest(string! Sha256, bool AutoParse = false) -> void
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.Deconstruct(out string! Sha256, out bool AutoParse) -> void
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.Equals(PrismRag.Knowledge.Contracts.CompleteUploadRequest? other) -> bool
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.Sha256.get -> string!
+PrismRag.Knowledge.Contracts.CompleteUploadRequest.Sha256.init -> void
 PrismRag.Knowledge.Contracts.CreateDatasetRequest
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateDatasetRequest!
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings?
@@ -35,6 +44,15 @@ PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.get -> string?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.init -> void
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.get -> string?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.init -> void
+PrismRag.Knowledge.Contracts.CreateUploadRequest
+PrismRag.Knowledge.Contracts.CreateUploadRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateUploadRequest!
+PrismRag.Knowledge.Contracts.CreateUploadRequest.CreateUploadRequest(string! FileName, long? Size = null) -> void
+PrismRag.Knowledge.Contracts.CreateUploadRequest.Deconstruct(out string! FileName, out long? Size) -> void
+PrismRag.Knowledge.Contracts.CreateUploadRequest.Equals(PrismRag.Knowledge.Contracts.CreateUploadRequest? other) -> bool
+PrismRag.Knowledge.Contracts.CreateUploadRequest.FileName.get -> string!
+PrismRag.Knowledge.Contracts.CreateUploadRequest.FileName.init -> void
+PrismRag.Knowledge.Contracts.CreateUploadRequest.Size.get -> long?
+PrismRag.Knowledge.Contracts.CreateUploadRequest.Size.init -> void
 PrismRag.Knowledge.Contracts.DatasetCreated
 PrismRag.Knowledge.Contracts.DatasetCreated.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetCreated!
 PrismRag.Knowledge.Contracts.DatasetCreated.DatasetCreated(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.UserId OwnerUserId, string! EmbeddingModel, int EmbeddingDimensions) -> void
@@ -267,6 +285,33 @@ PrismRag.Knowledge.Contracts.UpdateDocumentRequest.Equals(PrismRag.Knowledge.Con
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest.Name.get -> string?
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest.Name.init -> void
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest.UpdateDocumentRequest(string? Name = null, bool? Enabled = null) -> void
+PrismRag.Knowledge.Contracts.UploadErrorCodes
+PrismRag.Knowledge.Contracts.UploadPart
+PrismRag.Knowledge.Contracts.UploadPart.<Clone>$() -> PrismRag.Knowledge.Contracts.UploadPart!
+PrismRag.Knowledge.Contracts.UploadPart.Deconstruct(out int Number, out long Size) -> void
+PrismRag.Knowledge.Contracts.UploadPart.Equals(PrismRag.Knowledge.Contracts.UploadPart? other) -> bool
+PrismRag.Knowledge.Contracts.UploadPart.Number.get -> int
+PrismRag.Knowledge.Contracts.UploadPart.Number.init -> void
+PrismRag.Knowledge.Contracts.UploadPart.Size.get -> long
+PrismRag.Knowledge.Contracts.UploadPart.Size.init -> void
+PrismRag.Knowledge.Contracts.UploadPart.UploadPart(int Number, long Size) -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto
+PrismRag.Knowledge.Contracts.UploadSessionDto.<Clone>$() -> PrismRag.Knowledge.Contracts.UploadSessionDto!
+PrismRag.Knowledge.Contracts.UploadSessionDto.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.UploadSessionDto.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.Deconstruct(out System.Guid Id, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! FileName, out long MaxPartBytes, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.UploadPart!>! Parts, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.Equals(PrismRag.Knowledge.Contracts.UploadSessionDto? other) -> bool
+PrismRag.Knowledge.Contracts.UploadSessionDto.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.UploadSessionDto.ExpiresAt.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.FileName.get -> string!
+PrismRag.Knowledge.Contracts.UploadSessionDto.FileName.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.Id.get -> System.Guid
+PrismRag.Knowledge.Contracts.UploadSessionDto.Id.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.MaxPartBytes.get -> long
+PrismRag.Knowledge.Contracts.UploadSessionDto.MaxPartBytes.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.Parts.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.UploadPart!>!
+PrismRag.Knowledge.Contracts.UploadSessionDto.Parts.init -> void
+PrismRag.Knowledge.Contracts.UploadSessionDto.UploadSessionDto(System.Guid Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! FileName, long MaxPartBytes, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.UploadPart!>! Parts, System.DateTimeOffset ExpiresAt) -> void
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.Invalid = "document.invalid" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.NoFiles = "upload.no_files" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.NotFound = "document.not_found" -> string!
@@ -279,12 +324,21 @@ const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNameTaken = "dataset.n
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNotFound = "dataset.not_found" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.EmbeddingModelLocked = "dataset.embedding_model_locked" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.TemplateUnknown = "dataset.template_unknown" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.HashMismatch = "upload.hash_mismatch" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.NotFound = "upload.not_found" -> string!
+const PrismRag.Knowledge.Contracts.UploadErrorCodes.PartInvalid = "upload.part_invalid" -> string!
 override PrismRag.Knowledge.Contracts.ChunkerSettings.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ChunkerSettings.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ChunkerSettings.ToString() -> string!
+override PrismRag.Knowledge.Contracts.CompleteUploadRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.CompleteUploadRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.CompleteUploadRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.CreateUploadRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.CreateUploadRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.CreateUploadRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetCreated.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetCreated.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetCreated.ToString() -> string!
@@ -333,10 +387,20 @@ override PrismRag.Knowledge.Contracts.UpdateDatasetRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.UpdateDocumentRequest.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.UpdateDocumentRequest.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.UpdateDocumentRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.UploadPart.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.UploadPart.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.UploadPart.ToString() -> string!
+override PrismRag.Knowledge.Contracts.UploadSessionDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.UploadSessionDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.UploadSessionDto.ToString() -> string!
 static PrismRag.Knowledge.Contracts.ChunkerSettings.operator !=(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkerSettings.operator ==(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.CompleteUploadRequest.operator !=(PrismRag.Knowledge.Contracts.CompleteUploadRequest? left, PrismRag.Knowledge.Contracts.CompleteUploadRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CompleteUploadRequest.operator ==(PrismRag.Knowledge.Contracts.CompleteUploadRequest? left, PrismRag.Knowledge.Contracts.CompleteUploadRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator !=(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator ==(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateUploadRequest.operator !=(PrismRag.Knowledge.Contracts.CreateUploadRequest? left, PrismRag.Knowledge.Contracts.CreateUploadRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateUploadRequest.operator ==(PrismRag.Knowledge.Contracts.CreateUploadRequest? left, PrismRag.Knowledge.Contracts.CreateUploadRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetCreated.EventType.get -> string!
 static PrismRag.Knowledge.Contracts.DatasetCreated.operator !=(PrismRag.Knowledge.Contracts.DatasetCreated? left, PrismRag.Knowledge.Contracts.DatasetCreated? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetCreated.operator ==(PrismRag.Knowledge.Contracts.DatasetCreated? left, PrismRag.Knowledge.Contracts.DatasetCreated? right) -> bool
@@ -376,3 +440,7 @@ static PrismRag.Knowledge.Contracts.UpdateDatasetRequest.operator !=(PrismRag.Kn
 static PrismRag.Knowledge.Contracts.UpdateDatasetRequest.operator ==(PrismRag.Knowledge.Contracts.UpdateDatasetRequest? left, PrismRag.Knowledge.Contracts.UpdateDatasetRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.UpdateDocumentRequest.operator !=(PrismRag.Knowledge.Contracts.UpdateDocumentRequest? left, PrismRag.Knowledge.Contracts.UpdateDocumentRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.UpdateDocumentRequest.operator ==(PrismRag.Knowledge.Contracts.UpdateDocumentRequest? left, PrismRag.Knowledge.Contracts.UpdateDocumentRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.UploadPart.operator !=(PrismRag.Knowledge.Contracts.UploadPart? left, PrismRag.Knowledge.Contracts.UploadPart? right) -> bool
+static PrismRag.Knowledge.Contracts.UploadPart.operator ==(PrismRag.Knowledge.Contracts.UploadPart? left, PrismRag.Knowledge.Contracts.UploadPart? right) -> bool
+static PrismRag.Knowledge.Contracts.UploadSessionDto.operator !=(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
+static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool

@@ -35,6 +35,9 @@ public sealed class ApiTestHostOptions
     /// <summary>Configuration to add, such as a registration mode.</summary>
     public IReadOnlyDictionary<string, string?> Settings { get; init; } = new Dictionary<string, string?>();
 
+    /// <summary>Assemblies of plugins to offer besides the in-memory one, which settings then enable and select.</summary>
+    public IReadOnlyList<System.Reflection.Assembly> Plugins { get; init; } = [];
+
     /// <summary>Changes the builder after the host's own registrations, such as a log sink a test reads.</summary>
     public Action<WebApplicationBuilder>? Configure { get; init; }
 }
@@ -112,7 +115,7 @@ public sealed class ApiTestHost : IAsyncDisposable
             ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
         });
         builder.Configuration.AddInMemoryCollection(options.Settings);
-        builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
         options.Configure?.Invoke(builder);
         var app = builder.Build();
         app.UsePrismRagApi();

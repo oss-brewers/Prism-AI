@@ -30,6 +30,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentGeneration> DocumentGenerations => Set<DocumentGeneration>();
+
+    public DbSet<Application.UploadSession> UploadSessions => Set<Application.UploadSession>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -132,6 +134,21 @@ internal sealed class DocumentGenerationConfiguration : IEntityTypeConfiguration
         builder.Property(generation => generation.ContentHash).HasMaxLength(64);
         builder.HasOne<Document>().WithMany().HasForeignKey(generation => generation.DocumentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(generation => new { generation.DocumentId, generation.Generation }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class UploadSessionConfiguration : IEntityTypeConfiguration<Application.UploadSession>
+{
+    public void Configure(EntityTypeBuilder<Application.UploadSession> builder)
+    {
+        builder.ToTable("upload_sessions");
+        builder.HasKey(session => session.Id);
+        builder.Property(session => session.Id).ValueGeneratedNever();
+        builder.Property(session => session.FileName).HasMaxLength(Document.MaximumNameLength);
+        builder.Property(session => session.Parts).AsJson();
+        builder.HasOne<Dataset>().WithMany().HasForeignKey(session => session.DatasetId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(session => session.ExpiresAt);
     }
 }
 

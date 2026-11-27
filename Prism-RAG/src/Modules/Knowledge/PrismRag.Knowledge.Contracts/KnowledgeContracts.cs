@@ -265,3 +265,40 @@ public sealed record DocumentsDeleted(WorkspaceId WorkspaceId, DatasetId Dataset
     /// <inheritdoc />
     public static string EventType => "knowledge.documents_deleted";
 }
+
+/// <summary>The stable codes of the errors of resumable uploads.</summary>
+public static class UploadErrorCodes
+{
+    /// <summary>No such upload session in the dataset, or it expired.</summary>
+    public const string NotFound = "upload.not_found";
+
+    /// <summary>A part's number or size is wrong, or the parts do not run from 1 without a gap.</summary>
+    public const string PartInvalid = "upload.part_invalid";
+
+    /// <summary>The content the parts compose has another SHA-256 than the one given.</summary>
+    public const string HashMismatch = "upload.hash_mismatch";
+}
+
+/// <summary>A resumable upload of one file to a dataset (design document 07, section 1.5).</summary>
+/// <param name="FileName">The file's name, which decides whether its type is allowed.</param>
+/// <param name="Size">The file's size, when known, checked against the largest file the deployment accepts.</param>
+public sealed record CreateUploadRequest(string FileName, long? Size = null);
+
+/// <summary>A part that was received.</summary>
+/// <param name="Number">Its number, from 1.</param>
+/// <param name="Size">Its size in bytes.</param>
+public sealed record UploadPart(int Number, long Size);
+
+/// <summary>An upload session: its parts so far and when it expires.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="DatasetId">The dataset the file goes to.</param>
+/// <param name="FileName">The file's name.</param>
+/// <param name="MaxPartBytes">The largest part the deployment accepts.</param>
+/// <param name="Parts">The parts received, by number.</param>
+/// <param name="ExpiresAt">When the session and its parts are removed unless it is completed.</param>
+public sealed record UploadSessionDto(Guid Id, DatasetId DatasetId, string FileName, long MaxPartBytes, IReadOnlyList<UploadPart> Parts, DateTimeOffset ExpiresAt);
+
+/// <summary>Completes an upload: its parts, in order, become the file.</summary>
+/// <param name="Sha256">The SHA-256 of the whole file, in hexadecimal, which the composed content must have.</param>
+/// <param name="AutoParse">True to have the new document parsed at once (FR-ING-003).</param>
+public sealed record CompleteUploadRequest(string Sha256, bool AutoParse = false);

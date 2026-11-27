@@ -59,6 +59,17 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapDelete("/{datasetId}/documents/{documentId}", DeleteDocumentAsync).WithName("DeleteDocument").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("document.delete", "document", "documentId");
+        // Resumable uploads (design document 07, section 1.5): a session, its parts, then completion or abort.
+        datasets.MapPost("/{datasetId}/uploads", CreateUploadAsync).WithName("CreateUpload").Produces<UploadSessionDto>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        datasets.MapGet("/{datasetId}/uploads/{uploadId:guid}", GetUploadAsync).WithName("GetUpload").Produces<UploadSessionDto>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        datasets.MapPut("/{datasetId}/uploads/{uploadId:guid}/parts/{number:int}", PutPartAsync).WithName("PutUploadPart").Produces<UploadSessionDto>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).WithStreamedBody(_ => ResumableUploadService.MaxPartBytes);
+        datasets.MapPost("/{datasetId}/uploads/{uploadId:guid}/complete", CompleteUploadAsync).WithName("CompleteUpload").Produces<DocumentDto>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        datasets.MapDelete("/{datasetId}/uploads/{uploadId:guid}", AbortUploadAsync).WithName("AbortUpload").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
     }
@@ -78,7 +89,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             return new ValidationError([new("files", "Send the files as a multipart/form-data body.")], DocumentErrorCodes.NoFiles).ToProblem();
         }
 
-        var result = await uploader.UploadAsync(Dataset(datasetId), FilesOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), autoParse ?? false, context.RequestAborted).ConfigureAwait(false);
+        var result = await uploader.UploadAsync(Dataset(datasetId), FilesOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), autoParse ?? false, expectedSha256: null, context.RequestAborted).ConfigureAwait(false);
         return result.Match(documents => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
     }
 
@@ -109,6 +120,23 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         var result = await dispatcher.SendAsync(new DocumentBatchCommand(Dataset(datasetId), new DocumentBatchRequest("delete", [Document(documentId)])), context.RequestAborted).ConfigureAwait(false);
         return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
     }
+
+    private static async Task<IResult> CreateUploadAsync(string datasetId, CreateUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
+        (await uploads.CreateAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
+            .Match(session => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/uploads/{session.Id}", UriKind.Relative), session), error => error.ToProblem());
+
+    private static async Task<IResult> GetUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
+        (await uploads.GetAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> PutPartAsync(string datasetId, Guid uploadId, int number, ResumableUploadService uploads, HttpContext context) =>
+        (await uploads.PutPartAsync(Dataset(datasetId), uploadId, number, context.Request.Body, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> CompleteUploadAsync(string datasetId, Guid uploadId, CompleteUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
+        (await uploads.CompleteAsync(Dataset(datasetId), uploadId, request, context.RequestAborted).ConfigureAwait(false))
+            .Match(document => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{document.Id}", UriKind.Relative), document), error => error.ToProblem());
+
+    private static async Task<IResult> AbortUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
+        (await uploads.AbortAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).Match(_ => Results.NoContent(), error => error.ToProblem());
 
     // The original, as stored, offered as an attachment and never sniffed by the browser; ranges are served (FR-ING-009).
     private static async Task<IResult> DownloadAsync(string datasetId, string documentId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)

@@ -55,7 +55,12 @@ internal sealed record UploadedFile(string FileName, Stream Content);
 /// </summary>
 internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
 {
-    public async Task<Result<IReadOnlyList<DocumentDto>>> UploadAsync(DatasetId datasetId, IAsyncEnumerable<UploadedFile> files, bool autoParse, CancellationToken cancellationToken)
+    /// <param name="datasetId"></param>
+
+    /// <param name="files"></param>
+    /// <param name="autoParse"></param>    /// <param name="expectedSha256">The SHA-256 the content must have, as a resumable upload gives it; null to take what arrives.</param>
+    /// <param name="cancellationToken"></param>
+    public async Task<Result<IReadOnlyList<DocumentDto>>> UploadAsync(DatasetId datasetId, IAsyncEnumerable<UploadedFile> files, bool autoParse, string? expectedSha256, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(files);
         if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
@@ -76,7 +81,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return new ValidationError([new("files", $"Upload at most {limits.MaxFilesPerRequest} files at a time.")], DocumentErrorCodes.TooManyFiles);
                 }
 
-                var stored = await StoreAsync(dataset.WorkspaceId, file, limits, ids, written, cancellationToken).ConfigureAwait(false);
+                var stored = await StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;
@@ -123,7 +128,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
 
     // Streams one file to a temporary key while hashing it, then keeps it under its content's key, or uses the blob of
     // identical content the workspace has already.
-    private async Task<Result<Blob>> StoreAsync(WorkspaceId workspaceId, UploadedFile file, UploadOptions limits, IdFactory ids, List<BlobKey> written, CancellationToken cancellationToken)
+    private async Task<Result<Blob>> StoreAsync(WorkspaceId workspaceId, UploadedFile file, UploadOptions limits, IdFactory ids, List<BlobKey> written, string? expectedSha256, CancellationToken cancellationToken)
     {
         if (!limits.Allows(file.FileName))
         {
@@ -145,6 +150,10 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
         await blobs.PutAsync(temporary, hashing, new BlobPutOptions { ContentType = mediaType }, cancellationToken).ConfigureAwait(false);
         var hash = ContentHash.FromBytes(hashing.Hash());
         var sha256 = hash.ToHex();
+        if (expectedSha256 is not null && !string.Equals(expectedSha256.Trim(), sha256, StringComparison.OrdinalIgnoreCase))
+        {
+            return new ValidationError([new("sha256", $"The parts compose content whose SHA-256 is {sha256}, not {expectedSha256}.")], UploadErrorCodes.HashMismatch);
+        }
 
         var existing = context.Blobs.Local.FirstOrDefault(blob => blob.Sha256 == sha256)
             ?? await context.Blobs.FirstOrDefaultAsync(blob => blob.Sha256 == sha256, cancellationToken).ConfigureAwait(false);
@@ -491,8 +500,22 @@ internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope sys
         }
 
         context.Blobs.RemoveRange(unreferenced);
+
+        // Upload sessions that were neither completed nor aborted go with their parts.
+        var now = timeProvider.GetUtcNow();
+        var expired = await context.UploadSessions.AcrossWorkspaces().Where(session => session.ExpiresAt <= now)
+            .Take(options.Value.BatchSize).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var session in expired)
+        {
+            foreach (var part in session.Parts)
+            {
+                await blobs.DeleteAsync(session.PartKey(part.Number), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        context.UploadSessions.RemoveRange(expired);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return unreferenced.Count;
+        return unreferenced.Count + expired.Count;
     }
 }
 

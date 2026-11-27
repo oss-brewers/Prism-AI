@@ -79,6 +79,14 @@ Each file's type is told from its content, its name deciding only between kinds 
 | `PrismRag:Knowledge:Uploads:AllowedExtensions` | empty: every type the platform recognises | Extensions with their dot, such as `.pdf`; another is refused (`upload.type_not_allowed`) |
 | `PrismRag:Knowledge:Blobs:GracePeriod` | 24 hours | How long a stored file nothing refers to is kept before the scheduler removes it |
 
+A large file can be sent in parts, so that a dropped connection costs only the part it cut off:
+
+1. `POST /api/v1/datasets/{id}/uploads` with `{ "fileName": "report.pdf", "size": 734003200 }` opens a session (the type and the size are checked at once) and answers its `id`, the largest part (`maxPartBytes`, 64 MiB) and when it expires (24 hours).
+2. `PUT …/uploads/{uploadId}/parts/{number}`, with the part's bytes as the body, for numbers from 1, in any order; a part sent again replaces the one before. `GET …/uploads/{uploadId}` lists the parts received, so a client that restarts knows which to send.
+3. `POST …/uploads/{uploadId}/complete` with `{ "sha256": "…", "autoParse": false }` reads the parts in order into one document, as an upload would; it is refused with `upload.hash_mismatch` when the content does not have the hash given, and with `upload.part_invalid` when a number is missing. `DELETE …/uploads/{uploadId}` gives the upload up.
+
+A session neither completed nor given up is removed with its parts by the scheduler once it expires.
+
 A document is read with `GET /api/v1/datasets/{id}/documents/{docId}` and listed with `GET …/documents` (`status`, `search`, `sort` by `name`, `createdAt` or `sizeBytes`, paging); its original is downloaded from `…/content`, as an attachment, whole or one range of bytes.
 
 ### The document lifecycle
@@ -170,9 +178,9 @@ A dataset can be designated as a **tag set**: other datasets reference it to tag
 | Route | Purpose | Work package |
 |---|---|---|
 | `GET`, `POST /datasets`; `GET`, `PATCH` (with `If-Match`), `DELETE /datasets/{id}`; `GET /datasets/{id}/stats` | Datasets (available); errors `dataset.not_found` (404), `dataset.name_taken` and `dataset.invalid` (400, by field), `dataset.template_unknown` (400), `dataset.embedding_model_locked` (409), and `model.not_configured` (422) when the workspace has no default embedding model | WP-3.1 |
-| `GET`, `POST /datasets/{id}/documents` (multipart); `/uploads` (resumable) | List and upload | WP-3.2 |
-| `GET`, `PATCH`, `DELETE /datasets/{id}/documents/{docId}`; `…/content`; `…/thumbnail` | One document; download (with range support); thumbnail | WP-3.2 |
-| `POST /datasets/{id}/documents:batch` | Bulk enable, disable, delete | WP-3.2 |
+| `GET`, `POST /datasets/{id}/documents` (multipart); `/datasets/{id}/uploads` (resumable) | List and upload (available) | WP-3.2 |
+| `GET`, `PATCH`, `DELETE /datasets/{id}/documents/{docId}`; `…/content`; `…/thumbnail` | One document; download (with range support) (available); the thumbnail arrives with WP-5.5 | WP-3.2, WP-5.5 |
+| `POST /datasets/{id}/documents:batch` | Bulk enable, disable, delete (available) | WP-3.2 |
 | `POST /datasets/{id}/documents:parse`, `:cancel`, `:retry` | Ingestion control | WP-3.10 |
 | `GET /datasets/{id}/ingestion-runs`, `GET /ingestion-runs/{id}`, `GET /ingestion-runs` | Ingestion log, run detail, workspace task list | WP-3.10 |
 | `GET /datasets/{id}/events` | Progress stream (SSE) | WP-3.10 |

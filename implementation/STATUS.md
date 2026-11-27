@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) · **In progress:** WP-3.2 · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 1 | 1 | 0 | 13 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 2 | 0 | 0 | 13 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **23** | **1** | **0** | **98** |
+| **Total** |  | **131** | **9** | **24** | **0** | **0** | **98** |
 <!-- summary:end -->
 
 ## Work packages
@@ -96,7 +96,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 3.1 | Datasets | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Datasets CRUD passes the authorization matrix and the isolation suite; see the record below |
-| 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | In progress | 2026-11-27 |  | Blobs, documents, streaming upload, the document routes and the blob collector are done; resumable uploads and the 1 GiB memory test are under way |
+| 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | In review | 2026-11-27 |  | Complete; waits for WP-3.1. See its record |
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | Not started |  |  |  |
 | 3.4 | Standard text analyser | M | 0.4 | Not started |  |  |  |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Not started |  |  |  |
@@ -1005,6 +1005,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The module graph had no edge from Knowledge to Models, although the plan has a dataset take its embedding model and its dimensions from the resolver; the edge is added. The worker host registered no module, so a job of a module had no handler anywhere; it now registers them. The `If-Match` filter ran before the permission filter, so a caller of another workspace was told 428 rather than nothing; the permission comes first now. The architecture rule that a handler returns a result also caught the purge job's handler, whose outcome is for the queue; job handlers are left out of it.
 
+### WP-3.2 — Blobs, upload and documents
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-3.1.
+
+| Delivered | Where |
+|---|---|
+| `Blob` (content-addressed, reference-counted), `Document` with its state machine, `DocumentGeneration`, `MediaTypeSniffer`; the tables `blobs`, `documents`, `document_generations` and `upload_sessions` under row-level security (the relational schema at 1.10) | `Domain/Documents.cs`, `Domain/MediaTypes.cs`, `Migrations/Knowledge` |
+| `DocumentUploader`: multipart streamed to the blob store while hashed (`HashingStream`), refused with 413 as soon as a file passes the limit, de-duplicated by (workspace, SHA-256), one change per request | `Application/Documents.cs`, `Application/HashingStream.cs` |
+| Get, list (status, search, sort, paging), rename, enable or disable, delete, batch (up to 500), download (whole or one range, as an attachment with `nosniff`) | `Application/Documents.cs`, `Endpoints/KnowledgeEndpoints.cs` |
+| `ResumableUploadService`: sessions, parts of up to 64 MiB as temporary blobs, completion through the uploader with the hash verified, abort | `Application/ResumableUploads.cs` |
+| `BlobCollector` on the scheduler role: unreferenced blobs after the grace period, expired sessions with their parts | `Application/Documents.cs` |
+| A route declares a streamed body and its limit (`WithStreamedBody`), which the request-limits middleware applies instead of the buffered one | `PrismRag.Infrastructure/Api/ApiConventions.cs` |
+| The test host takes plugin assemblies besides the in-memory one (`ApiTestHostOptions.Plugins`) | `tests/PrismRag.Testing.ApiHost` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `DocumentStateMachineTests`, `MediaTypeSnifferTests`, `BlobReferenceTests` (Unit, in `DocumentUnitTests`), `UploadDocumentsTests`, `ResumableUploadTests`, `DocumentLifecycleTests` (delete, download), `BlobGarbageCollectorTests` (Component), `StreamingUploadMemoryTests` (Integration), all passing; the auto-parse and run-cancellation cases move to WP-3.10 |
+| Completion criterion: a 1 GiB upload with bounded memory (NFR-PERF-012) | A generated 1 GiB file through the API host onto the file-system blob store completes, its size recorded exactly, with the managed heap peaking within 64 MiB of where it began |
+| The isolation suite and the authorization matrix | Seeders for documents, blobs, generations and upload sessions are registered; every document and upload route is in the matrix; both pass |
+| `verify`, every tier, the coverage gate | All pass: 1,483 unit, 366 component, 503 conformance (18 skipped for capabilities a store does not declare), 83 integration (one skipped), 6 end-to-end and 12 security tests, and the architecture tests. Coverage: `PrismRag.Knowledge` 96.1 % line and 95.5 % branch, `PrismRag.Knowledge.Contracts` 100 %; every changed line covered |
+
+**Found on the way.** A route that declared `multipart/form-data` was refused with 415 before the permission filter ran, so a caller of another workspace learnt the route exists; the route declares no type and refuses a body that is not multipart itself. The framework's range processing needs a stream that seeks, which the blob store's is not; the route reads one range from the store. An empty multipart body threw rather than answering `upload.no_files`. The blob collector resolved the blob store when the host started, so a host without one failed to start rather than reporting the missing port; it resolves it when it runs.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1261,3 +1284,4 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.2 | The thumbnail route `…/thumbnail` | Arrives with thumbnails, WP-5.5 | There is no thumbnail before then |
 | 2026-11-27 | 3.2 | The upload route declares `multipart/form-data` | It declares no content type, and its handler refuses a body that is not multipart (`upload.no_files`); the OpenAPI description has no body for it | A declared type is enforced before the permission filter, which told a caller of another workspace that the route exists |
 | 2026-11-27 | 3.2 | Download with the framework's range processing | One range is read from the blob store itself and answered 206 with `Content-Range` | The store's stream does not seek |
+| 2026-11-27 | 3.2 | Resumable uploads at `/uploads` | At `/datasets/{id}/uploads`, with the parts at `…/{uploadId}/parts/{number}` | A session belongs to a dataset, so the dataset's permission filter guards it as it guards the document routes |

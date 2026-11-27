@@ -114,7 +114,12 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     // A dataset of its own for every call, shared with its workspace and owned by the workspace's owner.
                     var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
                     var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_owner, team, "workspace");
-                    var path = route.Pattern.Replace("{datasetId}", dataset, StringComparison.Ordinal);
+                    var path = RouteValue().Replace(route.Pattern.Replace("{datasetId}", dataset, StringComparison.Ordinal), match => match.Groups["name"].Value switch
+                    {
+                        "uploadId" => Guid.Empty.ToString(),
+                        "number" => "1",
+                        _ => "x",
+                    });
                     var caller = principal switch
                     {
                         "anonymous" => _anonymous,
