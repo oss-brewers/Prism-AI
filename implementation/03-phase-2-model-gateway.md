@@ -35,7 +35,7 @@
 
 | Layer | Type | Responsibility |
 |---|---|---|
-| Contracts | `ModelRef` (with `Parse`/`ToString` for `model@instance@provider`), `ModelUse`, `ModelsErrors`, DTOs | Public vocabulary |
+| Contracts | `ModelRef` (with `Parse`/`ToString` for `model@instance@provider`), `ModelUse`, `ModelsErrorCodes`, DTOs | Public vocabulary |
 | Domain | `ProviderInstance` (aggregate) → `InstanceModel` | Name unique per workspace and provider; settings validated against the plugin's schema; `SecretRef`; `CredentialVersion` incremented on credential or endpoint change; enable/disable model; add manual model |
 | | `DefaultModels` (aggregate per workspace) | One reference per capability; must be enabled and capable |
 | | `ModelCatalogMerger` (domain service) | Merge discovered models, plugin presets and stored overrides into the effective model list |
@@ -48,7 +48,7 @@
 | | `ListUsableModelsQuery(capability)` | Enabled models across instances for selectors |
 | Infrastructure | `ModelsDbContext`, configurations | Tables of design 02 §4.2 |
 | | `PlatformDefaultModelsSeeder` | Applies operator-configured defaults to new workspaces (`WorkspaceCreated` handler) |
-| Endpoints | `/model-providers`, `/provider-instances` (CRUD), `/provider-instances/{id}/check`, `/provider-instances/check` (unsaved), `/provider-instances/{id}/models`, `/provider-instances/{id}/models/{name}` (PATCH enable, DELETE manual), `/default-models`, `/models?capability=` | Admin/Owner for writes; any member for reads of usable models |
+| Endpoints | `/model-providers`, `/provider-instances` (CRUD), `/provider-instances/{id}/check`, `/provider-instances/check` (unsaved), `/provider-instances/{id}/models` (GET, POST manual), `/provider-instances/{id}/models/{name}` (PATCH enable, DELETE manual; the name may hold slashes), `/default-models`, `/default-models/{capability}` (PUT, DELETE), `/models?capability=`, all in the workspace the request acts in | Owners and admins (`ManageIntegrations`) for instances, their models and writes; any member for the catalogue, the defaults and the usable models |
 
 **Tests** — `PrismRag.Models.Tests`
 

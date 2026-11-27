@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-26 · **Current phase:** 0 — Foundations (closing; every work package done or with a person) and 1 — Platform Core · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 (complete; they wait for WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 0 | 0 | 0 | 0 | 9 |
+| 2 — Model Gateway | R1 | 9 | 0 | 1 | 0 | 0 | 8 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **14** | **0** | **0** | **109** |
+| **Total** |  | **131** | **8** | **15** | **0** | **0** | **108** |
 <!-- summary:end -->
 
 ## Work packages
@@ -81,7 +81,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | Not started |  |  |  |
+| 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.6, WP-1.10 and WP-1.11 are. Exit criterion 1 of the phase holds through the API; isolation seeders for every Models entity; see the record below |
 | 2.2 | Model resolver and client cache | M | 2.1 | Not started |  |  |  |
 | 2.3 | Gateway pipeline | L | 2.2 | Not started |  |  |  |
 | 2.4 | Tokenizers and token budgeting | M | 0.4 | Not started |  |  |  |
@@ -795,6 +795,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The web tests had never collected coverage: PowerShell takes a bare `--` as its own end-of-parameters token, so npm kept `--coverage` for itself; the separator is quoted now, and a build-script test proves it reaches the tool. The browser journey found that a reloaded page, which keeps the session cookie but not the anti-forgery token, could change nothing until it signed in again; the clients now fetch a token on the first change. The anti-forgery token belongs to the session it was issued in, so the .NET client fetches another after signing in or out. The fallback of the API host answered unknown API routes with the entry page. The API description pointed error responses at the framework's problem schema, which has no code, field messages or trace id, so a generated client could not report them, and Kiota made each id a class of its own. A Fluent `Field` gives every control inside it the field's label, so the scope checkboxes had no names of their own; they are in a fieldset now. Fluent's focus manager puts hidden focus guards around focus groups, which the audit's hidden-focus rule reports although they never hold focus; the audit leaves them out. The shell imported the workspace switcher from the module of the settings pages, which put those pages in the first download; the switcher has a module of its own now, and the initial scripts fell from 236.8 kB to 233.3 kB (gzip). The same focus manager keeps a dialog hidden from assistive technology until focus enters it, and the test DOM, which lays nothing out, can miss the one move of focus on opening when the machine is busy; the Vitest suites find dialogs including hidden ones, and the browser journey confirms a dialog through the accessibility tree of Chromium. A test of WP-1.7's fake mail server failed now and then on shutdown, when the listener was disposed while it waited to accept.
 
+### WP-2.1 — Provider catalogue, instances and models
+
+**State on 2026-11-27:** complete; in review only because it depends on WP-1.6, WP-1.10 and WP-1.11, which wait for WP-1.1 and WP-1.2.
+
+| Delivered | Where |
+|---|---|
+| The Models module's contracts: `ModelRef` (`model@instance@provider`, split from the right), `ModelUse`, `ModelsErrorCodes`, and the requests and responses of the routes | `src/Modules/Models/PrismRag.Models.Contracts` |
+| The domain: provider instances with their settings checked against the plugin's schema, a credential reference and its masked end, a credential version; the workspace's model entries (overrides and models added by hand); default models per capability; the catalogue merger | `src/Modules/Models/PrismRag.Models/Domain` |
+| The application: the catalogue from the installed plugins, connection checks of saved and unsaved configurations within seven seconds, discovery kept for ten minutes per instance and credential version, enabling models, manual models, defaults, the usable models, the operator's platform defaults for new workspaces | `src/Modules/Models/PrismRag.Models/Application`, `Infrastructure` |
+| The routes `/api/v1/model-providers`, `/provider-instances` (with `check` and `models`), `/default-models` and `/models`, with their permissions and audit records | `ModelsEndpointModule` |
+| The tables `provider_instances`, `instance_models` and `default_models` under row-level security; the relational schema at 1.6 | the Models `Initial` migration |
+| The optional provider interface `IModelPresets`, and a scripted model provider in the test kit, registered by the in-memory plugin | `PrismRag.Abstractions/Models`; `PrismRag.Testing/Models/ScriptedModelProvider.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `ModelRefTests`, `ProviderInstanceTests`, `DefaultModelsTests`, `ModelCatalogMergerTests` (Unit); `InstanceCommandsTests`, `CheckConnectionTests`, `ListModelsTests`, `DefaultModelsEndpointsTests`, `ModelsSecretLeakTests` (Component); with `SettingsSchemaTests`, `ModelsOptionsValidatorTests`, `ProviderInstanceEdgeTests`, `ModelDiscoveryTests` and `ProviderFailureTests` added, 70 cases |
+| Completion criterion: exit criterion 1 of the phase through the API | An administrator adds an instance, checks the connection, sees its models and sets the default chat and embedding models through the routes (`InstanceCommandsTests`, `ListModelsTests`, `DefaultModelsEndpointsTests`); the CLI and the pages come with WP-2.9 |
+| Completion criterion: isolation seeders for provider instances | Seeders for provider instances, instance models and default models; the isolation suite and the authorization matrix pass with the new routes |
+| `verify`, every tier, the coverage gate | All pass: 1,183 unit, 293 component, 425 conformance, 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Models` 99.9 % line and 96.4 % branch, `PrismRag.Models.Contracts` 100 % |
+
+**Found on the way.** The secret-leak test caught a check of a saved instance quoting the provider's refusal with the key in it: the key is now read, as every reveal is audited, only to be masked in the message. A change answered times to the tick while PostgreSQL keeps them to the microsecond, so an instance read back differed from the one created; the module keeps its times to the microsecond. The authorization matrix filled an unknown route value with `x`, which a `guid` route never matched, and could not fill a catch-all value such as `{**model}`. A second test provider, `unreachable`, which ships no presets and whose calls all fail, lets the routes show how a provider that cannot be reached is reported.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -975,3 +997,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-26 | 1.12 | `WebUsesPublicApiTests`: "every request site in the built bundle goes through `@prismrag/client`" | The test runs the repository's lint configuration on fixture source in a feature folder and checks that it rejects direct `fetch` and `XMLHttpRequest` calls and cross-feature imports, and accepts the client hooks | In the minified bundle a request site cannot be traced back to the code that made it: the client library itself calls `fetch`. The lint rule on the sources is the guard, and the test proves it applies to feature code |
 | 2026-11-26 | 1.12 | `CliEndToEndTests` "against the test host", `PrismRag.UI.E2E` "against the Aspire test host serving the built web client" | Both run against `PrismRag.Testing.ApiHost`, a new test library: the API host as production builds it, with the in-memory plugin and a migrated database of its own, on a test server (CLI) or on a port in the Development environment (browser), serving the production build; `test-ui` runs in the nightly pipeline | The application model starts the web client's development server, not the build, and gives the API no known bootstrap code; the same pipeline in process starts in seconds |
 | 2026-11-26 | 1.12 | `CliEndToEndTests` in the E2E tier | In the Component tier | The journey runs the CLI in process against the API host on a test server, which is what the component tier means here (E2E starts the application model). The pipeline measures coverage before the E2E tier, so in E2E the CLI's journeys counted for nothing and its coverage fell to 66 % in CI |
+| 2026-11-27 | 2.1 | `ModelsErrors` in the contracts | `ModelsErrorCodes`, with codes named `model.…` as design document 07 names them (`model.capability_missing`, `model.not_configured`, `model.unavailable`) | The error-code catalogue collects the constants of the contracts' classes named `…Codes`; the design's codes begin `model.` |
+| 2026-11-27 | 2.1 | Plugin presets merged with the discovered models | An optional provider interface, `IModelPresets`, added to the port contracts and to design 03, section 7.1: its models are listed when the provider has no listing (the plugin throws `NotSupportedException`) or its listing fails, and fill in what a listing leaves out | The port had no place for the "preset catalogue shipped with the plugin" of FR-MOD-006 |
+| 2026-11-27 | 2.1 | Design 02, section 4.2: `provider_instances` without a masked credential | A `credential_hint` column keeps the masked end of the credential; design 02 says so now | A listing would otherwise reveal every credential, and every reveal is audited |
+| 2026-11-27 | 2.1 | Product 05: `/workspaces/{id}/provider-instances` and `/workspaces/{id}/default-models` | `/api/v1/provider-instances`, `/default-models` and `/models` in the workspace the request acts in, as WP-2.1 listed them; product 05 is corrected | The same convention as `/api-keys`; the committed API description fixes the paths |
+| 2026-11-27 | 2.1 | "Admin/Owner for writes; any member for reads of usable models" | Reading instances and their models also needs `ManageIntegrations`; the catalogue, the defaults and the usable models are open to every member | An instance's endpoint and settings are configuration of the workspace's integrations, as its writes are |
+| 2026-11-27 | 2.1 | Settings "validated against the plugin's schema" | Checked against the flat subset of JSON Schema the plugins use: properties that are strings, numbers, integers or booleans, enumerations, required properties, no others | No JSON Schema validator is among the pinned packages; the subset is what a form of settings needs |
+| 2026-11-27 | 2.1 | `PlatformDefaultModelsSeeder` with "operator-configured defaults" | The key `PrismRag:Models:PlatformDefaults:<capability>`, a model reference per capability, checked at start-up and copied into each new workspace; the reference names an instance by name | The design named no key. The resolution order of WP-2.2 (workspace, then platform default) still applies at run time |
+| 2026-11-27 | 2.1 | `ResolveDefaultAsync` | An internal `DefaultModelsService.ResolveDefaultAsync`, answering `model.not_configured` when there is no default; WP-2.2's `IModelResolver` uses it | The resolver is WP-2.2's contract |

@@ -6,6 +6,7 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Security.Tests;
 
@@ -60,11 +61,64 @@ internal sealed class WorkspaceSettingSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>The models module's seeders: they work through the routes, as the workspace's owner, with the scripted provider.</summary>
+internal static class ModelSeeds
+{
+    public static async Task<(Guid Id, string Name)> InstanceAsync(Caller owner, WorkspaceId workspace)
+    {
+        var name = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name, apiKey = ScriptedModelProvider.ValidKey }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetGuid(), name);
+    }
+}
+
+/// <summary>A provider instance of the workspace (Models), reached at <c>/api/v1/provider-instances/{instanceId}</c>.</summary>
+internal sealed class ProviderInstanceSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.ProviderInstance, PrismRag.Models", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await ModelSeeds.InstanceAsync(owner, workspace);
+        return new IsolationSeed(name, "instanceId", id.ToString());
+    }
+}
+
+/// <summary>A model added by hand to an instance of the workspace (Models), reached at <c>…/models/{model}</c>.</summary>
+internal sealed class InstanceModelSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.InstanceModel, PrismRag.Models", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, _) = await ModelSeeds.InstanceAsync(owner, workspace);
+        var model = $"seeded-model-{IdFactory.System.NewGuid():N}";
+        using var added = await owner.SendAsync(HttpMethod.Post, $"/api/v1/provider-instances/{id}/models", new { name = model, capabilities = new[] { "chat" }, contextWindow = 4096 }, workspace);
+        added.StatusCode.Should().Be(HttpStatusCode.Created, await added.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return new IsolationSeed(model, "model", model);
+    }
+}
+
+/// <summary>A default model of the workspace (Models), which names an instance the seeder makes.</summary>
+internal sealed class DefaultModelSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Domain.DefaultModel, PrismRag.Models", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (_, name) = await ModelSeeds.InstanceAsync(owner, workspace);
+        using var set = await owner.SendAsync(HttpMethod.Put, "/api/v1/default-models/chat", new { model = $"{ScriptedModelProvider.ChatModel}@{name}@{ScriptedModelProvider.ProviderId}" }, workspace);
+        set.StatusCode.Should().Be(HttpStatusCode.OK, await set.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return new IsolationSeed(name);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>
@@ -178,6 +232,6 @@ public sealed partial class IsolationSuiteTests(PostgresFixture server) : IAsync
         public WorkspaceId WorkspaceId { get; init; }
     }
 
-    [GeneratedRegex(@"\{(?<name>\w+)(:[^}]*)?\}")]
+    [GeneratedRegex(@"\{\*{0,2}(?<name>\w+)(:[^}]*)?\}")]
     private static partial Regex RouteValue();
 }

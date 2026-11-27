@@ -239,6 +239,7 @@ public interface ISpeechToTextModelFactory  { ISpeechToText CreateSpeechToText(P
 public interface ITextToSpeechModelFactory  { ITextToSpeech CreateTextToSpeech(ProviderInstance instance, ModelDescriptor model); }
 public interface IDocumentOcrModelFactory   { IDocumentOcr CreateDocumentOcr(ProviderInstance instance, ModelDescriptor model); }
 public interface IAccountBalanceProvider    { Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken ct); }
+public interface IModelPresets              { IReadOnlyList<ModelDescriptor> Presets { get; } }   // the models the plugin knows: listed when the provider has no listing, and filling in what a listing leaves out (FR-MOD-006)
 
 public interface IReranker
 {

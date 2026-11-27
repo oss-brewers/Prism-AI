@@ -14,6 +14,7 @@
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
     <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
   </ItemGroup>
 
 </Project>

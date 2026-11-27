@@ -48,6 +48,7 @@ A work package is named `WP-<phase>.<number>`; for example WP-4.9 is the ninth p
 | **Workspaces** | Create, rename, delete, transfer and leave workspaces; members and roles; invitations | [Workspaces and accounts](guide/workspaces-and-accounts.md) |
 | **API keys and embed tokens** | Workspace-scoped API keys with scopes and expiry, managed from a signed-in session. Embed tokens (for public use of one published item) are issued, checked and revoked inside the platform, but nothing publishes items yet: publishing arrives in R3 | [Workspaces and accounts](guide/workspaces-and-accounts.md) |
 | **Administration** | System information, runtime settings, a tamper-evident audit log with export and verification, long-running operation status | [Administration](guide/administration.md) |
+| **Model providers (API)** | The catalogue of installed provider plugins, provider instances with encrypted keys and connection checks, the models of each instance (discovered, preset or added by hand, enabled or disabled), and default models per capability, with operator defaults for new workspaces. No first-party provider plugin exists yet: they arrive with WP-2.5 and WP-2.6 | [Model providers](guide/model-providers.md) |
 | **REST API** | Versioned API under `/api/v1`, described by the committed [`openapi/v1.json`](../openapi/v1.json) and checked for breaking changes | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
 | **Client libraries** | A .NET client (`PrismRag.Client`) and a TypeScript client (`@prismrag/client`), both generated from the API description | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
 | **Command-line tool** | `prismrag auth`, `workspace`, `key` and `admin` commands | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
@@ -63,7 +64,7 @@ Everything below is specified in full and planned, but you cannot use it yet:
 
 | Capability | Release | First work packages |
 |---|---|---|
-| Model providers (OpenAI, OpenAI-compatible, Ollama), the model gateway, usage metering | R1 | WP-2.1 to WP-2.9 |
+| Provider plugins (OpenAI, OpenAI-compatible, Ollama), the model resolver and gateway, usage metering, the settings pages and CLI for models | R1 | WP-2.2 to WP-2.9 |
 | Datasets, document upload, parsing, chunking, embedding and indexing | R1 | WP-3.1 to WP-3.13 |
 | Hybrid retrieval, retrieval testing, citations | R1 | WP-4.1 to WP-4.5 |
 | Chat assistants, conversations, the OpenAI-compatible API, the chat UI | R1 | WP-4.6 to WP-4.10 |

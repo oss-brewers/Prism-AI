@@ -33,6 +33,10 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Models/">
+    <Project Path="src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <Project Path="src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/" />
   <Folder Name="/src/Plugins/Secrets/">
     <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
@@ -62,6 +66,7 @@
     <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
+    <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />

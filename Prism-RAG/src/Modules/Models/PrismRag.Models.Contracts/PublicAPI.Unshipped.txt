@@ -1,0 +1,289 @@
+#nullable enable
+PrismRag.Models.Contracts.AddManualModelRequest
+PrismRag.Models.Contracts.AddManualModelRequest.<Clone>$() -> PrismRag.Models.Contracts.AddManualModelRequest!
+PrismRag.Models.Contracts.AddManualModelRequest.AddManualModelRequest(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, int ContextWindow, int? MaxOutputTokens = null, int? EmbeddingDimensions = null) -> void
+PrismRag.Models.Contracts.AddManualModelRequest.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.AddManualModelRequest.Capabilities.init -> void
+PrismRag.Models.Contracts.AddManualModelRequest.ContextWindow.get -> int
+PrismRag.Models.Contracts.AddManualModelRequest.ContextWindow.init -> void
+PrismRag.Models.Contracts.AddManualModelRequest.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Capabilities, out int ContextWindow, out int? MaxOutputTokens, out int? EmbeddingDimensions) -> void
+PrismRag.Models.Contracts.AddManualModelRequest.EmbeddingDimensions.get -> int?
+PrismRag.Models.Contracts.AddManualModelRequest.EmbeddingDimensions.init -> void
+PrismRag.Models.Contracts.AddManualModelRequest.Equals(PrismRag.Models.Contracts.AddManualModelRequest? other) -> bool
+PrismRag.Models.Contracts.AddManualModelRequest.MaxOutputTokens.get -> int?
+PrismRag.Models.Contracts.AddManualModelRequest.MaxOutputTokens.init -> void
+PrismRag.Models.Contracts.AddManualModelRequest.Name.get -> string!
+PrismRag.Models.Contracts.AddManualModelRequest.Name.init -> void
+PrismRag.Models.Contracts.CheckConnectionRequest
+PrismRag.Models.Contracts.CheckConnectionRequest.<Clone>$() -> PrismRag.Models.Contracts.CheckConnectionRequest!
+PrismRag.Models.Contracts.CheckConnectionRequest.ApiKey.get -> string?
+PrismRag.Models.Contracts.CheckConnectionRequest.ApiKey.init -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.BaseUrl.get -> System.Uri?
+PrismRag.Models.Contracts.CheckConnectionRequest.BaseUrl.init -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.CheckConnectionRequest(string! ProviderId, System.Uri? BaseUrl = null, string? Region = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings = null, string? ApiKey = null) -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.Deconstruct(out string! ProviderId, out System.Uri? BaseUrl, out string? Region, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings, out string? ApiKey) -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.Equals(PrismRag.Models.Contracts.CheckConnectionRequest? other) -> bool
+PrismRag.Models.Contracts.CheckConnectionRequest.ProviderId.get -> string!
+PrismRag.Models.Contracts.CheckConnectionRequest.ProviderId.init -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.Region.get -> string?
+PrismRag.Models.Contracts.CheckConnectionRequest.Region.init -> void
+PrismRag.Models.Contracts.CheckConnectionRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Models.Contracts.CheckConnectionRequest.Settings.init -> void
+PrismRag.Models.Contracts.ConnectionCheckResponse
+PrismRag.Models.Contracts.ConnectionCheckResponse.<Clone>$() -> PrismRag.Models.Contracts.ConnectionCheckResponse!
+PrismRag.Models.Contracts.ConnectionCheckResponse.ConnectionCheckResponse(bool Succeeded, string? Message, double? LatencyMilliseconds) -> void
+PrismRag.Models.Contracts.ConnectionCheckResponse.Deconstruct(out bool Succeeded, out string? Message, out double? LatencyMilliseconds) -> void
+PrismRag.Models.Contracts.ConnectionCheckResponse.Equals(PrismRag.Models.Contracts.ConnectionCheckResponse? other) -> bool
+PrismRag.Models.Contracts.ConnectionCheckResponse.LatencyMilliseconds.get -> double?
+PrismRag.Models.Contracts.ConnectionCheckResponse.LatencyMilliseconds.init -> void
+PrismRag.Models.Contracts.ConnectionCheckResponse.Message.get -> string?
+PrismRag.Models.Contracts.ConnectionCheckResponse.Message.init -> void
+PrismRag.Models.Contracts.ConnectionCheckResponse.Succeeded.get -> bool
+PrismRag.Models.Contracts.ConnectionCheckResponse.Succeeded.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.<Clone>$() -> PrismRag.Models.Contracts.CreateProviderInstanceRequest!
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.ApiKey.get -> string?
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.ApiKey.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.BaseUrl.get -> System.Uri?
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.BaseUrl.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.CreateProviderInstanceRequest(string! ProviderId, string! Name, System.Uri? BaseUrl = null, string? Region = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings = null, string? ApiKey = null) -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Deconstruct(out string! ProviderId, out string! Name, out System.Uri? BaseUrl, out string? Region, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings, out string? ApiKey) -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Equals(PrismRag.Models.Contracts.CreateProviderInstanceRequest? other) -> bool
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Name.get -> string!
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Name.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.ProviderId.get -> string!
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.ProviderId.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Region.get -> string?
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Region.init -> void
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Models.Contracts.CreateProviderInstanceRequest.Settings.init -> void
+PrismRag.Models.Contracts.DefaultModelResponse
+PrismRag.Models.Contracts.DefaultModelResponse.<Clone>$() -> PrismRag.Models.Contracts.DefaultModelResponse!
+PrismRag.Models.Contracts.DefaultModelResponse.Capability.get -> string!
+PrismRag.Models.Contracts.DefaultModelResponse.Capability.init -> void
+PrismRag.Models.Contracts.DefaultModelResponse.Deconstruct(out string! Capability, out string? Model) -> void
+PrismRag.Models.Contracts.DefaultModelResponse.DefaultModelResponse(string! Capability, string? Model) -> void
+PrismRag.Models.Contracts.DefaultModelResponse.Equals(PrismRag.Models.Contracts.DefaultModelResponse? other) -> bool
+PrismRag.Models.Contracts.DefaultModelResponse.Model.get -> string?
+PrismRag.Models.Contracts.DefaultModelResponse.Model.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse
+PrismRag.Models.Contracts.InstanceModelResponse.<Clone>$() -> PrismRag.Models.Contracts.InstanceModelResponse!
+PrismRag.Models.Contracts.InstanceModelResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.InstanceModelResponse.Capabilities.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.ContextWindow.get -> int?
+PrismRag.Models.Contracts.InstanceModelResponse.ContextWindow.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Deconstruct(out string! Reference, out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Capabilities, out int? ContextWindow, out int? MaxOutputTokens, out int? EmbeddingDimensions, out System.Collections.Generic.IReadOnlyList<int>? SelectableDimensions, out string? TokenizerId, out bool Enabled, out string! Source, out bool Stale) -> void
+PrismRag.Models.Contracts.InstanceModelResponse.EmbeddingDimensions.get -> int?
+PrismRag.Models.Contracts.InstanceModelResponse.EmbeddingDimensions.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Enabled.get -> bool
+PrismRag.Models.Contracts.InstanceModelResponse.Enabled.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Equals(PrismRag.Models.Contracts.InstanceModelResponse? other) -> bool
+PrismRag.Models.Contracts.InstanceModelResponse.InstanceModelResponse(string! Reference, string! Name, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, int? ContextWindow, int? MaxOutputTokens, int? EmbeddingDimensions, System.Collections.Generic.IReadOnlyList<int>? SelectableDimensions, string? TokenizerId, bool Enabled, string! Source, bool Stale) -> void
+PrismRag.Models.Contracts.InstanceModelResponse.MaxOutputTokens.get -> int?
+PrismRag.Models.Contracts.InstanceModelResponse.MaxOutputTokens.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Name.get -> string!
+PrismRag.Models.Contracts.InstanceModelResponse.Name.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Reference.get -> string!
+PrismRag.Models.Contracts.InstanceModelResponse.Reference.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.SelectableDimensions.get -> System.Collections.Generic.IReadOnlyList<int>?
+PrismRag.Models.Contracts.InstanceModelResponse.SelectableDimensions.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Source.get -> string!
+PrismRag.Models.Contracts.InstanceModelResponse.Source.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.Stale.get -> bool
+PrismRag.Models.Contracts.InstanceModelResponse.Stale.init -> void
+PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.get -> string?
+PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.init -> void
+PrismRag.Models.Contracts.ModelProviderResponse
+PrismRag.Models.Contracts.ModelProviderResponse.<Clone>$() -> PrismRag.Models.Contracts.ModelProviderResponse!
+PrismRag.Models.Contracts.ModelProviderResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.ModelProviderResponse.Capabilities.init -> void
+PrismRag.Models.Contracts.ModelProviderResponse.Deconstruct(out string! Id, out string! DisplayName, out System.Collections.Generic.IReadOnlyList<string!>! Capabilities, out System.Text.Json.JsonElement SettingsSchema, out System.Collections.Generic.IReadOnlyList<string!>! Regions) -> void
+PrismRag.Models.Contracts.ModelProviderResponse.DisplayName.get -> string!
+PrismRag.Models.Contracts.ModelProviderResponse.DisplayName.init -> void
+PrismRag.Models.Contracts.ModelProviderResponse.Equals(PrismRag.Models.Contracts.ModelProviderResponse? other) -> bool
+PrismRag.Models.Contracts.ModelProviderResponse.Id.get -> string!
+PrismRag.Models.Contracts.ModelProviderResponse.Id.init -> void
+PrismRag.Models.Contracts.ModelProviderResponse.ModelProviderResponse(string! Id, string! DisplayName, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, System.Text.Json.JsonElement SettingsSchema, System.Collections.Generic.IReadOnlyList<string!>! Regions) -> void
+PrismRag.Models.Contracts.ModelProviderResponse.Regions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.ModelProviderResponse.Regions.init -> void
+PrismRag.Models.Contracts.ModelProviderResponse.SettingsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Models.Contracts.ModelProviderResponse.SettingsSchema.init -> void
+PrismRag.Models.Contracts.ModelRef
+PrismRag.Models.Contracts.ModelRef.Deconstruct(out string! Model, out string! Instance, out string! Provider) -> void
+PrismRag.Models.Contracts.ModelRef.Equals(PrismRag.Models.Contracts.ModelRef other) -> bool
+PrismRag.Models.Contracts.ModelRef.Instance.get -> string!
+PrismRag.Models.Contracts.ModelRef.Instance.init -> void
+PrismRag.Models.Contracts.ModelRef.Model.get -> string!
+PrismRag.Models.Contracts.ModelRef.Model.init -> void
+PrismRag.Models.Contracts.ModelRef.ModelRef() -> void
+PrismRag.Models.Contracts.ModelRef.ModelRef(string! Model, string! Instance, string! Provider) -> void
+PrismRag.Models.Contracts.ModelRef.Provider.get -> string!
+PrismRag.Models.Contracts.ModelRef.Provider.init -> void
+PrismRag.Models.Contracts.ModelUse
+PrismRag.Models.Contracts.ModelUse.<Clone>$() -> PrismRag.Models.Contracts.ModelUse!
+PrismRag.Models.Contracts.ModelUse.Deconstruct(out string! Feature, out string? ResourceId) -> void
+PrismRag.Models.Contracts.ModelUse.Equals(PrismRag.Models.Contracts.ModelUse? other) -> bool
+PrismRag.Models.Contracts.ModelUse.Feature.get -> string!
+PrismRag.Models.Contracts.ModelUse.Feature.init -> void
+PrismRag.Models.Contracts.ModelUse.ModelUse(string! Feature, string? ResourceId = null) -> void
+PrismRag.Models.Contracts.ModelUse.ResourceId.get -> string?
+PrismRag.Models.Contracts.ModelUse.ResourceId.init -> void
+PrismRag.Models.Contracts.ModelsErrorCodes
+PrismRag.Models.Contracts.ProviderInstanceResponse
+PrismRag.Models.Contracts.ProviderInstanceResponse.<Clone>$() -> PrismRag.Models.Contracts.ProviderInstanceResponse!
+PrismRag.Models.Contracts.ProviderInstanceResponse.BaseUrl.get -> System.Uri?
+PrismRag.Models.Contracts.ProviderInstanceResponse.BaseUrl.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Models.Contracts.ProviderInstanceResponse.CreatedAt.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.CredentialHint.get -> string?
+PrismRag.Models.Contracts.ProviderInstanceResponse.CredentialHint.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.CredentialVersion.get -> int
+PrismRag.Models.Contracts.ProviderInstanceResponse.CredentialVersion.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.Deconstruct(out System.Guid Id, out string! ProviderId, out string! Name, out System.Uri? BaseUrl, out string? Region, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Settings, out string? CredentialHint, out int CredentialVersion, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.Equals(PrismRag.Models.Contracts.ProviderInstanceResponse? other) -> bool
+PrismRag.Models.Contracts.ProviderInstanceResponse.Id.get -> System.Guid
+PrismRag.Models.Contracts.ProviderInstanceResponse.Id.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.Name.get -> string!
+PrismRag.Models.Contracts.ProviderInstanceResponse.Name.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.ProviderId.get -> string!
+PrismRag.Models.Contracts.ProviderInstanceResponse.ProviderId.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.ProviderInstanceResponse(System.Guid Id, string! ProviderId, string! Name, System.Uri? BaseUrl, string? Region, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Settings, string? CredentialHint, int CredentialVersion, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.Region.get -> string?
+PrismRag.Models.Contracts.ProviderInstanceResponse.Region.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Models.Contracts.ProviderInstanceResponse.Settings.init -> void
+PrismRag.Models.Contracts.ProviderInstanceResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Models.Contracts.ProviderInstanceResponse.UpdatedAt.init -> void
+PrismRag.Models.Contracts.SetDefaultModelRequest
+PrismRag.Models.Contracts.SetDefaultModelRequest.<Clone>$() -> PrismRag.Models.Contracts.SetDefaultModelRequest!
+PrismRag.Models.Contracts.SetDefaultModelRequest.Deconstruct(out string! Model) -> void
+PrismRag.Models.Contracts.SetDefaultModelRequest.Equals(PrismRag.Models.Contracts.SetDefaultModelRequest? other) -> bool
+PrismRag.Models.Contracts.SetDefaultModelRequest.Model.get -> string!
+PrismRag.Models.Contracts.SetDefaultModelRequest.Model.init -> void
+PrismRag.Models.Contracts.SetDefaultModelRequest.SetDefaultModelRequest(string! Model) -> void
+PrismRag.Models.Contracts.SetModelEnabledRequest
+PrismRag.Models.Contracts.SetModelEnabledRequest.<Clone>$() -> PrismRag.Models.Contracts.SetModelEnabledRequest!
+PrismRag.Models.Contracts.SetModelEnabledRequest.Deconstruct(out bool Enabled) -> void
+PrismRag.Models.Contracts.SetModelEnabledRequest.Enabled.get -> bool
+PrismRag.Models.Contracts.SetModelEnabledRequest.Enabled.init -> void
+PrismRag.Models.Contracts.SetModelEnabledRequest.Equals(PrismRag.Models.Contracts.SetModelEnabledRequest? other) -> bool
+PrismRag.Models.Contracts.SetModelEnabledRequest.SetModelEnabledRequest(bool Enabled) -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.<Clone>$() -> PrismRag.Models.Contracts.UpdateProviderInstanceRequest!
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.ApiKey.get -> string?
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.ApiKey.init -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.BaseUrl.get -> System.Uri?
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.BaseUrl.init -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Deconstruct(out string? Name, out System.Uri? BaseUrl, out string? Region, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings, out string? ApiKey) -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Equals(PrismRag.Models.Contracts.UpdateProviderInstanceRequest? other) -> bool
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Name.get -> string?
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Name.init -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Region.get -> string?
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Region.init -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Settings.init -> void
+PrismRag.Models.Contracts.UpdateProviderInstanceRequest.UpdateProviderInstanceRequest(string? Name = null, System.Uri? BaseUrl = null, string? Region = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Settings = null, string? ApiKey = null) -> void
+PrismRag.Models.Contracts.UsableModelResponse
+PrismRag.Models.Contracts.UsableModelResponse.<Clone>$() -> PrismRag.Models.Contracts.UsableModelResponse!
+PrismRag.Models.Contracts.UsableModelResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.UsableModelResponse.Capabilities.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.ContextWindow.get -> int?
+PrismRag.Models.Contracts.UsableModelResponse.ContextWindow.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.Deconstruct(out string! Reference, out string! Name, out System.Guid InstanceId, out string! InstanceName, out string! ProviderId, out System.Collections.Generic.IReadOnlyList<string!>! Capabilities, out int? ContextWindow, out int? EmbeddingDimensions) -> void
+PrismRag.Models.Contracts.UsableModelResponse.EmbeddingDimensions.get -> int?
+PrismRag.Models.Contracts.UsableModelResponse.EmbeddingDimensions.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.Equals(PrismRag.Models.Contracts.UsableModelResponse? other) -> bool
+PrismRag.Models.Contracts.UsableModelResponse.InstanceId.get -> System.Guid
+PrismRag.Models.Contracts.UsableModelResponse.InstanceId.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.InstanceName.get -> string!
+PrismRag.Models.Contracts.UsableModelResponse.InstanceName.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.Name.get -> string!
+PrismRag.Models.Contracts.UsableModelResponse.Name.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.ProviderId.get -> string!
+PrismRag.Models.Contracts.UsableModelResponse.ProviderId.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.Reference.get -> string!
+PrismRag.Models.Contracts.UsableModelResponse.Reference.init -> void
+PrismRag.Models.Contracts.UsableModelResponse.UsableModelResponse(string! Reference, string! Name, System.Guid InstanceId, string! InstanceName, string! ProviderId, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, int? ContextWindow, int? EmbeddingDimensions) -> void
+const PrismRag.Models.Contracts.ModelsErrorCodes.CapabilityMissing = "model.capability_missing" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNameTaken = "model.instance_name_taken" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNotFound = "model.instance_not_found" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.Invalid = "model.invalid" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ModelDisabled = "model.disabled" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ModelExists = "model.exists" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ModelNotFound = "model.not_found" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.NotConfigured = "model.not_configured" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnavailable = "model.unavailable" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnknown = "model.provider_unknown" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.ReferenceInvalid = "model.reference_invalid" -> string!
+override PrismRag.Models.Contracts.AddManualModelRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.AddManualModelRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.AddManualModelRequest.ToString() -> string!
+override PrismRag.Models.Contracts.CheckConnectionRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.CheckConnectionRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.CheckConnectionRequest.ToString() -> string!
+override PrismRag.Models.Contracts.ConnectionCheckResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ConnectionCheckResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.ConnectionCheckResponse.ToString() -> string!
+override PrismRag.Models.Contracts.CreateProviderInstanceRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.CreateProviderInstanceRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.CreateProviderInstanceRequest.ToString() -> string!
+override PrismRag.Models.Contracts.DefaultModelResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.DefaultModelResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.DefaultModelResponse.ToString() -> string!
+override PrismRag.Models.Contracts.InstanceModelResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.InstanceModelResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.InstanceModelResponse.ToString() -> string!
+override PrismRag.Models.Contracts.ModelProviderResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ModelProviderResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.ModelProviderResponse.ToString() -> string!
+override PrismRag.Models.Contracts.ModelRef.GetHashCode() -> int
+override PrismRag.Models.Contracts.ModelRef.ToString() -> string!
+override PrismRag.Models.Contracts.ModelUse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ModelUse.GetHashCode() -> int
+override PrismRag.Models.Contracts.ModelUse.ToString() -> string!
+override PrismRag.Models.Contracts.ProviderInstanceResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ProviderInstanceResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.ProviderInstanceResponse.ToString() -> string!
+override PrismRag.Models.Contracts.SetDefaultModelRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.SetDefaultModelRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.SetDefaultModelRequest.ToString() -> string!
+override PrismRag.Models.Contracts.SetModelEnabledRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.SetModelEnabledRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.SetModelEnabledRequest.ToString() -> string!
+override PrismRag.Models.Contracts.UpdateProviderInstanceRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UpdateProviderInstanceRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.UpdateProviderInstanceRequest.ToString() -> string!
+override PrismRag.Models.Contracts.UsableModelResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UsableModelResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.UsableModelResponse.ToString() -> string!
+static PrismRag.Models.Contracts.AddManualModelRequest.operator !=(PrismRag.Models.Contracts.AddManualModelRequest? left, PrismRag.Models.Contracts.AddManualModelRequest? right) -> bool
+static PrismRag.Models.Contracts.AddManualModelRequest.operator ==(PrismRag.Models.Contracts.AddManualModelRequest? left, PrismRag.Models.Contracts.AddManualModelRequest? right) -> bool
+static PrismRag.Models.Contracts.CheckConnectionRequest.operator !=(PrismRag.Models.Contracts.CheckConnectionRequest? left, PrismRag.Models.Contracts.CheckConnectionRequest? right) -> bool
+static PrismRag.Models.Contracts.CheckConnectionRequest.operator ==(PrismRag.Models.Contracts.CheckConnectionRequest? left, PrismRag.Models.Contracts.CheckConnectionRequest? right) -> bool
+static PrismRag.Models.Contracts.ConnectionCheckResponse.operator !=(PrismRag.Models.Contracts.ConnectionCheckResponse? left, PrismRag.Models.Contracts.ConnectionCheckResponse? right) -> bool
+static PrismRag.Models.Contracts.ConnectionCheckResponse.operator ==(PrismRag.Models.Contracts.ConnectionCheckResponse? left, PrismRag.Models.Contracts.ConnectionCheckResponse? right) -> bool
+static PrismRag.Models.Contracts.CreateProviderInstanceRequest.operator !=(PrismRag.Models.Contracts.CreateProviderInstanceRequest? left, PrismRag.Models.Contracts.CreateProviderInstanceRequest? right) -> bool
+static PrismRag.Models.Contracts.CreateProviderInstanceRequest.operator ==(PrismRag.Models.Contracts.CreateProviderInstanceRequest? left, PrismRag.Models.Contracts.CreateProviderInstanceRequest? right) -> bool
+static PrismRag.Models.Contracts.DefaultModelResponse.operator !=(PrismRag.Models.Contracts.DefaultModelResponse? left, PrismRag.Models.Contracts.DefaultModelResponse? right) -> bool
+static PrismRag.Models.Contracts.DefaultModelResponse.operator ==(PrismRag.Models.Contracts.DefaultModelResponse? left, PrismRag.Models.Contracts.DefaultModelResponse? right) -> bool
+static PrismRag.Models.Contracts.InstanceModelResponse.operator !=(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
+static PrismRag.Models.Contracts.InstanceModelResponse.operator ==(PrismRag.Models.Contracts.InstanceModelResponse? left, PrismRag.Models.Contracts.InstanceModelResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelProviderResponse.operator !=(PrismRag.Models.Contracts.ModelProviderResponse? left, PrismRag.Models.Contracts.ModelProviderResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelProviderResponse.operator ==(PrismRag.Models.Contracts.ModelProviderResponse? left, PrismRag.Models.Contracts.ModelProviderResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelRef.Parse(string! text) -> PrismRag.Models.Contracts.ModelRef
+static PrismRag.Models.Contracts.ModelRef.TryParse(string? text, out PrismRag.Models.Contracts.ModelRef reference) -> bool
+static PrismRag.Models.Contracts.ModelRef.operator !=(PrismRag.Models.Contracts.ModelRef left, PrismRag.Models.Contracts.ModelRef right) -> bool
+static PrismRag.Models.Contracts.ModelRef.operator ==(PrismRag.Models.Contracts.ModelRef left, PrismRag.Models.Contracts.ModelRef right) -> bool
+static PrismRag.Models.Contracts.ModelUse.operator !=(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
+static PrismRag.Models.Contracts.ModelUse.operator ==(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
+static PrismRag.Models.Contracts.ProviderInstanceResponse.operator !=(PrismRag.Models.Contracts.ProviderInstanceResponse? left, PrismRag.Models.Contracts.ProviderInstanceResponse? right) -> bool
+static PrismRag.Models.Contracts.ProviderInstanceResponse.operator ==(PrismRag.Models.Contracts.ProviderInstanceResponse? left, PrismRag.Models.Contracts.ProviderInstanceResponse? right) -> bool
+static PrismRag.Models.Contracts.SetDefaultModelRequest.operator !=(PrismRag.Models.Contracts.SetDefaultModelRequest? left, PrismRag.Models.Contracts.SetDefaultModelRequest? right) -> bool
+static PrismRag.Models.Contracts.SetDefaultModelRequest.operator ==(PrismRag.Models.Contracts.SetDefaultModelRequest? left, PrismRag.Models.Contracts.SetDefaultModelRequest? right) -> bool
+static PrismRag.Models.Contracts.SetModelEnabledRequest.operator !=(PrismRag.Models.Contracts.SetModelEnabledRequest? left, PrismRag.Models.Contracts.SetModelEnabledRequest? right) -> bool
+static PrismRag.Models.Contracts.SetModelEnabledRequest.operator ==(PrismRag.Models.Contracts.SetModelEnabledRequest? left, PrismRag.Models.Contracts.SetModelEnabledRequest? right) -> bool
+static PrismRag.Models.Contracts.UpdateProviderInstanceRequest.operator !=(PrismRag.Models.Contracts.UpdateProviderInstanceRequest? left, PrismRag.Models.Contracts.UpdateProviderInstanceRequest? right) -> bool
+static PrismRag.Models.Contracts.UpdateProviderInstanceRequest.operator ==(PrismRag.Models.Contracts.UpdateProviderInstanceRequest? left, PrismRag.Models.Contracts.UpdateProviderInstanceRequest? right) -> bool
+static PrismRag.Models.Contracts.UsableModelResponse.operator !=(PrismRag.Models.Contracts.UsableModelResponse? left, PrismRag.Models.Contracts.UsableModelResponse? right) -> bool
+static PrismRag.Models.Contracts.UsableModelResponse.operator ==(PrismRag.Models.Contracts.UsableModelResponse? left, PrismRag.Models.Contracts.UsableModelResponse? right) -> bool
+~override PrismRag.Models.Contracts.ModelRef.Equals(object obj) -> bool

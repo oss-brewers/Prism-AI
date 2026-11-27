@@ -26,7 +26,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         DisplayName = "In-memory providers (testing)",
         Version = new Version(1, 0, 0),
         ContractVersion = ContractVersion.Current,
-        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox],
+        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.ModelProvider],
         Stability = PluginStability.Preview,
         License = "Apache-2.0",
     };
@@ -58,6 +58,8 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
             .AddEventBus<InMemoryEventBus>(ProviderKey)
             .AddLeaseProvider<InMemoryLeaseProvider>(ProviderKey)
             .AddSecretStore<InMemorySecretStore>(ProviderKey)
-            .AddCodeSandbox<FakeSandbox>(ProviderKey);
+            .AddCodeSandbox<FakeSandbox>(ProviderKey)
+            .AddModelProvider<Models.ScriptedModelProvider>()
+            .AddModelProvider<Models.UnreachableModelProvider>();
     }
 }

@@ -18,6 +18,8 @@
     <ProjectReference Include="../../src/Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />

@@ -205,13 +205,13 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
             "invitationId" => invitation.ToString(),
-            "keyId" or "operationId" => Guid.Empty.ToString(),
+            "keyId" or "operationId" or "instanceId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
             _ => "x",
         });
     }
 
-    [GeneratedRegex(@"\{(?<name>\w+)(:[^}]*)?\}")]
+    [GeneratedRegex(@"\{\*{0,2}(?<name>\w+)(:[^}]*)?\}")]
     private static partial Regex RouteValue();
 }

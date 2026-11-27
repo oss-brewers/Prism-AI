@@ -34,6 +34,9 @@ public sealed class ApiTestHostOptions
 
     /// <summary>Configuration to add, such as a registration mode.</summary>
     public IReadOnlyDictionary<string, string?> Settings { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>Changes the builder after the host's own registrations, such as a log sink a test reads.</summary>
+    public Action<WebApplicationBuilder>? Configure { get; init; }
 }
 
 /// <summary>
@@ -110,6 +113,7 @@ public sealed class ApiTestHost : IAsyncDisposable
         });
         builder.Configuration.AddInMemoryCollection(options.Settings);
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        options.Configure?.Invoke(builder);
         var app = builder.Build();
         app.UsePrismRagApi();
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -162,6 +166,12 @@ public sealed class ApiTestHost : IAsyncDisposable
         await using (platform.ConfigureAwait(false))
         {
             await platform.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var models = ModuleContexts.Models(database);
+        await using (models.ConfigureAwait(false))
+        {
+            await models.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var connection = new NpgsqlConnection(database);

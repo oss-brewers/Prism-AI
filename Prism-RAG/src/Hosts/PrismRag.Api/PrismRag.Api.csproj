@@ -28,6 +28,7 @@
     <ProjectReference Include="../../BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
     <ProjectReference Include="../../Modules/Identity/PrismRag.Identity/PrismRag.Identity.csproj" />
     <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
   </ItemGroup>
 
   <Import Project="$(SolutionRoot)build/Plugins.props" />

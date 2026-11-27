@@ -1,6 +1,6 @@
 # Model providers
 
-**Level:** Beginner → Advanced · **Status:** Designed — arrives with Phase 2, WP-2.1 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); no first-party provider plugin exists yet (OpenAI and OpenAI-compatible with WP-2.5, Ollama with WP-2.6), and the model resolver, gateway, metering, settings pages and CLI arrive with WP-2.2 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
 
 ## In short
 
@@ -32,9 +32,9 @@ flowchart LR
 
 ## How it is designed to work
 
-### Connecting a provider (designed, WP-2.1 and WP-2.9)
+### Connecting a provider (the API is available, WP-2.1; the settings page arrives with WP-2.9)
 
-A workspace Owner or Admin (role matrix: "Manage model providers, default models") will:
+A workspace Owner or Admin (role matrix: "Manage model providers, default models"):
 
 1. Open **Settings → Model providers**. The catalogue shows one card per installed provider plugin; installing a plugin adds its provider without other changes (FR-MOD-001).
 2. **Add an instance**: a name (unique per workspace and provider), and the settings the plugin's schema asks for — typically an API key, a base URL, a region and provider-specific extras. The form is drawn from that schema.
@@ -44,7 +44,7 @@ A workspace Owner or Admin (role matrix: "Manage model providers, default models
 
 Credentials are encrypted at rest through the secret store, never returned by any API after creation (only a masked suffix is shown), and never logged (FR-MOD-004). Changing a credential or the endpoint gives the instance a new credential version, which retires every cached client built with the old one.
 
-### Choosing default models (designed, WP-2.1, WP-2.2)
+### Choosing default models (the API is available, WP-2.1; the resolver arrives with WP-2.2)
 
 The **Default models** panel has one selector per capability: chat, embedding, rerank, vision, speech-to-text, text-to-speech and OCR (FR-MOD-009). A default must be an enabled model with that capability.
 
@@ -110,23 +110,37 @@ Chat supports streaming and tool calling (P0), and structured (JSON-schema) outp
 
 Prism-RAG counts tokens with the model's own tokenizer when it is known (OpenAI encodings `cl100k` and `o200k` through `Microsoft.ML.Tokenizers`). Otherwise a fallback estimates conservatively — characters ÷ 3 for Latin scripts, one token per character for CJK — and is flagged as approximate. Budgets keep a safety margin of 5 % with an exact tokenizer and 10 % with the fallback (FR-MOD-016; WP-2.4).
 
-### Designed API
+### The API (available now, WP-2.1)
 
-Routes as listed in WP-2.1 and WP-2.7 (designed shape; writes need Owner or Admin, reads of usable models any member):
+Every route acts in the workspace the request acts in (the `X-Workspace-Id` header, or the personal workspace). Owners and Admins (`ManageIntegrations`) manage instances and their models and set defaults; every member reads the catalogue, the defaults and the models a feature may choose.
 
-| Route | Purpose |
-|---|---|
-| `GET /model-providers` | The catalogue |
-| `/provider-instances` | Create, list, read, update, delete instances |
-| `POST /provider-instances/{id}/check`, `POST /provider-instances/check` | Check a saved or an unsaved configuration |
-| `GET /provider-instances/{id}/models` | Effective model list |
-| `PATCH`, `DELETE /provider-instances/{id}/models/{name}` | Enable or disable; remove a manual model |
-| `/default-models` | Get, set, reset per capability |
-| `GET /models?capability=` | Usable models for selectors |
-| `GET /workspaces/{id}/usage`, `/usage/export` | Usage report, CSV |
-| `/model-groups` | Model groups (WP-9.5) |
+| Route | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/model-providers` | Every member | The catalogue: id, name, capabilities, settings schema and regions of each installed provider |
+| `GET`, `POST /api/v1/provider-instances` | Owner, Admin | List the workspace's instances; create one (`providerId`, `name`, `baseUrl`, `region`, `settings`, `apiKey`). The key is kept in the secret store and answered only as `credentialHint`, such as `••••3f9a` |
+| `GET`, `PATCH`, `DELETE /api/v1/provider-instances/{instanceId}` | Owner, Admin | Read, change (a field left out is kept; a key left out keeps the stored one) or delete an instance. A new key, base URL or region raises `credentialVersion` |
+| `POST /api/v1/provider-instances/{instanceId}/check`, `POST /api/v1/provider-instances/check` | Owner, Admin | Check a saved instance, or an unsaved configuration whose key is kept for the check only; 7-second timeout |
+| `GET /api/v1/provider-instances/{instanceId}/models[?refresh=true]` | Owner, Admin | The merged models: `discovered`, `preset` or `manual`, enabled or not, `stale` when the provider no longer lists one the workspace kept settings for |
+| `POST /api/v1/provider-instances/{instanceId}/models` | Owner, Admin | Add a model by hand (`name`, `capabilities`, `contextWindow`, optional `maxOutputTokens`, `embeddingDimensions`) |
+| `PATCH`, `DELETE /api/v1/provider-instances/{instanceId}/models/{name}` | Owner, Admin | Enable or disable a model (`{ "enabled": false }`); remove a manual one. The name may hold slashes |
+| `GET /api/v1/default-models` | Every member | The default of each capability: `chat`, `embedding`, `rerank`, `vision`, `speech-to-text`, `text-to-speech`, `document-ocr` |
+| `PUT`, `DELETE /api/v1/default-models/{capability}` | Owner, Admin | Set a default (`{ "model": "model@instance@provider" }`), or reset it |
+| `GET /api/v1/models[?capability=]` | Every member | The enabled models of every instance that can do what is asked, for the features' selectors |
+| `GET /workspaces/{id}/usage`, `/usage/export`; `/model-groups` | | Designed: usage with WP-2.7, model groups with WP-9.5 |
 
-The product's resource table ([product 05 §2](../../../product/05-api-and-integration-surface.md#2-resource-model)) places instances and defaults under the workspace (`/workspaces/{id}/provider-instances`, `/workspaces/{id}/default-models`), while WP-2.1 lists them at the root, scoped by the request's workspace. The paths will be fixed by the committed API description when WP-2.1 is built.
+A default names its instance: renaming the instance renames the default, and deleting the instance removes it. A default must be enabled and able to do its capability (`vision` needs chat and vision).
+
+| Error code | Status | When |
+|---|---|---|
+| `model.provider_unknown` | 400 | No installed plugin provides models under the id given |
+| `model.invalid` | 400 | The settings do not meet the provider's schema, or another field is wrong; `errors` names each field, such as `settings.retries` |
+| `model.reference_invalid` | 400 | Not a `model@instance@provider` reference, or a capability without a default |
+| `model.instance_not_found`, `model.not_found` | 404 | No such instance in the workspace; no such model on the instance |
+| `model.instance_name_taken`, `model.exists` | 409 | An instance of the provider with that name exists; a manual model of that name exists |
+| `model.disabled`, `model.capability_missing` | 422 | The model chosen as a default is disabled, or cannot do the capability |
+| `model.unavailable` | 503 | The provider could not be asked for its models and its plugin ships no presets |
+
+**Platform defaults (FR-MOD-010).** An operator sets `PrismRag:Models:PlatformDefaults:<capability>` to a model reference, such as `PrismRag:Models:PlatformDefaults:chat = gpt-4o@main@openai` (environment variable `PrismRag__Models__PlatformDefaults__chat`). Every workspace created afterwards starts with these defaults; a host refuses to start when a key is not a capability with a default or a value is not a reference. The default names an instance by its name, so it applies once the workspace has an instance of that name.
 
 ### Designed CLI (WP-2.9)
 
@@ -134,7 +148,6 @@ The product's resource table ([product 05 §2](../../../product/05-api-and-integ
 
 ### Open points
 
-- The configuration key through which an operator sets platform default models (FR-MOD-010) is not named in the design.
 - Showing an instance's account balance (FR-MOD-015, P3) is planned for WP-9.5 for providers that expose it.
 
 ## Related

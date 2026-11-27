@@ -1,0 +1,4 @@
+Warning: KiotaBuilder OpenAPI warning: #/components/schemas/CheckConnectionRequest/properties/baseUrl - The format uri is not supported by Kiota and the string type will be used.
+Warning: KiotaBuilder OpenAPI warning: #/components/schemas/CreateProviderInstanceRequest/properties/baseUrl - The format uri is not supported by Kiota and the string type will be used.
+Warning: KiotaBuilder OpenAPI warning: #/components/schemas/ProviderInstanceResponse/properties/baseUrl - The format uri is not supported by Kiota and the string type will be used.
+Warning: KiotaBuilder OpenAPI warning: #/components/schemas/UpdateProviderInstanceRequest/properties/baseUrl - The format uri is not supported by Kiota and the string type will be used.

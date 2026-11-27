@@ -26,8 +26,8 @@ Collections are plural nouns; identifiers are opaque strings. Nested paths are u
 | User (self) | `/me` | profile, preferences, workspaces |
 | Workspace | `/workspaces` | switch, members, invitations, roles, usage |
 | API key | `/api-keys` | create (returns secret once), revoke |
-| Model provider | `/model-providers` (catalogue), `/workspaces/{id}/provider-instances` | check connection, list models, enable/disable model, balance |
-| Default models | `/workspaces/{id}/default-models` | get, set per capability |
+| Model provider | `/model-providers` (catalogue), `/provider-instances` in the workspace the request acts in | check connection (saved or unsaved), list models, enable/disable model, add/remove manual model, balance |
+| Default models | `/default-models` in the workspace the request acts in; `/models?capability=` for the models a feature may choose | get, set and reset per capability |
 | Model group | `/model-groups` | add/remove member |
 | Dataset | `/datasets` | stats, apply configuration to documents, embedding compatibility check, re-embed |
 | Document | `/datasets/{id}/documents` | upload (multipart or resumable), from URL, parse, cancel, retry, enable/disable, download, preview, thumbnail, parsed view |

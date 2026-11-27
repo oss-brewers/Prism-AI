@@ -5,9 +5,13 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Auth;
+using PrismRag.Client.Generated.Api.V1.DefaultModels;
 using PrismRag.Client.Generated.Api.V1.Invitations;
 using PrismRag.Client.Generated.Api.V1.Me;
+using PrismRag.Client.Generated.Api.V1.ModelProviders;
+using PrismRag.Client.Generated.Api.V1.ModelsRequests;
 using PrismRag.Client.Generated.Api.V1.Operations;
+using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
@@ -37,6 +41,11 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The defaultModels property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The invitations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder Invitations
         {
@@ -47,10 +56,25 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Me.MeRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The modelProviders property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelProviders.ModelProvidersRequestBuilder ModelProviders
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelProviders.ModelProvidersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The models property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder Models
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The operations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder Operations
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The providerInstances property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder ProviderInstances
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System

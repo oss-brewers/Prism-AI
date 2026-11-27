@@ -162,6 +162,16 @@ public interface IAccountBalanceProvider
     Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Implemented by a provider that ships a catalogue of the models it knows (FR-MOD-006). The platform lists these when
+/// the provider has no listing of its own, and fills in what a listing leaves out, such as the context window.
+/// </summary>
+public interface IModelPresets
+{
+    /// <summary>The models the provider knows, with what each can do.</summary>
+    IReadOnlyList<ModelDescriptor> Presets { get; }
+}
+
 /// <summary>How relevant one document is to a query.</summary>
 /// <param name="Index">The position of the document in the list that was passed in.</param>
 /// <param name="Score">The relevance, from 0 to 1.</param>

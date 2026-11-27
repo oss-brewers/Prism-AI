@@ -825,6 +825,8 @@ PrismRag.Abstractions.Messaging.EnqueueOptions.Priority.init -> void
 PrismRag.Abstractions.Messaging.IEventBus
 PrismRag.Abstractions.Messaging.IEventBus.PublishAsync(PrismRag.Abstractions.Messaging.IntegrationEvent! integrationEvent, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IEventBus.Subscribe(string! subscription, System.Func<PrismRag.Abstractions.Messaging.IntegrationEvent!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler) -> System.IAsyncDisposable!
+PrismRag.Abstractions.Messaging.IIntegrationEventPayload
+PrismRag.Abstractions.Messaging.IIntegrationEventPayload.EventType.get -> string!
 PrismRag.Abstractions.Messaging.IJobQueue
 PrismRag.Abstractions.Messaging.IJobQueue.AbandonAsync(PrismRag.Abstractions.Messaging.LeaseToken token, System.TimeSpan? delay, string? reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IJobQueue.Capabilities.get -> PrismRag.Abstractions.Messaging.QueueCapabilities
@@ -833,6 +835,7 @@ PrismRag.Abstractions.Messaging.IJobQueue.DeadLetterAsync(PrismRag.Abstractions.
 PrismRag.Abstractions.Messaging.IJobQueue.EnqueueAsync(PrismRag.Abstractions.Messaging.JobEnvelope! job, PrismRag.Abstractions.Messaging.EnqueueOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IJobQueue.GetStatsAsync(string! queue, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Messaging.QueueStats!>!
 PrismRag.Abstractions.Messaging.IJobQueue.LeaseAsync(PrismRag.Abstractions.Messaging.LeaseRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Messaging.LeasedJob!>!>!
+PrismRag.Abstractions.Messaging.IJobQueue.ReleaseAsync(PrismRag.Abstractions.Messaging.LeaseToken token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IJobQueue.RenewAsync(PrismRag.Abstractions.Messaging.LeaseToken token, System.TimeSpan extension, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Abstractions.Messaging.IJobQueue.WaitForWorkAsync(string! queue, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Abstractions.Messaging.QueueSignal!>!
 PrismRag.Abstractions.Messaging.ILease
@@ -918,6 +921,7 @@ PrismRag.Abstractions.Messaging.QueueCapabilities.FairShare = 16 -> PrismRag.Abs
 PrismRag.Abstractions.Messaging.QueueCapabilities.None = 0 -> PrismRag.Abstractions.Messaging.QueueCapabilities
 PrismRag.Abstractions.Messaging.QueueCapabilities.Priorities = 1 -> PrismRag.Abstractions.Messaging.QueueCapabilities
 PrismRag.Abstractions.Messaging.QueueCapabilities.PushSignals = 4 -> PrismRag.Abstractions.Messaging.QueueCapabilities
+PrismRag.Abstractions.Messaging.QueueCapabilities.UncountedRelease = 32 -> PrismRag.Abstractions.Messaging.QueueCapabilities
 PrismRag.Abstractions.Messaging.QueueSignal
 PrismRag.Abstractions.Messaging.QueueSignal.<Clone>$() -> PrismRag.Abstractions.Messaging.QueueSignal!
 PrismRag.Abstractions.Messaging.QueueSignal.Deconstruct(out string! Queue) -> void
@@ -981,6 +985,8 @@ PrismRag.Abstractions.Models.IDocumentOcrModelFactory
 PrismRag.Abstractions.Models.IDocumentOcrModelFactory.CreateDocumentOcr(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> PrismRag.Abstractions.Models.IDocumentOcr!
 PrismRag.Abstractions.Models.IEmbeddingModelFactory
 PrismRag.Abstractions.Models.IEmbeddingModelFactory.CreateEmbeddingGenerator(PrismRag.Abstractions.Models.ProviderInstance! instance, PrismRag.Abstractions.Models.ModelDescriptor! model) -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!
+PrismRag.Abstractions.Models.IModelPresets
+PrismRag.Abstractions.Models.IModelPresets.Presets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Models.ModelDescriptor!>!
 PrismRag.Abstractions.Models.IModelProviderPlugin
 PrismRag.Abstractions.Models.IModelProviderPlugin.CheckConnectionAsync(PrismRag.Abstractions.Models.ProviderInstance! instance, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ConnectionCheck!>!
 PrismRag.Abstractions.Models.IModelProviderPlugin.Descriptor.get -> PrismRag.Abstractions.Models.ModelProviderDescriptor!
@@ -2941,7 +2947,3 @@ virtual PrismRag.Abstractions.Search.Filter.PrintMembers(System.Text.StringBuild
 ~override PrismRag.Abstractions.Storage.BlobPrefix.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.ToString() -> string
-PrismRag.Abstractions.Messaging.IIntegrationEventPayload
-PrismRag.Abstractions.Messaging.IIntegrationEventPayload.EventType.get -> string!
-PrismRag.Abstractions.Messaging.IJobQueue.ReleaseAsync(PrismRag.Abstractions.Messaging.LeaseToken token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-PrismRag.Abstractions.Messaging.QueueCapabilities.UncountedRelease = 32 -> PrismRag.Abstractions.Messaging.QueueCapabilities

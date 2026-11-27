@@ -43,6 +43,15 @@ internal sealed class PlatformDesignTimeFactory : IDesignTimeDbContextFactory<Pl
         (Platform.Infrastructure.PlatformDbContext)ModuleContexts.Platform(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the models module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class ModelsDesignTimeFactory : IDesignTimeDbContextFactory<Models.Infrastructure.ModelsDbContext>
+{
+    /// <inheritdoc />
+    public Models.Infrastructure.ModelsDbContext CreateDbContext(string[] args) =>
+        (Models.Infrastructure.ModelsDbContext)ModuleContexts.Models(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>
 /// The contexts of the modules, for the migrator: a module's context is internal to the module, and this
 /// assembly, which holds the module's migrations, is the one that may build it.
@@ -67,6 +76,16 @@ public static class ModuleContexts
     /// append-only; a record's <c>workspace_id</c> says where it happened and isolates nothing.
     /// </summary>
     public static IReadOnlyList<string> PlatformUnisolatedTables { get; } = ["audit_events"];
+
+    /// <summary>The name the models module's migrations are recorded under.</summary>
+    public const string ModelsModule = "models";
+
+    /// <summary>The models module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Models(string connectionString) =>
+        new Models.Infrastructure.ModelsDbContext(
+            (DbContextOptions<Models.Infrastructure.ModelsDbContext>)new DbContextOptionsBuilder<Models.Infrastructure.ModelsDbContext>()
+                .UsePrismRagPostgres<Models.Infrastructure.ModelsDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The platform module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Platform(string connectionString) =>

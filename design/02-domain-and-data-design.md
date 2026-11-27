@@ -95,9 +95,9 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `provider_instances` ws | `provider_id` (plugin id), `name` (unique per workspace + provider), `base_url`, `region`, `settings` jsonb, `secret_ref`, `status`, `credential_version` | |
+| `provider_instances` ws | `provider_id` (plugin id), `name` (unique per workspace + provider), `base_url`, `region`, `settings` jsonb, `secret_ref`, `credential_hint` (the masked end of the credential, so that a listing never reveals it), `credential_version` | |
 | `instance_models` ws | `instance_id`, `model_name`, `capabilities` (flags), `context_window`, `max_output_tokens`, `dimensions`, `tokenizer_id`, `enabled`, `is_manual`, `extra` jsonb | Overrides and manually added models; discovered models are cached, not stored |
-| `default_models` ws | `capability`, `model`, `instance`, `provider` (unique per workspace + capability) | |
+| `default_models` ws | `capability`, `model`, `instance`, `provider` (unique per workspace + capability) | A default names its instance; renaming the instance renames it, deleting the instance removes it |
 | `model_groups` ws, `model_group_members` | group `name`; member `position`, model reference | Failover chain |
 | `usage_events` ws (partitioned) | `occurred_at`, `user_id`, `feature`, `resource_id`, `provider`, `instance`, `model`, `input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `duration_ms`, `outcome` | Written in batches |
 | `usage_daily` ws | `day`, `feature`, `model…`, sums | Rolled up by the scheduler role |
