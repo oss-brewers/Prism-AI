@@ -1,0 +1,241 @@
+#nullable enable
+PrismRag.Knowledge.Contracts.ChunkerSettings
+PrismRag.Knowledge.Contracts.ChunkerSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkerSettings!
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkSize.get -> int
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkSize.init -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkerSettings(int ChunkSize, int OverlapPercent, System.Collections.Generic.IReadOnlyList<string!>! Delimiters) -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.Deconstruct(out int ChunkSize, out int OverlapPercent, out System.Collections.Generic.IReadOnlyList<string!>! Delimiters) -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.Delimiters.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.ChunkerSettings.Delimiters.init -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.Equals(PrismRag.Knowledge.Contracts.ChunkerSettings? other) -> bool
+PrismRag.Knowledge.Contracts.ChunkerSettings.OverlapPercent.get -> int
+PrismRag.Knowledge.Contracts.ChunkerSettings.OverlapPercent.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateDatasetRequest!
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Chunker.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.CreateDatasetRequest(string! Name, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null) -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Deconstruct(out string! Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer) -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Description.get -> string?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Description.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.EmbeddingModel.get -> string?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.EmbeddingModel.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Equals(PrismRag.Knowledge.Contracts.CreateDatasetRequest? other) -> bool
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Indexer.get -> PrismRag.Knowledge.Contracts.IndexerSettings?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Indexer.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Language.get -> string?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Language.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Name.get -> string!
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Name.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Parser.get -> PrismRag.Knowledge.Contracts.ParserSettings?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Parser.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Priority.get -> int?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Priority.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.get -> string?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.init -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.get -> string?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.init -> void
+PrismRag.Knowledge.Contracts.DatasetCreated
+PrismRag.Knowledge.Contracts.DatasetCreated.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetCreated!
+PrismRag.Knowledge.Contracts.DatasetCreated.DatasetCreated(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.UserId OwnerUserId, string! EmbeddingModel, int EmbeddingDimensions) -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.DatasetCreated.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out string! EmbeddingModel, out int EmbeddingDimensions) -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingDimensions.get -> int
+PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingDimensions.init -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingModel.get -> string!
+PrismRag.Knowledge.Contracts.DatasetCreated.EmbeddingModel.init -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.Equals(PrismRag.Knowledge.Contracts.DatasetCreated? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetCreated.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Knowledge.Contracts.DatasetCreated.OwnerUserId.init -> void
+PrismRag.Knowledge.Contracts.DatasetCreated.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Knowledge.Contracts.DatasetCreated.WorkspaceId.init -> void
+PrismRag.Knowledge.Contracts.DatasetDeleted
+PrismRag.Knowledge.Contracts.DatasetDeleted.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetDeleted!
+PrismRag.Knowledge.Contracts.DatasetDeleted.DatasetDeleted(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId) -> void
+PrismRag.Knowledge.Contracts.DatasetDeleted.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.DatasetDeleted.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.DatasetDeleted.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId) -> void
+PrismRag.Knowledge.Contracts.DatasetDeleted.Equals(PrismRag.Knowledge.Contracts.DatasetDeleted? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetDeleted.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Knowledge.Contracts.DatasetDeleted.WorkspaceId.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto
+PrismRag.Knowledge.Contracts.DatasetDto.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetDto!
+PrismRag.Knowledge.Contracts.DatasetDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.DatasetDto.CreatedAt.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.DatasetDto(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name, string? Description, string! Language, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, string! EmbeddingModel, int EmbeddingDimensions, int Priority, PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, PrismRag.Knowledge.Contracts.DatasetStats! Stats, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name, out string? Description, out string! Language, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out string! EmbeddingModel, out int EmbeddingDimensions, out int Priority, out PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, out PrismRag.Knowledge.Contracts.DatasetStats! Stats, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Description.get -> string?
+PrismRag.Knowledge.Contracts.DatasetDto.Description.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.EmbeddingDimensions.get -> int
+PrismRag.Knowledge.Contracts.DatasetDto.EmbeddingDimensions.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.EmbeddingModel.get -> string!
+PrismRag.Knowledge.Contracts.DatasetDto.EmbeddingModel.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Equals(PrismRag.Knowledge.Contracts.DatasetDto? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetDto.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.DatasetDto.Id.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Language.get -> string!
+PrismRag.Knowledge.Contracts.DatasetDto.Language.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Name.get -> string!
+PrismRag.Knowledge.Contracts.DatasetDto.Name.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Knowledge.Contracts.DatasetDto.OwnerUserId.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.ParsingMode.get -> PrismRag.Knowledge.Contracts.ParsingMode!
+PrismRag.Knowledge.Contracts.DatasetDto.ParsingMode.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Priority.get -> int
+PrismRag.Knowledge.Contracts.DatasetDto.Priority.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.SharingScope.get -> string!
+PrismRag.Knowledge.Contracts.DatasetDto.SharingScope.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.Stats.get -> PrismRag.Knowledge.Contracts.DatasetStats!
+PrismRag.Knowledge.Contracts.DatasetDto.Stats.init -> void
+PrismRag.Knowledge.Contracts.DatasetDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.DatasetDto.UpdatedAt.init -> void
+PrismRag.Knowledge.Contracts.DatasetStats
+PrismRag.Knowledge.Contracts.DatasetStats.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetStats!
+PrismRag.Knowledge.Contracts.DatasetStats.Bytes.get -> long
+PrismRag.Knowledge.Contracts.DatasetStats.Bytes.init -> void
+PrismRag.Knowledge.Contracts.DatasetStats.Chunks.get -> long
+PrismRag.Knowledge.Contracts.DatasetStats.Chunks.init -> void
+PrismRag.Knowledge.Contracts.DatasetStats.DatasetStats(long Documents, long Chunks, long Tokens, long Bytes) -> void
+PrismRag.Knowledge.Contracts.DatasetStats.Deconstruct(out long Documents, out long Chunks, out long Tokens, out long Bytes) -> void
+PrismRag.Knowledge.Contracts.DatasetStats.Documents.get -> long
+PrismRag.Knowledge.Contracts.DatasetStats.Documents.init -> void
+PrismRag.Knowledge.Contracts.DatasetStats.Equals(PrismRag.Knowledge.Contracts.DatasetStats? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetStats.Tokens.get -> long
+PrismRag.Knowledge.Contracts.DatasetStats.Tokens.init -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated
+PrismRag.Knowledge.Contracts.DatasetUpdated.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetUpdated!
+PrismRag.Knowledge.Contracts.DatasetUpdated.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.DatasetUpdated.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.DatasetUpdated(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.SharingScope SharingScope, bool SharingChanged, bool ParsingChanged) -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.SharingScope SharingScope, out bool SharingChanged, out bool ParsingChanged) -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.Equals(PrismRag.Knowledge.Contracts.DatasetUpdated? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetUpdated.ParsingChanged.get -> bool
+PrismRag.Knowledge.Contracts.DatasetUpdated.ParsingChanged.init -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.SharingChanged.get -> bool
+PrismRag.Knowledge.Contracts.DatasetUpdated.SharingChanged.init -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.SharingScope.get -> PrismRag.SharedKernel.SharingScope
+PrismRag.Knowledge.Contracts.DatasetUpdated.SharingScope.init -> void
+PrismRag.Knowledge.Contracts.DatasetUpdated.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Knowledge.Contracts.DatasetUpdated.WorkspaceId.init -> void
+PrismRag.Knowledge.Contracts.IndexerSettings
+PrismRag.Knowledge.Contracts.IndexerSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.IndexerSettings!
+PrismRag.Knowledge.Contracts.IndexerSettings.Deconstruct(out double FilenameWeight, out System.Collections.Generic.IReadOnlyList<string!>! EmbeddedFields) -> void
+PrismRag.Knowledge.Contracts.IndexerSettings.EmbeddedFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.IndexerSettings.EmbeddedFields.init -> void
+PrismRag.Knowledge.Contracts.IndexerSettings.Equals(PrismRag.Knowledge.Contracts.IndexerSettings? other) -> bool
+PrismRag.Knowledge.Contracts.IndexerSettings.FilenameWeight.get -> double
+PrismRag.Knowledge.Contracts.IndexerSettings.FilenameWeight.init -> void
+PrismRag.Knowledge.Contracts.IndexerSettings.IndexerSettings(double FilenameWeight, System.Collections.Generic.IReadOnlyList<string!>! EmbeddedFields) -> void
+PrismRag.Knowledge.Contracts.KnowledgeErrors
+PrismRag.Knowledge.Contracts.ParserSettings
+PrismRag.Knowledge.Contracts.ParserSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.ParserSettings!
+PrismRag.Knowledge.Contracts.ParserSettings.Deconstruct(out string? PageRanges) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.Equals(PrismRag.Knowledge.Contracts.ParserSettings? other) -> bool
+PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.get -> string?
+PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.init -> void
+PrismRag.Knowledge.Contracts.ParserSettings.ParserSettings(string? PageRanges = null) -> void
+PrismRag.Knowledge.Contracts.ParsingMode
+PrismRag.Knowledge.Contracts.ParsingMode.<Clone>$() -> PrismRag.Knowledge.Contracts.ParsingMode!
+PrismRag.Knowledge.Contracts.ParsingMode.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings!
+PrismRag.Knowledge.Contracts.ParsingMode.Chunker.init -> void
+PrismRag.Knowledge.Contracts.ParsingMode.Deconstruct(out string! Template, out System.Guid? PipelineVersionId, out PrismRag.Knowledge.Contracts.ParserSettings! Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings! Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings! Indexer) -> void
+PrismRag.Knowledge.Contracts.ParsingMode.Equals(PrismRag.Knowledge.Contracts.ParsingMode? other) -> bool
+PrismRag.Knowledge.Contracts.ParsingMode.Indexer.get -> PrismRag.Knowledge.Contracts.IndexerSettings!
+PrismRag.Knowledge.Contracts.ParsingMode.Indexer.init -> void
+PrismRag.Knowledge.Contracts.ParsingMode.Parser.get -> PrismRag.Knowledge.Contracts.ParserSettings!
+PrismRag.Knowledge.Contracts.ParsingMode.Parser.init -> void
+PrismRag.Knowledge.Contracts.ParsingMode.ParsingMode(string! Template, System.Guid? PipelineVersionId, PrismRag.Knowledge.Contracts.ParserSettings! Parser, PrismRag.Knowledge.Contracts.ChunkerSettings! Chunker, PrismRag.Knowledge.Contracts.IndexerSettings! Indexer) -> void
+PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.init -> void
+PrismRag.Knowledge.Contracts.ParsingMode.Template.get -> string!
+PrismRag.Knowledge.Contracts.ParsingMode.Template.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.UpdateDatasetRequest!
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Chunker.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Deconstruct(out string? Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer) -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Description.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Description.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.EmbeddingModel.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.EmbeddingModel.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Equals(PrismRag.Knowledge.Contracts.UpdateDatasetRequest? other) -> bool
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Indexer.get -> PrismRag.Knowledge.Contracts.IndexerSettings?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Indexer.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Language.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Language.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Name.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Name.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Parser.get -> PrismRag.Knowledge.Contracts.ParserSettings?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Parser.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Priority.get -> int?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Priority.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.SharingScope.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.SharingScope.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Template.get -> string?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Template.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.UpdateDatasetRequest(string? Name = null, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null) -> void
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetInvalid = "dataset.invalid" -> string!
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNameTaken = "dataset.name_taken" -> string!
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNotFound = "dataset.not_found" -> string!
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.EmbeddingModelLocked = "dataset.embedding_model_locked" -> string!
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.TemplateUnknown = "dataset.template_unknown" -> string!
+override PrismRag.Knowledge.Contracts.ChunkerSettings.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ChunkerSettings.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ChunkerSettings.ToString() -> string!
+override PrismRag.Knowledge.Contracts.CreateDatasetRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.CreateDatasetRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.CreateDatasetRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetCreated.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetCreated.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetCreated.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetDeleted.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetDeleted.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetDeleted.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetStats.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetStats.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetStats.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetUpdated.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetUpdated.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetUpdated.ToString() -> string!
+override PrismRag.Knowledge.Contracts.IndexerSettings.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.IndexerSettings.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.IndexerSettings.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ParserSettings.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ParserSettings.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ParserSettings.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ParsingMode.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ParsingMode.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ParsingMode.ToString() -> string!
+override PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.UpdateDatasetRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.UpdateDatasetRequest.ToString() -> string!
+static PrismRag.Knowledge.Contracts.ChunkerSettings.operator !=(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.ChunkerSettings.operator ==(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator !=(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator ==(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetCreated.EventType.get -> string!
+static PrismRag.Knowledge.Contracts.DatasetCreated.operator !=(PrismRag.Knowledge.Contracts.DatasetCreated? left, PrismRag.Knowledge.Contracts.DatasetCreated? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetCreated.operator ==(PrismRag.Knowledge.Contracts.DatasetCreated? left, PrismRag.Knowledge.Contracts.DatasetCreated? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetDeleted.EventType.get -> string!
+static PrismRag.Knowledge.Contracts.DatasetDeleted.operator !=(PrismRag.Knowledge.Contracts.DatasetDeleted? left, PrismRag.Knowledge.Contracts.DatasetDeleted? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetDeleted.operator ==(PrismRag.Knowledge.Contracts.DatasetDeleted? left, PrismRag.Knowledge.Contracts.DatasetDeleted? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetDto.operator !=(PrismRag.Knowledge.Contracts.DatasetDto? left, PrismRag.Knowledge.Contracts.DatasetDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetDto.operator ==(PrismRag.Knowledge.Contracts.DatasetDto? left, PrismRag.Knowledge.Contracts.DatasetDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetStats.Empty.get -> PrismRag.Knowledge.Contracts.DatasetStats!
+static PrismRag.Knowledge.Contracts.DatasetStats.operator !=(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetStats.operator ==(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetUpdated.EventType.get -> string!
+static PrismRag.Knowledge.Contracts.DatasetUpdated.operator !=(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetUpdated.operator ==(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
+static PrismRag.Knowledge.Contracts.IndexerSettings.operator !=(PrismRag.Knowledge.Contracts.IndexerSettings? left, PrismRag.Knowledge.Contracts.IndexerSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.IndexerSettings.operator ==(PrismRag.Knowledge.Contracts.IndexerSettings? left, PrismRag.Knowledge.Contracts.IndexerSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.ParserSettings.operator !=(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.ParserSettings.operator ==(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.ParsingMode.operator !=(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
+static PrismRag.Knowledge.Contracts.ParsingMode.operator ==(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
+static PrismRag.Knowledge.Contracts.UpdateDatasetRequest.operator !=(PrismRag.Knowledge.Contracts.UpdateDatasetRequest? left, PrismRag.Knowledge.Contracts.UpdateDatasetRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.UpdateDatasetRequest.operator ==(PrismRag.Knowledge.Contracts.UpdateDatasetRequest? left, PrismRag.Knowledge.Contracts.UpdateDatasetRequest? right) -> bool

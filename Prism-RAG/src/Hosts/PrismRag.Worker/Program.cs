@@ -1,13 +1,22 @@
 // Runs the background roles. It serves no public HTTP: the web server is here for the health endpoints only.
 using Microsoft.AspNetCore.Builder;
+using PrismRag.Identity;
 using PrismRag.Infrastructure.Hosting;
+using PrismRag.Knowledge;
+using PrismRag.Models;
+using PrismRag.Platform;
 using PrismRag.ServiceDefaults;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.AddServiceDefaults();
 
-// The services of each role are registered here as the role's work package arrives, each behind the role gate.
+// The services of each role are registered here as the role's work package arrives, each behind the role gate. The
+// modules come with their job handlers, which the worker runs for the queues it serves; it maps none of their routes.
 builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Worker);
+builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
+builder.Services.AddPlatformModule();
+builder.Services.AddModelsModule(builder.Configuration);
+builder.Services.AddKnowledgeModule();
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

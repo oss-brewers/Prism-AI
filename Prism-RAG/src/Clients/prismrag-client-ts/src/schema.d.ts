@@ -707,6 +707,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListDatasets"];
+        put?: never;
+        post: operations["CreateDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDataset"];
+        put?: never;
+        post?: never;
+        delete: operations["DeleteDataset"];
+        options?: never;
+        head?: never;
+        patch: operations["UpdateDataset"];
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDatasetStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -865,6 +913,21 @@ export interface components {
             /** @description The credential, used for the check only and not kept. */
             apiKey?: null | string;
         };
+        /** @description How the token chunker splits a document (FR-CHUNK-001…003). */
+        ChunkerSettings: {
+            /**
+             * Format: int32
+             * @description The recommended chunk size in tokens, 64 to 8,192.
+             */
+            chunkSize: number | string;
+            /**
+             * Format: int32
+             * @description The share of a chunk that starts the next, 0 to 50.
+             */
+            overlapPercent: number | string;
+            /** @description Where a text may be split, in order of preference. */
+            delimiters: string[];
+        };
         /** @description A request to confirm an email address with the token of a confirmation email. */
         ConfirmEmailRequest: {
             /** @description The token from the email. */
@@ -903,6 +966,29 @@ export interface components {
             /** @description The whole key, `prismrag_&lt;prefix&gt;_&lt;secret&gt;`, to send as `Authorization: Bearer`. It cannot be shown again. */
             secret: string;
         };
+        /** @description A new dataset; a field left out takes its default. */
+        CreateDatasetRequest: {
+            /** @description Its name, at most 128 characters. */
+            name: string;
+            /** @description What it holds. */
+            description?: null | string;
+            /** @description The primary language of its documents; `en` by default. */
+            language?: null | string;
+            /** @description `private` (the default) or `workspace`. */
+            sharingScope?: null | string;
+            /** @description Its embedding model; the workspace's default embedding model when not given. */
+            embeddingModel?: null | string;
+            /**
+             * Format: int32
+             * @description Its retrieval priority, 0 to 100; 0 by default.
+             */
+            priority?: null | number | string;
+            /** @description Its built-in template; `general` by default. */
+            template?: null | string;
+            parser?: null | components["schemas"]["ParserSettings"];
+            chunker?: null | components["schemas"]["ChunkerSettings"];
+            indexer?: null | components["schemas"]["IndexerSettings"];
+        };
         /** @description A new provider instance. */
         CreateProviderInstanceRequest: {
             /** @description The provider, such as `openai`. */
@@ -928,12 +1014,86 @@ export interface components {
             /** @description The workspace's name. */
             name: string;
         };
+        /** @description A dataset as the API shows it. */
+        DatasetDto: {
+            /** @description Its id. */
+            id: string;
+            /** @description Its name, unique among its owner's datasets. */
+            name: string;
+            /** @description What it holds. */
+            description: null | string;
+            /** @description The primary language of its documents, such as `en`. */
+            language: string;
+            /** @description Who in the workspace sees it: `private` or `workspace`. */
+            sharingScope: string;
+            /** @description The user who created it. */
+            ownerUserId: string;
+            /** @description Its embedding model, `model@instance@provider`. */
+            embeddingModel: string;
+            /**
+             * Format: int32
+             * @description The dimensions of its vectors, captured when the model was chosen.
+             */
+            embeddingDimensions: number | string;
+            /**
+             * Format: int32
+             * @description Its retrieval priority, 0 to 100 (FR-DS-005).
+             */
+            priority: number | string;
+            /** @description How its documents are parsed and chunked. */
+            parsingMode: components["schemas"]["ParsingMode"];
+            /** @description Its counts. */
+            stats: components["schemas"]["DatasetStats"];
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When it last changed.
+             */
+            updatedAt: string;
+        };
+        /** @description A dataset's counts (FR-DS-008). */
+        DatasetStats: {
+            /**
+             * Format: int64
+             * @description The documents in it.
+             */
+            documents: number | string;
+            /**
+             * Format: int64
+             * @description The chunks of their active generations.
+             */
+            chunks: number | string;
+            /**
+             * Format: int64
+             * @description The tokens of those chunks.
+             */
+            tokens: number | string;
+            /**
+             * Format: int64
+             * @description The size of the documents' files.
+             */
+            bytes: number | string;
+        };
         /** @description The default model of the workspace for one capability (FR-MOD-009). */
         DefaultModelResponse: {
             /** @description The capability, such as `chat` or `embedding`. */
             capability: string;
             /** @description The model's reference, or null when the workspace has no default for it. */
             model: null | string;
+        };
+        /** @description How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11). */
+        IndexerSettings: {
+            /**
+             * Format: double
+             * @description The weight of the document's name in the blended vector, 0 to 1.
+             */
+            filenameWeight: number | string;
+            /** @description What is embedded: `text` (the processed text), `questions`, `summary`. */
+            embeddedFields: string[];
         };
         /** @description A model of a provider instance, as the merged catalogue has it (FR-MOD-006, 007). */
         InstanceModelResponse: {
@@ -1073,6 +1233,42 @@ export interface components {
              * @description When it last changed.
              */
             updatedAt: string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfDatasetDto: {
+            /** @description The items. */
+            items: components["schemas"]["DatasetDto"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description How a parser reads the documents of a dataset. */
+        ParserSettings: {
+            /** @description The pages to read, such as `1-10,15`; every page when not given. */
+            pageRanges?: null | string;
+        };
+        /**
+         * @description How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published
+         *     version of a custom ingestion pipeline.
+         */
+        ParsingMode: {
+            /** @description The built-in template, such as `general` or `one`. */
+            template: string;
+            /**
+             * Format: uuid
+             * @description The pinned version of a custom pipeline, instead of a template's built-in one.
+             */
+            pipelineVersionId: null | string;
+            /** @description The parser's settings. */
+            parser: components["schemas"]["ParserSettings"];
+            /** @description The chunker's settings. */
+            chunker: components["schemas"]["ChunkerSettings"];
+            /** @description The indexer's settings. */
+            indexer: components["schemas"]["IndexerSettings"];
         };
         /** @description A request to set a new password with the token of a reset email. */
         PasswordResetRequest: {
@@ -1328,6 +1524,29 @@ export interface components {
         TransferOwnershipRequest: {
             /** @description The member who becomes the owner; the owner until now becomes an admin. */
             userId: string;
+        };
+        /** @description A change to a dataset; a field left out is kept. */
+        UpdateDatasetRequest: {
+            /** @description A new name. */
+            name?: null | string;
+            /** @description A new description. */
+            description?: null | string;
+            /** @description A new primary language. */
+            language?: null | string;
+            /** @description A new sharing scope, which only its owner, or the workspace's owners and admins, may set. */
+            sharingScope?: null | string;
+            /** @description A new embedding model, which only a dataset without chunks may take. */
+            embeddingModel?: null | string;
+            /**
+             * Format: int32
+             * @description A new retrieval priority.
+             */
+            priority?: null | number | string;
+            /** @description A new built-in template; its defaults replace the settings not given with it. */
+            template?: null | string;
+            parser?: null | components["schemas"]["ParserSettings"];
+            chunker?: null | components["schemas"]["ChunkerSettings"];
+            indexer?: null | components["schemas"]["IndexerSettings"];
         };
         /** @description A change to the signed-in user's profile. A null member is left as it is. */
         UpdateProfileRequest: {
@@ -5268,6 +5487,412 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListDatasets: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfDatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDatasetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDatasetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetDatasetStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetStats"];
                 };
             };
             /** @description Bad Request */

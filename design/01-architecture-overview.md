@@ -186,6 +186,7 @@ flowchart TB
     Channels --> Conversations
     Channels --> Agents
     Memory --> Models
+    Knowledge --> Models
     Modules --> Identity
     Modules --> Platform
     Modules --> AI

@@ -106,7 +106,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `datasets` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `language`, `sharing_scope`, `embedding_model` (reference), `embedding_dimensions`, `priority`, `parsing_mode` jsonb (template id or pipeline version id + parser, chunker, extractor, indexer settings), `metadata_config` jsonb, `tag_set_dataset_id`, `stats` jsonb (documents, chunks, tokens, bytes), `deleted_at` | Unique (`workspace_id`, `owner_user_id`, lower(`name`)) where not deleted |
+| `datasets` ws | `owner_user_id`, `name`, `name_key` (the name trimmed and case-folded), `description`, `avatar_blob`, `language`, `sharing_scope`, `embedding_model` (reference), `embedding_dimensions`, `priority`, `parsing_mode` jsonb (template id or pipeline version id + parser, chunker, extractor, indexer settings), `metadata_config` jsonb, `tag_set_dataset_id`, `stats` jsonb (documents, chunks, tokens, bytes), `deleted_at` | Unique (`workspace_id`, `owner_user_id`, `name_key`) where not deleted |
 | `blobs` ws | `sha256`, `size_bytes`, `media_type`, `storage_key`, `ref_count` | Unique (`workspace_id`, `sha256`) |
 | `folders` ws | `parent_id`, `name`, `path` (ltree) | |
 | `files` ws | `folder_id`, `name`, `blob_id`, `size_bytes`, `media_type`, `source` (upload, url, connector) | |

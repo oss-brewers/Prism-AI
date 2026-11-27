@@ -4525,6 +4525,482 @@
           }
         }
       }
+    },
+    "/api/v1/datasets": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListDatasets",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfDatasetDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "CreateDataset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDatasetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "GetDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "UpdateDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDatasetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "DeleteDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/stats": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "GetDatasetStats",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetStats"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4902,6 +5378,43 @@
         "additionalProperties": false,
         "description": "A configuration to check before it is saved (FR-MOD-005)."
       },
+      "ChunkerSettings": {
+        "required": [
+          "chunkSize",
+          "overlapPercent",
+          "delimiters"
+        ],
+        "type": "object",
+        "properties": {
+          "chunkSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The recommended chunk size in tokens, 64 to 8,192.",
+            "format": "int32"
+          },
+          "overlapPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The share of a chunk that starts the next, 0 to 50.",
+            "format": "int32"
+          },
+          "delimiters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where a text may be split, in order of preference."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How the token chunker splits a document (FR-CHUNK-001\u2026003)."
+      },
       "ConfirmEmailRequest": {
         "required": [
           "token"
@@ -5008,6 +5521,98 @@
         "additionalProperties": false,
         "description": "A key just created: the only time its secret is shown."
       },
+      "CreateDatasetRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name, at most 128 characters."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it holds."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The primary language of its documents; \u0060en\u0060 by default."
+          },
+          "sharingScope": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060private\u0060 (the default) or \u0060workspace\u0060."
+          },
+          "embeddingModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its embedding model; the workspace\u0027s default embedding model when not given."
+          },
+          "priority": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Its retrieval priority, 0 to 100; 0 by default.",
+            "format": "int32"
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its built-in template; \u0060general\u0060 by default."
+          },
+          "parser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Settings of the template\u0027s parser to change.",
+                "$ref": "#/components/schemas/ParserSettings"
+              }
+            ]
+          },
+          "chunker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Settings of the template\u0027s chunker to change.",
+                "$ref": "#/components/schemas/ChunkerSettings"
+              }
+            ]
+          },
+          "indexer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Settings of the template\u0027s indexer to change.",
+                "$ref": "#/components/schemas/IndexerSettings"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A new dataset; a field left out takes its default."
+      },
       "CreateProviderInstanceRequest": {
         "required": [
           "providerId",
@@ -5073,6 +5678,144 @@
         "additionalProperties": false,
         "description": "A request to create a workspace, of which the caller becomes the owner."
       },
+      "DatasetDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "language",
+          "sharingScope",
+          "ownerUserId",
+          "embeddingModel",
+          "embeddingDimensions",
+          "priority",
+          "parsingMode",
+          "stats",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name, unique among its owner\u0027s datasets."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it holds."
+          },
+          "language": {
+            "type": "string",
+            "description": "The primary language of its documents, such as \u0060en\u0060."
+          },
+          "sharingScope": {
+            "type": "string",
+            "description": "Who in the workspace sees it: \u0060private\u0060 or \u0060workspace\u0060."
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "The user who created it."
+          },
+          "embeddingModel": {
+            "type": "string",
+            "description": "Its embedding model, \u0060model@instance@provider\u0060."
+          },
+          "embeddingDimensions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The dimensions of its vectors, captured when the model was chosen.",
+            "format": "int32"
+          },
+          "priority": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its retrieval priority, 0 to 100 (FR-DS-005).",
+            "format": "int32"
+          },
+          "parsingMode": {
+            "description": "How its documents are parsed and chunked.",
+            "$ref": "#/components/schemas/ParsingMode"
+          },
+          "stats": {
+            "description": "Its counts.",
+            "$ref": "#/components/schemas/DatasetStats"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dataset as the API shows it."
+      },
+      "DatasetStats": {
+        "required": [
+          "documents",
+          "chunks",
+          "tokens",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "documents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The documents in it.",
+            "format": "int64"
+          },
+          "chunks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The chunks of their active generations.",
+            "format": "int64"
+          },
+          "tokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens of those chunks.",
+            "format": "int64"
+          },
+          "bytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The size of the documents\u0027 files.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dataset\u0027s counts (FR-DS-008)."
+      },
       "DefaultModelResponse": {
         "required": [
           "capability",
@@ -5094,6 +5837,33 @@
         },
         "additionalProperties": false,
         "description": "The default model of the workspace for one capability (FR-MOD-009)."
+      },
+      "IndexerSettings": {
+        "required": [
+          "filenameWeight",
+          "embeddedFields"
+        ],
+        "type": "object",
+        "properties": {
+          "filenameWeight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The weight of the document\u0027s name in the blended vector, 0 to 1.",
+            "format": "double"
+          },
+          "embeddedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is embedded: \u0060text\u0060 (the processed text), \u0060questions\u0060, \u0060summary\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11)."
       },
       "InstanceModelResponse": {
         "required": [
@@ -5431,6 +6201,94 @@
         },
         "additionalProperties": false,
         "description": "An operation as a client follows it."
+      },
+      "PageOfDatasetDto": {
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetDto"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor of the next page; null on the last."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items of the whole list, when it was asked for.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A page of a list, with the cursor of the next page when there is one."
+      },
+      "ParserSettings": {
+        "type": "object",
+        "properties": {
+          "pageRanges": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The pages to read, such as \u00601-10,15\u0060; every page when not given."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How a parser reads the documents of a dataset."
+      },
+      "ParsingMode": {
+        "required": [
+          "template",
+          "pipelineVersionId",
+          "parser",
+          "chunker",
+          "indexer"
+        ],
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "The built-in template, such as \u0060general\u0060 or \u0060one\u0060."
+          },
+          "pipelineVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The pinned version of a custom pipeline, instead of a template\u0027s built-in one.",
+            "format": "uuid"
+          },
+          "parser": {
+            "description": "The parser\u0027s settings.",
+            "$ref": "#/components/schemas/ParserSettings"
+          },
+          "chunker": {
+            "description": "The chunker\u0027s settings.",
+            "$ref": "#/components/schemas/ChunkerSettings"
+          },
+          "indexer": {
+            "description": "The indexer\u0027s settings.",
+            "$ref": "#/components/schemas/IndexerSettings"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published\nversion of a custom ingestion pipeline."
       },
       "PasswordResetRequest": {
         "required": [
@@ -6121,6 +6979,98 @@
         "additionalProperties": false,
         "description": "A request to hand a workspace to another of its members."
       },
+      "UpdateDatasetRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new description."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new primary language."
+          },
+          "sharingScope": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new sharing scope, which only its owner, or the workspace\u0027s owners and admins, may set."
+          },
+          "embeddingModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new embedding model, which only a dataset without chunks may take."
+          },
+          "priority": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "A new retrieval priority.",
+            "format": "int32"
+          },
+          "template": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new built-in template; its defaults replace the settings not given with it."
+          },
+          "parser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New parser settings.",
+                "$ref": "#/components/schemas/ParserSettings"
+              }
+            ]
+          },
+          "chunker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New chunker settings.",
+                "$ref": "#/components/schemas/ChunkerSettings"
+              }
+            ]
+          },
+          "indexer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New indexer settings.",
+                "$ref": "#/components/schemas/IndexerSettings"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change to a dataset; a field left out is kept."
+      },
       "UpdateProfileRequest": {
         "type": "object",
         "properties": {
@@ -6573,6 +7523,9 @@
     },
     {
       "name": "Models"
+    },
+    {
+      "name": "Knowledge"
     }
   ],
   "x-error-codes": [

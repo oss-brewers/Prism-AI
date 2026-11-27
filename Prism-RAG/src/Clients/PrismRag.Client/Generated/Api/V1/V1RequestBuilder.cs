@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Auth;
+using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
 using PrismRag.Client.Generated.Api.V1.Invitations;
 using PrismRag.Client.Generated.Api.V1.Me;
@@ -40,6 +41,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder Auth
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The datasets property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.DatasetsRequestBuilder Datasets
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.DatasetsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The defaultModels property</summary>
         public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels

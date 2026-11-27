@@ -1,6 +1,6 @@
 # Datasets and documents
 
-**Level:** Beginner → Advanced · **Status:** Designed — datasets, upload, the document lifecycle, ingestion runs and their UI and CLI arrive with Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); the file manager, URL import, metadata management, document overrides and the embedding-model change with WP-5.11 and WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Datasets are available through the API (WP-3.1); upload, the document lifecycle, ingestion runs and their UI and CLI arrive with the rest of Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); the file manager, URL import, metadata management, document overrides and the embedding-model change with WP-5.11 and WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
 
 ## In short
 
@@ -22,23 +22,27 @@ A **dataset** is a collection of documents that are processed the same way and s
 
 ## Datasets
 
-### Creating a dataset (designed, WP-3.1, WP-3.13)
+### Creating a dataset (the API is available, WP-3.1; the page and the CLI arrive with WP-3.13)
 
-Editors and above create datasets from **Datasets → New** (or `prismrag dataset create`, or `POST /datasets`). The basic settings (FR-DS-002):
+Editors and above create datasets with `POST /api/v1/datasets` (and, with WP-3.13, from **Datasets → New** or `prismrag dataset create`). The basic settings (FR-DS-002):
 
 | Setting | Rule or default |
 |---|---|
 | Name | Up to 128 characters, unique per owner (case-insensitive); a duplicate is rejected with a field error |
-| Description, avatar | Avatar up to 4 MB |
-| Primary language | Used for text analysis |
+| Description, avatar | A description of up to 2,000 characters; the avatar (up to 4 MB) arrives with stored files, WP-3.2 |
+| Primary language | A language tag such as `en` or `pt-BR`, `en` by default; used for text analysis |
 | Sharing scope | Private or Workspace |
 | Embedding model | The workspace default when you choose none; its dimensions are captured at creation |
 | Retrieval priority | 0 to 100, default 0; added to this dataset's scores when several datasets are searched together |
-| Parsing mode | A built-in template (General by default) or a pinned custom pipeline version |
+| Parsing mode | A built-in template (`general` by default; `general` and `one` ingest in release R1) with its parser, chunker and indexer settings, or a pinned custom pipeline version |
 
-### The dataset overview (designed)
+The parsing settings start from the template's defaults: chunks of **512** tokens (64 to 8,192) with **0 %** overlap (up to 50 %), split at a new line and at sentence ends, a filename weight of **0.1** (0 to 1) and the processed text embedded. A setting given replaces the default; choosing another template starts again from its defaults.
 
-Each dataset shows its document count, chunk count, token count, total size, a summary of ingestion states and the last update (FR-DS-008). The list can be searched, sorted and paged.
+A dataset is answered with an `ETag`; a change (`PATCH`) carries it in `If-Match`, and a dataset changed by someone else meanwhile answers 412. Its sharing scope is changed by its owner or by the workspace's owners and admins; an editor may edit a shared dataset but not share or unshare it. A private dataset does not exist for anyone but its owner.
+
+### The dataset overview (counts available, WP-3.1; the rest with documents)
+
+Each dataset shows its document count, chunk count, token count, total size (`GET /api/v1/datasets/{id}/stats`), its last update, and, once documents arrive with WP-3.2 and WP-3.10, a summary of ingestion states (FR-DS-008). The list (`GET /api/v1/datasets`) shows a member their own datasets and those shared with the workspace; it takes `search` (part of a name, ignoring case), `sort` (`name`, `createdAt`, `updatedAt`, `-` for descending; newest first by default), `limit`, `cursor` and `includeTotal`.
 
 ### Changing the configuration
 
@@ -49,7 +53,7 @@ Each dataset shows its document count, chunk count, token count, total size, a s
 
 ### Deleting a dataset
 
-Deletion removes the dataset's documents, chunks, vectors, artifacts and stored files (a file shared with another document or the file manager stays), as a background job that is safe to retry. Afterwards no chunk or stored file of it remains (FR-DS-009).
+Deletion removes the dataset's documents, chunks, vectors, artifacts and stored files (a file shared with another document or the file manager stays), as a background job that is safe to retry. Afterwards no chunk or stored file of it remains (FR-DS-009). The dataset is gone from every list and route at once; a worker that serves the queue `ingestion` purges its index records and then its row (available, WP-3.1), and its documents and files with WP-3.2.
 
 ## Documents
 
@@ -150,11 +154,11 @@ A dataset can be designated as a **tag set**: other datasets reference it to tag
 
 ## Reference
 
-### Designed API (shape from the work packages)
+### The API (available in part; the shape of the rest from the work packages)
 
 | Route | Purpose | Work package |
 |---|---|---|
-| `GET`, `POST /datasets`; `GET`, `PATCH` (with `If-Match`), `DELETE /datasets/{id}`; `GET /datasets/{id}/stats` | Datasets | WP-3.1 |
+| `GET`, `POST /datasets`; `GET`, `PATCH` (with `If-Match`), `DELETE /datasets/{id}`; `GET /datasets/{id}/stats` | Datasets (available); errors `dataset.not_found` (404), `dataset.name_taken` and `dataset.invalid` (400, by field), `dataset.template_unknown` (400), `dataset.embedding_model_locked` (409), and `model.not_configured` (422) when the workspace has no default embedding model | WP-3.1 |
 | `GET`, `POST /datasets/{id}/documents` (multipart); `/uploads` (resumable) | List and upload | WP-3.2 |
 | `GET`, `PATCH`, `DELETE /datasets/{id}/documents/{docId}`; `…/content`; `…/thumbnail` | One document; download (with range support); thumbnail | WP-3.2 |
 | `POST /datasets/{id}/documents:batch` | Bulk enable, disable, delete | WP-3.2 |

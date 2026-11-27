@@ -33,6 +33,10 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Knowledge/">
+    <Project Path="src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <Project Path="src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Models/">
     <Project Path="src/Modules/Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
     <Project Path="src/Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
@@ -72,6 +76,7 @@
     <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
+    <Project Path="tests/PrismRag.Knowledge.Tests/PrismRag.Knowledge.Tests.csproj" />
     <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.Ollama.Tests/PrismRag.Plugins.Models.Ollama.Tests.csproj" />

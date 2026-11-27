@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Knowledge module: what other modules and the building blocks may know of it: the dataset's
+    view and its parsing mode with the parser, chunker and indexer settings, the requests of the dataset routes, the
+    events of a dataset's life, and the error codes.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

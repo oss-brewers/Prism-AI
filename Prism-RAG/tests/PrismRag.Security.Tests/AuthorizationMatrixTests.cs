@@ -99,6 +99,82 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     }
 
     [Fact]
+    public async Task Dataset_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_dataset()
+    {
+        var failures = new List<string>();
+        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "dataset" }).ToList();
+        routes.Should().NotBeEmpty();
+        foreach (var route in routes)
+        {
+            var permission = ((PermissionEndpoint)route.Security!).Permission;
+            foreach (var method in route.Methods)
+            {
+                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
+                {
+                    // A dataset of its own for every call, shared with its workspace and owned by the workspace's owner.
+                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
+                    var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_owner, team, "workspace");
+                    var path = route.Pattern.Replace("{datasetId}", dataset, StringComparison.Ordinal);
+                    var caller = principal switch
+                    {
+                        "anonymous" => _anonymous,
+                        "stranger" => _stranger,
+                        "key" => await _host.KeyAsync(_owner, team, "chat:use"),
+                        "viewer" => _viewer,
+                        "editor" => _editor,
+                        "admin" => _admin,
+                        _ => _owner,
+                    };
+
+                    // A change carries an entity tag, so that the permission filter, not the missing tag, answers.
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
+                    var code = await SecurityHost.CodeOfAsync(response);
+                    var expected = ExpectedForSharedDataset(principal, permission);
+                    if (!Matches(expected, response.StatusCode, code))
+                    {
+                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
+                    }
+                }
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_private_dataset__does_not_exist_for_any_member_but_its_owner()
+    {
+        var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
+        var (dataset, _) = await KnowledgeSeeds.DatasetAsync(_editor, team, integrations: _owner);
+        var failures = new List<string>();
+        foreach (var (caller, expected) in new[] { (_owner, HttpStatusCode.NotFound), (_admin, HttpStatusCode.NotFound), (_viewer, HttpStatusCode.NotFound), (_editor, HttpStatusCode.OK) })
+        {
+            using var response = await caller.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{dataset}", workspace: team);
+            if (response.StatusCode != expected)
+            {
+                failures.Add($"{caller.Name}: expected {(int)expected}, got {(int)response.StatusCode}");
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    // A shared dataset owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
+    // workspace's admins delete it or change its sharing (design document 07, section 3).
+    private static string ExpectedForSharedDataset(string principal, Permission permission) => principal switch
+    {
+        "anonymous" => "401",
+        "stranger" => "404",
+        "key" => "403",
+        _ => permission switch
+        {
+            Permission.Read => "through",
+            Permission.Create or Permission.Edit => principal is "editor" or "admin" or "owner" ? "through" : "403",
+            _ => principal is "admin" or "owner" ? "through" : "403",
+        },
+    };
+
+    [Fact]
     public async Task Signed_in_routes__refuse_an_anonymous_caller_and_admit_a_signed_in_one()
     {
         var failures = new List<string>();

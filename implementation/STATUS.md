@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 1 | 0 | 0 | 14 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **22** | **0** | **0** | **100** |
+| **Total** |  | **131** | **9** | **23** | **0** | **0** | **99** |
 <!-- summary:end -->
 
 ## Work packages
@@ -95,7 +95,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 3.1 | Datasets | M | 2.1 | Not started |  |  |  |
+| 3.1 | Datasets | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Datasets CRUD passes the authorization matrix and the isolation suite; see the record below |
 | 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | Not started |  |  |  |
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | Not started |  |  |  |
 | 3.4 | Standard text analyser | M | 0.4 | Not started |  |  |  |
@@ -983,6 +983,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The library's Fluent theme needs a Fluent v0 package whose peer is React 16 or 17, and its validator compiles each schema with `new Function`, which the content security policy refuses: the add-instance dialog did nothing in a browser, and said why only in the console. The web client has a theme and a validator of its own. The library's entry point also imports that validator, undeclared, for a test helper, so the theme is imported from its own module. Exporting the form from the components' index put the library in the shell's scripts, 390 kB of a 250 kB budget. The document matchers of the web tests were registered through a module that imports the test framework itself, and a test that ran first in a worker could find none; they are now added to the setup file's own `expect`. The accessibility audit of the browser journeys could run while a dialog was still fading in and fail its contrast; it now waits for animations to end. A retried posted stream reached the server without its body, so the CLI's client no longer retries one.
 
+### WP-3.1 — Datasets
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-2.1.
+
+| Delivered | Where |
+|---|---|
+| The Knowledge module: `PrismRag.Knowledge` and `PrismRag.Knowledge.Contracts`, its context and its first migration (the `datasets` table under row-level security; the relational schema at 1.8) | `src/Modules/Knowledge`, `Migrations/Knowledge` |
+| `Dataset`, shareable and soft-deleted, with `ParsingModeDefaults` for the twelve templates of FR-CHUNK-010 and the checks of their settings | `Domain/Datasets.cs` |
+| Create, update (with `If-Match`; sharing only by the owner or the workspace's owners and admins), delete, get, stats and list (search, sort, paging) | `Application/Datasets.cs`, `Endpoints/KnowledgeEndpoints.cs` |
+| The default embedding model and its dimensions through `IModelResolver` | the same |
+| `DatasetPurgeJobHandler` on the queue `ingestion`: the index records of the dataset, then its row | the same |
+| `DatasetRefResolver` for the permission filter; the events `DatasetCreated`, `DatasetUpdated`, `DatasetDeleted` | `Infrastructure/KnowledgeInfrastructure.cs` |
+| The worker registers the modules, so that it runs their jobs | `src/Hosts/PrismRag.Worker/Program.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `DatasetTests` (Unit), `CreateDatasetTests`, `ListDatasetsTests`, `UpdateDatasetTests` (Component), `DatasetPurgeTests` (Integration), all passing; the purge cases of documents and blobs move to WP-3.2 with them |
+| Completion criterion: datasets CRUD passes the authorization matrix and isolation suite automatically (seeder registered) | `DatasetSeeder` is registered; the isolation suite passes with the dataset routes; the authorization matrix has a case for every dataset route and principal against a shared dataset, and one for a private dataset, both passing |
+| `verify`, every tier, the coverage gate | All pass: 1,417 unit, 353 component, 503 conformance, 81 integration, 6 end-to-end and 12 security tests, and the architecture tests. Coverage: `PrismRag.Knowledge` 100 % line and 99.2 % branch, `PrismRag.Knowledge.Contracts` 100 %; every changed line covered |
+
+**Found on the way.** The module graph had no edge from Knowledge to Models, although the plan has a dataset take its embedding model and its dimensions from the resolver; the edge is added. The worker host registered no module, so a job of a module had no handler anywhere; it now registers them. The `If-Match` filter ran before the permission filter, so a caller of another workspace was told 428 rather than nothing; the permission comes first now. The architecture rule that a handler returns a result also caught the purge job's handler, whose outcome is for the queue; job handlers are left out of it.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1227,3 +1249,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.9 | `SchemaForm` exported with the shared components | Imported from `@/components/SchemaForm` | Through the index, the form library joined the shell's scripts and broke the bundle budget |
 | 2026-11-27 | 2.9 | The model pages under `/settings/models` and the status page under `/admin/status` (design 08) | As designed; the pages of WP-1.12 stay at `/profile`, `/members` and `/api-keys` | Moving those is a change of its own |
 | 2026-11-27 | 2.9 | Checking an unsaved configuration in the add-instance dialog | The check is on the saved instance's card; the API still checks an unsaved configuration | The schema form has one action, its submit |
+| 2026-11-27 | 3.1 | The module graph of design 01: Knowledge depends on no other module | Knowledge depends on the contracts of Models | A dataset takes the workspace's default embedding model and the dimensions of its vectors from `IModelResolver`, as WP-3.1 lists; design 01 and the architecture rule corrected |
+| 2026-11-27 | 3.1 | Unique (`workspace_id`, `owner_user_id`, lower(`name`)) (design 02) | A column `name_key`, the name trimmed and case-folded, under a unique index where not deleted | The model and its migration say it, rather than raw SQL beside them; design 02 corrected |
+| 2026-11-27 | 3.1 | `DatasetPurgeJobHandler` deletes documents, index records and blobs | Index records and the row; documents and blobs join the purge with WP-3.2, which brings them | Neither exists before WP-3.2; the plan's test cases for them move there |
+| 2026-11-27 | 3.1 | The avatar of a dataset (FR-DS-002) | Arrives with stored files, WP-3.2 | It is a blob |
+| 2026-11-27 | 3.1 | The worker host registers no module | It registers Identity, Platform, Models and Knowledge, and maps none of their routes | It runs the modules' jobs (the dataset purge now, ingestion with WP-3.10), and development builds check every registration at start-up |
+| 2026-11-27 | 3.1 | Cursor paging by key (FR-API-003) | The list of datasets pages by position under any sort, newest first by default | It sorts by name, creation or change; a dataset list is small |

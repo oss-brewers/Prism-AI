@@ -40,6 +40,7 @@ internal static class ArchitectureRules
         ["Connectors"] = ["Knowledge", "Ingestion"],
         ["Channels"] = ["Conversations", "Agents"],
         ["Memory"] = ["Models"],
+        ["Knowledge"] = ["Models"],
     };
 
     /// <summary>The namespaces the domain model and the contracts must stay free of.</summary>
@@ -310,10 +311,14 @@ internal static class ArchitectureRules
     /// <summary>The handlers whose <c>Handle</c> method does not return a result type.</summary>
     public static IReadOnlyList<string> HandlersWithoutResult(Assembly assembly) =>
         [.. TypesOf(assembly)
-            .Where(type => type is { IsClass: true, IsAbstract: false } && type.Name.EndsWith("Handler", StringComparison.Ordinal))
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.Name.EndsWith("Handler", StringComparison.Ordinal) && !IsJobHandler(type))
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(method => method.Name is "Handle" or "HandleAsync" && !IsResult(Unwrap(method.ReturnType)))
             .Select(method => $"{method.DeclaringType!.FullName}.{method.Name} returns {method.ReturnType.Name}. A handler returns Result or Result<T>.")];
+
+    // A job's handler answers the queue with a job outcome (completed, retry, fail), not a result for a caller.
+    private static bool IsJobHandler(Type type) =>
+        type.GetInterfaces().Any(contract => contract.IsGenericType && contract.GetGenericTypeDefinition().FullName == "PrismRag.Infrastructure.Jobs.IJobHandler`1");
 
     private static string? ModuleOf(string assemblyName, string prefix)
     {

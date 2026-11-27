@@ -52,6 +52,15 @@ internal sealed class ModelsDesignTimeFactory : IDesignTimeDbContextFactory<Mode
         (Models.Infrastructure.ModelsDbContext)ModuleContexts.Models(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the knowledge module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class KnowledgeDesignTimeFactory : IDesignTimeDbContextFactory<Knowledge.Infrastructure.KnowledgeDbContext>
+{
+    /// <inheritdoc />
+    public Knowledge.Infrastructure.KnowledgeDbContext CreateDbContext(string[] args) =>
+        (Knowledge.Infrastructure.KnowledgeDbContext)ModuleContexts.Knowledge(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>
 /// The contexts of the modules, for the migrator: a module's context is internal to the module, and this
 /// assembly, which holds the module's migrations, is the one that may build it.
@@ -79,6 +88,16 @@ public static class ModuleContexts
 
     /// <summary>The name the models module's migrations are recorded under.</summary>
     public const string ModelsModule = "models";
+
+    /// <summary>The name the knowledge module's migrations are recorded under.</summary>
+    public const string KnowledgeModule = "knowledge";
+
+    /// <summary>The knowledge module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Knowledge(string connectionString) =>
+        new Knowledge.Infrastructure.KnowledgeDbContext(
+            (DbContextOptions<Knowledge.Infrastructure.KnowledgeDbContext>)new DbContextOptionsBuilder<Knowledge.Infrastructure.KnowledgeDbContext>()
+                .UsePrismRagPostgres<Knowledge.Infrastructure.KnowledgeDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The models module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Models(string connectionString) =>

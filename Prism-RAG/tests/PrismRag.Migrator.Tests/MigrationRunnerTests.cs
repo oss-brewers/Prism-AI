@@ -103,7 +103,7 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         var report = await Databases.Runner(database, new CountingSeed()).RunAsync(new MigrationRunOptions(DryRun: true), Cancellation);
 
-        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, ModuleContexts.IdentityModule, ModuleContexts.PlatformModule, ModuleContexts.ModelsModule, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component);
+        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, ModuleContexts.IdentityModule, ModuleContexts.PlatformModule, ModuleContexts.ModelsModule, ModuleContexts.KnowledgeModule, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component);
         report.Modules.Should().OnlyContain(module => module.Pending.Count > 0 && !module.Applied);
         report.Seeds.Should().BeEmpty();
         report.RecordedVersion.Should().BeNull();

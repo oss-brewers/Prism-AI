@@ -46,9 +46,9 @@
 | Domain | `Dataset` (aggregate, `IShareable`) | Name ≤ 128, unique per owner (case-insensitive); language; sharing scope; embedding model reference and dimensions (captured at creation from the model descriptor); priority 0–100; `ParsingMode` (template id + settings, or pipeline version id); `Stats`; `ChangeEmbeddingModel` allowed only when chunk count is 0 (compatibility path arrives in Phase 5); soft delete |
 | | `ParsingModeDefaults` | Default settings per template: chunk size 512, overlap 0, delimiters, filename weight 0.1, embedded field = processed text |
 | Application | `CreateDatasetCommand`, `UpdateDatasetCommand`, `DeleteDatasetCommand` (soft delete + enqueue purge job), `GetDatasetQuery`, `ListDatasetsQuery` (search, sort, cursor), `GetDatasetStatsQuery` | Default embedding model resolved through `IModelResolver.ResolveDefaultAsync` |
-| | `DatasetPurgeJobHandler` | Deletes documents, index records by scope, blobs (reference-counted), then the row; idempotent |
+| | `DatasetPurgeJobHandler` | Deletes index records by scope, then the row; idempotent; runs on the queue `ingestion`. Documents and blobs (reference-counted) join it with WP-3.2 |
 | Infrastructure | `KnowledgeDbContext`, `DatasetConfiguration`, `DatasetRefResolver` (for permissions), `DatasetIsolationSeeder` | |
-| Endpoints | `/datasets` (GET, POST), `/datasets/{id}` (GET, PATCH with `If-Match`, DELETE), `/datasets/{id}/stats` | |
+| Endpoints | `/datasets` (GET, POST), `/datasets/{id}` (GET, PATCH with `If-Match`, DELETE), `/datasets/{id}/stats` | The list takes `search` and the paging of FR-API-003, sorted by `name`, `createdAt` or `updatedAt`, newest first by default. Keys need `datasets:read` or `datasets:write` |
 
 **Tests** — `PrismRag.Knowledge.Tests`
 
@@ -58,7 +58,7 @@
 | `CreateDatasetTests` | Component | uses workspace default embedding model when omitted · records dimensions · duplicate name per owner rejected, same name for another owner allowed · no default model → `model.not_configured` |
 | `ListDatasetsTests` | Component | returns own private and workspace-shared · search by name · sort · cursor paging |
 | `UpdateDatasetTests` | Component | stale `If-Match` → 412 · editor edits shared dataset · editor cannot change sharing or delete (403) |
-| `DatasetPurgeTests` | Integration | removes documents, index records and unreferenced blobs · re-run is a no-op · blob shared with another dataset survives |
+| `DatasetPurgeTests` | Integration | removes index records and the row, and another dataset's records stay · re-run is a no-op · a dimension without a collection is purged all the same · a dataset that is not deleted is not purged; documents and blobs join the purge, and its cases (unreferenced blobs removed, a blob shared with another dataset survives), with WP-3.2 |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 

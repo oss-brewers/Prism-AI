@@ -826,6 +826,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
@@ -885,8 +886,24 @@
         "dependencies": {
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )"
+        }
+      },
+      "prismrag.knowledge": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.knowledge.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.models": {

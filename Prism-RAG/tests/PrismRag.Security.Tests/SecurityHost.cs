@@ -39,12 +39,17 @@ internal sealed class Caller(HttpClient client, string name)
 
     public string Email { get; set; } = string.Empty;
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, WorkspaceId? workspace = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null, WorkspaceId? workspace = null, string? ifMatch = null)
     {
         using var request = new HttpRequestMessage(method, path)
         {
             Content = body is null && method == HttpMethod.Get ? null : JsonContent.Create(body ?? new { }),
         };
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
+
         if (workspace is { } named)
         {
             request.Headers.Add(WorkspaceHeaders.WorkspaceId, named.ToString());
@@ -149,6 +154,11 @@ internal sealed class SecurityHost : IAsyncDisposable
         await using (var models = ModuleContexts.Models(database))
         {
             await models.Database.MigrateAsync(cancellation);
+        }
+
+        await using (var knowledge = ModuleContexts.Knowledge(database))
+        {
+            await knowledge.Database.MigrateAsync(cancellation);
         }
 
         await using (var connection = new NpgsqlConnection(database))
