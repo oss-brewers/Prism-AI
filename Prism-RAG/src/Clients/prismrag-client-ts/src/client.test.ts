@@ -78,7 +78,7 @@ describe('ClientTests', () => {
     const { requests, fetch } = recordingFetch(() => new Response(null, { status: 204 }));
     const client = createPrismRagClient({
       baseUrl: 'https://rag.example.com',
-      apiKey: 'prismrag_key',
+      apiKey: 'prismrag_key', // secret-scan:ignore — a fixture key
       antiforgeryToken: () => 'token',
       fetch,
     });

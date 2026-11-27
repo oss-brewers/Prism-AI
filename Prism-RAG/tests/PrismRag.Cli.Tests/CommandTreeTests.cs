@@ -175,7 +175,7 @@ public sealed class CommandTreeTests
     {
         using var cli = new CliRunner();
         await File.WriteAllTextAsync(Path.Combine(cli.ConfigurationDirectory, "profiles.json"), """
-            { "current": "default", "profiles": { "default": { "server": "https://rag.example.com", "apiKey": "prismrag_x_y" } } }
+            { "current": "default", "profiles": { "default": { "server": "https://rag.example.com", "apiKey": "prismrag_x" } } }
             """, TestContext.Current.CancellationToken);
 
         var result = await cli.RunAsync("key revoke 0198c8f5-1b2c-7000-8000-000000000001");

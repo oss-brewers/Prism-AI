@@ -11,7 +11,7 @@ public sealed class ServerSentEventReaderTests
 
     // The client as PrismRagClient builds it, over a scripted transport.
     private static HttpClient StreamingClient(HttpMessageHandler transport) =>
-        PrismRagClient.CreateHttpClient(new PrismRagClientOptions { BaseAddress = new Uri("https://rag.example.com"), ApiKey = "prismrag_test", MaxRetries = 0, Transport = transport });
+        PrismRagClient.CreateHttpClient(new PrismRagClientOptions { BaseAddress = new Uri("https://rag.example.com"), ApiKey = "prismrag_test", MaxRetries = 0, Transport = transport }); // secret-scan:ignore — a fixture key
 
     private static async Task<List<ServerEvent>> ReadAllAsync(string text)
     {

@@ -53,7 +53,7 @@ describe('ApiKeysPageTests', () => {
   it('shows the secret of a new key once, with copy', async () => {
     signedIn();
     answer('get', '/api/v1/api-keys', []);
-    const created = answer('post', '/api/v1/api-keys', { key, secret: 'prismrag_ABCDEFGH_secret' }, 201);
+    const created = answer('post', '/api/v1/api-keys', { key, secret: 'prismrag_ABCDEFGH_secret' }, 201); // secret-scan:ignore — a fixture key
 
     renderWithProviders(<ApiKeysPage />);
     expect(await screen.findByText('You have no API keys in this workspace.')).toBeInTheDocument();
