@@ -10,6 +10,7 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using static PrismRag.Knowledge.Tests.KnowledgeHost;
@@ -89,6 +90,18 @@ public sealed class ResumableUploadTests(KnowledgeHost fixture) : IClassFixture<
         badSize.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
         aborted.StatusCode.Should().Be(HttpStatusCode.NotFound);
         new[] { stranger.StatusCode, noComplete.StatusCode, noAbort.StatusCode }.Should().OnlyContain(code => code == HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task A_session_for_a_dataset_that_is_gone__is_refused()
+    {
+        await using var scope = fixture.Host.App.Services.CreateAsyncScope();
+        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+
+        var result = await scope.ServiceProvider.GetRequiredService<ResumableUploadService>().CreateAsync(DatasetId.New(), new CreateUploadRequest("a.txt", 1), Cancellation);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(KnowledgeErrors.DatasetNotFound);
     }
 
     [Fact]
@@ -227,5 +240,70 @@ public sealed class StreamingUploadMemoryTests(PostgresFixture server)
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Cancellation));
         (await Uploads.JsonAsync(response)).EnumerateArray().Single().GetProperty("sizeBytes").GetInt64().Should().Be(Size);
         (peak - baseline).Should().BeLessThanOrEqualTo(64L * 1024 * 1024, "the file is streamed, never held whole");
+    }
+}
+
+/// <summary>The stream that reads an upload's parts one after another.</summary>
+[Trait("Category", "Unit")]
+public sealed class PartsStreamTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private static async Task<(Testing.Plugins.InMemoryBlobStore Store, BlobKey[] Keys)> PartsAsync(params string[] parts)
+    {
+        var store = new Testing.Plugins.InMemoryBlobStore();
+        var workspace = WorkspaceId.New();
+        var keys = parts.Select((_, index) => BlobKey.Temporary(workspace, $"part-{index}")).ToArray();
+        for (var index = 0; index < parts.Length; index++)
+        {
+            using var content = new MemoryStream(Uploads.Text(parts[index]));
+            await store.PutAsync(keys[index], content, null, Cancellation);
+        }
+
+        return (store, keys);
+    }
+
+    [Fact]
+    public async Task The_parts__read_as_one_stream_in_order()
+    {
+        var (store, keys) = await PartsAsync("one ", "", "two");
+        await using var stream = new PartsStream(store, keys);
+        using var copy = new MemoryStream();
+
+        await stream.CopyToAsync(copy, Cancellation);
+
+        System.Text.Encoding.UTF8.GetString(copy.ToArray()).Should().Be("one two");
+        Func<byte[], int, int, CancellationToken, Task<int>> readArray = stream.ReadAsync;
+        (await readArray(new byte[4], 0, 4, Cancellation)).Should().Be(0, "the parts are read to the end");
+    }
+
+    [Fact]
+    public async Task It_reads_forward_only__and_disposing_it_midway_closes_the_open_part()
+    {
+        var (store, keys) = await PartsAsync("abcdef");
+        var stream = new PartsStream(store, keys);
+        var synchronous = new PartsStream(store, keys);
+        (await stream.ReadAsync(new byte[2], Cancellation)).Should().Be(2);
+        (await synchronous.ReadAsync(new byte[2], Cancellation)).Should().Be(2);
+
+        stream.CanRead.Should().BeTrue();
+        stream.CanSeek.Should().BeFalse();
+        stream.CanWrite.Should().BeFalse();
+        var flush = () => stream.Flush();
+        flush.Should().NotThrow();
+        new Action[]
+        {
+            () => _ = stream.Length,
+            () => _ = stream.Position,
+            () => stream.Position = 0,
+            () => stream.Seek(0, SeekOrigin.Begin),
+            () => stream.SetLength(1),
+            () => stream.Write([1], 0, 1),
+            () => stream.ReadExactly(new byte[1], 0, 1),
+        }.Should().AllSatisfy(act => act.Should().Throw<NotSupportedException>());
+
+        await stream.DisposeAsync();
+        var dispose = () => synchronous.Dispose();
+        dispose.Should().NotThrow();
     }
 }
