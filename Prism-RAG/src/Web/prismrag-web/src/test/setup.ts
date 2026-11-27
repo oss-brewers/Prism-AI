@@ -1,9 +1,14 @@
-import '@testing-library/jest-dom/vitest';
+/// <reference types="@testing-library/jest-dom/vitest" />
 
+import * as domMatchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 
 import { server } from './server';
+
+// The document matchers are added to this module's own expect. The package's vitest entry imports vitest itself, which
+// can resolve to another instance of it than the tests', and then a test that runs first in a worker has no matchers.
+expect.extend(domMatchers);
 
 // Under coverage on a loaded runner a page can take more than the default second to show what a test waits for.
 configure({ asyncUtilTimeout: 5000 });

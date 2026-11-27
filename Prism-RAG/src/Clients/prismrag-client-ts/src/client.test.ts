@@ -236,10 +236,24 @@ describe('StreamEventsTests', () => {
     expect(warnings).toHaveLength(1);
   });
 
-  it('refuses a stream that does not open', async () => {
+  it('refuses a stream that does not open, with the problem the server gave', async () => {
     const { fetch } = recordingFetch(() => new Response(null, { status: 404 }));
+    const refused = recordingFetch(() =>
+      json(
+        { status: 503, title: 'Failed', detail: 'The model provider is not answering.', code: 'model.unavailable' },
+        503,
+      ),
+    );
+    const empty = recordingFetch(() => new Response(null, { status: 200 }));
 
-    await expect(streamEvents(request, { fetch }).next()).rejects.toThrow('404');
+    await expect(streamEvents(request, { fetch }).next()).rejects.toThrow(ApiError);
+    const error = await streamEvents(request, { fetch: refused.fetch })
+      .next()
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe('model.unavailable');
+    expect((error as ApiError).message).toBe('The model provider is not answering.');
+    await expect(streamEvents(request, { fetch: empty.fetch }).next()).rejects.toThrow('without a body');
   });
 });
 

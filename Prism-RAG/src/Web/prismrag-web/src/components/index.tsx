@@ -22,7 +22,9 @@ import {
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export { SchemaForm, type FormSchema, type FormField } from './SchemaForm';
+// The schema form is not exported here: the shell imports this module, and the form brings the JSON-Schema form
+// library and its validator, which belong in the lazily loaded pages. Import it from '@/components/SchemaForm'.
+export { ModelSelector, canDo, type SelectableModel } from './ModelSelector';
 export { validation } from './validation';
 
 interface ConfirmDialogProps {

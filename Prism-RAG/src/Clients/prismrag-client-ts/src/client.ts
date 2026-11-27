@@ -106,19 +106,24 @@ export function createPrismRagClient(options: PrismRagClientOptions = {}): Prism
         return response;
       }
 
-      const problem = await readProblem(response);
-      throw new ApiError(
-        response.status,
-        problem.code ?? `http.${String(response.status)}`,
-        problem.detail ?? problem.title ?? response.statusText,
-        problem.errors ?? {},
-        problem.traceId,
-      );
+      throw await apiErrorOf(response);
     },
   };
 
   client.use(headers);
   return client;
+}
+
+/** The error of an answer that is not a success, from its problem document when it has one. */
+export async function apiErrorOf(response: Response): Promise<ApiError> {
+  const problem = await readProblem(response);
+  return new ApiError(
+    response.status,
+    problem.code ?? `http.${String(response.status)}`,
+    problem.detail ?? problem.title ?? response.statusText,
+    problem.errors ?? {},
+    problem.traceId,
+  );
 }
 
 async function readProblem(response: Response): Promise<ProblemDocument> {

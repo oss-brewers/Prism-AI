@@ -425,7 +425,7 @@ A React single-page application in TypeScript (ADR-016). Versions were verified 
 | Routing | `react-router` | 8.5.2 |
 | Server state / local state | `@tanstack/react-query` / `zustand` | 5.108.4 / 5.1.0 |
 | API client | `openapi-typescript` (generated types) with `openapi-fetch`; `eventsource-parser` for streams | 7.13.0; 0.17.0; 4.1.3 |
-| Forms | `@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8` for schema-driven forms; `react-hook-form` with `zod` | 6.11.1; 7.92.0; 4.6.7 |
+| Forms | `@rjsf/core`, `@rjsf/utils` for schema-driven forms, with a Fluent theme and a schema validator of the web client's own: the library's Fluent theme needs a Fluent v0 package that does not support React 19, and its validator compiles each schema to code, which the content security policy forbids; `react-hook-form` with `zod` | 6.11.1; 7.92.0; 4.6.7 |
 | Canvas | `@xyflow/react` with `@dagrejs/dagre` for automatic layout | 13.0.3; 3.1.3 |
 | Markdown | `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `rehype-sanitize`; `shiki`; `mermaid` | 10.1.0; 4.0.1; 6.0.0; 7.0.1; 6.0.0; 4.6.0; 12.3.0 |
 | Document viewing | `pdfjs-dist` with an in-house highlight overlay | 6.5.438 |

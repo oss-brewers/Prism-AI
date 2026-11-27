@@ -201,7 +201,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |
 
-### npm packages (106)
+### npm packages (115)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -283,25 +283,34 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @griffel/react | 1.7.8 | MIT |
 | @griffel/style-types | 1.4.3 | MIT |
 | @remix-run/route-pattern | 0.22.1 | MIT |
+| @rjsf/core | 6.11.1 | Apache-2.0 |
+| @rjsf/utils | 6.11.1 | Apache-2.0 |
 | @swc/helpers | 0.5.24 | Apache-2.0 |
 | @tanstack/query-core | 5.108.4 | MIT |
 | @tanstack/react-query | 5.108.4 | MIT |
+| @types/json-schema | 7.0.15 | MIT |
 | @types/react | 19.3.0 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
+| @x0k/json-schema-merge | 1.2.0 | MIT |
 | cookie-es | 3.1.1 | MIT |
 | csstype | 3.2.4 | MIT |
 | embla-carousel | 8.6.0 | MIT |
 | embla-carousel-autoplay | 8.6.0 | MIT |
 | embla-carousel-fade | 8.6.0 | MIT |
 | eventsource-parser | 4.1.3 | MIT |
+| fast-equals | 6.4.1 | MIT |
+| fast-uri | 4.2.4 | BSD-3-Clause |
 | html-parse-stringify | 4.0.1 | MIT |
 | i18next | 27.2.6 | MIT |
+| jsonpointer | 5.0.1 | MIT |
 | keyborg | 3.498.0 | MIT |
+| markdown-to-jsx | 9.11.0 | MIT |
 | openapi-fetch | 0.17.0 | MIT |
 | openapi-typescript-helpers | 0.1.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
 | react-i18next | 18.0.3 | MIT |
+| react-is | 18.3.1 | MIT |
 | react-router | 8.5.2 | MIT |
 | rtl-css-js | 1.16.1 | MIT |
 | scheduler | 0.28.0 | MIT |
@@ -461,7 +470,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.runner.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.runner.inproc.console | 4.0.3 | Apache-2.0 |
 
-### npm packages (432)
+### npm packages (428)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -485,9 +494,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @bcoe/v8-coverage | 1.0.2 | MIT |
 | @cacheable/memory | 2.2.0 | MIT |
 | @cacheable/utils | 2.5.0 | MIT |
-| @emnapi/core | 2.0.0-beta.2 | MIT |
-| @emnapi/runtime | 2.0.0-beta.2 | MIT |
-| @emnapi/wasi-threads | 2.2.0 | MIT |
 | @eslint-community/eslint-utils | 4.10.1 | MIT |
 | @eslint-community/regexpp | 4.12.3 | MIT |
 | @eslint/config-array | 0.23.6 | Apache-2.0 |
@@ -551,7 +557,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/esrecurse | 4.3.1 | MIT |
 | @types/estree | 1.0.10 | MIT |
-| @types/json-schema | 7.0.15 | MIT |
 | @types/ms | 2.1.0 | MIT |
 | @types/node | 22.20.5 | MIT |
 | @types/set-cookie-parser | 2.4.10 | MIT |

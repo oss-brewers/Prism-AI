@@ -33,16 +33,8 @@ import {
   type Invitation,
   type Member,
 } from '@/api/hooks';
-import {
-  ConfirmDialog,
-  CopyField,
-  DataGrid,
-  EmptyState,
-  ErrorState,
-  SchemaForm,
-  validation,
-  type FormSchema,
-} from '@/components';
+import { ConfirmDialog, CopyField, DataGrid, EmptyState, ErrorState, validation } from '@/components';
+import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
 
 import { useCurrentWorkspace } from './WorkspaceSwitcher';
 

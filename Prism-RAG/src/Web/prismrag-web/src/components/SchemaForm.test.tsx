@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { findAccessibilityViolations } from '@/test/a11y';
 import { renderWithProviders } from '@/test/render';
 
-import { ConfirmDialog, CopyField, EmptyState, ErrorState, SchemaForm, type FormSchema } from './index';
+import { ConfirmDialog, CopyField, EmptyState, ErrorState } from './index';
+import { SchemaForm, type FormSchema } from './SchemaForm';
 
 const schema: FormSchema = {
   properties: {

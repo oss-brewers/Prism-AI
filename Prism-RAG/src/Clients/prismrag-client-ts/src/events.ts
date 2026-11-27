@@ -1,5 +1,7 @@
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 
+import { apiErrorOf } from './client';
+
 /** One server-sent event: its id, its name and its data as JSON. */
 export interface ServerEvent<T = unknown> {
   readonly id: string | undefined;
@@ -41,8 +43,13 @@ export async function* streamEvents<T = unknown>(
     }
 
     const response = await fetchImplementation(new Request(request, { headers, signal: options.signal ?? null }));
-    if (!response.ok || !response.body) {
-      throw new Error(`The event stream answered ${String(response.status)}.`);
+    // A stream refused before it began, such as a test prompt to a model that is down, says why in a problem document.
+    if (!response.ok) {
+      throw await apiErrorOf(response);
+    }
+
+    if (!response.body) {
+      throw new Error(`The event stream answered ${String(response.status)} without a body.`);
     }
 
     const queue: EventSourceMessage[] = [];

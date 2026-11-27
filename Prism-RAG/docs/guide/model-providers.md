@@ -32,15 +32,18 @@ flowchart LR
 
 ## How it is designed to work
 
-### Connecting a provider (the API is available, WP-2.1; the settings page arrives with WP-2.9)
+### Connecting a provider (available, WP-2.1 and WP-2.9)
 
 A workspace Owner or Admin (role matrix: "Manage model providers, default models"):
 
 1. Open **Settings → Model providers**. The catalogue shows one card per installed provider plugin; installing a plugin adds its provider without other changes (FR-MOD-001).
 2. **Add an instance**: a name (unique per workspace and provider), and the settings the plugin's schema asks for — typically an API key, a base URL, a region and provider-specific extras. The form is drawn from that schema.
-3. **Check connection**, before or after saving. The plugin makes a minimal call with a **7-second** timeout; an invalid key returns a clear message that contains no secret (FR-MOD-005).
+3. **Check connection** on the saved instance's card (the API also checks a configuration before it is saved: `POST /api/v1/provider-instances/check`). The plugin makes a minimal call with a **7-second** timeout; an invalid key returns a clear message that contains no secret (FR-MOD-005).
 4. See the instance's **models**: discovered from the provider's listing API when it has one (cached for 10 minutes), otherwise from a preset catalogue shipped with the plugin. A locally hosted model can be added by hand with its type and context size (FR-MOD-006).
 5. **Enable or disable** models per instance. A disabled model disappears from every selector and is rejected by the API (FR-MOD-008).
+6. **Try** an enabled chat or embedding model in the playground dialog: its answer appears as it is written, with the tokens it used.
+
+Platform administrators see the health of the providers' circuits under **System status** (`/admin/status`), a stub of the status page that Phase 9 completes.
 
 Credentials are encrypted at rest through the secret store, never returned by any API after creation (only a masked suffix is shown), and never logged (FR-MOD-004). Changing the credential, the endpoint, the region or the settings gives the instance a new credential version, which retires every cached client built with the old one; the instance's models are listed again too.
 

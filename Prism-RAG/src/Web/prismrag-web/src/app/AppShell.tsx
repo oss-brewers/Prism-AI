@@ -39,8 +39,14 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
         <NavLink to="/profile">{t('nav.profile')}</NavLink>
         <NavLink to="/members">{t('nav.members')}</NavLink>
         <NavLink to="/api-keys">{t('nav.apiKeys')}</NavLink>
+        <NavLink to="/settings/models">{t('nav.models')}</NavLink>
         {flags.administration && session.data?.isPlatformAdmin ? (
-          <NavLink to="/admin">{t('nav.administration')}</NavLink>
+          <>
+            <NavLink to="/admin" end>
+              {t('nav.administration')}
+            </NavLink>
+            <NavLink to="/admin/status">{t('nav.status')}</NavLink>
+          </>
         ) : null}
         <Switch
           label={t('nav.theme')}

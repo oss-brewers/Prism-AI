@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.8 (complete; they wait for WP-2.5 or WP-2.3) · **In progress:** WP-2.9 · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 1 | 7 | 1 | 0 | 0 |
+| 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **21** | **1** | **0** | **100** |
+| **Total** |  | **131** | **9** | **22** | **0** | **0** | **100** |
 <!-- summary:end -->
 
 ## Work packages
@@ -89,7 +89,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.6 | Ollama plugin | S | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. Both kits pass; see the record below |
 | 2.7 | Usage metering and reporting | M | 2.3 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.3 is. A controlled run of scripted calls gives a report whose totals match exactly; see the record below |
 | 2.8 | Provider resilience and error mapping | M | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. The fault-injection cases pass and provider health is visible at `GET /api/v1/system/providers`; see the record below |
-| 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | In progress | 2026-11-27 |  | The playground's API and the CLI's `provider` and `model` commands are done; the web pages are under way |
+| 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 and WP-1.12 are. Exit criterion 1 holds through the UI and the CLI; see the record below |
 
 ### Phase 3 — Knowledge and Ingestion (R1)
 
@@ -961,6 +961,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The guard first connected only to the first address a host resolved to, so `localhost`, which resolves to `::1` before `127.0.0.1`, failed against a server that listened on IPv4 only; it now tries each allowed address in turn. The formatter turned the test server's read into `ReadExactlyAsync`, which waited for a full buffer that never came; the server now reads the request's lines. An unavailable provider answers 503, not 502: the problem mapping gives `DependencyFailed` 503 and its timeouts 504.
 
+### WP-2.9 — Settings UI and CLI for models
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-2.1 and WP-1.12.
+
+| Delivered | Where |
+|---|---|
+| The playground's API: `POST /api/v1/models/chat`, the answer streamed as the chat events `content.delta`, `reasoning.delta`, `usage`, `message.completed` and `error`, and `POST /api/v1/models/embed`, for owners and admins, metered under the feature `playground` | `src/Modules/Models/PrismRag.Models/Application/Playground.cs` |
+| `PrismRagClient.PostEventsAsync`; the TypeScript `streamEvents` throws the problem of a refused stream as an `ApiError` | `src/Clients` |
+| The CLI's `provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset`, `model chat|embed` | `src/Hosts/PrismRag.Cli/ProviderCommands.cs`, `ModelCommands.cs` |
+| `SchemaForm` on the JSON-Schema form library, with a Fluent theme and a validator of its own | `src/Web/prismrag-web/src/components/SchemaForm.tsx`, `schemaValidator.ts` |
+| `ModelProvidersPage` at `/settings/models`: the catalogue, the instances with their connection checks, models, enable switches and models added by hand, `DefaultModelsPanel`, and `ModelPlaygroundDialog`; `ModelSelector` | `src/Web/prismrag-web/src/features/settings`, `src/components/ModelSelector.tsx` |
+| The stubbed status page at `/admin/status` with `ProviderHealthPanel` | `src/Web/prismrag-web/src/features/admin/StatusPage.tsx` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `ModelProvidersPageTests`, `ModelSelectorTests`, `DefaultModelsPanelTests`, `ProviderHealthPanelTests` (Vitest), `ProviderCommandsTests` (Component), `ModelSetupJourneyTests` (UI, with its accessibility audit); also `PlaygroundTests`, `PlaygroundStreamTests`, `ModelPlaygroundDialogTests` and `SchemaValidatorTests` |
+| Completion criterion: exit criterion 1 holds through UI and CLI | `ModelSetupJourneyTests` adds an instance in a browser, checks it, sees its models, picks the default chat and embedding models and tries the chat model; `ProviderCommandsTests` does the same with the CLI; the API was shown with WP-2.1 |
+| Bundle budget | The shell's scripts are 233.2 kB gzip of 250 kB; the form library is loaded with the pages that use it |
+| `verify`, every tier, `test-ui`, the coverage gate | All pass: 1,391 unit, 340 component, 503 conformance, 79 integration, 6 end-to-end and 10 security tests, the architecture tests, 68 web tests and the 3 browser journeys. Coverage: `PrismRag.Models` 98.9 % line and 90.9 % branch, the web client 94.4 % and 81.8 %; 678 of 736 changed lines covered (92.1 %, 90 % required) |
+
+**Found on the way.** The library's Fluent theme needs a Fluent v0 package whose peer is React 16 or 17, and its validator compiles each schema with `new Function`, which the content security policy refuses: the add-instance dialog did nothing in a browser, and said why only in the console. The web client has a theme and a validator of its own. The library's entry point also imports that validator, undeclared, for a test helper, so the theme is imported from its own module. Exporting the form from the components' index put the library in the shell's scripts, 390 kB of a 250 kB budget. The document matchers of the web tests were registered through a module that imports the test framework itself, and a test that ran first in a worker could find none; they are now added to the setup file's own `expect`. The accessibility audit of the browser journeys could run while a dialog was still fading in and fail its contrast; it now waits for animations to end. A retried posted stream reached the server without its body, so the CLI's client no longer retries one.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1201,3 +1223,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.9 | `ModelPlaygroundDialog` and `model chat|embed` send prompts and embeddings to a model | Through a playground API that the plan did not list: `POST /api/v1/models/chat`, streamed as the chat events of product 05 section 4.1, and `POST /api/v1/models/embed`, for owners and admins; `PrismRagClient.PostEventsAsync` posts a request whose answer is a stream | No route let a client reach a model; the playground (FR-MOD-018) needs one. Product 05, design 04 and the plan corrected |
 | 2026-11-27 | 2.9 | The streaming conventions: a heartbeat every 15 seconds and resumption with `Last-Event-ID` | The playground's answer has neither | A test answer is short, and an interactive generation stops when its client goes (design 07 section 1.4); it is asked for again instead |
 | 2026-11-27 | 2.9 | `ProviderCommandsTests` in the E2E tier | In the component tier, with the API host on a test server, as `CliEndToEndTests` are | The CLI runs in process against the test server; the end-to-end tier starts the application model |
+| 2026-11-27 | 2.9 | `@rjsf/fluentui-rc` and `@rjsf/validator-ajv8` (design 01 section 10) | A Fluent theme and a schema validator of the web client's own, with `@rjsf/core` and `@rjsf/utils` | The theme's Fluent v0 dependency does not support React 19; the validator generates code, which the content security policy forbids, and provider schemas arrive at run time, so they cannot be compiled ahead. The validator checks the subset the forms use; the server checks the full schema. Design 01 and implementation 00 corrected |
+| 2026-11-27 | 2.9 | `SchemaForm` exported with the shared components | Imported from `@/components/SchemaForm` | Through the index, the form library joined the shell's scripts and broke the bundle budget |
+| 2026-11-27 | 2.9 | The model pages under `/settings/models` and the status page under `/admin/status` (design 08) | As designed; the pages of WP-1.12 stay at `/profile`, `/members` and `/api-keys` | Moving those is a change of its own |
+| 2026-11-27 | 2.9 | Checking an unsaved configuration in the add-instance dialog | The check is on the saved instance's card; the API still checks an unsaved configuration | The schema form has one action, its submit |

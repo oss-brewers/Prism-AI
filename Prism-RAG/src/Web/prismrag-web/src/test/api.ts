@@ -6,6 +6,8 @@ import { server } from './server';
 type Schemas = components['schemas'];
 
 /** The address the web client calls in tests: the page's own origin. */
+export { HttpResponse } from 'msw';
+
 export const origin = globalThis.location.origin;
 
 /** A user as `/api/v1/me` returns it. */

@@ -14,7 +14,9 @@
     "apiKeys": "API keys",
     "administration": "Administration",
     "signOut": "Sign out",
-    "theme": "Dark theme"
+    "theme": "Dark theme",
+    "models": "Model providers",
+    "status": "System status"
   },
   "error": {
     "title": "Something went wrong",
@@ -23,5 +25,11 @@
   "cancel": "Cancel",
   "copy": "Copy",
   "copied": "Copied",
-  "required": "This field is required."
+  "required": "This field is required.",
+  "models": {
+    "none": "No model of the workspace can do this yet.",
+    "setUp": "Set up models",
+    "default": "{{name}} (default)",
+    "choose": "Choose a model"
+  }
 }

@@ -63,6 +63,10 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     const pages = await import('@/features/settings/SettingsPages');
     return { Component: pages[page] };
   };
+  const modelProviders = async () => {
+    const { ModelProvidersPage } = await import('@/features/settings/ModelProvidersPage');
+    return { Component: ModelProvidersPage };
+  };
 
   return [
     { path: '/sign-in', lazy: auth('SignInPage'), errorElement: <RouteError /> },
@@ -81,6 +85,7 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         { path: 'profile', lazy: settings('ProfilePage') },
         { path: 'members', lazy: settings('MembersPage') },
         { path: 'api-keys', lazy: settings('ApiKeysPage') },
+        { path: 'settings/models', lazy: modelProviders },
         ...(flags.administration
           ? [
               {
@@ -89,6 +94,14 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
                 lazy: async () => {
                   const { AdministrationPage } = await import('./AdministrationPage');
                   return { Component: AdministrationPage };
+                },
+              },
+              {
+                path: 'admin/status',
+                loader: requirePlatformAdmin(queryClient),
+                lazy: async () => {
+                  const { StatusPage } = await import('@/features/admin/StatusPage');
+                  return { Component: StatusPage };
                 },
               },
             ]

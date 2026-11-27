@@ -294,10 +294,10 @@ Kit cases:
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `prismrag-web/src/components` | `SchemaForm` | Moves onto the JSON-Schema form library with the Fluent theme (`@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8`) behind the props WP-1.12 gave it, for nested objects, conditional fields and the UI hints of the provider schemas; WP-1.12 built only the flat subset |
+| `prismrag-web/src/components` | `SchemaForm` | Moves onto the JSON-Schema form library (`@rjsf/core`, `@rjsf/utils`) with a Fluent theme of its own (inputs, checkboxes and choices in Fluent fields, nested objects as groups, the format `secret` a write-only password field) and a validator that interprets the schema, as the content security policy forbids generated code, behind the props WP-1.12 gave it; imported from `@/components/SchemaForm`, so that the library stays out of the shell's scripts, for nested objects, conditional fields and the UI hints of the provider schemas; WP-1.12 built only the flat subset |
 | `prismrag-web/src/features/settings` | `ModelProvidersPage` | Catalogue cards; instance list per provider; add/edit instance dialog rendered by `SchemaForm` from the provider's schema; check-connection button with result; model list with capability badges and enable toggles; add manual model dialog |
-| | `DefaultModelsPanel` | One selector per capability from `/models?capability=` |
-| | `ModelPlaygroundDialog` | Send a prompt (streaming) or an embedding request to a chosen model; show output and usage |
+| | `DefaultModelsPanel` | One selector per capability, over the enabled models of `/models`, which the selector filters by capability |
+| | `ModelPlaygroundDialog` | Send a prompt (streaming) or an embedding request to a chosen model; show output and usage, through the playground's API |
 | `prismrag-web/src/components` | `ModelSelector` | Reusable, grouped by provider and instance, filtered by capability |
 | `prismrag-web/src/features/admin` | `ProviderHealthPanel` | The stubbed `/admin/status` page until Phase 9: each provider instance with the state of its circuit, from `GET /api/v1/system/providers` |
 | `PrismRag.Models` | `ModelPlayground`; `POST /api/v1/models/chat`, `POST /api/v1/models/embed` | The playground's API, for owners and admins (`ManageIntegrations`): a test prompt whose answer is streamed as the chat events `content.delta`, `reasoning.delta`, `usage`, `message.completed` and `error`, and a test embedding of one to sixteen texts; metered under the feature `playground`. A failure before the answer begins is a problem document |
@@ -309,9 +309,11 @@ Kit cases:
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
 | `prismrag-web` (Vitest) | `ModelProvidersPageTests` | Unit (Vitest) | renders catalogue · add instance validates schema-required fields · secret field never pre-filled on edit · check connection shows success and error states · toggle model calls API |
+| `prismrag-web` (Vitest) | `SchemaValidatorTests` | Unit | data that meets the schema passes · each rule names its field · bounds and items · an unknown reference allows anything · custom validation |
 | | `ModelSelectorTests` | Unit | filters by capability · groups correctly · shows default marker · empty state guides to settings |
 | | `DefaultModelsPanelTests` | Unit | set and reset per capability |
 | | `ProviderHealthPanelTests` | Unit | lists each instance with its state · empty state when every provider is healthy |
+| | `ModelPlaygroundDialogTests` | Unit | streams the answer with its reasoning and usage · a failure before and after the answer began · embeds the texts and shows the vectors |
 | `PrismRag.Models.Tests` | `PlaygroundTests` | Component | the answer streams, then its usage, metered as the playground · an embedding gives a vector per input · wrong fields refused · an unknown model or a provider that is down is a problem before any event · a viewer is refused |
 | | `PlaygroundStreamTests` | Unit | reasoning kept apart · a failure after the answer began is an `error` event · failures before it are problems |
 | `PrismRag.Cli.Tests` | `ProviderCommandsTests` | Component | add instance → check → list models → set default → `model chat` streams output (scripted provider) · a failing provider reports its code · nothing is removed without `--yes` |

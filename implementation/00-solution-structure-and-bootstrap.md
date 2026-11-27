@@ -228,7 +228,7 @@ The solution root `package.json` declares npm workspaces `src/Web/prismrag-web` 
 |---|---|
 | Runtime | `react` 19.3.1, `react-dom` 19.3.1, `react-router` 8.5.2, `@tanstack/react-query` 5.108.4, `zustand` 5.1.0, `@fluentui/react-components` 9.75.2, `@fluentui/react-icons` 2.0.347, `i18next` 27.2.6, `react-i18next` 18.0.3 |
 | API client | `openapi-fetch` 0.17.0, `eventsource-parser` 4.1.3; dev: `openapi-typescript` 7.13.0 |
-| Forms | `@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8` 6.11.1; `react-hook-form` 7.92.0; `zod` 4.6.7 |
+| Forms | `@rjsf/core`, `@rjsf/utils` 6.11.1 (with the web client's own Fluent theme and schema validator); `react-hook-form` 7.92.0; `zod` 4.6.7 |
 | Canvas | `@xyflow/react` 13.0.3, `@dagrejs/dagre` 3.1.3 |
 | Content | `react-markdown` 10.1.0, `remark-gfm` 4.0.1, `remark-math` 6.0.0, `rehype-katex` 7.0.1, `rehype-sanitize` 6.0.0, `shiki` 4.6.0, `mermaid` 12.3.0, `pdfjs-dist` 6.5.438, `@monaco-editor/react` 4.7.0, `cytoscape` 3.35.0, `recharts` 3.11.1, `@tanstack/react-virtual` 3.14.28, `dompurify` 3.5.0 |
 | Build | `typescript` 6.0.3, `vite` 8.3.8, `@vitejs/plugin-react` 6.3.0 |
