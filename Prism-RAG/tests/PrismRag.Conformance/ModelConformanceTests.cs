@@ -271,6 +271,13 @@ public abstract class ChatModelConformanceTests<TFixture> : ConformanceTests<TFi
 
         await calling.Should().ThrowAsync<OperationCanceledException>();
         TimeProvider.System.GetElapsedTime(started).Should().BeLessThan(TimeSpan.FromSeconds(10));
+
+        // The cancelled request can reach the server after the call gave up; the case waits for it, so that it takes no
+        // answer the next case scripts.
+        for (var waited = 0; waited < 50 && Fixture.Wire.Requests.Count == 0; waited++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100), Cancellation);
+        }
     }
 
     [Fact]
