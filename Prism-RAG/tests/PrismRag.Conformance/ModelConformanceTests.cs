@@ -227,7 +227,7 @@ public abstract class ChatModelConformanceTests<TFixture> : ConformanceTests<TFi
 
         var response = await client.GetResponseAsync("What is two and two?", new ChatOptions { ResponseFormat = ChatResponseFormat.ForJsonSchema(schema.RootElement, "sum") }, Cancellation);
 
-        JsonDocument.Parse(response.Text).RootElement.GetProperty("answer").GetInt32().Should().Be(4);
+        JsonElement.Parse(response.Text).GetProperty("answer").GetInt32().Should().Be(4);
         Fixture.Wire.Requests.Single().ResponseFormat.Should().Be("json_schema");
     }
 
