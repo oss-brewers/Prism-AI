@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12, WP-2.1 and WP-2.2 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7 and WP-1.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 0 | 2 | 0 | 0 | 7 |
+| 2 — Model Gateway | R1 | 9 | 0 | 3 | 0 | 0 | 6 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **8** | **16** | **0** | **0** | **107** |
+| **Total** |  | **131** | **8** | **17** | **0** | **0** | **106** |
 <!-- summary:end -->
 
 ## Work packages
@@ -83,7 +83,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 2.1 | Provider catalogue, instances and models | L | 1.6, 1.10, 1.11 | In review | 2026-11-26 |  | Complete, and becomes Done when WP-1.6, WP-1.10 and WP-1.11 are. Exit criterion 1 of the phase holds through the API; isolation seeders for every Models entity; see the record below |
 | 2.2 | Model resolver and client cache | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Every model client comes from `IModelResolver`, which an architecture test checks; see the record below |
-| 2.3 | Gateway pipeline | L | 2.2 | Not started |  |  |  |
+| 2.3 | Gateway pipeline | L | 2.2 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.2 is. A scripted call through the resolver is metered once, traced once and held to its limits; see the record below |
 | 2.4 | Tokenizers and token budgeting | M | 0.4 | Not started |  |  |  |
 | 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | Not started |  |  |  |
 | 2.6 | Ollama plugin | S | 2.5 | Not started |  |  |  |
@@ -837,6 +837,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A change of an instance's settings did not raise its credential version, so a client made from the old settings would have been handed out again; every change a client is made from now raises it. The event bus shares a subscription's events among the hosts that subscribe, so the changed-instance event reaches one host, not each: a resolution is kept correct by the credential version in the cache key, and the event only frees the old clients early where it arrives.
 
+### WP-2.3 — Gateway pipeline
+
+**State on 2026-11-27:** complete; in review only because it depends on WP-2.2, which waits for WP-2.1.
+
+| Delivered | Where |
+|---|---|
+| Usage metering of chat and embedding calls: one `UsageRecord` per call with its tokens (a stream's summed), its time and its outcome, tagged with the workspace, the user, the feature and the resource; a bounded queue that never makes a call wait and drops, and counts, the oldest records under backpressure; the flush service that writes batches by size or interval, and tries a refused batch again | `src/Modules/Models/PrismRag.Models/Gateway/UsageMetering.cs` |
+| Rate limiting: token buckets of requests and tokens a minute per instance, from its settings or the model's metadata; a reservation settled with the reported usage; the interactive lane fails fast with a time to try again, the background lane waits. Redaction of outbound text through `IRedactor` | `Gateway/RateLimiting.cs` |
+| The pipelines: redaction → OpenTelemetry → rate limiting → the tool loop (with tools, capped) → the provider client, built once per cached client, lane, content choice and presence of tools; for embeddings, OpenTelemetry → rate limiting → token-aware batching → the provider generator. The resolver hands out the per-call metering decorator over them | `Gateway/Pipelines.cs`, `Application/ModelResolution.cs` |
+| `GatewayOptions` (`PrismRag:Models:Gateway`), the content policy with the deployment switch and the workspace setting `telemetry.capture_model_content`, and `DiscardingUsageSink` until WP-2.7 | `Gateway/GatewayBasics.cs` |
+| `ReasoningNormalizer` for plugins whose models write reasoning inline | `src/BuildingBlocks/PrismRag.Plugins.Sdk/ReasoningNormalizer.cs` |
+| `ModelUse.Lane`; `UsageRecord.Outcome` and `UsageRecord.Resource` | `PrismRag.Models.Contracts`, `PrismRag.Abstractions/Operations` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `UsageMeteringChatClientTests`, `RateLimitingChatClientTests`, `ChatClientPipelineOrderTests`, `BatchingEmbeddingGeneratorTests`, `UsageFlushServiceTests`, `ReasoningNormalizerTests` (Unit), `TelemetryShapeTests` (Component); with `GatewayOptionsTests` and `GatewayThroughResolverTests` added. The Models tests hold 141 cases |
+| Completion criterion: a scripted provider call through the resolver yields exactly one usage record and one span with the expected attributes, and respects configured limits | `GatewayThroughResolverTests`: an instance limited to one request a minute answers the first call, refuses the second with a time to try again, and each call has one usage record and one span |
+| `verify`, every tier, the coverage gate | All pass: 1,259 unit, 309 component, 425 conformance, 72 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Models` 99.1 % line and 93.9 % branch, `PrismRag.Plugins.Sdk` 100 %, `PrismRag.Abstractions` 99.9 % line and 98.2 % branch |
+
+**Found on the way.** The plan put telemetry above redaction, which would have recorded content before the redactor saw it, while its own telemetry test asks for content "after redaction"; redaction now comes first. The framework's telemetry client owns a meter, so a pipeline made for every call would have leaked meters: only the metering decorator, which carries the call's use, is made per call.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1034,3 +1055,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.2 | `ModelClientCache` "keyed by (workspace, reference, credential version, capability)" | Keyed by (workspace, instance id, model, credential version, kind of client); asking for a newer version drops the older clients of the instance at once; sliding expiry of 30 minutes (design 02's cache table) | A reference names its instance by name, which a rename changes; the kind of client is what the capability decides. Design 02, design 04 §2.1 and the plan corrected |
 | 2026-11-27 | 2.2 | "Invalidated by `ProviderInstanceChanged`" | The event is published through the outbox and handled by an inbox consumer, which the event bus delivers to one of the hosts that subscribe | The bus has no broadcast; a host that does not receive the event still never hands out an out-of-date client, because the credential version is in the key, and drops the old clients at the next resolution or at expiry. Design 04 §2.1 says so |
 | 2026-11-27 | 2.2 | The contracts of a module reference the shared kernel | `PrismRag.Models.Contracts` also references `PrismRag.Abstractions` | The resolver's contract returns the model types of the port contracts (`IChatClient`, `IReranker`, `ModelDescriptor`, `ModelCapabilities`); the architecture rules allow a contracts project to reference a building block |
+| 2026-11-27 | 2.3 | `ChatClientPipelineBuilder`: metering → OpenTelemetry → redaction → rate limiting → function invocation → provider | Metering → redaction → OpenTelemetry → rate limiting → function invocation → provider | Content captured in a span must be what was sent, after redaction (design 07 §7.2, and the plan's `TelemetryShapeTests`). Design 04 §2.1, the plan and the docs page corrected |
+| 2026-11-27 | 2.3 | The builder composes the whole pipeline | The metering decorator is made for each call; the decorators beneath it are built once per cached provider client, lane, content choice and presence of tools (`ChatPipelines`, `EmbeddingPipelines`) | Metering carries the call's use; the framework's telemetry client owns a meter, which a pipeline made per call would leak. Design 04 §2.1 says so |
+| 2026-11-27 | 2.3 | "Two lanes … per `ModelUse`" | `ModelUse.Lane` (`ModelLane.Interactive`, the default, or `Background`) | The contract had no way to say which lane a use takes. Design 04 §2.1 corrected |
+| 2026-11-27 | 2.3 | `UsageRecord` with `Succeeded`; metering "tags with `ModelUse`" and records cancellation "as cancelled" | `UsageRecord.Outcome` (succeeded, failed, cancelled) replaces `Succeeded`, and `UsageRecord.Resource` holds the use's resource | A flag cannot say cancelled, and the record had no place for the resource; the port contracts are not shipped yet. Design 04 §2.1 corrected |
+| 2026-11-27 | 2.3 | `ReasoningNormalizer` in the Models module's `Gateway` namespace, "helper for plugins" | In `PrismRag.Plugins.Sdk` | A plugin references only the SDK, and the Models module is internal. The plan and design 04 §2.1 corrected |
+| 2026-11-27 | 2.3 | Budgets "from model metadata or settings"; batching "by the model's max inputs and max tokens per request" | The instance settings `requestsPerMinute` and `tokensPerMinute`, where the provider's schema declares them, else the same names in the model's metadata; batch limits `maxInputsPerRequest` and `maxTokensPerRequest` in the metadata, else 128 inputs and 100,000 tokens; tokens are estimated at one for every three characters until the tokenizers of WP-2.4 | The plan named no keys or defaults. Design 04 §2.1 records them |
+| 2026-11-27 | 2.3 | The content policy "per deployment and workspace" | The deployment's `PrismRag:Models:Gateway:CaptureContent` and the workspace's runtime setting `telemetry.capture_model_content` (default off) | Design 07 §7.2 asks for a deployment switch and a per-workspace opt-in; runtime settings are where a workspace's switches live |
+| 2026-11-27 | 2.3 | `UsageFlushService` writes to `IUsageSink` | `DiscardingUsageSink` is registered when no other sink is, until the usage store of WP-2.7 | WP-2.7 delivers the store |
+| 2026-11-27 | 2.3 | `TelemetryShapeTests` through the host | In process over the pipeline builder and the framework's telemetry client; `GatewayThroughResolverTests` adds the call through the host's resolver | The content switches and a redactor are set per test without a host of their own |
+| 2026-11-27 | 2.3 | Analyser rules | CA2000 is off for the resolver and the pipeline builders, whose decorators each own the one beneath; CA2025 is off in tests, which hold a task to check it before they await it | The rules cannot follow the ownership; each suppression is in `.editorconfig` with its reason |

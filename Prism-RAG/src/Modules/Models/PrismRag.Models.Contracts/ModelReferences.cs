@@ -72,4 +72,20 @@ public sealed record ModelUse(string Feature, string? ResourceId = null)
     /// names no model takes the workspace's default vision model.
     /// </summary>
     public ModelCapabilities Requires { get; init; }
+
+    /// <summary>
+    /// How the use waits for a provider's rate limit: an interactive use, such as a chat, fails fast with a time to try
+    /// again; a background use, such as ingestion or compilation, waits its turn (design document 04, section 2.1).
+    /// </summary>
+    public ModelLane Lane { get; init; }
+}
+
+/// <summary>How a model use waits when its provider instance is at its rate limit.</summary>
+public enum ModelLane
+{
+    /// <summary>Someone is waiting for the answer: fail fast beyond a short wait, saying when to try again.</summary>
+    Interactive = 0,
+
+    /// <summary>Work in the background: wait for the budget, behind interactive uses.</summary>
+    Background = 1,
 }

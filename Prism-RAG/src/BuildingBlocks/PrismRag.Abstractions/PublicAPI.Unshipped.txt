@@ -1193,6 +1193,10 @@ PrismRag.Abstractions.Operations.UsageKind.Sandbox = 7 -> PrismRag.Abstractions.
 PrismRag.Abstractions.Operations.UsageKind.SpeechToText = 3 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.TextToSpeech = 4 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.WebSearch = 6 -> PrismRag.Abstractions.Operations.UsageKind
+PrismRag.Abstractions.Operations.UsageOutcome
+PrismRag.Abstractions.Operations.UsageOutcome.Cancelled = 2 -> PrismRag.Abstractions.Operations.UsageOutcome
+PrismRag.Abstractions.Operations.UsageOutcome.Failed = 1 -> PrismRag.Abstractions.Operations.UsageOutcome
+PrismRag.Abstractions.Operations.UsageOutcome.Succeeded = 0 -> PrismRag.Abstractions.Operations.UsageOutcome
 PrismRag.Abstractions.Operations.UsageRecord
 PrismRag.Abstractions.Operations.UsageRecord.<Clone>$() -> PrismRag.Abstractions.Operations.UsageRecord!
 PrismRag.Abstractions.Operations.UsageRecord.CachedInputTokens.get -> long
@@ -1208,16 +1212,18 @@ PrismRag.Abstractions.Operations.UsageRecord.Model.get -> string?
 PrismRag.Abstractions.Operations.UsageRecord.Model.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.OccurredAt.get -> System.DateTimeOffset
 PrismRag.Abstractions.Operations.UsageRecord.OccurredAt.init -> void
+PrismRag.Abstractions.Operations.UsageRecord.Outcome.get -> PrismRag.Abstractions.Operations.UsageOutcome
+PrismRag.Abstractions.Operations.UsageRecord.Outcome.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.OutputTokens.get -> long
 PrismRag.Abstractions.Operations.UsageRecord.OutputTokens.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Provider.get -> string!
 PrismRag.Abstractions.Operations.UsageRecord.Provider.init -> void
+PrismRag.Abstractions.Operations.UsageRecord.Resource.get -> string?
+PrismRag.Abstractions.Operations.UsageRecord.Resource.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Run.get -> PrismRag.SharedKernel.Ids.RunId?
 PrismRag.Abstractions.Operations.UsageRecord.Run.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Source.get -> string?
 PrismRag.Abstractions.Operations.UsageRecord.Source.init -> void
-PrismRag.Abstractions.Operations.UsageRecord.Succeeded.get -> bool
-PrismRag.Abstractions.Operations.UsageRecord.Succeeded.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Units.get -> double
 PrismRag.Abstractions.Operations.UsageRecord.Units.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.UsageRecord() -> void

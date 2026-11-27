@@ -50,10 +50,10 @@ The resolver asks the provider plugin (`IModelProviderPlugin` with its `IChatMod
 
 ```text
 caller
-  → UsageMeteringChatClient        tokens, latency, outcome per workspace, user, feature, model
-  → OpenTelemetry (framework)      generative-AI spans and metrics; content capture off by default
+  → UsageMeteringChatClient        tokens, latency, outcome per workspace, user, feature, resource, model
   → RedactionChatClient            optional IRedactor on outbound content
-  → RateLimitingChatClient         per-instance token and request budgets
+  → OpenTelemetry (framework)      generative-AI spans and metrics; content capture off by default
+  → RateLimitingChatClient         per-instance token and request budgets; interactive calls fail fast, background calls wait
   → FunctionInvokingChatClient     the framework's tool loop, where tools are supplied
   → ModelGroupFailoverChatClient   optional ordered failover across a model group
   → provider client                from the plugin; HTTP resilience on its HttpClient

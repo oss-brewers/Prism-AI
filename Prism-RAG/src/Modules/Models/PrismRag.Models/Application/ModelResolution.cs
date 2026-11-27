@@ -5,6 +5,7 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Domain;
+using PrismRag.Models.Gateway;
 using PrismRag.Models.Infrastructure;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
@@ -146,59 +147,18 @@ internal sealed class ModelClientCache(TimeProvider timeProvider) : IDisposable
 }
 
 /// <summary>
-/// The cached chat client as a caller holds it: disposing it leaves the cached client open, as the cache owns it.
-/// </summary>
-internal sealed class CachedChatClient(IChatClient inner) : IChatClient
-{
-    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-        inner.GetResponseAsync(messages, options, cancellationToken);
-
-    public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-        inner.GetStreamingResponseAsync(messages, options, cancellationToken);
-
-    public object? GetService(Type serviceType, object? serviceKey = null)
-    {
-        ArgumentNullException.ThrowIfNull(serviceType);
-        return serviceKey is null && serviceType.IsInstanceOfType(this) ? this : inner.GetService(serviceType, serviceKey);
-    }
-
-    public void Dispose()
-    {
-        // The cache disposes the client beneath when it drops it.
-    }
-}
-
-/// <summary>The cached embedding generator as a caller holds it: disposing it leaves the cached generator open.</summary>
-internal sealed class CachedEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner) : IEmbeddingGenerator<string, Embedding<float>>
-{
-    public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default) =>
-        inner.GenerateAsync(values, options, cancellationToken);
-
-    public object? GetService(Type serviceType, object? serviceKey = null)
-    {
-        ArgumentNullException.ThrowIfNull(serviceType);
-        return serviceKey is null && serviceType.IsInstanceOfType(this) ? this : inner.GetService(serviceType, serviceKey);
-    }
-
-    public void Dispose()
-    {
-        // The cache disposes the generator beneath when it drops it.
-    }
-}
-
-/// <summary>
 /// Resolves a model reference in the workspace the work acts in, or in the owning workspace it is bound to: finds the
 /// instance and the model as the workspace sees it, checks that the model is enabled and can do what is asked, and
-/// hands out the client its provider plugin makes, kept in <see cref="ModelClientCache"/>. The gateway pipeline of
-/// WP-2.3 wraps what it hands out.
+/// hands out the client its provider plugin makes, kept in <see cref="ModelClientCache"/> with the gateway pipelines
+/// over it (WP-2.3). A chat client or an embedding generator is handed out as its per-call metering decorator.
 /// </summary>
 internal sealed class ModelResolver : IModelResolver
 {
     private readonly Parts _parts;
     private readonly WorkspaceId? _owner;
 
-    public ModelResolver(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, ModelClientCache cache, DefaultModelsService defaults)
-        : this(new Parts(context, catalogue, discovery, cache, defaults), owner: null)
+    public ModelResolver(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, ModelClientCache cache, DefaultModelsService defaults, ModelGateway gateway)
+        : this(new Parts(context, catalogue, discovery, cache, defaults, gateway), owner: null)
     {
     }
 
@@ -208,23 +168,43 @@ internal sealed class ModelResolver : IModelResolver
         _owner = owner;
     }
 
-    public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        new CachedChatClient(await ResolveAsync(model, use, ModelCapabilities.Chat, "chat clients", static (plugin, instance, descriptor) => (plugin as IChatModelFactory)?.CreateChatClient(instance, descriptor), cancellationToken).ConfigureAwait(false));
+    public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        var gateway = _parts.Gateway;
+        var (pipelines, call, capture) = await ResolveAsync(
+            model,
+            use,
+            ModelCapabilities.Chat,
+            "chat clients",
+            resolved => resolved.Plugin is IChatModelFactory factory ? new ChatPipelines(factory.CreateChatClient(resolved.PluginInstance, resolved.Spec.Model), gateway.ChatBuilder, resolved.Spec) : null,
+            cancellationToken).ConfigureAwait(false);
+        return new UsageMeteringChatClient(new ChatPipelineSelector(pipelines, use.Lane, capture), call, gateway.Usage, gateway.Time);
+    }
 
-    public async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        new CachedEmbeddingGenerator(await ResolveAsync(model, use, ModelCapabilities.Embedding, "embedding generators", static (plugin, instance, descriptor) => (plugin as IEmbeddingModelFactory)?.CreateEmbeddingGenerator(instance, descriptor), cancellationToken).ConfigureAwait(false));
+    public async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        var gateway = _parts.Gateway;
+        var (pipelines, call, capture) = await ResolveAsync(
+            model,
+            use,
+            ModelCapabilities.Embedding,
+            "embedding generators",
+            resolved => resolved.Plugin is IEmbeddingModelFactory factory ? new EmbeddingPipelines(factory.CreateEmbeddingGenerator(resolved.PluginInstance, resolved.Spec.Model), gateway.EmbeddingBuilder, resolved.Spec) : null,
+            cancellationToken).ConfigureAwait(false);
+        return new UsageMeteringEmbeddingGenerator(new EmbeddingPipelineSelector(pipelines, use.Lane, capture), call, gateway.Usage, gateway.Time);
+    }
 
-    public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        ResolveAsync(model, use, ModelCapabilities.Rerank, "rerankers", static (plugin, instance, descriptor) => (plugin as IRerankModelFactory)?.CreateReranker(instance, descriptor), cancellationToken);
+    public async ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+        (await ResolveAsync(model, use, ModelCapabilities.Rerank, "rerankers", static resolved => (resolved.Plugin as IRerankModelFactory)?.CreateReranker(resolved.PluginInstance, resolved.Spec.Model), cancellationToken).ConfigureAwait(false)).Client;
 
-    public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        ResolveAsync(model, use, ModelCapabilities.SpeechToText, "transcribers", static (plugin, instance, descriptor) => (plugin as ISpeechToTextModelFactory)?.CreateSpeechToText(instance, descriptor), cancellationToken);
+    public async ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+        (await ResolveAsync(model, use, ModelCapabilities.SpeechToText, "transcribers", static resolved => (resolved.Plugin as ISpeechToTextModelFactory)?.CreateSpeechToText(resolved.PluginInstance, resolved.Spec.Model), cancellationToken).ConfigureAwait(false)).Client;
 
-    public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        ResolveAsync(model, use, ModelCapabilities.TextToSpeech, "synthesisers", static (plugin, instance, descriptor) => (plugin as ITextToSpeechModelFactory)?.CreateTextToSpeech(instance, descriptor), cancellationToken);
+    public async ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+        (await ResolveAsync(model, use, ModelCapabilities.TextToSpeech, "synthesisers", static resolved => (resolved.Plugin as ITextToSpeechModelFactory)?.CreateTextToSpeech(resolved.PluginInstance, resolved.Spec.Model), cancellationToken).ConfigureAwait(false)).Client;
 
-    public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-        ResolveAsync(model, use, ModelCapabilities.DocumentOcr, "document recognisers", static (plugin, instance, descriptor) => (plugin as IDocumentOcrModelFactory)?.CreateDocumentOcr(instance, descriptor), cancellationToken);
+    public async ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+        (await ResolveAsync(model, use, ModelCapabilities.DocumentOcr, "document recognisers", static resolved => (resolved.Plugin as IDocumentOcrModelFactory)?.CreateDocumentOcr(resolved.PluginInstance, resolved.Spec.Model), cancellationToken).ConfigureAwait(false)).Client;
 
     public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default)
     {
@@ -251,7 +231,7 @@ internal sealed class ModelResolver : IModelResolver
 
     private static ModelResolutionException Failure(Error error) => new(error);
 
-    private async ValueTask<T> ResolveAsync<T>(ModelRef? model, ModelUse use, ModelCapabilities kind, string clients, Func<IModelProviderPlugin, PluginInstance, ModelDescriptor, T?> create, CancellationToken cancellationToken)
+    private async ValueTask<(T Client, ModelCallContext Call, bool Capture)> ResolveAsync<T>(ModelRef? model, ModelUse use, ModelCapabilities kind, string clients, Func<ResolvedModel, T?> create, CancellationToken cancellationToken)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(use);
@@ -272,10 +252,12 @@ internal sealed class ModelResolver : IModelResolver
             throw Failure(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} cannot do {string.Join(", ", (required & ~descriptor.Capabilities).ToNames())}."));
         }
 
+        var capture = await _parts.Gateway.Content.CaptureAsync(workspace, cancellationToken).ConfigureAwait(false);
         var key = new ModelClientKey(workspace, instance.Id, descriptor.Name, instance.CredentialVersion, kind);
-        var pluginInstance = PluginInstances.Of(instance);
-        return _parts.Cache.GetOrCreate(key, () => create(plugin, pluginInstance, descriptor)
+        var resolved = new ResolvedModel(plugin, PluginInstances.Of(instance), new PipelineSpec(workspace, instance.Id, instance.SettingValues, descriptor, use.Lane, capture));
+        var client = _parts.Cache.GetOrCreate(key, () => create(resolved)
             ?? throw Failure(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{plugin.Descriptor.DisplayName} makes no {clients}.")));
+        return (client, new ModelCallContext(workspace, WorkspaceScope.CurrentUser, reference, instance.Id, descriptor, use), capture);
     }
 
     private async Task<ModelRef> DefaultAsync(WorkspaceId workspace, ModelCapabilities capability, CancellationToken cancellationToken)
@@ -319,8 +301,14 @@ internal sealed class ModelResolver : IModelResolver
         return null;
     }
 
-    private sealed record Parts(ModelsDbContext Context, ProviderCatalogue Catalogue, ModelDiscovery Discovery, ModelClientCache Cache, DefaultModelsService Defaults);
+    private sealed record Parts(ModelsDbContext Context, ProviderCatalogue Catalogue, ModelDiscovery Discovery, ModelClientCache Cache, DefaultModelsService Defaults, ModelGateway Gateway);
 }
+
+/// <summary>A model ready for its provider's factory: the plugin, the instance as the plugin sees it, and what its pipelines are built for.</summary>
+internal sealed record ResolvedModel(IModelProviderPlugin Plugin, PluginInstance PluginInstance, PipelineSpec Spec);
+
+/// <summary>What the resolver wraps a provider client with: the pipeline builders, the usage queue, the content policy and the clock.</summary>
+internal sealed record ModelGateway(ChatClientPipelineBuilder ChatBuilder, EmbeddingPipelineBuilder EmbeddingBuilder, UsageChannel Usage, TelemetryContentPolicy Content, TimeProvider Time);
 
 /// <summary>Turns the module's domain events into the integration events others may know of.</summary>
 internal sealed class ModelsEventMapper : IIntegrationEventMapper

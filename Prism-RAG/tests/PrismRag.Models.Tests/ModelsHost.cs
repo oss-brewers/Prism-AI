@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Client;
 using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -22,8 +23,8 @@ public sealed class ModelsDatabaseCollection : ICollectionFixture<PostgresFixtur
 }
 
 /// <summary>
-/// The API host on a test server with the scripted model provider, an operator default for chat, and every log record
-/// and span tag kept for the secret-leak test. It makes a platform administrator, who acts in a team workspace.
+/// The API host on a test server with the scripted model provider, an operator default for chat, every log record
+/// and span tag kept for the secret-leak test, and every usage record the gateway writes. It makes a platform administrator, who acts in a team workspace.
 /// </summary>
 public sealed class ModelsHost(PostgresFixture server) : IAsyncLifetime
 {
@@ -44,6 +45,9 @@ public sealed class ModelsHost(PostgresFixture server) : IAsyncLifetime
 
     /// <summary>Every span tag value seen so far.</summary>
     public IReadOnlyCollection<string> Tags => _tags;
+
+    /// <summary>Every usage record the gateway wrote.</summary>
+    public RecordingUsageSink Usage { get; } = new();
 
     public ScriptedModelProvider Provider => Host.App.Services.GetServices<IModelProviderPlugin>().OfType<ScriptedModelProvider>().Single();
 
@@ -67,8 +71,16 @@ public sealed class ModelsHost(PostgresFixture server) : IAsyncLifetime
         ActivitySource.AddActivityListener(_listener);
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Models:PlatformDefaults:chat"] = PlatformChatDefault },
-            Configure = builder => builder.Logging.AddProvider(new CollectingLoggerProvider(_logs)),
+            Settings = new Dictionary<string, string?>
+            {
+                ["PrismRag:Models:PlatformDefaults:chat"] = PlatformChatDefault,
+                ["PrismRag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
+            },
+            Configure = builder =>
+            {
+                builder.Logging.AddProvider(new CollectingLoggerProvider(_logs));
+                builder.Services.AddSingleton<IUsageSink>(Usage);
+            },
         }, TestContext.Current.CancellationToken);
 
         using var client = Connect();

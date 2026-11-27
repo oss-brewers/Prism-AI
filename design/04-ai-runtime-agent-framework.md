@@ -75,10 +75,10 @@ The resolver asks the provider plugin for a raw client and wraps it. Order matte
 
 ```
 caller
-  → UsageMeteringChatClient        records tokens, latency, outcome per workspace / user / feature / model
-  → OpenTelemetry (framework)      generative-AI spans and metrics; content capture off by default
+  → UsageMeteringChatClient        records tokens, latency, outcome per workspace / user / feature / resource / model
   → RedactionChatClient            optional IRedactor on outbound content
-  → RateLimitingChatClient         per-instance token and request budgets; waits or fails fast per ModelUse
+  → OpenTelemetry (framework)      generative-AI spans and metrics; content capture off by default
+  → RateLimitingChatClient         per-instance token and request budgets; waits or fails fast per ModelUse.Lane
   → FunctionInvokingChatClient     framework tool loop, where tools are supplied
   → ModelGroupFailoverChatClient   optional ordered failover across a model group
   → provider client                from the plugin; HTTP resilience pipeline on its HttpClient
@@ -87,14 +87,15 @@ caller
 | Concern | Design |
 |---|---|
 | Resilience | `Microsoft.Extensions.Http.Resilience` pipeline per provider instance: total timeout, retry (exponential with jitter, honours `Retry-After`, retries only idempotent failures before the first streamed token), circuit breaker, concurrency limiter |
-| Rate limits | Token-bucket and concurrency limits per instance from provider metadata or admin settings; background features (ingestion, compilation) take a lower-priority lane than interactive chat |
-| Usage metering | One `UsageRecord` per call written through a buffered channel to `IUsageSink`; never blocks the call |
+| Rate limits | Token buckets of requests and tokens a minute per instance, from the instance's settings (`requestsPerMinute`, `tokensPerMinute`, where its provider declares them) or the model's metadata. A call reserves its estimated prompt and its most output, and settles the reservation with the reported usage. `ModelUse.Lane` chooses how a call waits: an interactive call fails fast with `ThrottledPortException` and a time to try again beyond a short wait (`PrismRag:Models:Gateway:InteractiveMaxWait`, two seconds); a background call (ingestion, compilation) waits its turn |
+| Usage metering | One `UsageRecord` per call, with its outcome (succeeded, failed or cancelled), written through a bounded channel to `IUsageSink` in batches; it never blocks the call, and under sustained backpressure the oldest records are dropped and counted (`prismrag.models.usage.dropped`) |
+| Order | The metering decorator is made for each call, as it carries the call's use; the decorators beneath it are built once per cached provider client, lane, content choice and presence of tools. Redaction comes before telemetry, so that a span that records content records what was sent |
 | Token counting | `Microsoft.ML.Tokenizers` by `ModelDescriptor.TokenizerId`; fallback tokenizer with a documented safety margin of 10 % |
 | Caching | Opt-in distributed response cache keyed by model, messages and options, used only for deterministic background calls (enrichment, compilation) with temperature 0 |
-| Reasoning content | Reasoning parts (`TextReasoningContent`) are kept separate from answer text in streaming and storage; providers that inline reasoning tags are normalised by the plugin |
+| Reasoning content | Reasoning parts (`TextReasoningContent`) are kept separate from answer text in streaming and storage; providers that inline reasoning tags are normalised by the plugin, with `ReasoningNormalizer` of the plugin SDK |
 | Structured output | `ChatResponseFormat.ForJsonSchema` and the typed `GetResponseAsync<T>` helpers; a repair pass re-prompts once on invalid JSON |
 | Client lifetime | Provider clients are cached per (workspace, instance id, model, credential version, kind of client), with a sliding expiry of 30 minutes. The credential version rises with every change a client is made from (endpoint, region, settings, credential), so a resolution never gets a client of an older configuration, and asking for a newer version drops the older clients at once. `ProviderInstanceChanged` frees an instance's clients in the host that receives it, and a dropped client is disposed |
-| Embeddings | Same pipeline shape: metering → telemetry → rate limiting → batching (token-aware) → provider generator; an embedding cache keyed by (model, dimensions, SHA-256 of text) sits in the Ingestion module |
+| Embeddings | Same pipeline shape: metering → telemetry → rate limiting → batching (token-aware) → provider generator. Batching keeps to the model's inputs and tokens a request (`maxInputsPerRequest`, `maxTokensPerRequest` in its metadata; 128 and 100,000 otherwise), keeps the order, runs a few batches at once, and sends an input too long for a request alone, flagged. An embedding cache keyed by (model, dimensions, SHA-256 of text) sits in the Ingestion module |
 
 ### 2.2 Model selection rules
 

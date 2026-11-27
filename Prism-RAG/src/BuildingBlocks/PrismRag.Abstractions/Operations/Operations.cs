@@ -59,6 +59,9 @@ public sealed record UsageRecord
     /// <summary>The feature that made the call, for example <c>chat</c> or <c>ingestion.enrich</c>.</summary>
     public string? Source { get; init; }
 
+    /// <summary>The resource the call was made for, such as an assistant or a dataset, when there is one.</summary>
+    public string? Resource { get; init; }
+
     /// <summary>Tokens sent.</summary>
     public long InputTokens { get; init; }
 
@@ -74,8 +77,21 @@ public sealed record UsageRecord
     /// <summary>How long the call took.</summary>
     public TimeSpan Duration { get; init; }
 
-    /// <summary>False when the call failed.</summary>
-    public bool Succeeded { get; init; } = true;
+    /// <summary>How the call ended.</summary>
+    public UsageOutcome Outcome { get; init; }
+}
+
+/// <summary>How a metered call ended.</summary>
+public enum UsageOutcome
+{
+    /// <summary>It succeeded.</summary>
+    Succeeded = 0,
+
+    /// <summary>It failed.</summary>
+    Failed = 1,
+
+    /// <summary>The caller cancelled it.</summary>
+    Cancelled = 2,
 }
 
 /// <summary>Receives usage records in batches.</summary>

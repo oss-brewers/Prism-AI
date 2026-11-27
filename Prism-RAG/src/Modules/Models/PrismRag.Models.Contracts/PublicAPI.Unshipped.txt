@@ -103,6 +103,9 @@ PrismRag.Models.Contracts.InstanceModelResponse.Stale.get -> bool
 PrismRag.Models.Contracts.InstanceModelResponse.Stale.init -> void
 PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.get -> string?
 PrismRag.Models.Contracts.InstanceModelResponse.TokenizerId.init -> void
+PrismRag.Models.Contracts.ModelLane
+PrismRag.Models.Contracts.ModelLane.Background = 1 -> PrismRag.Models.Contracts.ModelLane
+PrismRag.Models.Contracts.ModelLane.Interactive = 0 -> PrismRag.Models.Contracts.ModelLane
 PrismRag.Models.Contracts.ModelProviderResponse
 PrismRag.Models.Contracts.ModelProviderResponse.<Clone>$() -> PrismRag.Models.Contracts.ModelProviderResponse!
 PrismRag.Models.Contracts.ModelProviderResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -141,6 +144,8 @@ PrismRag.Models.Contracts.ModelUse.Deconstruct(out string! Feature, out string? 
 PrismRag.Models.Contracts.ModelUse.Equals(PrismRag.Models.Contracts.ModelUse? other) -> bool
 PrismRag.Models.Contracts.ModelUse.Feature.get -> string!
 PrismRag.Models.Contracts.ModelUse.Feature.init -> void
+PrismRag.Models.Contracts.ModelUse.Lane.get -> PrismRag.Models.Contracts.ModelLane
+PrismRag.Models.Contracts.ModelUse.Lane.init -> void
 PrismRag.Models.Contracts.ModelUse.ModelUse(string! Feature, string? ResourceId = null) -> void
 PrismRag.Models.Contracts.ModelUse.Requires.get -> PrismRag.Abstractions.Models.ModelCapabilities
 PrismRag.Models.Contracts.ModelUse.Requires.init -> void

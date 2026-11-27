@@ -4,6 +4,7 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Models.Application;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Domain;
+using PrismRag.Models.Gateway;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Models.Tests;
@@ -123,8 +124,12 @@ public sealed class ModelClientCacheTests
     {
         using var inner = new RecordingChatClient();
         using var generator = new RecordingGenerator();
-        var chat = new CachedChatClient(inner);
-        var embeddings = new CachedEmbeddingGenerator(generator);
+        using var channel = GatewayKit.Channel();
+        var embeddingBuilder = new EmbeddingPipelineBuilder(new RateLimiterRegistry(_time), GatewayKit.Options(), Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, _time);
+        var pipelines = new ChatPipelines(inner, GatewayKit.ChatBuilder(_time), GatewayKit.Spec());
+        var embeddingPipelines = new EmbeddingPipelines(generator, embeddingBuilder, GatewayKit.Spec());
+        var chat = new UsageMeteringChatClient(new ChatPipelineSelector(pipelines, ModelLane.Interactive, capture: false), GatewayKit.Context(), channel, _time);
+        var embeddings = new UsageMeteringEmbeddingGenerator(new EmbeddingPipelineSelector(embeddingPipelines, ModelLane.Background, capture: false), GatewayKit.Context(), channel, _time);
 
         var answer = await chat.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")], cancellationToken: TestContext.Current.CancellationToken);
         var streamed = await chat.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")], cancellationToken: TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
@@ -137,10 +142,14 @@ public sealed class ModelClientCacheTests
         vectors.Should().ContainSingle();
         inner.Disposed.Should().BeFalse();
         generator.Disposed.Should().BeFalse();
-        chat.GetService(typeof(CachedChatClient)).Should().BeSameAs(chat);
         chat.GetService(typeof(RecordingChatClient)).Should().BeSameAs(inner);
-        embeddings.GetService(typeof(CachedEmbeddingGenerator)).Should().BeSameAs(embeddings);
+        embeddings.GetService(typeof(EmbeddingPipelineSelector)).Should().BeOfType<EmbeddingPipelineSelector>();
         embeddings.GetService(typeof(RecordingGenerator)).Should().BeSameAs(generator);
+
+        pipelines.Dispose();
+        embeddingPipelines.Dispose();
+        inner.Disposed.Should().BeTrue("the cache entry closes the provider client");
+        generator.Disposed.Should().BeTrue();
     }
 
     private sealed class Client(int number) : IDisposable

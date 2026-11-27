@@ -9,7 +9,8 @@ namespace PrismRag.Testing.Models;
 /// A model provider for tests, registered by the in-memory plugin as <c>scripted</c>. It accepts one API key, lists
 /// two models and ships three presets, and its <c>mode</c> setting makes it behave like a provider without a listing
 /// (<c>presets</c>), one whose listing fails (<c>failing</c>), or one that never answers (<c>hang</c>). A refused key
-/// is quoted back in the message, as careless providers do, so that a test can prove the platform masks it.
+/// is quoted back in the message, as careless providers do, so that a test can prove the platform masks it. Its
+/// <c>requestsPerMinute</c> and <c>tokensPerMinute</c> settings give an instance rate limits.
 /// </summary>
 public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProviderPlugin, IModelPresets, IChatModelFactory, IEmbeddingModelFactory
 {
@@ -42,7 +43,9 @@ public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProvider
               "properties": {
                 "organisation": { "type": "string", "title": "Organisation" },
                 "retries": { "type": "integer", "title": "Retries" },
-                "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang"] }
+                "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang"] },
+                "requestsPerMinute": { "type": "integer", "title": "Requests a minute" },
+                "tokensPerMinute": { "type": "integer", "title": "Tokens a minute" }
               }
             }
             """),

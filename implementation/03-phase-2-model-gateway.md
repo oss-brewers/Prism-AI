@@ -106,15 +106,16 @@
 
 | Type | Responsibility |
 |---|---|
-| `UsageMeteringChatClient : DelegatingChatClient` | Captures `UsageDetails` (non-streaming and aggregated from streaming updates), latency, outcome; writes a `UsageRecord` to `UsageChannel`; tags with `ModelUse`, workspace and user |
-| `RateLimitingChatClient` | Per-instance request and token budgets (token bucket from model metadata or settings); two lanes: interactive (fail fast with `ThrottledPortException` beyond a short wait) and background (waits); reserves estimated tokens, reconciles with actual usage |
+| `UsageMeteringChatClient : DelegatingChatClient` | Captures `UsageDetails` (non-streaming and aggregated from streaming updates), latency, outcome (`UsageRecord.Outcome`: succeeded, failed, cancelled); writes a `UsageRecord` to `UsageChannel`; tags with `ModelUse` (feature and resource), workspace and user; made for each call, over the cached pipelines |
+| `RateLimitingChatClient` | Per-instance request and token budgets (token bucket from the instance's `requestsPerMinute` and `tokensPerMinute` settings or the model's metadata); two lanes, chosen by `ModelUse.Lane`: interactive (fail fast with `ThrottledPortException` beyond a short wait) and background (waits); reserves estimated tokens, reconciles with actual usage |
 | `RedactionChatClient` | Applies `IRedactor` to outbound text content when configured |
-| `ChatClientPipelineBuilder` | Composes: metering → OpenTelemetry (framework, content capture per policy) → redaction → rate limiting → function invocation (when tools are present; iteration cap) → provider client |
+| `ChatClientPipelineBuilder` | Composes: metering (per call) → redaction → OpenTelemetry (framework, content capture per policy) → rate limiting → function invocation (when tools are present; iteration cap) → provider client; `ChatPipelines` keeps the built pipelines with the cached provider client |
 | `UsageMeteringEmbeddingGenerator`, `RateLimitingEmbeddingGenerator`, `BatchingEmbeddingGenerator` | Embedding equivalents; batching splits inputs by the model's max inputs and max tokens per request, preserves order, runs batches with bounded concurrency |
 | `EmbeddingPipelineBuilder` | Composition for embeddings |
-| `UsageChannel` + `UsageFlushService` | Bounded channel; batch flush to `IUsageSink`; drop-oldest with a counter under sustained backpressure |
-| `ReasoningNormalizer` | Helper for plugins: turns inline reasoning tags into `TextReasoningContent` |
-| `TelemetryContentPolicy` | Resolves capture on/off per deployment and workspace |
+| `UsageChannel` + `UsageFlushService` | Bounded channel; batch flush to `IUsageSink`; drop-oldest with a counter under sustained backpressure; `DiscardingUsageSink` stands in until the usage store of WP-2.7 |
+| `ReasoningNormalizer` (in `PrismRag.Plugins.Sdk`) | Helper for plugins: turns inline reasoning tags into `TextReasoningContent` |
+| `TelemetryContentPolicy` | Resolves capture on/off per deployment (`PrismRag:Models:Gateway:CaptureContent`) and workspace (setting `telemetry.capture_model_content`) |
+| `GatewayOptions` | `PrismRag:Models:Gateway`: content capture, tool iterations, the interactive wait, the usage queue and batches, embedding concurrency |
 
 **Tests** — `PrismRag.Models.Tests`
 
@@ -127,6 +128,7 @@
 | `UsageFlushServiceTests` | Unit | flushes on size and on interval · sink failure retried · overflow increments drop counter and never blocks callers |
 | `ReasoningNormalizerTests` | Unit | inline tags split into reasoning and text across chunk boundaries · no tags unchanged · unclosed tag at end handled |
 | `TelemetryShapeTests` | Component | a call produces a span with generative-AI attributes (operation, model, token usage) · content absent by default · content present when both switches are on, after redaction |
+| `GatewayThroughResolverTests` | Component | a scripted call through the resolver writes one usage record and one span per call and keeps to the instance's limit · an embedding call is batched and metered |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 

@@ -178,6 +178,10 @@ dotnet_diagnostic.CA2100.severity = none
 [src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/FileSystemBlobStore.cs]
 dotnet_diagnostic.CA2000.severity = none
 
+# CA2000: each decorator of a model pipeline owns the one beneath it, and the client cache owns the pipeline; the resolver hands each call's selector to the metering client it returns.
+[src/Modules/Models/PrismRag.Models/{Application/ModelResolution.cs,Gateway/Pipelines.cs}]
+dotnet_diagnostic.CA2000.severity = none
+
 # CA1308: email addresses are kept in lower case, the form people read and type; the column compares without case anyway.
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none
@@ -198,5 +202,7 @@ dotnet_diagnostic.CA1508.severity = none
 dotnet_diagnostic.CA1859.severity = none
 # Tests hand disposables to the object under test, which then owns them; the rule cannot see that.
 dotnet_diagnostic.CA2000.severity = none
+# Tests hold a task, or a function that starts one, to check it before they await it; the task ends before what it uses is disposed.
+dotnet_diagnostic.CA2025.severity = none
 # The SQL a test runs is written by the test itself, to set up or inspect a database; no input reaches it.
 dotnet_diagnostic.CA2100.severity = none
