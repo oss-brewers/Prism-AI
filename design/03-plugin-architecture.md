@@ -408,6 +408,7 @@ public interface ITextAnalyzer
 {
     AnalyzerDescriptor Descriptor { get; }    // id, languages
     IReadOnlyList<AnalyzedToken> Analyze(ReadOnlySpan<char> text, AnalysisMode mode);   // Index | Query | Fine
+    ITextAnalyzer ForLanguage(string? language) => this;   // an analyser of several languages bound to one; "auto" detects per text
 }
 ```
 

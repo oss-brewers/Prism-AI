@@ -151,21 +151,22 @@
 
 | Type | Responsibility |
 |---|---|
-| `StandardTextAnalyzer : ITextAnalyzer` | NFKC normalisation, case folding, Unicode word segmentation, number and identifier preservation (`AB-123`, `v2.1`), per-language stop words, light stemming for supported languages; modes Index, Query, Fine (sub-token splitting of compounds and alphanumeric boundaries); offsets preserved |
-| `LanguageDetector` | Script- and n-gram-based detection for routing when the dataset language is "auto" |
+| `StandardTextAnalyzer : ITextAnalyzer` | NFKC normalisation per grapheme, case and accent folding (`ß` as `ss`), Unicode word segmentation (an ideograph or kana a token of its own), number and identifier preservation (`AB-123`, `v2.1`), French elision, per-language stop words (English, German, French, Spanish), light stemming for those languages applied until it changes nothing, so a stem stems to itself; modes Index, Query (stop words removed), Fine (identifiers also split at joiners and alphanumeric boundaries); offsets preserved; `ForLanguage` binds it to a language, `auto` detects per text |
+| `LanguageDetector` | Script-based detection, then for Latin text stop words, their character trigrams and distinctive letters, for routing when the dataset language is "auto"; short or unclear text gets the fallback |
 | `StopWords`, `Stemmers` | Embedded resources and per-language stemmers |
-| `TermStatistics` | Bundled general-language frequency table lookup for `idf_general` |
-| `AnalyzerRegistry` (in `PrismRag.Infrastructure/Text`) | Chooses an analyser by language from registered plugins, standard as fallback |
+| `TermStatistics` | Bundled general-language frequency table (common English words and every list's stop words, ranked) for `idf_general` |
+| `AnalyzerRegistry` (in `PrismRag.Infrastructure/Text`) | Chooses an analyser by language from registered plugins, standard as fallback, bound to the language with `ITextAnalyzer.ForLanguage`; registered by the plugin runtime |
 | `TCK-ANALYZER` kit | `TextAnalyzerConformanceTests<TFixture>` in `PrismRag.Conformance` |
 
 **Tests** — `PrismRag.Plugins.Analysis.Standard.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `StandardAnalyzerConformance` | Conformance | derives the kit: offsets map back to the source · idempotent on its own output · empty and whitespace input · very long token |
+| `StandardAnalyzerConformance` | Conformance | derives the kit: offsets map back to the source · idempotent on its own output · empty and whitespace input · very long token · deterministic and in text order · a query holds no more tokens than the index |
 | `StandardTextAnalyzerTests` | Unit | fixtures per language (English, German, French, Spanish): tokens, stems, stop-word removal in Query mode but retention in Index mode · identifiers kept whole and also split in Fine mode · full-width characters folded · accents folded consistently |
 | `LanguageDetectorTests` | Unit | detects the fixture languages · short text falls back to dataset language |
 | `TermStatisticsTests` | Unit | common words have lower idf than rare words · unknown term gets the default |
+| `AnalyzerRegistryTests` | Unit | an analyser naming the language is chosen · otherwise the standard one bound to it · none for every language refused · the plugin registers what the registry finds |
 
 **Coverage:** core thresholds (≥ 95 % line) · **Verify:** `test-unit`, `test-conformance`
 

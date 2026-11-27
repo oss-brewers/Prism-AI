@@ -51,6 +51,9 @@
   <Folder Name="/src/Plugins/Secrets/">
     <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
   </Folder>
+  <Folder Name="/src/Plugins/Analysis/">
+    <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/Search/">
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
   </Folder>
@@ -87,6 +90,7 @@
     <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
     <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />

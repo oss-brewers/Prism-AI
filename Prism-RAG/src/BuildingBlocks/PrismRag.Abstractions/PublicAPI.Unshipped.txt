@@ -509,6 +509,7 @@ PrismRag.Abstractions.Documents.ILayoutAnalyzer.Descriptor.get -> PrismRag.Abstr
 PrismRag.Abstractions.Documents.ITextAnalyzer
 PrismRag.Abstractions.Documents.ITextAnalyzer.Analyze(System.ReadOnlySpan<char> text, PrismRag.Abstractions.Documents.AnalysisMode mode) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.AnalyzedToken>!
 PrismRag.Abstractions.Documents.ITextAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.AnalyzerDescriptor!
+PrismRag.Abstractions.Documents.ITextAnalyzer.ForLanguage(string? language) -> PrismRag.Abstractions.Documents.ITextAnalyzer!
 PrismRag.Abstractions.Documents.ImageAsset
 PrismRag.Abstractions.Documents.ImageAsset.<Clone>$() -> PrismRag.Abstractions.Documents.ImageAsset!
 PrismRag.Abstractions.Documents.ImageAsset.Deconstruct(out string! Id, out PrismRag.Abstractions.Storage.BlobKey Key, out string! MediaType, out int Width, out int Height) -> void

@@ -13,7 +13,7 @@ Three groups of settings decide what a host loads: `PrismRag:Plugins:Load` (whic
   "PrismRag": {
     "Plugins": {
       "Load": {
-        "Enabled": [ "queue.postgres", "search.postgres", "storage.filesystem", "secrets.dataprotection", "testing.memory" ],
+        "Enabled": [ "queue.postgres", "search.postgres", "analysis.standard", "storage.filesystem", "secrets.dataprotection", "testing.memory" ],
         "DynamicDirectory": null,   // a folder enables loading from disk; null (the default) switches it off
         "AllowList": []             // SHA-256, in hexadecimal, of each assembly that may be loaded from disk
       },
@@ -140,7 +140,7 @@ The hosts import [`build/Plugins.props`](../../build/Plugins.props). Each `Prism
 
 | Group | Plugins |
 |---|---|
-| R1 | `PrismRag.Plugins.Queue.Postgres`, `PrismRag.Plugins.Search.Postgres`, `PrismRag.Plugins.Storage.FileSystem`, `PrismRag.Plugins.Secrets.DataProtection`, and the model plugins |
+| R1 | `PrismRag.Plugins.Queue.Postgres`, `PrismRag.Plugins.Search.Postgres`, `PrismRag.Plugins.Analysis.Standard`, `PrismRag.Plugins.Storage.FileSystem`, `PrismRag.Plugins.Secrets.DataProtection`, and the model plugins |
 | Walking skeleton | `PrismRag.Testing` (the plugin `testing.memory`), for the code sandbox until a real one arrives. Excluded with the MSBuild property `PrismRagIncludeTestPlugins=false` |
 
 ## Dynamic loading

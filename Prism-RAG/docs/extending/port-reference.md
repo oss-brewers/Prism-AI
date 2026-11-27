@@ -41,7 +41,7 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 | `Connector` | Catalogue | `IDataSourceConnector` (+ `IOAuthConnector`) | `AddConnector<T>()` | `TCK-CONNECTOR` (WP-8.1) | Contract only (a scriptable fake exists) |
 | `Channel` | Catalogue | `IChatChannel` | `AddChannel<T>()` | `TCK-CHANNEL` (WP-8.6) | Contract only (a scriptable fake exists) |
 | `WebSearch` | Catalogue | `IWebSearchProvider` | `AddWebSearch<T>()` | `TCK-WEBSEARCH` (WP-6.8) | Contract only |
-| `TextAnalyzer` | Catalogue | `ITextAnalyzer` | `AddTextAnalyzer<T>()` | `TCK-ANALYZER` (WP-3.4) | Contract only |
+| `TextAnalyzer` | Catalogue | `ITextAnalyzer` | `AddTextAnalyzer<T>()` | `TCK-ANALYZER` | `analysis.standard` (the fallback for every language) |
 | `RetrievalStep` | Catalogue | `IRetrievalStep` | `AddRetrievalStep<T>()` | — | Contract only |
 | `FusionStrategy` | Catalogue | `IFusionStrategy` | `AddFusionStrategy<T>()` | Via `TCK-SEARCH` reference computations | Contract only |
 | `AgentTool` | Catalogue | `IAgentToolProvider` | `AddToolProvider<T>()` (extension) | `TCK-TOOL` (WP-6.8) | Contract only |
@@ -282,7 +282,7 @@ The same class implements only the factories for what its models do: `IChatModel
 
 ### TextAnalyzer — `ITextAnalyzer`
 
-`AnalyzerDescriptor Descriptor` (`AnalyzerDescriptor(string Id, IReadOnlyList<string> Languages)`); `IReadOnlyList<AnalyzedToken> Analyze(ReadOnlySpan<char> text, AnalysisMode mode)` with `AnalysisMode` `Index`, `Query` or `Fine`. **For:** tokenisation for lexical search when a store lacks `ServerSideAnalysis`, and query analysis. **Kit:** `TCK-ANALYZER` (WP-3.4). **Providers:** `analysis.standard` (WP-3.4, R1), `analysis.cjk` (WP-5.14, R2). **Status:** contract only.
+`AnalyzerDescriptor Descriptor` (`AnalyzerDescriptor(string Id, IReadOnlyList<string> Languages)`); `IReadOnlyList<AnalyzedToken> Analyze(ReadOnlySpan<char> text, AnalysisMode mode)` with `AnalysisMode` `Index`, `Query` or `Fine`; `ITextAnalyzer ForLanguage(string? language)`, which binds an analyser of several languages to one (`auto` detects per text) and by default returns the analyser itself. `AnalyzerRegistry.For(language)` in `PrismRag.Infrastructure.Text` chooses one. **For:** tokenisation for lexical search when a store lacks `ServerSideAnalysis`, and query analysis. **Kit:** `TCK-ANALYZER` (`TextAnalyzerConformanceTests<TFixture>`, fixture `TextAnalyzerFixture`) — available now. **Providers:** `analysis.standard` (available, WP-3.4), `analysis.cjk` (WP-5.14, R2).
 
 ### RetrievalStep — `IRetrievalStep`
 

@@ -40,6 +40,7 @@ public static class PluginServiceCollectionExtensions
         services.AddSingleton(registry);
         services.AddSingleton(PortSelectionOptions.FromConfiguration(configuration));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<Text.AnalyzerRegistry>();
         services.AddSingleton(typeof(PortResolver<>));
 
         // Application code asks for the port; which plugin answers is decided by configuration alone.

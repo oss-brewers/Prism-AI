@@ -241,6 +241,26 @@ public sealed class ConventionTests
         testProjects.Should().NotBeEmpty();
         violations.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Text__is_tokenised_only_by_the_analyser__never_with_a_regular_expression()
+    {
+        // ADR-023: the analyser is the single tokenisation path. A pattern that matches words or their boundaries, or
+        // a split by a pattern, outside the analysis plugins is a second one.
+        string[] signs = [@"\w", @"\b", @"\p{L}", @"\p{N}", @"\W", "Regex.Split("];
+        var violations = Directory.EnumerateFiles(Path.Combine(Product.SolutionRoot, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}Analysis{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(path => File.ReadLines(path)
+                .Select((line, index) => (line, index))
+                .Where(entry => (entry.line.Contains("Regex", StringComparison.Ordinal) || entry.line.Contains("GeneratedRegex", StringComparison.Ordinal))
+                    && signs.Any(sign => entry.line.Contains(sign, StringComparison.Ordinal)))
+                .Select(entry => $"{Path.GetRelativePath(Product.SolutionRoot, path)}:{entry.index + 1}"))
+            .ToList();
+
+        violations.Should().BeEmpty();
+    }
 }
 
 public sealed class PreviewDependencyTests

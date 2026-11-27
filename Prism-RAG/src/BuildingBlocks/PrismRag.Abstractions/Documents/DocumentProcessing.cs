@@ -556,4 +556,11 @@ public interface ITextAnalyzer
 
     /// <summary>Analyses text.</summary>
     IReadOnlyList<AnalyzedToken> Analyze(ReadOnlySpan<char> text, AnalysisMode mode);
+
+    /// <summary>
+    /// The analyser bound to a language, for an analyser that serves several: its stop words and stemming. An
+    /// analyser of one language returns itself.
+    /// </summary>
+    /// <param name="language">An ISO 639 code such as <c>de</c> or <c>pt-BR</c>; <c>auto</c> or null to detect the language of each text.</param>
+    ITextAnalyzer ForLanguage(string? language) => this;
 }
