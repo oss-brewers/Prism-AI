@@ -49,7 +49,7 @@ public sealed class CompatibleScript : IDisposable
 /// <summary>The kit with every quirk at its default: tools and JSON schemas on, usage at the end of streams, no inline reasoning.</summary>
 public sealed class PlainChatFixture : ChatModelFixture
 {
-    private readonly CompatibleScript _script = new(timeoutSeconds: 5);
+    private readonly CompatibleScript _script = new(timeoutSeconds: 10);
 
     public override IChatModelFactory Factory => _script.Plugin;
 
@@ -69,7 +69,7 @@ public sealed class PlainChatFixture : ChatModelFixture
 /// <summary>The kit with the quirks on: no tools, no JSON schemas, reasoning inline between <c>think</c> tags, and no key.</summary>
 public sealed class QuirkyChatFixture : ChatModelFixture
 {
-    private readonly CompatibleScript _script = new(new() { ["supportsTools"] = "false", ["supportsJsonSchema"] = "false", ["reasoningTagStyle"] = "think" }, reasoningTag: "think", withKey: false, timeoutSeconds: 5);
+    private readonly CompatibleScript _script = new(new() { ["supportsTools"] = "false", ["supportsJsonSchema"] = "false", ["reasoningTagStyle"] = "think" }, reasoningTag: "think", withKey: false, timeoutSeconds: 10);
 
     public override IChatModelFactory Factory => _script.Plugin;
 

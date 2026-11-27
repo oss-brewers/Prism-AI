@@ -44,6 +44,11 @@ public sealed class ProviderHttpScript : IDisposable
         // The callback is asynchronous, so that a delayed answer holds no thread of the server and delays no other request.
         _server.Given(WireMockRequest.Create().UsingAnyMethod()).RespondWith(WireMockResponse.Create().WithCallback(async message =>
         {
+            if (message.AbsolutePath == WarmUpPath)
+            {
+                return (WireMock.IResponseMessage)new WireMock.ResponseMessage { StatusCode = 204 };
+            }
+
             var headers = message.Headers?.ToDictionary(header => header.Key, header => string.Join(',', header.Value.ToArray()), StringComparer.OrdinalIgnoreCase)
                 ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             _requests.Enqueue(new ScriptedHttpRequest(message.Method, message.AbsolutePath, message.Body ?? string.Empty, headers));
@@ -68,7 +73,15 @@ public sealed class ProviderHttpScript : IDisposable
 
             return (WireMock.IResponseMessage)answer;
         }));
+
+        // The server's first request takes seconds to answer while it warms up, which under load is longer than a
+        // case's timeout; it answers one now, before any case runs.
+        using var warmUp = new HttpClient { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(60) };
+        warmUp.GetAsync(new Uri(WarmUpPath, UriKind.Relative)).GetAwaiter().GetResult().Dispose();
     }
+
+    /// <summary>The path of the request the server answers itself when it starts, which no case sees.</summary>
+    public const string WarmUpPath = "/__warm-up";
 
     /// <summary>The server's base address, such as <c>http://127.0.0.1:52011</c>.</summary>
     public Uri Address => new(_server.Url!);

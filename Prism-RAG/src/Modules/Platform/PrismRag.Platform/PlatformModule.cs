@@ -5,12 +5,14 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Endpoints;
 using PrismRag.Platform.Infrastructure;
+using PrismRag.Platform.Maintenance;
 
 namespace PrismRag.Platform;
 
 /// <summary>
 /// The Platform module as a host sees it: runtime settings, the audit log, long-running operations and the system
-/// information (WP-1.11). The API host registers it; its routes are mapped with every module's.
+/// information (WP-1.11), and the upkeep of every module's partitioned tables on the scheduler role (WP-2.7). The API
+/// host registers it; its routes are mapped with every module's.
 /// </summary>
 public static class PlatformModule
 {
@@ -30,6 +32,11 @@ public static class PlatformModule
         if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
         {
             services.AddSingleton<IAuditLog, AuditLogWriter>();
+
+            // The audit log is kept whole; its partitions are made ahead and never dropped.
+            services.AddPartitionedTable(AuditTables.Events, monthsAhead: 3, retentionMonths: null);
+            services.AddSingleton<PartitionMaintenance>();
+            services.AddHostedService<PartitionMaintenanceJob>();
         }
 
         services.AddScoped<AuditLogReader>();

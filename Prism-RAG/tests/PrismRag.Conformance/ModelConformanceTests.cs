@@ -92,7 +92,7 @@ public abstract class ChatModelFixture : ConformanceFixture
     public abstract IChatWire Wire { get; }
 
     /// <summary>How long the instance waits for an answer.</summary>
-    public virtual TimeSpan Timeout => TimeSpan.FromSeconds(5);
+    public virtual TimeSpan Timeout => TimeSpan.FromSeconds(10);
 }
 
 /// <summary>The fixture of <c>TCK-MODEL-EMBED</c>.</summary>

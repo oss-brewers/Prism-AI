@@ -1206,6 +1206,8 @@ PrismRag.Abstractions.Operations.UsageRecord.Duration.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Equals(PrismRag.Abstractions.Operations.UsageRecord? other) -> bool
 PrismRag.Abstractions.Operations.UsageRecord.InputTokens.get -> long
 PrismRag.Abstractions.Operations.UsageRecord.InputTokens.init -> void
+PrismRag.Abstractions.Operations.UsageRecord.Instance.get -> string?
+PrismRag.Abstractions.Operations.UsageRecord.Instance.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Kind.get -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageRecord.Kind.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Model.get -> string?
@@ -1218,6 +1220,8 @@ PrismRag.Abstractions.Operations.UsageRecord.OutputTokens.get -> long
 PrismRag.Abstractions.Operations.UsageRecord.OutputTokens.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Provider.get -> string!
 PrismRag.Abstractions.Operations.UsageRecord.Provider.init -> void
+PrismRag.Abstractions.Operations.UsageRecord.ReasoningTokens.get -> long
+PrismRag.Abstractions.Operations.UsageRecord.ReasoningTokens.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Resource.get -> string?
 PrismRag.Abstractions.Operations.UsageRecord.Resource.init -> void
 PrismRag.Abstractions.Operations.UsageRecord.Run.get -> PrismRag.SharedKernel.Ids.RunId?

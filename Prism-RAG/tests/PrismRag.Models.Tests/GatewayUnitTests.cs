@@ -669,12 +669,6 @@ public sealed class UsageFlushServiceTests
         (await service.FlushNextAsync(stopped.Token)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task The_stand_in_sink__drops_every_record()
-    {
-        await new DiscardingUsageSink().WriteAsync([Record(1)], GatewayKit.Cancellation);
-    }
-
     // A timer may be set just after the time moves, so the time moves a second at a time until the work is done.
     private async Task AdvanceUntilAsync(Func<bool> done) =>
         await Testing.Infrastructure.Eventually.BecomesTrueAsync(

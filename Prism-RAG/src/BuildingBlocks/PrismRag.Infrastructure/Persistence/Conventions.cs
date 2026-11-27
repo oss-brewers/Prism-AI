@@ -67,13 +67,14 @@ public static class ConcurrencyToken
     /// <summary>The system column it maps to.</summary>
     public const string ColumnName = "xmin";
 
-    /// <summary>Adds the token to every entity type that has a table of its own and a key.</summary>
+    /// <summary>Adds the token to every entity type that has a table of its own and a key, but an <see cref="AppendOnlyRowAttribute">append-only row</see>.</summary>
     public static void Apply(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
         {
-            if (entityType.IsOwned() || entityType.HasSharedClrType || entityType.FindPrimaryKey() is null || entityType.GetTableName() is null)
+            if (entityType.IsOwned() || entityType.HasSharedClrType || entityType.FindPrimaryKey() is null || entityType.GetTableName() is null
+                || entityType.ClrType.IsDefined(typeof(AppendOnlyRowAttribute), inherit: false))
             {
                 continue;
             }
@@ -95,6 +96,13 @@ public static class ConcurrencyToken
         return entry.Metadata.FindProperty(PropertyName) is null ? null : (uint?)entry.Property(PropertyName).OriginalValue;
     }
 }
+
+/// <summary>
+/// A row that is written once and never changed, such as an event of a table partitioned by month. It carries no row
+/// version: nothing updates it, and PostgreSQL cannot return the system column from an insert into a partitioned table.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class AppendOnlyRowAttribute : Attribute;
 
 /// <summary>A document stored in a <c>jsonb</c> column. Its shape is versioned, so that old documents can be read after it changes.</summary>
 public interface IVersionedDocument

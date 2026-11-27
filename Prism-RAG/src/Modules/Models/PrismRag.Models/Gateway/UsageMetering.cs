@@ -150,12 +150,6 @@ internal sealed partial class UsageFlushService(UsageChannel channel, IUsageSink
     private static partial void LogDropped(ILogger logger, int count, Exception exception);
 }
 
-/// <summary>Drops every record. It stands in until the usage store of WP-2.7 is registered.</summary>
-internal sealed class DiscardingUsageSink : IUsageSink
-{
-    public Task WriteAsync(IReadOnlyList<UsageRecord> batch, CancellationToken cancellationToken) => Task.CompletedTask;
-}
-
 /// <summary>What a metering decorator records for a call.</summary>
 internal static class UsageRecords
 {
@@ -165,12 +159,14 @@ internal static class UsageRecords
         User = context.User,
         Kind = kind,
         Provider = context.Model.Provider,
+        Instance = context.Model.Instance,
         Model = context.Model.Model,
         Source = context.Use.Feature,
         Resource = context.Use.ResourceId,
         InputTokens = usage?.InputTokenCount ?? 0,
         OutputTokens = usage?.OutputTokenCount ?? 0,
         CachedInputTokens = usage?.CachedInputTokenCount ?? 0,
+        ReasoningTokens = usage?.ReasoningTokenCount ?? 0,
         Duration = duration,
         Outcome = outcome,
         OccurredAt = at,

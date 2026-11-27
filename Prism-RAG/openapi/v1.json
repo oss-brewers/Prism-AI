@@ -4087,6 +4087,210 @@
           }
         }
       }
+    },
+    "/api/v1/workspaces/{workspaceId}/usage": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "GetWorkspaceUsage",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/usage/export": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "ExportWorkspaceUsage",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5590,6 +5794,233 @@
         "additionalProperties": false,
         "description": "A model that may be chosen in the workspace, for the selectors of the features."
       },
+      "UsageReportLine": {
+        "required": [
+          "day",
+          "feature",
+          "provider",
+          "instance",
+          "model",
+          "userId",
+          "calls",
+          "failures",
+          "inputTokens",
+          "outputTokens",
+          "cachedTokens",
+          "reasoningTokens",
+          "durationMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "The day, in UTC.",
+            "format": "date"
+          },
+          "feature": {
+            "type": "string",
+            "description": "The feature, such as \u0060chat\u0060, or empty when none was named."
+          },
+          "provider": {
+            "type": "string",
+            "description": "The provider."
+          },
+          "instance": {
+            "type": "string",
+            "description": "The provider instance, or empty when it is not known."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model, or empty when the work was not a model call."
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user, or null for the platform\u0027s own work.",
+            "format": "uuid"
+          },
+          "calls": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The calls.",
+            "format": "int64"
+          },
+          "failures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The calls that failed or were cancelled.",
+            "format": "int64"
+          },
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens sent.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens received.",
+            "format": "int64"
+          },
+          "cachedTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens served from the provider\u0027s cache.",
+            "format": "int64"
+          },
+          "reasoningTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens spent reasoning.",
+            "format": "int64"
+          },
+          "durationMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The time the calls took together.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One line of a usage report: a day\u0027s use of one model by one feature for one user."
+      },
+      "UsageReportResponse": {
+        "required": [
+          "from",
+          "to",
+          "lines",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first day of the period.",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day of the period.",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageReportLine"
+            },
+            "description": "The lines, by day, then feature, model and user."
+          },
+          "totals": {
+            "description": "The sums of the lines.",
+            "$ref": "#/components/schemas/UsageTotals"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workspace\u0027s model use over a period (FR-MOD-014): a line per day, feature, model and user, and the totals."
+      },
+      "UsageTotals": {
+        "required": [
+          "calls",
+          "failures",
+          "inputTokens",
+          "outputTokens",
+          "cachedTokens",
+          "reasoningTokens",
+          "durationMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "calls": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The calls.",
+            "format": "int64"
+          },
+          "failures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The calls that failed or were cancelled.",
+            "format": "int64"
+          },
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens sent.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens received.",
+            "format": "int64"
+          },
+          "cachedTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens served from the provider\u0027s cache.",
+            "format": "int64"
+          },
+          "reasoningTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The tokens spent reasoning.",
+            "format": "int64"
+          },
+          "durationMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The time the calls took together.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The sums of a usage report."
+      },
       "WorkspaceResponse": {
         "required": [
           "id",
@@ -5715,6 +6146,7 @@
     "setting.invalid",
     "setting.unknown",
     "setting.wrong_scope",
+    "usage.range_invalid",
     "user.not_found",
     "user.password_mismatch",
     "workspace.already_member",

@@ -44,6 +44,9 @@ public sealed record UsageRecord
     /// <summary>The provider that did it.</summary>
     public required string Provider { get; init; }
 
+    /// <summary>The provider instance, by name, when the work was a model call.</summary>
+    public string? Instance { get; init; }
+
     /// <summary>The model, when the work was a model call.</summary>
     public string? Model { get; init; }
 
@@ -70,6 +73,9 @@ public sealed record UsageRecord
 
     /// <summary>Tokens served from the provider's cache.</summary>
     public long CachedInputTokens { get; init; }
+
+    /// <summary>Tokens the model spent reasoning, when it reports them.</summary>
+    public long ReasoningTokens { get; init; }
 
     /// <summary>Units other than tokens: seconds of audio, pages, searches.</summary>
     public double Units { get; init; }

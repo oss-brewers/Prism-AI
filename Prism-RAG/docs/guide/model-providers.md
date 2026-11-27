@@ -1,6 +1,6 @@
 # Model providers
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); the OpenAI, OpenAI-compatible and Ollama provider plugins are available (WP-2.5, WP-2.6); the model resolver and the gateway that meters, traces, redacts and rate-limits every call exist inside the platform (WP-2.2, WP-2.3); usage reports, resilience, the settings pages and the CLI arrive with WP-2.7 to WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); the OpenAI, OpenAI-compatible and Ollama provider plugins are available (WP-2.5, WP-2.6); the model resolver and the gateway that meters, traces, redacts and rate-limits every call exist inside the platform (WP-2.2, WP-2.3); usage reports are available (WP-2.7); resilience, the settings pages and the CLI arrive with WP-2.8 and WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
 
 ## In short
 
@@ -63,9 +63,9 @@ Example: creating a dataset without choosing an embedding model uses the workspa
 
 A **playground** lets an admin send a test prompt (streaming) or an embedding request to any configured model and see the output and token usage (WP-2.9, R1). Rerank, transcription and synthesis tabs follow (WP-9.5, R3). From the terminal: `prismrag model chat` and `prismrag model embed`.
 
-### Usage (designed, WP-2.7)
+### Usage (available, WP-2.7)
 
-Every model call records input, output, cached and reasoning tokens and a call count, per workspace, user, model and **feature** (`chat`, `ingestion.embed`, `enrichment.keywords`, …) (FR-MOD-014). Owners and Admins see a usage report by day, feature, model and user, with CSV export. Recording never slows the call down. Documents, pages and storage join the report, with quotas, in WP-9.3; see [Administration](administration.md).
+Every model call records input, output, cached and reasoning tokens and a call count, per workspace, user, model and **feature** (`chat`, `ingestion.embed`, `enrichment.keywords`, …) (FR-MOD-014). Owners and Admins see a usage report by day, feature, model and user, with CSV export, at `GET /api/v1/workspaces/{id}/usage` and `/usage/export` (the last 30 days unless `from` and `to` say otherwise; a year at most; `feature` and `model` filter). Recording never slows the call down. The events are kept for 13 months (`PrismRag:Models:Usage:EventRetentionMonths`); a daily summary is kept beyond them, and the report reads it for older days. Documents, pages and storage join the report, with quotas, in WP-9.3; see [Administration](administration.md).
 
 ### Limits and resilience (designed, WP-2.3, WP-2.8)
 
@@ -126,7 +126,7 @@ Every route acts in the workspace the request acts in (the `X-Workspace-Id` head
 | `GET /api/v1/default-models` | Every member | The default of each capability: `chat`, `embedding`, `rerank`, `vision`, `speech-to-text`, `text-to-speech`, `document-ocr` |
 | `PUT`, `DELETE /api/v1/default-models/{capability}` | Owner, Admin | Set a default (`{ "model": "model@instance@provider" }`), or reset it |
 | `GET /api/v1/models[?capability=]` | Every member | The enabled models of every instance that can do what is asked, for the features' selectors |
-| `GET /workspaces/{id}/usage`, `/usage/export`; `/model-groups` | | Designed: usage with WP-2.7, model groups with WP-9.5 |
+| `GET /workspaces/{id}/usage`, `/usage/export`; `/model-groups` | | Usage available (WP-2.7); model groups designed, with WP-9.5 |
 
 A default names its instance: renaming the instance renames the default, and deleting the instance removes it. A default must be enabled and able to do its capability (`vision` needs chat and vision).
 

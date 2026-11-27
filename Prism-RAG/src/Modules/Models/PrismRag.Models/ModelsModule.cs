@@ -14,6 +14,7 @@ using PrismRag.Models.Contracts;
 using PrismRag.Models.Endpoints;
 using PrismRag.Models.Gateway;
 using PrismRag.Models.Infrastructure;
+using PrismRag.Models.Usage;
 
 namespace PrismRag.Models;
 
@@ -29,7 +30,7 @@ public static class ModelsModule
     /// Registers the module: its context, the catalogue of the installed model-provider plugins, the discovery cache and
     /// connection checks, the handlers, the operator's platform defaults (<c>PrismRag:Models</c>), the model resolver
     /// (<see cref="Contracts.IModelResolver"/>) and its client cache, the gateway (<c>PrismRag:Models:Gateway</c>) with the
-    /// usage queue and its flush service, the token counters (<see cref="ITokenCounterProvider"/>), and the routes.
+    /// usage queue and its flush service, the usage store with its daily roll-up on the scheduler role, the token counters (<see cref="ITokenCounterProvider"/>), and the routes.
     /// </summary>
     public static IServiceCollection AddModelsModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -48,7 +49,11 @@ public static class ModelsModule
         services.AddOptions<GatewayOptions>().Bind(configuration.GetSection(GatewayOptions.Section)).ValidateOnStart();
         services.AddSingleton<IValidateOptions<GatewayOptions>, GatewayOptionsValidator>();
         services.AddSingleton<UsageChannel>();
-        services.TryAddSingleton<IUsageSink, DiscardingUsageSink>();
+        services.AddOptions<UsageOptions>().Bind(configuration.GetSection(UsageOptions.Section)).Validate(usage => usage.EventRetentionMonths >= 1 && usage.RollupInterval > TimeSpan.Zero, $"{UsageOptions.Section}: keep at least one month of events, and roll up at an interval longer than zero.").ValidateOnStart();
+        services.TryAddSingleton<IUsageSink, DatabaseUsageSink>();
+        services.AddSingleton<UsageRollup>();
+        services.AddHostedService<UsageRollupService>();
+        services.AddPartitionedTable(UsageTables.Events, monthsAhead: 3, configuration.GetSection(UsageOptions.Section).Get<UsageOptions>()?.EventRetentionMonths ?? new UsageOptions().EventRetentionMonths);
         services.AddHostedService<UsageFlushService>();
         services.AddSingleton<RateLimiterRegistry>();
         services.AddSingleton<ChatClientPipelineBuilder>();

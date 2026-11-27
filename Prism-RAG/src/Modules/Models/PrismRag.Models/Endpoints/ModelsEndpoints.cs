@@ -6,6 +6,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Models.Application;
 using PrismRag.Models.Contracts;
+using PrismRag.Models.Usage;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -53,6 +54,30 @@ internal sealed class ModelsEndpointModule : IEndpointModule
 
         var models = endpoints.MapApiGroup("models", "Models").Protected();
         models.MapGet("/", ListUsableAsync).WithName("ListUsableModels").Produces<IReadOnlyList<UsableModelResponse>>().RequirePermission(Permission.Read);
+
+        // The workspace's model use (FR-MOD-014), for owners and admins: by day, feature, model and user, or as CSV.
+        var usage = endpoints.MapApiGroup("workspaces/{workspaceId}/usage", "Models").Protected();
+        usage.MapGet("/", UsageAsync).WithName("GetWorkspaceUsage").Produces<UsageReportResponse>().RequirePermission(Permission.ViewUsage);
+        usage.MapGet("/export", ExportUsageAsync).WithName("ExportWorkspaceUsage").Produces<string>(StatusCodes.Status200OK, "text/csv").RequirePermission(Permission.ViewUsage);
+    }
+
+    private static UsageReportQuery UsageQuery(IWorkspaceContext workspace, TimeProvider timeProvider, DateOnly? from, DateOnly? to, string? feature, string? model)
+    {
+        // The last 30 days unless the request says otherwise.
+        var last = to ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        return new UsageReportQuery(Workspace(workspace), from ?? last.AddDays(-29), last, string.IsNullOrWhiteSpace(feature) ? null : feature, string.IsNullOrWhiteSpace(model) ? null : model);
+    }
+
+    private static async Task<IResult> UsageAsync(DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context) =>
+        (await dispatcher.QueryAsync(UsageQuery(workspace, timeProvider, from, to, feature, model), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ExportUsageAsync(DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context)
+    {
+        var query = UsageQuery(workspace, timeProvider, from, to, feature, model);
+        var report = await dispatcher.QueryAsync(query, context.RequestAborted).ConfigureAwait(false);
+        return report.IsFailure
+            ? report.Error.ToProblem()
+            : Results.File(System.Text.Encoding.UTF8.GetBytes(UsageCsv.Write(report.Value)), "text/csv", $"usage-{query.From:yyyy-MM-dd}-{query.To:yyyy-MM-dd}.csv");
     }
 
     // The permission filter has resolved the workspace the request acts in before a handler runs.

@@ -16,7 +16,7 @@ internal sealed class ModelsPersistence : IPersistenceModule
     public static string Name => "models";
 }
 
-/// <summary>The models' tables of design document 02, section 4.2: <c>provider_instances</c>, <c>instance_models</c> and <c>default_models</c>.</summary>
+/// <summary>The models' tables of design document 02, section 4.2: <c>provider_instances</c>, <c>instance_models</c>, <c>default_models</c>, <c>usage_events</c> and <c>usage_daily</c>.</summary>
 internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options) : ModuleDbContext<ModelsPersistence>(options)
 {
     public DbSet<ProviderInstance> ProviderInstances => Set<ProviderInstance>();
@@ -24,6 +24,10 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
     public DbSet<InstanceModel> InstanceModels => Set<InstanceModel>();
 
     public DbSet<DefaultModel> DefaultModels => Set<DefaultModel>();
+
+    public DbSet<Usage.UsageEventRow> UsageEvents => Set<Usage.UsageEventRow>();
+
+    public DbSet<Usage.UsageDailyRow> UsageDaily => Set<Usage.UsageDailyRow>();
 }
 
 [EntityConfigurationFor(typeof(ModelsDbContext))]

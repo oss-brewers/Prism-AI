@@ -235,11 +235,11 @@ Kit cases:
 
 | Type | Responsibility |
 |---|---|
-| `DatabaseUsageSink : IUsageSink` (default, in `Models`) | Bulk insert into partitioned `usage_events` |
-| `UsageRollupJob` | Scheduler-role job: aggregate yesterday and today into `usage_daily`; idempotent upsert |
-| `PartitionMaintenanceJob` (Platform) | Creates next month's partitions and drops expired ones for all partitioned tables |
-| `UsageReportQuery` | Group by day × feature × model × user with totals; CSV export |
-| Endpoints | `/workspaces/{id}/usage`, `/workspaces/{id}/usage/export` |
+| `DatabaseUsageSink : IUsageSink` (default, in `Models`) | Bulk insert into partitioned `usage_events`, each workspace's records in its scope, in chunks of 500 |
+| `UsageRollup` + `UsageRollupService` | Scheduler-role job, hourly: aggregate yesterday and today into `usage_daily`; idempotent upsert in a system scope |
+| `PartitionMaintenance` (Infrastructure) + `PartitionMaintenanceJob` (Platform) | Daily on the scheduler role: creates the coming months' partitions and drops expired ones for all partitioned tables (`AddPartitionedTable`), with the login that owns them; never the current or the default partition |
+| `UsageReportQuery` | Group by day × feature × model × user with totals, from the events for the kept months and from `usage_daily` before them; a year at most (`usage.range_invalid`); CSV export (`UsageCsv`) |
+| Endpoints | `/workspaces/{workspaceId}/usage`, `/workspaces/{workspaceId}/usage/export` (`Permission.ViewUsage`: owners and admins) |
 
 **Tests** — `PrismRag.Models.Tests`, `PrismRag.Platform.Tests`
 
@@ -248,7 +248,7 @@ Kit cases:
 | `DatabaseUsageSinkTests` | Component | batch inserted · workspace scope enforced · large batch chunked |
 | `UsageRollupJobTests` | Component (fake time) | aggregates correctly · re-run does not double count · late events for a closed day are included on the next run |
 | `UsageReportTests` | Component | totals equal the sum of recorded scripted calls · filters by date, feature, model · CSV shape · only admin/owner |
-| `PartitionMaintenanceTests` | Integration | creates future partitions · drops partitions beyond retention · never drops the current partition |
+| `PartitionMaintenanceTests` (`PrismRag.Infrastructure.Tests`) | Integration | creates future partitions · drops partitions beyond retention · never drops the current partition |
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
 

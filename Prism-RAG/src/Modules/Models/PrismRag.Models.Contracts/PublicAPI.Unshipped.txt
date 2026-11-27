@@ -253,6 +253,70 @@ PrismRag.Models.Contracts.UsableModelResponse.ProviderId.init -> void
 PrismRag.Models.Contracts.UsableModelResponse.Reference.get -> string!
 PrismRag.Models.Contracts.UsableModelResponse.Reference.init -> void
 PrismRag.Models.Contracts.UsableModelResponse.UsableModelResponse(string! Reference, string! Name, System.Guid InstanceId, string! InstanceName, string! ProviderId, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, int? ContextWindow, int? EmbeddingDimensions) -> void
+PrismRag.Models.Contracts.UsageErrorCodes
+PrismRag.Models.Contracts.UsageReportLine
+PrismRag.Models.Contracts.UsageReportLine.<Clone>$() -> PrismRag.Models.Contracts.UsageReportLine!
+PrismRag.Models.Contracts.UsageReportLine.CachedTokens.get -> long
+PrismRag.Models.Contracts.UsageReportLine.CachedTokens.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Calls.get -> long
+PrismRag.Models.Contracts.UsageReportLine.Calls.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Day.get -> System.DateOnly
+PrismRag.Models.Contracts.UsageReportLine.Day.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Deconstruct(out System.DateOnly Day, out string! Feature, out string! Provider, out string! Instance, out string! Model, out System.Guid? UserId, out long Calls, out long Failures, out long InputTokens, out long OutputTokens, out long CachedTokens, out long ReasoningTokens, out long DurationMilliseconds) -> void
+PrismRag.Models.Contracts.UsageReportLine.DurationMilliseconds.get -> long
+PrismRag.Models.Contracts.UsageReportLine.DurationMilliseconds.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Equals(PrismRag.Models.Contracts.UsageReportLine? other) -> bool
+PrismRag.Models.Contracts.UsageReportLine.Failures.get -> long
+PrismRag.Models.Contracts.UsageReportLine.Failures.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Feature.get -> string!
+PrismRag.Models.Contracts.UsageReportLine.Feature.init -> void
+PrismRag.Models.Contracts.UsageReportLine.InputTokens.get -> long
+PrismRag.Models.Contracts.UsageReportLine.InputTokens.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Instance.get -> string!
+PrismRag.Models.Contracts.UsageReportLine.Instance.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Model.get -> string!
+PrismRag.Models.Contracts.UsageReportLine.Model.init -> void
+PrismRag.Models.Contracts.UsageReportLine.OutputTokens.get -> long
+PrismRag.Models.Contracts.UsageReportLine.OutputTokens.init -> void
+PrismRag.Models.Contracts.UsageReportLine.Provider.get -> string!
+PrismRag.Models.Contracts.UsageReportLine.Provider.init -> void
+PrismRag.Models.Contracts.UsageReportLine.ReasoningTokens.get -> long
+PrismRag.Models.Contracts.UsageReportLine.ReasoningTokens.init -> void
+PrismRag.Models.Contracts.UsageReportLine.UsageReportLine(System.DateOnly Day, string! Feature, string! Provider, string! Instance, string! Model, System.Guid? UserId, long Calls, long Failures, long InputTokens, long OutputTokens, long CachedTokens, long ReasoningTokens, long DurationMilliseconds) -> void
+PrismRag.Models.Contracts.UsageReportLine.UserId.get -> System.Guid?
+PrismRag.Models.Contracts.UsageReportLine.UserId.init -> void
+PrismRag.Models.Contracts.UsageReportResponse
+PrismRag.Models.Contracts.UsageReportResponse.<Clone>$() -> PrismRag.Models.Contracts.UsageReportResponse!
+PrismRag.Models.Contracts.UsageReportResponse.Deconstruct(out System.DateOnly From, out System.DateOnly To, out System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsageReportLine!>! Lines, out PrismRag.Models.Contracts.UsageTotals! Totals) -> void
+PrismRag.Models.Contracts.UsageReportResponse.Equals(PrismRag.Models.Contracts.UsageReportResponse? other) -> bool
+PrismRag.Models.Contracts.UsageReportResponse.From.get -> System.DateOnly
+PrismRag.Models.Contracts.UsageReportResponse.From.init -> void
+PrismRag.Models.Contracts.UsageReportResponse.Lines.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsageReportLine!>!
+PrismRag.Models.Contracts.UsageReportResponse.Lines.init -> void
+PrismRag.Models.Contracts.UsageReportResponse.To.get -> System.DateOnly
+PrismRag.Models.Contracts.UsageReportResponse.To.init -> void
+PrismRag.Models.Contracts.UsageReportResponse.Totals.get -> PrismRag.Models.Contracts.UsageTotals!
+PrismRag.Models.Contracts.UsageReportResponse.Totals.init -> void
+PrismRag.Models.Contracts.UsageReportResponse.UsageReportResponse(System.DateOnly From, System.DateOnly To, System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsageReportLine!>! Lines, PrismRag.Models.Contracts.UsageTotals! Totals) -> void
+PrismRag.Models.Contracts.UsageTotals
+PrismRag.Models.Contracts.UsageTotals.<Clone>$() -> PrismRag.Models.Contracts.UsageTotals!
+PrismRag.Models.Contracts.UsageTotals.CachedTokens.get -> long
+PrismRag.Models.Contracts.UsageTotals.CachedTokens.init -> void
+PrismRag.Models.Contracts.UsageTotals.Calls.get -> long
+PrismRag.Models.Contracts.UsageTotals.Calls.init -> void
+PrismRag.Models.Contracts.UsageTotals.Deconstruct(out long Calls, out long Failures, out long InputTokens, out long OutputTokens, out long CachedTokens, out long ReasoningTokens, out long DurationMilliseconds) -> void
+PrismRag.Models.Contracts.UsageTotals.DurationMilliseconds.get -> long
+PrismRag.Models.Contracts.UsageTotals.DurationMilliseconds.init -> void
+PrismRag.Models.Contracts.UsageTotals.Equals(PrismRag.Models.Contracts.UsageTotals? other) -> bool
+PrismRag.Models.Contracts.UsageTotals.Failures.get -> long
+PrismRag.Models.Contracts.UsageTotals.Failures.init -> void
+PrismRag.Models.Contracts.UsageTotals.InputTokens.get -> long
+PrismRag.Models.Contracts.UsageTotals.InputTokens.init -> void
+PrismRag.Models.Contracts.UsageTotals.OutputTokens.get -> long
+PrismRag.Models.Contracts.UsageTotals.OutputTokens.init -> void
+PrismRag.Models.Contracts.UsageTotals.ReasoningTokens.get -> long
+PrismRag.Models.Contracts.UsageTotals.ReasoningTokens.init -> void
+PrismRag.Models.Contracts.UsageTotals.UsageTotals(long Calls, long Failures, long InputTokens, long OutputTokens, long CachedTokens, long ReasoningTokens, long DurationMilliseconds) -> void
 const PrismRag.Models.Contracts.ModelsErrorCodes.CapabilityMissing = "model.capability_missing" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNameTaken = "model.instance_name_taken" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.InstanceNotFound = "model.instance_not_found" -> string!
@@ -264,6 +328,7 @@ const PrismRag.Models.Contracts.ModelsErrorCodes.NotConfigured = "model.not_conf
 const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnavailable = "model.unavailable" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnknown = "model.provider_unknown" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ReferenceInvalid = "model.reference_invalid" -> string!
+const PrismRag.Models.Contracts.UsageErrorCodes.RangeInvalid = "usage.range_invalid" -> string!
 override PrismRag.Models.Contracts.AddManualModelRequest.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.AddManualModelRequest.GetHashCode() -> int
 override PrismRag.Models.Contracts.AddManualModelRequest.ToString() -> string!
@@ -308,6 +373,15 @@ override PrismRag.Models.Contracts.UpdateProviderInstanceRequest.ToString() -> s
 override PrismRag.Models.Contracts.UsableModelResponse.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.UsableModelResponse.GetHashCode() -> int
 override PrismRag.Models.Contracts.UsableModelResponse.ToString() -> string!
+override PrismRag.Models.Contracts.UsageReportLine.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UsageReportLine.GetHashCode() -> int
+override PrismRag.Models.Contracts.UsageReportLine.ToString() -> string!
+override PrismRag.Models.Contracts.UsageReportResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UsageReportResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.UsageReportResponse.ToString() -> string!
+override PrismRag.Models.Contracts.UsageTotals.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UsageTotals.GetHashCode() -> int
+override PrismRag.Models.Contracts.UsageTotals.ToString() -> string!
 static PrismRag.Models.Contracts.AddManualModelRequest.operator !=(PrismRag.Models.Contracts.AddManualModelRequest? left, PrismRag.Models.Contracts.AddManualModelRequest? right) -> bool
 static PrismRag.Models.Contracts.AddManualModelRequest.operator ==(PrismRag.Models.Contracts.AddManualModelRequest? left, PrismRag.Models.Contracts.AddManualModelRequest? right) -> bool
 static PrismRag.Models.Contracts.CheckConnectionRequest.operator !=(PrismRag.Models.Contracts.CheckConnectionRequest? left, PrismRag.Models.Contracts.CheckConnectionRequest? right) -> bool
@@ -341,4 +415,10 @@ static PrismRag.Models.Contracts.UpdateProviderInstanceRequest.operator !=(Prism
 static PrismRag.Models.Contracts.UpdateProviderInstanceRequest.operator ==(PrismRag.Models.Contracts.UpdateProviderInstanceRequest? left, PrismRag.Models.Contracts.UpdateProviderInstanceRequest? right) -> bool
 static PrismRag.Models.Contracts.UsableModelResponse.operator !=(PrismRag.Models.Contracts.UsableModelResponse? left, PrismRag.Models.Contracts.UsableModelResponse? right) -> bool
 static PrismRag.Models.Contracts.UsableModelResponse.operator ==(PrismRag.Models.Contracts.UsableModelResponse? left, PrismRag.Models.Contracts.UsableModelResponse? right) -> bool
+static PrismRag.Models.Contracts.UsageReportLine.operator !=(PrismRag.Models.Contracts.UsageReportLine? left, PrismRag.Models.Contracts.UsageReportLine? right) -> bool
+static PrismRag.Models.Contracts.UsageReportLine.operator ==(PrismRag.Models.Contracts.UsageReportLine? left, PrismRag.Models.Contracts.UsageReportLine? right) -> bool
+static PrismRag.Models.Contracts.UsageReportResponse.operator !=(PrismRag.Models.Contracts.UsageReportResponse? left, PrismRag.Models.Contracts.UsageReportResponse? right) -> bool
+static PrismRag.Models.Contracts.UsageReportResponse.operator ==(PrismRag.Models.Contracts.UsageReportResponse? left, PrismRag.Models.Contracts.UsageReportResponse? right) -> bool
+static PrismRag.Models.Contracts.UsageTotals.operator !=(PrismRag.Models.Contracts.UsageTotals? left, PrismRag.Models.Contracts.UsageTotals? right) -> bool
+static PrismRag.Models.Contracts.UsageTotals.operator ==(PrismRag.Models.Contracts.UsageTotals? left, PrismRag.Models.Contracts.UsageTotals? right) -> bool
 ~override PrismRag.Models.Contracts.ModelRef.Equals(object obj) -> bool

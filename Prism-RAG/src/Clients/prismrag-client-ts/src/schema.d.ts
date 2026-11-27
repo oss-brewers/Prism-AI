@@ -626,6 +626,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetWorkspaceUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/usage/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExportWorkspaceUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1212,6 +1244,117 @@ export interface components {
              * @description The width of its vectors, for an embedding model.
              */
             embeddingDimensions: null | number | string;
+        };
+        /** @description One line of a usage report: a day's use of one model by one feature for one user. */
+        UsageReportLine: {
+            /**
+             * Format: date
+             * @description The day, in UTC.
+             */
+            day: string;
+            /** @description The feature, such as `chat`, or empty when none was named. */
+            feature: string;
+            /** @description The provider. */
+            provider: string;
+            /** @description The provider instance, or empty when it is not known. */
+            instance: string;
+            /** @description The model, or empty when the work was not a model call. */
+            model: string;
+            /**
+             * Format: uuid
+             * @description The user, or null for the platform's own work.
+             */
+            userId: null | string;
+            /**
+             * Format: int64
+             * @description The calls.
+             */
+            calls: number | string;
+            /**
+             * Format: int64
+             * @description The calls that failed or were cancelled.
+             */
+            failures: number | string;
+            /**
+             * Format: int64
+             * @description The tokens sent.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens received.
+             */
+            outputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens served from the provider's cache.
+             */
+            cachedTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens spent reasoning.
+             */
+            reasoningTokens: number | string;
+            /**
+             * Format: int64
+             * @description The time the calls took together.
+             */
+            durationMilliseconds: number | string;
+        };
+        /** @description A workspace's model use over a period (FR-MOD-014): a line per day, feature, model and user, and the totals. */
+        UsageReportResponse: {
+            /**
+             * Format: date
+             * @description The first day of the period.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description The last day of the period.
+             */
+            to: string;
+            /** @description The lines, by day, then feature, model and user. */
+            lines: components["schemas"]["UsageReportLine"][];
+            /** @description The sums of the lines. */
+            totals: components["schemas"]["UsageTotals"];
+        };
+        /** @description The sums of a usage report. */
+        UsageTotals: {
+            /**
+             * Format: int64
+             * @description The calls.
+             */
+            calls: number | string;
+            /**
+             * Format: int64
+             * @description The calls that failed or were cancelled.
+             */
+            failures: number | string;
+            /**
+             * Format: int64
+             * @description The tokens sent.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens received.
+             */
+            outputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens served from the provider's cache.
+             */
+            cachedTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens spent reasoning.
+             */
+            reasoningTokens: number | string;
+            /**
+             * Format: int64
+             * @description The time the calls took together.
+             */
+            durationMilliseconds: number | string;
         };
         /** @description A workspace as one of its members sees it. */
         WorkspaceResponse: {
@@ -4641,6 +4784,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsableModelResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetWorkspaceUsage: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                feature?: string;
+                model?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ExportWorkspaceUsage: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                feature?: string;
+                model?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Bad Request */

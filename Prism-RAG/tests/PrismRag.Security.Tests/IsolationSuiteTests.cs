@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -114,11 +115,47 @@ internal sealed class DefaultModelSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A usage event of the workspace (Models), reported at <c>/api/v1/workspaces/{workspaceId}/usage</c>; written through the host's usage sink.</summary>
+internal sealed class UsageEventSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Usage.UsageEventRow, PrismRag.Models", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"usage-feature-{IdFactory.System.NewGuid():N}";
+        await host.App.Services.GetRequiredService<IUsageSink>().WriteAsync(
+            [new UsageRecord { Workspace = workspace, Kind = UsageKind.Chat, Provider = "scripted", Model = "scripted-chat", Source = secret, OccurredAt = TimeProvider.System.GetUtcNow(), InputTokens = 1 }],
+            TestContext.Current.CancellationToken);
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>A day of the workspace's usage (Models), reported with the events; the scheduler rolls it up, so the seed is written as the table's owner.</summary>
+internal sealed class UsageDailySeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Models.Usage.UsageDailyRow, PrismRag.Models", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"usage-daily-{IdFactory.System.NewGuid():N}";
+        await using var connection = new Npgsql.NpgsqlConnection(host.Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var insert = new Npgsql.NpgsqlCommand(
+            "INSERT INTO usage_daily (workspace_id, day, kind, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms, updated_at) "
+            + "VALUES (@workspace, current_date, 'chat', @feature, 'scripted', 'main', 'scripted-chat', '00000000-0000-0000-0000-000000000000', 1, 0, 1, 1, 0, 0, 1, now())",
+            connection);
+        insert.Parameters.AddWithValue("workspace", workspace.Value);
+        insert.Parameters.AddWithValue("feature", secret);
+        await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

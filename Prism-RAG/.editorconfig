@@ -190,6 +190,14 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
 
+# CA2100: the statements of partition maintenance are the dialect's own, or built from table and partition names that SqlIdentifier has checked.
+[src/BuildingBlocks/PrismRag.Infrastructure/Persistence/Partitions.cs]
+dotnet_diagnostic.CA2100.severity = none
+
+# RS0030: the scripted server of the model kits warms itself up with a request of its own, in the test process, where no resilience or guard applies.
+[tests/PrismRag.Conformance/ProviderHttpScript.cs]
+dotnet_diagnostic.RS0030.severity = none
+
 # CA1308: email addresses are kept in lower case, the form people read and type; the column compares without case anyway.
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none

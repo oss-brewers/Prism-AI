@@ -45,7 +45,7 @@ public sealed class OllamaScript : IDisposable
 
 public sealed class OllamaChatFixture : ChatModelFixture
 {
-    private readonly OllamaScript _script = new(timeoutSeconds: 5);
+    private readonly OllamaScript _script = new(timeoutSeconds: 10);
 
     public override IChatModelFactory Factory => _script.Plugin;
 

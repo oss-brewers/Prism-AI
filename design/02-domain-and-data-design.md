@@ -65,7 +65,7 @@ Chunks are not a relational entity: they live in the search index (section 5) an
 | Tenancy column | Every workspace-owned table has `workspace_id uuid not null`, first column of every secondary index |
 | Timestamps | `timestamptz`; `created_at`, `updated_at` set by an interceptor from `TimeProvider` |
 | Authorship | `created_by`, `updated_by` (user or service principal) set by the same interceptor |
-| Concurrency | PostgreSQL `xmin` as the EF concurrency token, a shadow property of that name on every entity with a table, surfaced to the API as an entity tag |
+| Concurrency | PostgreSQL `xmin` as the EF concurrency token, a shadow property of that name on every entity with a table, surfaced to the API as an entity tag; an append-only row (`[AppendOnlyRow]`, such as a usage event) has none, as nothing updates it and PostgreSQL cannot return a system column from an insert into a partitioned table |
 | Foreign keys | Declared within a module with explicit delete behaviour. Across modules, identifiers are stored without a database foreign key and integrity is kept by events |
 | Enumerations | Stored as short text values, validated by check constraints |
 | Structured settings | `jsonb` columns mapped to typed owned objects with a `schema_version` property, their keys in snake case like the columns; never untyped dictionaries in code |
@@ -99,8 +99,8 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `instance_models` ws | `instance_id`, `model_name`, `capabilities` (flags), `context_window`, `max_output_tokens`, `dimensions`, `tokenizer_id`, `enabled`, `is_manual`, `extra` jsonb | Overrides and manually added models; discovered models are cached, not stored |
 | `default_models` ws | `capability`, `model`, `instance`, `provider` (unique per workspace + capability) | A default names its instance; renaming the instance renames it, deleting the instance removes it |
 | `model_groups` ws, `model_group_members` | group `name`; member `position`, model reference | Failover chain |
-| `usage_events` ws (partitioned) | `occurred_at`, `user_id`, `feature`, `resource_id`, `provider`, `instance`, `model`, `input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `duration_ms`, `outcome` | Written in batches |
-| `usage_daily` ws | `day`, `feature`, `model…`, sums | Rolled up by the scheduler role |
+| `usage_events` ws (partitioned) | `occurred_at`, `user_id`, `kind`, `feature`, `resource_id`, `provider`, `instance`, `model`, `input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `units`, `duration_ms`, `outcome` | Written in batches by `DatabaseUsageSink`; kept 13 months (`PrismRag:Models:Usage:EventRetentionMonths`); append-only, so without a row version |
+| `usage_daily` ws | `day`, `kind`, `feature`, `provider`, `instance`, `model`, `user_id` (the empty id for the platform's own work); `calls`, `failures` and the sums | Rolled up by the scheduler role every hour from yesterday's and today's events, replacing what it held for them; kept beyond the events, and read by the report for older days |
 
 ### 4.3 Knowledge
 

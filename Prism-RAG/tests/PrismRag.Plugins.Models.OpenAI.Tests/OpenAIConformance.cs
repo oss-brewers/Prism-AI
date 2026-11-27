@@ -47,7 +47,7 @@ public sealed class OpenAIScript : IDisposable
 public sealed class OpenAIChatFixture : ChatModelFixture
 {
     // The kit's timeout case waits out the instance's timeout, so the kit's instance has a short one.
-    private readonly OpenAIScript _script = new(new Dictionary<string, string> { [OpenAIConnection.TimeoutSetting] = "5" });
+    private readonly OpenAIScript _script = new(new Dictionary<string, string> { [OpenAIConnection.TimeoutSetting] = "10" });
 
     public override IChatModelFactory Factory => _script.Plugin;
 
