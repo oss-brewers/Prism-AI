@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Common;
+using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
 
@@ -8,7 +9,8 @@ namespace PrismRag.Testing.Models;
 /// <summary>
 /// A model provider for tests, registered by the in-memory plugin as <c>scripted</c>. It accepts one API key, lists
 /// two models and ships three presets, and its <c>mode</c> setting makes it behave like a provider without a listing
-/// (<c>presets</c>), one whose listing fails (<c>failing</c>), or one that never answers (<c>hang</c>). A refused key
+/// (<c>presets</c>), one whose listing fails (<c>failing</c>), one that never answers (<c>hang</c>), one whose chat echoes every prompt (<c>echo</c>), or one whose chat
+/// fails every call (<c>down</c>). A refused key
 /// is quoted back in the message, as careless providers do, so that a test can prove the platform masks it. Its
 /// <c>requestsPerMinute</c> and <c>tokensPerMinute</c> settings give an instance rate limits.
 /// </summary>
@@ -43,7 +45,7 @@ public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProvider
               "properties": {
                 "organisation": { "type": "string", "title": "Organisation" },
                 "retries": { "type": "integer", "title": "Retries" },
-                "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang"] },
+                "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang", "echo", "down"] },
                 "requestsPerMinute": { "type": "integer", "title": "Requests a minute" },
                 "tokensPerMinute": { "type": "integer", "title": "Tokens a minute" }
               }
@@ -99,7 +101,13 @@ public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProvider
     }
 
     /// <inheritdoc />
-    public IChatClient CreateChatClient(ProviderInstance instance, ModelDescriptor model) => new ScriptedChatClient();
+    public IChatClient CreateChatClient(ProviderInstance instance, ModelDescriptor model) => Mode(instance) switch
+    {
+        // An instance in echo mode answers every prompt with itself; one that is down fails every call.
+        "echo" => new ScriptedChatClient { EchoWhenUnscripted = true },
+        "down" => new ScriptedChatClient { FailWhenUnscripted = () => new TransientPortException("The scripted provider is down.") },
+        _ => new ScriptedChatClient(),
+    };
 
     /// <inheritdoc />
     public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(ProviderInstance instance, ModelDescriptor model)

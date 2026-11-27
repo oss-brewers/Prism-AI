@@ -3,6 +3,7 @@ PrismRag.Client.PrismRagClient
 PrismRag.Client.PrismRagClient.Api.get -> PrismRag.Client.Generated.PrismRagApiClient!
 PrismRag.Client.PrismRagClient.Dispose() -> void
 PrismRag.Client.PrismRagClient.Http.get -> System.Net.Http.HttpClient!
+PrismRag.Client.PrismRagClient.PostEventsAsync<TBody>(string! path, TBody body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
 PrismRag.Client.PrismRagClient.StreamEventsAsync(string! path, string? lastEventId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Client.ServerEvent!>!
 PrismRag.Client.PrismRagClient.V1.get -> PrismRag.Client.Generated.Api.V1.V1RequestBuilder!
 PrismRag.Client.PrismRagClient.Workspace.get -> string?

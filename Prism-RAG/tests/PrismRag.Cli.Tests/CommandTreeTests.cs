@@ -27,6 +27,22 @@ public sealed class CommandTreeTests
     [InlineData("admin bootstrap --server https://rag.example.com --code abc --email a@example.com --display-name Admin --password-stdin")]
     [InlineData("admin migrate --dry-run --connection-string Host=db --migrator /opt/prismrag/PrismRag.Migrator")]
     [InlineData("admin status")]
+    [InlineData("provider catalog")]
+    [InlineData("provider instance list -o json")]
+    [InlineData("provider instance add openai --name main --base-url https://api.example.com/v1 --region eu --setting organisation=acme --api-key-stdin")]
+    [InlineData("provider instance check main")]
+    [InlineData("provider instance remove main --yes")]
+    [InlineData("provider models list main --refresh")]
+    [InlineData("provider models enable main gpt-4o")]
+    [InlineData("provider models disable main gpt-4o")]
+    [InlineData("provider models add main my-model --capability chat --capability tools --context-window 8192 --max-output-tokens 1024")]
+    [InlineData("provider models remove main my-model --yes")]
+    [InlineData("provider default get")]
+    [InlineData("provider default set chat gpt-4o@main@openai")]
+    [InlineData("provider default reset chat")]
+    [InlineData("model chat --model gpt-4o@main@openai --system Be-brief --max-output-tokens 100 What is RAG?")]
+    [InlineData("model chat")]
+    [InlineData("model embed --model e@main@openai --dimensions 256 one two")]
     [InlineData("admin config explain --directory /srv/prismrag --environment Production")]
     public void Every_command__parses_its_options(string commandLine)
     {
@@ -43,6 +59,9 @@ public sealed class CommandTreeTests
     [InlineData("workspace use")]
     [InlineData("auth login --server not a url")]
     [InlineData("nonsense")]
+    [InlineData("provider instance add openai")]
+    [InlineData("provider models add main my-model --capability chat")]
+    [InlineData("provider default set chat")]
     public void A_wrong_command_line__is_refused(string commandLine) =>
         CommandTree.Build(Environment).Parse(commandLine.Split(' ')).Errors.Should().NotBeEmpty();
 
@@ -152,7 +171,7 @@ public sealed class CommandTreeTests
         var result = await cli.RunAsync("--help");
 
         result.ExitCode.Should().Be(0);
-        result.Output.Should().Contain("auth").And.Contain("workspace").And.Contain("key").And.Contain("admin");
+        result.Output.Should().Contain("auth").And.Contain("workspace").And.Contain("key").And.Contain("provider").And.Contain("model").And.Contain("admin");
     }
 
     [Theory]

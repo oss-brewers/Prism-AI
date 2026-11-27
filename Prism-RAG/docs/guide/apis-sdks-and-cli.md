@@ -173,7 +173,7 @@ Console.WriteLine($"{me?.DisplayName} <{me?.Email}>");
 | `MaxRetries` | `3` | Retries of a request refused with 429, 503 or 504, after the time the server asks for |
 | `Transport`, `Timeout` | — | Custom handler; request timeout |
 
-Errors surface as the generated `Problem` exception with the stable code; `Problems.Describe` formats one for people. `StreamEventsAsync` follows an event stream with reconnection; `client.Http` is the underlying `HttpClient` with the same credential, for anything the generated API does not cover.
+Errors surface as the generated `Problem` exception with the stable code; `Problems.Describe` formats one for people. `StreamEventsAsync` follows an event stream with reconnection; `PostEventsAsync` posts a request whose answer is an event stream, such as the playground's, without retrying or resuming it; `client.Http` is the underlying `HttpClient` with the same credential, for anything the generated API does not cover.
 
 ### TypeScript: `@prismrag/client`
 
@@ -224,6 +224,8 @@ Every problem document becomes an `ApiError` with `status`, `code`, `errors` and
 | `prismrag key list` | Your keys in the current workspace |
 | `prismrag key create --name <n> --scope <s> [--scope <s>…] [--expires <date>]` | Create a key; its secret is shown once (needs a session, not a key) |
 | `prismrag key revoke <id> [--yes]` | Revoke a key; `--yes` is required when nobody is at the terminal |
+| `prismrag provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset` | The workspace's model providers, their models and its default models; see [Model providers](model-providers.md#the-cli-available-wp-29) |
+| `prismrag model chat [--model <ref>] [prompt…]`, `prismrag model embed [--model <ref>] [text…]` | The playground: try a model; the answer of `chat` is printed as it arrives |
 | `prismrag admin bootstrap --server <url> [--code] [--email] [--display-name] [--password-stdin]` | Create the first platform administrator with the code from the API host's log; the profile then names the server, so `auth login` needs no `--server` |
 | `prismrag admin migrate [--dry-run] [--connection-string] [--migrator]` | Run the migrator on this machine, then report each module; `--dry-run` lists pending migrations |
 | `prismrag admin status` | The deployment's version, environment, host roles and plugins (from `GET /api/v1/system/info`) |
@@ -260,7 +262,7 @@ prismrag workspace list --profile ci --output json
 
 ### Designed commands (WP-9.4 and the feature work packages)
 
-The full command set of [product 05 §9](../../../product/05-api-and-integration-surface.md#9-command-line-client): `workspace members list|invite|remove`; `provider` (`catalog`, `instance list|add|check|remove`, `models list|enable|disable`, `default get|set`, from WP-2.9); `dataset`, `document`, `chunk` (from WP-3.13); `retrieve`; `assistant` (`ask` streams); `agent` (`run` streams, `runs list|get|cancel`); `pipeline`; `model` (a terminal playground); `admin status|users|settings get|set|plugins list|jobs|search …|models install|secrets rotate|diagnostics`; shell completion. Product 05 §9 also names a global `--workspace` option, which the current CLI does not have; use `workspace use` or the profile instead.
+The full command set of [product 05 §9](../../../product/05-api-and-integration-surface.md#9-command-line-client): `workspace members list|invite|remove`; `dataset`, `document`, `chunk` (from WP-3.13); `retrieve`; `assistant` (`ask` streams); `agent` (`run` streams, `runs list|get|cancel`); `pipeline`; `model` (a terminal playground); `admin status|users|settings get|set|plugins list|jobs|search …|models install|secrets rotate|diagnostics`; shell completion. Product 05 §9 also names a global `--workspace` option, which the current CLI does not have; use `workspace use` or the profile instead.
 
 ## OpenAI-compatible API
 

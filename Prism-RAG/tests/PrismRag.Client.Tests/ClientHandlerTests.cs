@@ -112,6 +112,39 @@ public sealed class ClientHandlerTests
         FluentActions.Invoking(() => client.StreamEventsAsync(" ")).Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public async Task A_posted_stream__sends_the_body_and_reads_the_events__and_a_refusal_is_thrown_as_its_problem()
+    {
+        const string Stream = "event: delta\ndata: {\"text\":\"Hi\"}\n\nevent: done\ndata: {}\n\n";
+        string? sent = null;
+        var transport = new Recording(request =>
+        {
+            sent = request.Content!.ReadAsStringAsync(Cancellation).GetAwaiter().GetResult();
+            return sent.Contains("refused", StringComparison.Ordinal)
+                ? Json("""{ "status": 400, "title": "Failed", "detail": "Write a prompt.", "code": "validation.failed" }""", HttpStatusCode.BadRequest)
+                : sent.Contains("broken", StringComparison.Ordinal)
+                    ? new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent("upstream", Encoding.UTF8, "text/plain") }
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Stream, Encoding.UTF8, "text/event-stream") };
+        });
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = new Uri("https://rag.example.com"), ApiKey = "k", Transport = transport, MaxRetries = 0 });
+
+        var events = new List<ServerEvent>();
+        await foreach (var item in client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "Hello" }, Cancellation))
+        {
+            events.Add(item);
+        }
+
+        events.Select(item => item.Event).Should().Equal("delta", "done");
+        sent.Should().Contain("\"prompt\":\"Hello\"");
+        transport.Requests[0].Headers.Accept.ToString().Should().Contain("text/event-stream");
+        var refused = async () => await client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "refused" }, Cancellation).ToListAsync(Cancellation);
+        var problem = (await refused.Should().ThrowAsync<Problem>()).Which;
+        problem.Code.Should().Be("validation.failed");
+        problem.ResponseStatusCode.Should().Be(400);
+        var broken = async () => await client.PostEventsAsync("/api/v1/models/chat", new PlaygroundChatRequest { Model = "m@i@p", Prompt = "broken" }, Cancellation).ToListAsync(Cancellation);
+        (await broken.Should().ThrowAsync<Problem>()).Which.ResponseStatusCode.Should().Be(502);
+    }
+
     private sealed class DroppingAfter(string text) : MemoryStream(Encoding.UTF8.GetBytes(text))
     {
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)

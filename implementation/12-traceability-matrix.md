@@ -43,7 +43,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-MOD-015 | 9.5 | `ModelGroupEndpointsTests` (balance query cases) |
 | FR-MOD-016 | 2.4 | `TiktokenTokenCounterTests`, `FallbackTokenCounterTests`, `TokenBudgetTests` |
 | FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | `<Provider>ChatConformance`, `<Provider>EmbeddingConformance`, `HttpRerankConformance` |
-| FR-MOD-018 | 2.9, 9.5 | `ModelProvidersPageTests`, `ProviderCommandsTests` |
+| FR-MOD-018 | 2.9, 9.5 | `PlaygroundTests`, `ModelProvidersPageTests`, `ProviderCommandsTests` |
 
 ### 1.3 Datasets and files
 

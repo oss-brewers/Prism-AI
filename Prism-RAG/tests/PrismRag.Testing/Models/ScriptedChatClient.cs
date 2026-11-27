@@ -55,6 +55,15 @@ public sealed class ScriptedChatClient(TimeProvider? timeProvider = null) : ICha
     /// <summary>The model id reported in responses.</summary>
     public string ModelId { get; init; } = "scripted";
 
+    /// <summary>
+    /// When true, a request the script has no turn for is answered by echoing its last user message, streamed in two
+    /// chunks, instead of failing; for tests that drive the client from outside the process, such as the playground's.
+    /// </summary>
+    public bool EchoWhenUnscripted { get; init; }
+
+    /// <summary>When set, a request the script has no turn for throws this, as a provider that is down does.</summary>
+    public Func<Exception>? FailWhenUnscripted { get; init; }
+
     /// <summary>Scripts a text answer.</summary>
     public ScriptedChatClient Reply(string text) => Reply(new ChatMessage(ChatRole.Assistant, text));
 
@@ -208,6 +217,16 @@ public sealed class ScriptedChatClient(TimeProvider? timeProvider = null) : ICha
         {
             _requests.Add(request);
             _turns.TryDequeue(out turn);
+        }
+
+        if (turn is null && FailWhenUnscripted is { } fail)
+        {
+            throw fail();
+        }
+
+        if (turn is null && EchoWhenUnscripted)
+        {
+            turn = new Turn { Message = new ChatMessage(ChatRole.Assistant, $"You said: {request.LastUserText}"), Chunks = ["You said: ", request.LastUserText] };
         }
 
         if (turn is null)

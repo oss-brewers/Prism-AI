@@ -59,9 +59,18 @@ A **shared** resource resolves its models in its owner's workspace, so members, 
 
 Example: creating a dataset without choosing an embedding model uses the workspace's default embedding model.
 
-### Trying a model (designed)
+### Trying a model (available from the API and the CLI, WP-2.9)
 
-A **playground** lets an admin send a test prompt (streaming) or an embedding request to any configured model and see the output and token usage (WP-2.9, R1). Rerank, transcription and synthesis tabs follow (WP-9.5, R3). From the terminal: `prismrag model chat` and `prismrag model embed`.
+The **playground** lets an owner or admin send a test prompt or an embedding request to any model of the workspace and see the output and token usage. A call is metered like any other, under the feature `playground`. Rerank, transcription and synthesis follow (WP-9.5, R3).
+
+```bash
+prismrag model chat --model gpt-4o@main@openai What is retrieval-augmented generation?
+prismrag model embed --model text-embedding-3-small@main@openai "first text" "second text"
+```
+
+Without `--model`, the workspace's default chat or embedding model is used. `model chat` prints the answer as it arrives, then the tokens it used on standard error; with `-o json` it prints one document with the text, the reasoning, the finish reason and the usage.
+
+`POST /api/v1/models/chat` takes `{ model, prompt, system, maxOutputTokens, temperature }` and answers `text/event-stream` with the chat events `content.delta` and `reasoning.delta` (`{ text }`), `usage` (`{ usage: { inputTokens, outputTokens, durationMilliseconds } }`), `message.completed` (`{ finishReason }`) and, if the answer fails after it began, `error` (`{ code, detail }`). Every event has an `id` and `schemaVersion`. The answer is not resumed after a dropped connection: ask again. A failure before it begins is a problem document (`model.unavailable`, `model.reference_invalid`, …). `POST /api/v1/models/embed` takes `{ model, inputs, dimensions }`, one to sixteen texts, and answers `{ model, dimensions, vectors, usage }`.
 
 ### Usage (available, WP-2.7)
 
@@ -144,6 +153,7 @@ Every route acts in the workspace the request acts in (the `X-Workspace-Id` head
 | `GET /api/v1/default-models` | Every member | The default of each capability: `chat`, `embedding`, `rerank`, `vision`, `speech-to-text`, `text-to-speech`, `document-ocr` |
 | `PUT`, `DELETE /api/v1/default-models/{capability}` | Owner, Admin | Set a default (`{ "model": "model@instance@provider" }`), or reset it |
 | `GET /api/v1/models[?capability=]` | Every member | The enabled models of every instance that can do what is asked, for the features' selectors |
+| `POST /api/v1/models/chat`, `POST /api/v1/models/embed` | Owner, Admin | The playground: a test prompt, its answer streamed; a test embedding |
 | `GET /workspaces/{id}/usage`, `/usage/export`; `/model-groups` | | Usage available (WP-2.7); model groups designed, with WP-9.5 |
 
 A default names its instance: renaming the instance renames the default, and deleting the instance removes it. A default must be enabled and able to do its capability (`vision` needs chat and vision).
@@ -160,9 +170,25 @@ A default names its instance: renaming the instance renames the default, and del
 
 **Platform defaults (FR-MOD-010).** An operator sets `PrismRag:Models:PlatformDefaults:<capability>` to a model reference, such as `PrismRag:Models:PlatformDefaults:chat = gpt-4o@main@openai` (environment variable `PrismRag__Models__PlatformDefaults__chat`). Every workspace created afterwards starts with these defaults; a host refuses to start when a key is not a capability with a default or a value is not a reference. The default names an instance by its name, so it applies once the workspace has an instance of that name.
 
-### Designed CLI (WP-2.9)
+### The CLI (available, WP-2.9)
 
-`prismrag provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset`, `model chat|embed`.
+| Command | Does |
+|---|---|
+| `prismrag provider catalog` | The providers this deployment can connect to |
+| `prismrag provider instance list` | The workspace's instances, with the hint of each key |
+| `prismrag provider instance add <provider> --name <n> [--base-url <url>] [--region <r>] [--setting name=value…] [--api-key-stdin]` | Add an instance; the key is read from standard input and never shown again |
+| `prismrag provider instance check <id-or-name>` | Check that the deployment reaches the provider; exit code 1 when it does not |
+| `prismrag provider instance remove <id-or-name> [--yes]` | Remove an instance |
+| `prismrag provider models list <instance> [--refresh]` | The instance's models: source, enabled, capabilities, context window |
+| `prismrag provider models enable|disable <instance> <model>` | Let features choose a model, or stop them |
+| `prismrag provider models add <instance> <model> --capability <c>… --context-window <n> [--max-output-tokens <n>] [--dimensions <n>]` | Add a model by hand |
+| `prismrag provider models remove <instance> <model> [--yes]` | Remove a model added by hand |
+| `prismrag provider default get` | The default model of each capability |
+| `prismrag provider default set <capability> <model@instance@provider>`, `reset <capability>` | Choose or reset a default |
+| `prismrag model chat [--model <ref>] [--system <s>] [--max-output-tokens <n>] [prompt…]` | The playground: a prompt from the arguments or standard input |
+| `prismrag model embed [--model <ref>] [--dimensions <n>] [text…]` | The playground: texts from the arguments or the lines of standard input |
+
+An instance is named by its id or its name; when two instances share a name, give the id.
 
 ### Open points
 

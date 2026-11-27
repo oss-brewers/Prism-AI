@@ -643,6 +643,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlaygroundChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/embed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlaygroundEmbed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/usage": {
         parameters: {
             query?: never;
@@ -1053,6 +1085,92 @@ export interface components {
         PasswordResetRequestRequest: {
             /** @description The email address of the account. */
             email: string;
+        };
+        /**
+         * @description The data of one event of a streamed test answer, with the names of the chat events (product document 05, section
+         *     4.1): `content.delta` and `reasoning.delta` carry text, `usage` what the call used,
+         *     `message.completed` why the answer stopped, and `error` the code and detail of a failure after the answer
+         *     began. A failure before it begins is a problem document instead.
+         */
+        PlaygroundChatEvent: {
+            /**
+             * Format: int32
+             * @description The version of the event's schema.
+             * @default 1
+             */
+            schemaVersion: number | string;
+            /** @description The text of a delta. */
+            text?: null | string;
+            /** @description Why the answer stopped, such as `stop` or `length`. */
+            finishReason?: null | string;
+            usage?: null | components["schemas"]["PlaygroundUsage"];
+            /** @description The error code, such as `model.unavailable`. */
+            code?: null | string;
+            /** @description What went wrong, for a person. */
+            detail?: null | string;
+        };
+        /** @description A test prompt to a model of the workspace (FR-MOD-018), whose answer is streamed back. */
+        PlaygroundChatRequest: {
+            /** @description The model, `model@instance@provider`. */
+            model: string;
+            /** @description What to ask. */
+            prompt: string;
+            /** @description Instructions that come before the prompt, if any. */
+            system?: null | string;
+            /**
+             * Format: int32
+             * @description The most tokens the answer may have; the model's own limit when not given.
+             */
+            maxOutputTokens?: null | number | string;
+            /**
+             * Format: float
+             * @description The sampling temperature; the model's default when not given.
+             */
+            temperature?: null | number | string;
+        };
+        /** @description Texts to embed with a model of the workspace (FR-MOD-018). */
+        PlaygroundEmbedRequest: {
+            /** @description The model, `model@instance@provider`. */
+            model: string;
+            /** @description The texts, one to sixteen. */
+            inputs: string[];
+            /**
+             * Format: int32
+             * @description The dimensions to ask for, where the model can shorten its vectors.
+             */
+            dimensions?: null | number | string;
+        };
+        /** @description The vectors of a test embedding, in the order of the inputs. */
+        PlaygroundEmbedResponse: {
+            /** @description The model that made them. */
+            model: string;
+            /**
+             * Format: int32
+             * @description The length of each vector.
+             */
+            dimensions: number | string;
+            /** @description One vector for each input. */
+            vectors: (number | string)[][];
+            /** @description What the call used; embeddings have no output tokens. */
+            usage: components["schemas"]["PlaygroundUsage"];
+        };
+        /** @description What a test call used, as the provider reported it. */
+        PlaygroundUsage: {
+            /**
+             * Format: int64
+             * @description Tokens of the request.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description Tokens of the answer.
+             */
+            outputTokens: number | string;
+            /**
+             * Format: double
+             * @description From the request to the end of the answer.
+             */
+            durationMilliseconds: number | string;
         };
         PluginInfo: {
             id: string;
@@ -4872,6 +4990,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsableModelResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PlaygroundChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaygroundChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["PlaygroundChatEvent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PlaygroundEmbed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaygroundEmbedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaygroundEmbedResponse"];
                 };
             };
             /** @description Bad Request */

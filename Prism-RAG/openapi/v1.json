@@ -4162,6 +4162,166 @@
         }
       }
     },
+    "/api/v1/models/chat": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "PlaygroundChat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaygroundChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaygroundChatEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/embed": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "operationId": "PlaygroundEmbed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaygroundEmbedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaygroundEmbedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/usage": {
       "get": {
         "tags": [
@@ -5304,6 +5464,224 @@
         },
         "additionalProperties": false,
         "description": "A request for a password-reset email."
+      },
+      "PlaygroundChatEvent": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version of the event\u0027s schema.",
+            "format": "int32",
+            "default": 1
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text of a delta."
+          },
+          "finishReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the answer stopped, such as \u0060stop\u0060 or \u0060length\u0060."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the call used.",
+                "$ref": "#/components/schemas/PlaygroundUsage"
+              }
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The error code, such as \u0060model.unavailable\u0060."
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What went wrong, for a person."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The data of one event of a streamed test answer, with the names of the chat events (product document 05, section\n4.1): \u0060content.delta\u0060 and \u0060reasoning.delta\u0060 carry text, \u0060usage\u0060 what the call used,\n\u0060message.completed\u0060 why the answer stopped, and \u0060error\u0060 the code and detail of a failure after the answer\nbegan. A failure before it begins is a problem document instead."
+      },
+      "PlaygroundChatRequest": {
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model, \u0060model@instance@provider\u0060."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "What to ask."
+          },
+          "system": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Instructions that come before the prompt, if any."
+          },
+          "maxOutputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The most tokens the answer may have; the model\u0027s own limit when not given.",
+            "format": "int32"
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The sampling temperature; the model\u0027s default when not given.",
+            "format": "float"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A test prompt to a model of the workspace (FR-MOD-018), whose answer is streamed back."
+      },
+      "PlaygroundEmbedRequest": {
+        "required": [
+          "model",
+          "inputs"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model, \u0060model@instance@provider\u0060."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The texts, one to sixteen."
+          },
+          "dimensions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The dimensions to ask for, where the model can shorten its vectors.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Texts to embed with a model of the workspace (FR-MOD-018)."
+      },
+      "PlaygroundEmbedResponse": {
+        "required": [
+          "model",
+          "dimensions",
+          "vectors",
+          "usage"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model that made them."
+          },
+          "dimensions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The length of each vector.",
+            "format": "int32"
+          },
+          "vectors": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "format": "float"
+              }
+            },
+            "description": "One vector for each input."
+          },
+          "usage": {
+            "description": "What the call used; embeddings have no output tokens.",
+            "$ref": "#/components/schemas/PlaygroundUsage"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The vectors of a test embedding, in the order of the inputs."
+      },
+      "PlaygroundUsage": {
+        "required": [
+          "inputTokens",
+          "outputTokens",
+          "durationMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Tokens of the request.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Tokens of the answer.",
+            "format": "int64"
+          },
+          "durationMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "From the request to the end of the answer.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a test call used, as the provider reported it."
       },
       "PluginInfo": {
         "required": [

@@ -162,6 +162,74 @@ PrismRag.Models.Contracts.ModelUse.Requires.init -> void
 PrismRag.Models.Contracts.ModelUse.ResourceId.get -> string?
 PrismRag.Models.Contracts.ModelUse.ResourceId.init -> void
 PrismRag.Models.Contracts.ModelsErrorCodes
+PrismRag.Models.Contracts.PlaygroundChatEvent
+PrismRag.Models.Contracts.PlaygroundChatEvent.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundChatEvent!
+PrismRag.Models.Contracts.PlaygroundChatEvent.Code.get -> string?
+PrismRag.Models.Contracts.PlaygroundChatEvent.Code.init -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.Deconstruct(out int SchemaVersion, out string? Text, out string? FinishReason, out PrismRag.Models.Contracts.PlaygroundUsage? Usage, out string? Code, out string? Detail) -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.Detail.get -> string?
+PrismRag.Models.Contracts.PlaygroundChatEvent.Detail.init -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.Equals(PrismRag.Models.Contracts.PlaygroundChatEvent? other) -> bool
+PrismRag.Models.Contracts.PlaygroundChatEvent.FinishReason.get -> string?
+PrismRag.Models.Contracts.PlaygroundChatEvent.FinishReason.init -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.PlaygroundChatEvent(int SchemaVersion = 1, string? Text = null, string? FinishReason = null, PrismRag.Models.Contracts.PlaygroundUsage? Usage = null, string? Code = null, string? Detail = null) -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.SchemaVersion.get -> int
+PrismRag.Models.Contracts.PlaygroundChatEvent.SchemaVersion.init -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.Text.get -> string?
+PrismRag.Models.Contracts.PlaygroundChatEvent.Text.init -> void
+PrismRag.Models.Contracts.PlaygroundChatEvent.Usage.get -> PrismRag.Models.Contracts.PlaygroundUsage?
+PrismRag.Models.Contracts.PlaygroundChatEvent.Usage.init -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest
+PrismRag.Models.Contracts.PlaygroundChatRequest.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundChatRequest!
+PrismRag.Models.Contracts.PlaygroundChatRequest.Deconstruct(out string! Model, out string! Prompt, out string? System, out int? MaxOutputTokens, out float? Temperature) -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.Equals(PrismRag.Models.Contracts.PlaygroundChatRequest? other) -> bool
+PrismRag.Models.Contracts.PlaygroundChatRequest.MaxOutputTokens.get -> int?
+PrismRag.Models.Contracts.PlaygroundChatRequest.MaxOutputTokens.init -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.Model.get -> string!
+PrismRag.Models.Contracts.PlaygroundChatRequest.Model.init -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.PlaygroundChatRequest(string! Model, string! Prompt, string? System = null, int? MaxOutputTokens = null, float? Temperature = null) -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.Prompt.get -> string!
+PrismRag.Models.Contracts.PlaygroundChatRequest.Prompt.init -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.System.get -> string?
+PrismRag.Models.Contracts.PlaygroundChatRequest.System.init -> void
+PrismRag.Models.Contracts.PlaygroundChatRequest.Temperature.get -> float?
+PrismRag.Models.Contracts.PlaygroundChatRequest.Temperature.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedRequest
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundEmbedRequest!
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Deconstruct(out string! Model, out System.Collections.Generic.IReadOnlyList<string!>! Inputs, out int? Dimensions) -> void
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Dimensions.get -> int?
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Dimensions.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Equals(PrismRag.Models.Contracts.PlaygroundEmbedRequest? other) -> bool
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Inputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Inputs.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Model.get -> string!
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.Model.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedRequest.PlaygroundEmbedRequest(string! Model, System.Collections.Generic.IReadOnlyList<string!>! Inputs, int? Dimensions = null) -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundEmbedResponse!
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Deconstruct(out string! Model, out int Dimensions, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<float>!>! Vectors, out PrismRag.Models.Contracts.PlaygroundUsage! Usage) -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Dimensions.get -> int
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Dimensions.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Equals(PrismRag.Models.Contracts.PlaygroundEmbedResponse? other) -> bool
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Model.get -> string!
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Model.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.PlaygroundEmbedResponse(string! Model, int Dimensions, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<float>!>! Vectors, PrismRag.Models.Contracts.PlaygroundUsage! Usage) -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Usage.get -> PrismRag.Models.Contracts.PlaygroundUsage!
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Usage.init -> void
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Vectors.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<float>!>!
+PrismRag.Models.Contracts.PlaygroundEmbedResponse.Vectors.init -> void
+PrismRag.Models.Contracts.PlaygroundEvents
+PrismRag.Models.Contracts.PlaygroundUsage
+PrismRag.Models.Contracts.PlaygroundUsage.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundUsage!
+PrismRag.Models.Contracts.PlaygroundUsage.Deconstruct(out long InputTokens, out long OutputTokens, out double DurationMilliseconds) -> void
+PrismRag.Models.Contracts.PlaygroundUsage.DurationMilliseconds.get -> double
+PrismRag.Models.Contracts.PlaygroundUsage.DurationMilliseconds.init -> void
+PrismRag.Models.Contracts.PlaygroundUsage.Equals(PrismRag.Models.Contracts.PlaygroundUsage? other) -> bool
+PrismRag.Models.Contracts.PlaygroundUsage.InputTokens.get -> long
+PrismRag.Models.Contracts.PlaygroundUsage.InputTokens.init -> void
+PrismRag.Models.Contracts.PlaygroundUsage.OutputTokens.get -> long
+PrismRag.Models.Contracts.PlaygroundUsage.OutputTokens.init -> void
+PrismRag.Models.Contracts.PlaygroundUsage.PlaygroundUsage(long InputTokens, long OutputTokens, double DurationMilliseconds) -> void
 PrismRag.Models.Contracts.ProviderInstanceChanged
 PrismRag.Models.Contracts.ProviderInstanceChanged.<Clone>$() -> PrismRag.Models.Contracts.ProviderInstanceChanged!
 PrismRag.Models.Contracts.ProviderInstanceChanged.CredentialVersion.get -> int
@@ -333,6 +401,11 @@ const PrismRag.Models.Contracts.ModelsErrorCodes.ProviderUnknown = "model.provid
 const PrismRag.Models.Contracts.ModelsErrorCodes.RateLimited = "model.rate_limited" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.ReferenceInvalid = "model.reference_invalid" -> string!
 const PrismRag.Models.Contracts.ModelsErrorCodes.Timeout = "model.timeout" -> string!
+const PrismRag.Models.Contracts.PlaygroundEvents.Completed = "message.completed" -> string!
+const PrismRag.Models.Contracts.PlaygroundEvents.Delta = "content.delta" -> string!
+const PrismRag.Models.Contracts.PlaygroundEvents.Error = "error" -> string!
+const PrismRag.Models.Contracts.PlaygroundEvents.Reasoning = "reasoning.delta" -> string!
+const PrismRag.Models.Contracts.PlaygroundEvents.Usage = "usage" -> string!
 const PrismRag.Models.Contracts.UsageErrorCodes.RangeInvalid = "usage.range_invalid" -> string!
 override PrismRag.Models.Contracts.AddManualModelRequest.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.AddManualModelRequest.GetHashCode() -> int
@@ -360,6 +433,21 @@ override PrismRag.Models.Contracts.ModelRef.ToString() -> string!
 override PrismRag.Models.Contracts.ModelUse.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.ModelUse.GetHashCode() -> int
 override PrismRag.Models.Contracts.ModelUse.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundChatEvent.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundChatEvent.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundChatEvent.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundChatRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundChatRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundChatRequest.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundEmbedRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundEmbedRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundEmbedRequest.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundEmbedResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundEmbedResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundEmbedResponse.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundUsage.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundUsage.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundUsage.ToString() -> string!
 override PrismRag.Models.Contracts.ProviderInstanceChanged.Equals(object? obj) -> bool
 override PrismRag.Models.Contracts.ProviderInstanceChanged.GetHashCode() -> int
 override PrismRag.Models.Contracts.ProviderInstanceChanged.ToString() -> string!
@@ -408,6 +496,16 @@ static PrismRag.Models.Contracts.ModelRef.operator !=(PrismRag.Models.Contracts.
 static PrismRag.Models.Contracts.ModelRef.operator ==(PrismRag.Models.Contracts.ModelRef left, PrismRag.Models.Contracts.ModelRef right) -> bool
 static PrismRag.Models.Contracts.ModelUse.operator !=(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
 static PrismRag.Models.Contracts.ModelUse.operator ==(PrismRag.Models.Contracts.ModelUse? left, PrismRag.Models.Contracts.ModelUse? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundChatEvent.operator !=(PrismRag.Models.Contracts.PlaygroundChatEvent? left, PrismRag.Models.Contracts.PlaygroundChatEvent? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundChatEvent.operator ==(PrismRag.Models.Contracts.PlaygroundChatEvent? left, PrismRag.Models.Contracts.PlaygroundChatEvent? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundChatRequest.operator !=(PrismRag.Models.Contracts.PlaygroundChatRequest? left, PrismRag.Models.Contracts.PlaygroundChatRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundChatRequest.operator ==(PrismRag.Models.Contracts.PlaygroundChatRequest? left, PrismRag.Models.Contracts.PlaygroundChatRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundEmbedRequest.operator !=(PrismRag.Models.Contracts.PlaygroundEmbedRequest? left, PrismRag.Models.Contracts.PlaygroundEmbedRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundEmbedRequest.operator ==(PrismRag.Models.Contracts.PlaygroundEmbedRequest? left, PrismRag.Models.Contracts.PlaygroundEmbedRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundEmbedResponse.operator !=(PrismRag.Models.Contracts.PlaygroundEmbedResponse? left, PrismRag.Models.Contracts.PlaygroundEmbedResponse? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundEmbedResponse.operator ==(PrismRag.Models.Contracts.PlaygroundEmbedResponse? left, PrismRag.Models.Contracts.PlaygroundEmbedResponse? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundUsage.operator !=(PrismRag.Models.Contracts.PlaygroundUsage? left, PrismRag.Models.Contracts.PlaygroundUsage? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundUsage.operator ==(PrismRag.Models.Contracts.PlaygroundUsage? left, PrismRag.Models.Contracts.PlaygroundUsage? right) -> bool
 static PrismRag.Models.Contracts.ProviderInstanceChanged.EventType.get -> string!
 static PrismRag.Models.Contracts.ProviderInstanceChanged.operator !=(PrismRag.Models.Contracts.ProviderInstanceChanged? left, PrismRag.Models.Contracts.ProviderInstanceChanged? right) -> bool
 static PrismRag.Models.Contracts.ProviderInstanceChanged.operator ==(PrismRag.Models.Contracts.ProviderInstanceChanged? left, PrismRag.Models.Contracts.ProviderInstanceChanged? right) -> bool

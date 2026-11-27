@@ -55,6 +55,11 @@ internal sealed class ModelsEndpointModule : IEndpointModule
         var models = endpoints.MapApiGroup("models", "Models").Protected();
         models.MapGet("/", ListUsableAsync).WithName("ListUsableModels").Produces<IReadOnlyList<UsableModelResponse>>().RequirePermission(Permission.Read);
 
+        // The playground (FR-MOD-018), for owners and admins: a test prompt, streamed back, or a test embedding.
+        models.MapPost("/chat", ChatAsync).WithName("PlaygroundChat").Produces<PlaygroundChatEvent>(StatusCodes.Status200OK, "text/event-stream")
+            .RequirePermission(Permission.ManageIntegrations);
+        models.MapPost("/embed", EmbedAsync).WithName("PlaygroundEmbed").Produces<PlaygroundEmbedResponse>().RequirePermission(Permission.ManageIntegrations);
+
         // The workspace's model use (FR-MOD-014), for owners and admins: by day, feature, model and user, or as CSV.
         var usage = endpoints.MapApiGroup("workspaces/{workspaceId}/usage", "Models").Protected();
         usage.MapGet("/", UsageAsync).WithName("GetWorkspaceUsage").Produces<UsageReportResponse>().RequirePermission(Permission.ViewUsage);
@@ -79,6 +84,12 @@ internal sealed class ModelsEndpointModule : IEndpointModule
             ? report.Error.ToProblem()
             : Results.File(System.Text.Encoding.UTF8.GetBytes(UsageCsv.Write(report.Value)), "text/csv", $"usage-{query.From:yyyy-MM-dd}-{query.To:yyyy-MM-dd}.csv");
     }
+
+    private static Task<IResult> ChatAsync(PlaygroundChatRequest request, ModelPlayground playground, HttpContext context) =>
+        playground.ChatAsync(request, context.RequestAborted);
+
+    private static Task<IResult> EmbedAsync(PlaygroundEmbedRequest request, ModelPlayground playground, HttpContext context) =>
+        playground.EmbedAsync(request, context.RequestAborted);
 
     // The permission filter has resolved the workspace the request acts in before a handler runs.
     private static WorkspaceId Workspace(IWorkspaceContext workspace) =>

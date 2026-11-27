@@ -1,11 +1,14 @@
 using System.Net;
 using System.Runtime.CompilerServices;
+using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
+using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Bundle;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using PrismRag.Client.Generated;
 using PrismRag.Client.Generated.Api.V1;
+using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Client;
 
@@ -102,6 +105,51 @@ public sealed class PrismRagClient : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return _http.StreamEventsAsync(new Uri(path.TrimStart('/'), UriKind.Relative), new ServerEventStreamOptions { LastEventId = lastEventId }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a request whose answer is an event stream, such as a test prompt to a model, and reads its events. An answer
+    /// is not resumed when its connection drops: ask for it again. A failure before the stream begins is thrown as the
+    /// <see cref="Problem"/> the API answered with.
+    /// </summary>
+    /// <param name="path">The address, relative to the deployment, such as <c>/api/v1/models/chat</c>.</param>
+    /// <param name="body">The request, a model of the generated client.</param>
+    /// <param name="cancellationToken">Stops the request and the reading.</param>
+    /// <returns>The events, until the server ends the stream.</returns>
+    public async IAsyncEnumerable<ServerEvent> PostEventsAsync<TBody>(string path, TBody body, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        where TBody : IParsable
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(body);
+        var json = await KiotaJsonSerializer.SerializeAsStringAsync(body, serializeOnlyChangedValues: false, cancellationToken).ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path.TrimStart('/'), UriKind.Relative))
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Accept.ParseAdd("text/event-stream");
+
+        // The deployment retries its own provider; an answer that costs tokens is not asked for twice from here.
+        request.Options.Set(new HttpRequestOptionsKey<IRequestOption>(typeof(RetryHandlerOption).FullName!), new RetryHandlerOption { MaxRetry = 0 });
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var problem = text.Length > 0 && response.Content.Headers.ContentType?.MediaType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true
+                ? await KiotaJsonSerializer.DeserializeAsync(text, Problem.CreateFromDiscriminatorValue, cancellationToken).ConfigureAwait(false)
+                : null;
+            problem ??= new Problem { Title = $"The request failed with {(int)response.StatusCode}." };
+            problem.ResponseStatusCode = (int)response.StatusCode;
+            throw problem;
+        }
+
+        var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using (stream.ConfigureAwait(false))
+        {
+            await foreach (var item in new ServerSentEventReader(stream).ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return item;
+            }
+        }
     }
 
     /// <inheritdoc />

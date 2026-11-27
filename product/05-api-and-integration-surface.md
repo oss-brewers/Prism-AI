@@ -27,7 +27,7 @@ Collections are plural nouns; identifiers are opaque strings. Nested paths are u
 | Workspace | `/workspaces` | switch, members, invitations, roles, usage |
 | API key | `/api-keys` | create (returns secret once), revoke |
 | Model provider | `/model-providers` (catalogue), `/provider-instances` in the workspace the request acts in | check connection (saved or unsaved), list models, enable/disable model, add/remove manual model, balance |
-| Default models | `/default-models` in the workspace the request acts in; `/models?capability=` for the models a feature may choose | get, set and reset per capability |
+| Default models | `/default-models` in the workspace the request acts in; `/models?capability=` for the models a feature may choose | get, set and reset per capability; the playground: `POST /models/chat` (a test prompt, its answer streamed as chat events) and `POST /models/embed` |
 | Model group | `/model-groups` | add/remove member |
 | Dataset | `/datasets` | stats, apply configuration to documents, embedding compatibility check, re-embed |
 | Document | `/datasets/{id}/documents` | upload (multipart or resumable), from URL, parse, cancel, retry, enable/disable, download, preview, thumbnail, parsed view |
@@ -166,7 +166,7 @@ Event types: `document.ingested`, `document.failed`, `dataset.deleted`, `sync.co
 |---|---|
 | `auth` | `login`, `logout`, `status` |
 | `workspace` | `list`, `use`, `members list|invite|remove` |
-| `provider` | `catalog`, `instance list|add|check|remove`, `models list|enable|disable`, `default get|set` |
+| `provider` | `catalog`, `instance list|add|check|remove`, `models list|enable|disable|add|remove`, `default get|set|reset` |
 | `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats` |
 | `document` | `list`, `upload`, `parse`, `cancel`, `status`, `delete`, `download` |
 | `chunk` | `list`, `get`, `update`, `delete` |

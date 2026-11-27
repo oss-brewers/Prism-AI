@@ -47,6 +47,7 @@ public static class ModelsModule
         services.AddScoped<DefaultModelsService>();
         services.AddSingleton<ModelClientCache>();
         services.AddScoped<IModelResolver, ModelResolver>();
+        services.AddScoped<ModelPlayground>();
         services.AddOptions<GatewayOptions>().Bind(configuration.GetSection(GatewayOptions.Section)).ValidateOnStart();
         services.AddSingleton<IValidateOptions<GatewayOptions>, GatewayOptionsValidator>();
         services.AddSingleton<UsageChannel>();

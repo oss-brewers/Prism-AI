@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.8 (complete; they wait for WP-2.5 or WP-2.3) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.8 (complete; they wait for WP-2.5 or WP-2.3) · **In progress:** WP-2.9 · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 1 | 7 | 0 | 0 | 1 |
+| 2 — Model Gateway | R1 | 9 | 1 | 7 | 1 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **21** | **0** | **0** | **101** |
+| **Total** |  | **131** | **9** | **21** | **1** | **0** | **100** |
 <!-- summary:end -->
 
 ## Work packages
@@ -89,7 +89,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.6 | Ollama plugin | S | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. Both kits pass; see the record below |
 | 2.7 | Usage metering and reporting | M | 2.3 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.3 is. A controlled run of scripted calls gives a report whose totals match exactly; see the record below |
 | 2.8 | Provider resilience and error mapping | M | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. The fault-injection cases pass and provider health is visible at `GET /api/v1/system/providers`; see the record below |
-| 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | Not started |  |  |  |
+| 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | In progress | 2026-11-27 |  | The playground's API and the CLI's `provider` and `model` commands are done; the web pages are under way |
 
 ### Phase 3 — Knowledge and Ingestion (R1)
 
@@ -1198,3 +1198,6 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.8 | Provider health visible on `/admin/status` (stubbed page) | `GET /api/v1/system/providers` now; the stubbed page, `ProviderHealthPanel`, with WP-2.9 | WP-2.9 builds the web client's model pages; WP-2.9 of the plan gains the panel and its test |
 | 2026-11-27 | 2.8 | The port exceptions of design 03 section 4 (rule 5 for plugins) | `AuthenticationPortException` (permanent) and `TimeoutPortException` (transient) added, and `IProviderHttpClientFactory` | The error mapping tells a refused key and a timeout from other failures; the plugins reach the platform's pipeline only through a port. Design 03 corrected |
 | 2026-11-27 | 2.8 | A private address is refused | The Development settings allow `localhost` | Ollama on the developer's machine is the common local set-up |
+| 2026-11-27 | 2.9 | `ModelPlaygroundDialog` and `model chat|embed` send prompts and embeddings to a model | Through a playground API that the plan did not list: `POST /api/v1/models/chat`, streamed as the chat events of product 05 section 4.1, and `POST /api/v1/models/embed`, for owners and admins; `PrismRagClient.PostEventsAsync` posts a request whose answer is a stream | No route let a client reach a model; the playground (FR-MOD-018) needs one. Product 05, design 04 and the plan corrected |
+| 2026-11-27 | 2.9 | The streaming conventions: a heartbeat every 15 seconds and resumption with `Last-Event-ID` | The playground's answer has neither | A test answer is short, and an interactive generation stops when its client goes (design 07 section 1.4); it is asked for again instead |
+| 2026-11-27 | 2.9 | `ProviderCommandsTests` in the E2E tier | In the component tier, with the API host on a test server, as `CliEndToEndTests` are | The CLI runs in process against the test server; the end-to-end tier starts the application model |

@@ -3,6 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.ModelsRequests.Chat;
+using PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +19,16 @@ namespace PrismRag.Client.Generated.Api.V1.ModelsRequests
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ModelsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The chat property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Chat.ChatRequestBuilder Chat
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Chat.ChatRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The embed property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed.EmbedRequestBuilder Embed
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed.EmbedRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder"/> and sets the default values.
         /// </summary>

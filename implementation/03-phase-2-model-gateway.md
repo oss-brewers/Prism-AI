@@ -297,10 +297,12 @@ Kit cases:
 | `prismrag-web/src/components` | `SchemaForm` | Moves onto the JSON-Schema form library with the Fluent theme (`@rjsf/core`, `@rjsf/fluentui-rc`, `@rjsf/validator-ajv8`) behind the props WP-1.12 gave it, for nested objects, conditional fields and the UI hints of the provider schemas; WP-1.12 built only the flat subset |
 | `prismrag-web/src/features/settings` | `ModelProvidersPage` | Catalogue cards; instance list per provider; add/edit instance dialog rendered by `SchemaForm` from the provider's schema; check-connection button with result; model list with capability badges and enable toggles; add manual model dialog |
 | | `DefaultModelsPanel` | One selector per capability from `/models?capability=` |
-| `prismrag-web/src/features/admin` | `ProviderHealthPanel` | The stubbed `/admin/status` page until Phase 9: each provider instance with the state of its circuit, from `GET /api/v1/system/providers` |
 | | `ModelPlaygroundDialog` | Send a prompt (streaming) or an embedding request to a chosen model; show output and usage |
 | `prismrag-web/src/components` | `ModelSelector` | Reusable, grouped by provider and instance, filtered by capability |
-| `PrismRag.Cli` | `provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset`, `model chat|embed` | |
+| `prismrag-web/src/features/admin` | `ProviderHealthPanel` | The stubbed `/admin/status` page until Phase 9: each provider instance with the state of its circuit, from `GET /api/v1/system/providers` |
+| `PrismRag.Models` | `ModelPlayground`; `POST /api/v1/models/chat`, `POST /api/v1/models/embed` | The playground's API, for owners and admins (`ManageIntegrations`): a test prompt whose answer is streamed as the chat events `content.delta`, `reasoning.delta`, `usage`, `message.completed` and `error`, and a test embedding of one to sixteen texts; metered under the feature `playground`. A failure before the answer begins is a problem document |
+| `PrismRag.Client` | `PrismRagClient.PostEventsAsync` | Posts a request whose answer is an event stream, without retrying it, and throws the problem of a refusal |
+| `PrismRag.Cli` | `provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset`, `model chat|embed` | `model chat` prints the answer as it arrives and its usage to standard error; without `--model` it uses the workspace's default |
 
 **Tests**
 
@@ -310,7 +312,9 @@ Kit cases:
 | | `ModelSelectorTests` | Unit | filters by capability · groups correctly · shows default marker · empty state guides to settings |
 | | `DefaultModelsPanelTests` | Unit | set and reset per capability |
 | | `ProviderHealthPanelTests` | Unit | lists each instance with its state · empty state when every provider is healthy |
-| `PrismRag.Cli.Tests` | `ProviderCommandsTests` | E2E | add instance → check → list models → set default → `model chat` streams output (scripted provider) |
+| `PrismRag.Models.Tests` | `PlaygroundTests` | Component | the answer streams, then its usage, metered as the playground · an embedding gives a vector per input · wrong fields refused · an unknown model or a provider that is down is a problem before any event · a viewer is refused |
+| | `PlaygroundStreamTests` | Unit | reasoning kept apart · a failure after the answer began is an `error` event · failures before it are problems |
+| `PrismRag.Cli.Tests` | `ProviderCommandsTests` | Component | add instance → check → list models → set default → `model chat` streams output (scripted provider) · a failing provider reports its code · nothing is removed without `--yes` |
 | `PrismRag.UI.E2E` | `ModelSetupJourneyTests` | UI | step 3 of journey J1 end to end; accessibility audit |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
