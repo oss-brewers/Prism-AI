@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Ollama model plugin against a scripted server: the model kits (Conformance), the plugin's own cases (Unit), and
+    an opt-in smoke test against a real server (Integration).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

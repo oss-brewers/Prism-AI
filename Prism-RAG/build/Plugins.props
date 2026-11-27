@@ -15,6 +15,7 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
   </ItemGroup>
 
   <!--

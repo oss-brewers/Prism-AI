@@ -211,7 +211,7 @@ Kit cases:
 
 **Requirements:** FR-MOD-006, 017 · **Depends on:** 2.5 · **Size:** S
 
-**Code** — `PrismRag.Plugins.Models.Ollama`: `OllamaProviderPlugin` (descriptor: base URL; listing from the local tag list with capability inference from model metadata; chat and embedding factories over the Ollama client's `IChatClient` / `IEmbeddingGenerator`; context size from model info; error mapper).
+**Code** — `PrismRag.Plugins.Models.Ollama`: `OllamaProviderPlugin` (descriptor: base URL, default `http://localhost:11434`; settings `timeoutSeconds` (300 by default, as a model may first load), `requestsPerMinute`, `tokensPerMinute`; listing from the local tag list with capabilities from each model's description at `/api/show`, or its name when it has none; chat and embedding factories over the Ollama client's `IChatClient` / `IEmbeddingGenerator`; context size and embedding width from model info; an HTTP handler that adds an optional key and maps error statuses with their retry-after, and an error mapper).
 
 **Tests** — `PrismRag.Plugins.Models.Ollama.Tests`
 
@@ -219,7 +219,7 @@ Kit cases:
 |---|---|---|
 | `OllamaChatConformance`, `OllamaEmbeddingConformance` | Conformance | derive the kits against a scripted server |
 | `OllamaProviderPluginTests` | Unit | lists local models with inferred capabilities · unreachable server → clear connection error · manual model addition path |
-| `OllamaContainerSmokeTests` | Integration (opt-in, nightly) | a small model pulled into a container answers a prompt and embeds text |
+| `OllamaContainerSmokeTests` | Integration (opt-in, nightly: `PRISMRAG_OLLAMA_SMOKE_URL`) | a small model pulled into a container answers a prompt and embeds text |
 
 **Coverage:** ≥ 80 % line · **Verify:** `test-conformance`
 

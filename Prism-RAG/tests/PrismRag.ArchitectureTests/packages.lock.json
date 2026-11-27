@@ -707,6 +707,7 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
+          "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
@@ -800,6 +801,13 @@
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.models.ollama": {
+        "type": "Project",
+        "dependencies": {
+          "OllamaSharp": "[5.5.2, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.models.openai": {
         "type": "Project",
         "dependencies": {
@@ -877,6 +885,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
@@ -1208,6 +1217,16 @@
           "Microsoft.EntityFrameworkCore": "[10.0.15, 11.0.0)",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)",
           "Npgsql": "10.0.4"
+        }
+      },
+      "OllamaSharp": {
+        "type": "CentralTransitive",
+        "requested": "[5.5.2, )",
+        "resolved": "5.5.2",
+        "contentHash": "oI/dJ5xk9X2eAUSv0kvN26LtN900muLdmyFAIQLUkzOJZi4blIfQzPdkHWH8i5/Tf9SQVoc2pxTz3Tjfrp7qlQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI": "10.8.0",
+          "Microsoft.Extensions.AI.Abstractions": "10.8.0"
         }
       },
       "OpenAI": {

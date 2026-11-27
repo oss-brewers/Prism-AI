@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core (every work package complete) and 2 — Model Gateway · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 (complete; waits for WP-2.5) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -29,7 +29,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
-| 2 — Model Gateway | R1 | 9 | 1 | 4 | 0 | 0 | 4 |
+| 2 — Model Gateway | R1 | 9 | 1 | 5 | 0 | 0 | 3 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 0 | 0 | 0 | 0 | 15 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **18** | **0** | **0** | **104** |
+| **Total** |  | **131** | **9** | **19** | **0** | **0** | **103** |
 <!-- summary:end -->
 
 ## Work packages
@@ -86,7 +86,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2.3 | Gateway pipeline | L | 2.2 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.2 is. A scripted call through the resolver is metered once, traced once and held to its limits; see the record below |
 | 2.4 | Tokenizers and token budgeting | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Commit d1c90fe on master. Budgeting never produces a request above the window (property test); every tier and the coverage gate pass; see the record below |
 | 2.5 | Model conformance kits; OpenAI and OpenAI-compatible plugins | L | 2.3 | In review | 2026-11-27 |  | Complete but for one Live run, which needs credentials; becomes Done when that run is made and WP-2.3 is Done. Both plugins pass `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED`; see the record below |
-| 2.6 | Ollama plugin | S | 2.5 | Not started |  |  |  |
+| 2.6 | Ollama plugin | S | 2.5 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.5 is. Both kits pass; see the record below |
 | 2.7 | Usage metering and reporting | M | 2.3 | Not started |  |  |  |
 | 2.8 | Provider resilience and error mapping | M | 2.5 | Not started |  |  |  |
 | 2.9 | Settings UI and CLI for models | M | 2.1, 1.12 | Not started |  |  |  |
@@ -898,6 +898,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A scripted delay that slept in the server's callback held WireMock's thread, so later requests timed out and one consumed the answer scripted for the next test; the callback now awaits the delay. The `Microsoft.Extensions.AI` adapter keeps the order the provider lists embeddings in, not the order of the inputs the provider marks each with, so the plugins have their own generator. Under the load of the whole unit tier, the two-second timeout of the scripted instances failed ordinary calls; only the kit's timeout case keeps a short one now. The full WireMock package brings the compiler, whose analyser package is a pre-release, which the dependency policy refuses; the minimal package serves the kits.
 
+### WP-2.6 — Ollama plugin
+
+**State on 2026-11-27:** complete; in review, as it depends on WP-2.5.
+
+| Delivered | Where |
+|---|---|
+| The Ollama plugin (`models.ollama`): chat and embedding models through OllamaSharp 5.5.2; the server's local models listed with their capabilities, context length and embedding width from `/api/show`, or their kind from the name when the server says nothing; a connection check that names the address it could not reach; an optional key for a server behind a proxy; error statuses mapped to the port failures with the server's retry-after | `src/Plugins/Models/PrismRag.Plugins.Models.Ollama` |
+| The plugin compiled into the hosts (release R1) | `build/Plugins.props` |
+| Ollama's own wire protocol for the kits: `/api/chat` answered and streamed as lines of JSON, `/api/embed`, `/api/tags`, `/api/show` | `tests/PrismRag.Plugins.Models.Ollama.Tests/OllamaWire.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | All present and passing: `OllamaChatConformance`, `OllamaEmbeddingConformance` (Conformance), `OllamaProviderPluginTests` (Unit), and `OllamaContainerSmokeTests` (Integration, opt-in), which runs when `PRISMRAG_OLLAMA_SMOKE_URL` names a server and is skipped otherwise |
+| Exit criterion 3 for Ollama | `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED` pass; reasoning and selectable widths are not declared, so those cases are skipped |
+| Completion criterion: exit criterion 1 without a cloud credential | Through the API: an instance of the Ollama provider needs no key, its connection is checked, its local models are listed and can become defaults (WP-2.1 routes). The CLI and the pages arrive with WP-2.9; no model server runs on this machine, so the smoke test waits for the nightly pipeline or a person |
+| `verify`, every tier, the coverage gate | All pass: 1,344 unit, 309 component, 503 conformance, 73 integration, 6 end-to-end and 10 security tests. Coverage: `PrismRag.Plugins.Models.Ollama` 96.6 % line and 79.6 % branch |
+
+**Found on the way.** The solution bans constructing an `HttpClient`, so that requests go through the factory with its resilience and its guard against private addresses. An Ollama client needs a handler of its own instance, and the guard would refuse a local server, which is the plugin's purpose; the plugin's file carries the suppression with that reason until WP-2.8 brings the resilience pipeline of an instance.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1121,3 +1140,6 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 2.5 | The tool-call case of `TCK-MODEL-CHAT` | The kit asks for a call, sends the result back itself, and checks both on the wire, rather than through the framework's tool loop | The case tests the plugin's mapping of calls and results; the loop is the gateway's (WP-2.3) |
 | 2026-11-27 | 2.5 | "Cassettes for the Live tier are recorded and scrubbed" | Open: `LiveSmokeTests` call the real endpoints when their environment variables hold credentials | No credentials are available here; the work package stays in review until a person runs them |
 | 2026-11-27 | 2.4, 2.5 | The gateway keeps its estimate until providers declare tokenizers | The gateway counts with the model's counter, from `ITokenCounterProvider`, and estimates only for a model without a known tokenizer | The OpenAI presets declare `cl100k_base` and `o200k_base` |
+| 2026-11-27 | 2.6 | The descriptor holds a base URL | The base URL is the instance's endpoint (`http://localhost:11434` unless set); the settings are `timeoutSeconds` (300 seconds unless set, as a model may first load), `requestsPerMinute` and `tokensPerMinute`; a key is optional | WP-2.1 keeps endpoints on instances. The plan corrected |
+| 2026-11-27 | 2.6 | The plugin's HTTP client | Made by the plugin with a handler of its own instance (key, error statuses with retry-after), not by the host's factory; RS0030 and CA2000 are off for its file in `.editorconfig`, with the reason | The guard against private addresses would refuse a local server; the resilience pipeline of an instance is WP-2.8's |
+| 2026-11-27 | 2.6 | "Capability inference from model metadata" | From the `capabilities` of `/api/show` (completion brings chat, streaming and JSON schemas; tools; vision; embedding), with the context length and width of the model's architecture; a model without them takes its kind from its name | The plan named no source. The plan corrected |

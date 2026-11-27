@@ -26,7 +26,7 @@ A work package is named `WP-<phase>.<number>`; for example WP-4.9 is the ninth p
 |---|---|---|---|---|---|
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 |
 | 1 — Platform core | R1 | 12 | 1 | 11 | 0 |
-| 2 — Model gateway | R1 | 9 | 1 | 4 | 4 |
+| 2 — Model gateway | R1 | 9 | 1 | 5 | 3 |
 | 3 — Knowledge and ingestion | R1 | 15 | 0 | 0 | 15 |
 | 4 — Retrieval and chat | R1 | 12 | 0 | 0 | 12 |
 | 5 — Document intelligence | R2 | 14 | 0 | 0 | 14 |
@@ -48,7 +48,7 @@ A work package is named `WP-<phase>.<number>`; for example WP-4.9 is the ninth p
 | **Workspaces** | Create, rename, delete, transfer and leave workspaces; members and roles; invitations | [Workspaces and accounts](guide/workspaces-and-accounts.md) |
 | **API keys and embed tokens** | Workspace-scoped API keys with scopes and expiry, managed from a signed-in session. Embed tokens (for public use of one published item) are issued, checked and revoked inside the platform, but nothing publishes items yet: publishing arrives in R3 | [Workspaces and accounts](guide/workspaces-and-accounts.md) |
 | **Administration** | System information, runtime settings, a tamper-evident audit log with export and verification, long-running operation status | [Administration](guide/administration.md) |
-| **Model providers (API)** | The catalogue of installed provider plugins, provider instances with encrypted keys and connection checks, the models of each instance (discovered, preset or added by hand, enabled or disabled), and default models per capability, with operator defaults for new workspaces. The OpenAI and OpenAI-compatible provider plugins connect real models (WP-2.5); Ollama arrives with WP-2.6 | [Model providers](guide/model-providers.md) |
+| **Model providers (API)** | The catalogue of installed provider plugins, provider instances with encrypted keys and connection checks, the models of each instance (discovered, preset or added by hand, enabled or disabled), and default models per capability, with operator defaults for new workspaces. The OpenAI, OpenAI-compatible and Ollama provider plugins connect real models (WP-2.5, WP-2.6) | [Model providers](guide/model-providers.md) |
 | **REST API** | Versioned API under `/api/v1`, described by the committed [`openapi/v1.json`](../openapi/v1.json) and checked for breaking changes | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
 | **Client libraries** | A .NET client (`PrismRag.Client`) and a TypeScript client (`@prismrag/client`), both generated from the API description | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
 | **Command-line tool** | `prismrag auth`, `workspace`, `key` and `admin` commands | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
@@ -76,7 +76,7 @@ Everything below is specified in full and planned, but you cannot use it yet:
 | Connectors, chat channels, MCP server, external retrieval API | R4 | WP-8.1 to WP-8.11 |
 | Multi-factor authentication, fine-grained permissions, migration toolkit | R5 | WP-10.1 to WP-10.7 |
 
-**Phase 2 — Model gateway** is under way: provider instances and default models (WP-2.1), the model resolver (WP-2.2) the gateway that meters, traces and rate-limits every model call (WP-2.3), the token counters and budgets that fit a prompt to a model (WP-2.4), and the OpenAI and OpenAI-compatible provider plugins with the model conformance kits (WP-2.5) are complete. Phase 3 needs the phase to embed documents. Phase 3 also contains two packages for the optional Prism Flowline workflow host: WP-3.14 is a fit probe, and WP-3.15 adds the workflow host port. The probe waits on an update of Prism Flowline itself.
+**Phase 2 — Model gateway** is under way: provider instances and default models (WP-2.1), the model resolver (WP-2.2) the gateway that meters, traces and rate-limits every model call (WP-2.3), the token counters and budgets that fit a prompt to a model (WP-2.4), the OpenAI and OpenAI-compatible provider plugins with the model conformance kits (WP-2.5), and the Ollama plugin for a local model server (WP-2.6) are complete. Phase 3 needs the phase to embed documents. Phase 3 also contains two packages for the optional Prism Flowline workflow host: WP-3.14 is a fit probe, and WP-3.15 adds the workflow host port. The probe waits on an update of Prism Flowline itself.
 
 ## Check progress yourself
 

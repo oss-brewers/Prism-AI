@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (189)
+### NuGet packages (190)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -152,6 +152,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Newtonsoft.Json | 13.0.4 | MIT |
 | Npgsql | 10.0.4 | PostgreSQL |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |
+| OllamaSharp | 5.5.2 | see LICENSE in the package |
 | OpenAI | 2.15.0 | MIT |
 | OpenTelemetry | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.18.0 | Apache-2.0 |
