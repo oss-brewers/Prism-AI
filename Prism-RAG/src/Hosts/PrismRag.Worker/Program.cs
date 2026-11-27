@@ -16,7 +16,7 @@ builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, Hos
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
 builder.Services.AddPlatformModule();
 builder.Services.AddModelsModule(builder.Configuration);
-builder.Services.AddKnowledgeModule();
+builder.Services.AddKnowledgeModule(builder.Configuration);
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

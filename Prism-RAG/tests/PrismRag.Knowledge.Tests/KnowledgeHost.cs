@@ -30,6 +30,9 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
     /// <summary>The team's default embedding model.</summary>
     public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@{Instance}@{ScriptedModelProvider.ProviderId}";
 
+    /// <summary>The largest file the tests' host accepts.</summary>
+    public const long MaxFileBytes = 256 * 1024;
+
     private ApiTestHost? _host;
 
     public ApiTestHost Host => _host ?? throw new InvalidOperationException("The host was not started.");
@@ -39,7 +42,11 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(server, cancellationToken: TestContext.Current.CancellationToken);
+        _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
+        {
+            // A small largest file, so that the tests of the limit send little.
+            Settings = new Dictionary<string, string?> { ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+        }, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {
             await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
@@ -102,6 +109,20 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
         return (JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag!.Tag);
+    }
+
+    /// <summary>Uploads files to a dataset as a multipart body, and answers the response.</summary>
+    public static async Task<HttpResponseMessage> UploadAsync(PrismRagClient client, string dataset, IEnumerable<(string Name, byte[] Content)> files, bool autoParse = false)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        using var body = new MultipartFormDataContent();
+        foreach (var (name, content) in files)
+        {
+            body.Add(new ByteArrayContent(content), "files", name);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"api/v1/datasets/{dataset}/documents{(autoParse ? "?autoParse=true" : string.Empty)}", UriKind.Relative)) { Content = body };
+        return await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Sends a request and reads the answer, which must have the status given.</summary>

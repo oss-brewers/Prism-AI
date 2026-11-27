@@ -32,6 +32,22 @@ public enum EndpointClass
 /// <param name="Class">The class.</param>
 public sealed record EndpointClassMetadata(EndpointClass Class);
 
+/// <summary>
+/// A route whose body is streamed, such as an upload: it is not held to the management API's limit, and its handler
+/// enforces its own as it reads (a body over <paramref name="Limit"/> is refused with 413 before it is read at all).
+/// </summary>
+/// <param name="Limit">The largest body the route accepts, read from the request's services.</param>
+public sealed record StreamedBodyMetadata(Func<IServiceProvider, long> Limit);
+
+/// <summary>Declares a route with a streamed body.</summary>
+public static class StreamedBodyExtensions
+{
+    /// <summary>The route streams its body, up to the limit given, which its handler enforces as it reads.</summary>
+    public static TBuilder WithStreamedBody<TBuilder>(this TBuilder builder, Func<IServiceProvider, long> limit)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(new StreamedBodyMetadata(limit));
+}
+
 /// <summary>The runtime settings of the API conventions (design document 07, section 6: limits are runtime settings).</summary>
 public static class ApiSettings
 {
@@ -148,7 +164,10 @@ public sealed class RequestLimitsMiddleware : IMiddleware
         ArgumentNullException.ThrowIfNull(next);
         if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
         {
-            var limit = RateLimitingMiddleware.ClassOf(context) == EndpointClass.Authentication
+            var streamed = context.GetEndpoint()?.Metadata.GetMetadata<StreamedBodyMetadata>();
+            var limit = streamed is not null
+                ? streamed.Limit(context.RequestServices)
+                : RateLimitingMiddleware.ClassOf(context) == EndpointClass.Authentication
                 ? ApiSettings.AuthenticationBodyLimit
                 : context.RequestServices.GetService<ISettings>() is { } settings
                     ? await settings.GetAsync(ApiSettings.ManagementBodyLimit, null, context.RequestAborted).ConfigureAwait(false)

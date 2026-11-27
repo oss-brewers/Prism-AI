@@ -20,10 +20,16 @@ internal sealed class KnowledgePersistence : IPersistenceModule
     public static string Name => "knowledge";
 }
 
-/// <summary>The knowledge tables of design document 02, section 4.3; WP-3.1 brings <c>datasets</c>.</summary>
+/// <summary>The knowledge tables of design document 02, section 4.3: <c>datasets</c> (WP-3.1), <c>blobs</c>, <c>documents</c> and <c>document_generations</c> (WP-3.2).</summary>
 internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> options) : ModuleDbContext<KnowledgePersistence>(options)
 {
     public DbSet<Dataset> Datasets => Set<Dataset>();
+
+    public DbSet<Blob> Blobs => Set<Blob>();
+
+    public DbSet<Document> Documents => Set<Document>();
+
+    public DbSet<DocumentGeneration> DocumentGenerations => Set<DocumentGeneration>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -73,6 +79,62 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
     }
 }
 
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class BlobConfiguration : IEntityTypeConfiguration<Blob>
+{
+    public void Configure(EntityTypeBuilder<Blob> builder)
+    {
+        builder.ToTable("blobs");
+        builder.HasKey(blob => blob.Id);
+        builder.Property(blob => blob.Id).ValueGeneratedNever();
+        builder.Property(blob => blob.Sha256).HasMaxLength(64).IsFixedLength();
+        builder.Property(blob => blob.MediaType).HasMaxLength(200);
+        builder.Property(blob => blob.StorageKey).HasMaxLength(1024);
+
+        // Identical content is stored once per workspace (FR-FILE-004); the collector looks for the unreferenced.
+        builder.HasIndex(blob => new { blob.WorkspaceId, blob.Sha256 }).IsUnique();
+        builder.HasIndex(blob => blob.UnreferencedSince).HasFilter("ref_count = 0");
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
+{
+    public void Configure(EntityTypeBuilder<Document> builder)
+    {
+        builder.ToTable("documents");
+        builder.HasKey(document => document.Id);
+        builder.Property(document => document.Id).ValueGeneratedNever();
+        builder.Ignore(document => document.DomainEvents);
+        builder.Property(document => document.Name).HasMaxLength(Document.MaximumNameLength);
+        builder.Property(document => document.MediaType).HasMaxLength(200);
+        builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(document => document.Stats).AsJson();
+        builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });
+
+        // The transition set: the documents whose new generation is being built (design document 02, section 5.3).
+        builder.HasIndex(document => document.DatasetId).HasFilter("indexing_generation IS NOT NULL").HasDatabaseName("ix_documents_transition_set");
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class DocumentGenerationConfiguration : IEntityTypeConfiguration<DocumentGeneration>
+{
+    public void Configure(EntityTypeBuilder<DocumentGeneration> builder)
+    {
+        builder.ToTable("document_generations");
+        builder.HasKey(generation => generation.Id);
+        builder.Property(generation => generation.Id).ValueGeneratedNever();
+        builder.Property(generation => generation.State).HasConversion<string>().HasMaxLength(20);
+        builder.Property(generation => generation.ConfigHash).HasMaxLength(64);
+        builder.Property(generation => generation.ContentHash).HasMaxLength(64);
+        builder.HasOne<Document>().WithMany().HasForeignKey(generation => generation.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(generation => new { generation.DocumentId, generation.Generation }).IsUnique();
+    }
+}
+
 /// <summary>Finds the dataset a route names in <c>{datasetId}</c>, in the workspace the request acts in, for the permission filter.</summary>
 internal sealed class DatasetRefResolver(KnowledgeDbContext context) : IResourceRefResolver
 {
@@ -114,6 +176,12 @@ internal sealed class KnowledgeEventMapper : IIntegrationEventMapper
                 break;
             case DatasetRemoved removed:
                 yield return OutgoingEvent.Of(new DatasetDeleted(removed.Dataset, removed.Workspace), removed.Workspace);
+                break;
+            case DocumentsAdded added:
+                yield return OutgoingEvent.Of(new DocumentsUploaded(added.Workspace, added.Dataset, added.Documents, added.AutoParse), added.Workspace);
+                break;
+            case DocumentsRemoved gone:
+                yield return OutgoingEvent.Of(new DocumentsDeleted(gone.Workspace, gone.Dataset, gone.Documents), gone.Workspace);
                 break;
         }
     }

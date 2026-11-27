@@ -1,6 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
+using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
@@ -39,6 +44,108 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         datasets.MapDelete("/{datasetId}", DeleteAsync).WithName("DeleteDataset").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Delete, WriteScope, DatasetRefResolver.Kind).Audited("dataset.delete", "dataset", DatasetRefResolver.RouteValue);
         datasets.MapGet("/{datasetId}/stats", StatsAsync).WithName("GetDatasetStats").Produces<DatasetStats>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+
+        // A dataset's documents (FR-ING-001, 007, 009): adding, changing and removing them is editing the dataset.
+        datasets.MapGet("/{datasetId}/documents", ListDocumentsAsync).WithName("ListDocuments").Produces<Page<DocumentDto>>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPost("/{datasetId}/documents", UploadAsync).WithName("UploadDocuments").Produces<IReadOnlyList<DocumentDto>>(StatusCodes.Status201Created)
+            // The body is read as it arrives, so no content type is declared: a route that refused others before its
+            // permission filter would tell a caller who may not see the dataset that it exists.
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind)
+            .WithStreamedBody(services => UploadLimit(services.GetRequiredService<IOptions<UploadOptions>>().Value));
+        datasets.MapPost("/{datasetId}/documents:batch", BatchAsync).WithName("BatchDocuments").Produces<DocumentBatchResponse>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        datasets.MapGet("/{datasetId}/documents/{documentId}", GetDocumentAsync).WithName("GetDocument").Produces<DocumentDto>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPatch("/{datasetId}/documents/{documentId}", UpdateDocumentAsync).WithName("UpdateDocument").Produces<DocumentDto>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        datasets.MapDelete("/{datasetId}/documents/{documentId}", DeleteDocumentAsync).WithName("DeleteDocument").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("document.delete", "document", "documentId");
+        datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+    }
+
+    /// <summary>The largest upload body: the files a request may hold at their largest, with room for the parts' headers.</summary>
+    public static long UploadLimit(UploadOptions options) => (options.MaxFileBytes * options.MaxFilesPerRequest) + (64L * 1024 * options.MaxFilesPerRequest);
+
+    private static DocumentId Document(string documentId) => DocumentId.TryParse(documentId, out var id) ? id : default;
+
+    private static async Task<IResult> ListDocumentsAsync(string datasetId, PageRequest page, string? search, string? status, IDispatcher dispatcher, HttpContext context) =>
+        (await dispatcher.QueryAsync(new ListDocumentsQuery(Dataset(datasetId), search, status, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> UploadAsync(string datasetId, bool? autoParse, DocumentUploader uploader, HttpContext context)
+    {
+        if (!MediaTypeHeaderValue.TryParse(context.Request.ContentType, out var contentType) || HeaderUtilities.RemoveQuotes(contentType.Boundary).Value is not { Length: > 0 } boundary)
+        {
+            return new ValidationError([new("files", "Send the files as a multipart/form-data body.")], DocumentErrorCodes.NoFiles).ToProblem();
+        }
+
+        var result = await uploader.UploadAsync(Dataset(datasetId), FilesOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), autoParse ?? false, context.RequestAborted).ConfigureAwait(false);
+        return result.Match(documents => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
+    }
+
+    // Each file part as it arrives, read once and in order; the other parts are skipped.
+    private static async IAsyncEnumerable<UploadedFile> FilesOfAsync(MultipartReader reader, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        while (await reader.ReadNextSectionAsync(cancellationToken).ConfigureAwait(false) is { } section)
+        {
+            if (ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
+                && HeaderUtilities.RemoveQuotes(disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName).Value is { Length: > 0 } name)
+            {
+                yield return new UploadedFile(Path.GetFileName(name), section.Body);
+            }
+        }
+    }
+
+    private static async Task<IResult> BatchAsync(string datasetId, DocumentBatchRequest request, IDispatcher dispatcher, HttpContext context) =>
+        (await dispatcher.SendAsync(new DocumentBatchCommand(Dataset(datasetId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> GetDocumentAsync(string datasetId, string documentId, IDispatcher dispatcher, HttpContext context) =>
+        (await dispatcher.QueryAsync(new GetDocumentQuery(Dataset(datasetId), Document(documentId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> UpdateDocumentAsync(string datasetId, string documentId, UpdateDocumentRequest request, IDispatcher dispatcher, HttpContext context) =>
+        (await dispatcher.SendAsync(new UpdateDocumentCommand(Dataset(datasetId), Document(documentId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteDocumentAsync(string datasetId, string documentId, IDispatcher dispatcher, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new DocumentBatchCommand(Dataset(datasetId), new DocumentBatchRequest("delete", [Document(documentId)])), context.RequestAborted).ConfigureAwait(false);
+        return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
+    }
+
+    // The original, as stored, offered as an attachment and never sniffed by the browser; ranges are served (FR-ING-009).
+    private static async Task<IResult> DownloadAsync(string datasetId, string documentId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)
+    {
+        var content = await dispatcher.QueryAsync(new GetDocumentContentQuery(Dataset(datasetId), Document(documentId)), context.RequestAborted).ConfigureAwait(false);
+        if (content.IsFailure)
+        {
+            return content.Error.ToProblem();
+        }
+
+        // One range of bytes is read from the store itself, so that a part of a large file is served without the rest.
+        var length = content.Value.Length;
+        var range = SingleRange(context.Request, length);
+        var stream = await blobs.OpenReadAsync(content.Value.Key, range, context.RequestAborted).ConfigureAwait(false);
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers.AcceptRanges = "bytes";
+        if (range is { } part)
+        {
+            context.Response.StatusCode = StatusCodes.Status206PartialContent;
+            context.Response.Headers.ContentRange = $"bytes {part.Offset}-{part.End}/{length}";
+        }
+
+        return Results.Stream(stream, content.Value.MediaType, content.Value.FileName);
+    }
+
+    // The one satisfiable range a request asks for, or null for the whole file; several ranges are served as the whole.
+    private static ByteRange? SingleRange(HttpRequest request, long length)
+    {
+        if (!RangeHeaderValue.TryParse(request.Headers.Range.ToString(), out var header) || header.Ranges.Count != 1 || length == 0)
+        {
+            return null;
+        }
+
+        var item = header.Ranges.First();
+        var from = item.From ?? Math.Max(0, length - item.To.GetValueOrDefault());
+        var to = item.From is null ? length - 1 : Math.Min(item.To ?? length - 1, length - 1);
+        return from <= to && from < length ? new ByteRange(from, to - from + 1) : null;
     }
 
     // The permission filter has resolved the workspace, and the dataset where the route names one, before a handler runs.

@@ -167,3 +167,101 @@ public sealed record DatasetDeleted(DatasetId DatasetId, WorkspaceId WorkspaceId
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_deleted";
 }
+
+/// <summary>The stable codes of the errors of documents and uploads.</summary>
+public static class DocumentErrorCodes
+{
+    /// <summary>No such document in the dataset.</summary>
+    public const string NotFound = "document.not_found";
+
+    /// <summary>A field of a document is wrong; <c>errors</c> names it.</summary>
+    public const string Invalid = "document.invalid";
+
+    /// <summary>The document's state does not allow the change (FR-ING-002).</summary>
+    public const string StateInvalid = "document.state_invalid";
+
+    /// <summary>A file is larger than the deployment accepts (413, FR-FILE-002).</summary>
+    public const string TooLarge = "upload.too_large";
+
+    /// <summary>A request holds more files than the deployment accepts (FR-FILE-002).</summary>
+    public const string TooManyFiles = "upload.too_many_files";
+
+    /// <summary>A file's type is not one the deployment accepts, or its content is not what its name says and is not allowed.</summary>
+    public const string TypeNotAllowed = "upload.type_not_allowed";
+
+    /// <summary>The request is not a multipart upload with at least one file.</summary>
+    public const string NoFiles = "upload.no_files";
+}
+
+/// <summary>A document's counts.</summary>
+/// <param name="Pages">Its pages, where it has pages.</param>
+/// <param name="Chunks">The chunks of its active generation.</param>
+/// <param name="Tokens">Their tokens.</param>
+public sealed record DocumentStats(int Pages, int Chunks, long Tokens)
+{
+    /// <summary>The counts of a document not parsed yet.</summary>
+    public static DocumentStats Empty { get; } = new(0, 0, 0);
+}
+
+/// <summary>A document as the API shows it.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="DatasetId">Its dataset.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="MediaType">Its media type, as its content shows it.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="Status"><c>pending</c>, <c>queued</c>, <c>running</c>, <c>succeeded</c>, <c>failed</c> or <c>cancelled</c>.</param>
+/// <param name="Enabled">Whether retrieval uses it.</param>
+/// <param name="ActiveGeneration">The generation of its index records that retrieval reads; 0 before the first ingestion.</param>
+/// <param name="Stats">Its counts.</param>
+/// <param name="UploadedBy">The user who uploaded it.</param>
+/// <param name="CreatedAt">When it was uploaded.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record DocumentDto(
+    DocumentId Id,
+    DatasetId DatasetId,
+    string Name,
+    string MediaType,
+    long SizeBytes,
+    string Status,
+    bool Enabled,
+    int ActiveGeneration,
+    DocumentStats Stats,
+    UserId UploadedBy,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+/// <summary>A change to a document; a field left out is kept.</summary>
+/// <param name="Name">A new name.</param>
+/// <param name="Enabled">Whether retrieval uses it (FR-ING-007).</param>
+public sealed record UpdateDocumentRequest(string? Name = null, bool? Enabled = null);
+
+/// <summary>One action on several documents of a dataset.</summary>
+/// <param name="Action"><c>enable</c>, <c>disable</c> or <c>delete</c>.</param>
+/// <param name="DocumentIds">The documents, at most 500.</param>
+public sealed record DocumentBatchRequest(string Action, IReadOnlyList<DocumentId> DocumentIds);
+
+/// <summary>What a batch did.</summary>
+/// <param name="Affected">The documents it changed.</param>
+/// <param name="NotFound">The ids it was given that name no document of the dataset.</param>
+public sealed record DocumentBatchResponse(int Affected, IReadOnlyList<DocumentId> NotFound);
+
+/// <summary>Documents were uploaded to a dataset.</summary>
+/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="DatasetId">The dataset.</param>
+/// <param name="DocumentIds">The new documents, each <c>pending</c>.</param>
+/// <param name="AutoParse">True when the upload asked for them to be parsed at once (FR-ING-003), which ingestion does.</param>
+public sealed record DocumentsUploaded(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds, bool AutoParse) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "knowledge.documents_uploaded";
+}
+
+/// <summary>Documents were deleted, with their index records; an ingestion run of one is cancelled by ingestion.</summary>
+/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="DatasetId">The dataset.</param>
+/// <param name="DocumentIds">The documents.</param>
+public sealed record DocumentsDeleted(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "knowledge.documents_deleted";
+}

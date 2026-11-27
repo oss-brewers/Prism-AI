@@ -78,11 +78,11 @@
 | | `Document` (aggregate) | Name, media type (sniffed), size, status state machine (Pending → Queued → Running → Succeeded / Failed / Cancelled, with legal transitions only), `Enabled`, `ActiveGeneration`, `IndexingGeneration`, overrides, metadata, stats, source |
 | | `DocumentGeneration` | States building → active → retiring → removed; stage-result blob keys; config and content hashes |
 | | `MediaTypeSniffer` | Magic-number detection with extension fallback; rejects disallowed types |
-| Application | `UploadDocumentsCommand` | Streams each part to `IBlobStore` while hashing (`HashingStream`); de-duplicates by (workspace, sha256); creates `Document`s; optional auto-parse → `IIngestionService.StartAsync` |
+| Application | `DocumentUploader` (the `UploadDocumentsCommand` of the first plan) | Streams each part to `IBlobStore` while hashing (`HashingStream`), under the limits of `PrismRag:Knowledge:Uploads` (`MaxFileBytes`, `MaxFilesPerRequest`, `AllowedExtensions`); de-duplicates by (workspace, sha256); creates `Document`s in one change; with `autoParse` the event `DocumentsUploaded` says so, and ingestion (WP-3.10) starts the runs, as Knowledge may not depend on Ingestion |
 | | `ResumableUploadService` | Create session, put part, complete (compose, verify hash), abort; temporary blobs with 24 h expiry |
-| | `RenameDocumentCommand`, `SetDocumentEnabledCommand`, `DeleteDocumentsCommand` (index delete by filter, release blob, cancel active run), `GetDocumentQuery`, `ListDocumentsQuery` (status filter, search, sort) |
-| | `DownloadDocumentQuery`, `GetDocumentThumbnailQuery` | Streamed with range support |
-| | `BlobGarbageCollectorJob` | Deletes blobs at reference count zero after a grace period |
+| | `UpdateDocumentCommand` (rename, enable or disable), `DocumentBatchCommand` and `DocumentRemover` (index delete by filter, release blob; the event `DocumentsDeleted`, from which ingestion cancels an active run with WP-3.10), `GetDocumentQuery`, `ListDocumentsQuery` (status filter, search, sort) |
+| | `GetDocumentContentQuery` | Streamed, one range read from the store itself; the thumbnail route arrives with thumbnails, WP-5.5 |
+| | `BlobCollector`, `BlobCollectorService` | Deletes blobs at reference count zero after a grace period (24 h), on the scheduler role, under `PrismRag:Knowledge:Blobs` |
 | Endpoints | `/datasets/{id}/documents` (GET, POST multipart), `/uploads` (resumable), `/datasets/{id}/documents/{docId}` (GET, PATCH, DELETE), `…/content`, `…/thumbnail`, bulk `POST /datasets/{id}/documents:batch` (enable, disable, delete) |
 
 **Tests** — `PrismRag.Knowledge.Tests`
@@ -92,10 +92,10 @@
 | `DocumentStateMachineTests` | Unit | every legal transition · every illegal transition rejected · property test: random transition sequences never reach an undefined state |
 | `MediaTypeSnifferTests` | Unit | each supported format detected from fixture bytes · extension mismatch resolved by content · executable disguised as PDF rejected |
 | `BlobReferenceTests` | Unit | add and release · release below zero rejected |
-| `UploadDocumentsTests` | Component | single file creates document Pending · same bytes twice share one blob · oversize rejected with 413 before full read · more than 32 files rejected · disallowed type rejected · auto-parse starts a run |
+| `UploadDocumentsTests` | Component | single file creates document Pending · same bytes twice share one blob · oversize rejected with 413 before full read · more than 32 files rejected · disallowed type rejected; auto-parse starting a run moves to `StartIngestionTests`, WP-3.10 |
 | `StreamingUploadMemoryTests` | Integration | 1 GiB synthetic upload completes with managed heap growth ≤ 64 MiB |
 | `ResumableUploadTests` | Component | parts in any order compose correctly · wrong final hash rejected · abandoned session expires and parts are removed |
-| `DeleteDocumentTests` | Component | removes records by filter · releases blob · cancels active run · foreign-workspace id → 404 |
+| `DeleteDocumentTests` (in `DocumentLifecycleTests`) | Component | removes records by filter · releases blob · foreign-workspace id → 404; cancelling an active run moves to WP-3.10 |
 | `DownloadTests` | Component | bytes identical · range request · attachment disposition and `nosniff` headers |
 | `BlobGarbageCollectorTests` | Component (fake time) | zero-reference blob removed after grace · referenced blob kept |
 

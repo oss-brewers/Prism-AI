@@ -84,4 +84,30 @@ public sealed class DatasetPurgeTests(KnowledgeHost fixture) : IClassFixture<Kno
         (await PurgeAsync(workspace, id)).Should().Be(JobOutcome.Completed);
         (await RowExistsAsync(workspace, id)).Should().BeFalse();
     }
+
+    [Fact]
+    public async Task A_purge__removes_the_documents_and_their_references__and_a_blob_another_dataset_shares_survives()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var (doomed, _) = await CreateAsync(owner, new { name = UniqueName("Doomed with documents") });
+        var (kept, _) = await CreateAsync(owner, new { name = UniqueName("Kept with documents") });
+        var workspace = WorkspaceId.Parse(fixture.Team);
+        var doomedId = DatasetId.Parse(doomed.GetProperty("id").GetString()!);
+        var shared = System.Text.Encoding.UTF8.GetBytes($"shared {IdFactory.System.NewGuid():N}");
+        var only = System.Text.Encoding.UTF8.GetBytes($"only {IdFactory.System.NewGuid():N}");
+        (await UploadAsync(owner, doomedId.ToString(), [("shared.txt", shared), ("only.txt", only)])).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await UploadAsync(owner, kept.GetProperty("id").GetString()!, [("shared.txt", shared)])).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        await SendAsync<JsonElement>(owner, HttpMethod.Delete, $"api/v1/datasets/{doomedId}", expected: HttpStatusCode.NoContent);
+        (await PurgeAsync(workspace, doomedId)).Should().Be(JobOutcome.Completed);
+
+        await using var scope = fixture.Host.App.Services.CreateAsyncScope();
+        using var acting = WorkspaceScope.Begin(workspace);
+        var context = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>();
+        var sharedSha = PrismRag.SharedKernel.ContentHash.OfBytes(shared).ToHex();
+        var onlySha = PrismRag.SharedKernel.ContentHash.OfBytes(only).ToHex();
+        (await context.Documents.AnyAsync(document => document.DatasetId == doomedId, Cancellation)).Should().BeFalse();
+        (await context.Blobs.SingleAsync(blob => blob.Sha256 == sharedSha, Cancellation)).RefCount.Should().Be(1, "the other dataset still refers to it");
+        (await context.Blobs.SingleAsync(blob => blob.Sha256 == onlySha, Cancellation)).RefCount.Should().Be(0, "the collector removes it after its grace period");
+    }
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Platform.Contracts;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -101,6 +102,70 @@ internal sealed class DatasetSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>The documents of the knowledge seeders: uploaded through the route, to a dataset shared with the workspace.</summary>
+internal static class DocumentSeeds
+{
+    public static async Task<(string Dataset, string Document, string Name)> UploadAsync(Caller owner, WorkspaceId workspace)
+    {
+        var (dataset, _) = await KnowledgeSeeds.DatasetAsync(owner, workspace, "workspace");
+        var name = $"seeded-{IdFactory.System.NewGuid():N}.txt";
+        using var body = new MultipartFormDataContent();
+        body.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes($"content {name}")), "files", name);
+        using var uploaded = await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/documents", body, workspace);
+        uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var document = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
+        return (dataset, document, name);
+    }
+}
+
+/// <summary>A document of the workspace (Knowledge), reached at <c>/api/v1/datasets/{datasetId}/documents/{documentId}</c>.</summary>
+internal sealed class DocumentSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Document, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (_, document, name) = await DocumentSeeds.UploadAsync(owner, workspace);
+        return new IsolationSeed(name, "documentId", document);
+    }
+}
+
+/// <summary>The stored file of a document of the workspace (Knowledge); its hash is the secret.</summary>
+internal sealed class BlobSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Blob, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (_, _, name) = await DocumentSeeds.UploadAsync(owner, workspace);
+        return new IsolationSeed(ContentHash.OfString($"content {name}").ToHex());
+    }
+}
+
+/// <summary>A generation of a document of the workspace (Knowledge), which ingestion writes; written here as the table's owner.</summary>
+internal sealed class DocumentGenerationSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.DocumentGeneration, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (_, document, _) = await DocumentSeeds.UploadAsync(owner, workspace);
+        var secret = $"generation-{IdFactory.System.NewGuid():N}";
+        await using var connection = new Npgsql.NpgsqlConnection(host.Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var insert = new Npgsql.NpgsqlCommand(
+            "INSERT INTO document_generations (id, workspace_id, document_id, generation, state, config_hash, content_hash, chunk_count) "
+            + "VALUES (@id, @workspace, @document, 1, 'Building', @secret, @secret, 0)",
+            connection);
+        insert.Parameters.AddWithValue("id", IdFactory.System.NewGuid());
+        insert.Parameters.AddWithValue("workspace", workspace.Value);
+        insert.Parameters.AddWithValue("document", DocumentId.Parse(document).Value);
+        insert.Parameters.AddWithValue("secret", secret[..Math.Min(secret.Length, 64)]);
+        await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        return new IsolationSeed(secret[..Math.Min(secret.Length, 64)]);
+    }
+}
+
 /// <summary>A provider instance of the workspace (Models), reached at <c>/api/v1/provider-instances/{instanceId}</c>.</summary>
 internal sealed class ProviderInstanceSeeder : IIsolationSeeder
 {
@@ -182,7 +247,7 @@ internal sealed class UsageDailySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

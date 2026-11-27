@@ -383,7 +383,7 @@ internal sealed record DatasetPurgeJob(WorkspaceId Workspace, DatasetId Dataset)
 /// finishes on its next attempt, and one that already finished does nothing. Its documents and their blobs join the
 /// purge with them (WP-3.2).
 /// </summary>
-internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearchIndexProvider search) : IJobHandler<DatasetPurgeJob>
+internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearchIndexProvider search, DocumentRemover documents) : IJobHandler<DatasetPurgeJob>
 {
     public async Task<JobOutcome> HandleAsync(DatasetPurgeJob payload, JobContext jobContext, CancellationToken cancellationToken)
     {
@@ -407,6 +407,9 @@ internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearch
                 .ConfigureAwait(false);
         }
 
+        // Its documents go with their references to their blobs, which the collector removes once nothing refers to them.
+        var held = await context.Documents.Where(document => document.DatasetId == dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        await documents.RemoveAsync(dataset, held, cancellationToken).ConfigureAwait(false);
         context.Datasets.Remove(dataset);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return JobOutcome.Completed;

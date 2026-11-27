@@ -43,7 +43,7 @@ internal sealed class Caller(HttpClient client, string name)
     {
         using var request = new HttpRequestMessage(method, path)
         {
-            Content = body is null && method == HttpMethod.Get ? null : JsonContent.Create(body ?? new { }),
+            Content = body is HttpContent given ? given : body is null && method == HttpMethod.Get ? null : JsonContent.Create(body ?? new { }),
         };
         if (ifMatch is not null)
         {

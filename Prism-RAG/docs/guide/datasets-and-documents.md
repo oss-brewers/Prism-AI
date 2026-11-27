@@ -57,11 +57,11 @@ Deletion removes the dataset's documents, chunks, vectors, artifacts and stored 
 
 ## Documents
 
-### Adding documents (designed)
+### Adding documents (upload available through the API, WP-3.2)
 
 | Path | How | Arrives with |
 |---|---|---|
-| **Upload** | Drag and drop several files onto the dataset's **Documents** page; large files use a resumable upload | WP-3.2, WP-3.13 (R1) |
+| **Upload** | `POST /api/v1/datasets/{id}/documents` with a `multipart/form-data` body of up to 32 files of up to 1 GiB each, each streamed to storage as it arrives; `?autoParse=true` asks for them to be parsed at once. With WP-3.13, drag and drop onto the dataset's **Documents** page; large files use a resumable upload | WP-3.2, WP-3.13 (R1) |
 | **Link workspace files** | From the file manager, link files to one or more datasets; each link creates a document sharing one stored copy | WP-5.12 (R2) |
 | **From a URL** | The URL is fetched (protected against server-side request forgery, with size and type limits) and stored | WP-5.12 (R2) |
 | **From a data source** | Synchronised from a connector | WP-8.1 (R4); see [Data sources and channels](data-sources-and-channels.md) |
@@ -69,6 +69,17 @@ Deletion removes the dataset's documents, chunks, vectors, artifacts and stored 
 Each path yields a document in state **Pending**. Parsing starts when you choose **Parse** on one or many documents, or automatically on upload when enabled (FR-ING-003).
 
 Upload limits (FR-FILE-002): at most **1 GiB** per file and **32 files** per request by default, and a list of allowed extensions, all configurable. An oversized upload is refused early with `413`. Uploads stream to storage while being hashed, so memory stays bounded; identical bytes uploaded twice in a workspace are stored once (content-addressed by SHA-256). The file type is detected from the file's content, with the extension as fallback; a disallowed type is refused.
+
+Each file's type is told from its content, its name deciding only between kinds of one container (a ZIP is a Word, Excel or PowerPoint file by its extension) or of text (Markdown, CSV, HTML): a file whose name says otherwise is stored as what it is, and a program is refused whatever it is called. Identical content is stored once per workspace: uploading the same bytes again shares the stored file. An upload is one change: a file that is refused leaves none of the request's documents behind.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PrismRag:Knowledge:Uploads:MaxFileBytes` | 1 GiB | The largest file; a larger one is refused with 413 `upload.too_large` as soon as it passes the limit |
+| `PrismRag:Knowledge:Uploads:MaxFilesPerRequest` | 32 | The most files a request may hold (`upload.too_many_files`) |
+| `PrismRag:Knowledge:Uploads:AllowedExtensions` | empty: every type the platform recognises | Extensions with their dot, such as `.pdf`; another is refused (`upload.type_not_allowed`) |
+| `PrismRag:Knowledge:Blobs:GracePeriod` | 24 hours | How long a stored file nothing refers to is kept before the scheduler removes it |
+
+A document is read with `GET /api/v1/datasets/{id}/documents/{docId}` and listed with `GET …/documents` (`status`, `search`, `sort` by `name`, `createdAt` or `sizeBytes`, paging); its original is downloaded from `…/content`, as an attachment, whole or one range of bytes.
 
 ### The document lifecycle
 
@@ -97,7 +108,7 @@ stateDiagram-v2
 | Action | Behaviour | Requirement |
 |---|---|---|
 | Enable / disable | A disabled document stays indexed but is excluded from retrieval | FR-ING-007 |
-| Rename, delete | Delete removes its chunks and artifacts and cancels an active run | FR-ING-009 |
+| Rename, delete | Delete removes its chunks and artifacts and its reference to the stored file, and cancels an active run (with WP-3.10). Available: `PATCH`, `DELETE /api/v1/datasets/{id}/documents/{docId}`, and `POST …/documents:batch` with `enable`, `disable` or `delete` for up to 500 documents | FR-ING-009 |
 | Download | Returns the identical original bytes | FR-ING-009 |
 | View and edit metadata | See [Metadata](#metadata) | FR-ING-009 |
 | Bulk actions | Parse, cancel, enable, disable, delete over a selection | FR-ING-003 |

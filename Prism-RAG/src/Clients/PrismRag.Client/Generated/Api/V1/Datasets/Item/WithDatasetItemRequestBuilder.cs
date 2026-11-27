@@ -3,6 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -18,6 +20,16 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithDatasetItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The documents property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder Documents
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documentsBatch property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch.DocumentsBatchRequestBuilder DocumentsBatch
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch.DocumentsBatchRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The stats property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats
         {

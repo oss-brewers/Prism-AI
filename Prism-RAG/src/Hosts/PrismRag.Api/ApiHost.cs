@@ -33,7 +33,7 @@ internal static class ApiHost
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
         builder.Services.AddPlatformModule();
         builder.Services.AddModelsModule(builder.Configuration);
-        builder.Services.AddKnowledgeModule();
+        builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.

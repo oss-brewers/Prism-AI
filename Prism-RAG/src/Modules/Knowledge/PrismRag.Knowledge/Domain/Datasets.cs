@@ -286,6 +286,24 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     /// <summary>Records the counts the ingestion and deletion of documents arrive at.</summary>
     public void RecordStats(DatasetStats stats) => Stats = stats;
 
+    /// <summary>Counts uploaded documents, and records the upload for ingestion to start them when asked (FR-ING-003).</summary>
+    public void RecordUpload(IReadOnlyList<DocumentId> documents, long bytes, bool autoParse, DateTimeOffset now)
+    {
+        Stats = Stats with { Documents = Stats.Documents + documents.Count, Bytes = Stats.Bytes + bytes };
+        AddDomainEvent(new DocumentsAdded(Id, WorkspaceId, documents, autoParse, Stored(now)));
+    }
+
+    /// <summary>Counts documents removed with their chunks and tokens, and records the removal for ingestion to cancel their runs.</summary>
+    public void RecordRemoval(IReadOnlyList<DocumentId> documents, long bytes, long chunks, long tokens, DateTimeOffset now)
+    {
+        Stats = new DatasetStats(
+            Math.Max(0, Stats.Documents - documents.Count),
+            Math.Max(0, Stats.Chunks - chunks),
+            Math.Max(0, Stats.Tokens - tokens),
+            Math.Max(0, Stats.Bytes - bytes));
+        AddDomainEvent(new DocumentsRemoved(Id, WorkspaceId, documents, Stored(now)));
+    }
+
     /// <summary>Deletes the dataset: it is gone from every query, and its contents wait for the purge job.</summary>
     public void Delete(DateTimeOffset now)
     {
@@ -355,6 +373,12 @@ internal sealed record DatasetOpened(DatasetId Dataset, WorkspaceId Workspace, U
 
 /// <summary>A dataset's settings changed.</summary>
 internal sealed record DatasetChanged(DatasetId Dataset, WorkspaceId Workspace, SharingScope Scope, bool SharingChanged, bool ParsingChanged, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>Documents were added to a dataset.</summary>
+internal sealed record DocumentsAdded(DatasetId Dataset, WorkspaceId Workspace, IReadOnlyList<DocumentId> Documents, bool AutoParse, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>Documents were removed from a dataset.</summary>
+internal sealed record DocumentsRemoved(DatasetId Dataset, WorkspaceId Workspace, IReadOnlyList<DocumentId> Documents, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>A dataset was deleted.</summary>
 internal sealed record DatasetRemoved(DatasetId Dataset, WorkspaceId Workspace, DateTimeOffset OccurredAt) : IDomainEvent;

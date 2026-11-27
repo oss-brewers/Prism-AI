@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Infrastructure.Api;
@@ -21,15 +22,24 @@ public static class KnowledgeModule
     /// Registers the module: its context, the handlers, the resolver of a dataset for the permission filter, the mapping
     /// of its events, the purge job, and the routes.
     /// </summary>
-    public static IServiceCollection AddKnowledgeModule(this IServiceCollection services)
+    public static IServiceCollection AddKnowledgeModule(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<KnowledgeDbContext>();
         services.AddPrismRagDispatching();
         services.AddRequestHandlersFrom(typeof(KnowledgeModule).Assembly);
         services.AddSingleton<IIntegrationEventMapper, KnowledgeEventMapper>();
         services.AddJobHandler<DatasetPurgeJob, DatasetPurgeJobHandler>();
+        services.AddOptions<UploadOptions>().Bind(configuration.GetSection(UploadOptions.Section))
+            .Validate(options => options.MaxFileBytes > 0 && options.MaxFilesPerRequest > 0, $"{UploadOptions.Section}: a file and a request hold at least one byte and one file.").ValidateOnStart();
+        services.AddOptions<BlobCollectorOptions>().Bind(configuration.GetSection(BlobCollectorOptions.Section))
+            .Validate(options => options.GracePeriod >= TimeSpan.Zero && options.Interval > TimeSpan.Zero && options.BatchSize > 0, $"{BlobCollectorOptions.Section}: the grace period is not negative, and the interval and batch are more than zero.").ValidateOnStart();
+        services.AddScoped<DocumentUploader>();
+        services.AddScoped<DocumentRemover>();
+        services.AddSingleton<BlobCollector>();
+        services.AddHostedService<BlobCollectorService>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddEndpointModule<KnowledgeEndpointModule>();

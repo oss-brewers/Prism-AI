@@ -1,0 +1,302 @@
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Knowledge.Contracts;
+using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Domain;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Knowledge.Domain;
+
+/// <summary>
+/// A stored file of a workspace, addressed by the SHA-256 of its content (FR-FILE-004): identical uploads share one
+/// blob, which counts the documents and files that refer to it and is collected once none does.
+/// </summary>
+internal sealed class Blob : IWorkspaceOwned
+{
+    private Blob()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    /// <summary>The SHA-256 of the content, in lower-case hexadecimal.</summary>
+    public string Sha256 { get; private set; } = string.Empty;
+
+    public long SizeBytes { get; private set; }
+
+    public string MediaType { get; private set; } = string.Empty;
+
+    /// <summary>The key of the content in the blob store.</summary>
+    public string StorageKey { get; private set; } = string.Empty;
+
+    public int RefCount { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>When the last reference went, for the collector's grace period; null while referred to.</summary>
+    public DateTimeOffset? UnreferencedSince { get; private set; }
+
+    public static Blob Create(Guid id, WorkspaceId workspace, string sha256, long size, string mediaType, string storageKey, DateTimeOffset now) => new()
+    {
+        Id = id,
+        WorkspaceId = workspace,
+        Sha256 = sha256,
+        SizeBytes = size,
+        MediaType = mediaType,
+        StorageKey = storageKey,
+        RefCount = 1,
+        CreatedAt = Times.Stored(now),
+    };
+
+    /// <summary>Another document or file refers to the blob.</summary>
+    public void AddReference()
+    {
+        RefCount++;
+        UnreferencedSince = null;
+    }
+
+    /// <summary>A reference went; the last one starts the collector's grace period. Releasing more than were added is a defect.</summary>
+    public Result Release(DateTimeOffset now)
+    {
+        if (RefCount == 0)
+        {
+            return Error.Conflict(DocumentErrorCodes.StateInvalid, $"The blob {Id} has no reference left to release.");
+        }
+
+        RefCount--;
+        UnreferencedSince = RefCount == 0 ? Times.Stored(now) : null;
+        return Result.Success();
+    }
+}
+
+/// <summary>The states of a document's ingestion (FR-ING-002).</summary>
+internal enum DocumentStatus
+{
+    Pending = 0,
+    Queued = 1,
+    Running = 2,
+    Succeeded = 3,
+    Failed = 4,
+    Cancelled = 5,
+}
+
+/// <summary>The legal changes of a document's state: anything else is impossible (FR-ING-002).</summary>
+internal static class DocumentTransitions
+{
+    private static readonly Dictionary<DocumentStatus, DocumentStatus[]> _legal = new()
+    {
+        // A new document waits until it is parsed; a finished one may be parsed again or retried.
+        [DocumentStatus.Pending] = [DocumentStatus.Queued],
+        [DocumentStatus.Queued] = [DocumentStatus.Running, DocumentStatus.Cancelled, DocumentStatus.Failed],
+        [DocumentStatus.Running] = [DocumentStatus.Succeeded, DocumentStatus.Failed, DocumentStatus.Cancelled],
+        [DocumentStatus.Succeeded] = [DocumentStatus.Queued],
+        [DocumentStatus.Failed] = [DocumentStatus.Queued],
+        [DocumentStatus.Cancelled] = [DocumentStatus.Queued],
+    };
+
+    public static bool IsLegal(DocumentStatus from, DocumentStatus to) => _legal.TryGetValue(from, out var targets) && targets.Contains(to);
+
+    /// <summary>The wire name of a state.</summary>
+    public static string Name(DocumentStatus status) => status switch
+    {
+        DocumentStatus.Pending => "pending",
+        DocumentStatus.Queued => "queued",
+        DocumentStatus.Running => "running",
+        DocumentStatus.Succeeded => "succeeded",
+        DocumentStatus.Failed => "failed",
+        _ => "cancelled",
+    };
+
+    public static bool TryParse(string? text, out DocumentStatus status) => Enum.TryParse(text, ignoreCase: true, out status) && Enum.IsDefined(status);
+}
+
+/// <summary>
+/// A document of a dataset (design document 02, section 4.3): a stored file with its name and sniffed media type, its
+/// ingestion state, whether retrieval uses it, and the generations of its index records.
+/// </summary>
+internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
+{
+    /// <summary>The longest name.</summary>
+    public const int MaximumNameLength = 255;
+
+    private Document(DocumentId id)
+        : base(id)
+    {
+    }
+
+    private Document()
+        : base(default)
+    {
+    }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public DatasetId DatasetId { get; private set; }
+
+    public Guid BlobId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public string MediaType { get; private set; } = string.Empty;
+
+    public long SizeBytes { get; private set; }
+
+    public DocumentStatus Status { get; private set; }
+
+    /// <summary>Whether retrieval uses the document; a disabled one stays indexed (FR-ING-007).</summary>
+    public bool Enabled { get; private set; } = true;
+
+    /// <summary>The generation retrieval reads; 0 before the first ingestion succeeds.</summary>
+    public int ActiveGeneration { get; private set; }
+
+    /// <summary>The generation being built, which retrieval does not read yet (design document 02, section 5.3).</summary>
+    public int? IndexingGeneration { get; private set; }
+
+    public DocumentStats Stats { get; private set; } = DocumentStats.Empty;
+
+    public UserId UploadedBy { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public static Result<Document> Create(DocumentId id, WorkspaceId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now)
+    {
+        var checkedName = CheckName(name);
+        if (checkedName.IsFailure)
+        {
+            return checkedName.Error;
+        }
+
+        var at = Times.Stored(now);
+        var document = new Document(id)
+        {
+            WorkspaceId = workspace,
+            DatasetId = dataset,
+            BlobId = blob.Id,
+            Name = checkedName.Value,
+            MediaType = blob.MediaType,
+            SizeBytes = blob.SizeBytes,
+            Status = DocumentStatus.Pending,
+            UploadedBy = uploadedBy,
+            CreatedAt = at,
+            UpdatedAt = at,
+        };
+        return document;
+    }
+
+    /// <summary>Moves to another state, if the change is legal, and records it.</summary>
+    public Result MoveTo(DocumentStatus target, DateTimeOffset now)
+    {
+        if (!DocumentTransitions.IsLegal(Status, target))
+        {
+            return Error.Conflict(DocumentErrorCodes.StateInvalid, $"A document that is {DocumentTransitions.Name(Status)} cannot become {DocumentTransitions.Name(target)}.");
+        }
+
+        var from = Status;
+        Status = target;
+        UpdatedAt = Times.Stored(now);
+        AddDomainEvent(new DocumentStatusChanged(Id, WorkspaceId, DatasetId, from, target, UpdatedAt));
+        return Result.Success();
+    }
+
+    public Result Rename(string name, DateTimeOffset now)
+    {
+        var checkedName = CheckName(name);
+        if (checkedName.IsFailure)
+        {
+            return checkedName.Error;
+        }
+
+        Name = checkedName.Value;
+        UpdatedAt = Times.Stored(now);
+        return Result.Success();
+    }
+
+    public void SetEnabled(bool enabled, DateTimeOffset now)
+    {
+        Enabled = enabled;
+        UpdatedAt = Times.Stored(now);
+    }
+
+    private static Result<string> CheckName(string? name)
+    {
+        var trimmed = name?.Trim() ?? string.Empty;
+        return trimmed.Length is 0 or > MaximumNameLength
+            ? new ValidationError([new("name", $"A document's name has 1 to {MaximumNameLength} characters.")], DocumentErrorCodes.Invalid)
+            : trimmed;
+    }
+}
+
+/// <summary>The states of a document's generation: built, then read, then retired and removed (design document 02, section 5.3).</summary>
+internal enum GenerationState
+{
+    Building = 0,
+    Active = 1,
+    Retiring = 2,
+    Removed = 3,
+}
+
+/// <summary>One generation of a document's index records, with the hashes of the configuration and content it was made from.</summary>
+internal sealed class DocumentGeneration : IWorkspaceOwned
+{
+    private static readonly Dictionary<GenerationState, GenerationState[]> _legal = new()
+    {
+        [GenerationState.Building] = [GenerationState.Active, GenerationState.Removed],
+        [GenerationState.Active] = [GenerationState.Retiring],
+        [GenerationState.Retiring] = [GenerationState.Removed],
+        [GenerationState.Removed] = [],
+    };
+
+    private DocumentGeneration()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public DocumentId DocumentId { get; private set; }
+
+    public int Generation { get; private set; }
+
+    public GenerationState State { get; private set; }
+
+    public string ConfigHash { get; private set; } = string.Empty;
+
+    public string ContentHash { get; private set; } = string.Empty;
+
+    public int ChunkCount { get; private set; }
+
+    public static DocumentGeneration Begin(Guid id, WorkspaceId workspace, DocumentId document, int generation, string configHash, string contentHash) => new()
+    {
+        Id = id,
+        WorkspaceId = workspace,
+        DocumentId = document,
+        Generation = generation,
+        State = GenerationState.Building,
+        ConfigHash = configHash,
+        ContentHash = contentHash,
+    };
+
+    public Result MoveTo(GenerationState target)
+    {
+        if (!_legal[State].Contains(target))
+        {
+            return Error.Conflict(DocumentErrorCodes.StateInvalid, $"A generation that is {State} cannot become {target}.");
+        }
+
+        State = target;
+        return Result.Success();
+    }
+}
+
+/// <summary>A document's state changed (FR-ING-002: the history shows each change).</summary>
+internal sealed record DocumentStatusChanged(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, DocumentStatus From, DocumentStatus To, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>Times as PostgreSQL keeps them, to the microsecond.</summary>
+internal static class Times
+{
+    public static DateTimeOffset Stored(DateTimeOffset time) => new(time.Ticks - (time.Ticks % 10), time.Offset);
+}

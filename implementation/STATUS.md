@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5 and WP-2.4 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) · **In progress:** WP-3.2 · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 1 | 0 | 0 | 14 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 0 | 1 | 1 | 0 | 13 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **9** | **23** | **0** | **0** | **99** |
+| **Total** |  | **131** | **9** | **23** | **1** | **0** | **98** |
 <!-- summary:end -->
 
 ## Work packages
@@ -96,7 +96,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 3.1 | Datasets | M | 2.1 | In review | 2026-11-27 |  | Complete, and becomes Done when WP-2.1 is. Datasets CRUD passes the authorization matrix and the isolation suite; see the record below |
-| 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | Not started |  |  |  |
+| 3.2 | Blobs, upload and documents | L | 3.1, 1.5 | In progress | 2026-11-27 |  | Blobs, documents, streaming upload, the document routes and the blob collector are done; resumable uploads and the 1 GiB memory test are under way |
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | Not started |  |  |  |
 | 3.4 | Standard text analyser | M | 0.4 | Not started |  |  |  |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Not started |  |  |  |
@@ -1255,3 +1255,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.1 | The avatar of a dataset (FR-DS-002) | Arrives with stored files, WP-3.2 | It is a blob |
 | 2026-11-27 | 3.1 | The worker host registers no module | It registers Identity, Platform, Models and Knowledge, and maps none of their routes | It runs the modules' jobs (the dataset purge now, ingestion with WP-3.10), and development builds check every registration at start-up |
 | 2026-11-27 | 3.1 | Cursor paging by key (FR-API-003) | The list of datasets pages by position under any sort, newest first by default | It sorts by name, creation or change; a dataset list is small |
+| 2026-11-27 | 3.2 | Auto-parse on upload calls `IIngestionService.StartAsync`; deleting a document cancels its active run | The events `DocumentsUploaded` (with `AutoParse`) and `DocumentsDeleted`, from which ingestion starts and cancels runs with WP-3.10; the tests of both move there | Ingestion depends on Knowledge, never the reverse (design 01) |
+| 2026-11-27 | 3.2 | Documents are soft-deleted (design 02, section 3) | A deleted document is removed with its generations and its index records at once; its stored file waits for the collector | Nothing recovers a document; its stored file outlives it for the grace period |
+| 2026-11-27 | 3.2 | The `documents` columns `overrides`, `metadata`, `source`, `last_run_id`, `thumbnail_blob` and `deleted_at` (design 02, section 4.3) | Added with the features that use them | A column without a feature has nothing to say |
+| 2026-11-27 | 3.2 | The thumbnail route `…/thumbnail` | Arrives with thumbnails, WP-5.5 | There is no thumbnail before then |
+| 2026-11-27 | 3.2 | The upload route declares `multipart/form-data` | It declares no content type, and its handler refuses a body that is not multipart (`upload.no_files`); the OpenAPI description has no body for it | A declared type is enforced before the permission filter, which told a caller of another workspace that the route exists |
+| 2026-11-27 | 3.2 | Download with the framework's range processing | One range is read from the blob store itself and answered 206 with `Content-Range` | The store's stream does not seek |
