@@ -7,6 +7,7 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Knowledge.Application;
+using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Endpoints;
 using PrismRag.Knowledge.Infrastructure;
 
@@ -38,6 +39,7 @@ public static class KnowledgeModule
             .Validate(options => options.GracePeriod >= TimeSpan.Zero && options.Interval > TimeSpan.Zero && options.BatchSize > 0, $"{BlobCollectorOptions.Section}: the grace period is not negative, and the interval and batch are more than zero.").ValidateOnStart();
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
+        services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
         services.AddScoped<ResumableUploadService>();
         services.AddSingleton<BlobCollector>();
         services.AddHostedService<BlobCollectorService>();

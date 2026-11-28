@@ -1,0 +1,196 @@
+#nullable enable
+PrismRag.Ingestion.Contracts.DocumentIngested
+PrismRag.Ingestion.Contracts.DocumentIngested.<Clone>$() -> PrismRag.Ingestion.Contracts.DocumentIngested!
+PrismRag.Ingestion.Contracts.DocumentIngested.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Ingestion.Contracts.DocumentIngested.DatasetId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out int Generation) -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Ingestion.Contracts.DocumentIngested.DocumentId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.DocumentIngested(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, int Generation) -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.Equals(PrismRag.Ingestion.Contracts.DocumentIngested? other) -> bool
+PrismRag.Ingestion.Contracts.DocumentIngested.Generation.get -> int
+PrismRag.Ingestion.Contracts.DocumentIngested.Generation.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.RunId.get -> System.Guid
+PrismRag.Ingestion.Contracts.DocumentIngested.RunId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngested.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Ingestion.Contracts.DocumentIngested.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.<Clone>$() -> PrismRag.Ingestion.Contracts.DocumentIngestionFailed!
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DatasetId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out System.Guid RunId, out string? Stage, out string! Error) -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.DocumentIngestionFailed(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId, System.Guid RunId, string? Stage, string! Error) -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Equals(PrismRag.Ingestion.Contracts.DocumentIngestionFailed? other) -> bool
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Error.get -> string!
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Error.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.RunId.get -> System.Guid
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.RunId.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Stage.get -> string?
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Stage.init -> void
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Ingestion.Contracts.DocumentIngestionFailed.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.IIngestionService
+PrismRag.Ingestion.Contracts.IIngestionService.CancelAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Ingestion.Contracts.IngestionCancelResponse!>>!
+PrismRag.Ingestion.Contracts.IIngestionService.RetryAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionRunDto!>!>>!
+PrismRag.Ingestion.Contracts.IIngestionService.StartAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest! request, string! trigger, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionRunDto!>!>>!
+PrismRag.Ingestion.Contracts.IngestionCancelResponse
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionCancelResponse!
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.Cancelled.get -> int
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.Cancelled.init -> void
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.Deconstruct(out int Cancelled) -> void
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.Equals(PrismRag.Ingestion.Contracts.IngestionCancelResponse? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionCancelResponse.IngestionCancelResponse(int Cancelled) -> void
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionDocumentsRequest!
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! DocumentIds) -> void
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.DocumentIds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.DocumentIds.init -> void
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.Equals(PrismRag.Ingestion.Contracts.IngestionDocumentsRequest? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.IngestionDocumentsRequest(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! DocumentIds) -> void
+PrismRag.Ingestion.Contracts.IngestionErrorCodes
+PrismRag.Ingestion.Contracts.IngestionMessageDto
+PrismRag.Ingestion.Contracts.IngestionMessageDto.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionMessageDto!
+PrismRag.Ingestion.Contracts.IngestionMessageDto.At.get -> System.DateTimeOffset
+PrismRag.Ingestion.Contracts.IngestionMessageDto.At.init -> void
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Deconstruct(out System.DateTimeOffset At, out string! Level, out string? Stage, out string! Text) -> void
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Equals(PrismRag.Ingestion.Contracts.IngestionMessageDto? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionMessageDto.IngestionMessageDto(System.DateTimeOffset At, string! Level, string? Stage, string! Text) -> void
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Level.get -> string!
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Level.init -> void
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Stage.get -> string?
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Stage.init -> void
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Text.get -> string!
+PrismRag.Ingestion.Contracts.IngestionMessageDto.Text.init -> void
+PrismRag.Ingestion.Contracts.IngestionProgress
+PrismRag.Ingestion.Contracts.IngestionProgress.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionProgress!
+PrismRag.Ingestion.Contracts.IngestionProgress.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.Equals(PrismRag.Ingestion.Contracts.IngestionProgress? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionProgress.IngestionProgress(PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, PrismRag.Ingestion.Contracts.IngestionRunDto! Run) -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.Run.get -> PrismRag.Ingestion.Contracts.IngestionRunDto!
+PrismRag.Ingestion.Contracts.IngestionProgress.Run.init -> void
+PrismRag.Ingestion.Contracts.IngestionProgress.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Ingestion.Contracts.IngestionProgress.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionRunDetailDto!
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Deconstruct(out PrismRag.Ingestion.Contracts.IngestionRunDto! Run, out System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionStageDto!>! Stages, out System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionMessageDto!>! Messages) -> void
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Equals(PrismRag.Ingestion.Contracts.IngestionRunDetailDto? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.IngestionRunDetailDto(PrismRag.Ingestion.Contracts.IngestionRunDto! Run, System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionStageDto!>! Stages, System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionMessageDto!>! Messages) -> void
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Messages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionMessageDto!>!
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Messages.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Run.get -> PrismRag.Ingestion.Contracts.IngestionRunDto!
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Run.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Stages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Ingestion.Contracts.IngestionStageDto!>!
+PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Stages.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto
+PrismRag.Ingestion.Contracts.IngestionRunDto.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionRunDto!
+PrismRag.Ingestion.Contracts.IngestionRunDto.Attempt.get -> int
+PrismRag.Ingestion.Contracts.IngestionRunDto.Attempt.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.ConfigHash.get -> string!
+PrismRag.Ingestion.Contracts.IngestionRunDto.ConfigHash.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Ingestion.Contracts.IngestionRunDto.CreatedAt.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Ingestion.Contracts.IngestionRunDto.DatasetId.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Deconstruct(out System.Guid Id, out PrismRag.SharedKernel.Ids.DocumentId DocumentId, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! Trigger, out string! Status, out string? Stage, out int Progress, out int Attempt, out int TargetGeneration, out string! ConfigHash, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset? StartedAt, out System.DateTimeOffset? FinishedAt, out string? Error, out long Version) -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Ingestion.Contracts.IngestionRunDto.DocumentId.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Equals(PrismRag.Ingestion.Contracts.IngestionRunDto? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionRunDto.Error.get -> string?
+PrismRag.Ingestion.Contracts.IngestionRunDto.Error.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.FinishedAt.get -> System.DateTimeOffset?
+PrismRag.Ingestion.Contracts.IngestionRunDto.FinishedAt.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Id.get -> System.Guid
+PrismRag.Ingestion.Contracts.IngestionRunDto.Id.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.IngestionRunDto(System.Guid Id, PrismRag.SharedKernel.Ids.DocumentId DocumentId, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! Trigger, string! Status, string? Stage, int Progress, int Attempt, int TargetGeneration, string! ConfigHash, System.DateTimeOffset CreatedAt, System.DateTimeOffset? StartedAt, System.DateTimeOffset? FinishedAt, string? Error, long Version) -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Progress.get -> int
+PrismRag.Ingestion.Contracts.IngestionRunDto.Progress.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Stage.get -> string?
+PrismRag.Ingestion.Contracts.IngestionRunDto.Stage.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.StartedAt.get -> System.DateTimeOffset?
+PrismRag.Ingestion.Contracts.IngestionRunDto.StartedAt.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Status.get -> string!
+PrismRag.Ingestion.Contracts.IngestionRunDto.Status.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.TargetGeneration.get -> int
+PrismRag.Ingestion.Contracts.IngestionRunDto.TargetGeneration.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Trigger.get -> string!
+PrismRag.Ingestion.Contracts.IngestionRunDto.Trigger.init -> void
+PrismRag.Ingestion.Contracts.IngestionRunDto.Version.get -> long
+PrismRag.Ingestion.Contracts.IngestionRunDto.Version.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto
+PrismRag.Ingestion.Contracts.IngestionStageDto.<Clone>$() -> PrismRag.Ingestion.Contracts.IngestionStageDto!
+PrismRag.Ingestion.Contracts.IngestionStageDto.Deconstruct(out string! Stage, out string! Status, out System.DateTimeOffset StartedAt, out System.DateTimeOffset? FinishedAt, out long? DurationMs, out string? Error) -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.DurationMs.get -> long?
+PrismRag.Ingestion.Contracts.IngestionStageDto.DurationMs.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.Equals(PrismRag.Ingestion.Contracts.IngestionStageDto? other) -> bool
+PrismRag.Ingestion.Contracts.IngestionStageDto.Error.get -> string?
+PrismRag.Ingestion.Contracts.IngestionStageDto.Error.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.FinishedAt.get -> System.DateTimeOffset?
+PrismRag.Ingestion.Contracts.IngestionStageDto.FinishedAt.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.IngestionStageDto(string! Stage, string! Status, System.DateTimeOffset StartedAt, System.DateTimeOffset? FinishedAt, long? DurationMs, string? Error) -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.Stage.get -> string!
+PrismRag.Ingestion.Contracts.IngestionStageDto.Stage.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.StartedAt.get -> System.DateTimeOffset
+PrismRag.Ingestion.Contracts.IngestionStageDto.StartedAt.init -> void
+PrismRag.Ingestion.Contracts.IngestionStageDto.Status.get -> string!
+PrismRag.Ingestion.Contracts.IngestionStageDto.Status.init -> void
+PrismRag.Ingestion.Contracts.IngestionTriggers
+const PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.MaximumDocuments = 1000 -> int
+const PrismRag.Ingestion.Contracts.IngestionErrorCodes.Invalid = "ingestion.invalid" -> string!
+const PrismRag.Ingestion.Contracts.IngestionErrorCodes.NotRetryable = "ingestion.not_retryable" -> string!
+const PrismRag.Ingestion.Contracts.IngestionErrorCodes.RunInProgress = "document.run_in_progress" -> string!
+const PrismRag.Ingestion.Contracts.IngestionErrorCodes.RunNotFound = "ingestion.run_not_found" -> string!
+const PrismRag.Ingestion.Contracts.IngestionTriggers.Manual = "manual" -> string!
+const PrismRag.Ingestion.Contracts.IngestionTriggers.Reapply = "reapply" -> string!
+const PrismRag.Ingestion.Contracts.IngestionTriggers.Rebuild = "rebuild" -> string!
+const PrismRag.Ingestion.Contracts.IngestionTriggers.Sync = "sync" -> string!
+const PrismRag.Ingestion.Contracts.IngestionTriggers.Upload = "upload" -> string!
+override PrismRag.Ingestion.Contracts.DocumentIngested.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.DocumentIngested.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.DocumentIngested.ToString() -> string!
+override PrismRag.Ingestion.Contracts.DocumentIngestionFailed.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.DocumentIngestionFailed.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.DocumentIngestionFailed.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionCancelResponse.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionCancelResponse.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionCancelResponse.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionMessageDto.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionMessageDto.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionMessageDto.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionProgress.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionProgress.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionProgress.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionRunDetailDto.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionRunDetailDto.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionRunDetailDto.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionRunDto.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionRunDto.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionRunDto.ToString() -> string!
+override PrismRag.Ingestion.Contracts.IngestionStageDto.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.IngestionStageDto.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.IngestionStageDto.ToString() -> string!
+static PrismRag.Ingestion.Contracts.DocumentIngested.EventType.get -> string!
+static PrismRag.Ingestion.Contracts.DocumentIngested.operator !=(PrismRag.Ingestion.Contracts.DocumentIngested? left, PrismRag.Ingestion.Contracts.DocumentIngested? right) -> bool
+static PrismRag.Ingestion.Contracts.DocumentIngested.operator ==(PrismRag.Ingestion.Contracts.DocumentIngested? left, PrismRag.Ingestion.Contracts.DocumentIngested? right) -> bool
+static PrismRag.Ingestion.Contracts.DocumentIngestionFailed.EventType.get -> string!
+static PrismRag.Ingestion.Contracts.DocumentIngestionFailed.operator !=(PrismRag.Ingestion.Contracts.DocumentIngestionFailed? left, PrismRag.Ingestion.Contracts.DocumentIngestionFailed? right) -> bool
+static PrismRag.Ingestion.Contracts.DocumentIngestionFailed.operator ==(PrismRag.Ingestion.Contracts.DocumentIngestionFailed? left, PrismRag.Ingestion.Contracts.DocumentIngestionFailed? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionCancelResponse.operator !=(PrismRag.Ingestion.Contracts.IngestionCancelResponse? left, PrismRag.Ingestion.Contracts.IngestionCancelResponse? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionCancelResponse.operator ==(PrismRag.Ingestion.Contracts.IngestionCancelResponse? left, PrismRag.Ingestion.Contracts.IngestionCancelResponse? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.operator !=(PrismRag.Ingestion.Contracts.IngestionDocumentsRequest? left, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionDocumentsRequest.operator ==(PrismRag.Ingestion.Contracts.IngestionDocumentsRequest? left, PrismRag.Ingestion.Contracts.IngestionDocumentsRequest? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionMessageDto.operator !=(PrismRag.Ingestion.Contracts.IngestionMessageDto? left, PrismRag.Ingestion.Contracts.IngestionMessageDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionMessageDto.operator ==(PrismRag.Ingestion.Contracts.IngestionMessageDto? left, PrismRag.Ingestion.Contracts.IngestionMessageDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionProgress.EventType.get -> string!
+static PrismRag.Ingestion.Contracts.IngestionProgress.operator !=(PrismRag.Ingestion.Contracts.IngestionProgress? left, PrismRag.Ingestion.Contracts.IngestionProgress? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionProgress.operator ==(PrismRag.Ingestion.Contracts.IngestionProgress? left, PrismRag.Ingestion.Contracts.IngestionProgress? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionRunDetailDto.operator !=(PrismRag.Ingestion.Contracts.IngestionRunDetailDto? left, PrismRag.Ingestion.Contracts.IngestionRunDetailDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionRunDetailDto.operator ==(PrismRag.Ingestion.Contracts.IngestionRunDetailDto? left, PrismRag.Ingestion.Contracts.IngestionRunDetailDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionRunDto.operator !=(PrismRag.Ingestion.Contracts.IngestionRunDto? left, PrismRag.Ingestion.Contracts.IngestionRunDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionRunDto.operator ==(PrismRag.Ingestion.Contracts.IngestionRunDto? left, PrismRag.Ingestion.Contracts.IngestionRunDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionStageDto.operator !=(PrismRag.Ingestion.Contracts.IngestionStageDto? left, PrismRag.Ingestion.Contracts.IngestionStageDto? right) -> bool
+static PrismRag.Ingestion.Contracts.IngestionStageDto.operator ==(PrismRag.Ingestion.Contracts.IngestionStageDto? left, PrismRag.Ingestion.Contracts.IngestionStageDto? right) -> bool

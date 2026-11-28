@@ -72,6 +72,9 @@ public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
     /// <summary>The code a run fails with when one execution segment runs longer than the host allows.</summary>
     public const string TimeLimitCode = "run.time_limit";
 
+    /// <summary>The code a node fails with when its work throws a failure that may pass, such as a port that is not reachable for a while.</summary>
+    public const string TransientFailureCode = "node.transient";
+
     /// <summary>The code a node fails with when its work throws.</summary>
     public const string NodeFailedCode = "node.failed";
 }
@@ -164,7 +167,12 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            var code = exception is RunLimitExceededException exceeded ? exceeded.Code : RunLimits.NodeFailedCode;
+            var code = exception switch
+            {
+                RunLimitExceededException exceeded => exceeded.Code,
+                PrismRag.Abstractions.Errors.TransientPortException => RunLimits.TransientFailureCode,
+                _ => RunLimits.NodeFailedCode,
+            };
             await context.AddEventAsync(new NodeFailedEvent(NodeId, code, exception.Message, _timeProvider.GetElapsedTime(started)), cancellationToken).ConfigureAwait(false);
             throw;
         }

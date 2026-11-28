@@ -5,6 +5,11 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
@@ -30,6 +35,31 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch.DocumentsBatchRequestBuilder DocumentsBatch
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch.DocumentsBatchRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documentsCancel property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel.DocumentsCancelRequestBuilder DocumentsCancel
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel.DocumentsCancelRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documentsParse property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse.DocumentsParseRequestBuilder DocumentsParse
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse.DocumentsParseRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documentsRetry property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder DocumentsRetry
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The events property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder Events
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The ingestionRuns property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns.IngestionRunsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The stats property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats

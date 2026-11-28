@@ -6074,6 +6074,617 @@
           }
         }
       }
+    },
+    "/api/v1/datasets/{datasetId}/documents:parse": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "ParseDocuments",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestionDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngestionRunDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents:cancel": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "CancelDocumentIngestion",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestionDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionCancelResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents:retry": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "RetryDocumentIngestion",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestionDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngestionRunDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/ingestion-runs": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "ListDatasetIngestionRuns",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfIngestionRunDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/events": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "StreamDatasetProgress",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/ingestion-runs": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "ListIngestionRuns",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfIngestionRunDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestion-runs/{runId}": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "GetIngestionRun",
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionRunDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7144,6 +7755,275 @@
         "additionalProperties": false,
         "description": "How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11)."
       },
+      "IngestionCancelResponse": {
+        "required": [
+          "cancelled"
+        ],
+        "type": "object",
+        "properties": {
+          "cancelled": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The runs that were stopped or asked to stop.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How many documents a cancel reached."
+      },
+      "IngestionDocumentsRequest": {
+        "required": [
+          "documentIds"
+        ],
+        "type": "object",
+        "properties": {
+          "documentIds": {
+            "type": "array",
+            "description": "The documents; at most int IngestionDocumentsRequest.MaximumDocuments."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The documents of a dataset a request is about."
+      },
+      "IngestionMessageDto": {
+        "required": [
+          "at",
+          "level",
+          "stage",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string",
+            "description": "\u0060info\u0060, \u0060warning\u0060 or \u0060error\u0060."
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The stage it concerns, if one."
+          },
+          "text": {
+            "type": "string",
+            "description": "The message."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A message of an ingestion run, for people to read. It never holds the document\u0027s content."
+      },
+      "IngestionRunDetailDto": {
+        "required": [
+          "run",
+          "stages",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "description": "The run.",
+            "$ref": "#/components/schemas/IngestionRunDto"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngestionStageDto"
+            },
+            "description": "Its stages, in the order they began."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngestionMessageDto"
+            },
+            "description": "Its messages, oldest first."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An ingestion run with its stages and its messages."
+      },
+      "IngestionRunDto": {
+        "required": [
+          "id",
+          "documentId",
+          "datasetId",
+          "trigger",
+          "status",
+          "stage",
+          "progress",
+          "attempt",
+          "targetGeneration",
+          "configHash",
+          "createdAt",
+          "startedAt",
+          "finishedAt",
+          "error",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The run.",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "description": "Its document."
+          },
+          "datasetId": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "trigger": {
+            "type": "string",
+            "description": "What started it, one of IngestionTriggers."
+          },
+          "status": {
+            "type": "string",
+            "description": "\u0060queued\u0060, \u0060running\u0060, \u0060succeeded\u0060, \u0060failed\u0060 or \u0060cancelled\u0060."
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The stage it is at, while it runs, or the one it failed at."
+          },
+          "progress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "From 0 to 100.",
+            "format": "int32"
+          },
+          "attempt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many times it has begun.",
+            "format": "int32"
+          },
+          "targetGeneration": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The generation of index records it builds.",
+            "format": "int32"
+          },
+          "configHash": {
+            "type": "string",
+            "description": "The hash of the effective configuration it runs with."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it last began.",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it failed."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "A number that grows with every change of any run, by which a progress stream resumes.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An ingestion run (FR-DS-014, FR-ING-002, 010)."
+      },
+      "IngestionStageDto": {
+        "required": [
+          "stage",
+          "status",
+          "startedAt",
+          "finishedAt",
+          "durationMs",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "The stage: \u0060begin\u0060, \u0060parse\u0060, \u0060chunk\u0060, \u0060enrich\u0060, \u0060compile\u0060 or \u0060index\u0060."
+          },
+          "status": {
+            "type": "string",
+            "description": "Where it stands: \u0060running\u0060, \u0060succeeded\u0060 or \u0060failed\u0060."
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When it began.",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ended.",
+            "format": "date-time"
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How long it took.",
+            "format": "int64"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it failed."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A stage of an ingestion run, as the ingestion log shows it."
+      },
       "InstanceModelResponse": {
         "required": [
           "reference",
@@ -7529,6 +8409,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentDto"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor of the next page; null on the last."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items of the whole list, when it was asked for.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A page of a list, with the cursor of the next page when there is one."
+      },
+      "PageOfIngestionRunDto": {
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngestionRunDto"
             },
             "description": "The items."
           },
@@ -8940,6 +9856,9 @@
     },
     {
       "name": "Knowledge"
+    },
+    {
+      "name": "Ingestion"
     }
   ],
   "x-error-codes": [
@@ -8957,14 +9876,31 @@
     "auth.required",
     "auth.session_required",
     "auth.token_invalid",
+    "canvas.begin_missing",
+    "canvas.begin_multiple",
+    "canvas.config_invalid",
+    "canvas.cycle",
+    "canvas.edge_node_missing",
+    "canvas.edge_port_unknown",
+    "canvas.node_id_duplicate",
+    "canvas.node_invalid",
+    "canvas.node_kind_mismatch",
+    "canvas.node_type_unknown",
+    "canvas.node_unreachable",
+    "canvas.pipeline_cardinality",
+    "canvas.pipeline_order",
     "context.too_small",
     "document.invalid",
     "document.not_found",
+    "document.run_in_progress",
     "document.state_invalid",
     "embed_token.not_found",
     "idempotency.in_progress",
     "idempotency.key_invalid",
     "idempotency.key_reused",
+    "ingestion.invalid",
+    "ingestion.not_retryable",
+    "ingestion.run_not_found",
     "invitation.expired",
     "invitation.not_found",
     "invitation.other_address",

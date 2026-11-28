@@ -61,8 +61,16 @@ internal sealed class KnowledgeDesignTimeFactory : IDesignTimeDbContextFactory<K
         (Knowledge.Infrastructure.KnowledgeDbContext)ModuleContexts.Knowledge(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
-/// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>
+/// <summary>Builds the ingestion module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class IngestionDesignTimeFactory : IDesignTimeDbContextFactory<Ingestion.Infrastructure.IngestionDbContext>
+{
+    /// <inheritdoc />
+    public Ingestion.Infrastructure.IngestionDbContext CreateDbContext(string[] args) =>
+        (Ingestion.Infrastructure.IngestionDbContext)ModuleContexts.Ingestion(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
+/// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
     /// <inheritdoc />
@@ -100,6 +108,16 @@ public static class ModuleContexts
 
     /// <summary>The name the knowledge module's migrations are recorded under.</summary>
     public const string KnowledgeModule = "knowledge";
+
+    /// <summary>The name the ingestion module's migrations are recorded under.</summary>
+    public const string IngestionModule = "ingestion";
+
+    /// <summary>The ingestion module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Ingestion(string connectionString) =>
+        new Ingestion.Infrastructure.IngestionDbContext(
+            (DbContextOptions<Ingestion.Infrastructure.IngestionDbContext>)new DbContextOptionsBuilder<Ingestion.Infrastructure.IngestionDbContext>()
+                .UsePrismRagPostgres<Ingestion.Infrastructure.IngestionDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>
     public const string AiRuntimeModule = "ai";

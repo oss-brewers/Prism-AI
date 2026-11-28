@@ -1,0 +1,326 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using Microsoft.Agents.AI.Workflows;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using PrismRag.Abstractions.Agents;
+using PrismRag.Abstractions.Common;
+using PrismRag.Abstractions.Errors;
+using PrismRag.AI.Canvas;
+using PrismRag.Infrastructure.Hosting;
+using PrismRag.Infrastructure.Jobs;
+using PrismRag.Infrastructure.Migrations.Postgres;
+using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Ingestion.Application;
+using PrismRag.Ingestion.Domain;
+using PrismRag.Knowledge.Contracts;
+using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Plugins;
+
+namespace PrismRag.Ingestion.Tests;
+
+/// <summary>One PostgreSQL container for the tests of this assembly that need no API host, and a migrated database for each.</summary>
+internal static class IngestionServer
+{
+    private static readonly Lazy<Task<PostgresFixture>> _server = new(StartAsync);
+
+    public static Task<PostgresFixture> ServerAsync() => _server.Value;
+
+    public static async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
+    {
+        var server = await _server.Value.ConfigureAwait(false);
+        var database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await using (var infrastructure = new InfrastructureDbContext((DbContextOptions<InfrastructureDbContext>)new DbContextOptionsBuilder<InfrastructureDbContext>().UsePrismRagPostgres<InfrastructureDbContext>(database, MigrationsAssembly.Name).Options))
+        {
+            await infrastructure.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var module in new Func<string, DbContext>[] { ModuleContexts.AiRuntime, ModuleContexts.Ingestion })
+        {
+            await using var context = module(database);
+            await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return database;
+    }
+
+    /// <summary>A value of the database, read as its owner, past row-level security.</summary>
+    public static async Task<object?> ScalarAsync(string database, string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new NpgsqlConnection(database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (name, parameter) in parameters)
+        {
+            command.Parameters.AddWithValue(name, parameter);
+        }
+
+        var value = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return value is DBNull ? null : value;
+    }
+
+    public static async Task<long> CountAsync(string database, string sql, params (string Name, object Value)[] parameters) =>
+        Convert.ToInt64(await ScalarAsync(database, sql, parameters).ConfigureAwait(false), CultureInfo.InvariantCulture);
+
+    private static async Task<PostgresFixture> StartAsync()
+    {
+        var server = new PostgresFixture();
+        await server.InitializeAsync().ConfigureAwait(false);
+        return server;
+    }
+}
+
+/// <summary>The documents of a test, standing for the Knowledge module: every dataset is readable, and the states set are recorded.</summary>
+internal sealed class FakeDocuments : IDocumentLifecycle
+{
+    private readonly ConcurrentDictionary<DocumentId, IngestibleDocument> _documents = new();
+
+    public ConcurrentQueue<(DocumentId Document, DocumentIngestionStatus Status)> Changes { get; } = new();
+
+    public IngestibleDocument Add(DatasetId dataset, string template, int activeGeneration = 0)
+    {
+        var document = new IngestibleDocument(DocumentId.New(), dataset, "report.txt", "text/plain", 10, new string('a', 64), "pending", activeGeneration, Modes.General() with { Template = template }, "embed@main@scripted");
+        _documents[document.Id] = document;
+        return document;
+    }
+
+    public void Remove(DocumentId document) => _documents.TryRemove(document, out _);
+
+    public DocumentIngestionStatus? StatusOf(DocumentId document) => Changes.Where(change => change.Document == document).Select(change => (DocumentIngestionStatus?)change.Status).LastOrDefault();
+
+    public Task<IReadOnlyList<IngestibleDocument>> FindAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<IngestibleDocument>>([.. documents.Where(_documents.ContainsKey).Select(id => _documents[id]).Where(document => document.Dataset == dataset)]);
+
+    public Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) => Task.FromResult(_documents.GetValueOrDefault(document));
+
+    public Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
+    {
+        Changes.Enqueue((document, status));
+        return Task.FromResult(_documents.ContainsKey(document));
+    }
+
+    public Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DatasetId>>([.. datasets]);
+}
+
+/// <summary>What the stub stage nodes did, and the gates that hold them.</summary>
+internal sealed class StageLog
+{
+    private readonly ConcurrentDictionary<string, (TaskCompletionSource Entered, TaskCompletionSource Released)> _gates = new(StringComparer.Ordinal);
+
+    public ConcurrentQueue<string> Calls { get; } = new();
+
+    public (TaskCompletionSource Entered, TaskCompletionSource Released) Gate(string tag) =>
+        _gates.GetOrAdd(tag, _ => (new(TaskCreationOptions.RunContinuationsAsynchronously), new(TaskCreationOptions.RunContinuationsAsynchronously)));
+
+    public Task EnteredAsync(string tag) => Gate(tag).Entered.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+    public void Release(string tag) => Gate(tag).Released.TrySetResult();
+
+    public int Count(string node) => Calls.Count(call => call == node);
+}
+
+/// <summary>
+/// A pipeline node that records that it ran, and does what its configuration says: <c>"fail": "transient"</c> or
+/// <c>"permanent"</c> throws the port failure of that kind, <c>"gate"</c> waits until the test releases the tag.
+/// </summary>
+internal sealed class StageNodeFactory(string typeId, StageLog log) : IWorkflowNodeFactory
+{
+    public NodeDescriptor Descriptor { get; } = new()
+    {
+        TypeId = typeId,
+        DisplayName = typeId,
+        Category = typeId == PipelineNodeTypes.Begin ? NodeCategory.Shared : NodeCategory.Ingestion,
+        ConfigSchema = JsonSchemaDocument.Parse("""{"type":"object"}"""),
+    };
+
+    public ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
+
+    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => new StageExecutor(context.ExecutorId, node, log);
+
+    private sealed class StageExecutor(string executorId, NodeDefinition node, StageLog log) : NodeExecutor(executorId, node.Id)
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        {
+            log.Calls.Enqueue(node.Id);
+            if (node.Config.TryGetProperty("gate", out var gate))
+            {
+                var held = log.Gate(gate.GetString()!);
+                held.Entered.TrySetResult();
+                await held.Released.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            if (node.Config.TryGetProperty("fail", out var fail))
+            {
+                throw fail.GetString() == "transient"
+                    ? new TransientPortException("The parser service is not reachable for now.")
+                    : new PermanentPortException("The file is damaged.");
+            }
+
+            return NodeResult.Default;
+        }
+    }
+}
+
+/// <summary>Test pipelines by template: <c>ok</c>, <c>transient</c>, <c>permanent</c>, and <c>gated-*</c>, whose parser waits at a gate of that name.</summary>
+internal sealed class TestPipelines : IPipelineCatalog
+{
+    public static IEnumerable<IWorkflowNodeFactory> Factories(StageLog log) =>
+        [.. new[] { PipelineNodeTypes.Begin, PipelineNodeTypes.Parser, PipelineNodeTypes.TokenChunker, PipelineNodeTypes.Indexer }.Select(type => new StageNodeFactory(type, log))];
+
+    public string RefFor(EffectiveConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return "test:" + configuration.Mode.Template;
+    }
+
+    public CanvasDocument? Find(string pipelineRef)
+    {
+        ArgumentNullException.ThrowIfNull(pipelineRef);
+        var template = pipelineRef["test:".Length..];
+        var parser = template switch
+        {
+            "ok" => "{}",
+            "transient" => """{"fail":"transient"}""",
+            "permanent" => """{"fail":"permanent"}""",
+            _ when template.StartsWith("gated-", StringComparison.Ordinal) => $$"""{"gate":"{{template}}"}""",
+            _ => null,
+        };
+        return parser is null ? null : CanvasSerializer.Deserialize($$$"""
+            {"schemaVersion":"1.0","kind":"pipeline",
+             "nodes":[{"id":"begin","type":"begin"},{"id":"parse","type":"parser","config":{{{parser}}}},{"id":"chunk","type":"chunker.token"},{"id":"index","type":"indexer"}],
+             "edges":[{"from":"begin","to":"parse"},{"from":"parse","to":"chunk"},{"from":"chunk","to":"index"}]}
+            """);
+    }
+}
+
+/// <summary>
+/// The Ingestion module in a container of its own, as a worker has it, on a migrated database: the run services with the
+/// in-memory workflow host, the stub stage nodes, the test pipelines and the fake documents.
+/// </summary>
+internal sealed class IngestionHarness : IAsyncDisposable
+{
+    private IngestionHarness(string database, ServiceProvider provider, FakeDocuments documents, StageLog log)
+    {
+        Database = database;
+        Provider = provider;
+        Documents = documents;
+        Log = log;
+    }
+
+    public string Database { get; }
+
+    public ServiceProvider Provider { get; }
+
+    public FakeDocuments Documents { get; }
+
+    public StageLog Log { get; }
+
+    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+
+    public DatasetId Dataset { get; } = DatasetId.New();
+
+    public static async Task<IngestionHarness> CreateAsync(IReadOnlyDictionary<string, string?>? settings = null)
+    {
+        var database = await IngestionServer.CreateDatabaseAsync(TestContext.Current.CancellationToken);
+        var values = new Dictionary<string, string?>(InMemoryPlugin.Settings, StringComparer.Ordinal)
+        {
+            ["ConnectionStrings:prismrag"] = database,
+            ["PrismRag:Ingestion:Cancellation:CheckInterval"] = "00:00:00.200",
+        };
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            values[key] = value;
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+        var documents = new FakeDocuments();
+        var log = new StageLog();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddHostRoles(configuration, HostKind.Worker);
+        services.AddPrismRagTenancy();
+        services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
+        services.AddSingleton<IDocumentLifecycle>(documents);
+        services.AddSingleton<IPipelineCatalog, TestPipelines>();
+        foreach (var factory in TestPipelines.Factories(log))
+        {
+            services.AddSingleton(factory);
+        }
+
+        services.AddSingleton<PrismRag.Platform.Contracts.ISettings, DefaultSettings>();
+        services.AddPrismRagJobs(configuration);
+        services.AddIngestionModule(configuration);
+        services.AddPrismRagPlugins(configuration, new TestEnvironment(), PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
+        return new IngestionHarness(database, services.BuildServiceProvider(), documents, log);
+    }
+
+    /// <summary>Runs work in the harness's workspace, in a scope of its own.</summary>
+    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        using (WorkspaceScope.Begin(Workspace))
+        {
+            await using var scope = Provider.CreateAsyncScope();
+            return await work(scope.ServiceProvider);
+        }
+    }
+
+    /// <summary>Starts runs of documents of the given templates, and answers their ids.</summary>
+    public async Task<IReadOnlyList<Guid>> StartAsync(params string[] templates)
+    {
+        var added = templates.Select(template => Documents.Add(Dataset, template)).ToList();
+        var started = await InAsync(services => services.GetRequiredService<Contracts.IIngestionService>().StartAsync(Dataset, new Contracts.IngestionDocumentsRequest([.. added.Select(document => document.Id)]), Contracts.IngestionTriggers.Manual, TestContext.Current.CancellationToken));
+        started.IsSuccess.Should().BeTrue(started.IsFailure ? started.Error.Message : null);
+        return [.. started.Value.Select(run => run.Id)];
+    }
+
+    /// <summary>Runs the job of a run as the worker would, on the attempt given.</summary>
+    public Task<JobOutcome> HandleAsync(Guid run, int attempt = 1, int maximumAttempts = 3) =>
+        InAsync(services => services.GetRequiredService<IngestionJobHandler>().HandleAsync(
+            new IngestionJob(Workspace, run),
+            new JobContext(IngestionJob.Envelope(Workspace, run, IdFactory.System), attempt, maximumAttempts),
+            TestContext.Current.CancellationToken));
+
+    public Task<IngestionRun> RunAsync(Guid run) =>
+        InAsync(services => services.GetRequiredService<Infrastructure.IngestionDbContext>().Runs.AsNoTracking().Include(candidate => candidate.Stages).SingleAsync(candidate => candidate.Id == run, TestContext.Current.CancellationToken));
+
+    public Task<List<string>> MessagesAsync(Guid run) =>
+        InAsync(services => services.GetRequiredService<Infrastructure.IngestionDbContext>().Messages.AsNoTracking().Where(message => message.RunId == run).OrderBy(message => message.Sequence).Select(message => message.Text).ToListAsync(TestContext.Current.CancellationToken));
+
+    public Task<long> OutboxAsync(string type) =>
+        IngestionServer.CountAsync(Database, $"SELECT count(*) FROM {PrismRag.Infrastructure.Messaging.PlatformTables.OutboxTable} WHERE type = @type", ("type", type));
+
+    public async ValueTask DisposeAsync()
+    {
+        await Provider.DisposeAsync();
+        using var connection = new NpgsqlConnection(Database);
+        NpgsqlConnection.ClearPool(connection);
+    }
+
+    private sealed class TestEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+
+        public string ApplicationName { get; set; } = "PrismRag.Ingestion.Tests";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    // The settings' defaults, standing for the Platform module.
+    private sealed class DefaultSettings : PrismRag.Platform.Contracts.ISettings
+    {
+        public Task<T> GetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
+
+        public Task<SharedKernel.Result> SetAsync<T>(PrismRag.Platform.Contracts.SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+}

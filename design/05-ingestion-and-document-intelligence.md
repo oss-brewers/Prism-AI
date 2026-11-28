@@ -40,7 +40,7 @@ Because each stage is keyed by its inputs and stores its result durably, a retry
 | Chunk-affecting configuration change + reapply | Affected documents |
 | `prismrag admin search rebuild` | All documents, Embed and Index stages only |
 
-`IIngestionService.StartAsync(documentIds, options)` creates one `ingestion_runs` row per document (rejecting documents that already have a non-terminal run), sets the document `Queued`, and enqueues one job per run — all through the outbox in one transaction.
+`IIngestionService.StartAsync(dataset, documentIds, trigger)` creates one `ingestion_runs` row per document (rejecting documents that already have a non-terminal run with `document.run_in_progress`) and enqueues one job per run — the rows and the jobs through the outbox in one transaction — then sets the documents `Queued`. The Ingestion module reads documents and mirrors their state through `IDocumentLifecycle` of the Knowledge contracts, since Knowledge cannot depend on Ingestion. An upload with automatic parsing starts its runs from the `DocumentsUploaded` event; deleting documents cancels theirs.
 
 ### 2.2 State machine
 
@@ -68,10 +68,12 @@ The document's `status` mirrors its latest run. A failed or cancelled run leaves
 1. Opens the workspace scope from the job envelope and restores the trace context.
 2. Loads the run, document, dataset and the effective configuration (dataset parsing mode merged with document overrides); computes `config_hash`.
 3. Resolves the pipeline: a built-in pipeline parameterised by the configuration, or the pinned `pipeline_versions` row.
-4. Compiles it with `CanvasCompiler` (document 04, section 5) and runs it through `IWorkflowRunService` with a checkpoint manager; the workflow run id is stored on the ingestion run.
+4. Runs it through `IWorkflowRunService` in this process, which compiles it (document 04, sections 5 and 6.2); the workflow run id is stored on the ingestion run. A run whose previous worker was lost follows its workflow run to its end, which the workflow host carries on from its last checkpoint, rather than starting another.
 5. Projects workflow events to stage rows, progress, counters and `ingestion_messages`; pushes progress to subscribers.
-6. Renews the job lease on a timer; on cancellation request (checked at least every 5 seconds and between pages and batches) stops the workflow.
-7. Completes, abandons (transient failure, with backoff) or dead-letters the job.
+6. Renews the job lease on a timer; on cancellation request stops the workflow. A cancel stops the workflow run at once through the run service, and the worker also looks at the run's flag every 5 seconds (`PrismRag:Ingestion:Cancellation:CheckInterval`).
+7. Completes the job, or gives it back to the retry policy when a node failed for a reason that may pass (`node.transient`, from a `TransientPortException`) and attempts remain; any other failure fails the run, with its stage and message, and completes the job.
+
+**Progress.** Every change of a run takes a new `version` and is published as `ingestion.progress` on the event bus; each API host relays the events of every host to the streams open on it. `GET /datasets/{id}/events` is a server-sent event stream: on connecting it sends the dataset's runs that changed after `Last-Event-ID`, then each change as it happens, with the version as the event id, and a comment every 15 seconds when quiet. The log keeps messages for 30 days unless a workspace sets `ingestion.log_retention_days`.
 
 ### 2.4 Concurrency and fairness
 

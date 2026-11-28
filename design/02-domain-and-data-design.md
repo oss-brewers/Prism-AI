@@ -123,9 +123,9 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 |---|---|---|
 | `pipelines` ws | `name`, `sharing_scope`, `draft` jsonb (canvas document), `draft_hash` | |
 | `pipeline_versions` ws | `pipeline_id`, `number`, `definition` jsonb, `definition_hash`, `notes`, `published_by` | Immutable |
-| `ingestion_runs` ws | `document_id`, `dataset_id`, `trigger` (manual, upload, sync, reapply, rebuild), `pipeline_ref`, `config_hash`, `target_generation`, `status`, `stage`, `progress` (0–100), `attempt`, `started_at`, `finished_at`, `error` jsonb, `counters` jsonb, `workflow_run_id` | Unique partial index: one non-terminal run per document |
-| `ingestion_stage_runs` ws | `run_id`, `stage`, `status`, `started_at`, `finished_at`, `counters` jsonb, `result_blob`, `warnings` jsonb | |
-| `ingestion_messages` ws (partitioned) | `run_id`, `at`, `level`, `stage`, `text` | User-visible log |
+| `ingestion_runs` ws | `document_id`, `dataset_id`, `trigger` (manual, upload, sync, reapply, rebuild), `pipeline_ref`, `config_hash`, `target_generation`, `status`, `stage`, `progress` (0–100), `attempt`, `cancel_requested`, `started_at`, `finished_at`, `error` text, `counters` jsonb, `workflow_run_id`, `version` | Unique partial index: one non-terminal run per document. `version` comes from the sequence `ingestion_progress_sequence` at every change, and a progress stream resumes after it |
+| `ingestion_stage_runs` ws | `run_id`, `position`, `stage`, `status`, `started_at`, `finished_at`, `duration_ms`, `counters` jsonb, `result_blob`, `warnings` jsonb, `error` | One row per stage of each attempt, in the order they began |
+| `ingestion_messages` ws (partitioned) | `run_id`, `sequence`, `at`, `level`, `stage`, `text` | User-visible log; never the document's content |
 | `embedding_cache` ws | `model_key`, `text_sha256`, `vector` bytea, `last_used_at` | Evicted by age and size |
 
 ### 4.5 Compilation

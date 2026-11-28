@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Ingestion module (WP-3.10): ingestion runs of documents, the job that runs a document's pipeline through the
+    workflow run service, the runs' stages, progress and messages, the progress stream and the ingestion log. Everything
+    here is internal except IngestionModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context; the tests reach the internals. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
+    <ProjectReference Include="../../Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

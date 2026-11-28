@@ -7,6 +7,7 @@ using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Auth;
 using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
+using PrismRag.Client.Generated.Api.V1.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Invitations;
 using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.ModelProviders;
@@ -51,6 +52,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
         {
             get => new global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The ingestionRuns property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The invitations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder Invitations

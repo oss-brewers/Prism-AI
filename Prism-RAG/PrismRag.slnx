@@ -33,6 +33,11 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Ingestion/">
+    <Project Path="src/Modules/Ingestion/PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
+    <Project Path="src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <Project Path="tests/PrismRag.Ingestion.Tests/PrismRag.Ingestion.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Knowledge/">
     <Project Path="src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
     <Project Path="src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />

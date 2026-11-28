@@ -23,6 +23,13 @@ public static class RunsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // Every module that runs workflows asks for the run services; they are registered once.
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(WorkflowRunService)))
+        {
+            return services;
+        }
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<AiRuntimeDbContext>();
         services.TryAddSingleton(configuration.GetSection(CheckpointStoreOptions.Section).Get<CheckpointStoreOptions>() ?? new CheckpointStoreOptions());

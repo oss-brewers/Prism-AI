@@ -302,3 +302,64 @@ public sealed record UploadSessionDto(Guid Id, DatasetId DatasetId, string FileN
 /// <param name="Sha256">The SHA-256 of the whole file, in hexadecimal, which the composed content must have.</param>
 /// <param name="AutoParse">True to have the new document parsed at once (FR-ING-003).</param>
 public sealed record CompleteUploadRequest(string Sha256, bool AutoParse = false);
+
+/// <summary>The kinds of resource of the Knowledge module, by which another module's routes ask for their permission.</summary>
+public static class KnowledgeResources
+{
+    /// <summary>A dataset, named by the route value <see cref="DatasetRouteValue"/>.</summary>
+    public const string Dataset = "dataset";
+
+    /// <summary>The route value that names a dataset.</summary>
+    public const string DatasetRouteValue = "datasetId";
+}
+
+/// <summary>The states of a document's ingestion another module may move it to; the document mirrors its latest run.</summary>
+public enum DocumentIngestionStatus
+{
+    /// <summary>A run of it waits for a worker.</summary>
+    Queued = 0,
+
+    /// <summary>A run of it is under way.</summary>
+    Running = 1,
+
+    /// <summary>Its latest run succeeded.</summary>
+    Succeeded = 2,
+
+    /// <summary>Its latest run failed.</summary>
+    Failed = 3,
+
+    /// <summary>Its latest run was cancelled.</summary>
+    Cancelled = 4,
+}
+
+/// <summary>What ingestion needs to know of a document of the current workspace.</summary>
+/// <param name="Id">The document.</param>
+/// <param name="Dataset">Its dataset.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="MediaType">Its sniffed media type.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="Sha256">The SHA-256 of its content, in lower-case hexadecimal.</param>
+/// <param name="Status">Its ingestion state, as the API names it.</param>
+/// <param name="ActiveGeneration">The generation of its index records that search uses; zero before the first.</param>
+/// <param name="ParsingMode">Its dataset's parsing settings.</param>
+/// <param name="EmbeddingModel">Its dataset's embedding model.</param>
+public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel);
+
+/// <summary>
+/// The documents as ingestion sees them (WP-3.10): it reads them, mirrors the state of their latest run on them, and
+/// asks which datasets the caller may read. Everything is the current workspace's.
+/// </summary>
+public interface IDocumentLifecycle
+{
+    /// <summary>The documents of a dataset that exist among those named; a deleted dataset has none.</summary>
+    Task<IReadOnlyList<IngestibleDocument>> FindAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+
+    /// <summary>The document, or null when it does not exist.</summary>
+    Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken);
+
+    /// <summary>Moves the document to the state; true when it is in it afterwards, false when the change is not one the document may make.</summary>
+    Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken);
+
+    /// <summary>The datasets among those named that the caller may read.</summary>
+    Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
+}

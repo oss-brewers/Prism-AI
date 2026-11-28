@@ -71,7 +71,8 @@ internal sealed class Caller(HttpClient client, string name)
             request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
         }
 
-        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        // Answered once the headers arrive, so that a stream that never ends, such as the progress stream, answers too.
+        var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
         foreach (var header in response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [])
         {
             var pair = header.Split(';')[0];
@@ -164,6 +165,11 @@ internal sealed class SecurityHost : IAsyncDisposable
         await using (var ai = ModuleContexts.AiRuntime(database))
         {
             await ai.Database.MigrateAsync(cancellation);
+        }
+
+        await using (var ingestion = ModuleContexts.Ingestion(database))
+        {
+            await ingestion.Database.MigrateAsync(cancellation);
         }
 
         await using (var connection = new NpgsqlConnection(database))
@@ -275,6 +281,12 @@ internal sealed class SecurityHost : IAsyncDisposable
 
     public static async Task<string?> CodeOfAsync(HttpResponseMessage response)
     {
+        ArgumentNullException.ThrowIfNull(response);
+        if (response.Content.Headers.ContentType?.MediaType == "text/event-stream")
+        {
+            return null;
+        }
+
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         try
         {

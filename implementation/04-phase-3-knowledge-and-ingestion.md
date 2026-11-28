@@ -365,16 +365,20 @@ The service and the built-in workflow host are built as two things from the star
 
 | Layer | Type | Responsibility |
 |---|---|---|
-| Contracts | `IIngestionService` (`StartAsync`, `CancelAsync`, `RetryAsync`), `IngestionRunDto`, events `DocumentIngested`, `DocumentIngestionFailed`, `IngestionProgress` | |
+| Contracts | `IIngestionService` (`StartAsync`, `CancelAsync`, `RetryAsync`), `IngestionDocumentsRequest`, `IngestionRunDto`, `IngestionRunDetailDto`, `IngestionStageDto`, `IngestionMessageDto`, `IngestionCancelResponse`, `IngestionErrorCodes`, `IngestionTriggers`, events `DocumentIngested`, `DocumentIngestionFailed`, `IngestionProgress` | |
+| Knowledge contracts | `IDocumentLifecycle`, `IngestibleDocument`, `DocumentIngestionStatus`, `KnowledgeResources` | What ingestion reads of a document, the mirror of its run's state on it, and the datasets a caller may read; implemented by `DocumentLifecycle` in Knowledge |
 | Domain | `IngestionRun` (aggregate) → `StageRun` | State machine of design 05 §2.2; attempt counter; counters; error; one non-terminal run per document (unique index + domain check) |
 | | `EffectiveConfiguration` | Dataset parsing mode merged with document overrides; `ConfigHash` |
-| Application | `StartIngestionHandler` | Validates documents, creates runs, sets documents Queued, enqueues jobs through the outbox |
-| | `CancelIngestionHandler`, `RetryIngestionHandler` | Cancel flag observed by the worker; retry resumes the same workflow run |
+| Application | `IngestionService : IIngestionService` | Start: validates documents, creates runs and enqueues their jobs through the outbox in one transaction, sets documents Queued. Cancel: a queued run ends at once, a running one is stopped through its workflow run and flagged for its worker. Retry: the failed or cancelled run itself goes back to the queue |
+| | `IngestionRecorder`, `IngestionQueries` | Saves a run's change with its version, mirrors its state on the document and publishes its progress; the log and the task list, of readable datasets only |
+| | `IPipelineCatalog`, `BuiltInPipelineCatalog`, `PipelineDefinitionSource` | The pipeline of a configuration (`builtin:<template>`), given to the run service as the definition source of pipeline runs |
+| | `AutoParseOnUpload`, `CancelOnDelete` | Start the runs of documents uploaded with automatic parsing; cancel those of deleted documents |
 | | `IngestionJobHandler : IJobHandler<IngestionJob>` | Steps of design 05 §2.3: scope, load, resolve pipeline, compile, run through `IWorkflowRunService`, project events, renew lease, map outcome |
 | | `IngestionEventProjector` | Workflow events → stage rows, progress, counters, `ingestion_messages`; publishes `IngestionProgress` on the bus |
-| | `IngestionLogRetentionJob` | Partition retention (default 30 days, per-workspace override) |
-| Infrastructure | `IngestionDbContext`; `CancellationRegistry` (checks cancel flags at most every 5 s via cached lookups) | |
-| Endpoints | `POST /datasets/{id}/documents:parse`, `POST …:cancel`, `POST …:retry`, `GET /datasets/{id}/ingestion-runs`, `GET /ingestion-runs/{id}` (stages, messages), `GET /ingestion-runs` (workspace task list), `GET /datasets/{id}/events` (SSE progress stream) |
+| | `IngestionLogRetentionJob` | Removes messages past their workspace's retention (setting `ingestion.log_retention_days`, default 30), on the `scheduler` role |
+| | `IngestionProgressHub`, `IngestionProgressRelay` | The progress streams open in this host, fed from the bus under a subscription of the host's own |
+| Infrastructure | `IngestionDbContext` (migrations recorded as `ingestion`; `ingestion_messages` partitioned by month); `CancellationRegistry` (looks at a running run's cancel flag every 5 s); `IngestionEventMapper` | |
+| Endpoints | `POST /datasets/{id}/documents:parse`, `POST …:cancel`, `POST …:retry`, `GET /datasets/{id}/ingestion-runs` (status, from, to), `GET /ingestion-runs/{id}` (stages, messages), `GET /ingestion-runs` (workspace task list: queued and running), `GET /datasets/{id}/events` (SSE progress stream, resumes after `Last-Event-ID`) |
 
 **Tests** — `PrismRag.Ingestion.Tests`
 
@@ -387,11 +391,12 @@ The service and the built-in workflow host are built as two things from the star
 | `IngestionEventProjectorTests` | Unit | node events → stage rows with timings · progress percentage monotonic · warnings collected · no document content in messages |
 | `ProgressStreamTests` | Component | SSE delivers progress within 2 s (fake time) · reconnect with `Last-Event-ID` resumes |
 | `FairnessTests` | Integration | two workspaces submitting together both progress (uses the PostgreSQL queue) |
-| `IngestionLogTests` | Component | list filters by status and date · failed run shows failing stage and error text · retention removes old partitions |
+| `IngestionLogTests` | Component | list filters by status and date · failed run shows failing stage and error text · retention removes messages past the workspace's retention |
+| `IngestionResumeTests` | Component | a run whose worker was lost follows its workflow run to its end · a retry is the run itself, with its attempt counted and its stages kept. That a retry repeats no finished stage is shown with the stage results of WP-3.11 |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 
-**Done when:** the run lifecycle is fully testable with stub stages, ahead of real stage executors.
+**Done when:** the run lifecycle is fully testable with stub stages, ahead of real stage executors. The API and the worker register the module, the run services and the built-in workflow host (`workflowhost.inprocess`, selected in the development settings); until WP-3.11 delivers the pipeline nodes, a run of a built-in pipeline fails at compilation.
 
 ---
 

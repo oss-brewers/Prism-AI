@@ -352,11 +352,73 @@ internal sealed class WorkflowCheckpointSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>The ingestion tables (WP-3.10), which the ingestion service and its worker write; seeded as the tables' owner.</summary>
+internal static class IngestionSeeds
+{
+    public static async Task<Guid> RunAsync(SecurityHost host, WorkspaceId workspace, string error)
+    {
+        var run = IdFactory.System.NewGuid();
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO ingestion_runs (id, workspace_id, document_id, dataset_id, trigger, pipeline_ref, config_hash, target_generation, status, progress, attempt, cancel_requested, error, counters, version, created_at) "
+            + "VALUES (@run, @workspace, @document, @dataset, 'manual', 'builtin:general', 'hash', 1, 'failed', 0, 1, false, @error, '{}'::jsonb, 1, now())",
+            ("run", run), ("workspace", workspace.Value), ("document", IdFactory.System.NewGuid()), ("dataset", IdFactory.System.NewGuid()), ("error", error));
+        return run;
+    }
+}
+
+/// <summary>An ingestion run of the workspace, reached at <c>/api/v1/ingestion-runs/{runId}</c>; its error is the secret.</summary>
+internal sealed class IngestionRunSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionRun, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"ingestion-run-{IdFactory.System.NewGuid():N}";
+        var run = await IngestionSeeds.RunAsync(host, workspace, secret);
+        return new IsolationSeed(secret, "runId", run.ToString());
+    }
+}
+
+/// <summary>A stage of an ingestion run of the workspace; its error is the secret.</summary>
+internal sealed class StageRunSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.StageRun, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var run = await IngestionSeeds.RunAsync(host, workspace, "stage-owner");
+        var secret = $"ingestion-stage-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO ingestion_stage_runs (run_id, position, workspace_id, stage, status, started_at, counters, warnings, error) VALUES (@run, 0, @workspace, 'parse', 'Failed', now(), '{}'::jsonb, '[]'::jsonb, @secret)",
+            ("run", run), ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>A message of an ingestion run of the workspace; its text is the secret.</summary>
+internal sealed class IngestionMessageSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Infrastructure.IngestionMessage, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var run = await IngestionSeeds.RunAsync(host, workspace, "message-owner");
+        var secret = $"ingestion-message-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO ingestion_messages (run_id, at, workspace_id, level, text) VALUES (@run, now(), @workspace, 'info', @secret)",
+            ("run", run), ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 7 | 0 | 0 | 5 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 8 | 0 | 0 | 4 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **29** | **0** | **0** | **90** |
+| **Total** |  | **131** | **12** | **30** | **0** | **0** | **89** |
 <!-- summary:end -->
 
 ## Work packages
@@ -104,7 +104,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In review | 2026-11-27 |  | Complete; the golden files wait for a person's review (P6 in todo.md). See the record |
 | 3.8 | PDF plain-text parser | M | 3.7 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden files for the review of P6 in todo.md. See the record |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden chunk files for the review of P6 in todo.md. See the record |
-| 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | Not started |  |  |  |
+| 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | In review | 2026-11-28 |  | Complete; waits for WP-3.2 and WP-3.6. The run lifecycle runs end to end on stub stages; see the record |
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | Not started |  |  |  |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | Not started |  |  |  |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | Not started |  |  |  |
@@ -1154,6 +1154,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-3.10 — Ingestion runs and worker
+
+**State on 2026-11-28:** complete; in review until WP-3.2 and WP-3.6, on which it depends, are done.
+
+| Delivered | Where |
+|---|---|
+| The Ingestion module: `PrismRag.Ingestion` and `PrismRag.Ingestion.Contracts`, its context and first migration (`ingestion_runs`, `ingestion_stage_runs`, `ingestion_messages` partitioned by month, all under the workspace policy) | `src/Modules/Ingestion`, `Migrations/Ingestion` |
+| `IngestionRun` with its state machine, stages and progress; `EffectiveConfiguration` with its hash | `PrismRag.Ingestion/Domain` |
+| `IngestionService`, `IngestionQueries`, `IngestionRecorder`, `IngestionJob` and `IngestionJobHandler` on the workflow run service, `IngestionEventProjector`, the pipeline catalogue and definition source, the progress hub and relay, `IngestionLogRetentionJob`, `AutoParseOnUpload`, `CancelOnDelete` | `PrismRag.Ingestion/Application` |
+| The routes: parse, cancel and retry of a dataset's documents, the dataset's log, the task list, a run's detail, the progress stream | `PrismRag.Ingestion/Endpoints` |
+| `IDocumentLifecycle` and its records in the Knowledge contracts, implemented by `DocumentLifecycle` | `PrismRag.Knowledge.Contracts`, `PrismRag.Knowledge/Application/DocumentLifecycle.cs` |
+| `RunLimits.TransientFailureCode`: a node that throws a `TransientPortException` fails with `node.transient` | `PrismRag.AI/Canvas/NodeExecutor.cs` |
+| The API and the worker register the module; the hosts compile in the AI runtime for its workflow host plugin, and the development settings select `inprocess`; the OpenAPI description and both clients are regenerated; the relational schema is at 1.11 | `src/Hosts`, `build/Plugins.props`, `openapi/v1.json`, `src/Clients` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `IngestionRunTests`, `EffectiveConfigurationTests`, `IngestionEventProjectorTests` (unit); `StartIngestionTests` (4), `IngestionJobHandlerTests` (8), `IngestionResumeTests` (2), `ProgressStreamTests` (1), `IngestionLogTests` (2) (component); `FairnessTests` (integration). All pass |
+| Added | `IngestionPartsTests` (unit) and `IngestionServiceEdgeTests` (component): the built-in catalogue, the hub and relay, the retention setting and loop, concurrent starts, a run that ended while its worker held it, paging. Isolation seeders for the three ingestion tables; the authorization matrix covers the new dataset routes, the progress stream included |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 1,939; component 412; conformance 912 (30 skipped by capability, as before); integration 115 (1 skipped, as before); end-to-end 6; security 12; architecture 272. Coverage: `PrismRag.Ingestion` 98.3 % line and 91.6 % branch, `PrismRag.Knowledge` 97.0 % and 95.3 %; 1,203 of the 1,253 changed lines covered (96.0 %) |
+
+**Found on the way.** Knowledge cannot depend on Ingestion, so it cannot follow ingestion's events: ingestion reads documents and mirrors their state through a contract of Knowledge's, `IDocumentLifecycle`. A node event raised inside an executor carries no executor id, so a stage is found from the node's id through the pipeline's canvas. The public failure of a run carries no node failure code, so the job takes the code of the last failed node to tell a failure that may pass. A cancel changes a run while its worker holds it; the worker's save takes the cancel request and saves again rather than failing on the row version. A hosted service that takes the event bus in its constructor made a host without plugins fail on the bus rather than on the first missing setting; the progress relay finds the bus when it starts. The authorization matrix read whole bodies, which a progress stream never ends; it now answers on the headers. A route constraint on `{runId:guid}` answered 404 before the permission filter could answer 403; the route reads the id itself. WP-3.6 added a migration without raising the relational schema's version; it is at 1.11 now, for both.
+
 ### WP-3.6 — Workflow run service and checkpoint store
 
 **State on 2026-11-28:** complete; in review until WP-1.4, on which it depends, is done.
@@ -1484,3 +1506,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.6 | Types of the plan | `RunEvent` (entity) and `RunEventStore` | `RunEventRow` and `RunEventStore` with `RunSignals`, `RunChannel` and `RunNotificationListener`; added `IRunDefinitionSource`, `RunCompleted` (`ai.run_completed`), `InProcessWorkflowHostOptions`, `InProcessWorkflowHostPlugin`, and `HostEventMapping` in the agent contracts |
 | 2026-11-28 | 3.6 | Run limits | Step, time and token limits | The step limit as in WP-3.5; the time limit per execution segment in the built-in host (`SegmentTimeLimit`, 30 minutes, `run.time_limit`); the token limit with Phase 6, when agent nodes report usage. Design 04 §6.6 says so |
 | 2026-11-28 | 3.6 | Wiring the hosts | Not stated | The API and the worker register the run services and the built-in host with the Ingestion module in WP-3.10; their development settings select the in-memory host until then |
+| 2026-11-28 | 3.10 | How ingestion reads and moves documents | Not stated | Through `IDocumentLifecycle` in the Knowledge contracts: Knowledge cannot follow the events of Ingestion, which depends on it. Design 05 §2.1 says so |
+| 2026-11-28 | 3.10 | Handlers of the plan | `StartIngestionHandler`, `CancelIngestionHandler`, `RetryIngestionHandler` | One `IngestionService` implementing `IIngestionService`, with `IngestionRecorder` and `IngestionQueries` |
+| 2026-11-28 | 3.10 | A retry | Resumes the same workflow run | The failed or cancelled run itself goes back to the queue and starts a new workflow run; a finished stage is found again by its stage result (WP-3.11), not by the workflow run. A run whose worker was lost does follow its workflow run |
+| 2026-11-28 | 3.10 | The cancel check | Cached lookups at most every 5 s | A cancel stops the workflow run at once through the run service, and the worker also looks at the flag every 5 s |
+| 2026-11-28 | 3.10 | Log retention | By dropping partitions | By deleting the messages past each workspace's retention, since a workspace may keep its own; the table is partitioned for a later drop of months no workspace keeps |
+| 2026-11-28 | 3.10 | The run tables | `ingestion_runs.error` jsonb | `error` text, and `cancel_requested` and `version`; `ingestion_stage_runs` keyed by run and position, with `duration_ms` and `error`; `ingestion_messages` with `sequence`. Design 02 §4.4 says so |
+| 2026-11-28 | 3.10 | The relational schema version | 1.10 | 1.11, for the migrations of WP-3.6 and WP-3.10 |
+| 2026-11-28 | 3.10 | A transient failure | Not stated | A node that throws a `TransientPortException` fails with `node.transient`, which the job retries by policy |
