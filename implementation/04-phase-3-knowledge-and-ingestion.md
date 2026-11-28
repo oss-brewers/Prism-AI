@@ -223,15 +223,18 @@ The service and the built-in workflow host are built as two things from the star
 
 | Type | Responsibility |
 |---|---|
-| `Run` (entity), `RunStatus`, `RunKind` | Rows of table `runs`; state machine of design 04 §6.1. The service writes the row as a projection, from `IHostRunObserver`; the lease columns are the host's |
-| `RunEvent` (entity) + `RunEventStore` (*host*) | Append with gap-free `seq` per run (advisory lock per run id); read after sequence; live subscription fan-out (in-process channel + bus notification for cross-host observers) |
+| `Run` (entity), `RunStatus`, `RunKind` | Rows of table `runs`; state machine of design 04 §6.1. The service writes the row as a projection, from `IHostRunObserver`; the lease columns, `host_state` and `cancel_requested` are the host's. `RunKind` is in the agent contracts (WP-3.15) |
+| `AiRuntimeDbContext` | The four run tables, migrations recorded as `ai`; `run_events` partitioned by month; every table under the workspace policy |
+| `RunRequest`, `RunEvent`, `RunEventTypes`, `ExternalReply`, `IRunDefinitionSource`, `RunCompleted` | The service's contract: what starts a run, the public events, where a definition version's canvas comes from for each kind of run, and the integration event `ai.run_completed` published through the outbox |
+| `CanvasCompiler.CompileForRun`, `RunInputExecutor` | A canvas compiled for a run takes the run's input as JSON, keeps it in the workflow state and activates Begin |
+| `RunEventRow` (entity) + `RunEventStore`, `RunSignals`, `RunChannel`, `RunNotificationListener` (*host*) | Append with gap-free `seq` per run (advisory lock per run id), only while the appending replica holds the run; read after sequence; live wake-ups: in-process signals, and PostgreSQL notifications on `prismrag_runs` for observers on other replicas |
 | `PostgresCheckpointStore : ICheckpointStore<JsonElement>` | `CreateCheckpointAsync`, `RetrieveCheckpointAsync`, `RetrieveIndexAsync` over `workflow_checkpoints`; envelope (format, framework version, definition hash); compression; size cap |
 | `CheckpointRetentionJob` | Keeps the latest checkpoint for finished runs; deletes the rest |
-| `RunEventProjector` | Framework and node events → public `RunEvent`s (pipeline subset now; agent events in Phase 6) |
+| `RunEventProjector` | Host events → public `RunEvent`s (pipeline subset now; agent events in Phase 6). Framework events become host events through `HostEventMapping` in the agent contracts, which every host uses |
 | `WorkflowRunService : IWorkflowRunService` | `StartAsync`, `StartDetachedAsync`, `ObserveAsync`, `CancelAsync` (resume and suspension paths completed in Phase 6), each through `IWorkflowHost`; implements `IWorkflowSource` (definition version → compiled workflow) and `IHostRunObserver` (the `runs` row, the outbox) |
-| `InProcessWorkflowHost : IWorkflowHost` (*host*) | Executes with `InProcessExecution`; run lease with heartbeat; persistence of events before delivery; registered under the provider key `inprocess` |
+| `InProcessWorkflowHost : IWorkflowHost`, `InProcessWorkflowHostOptions`, `InProcessWorkflowHostPlugin` (*host*) | Executes with `InProcessExecution`; run lease with heartbeat; persistence of events before delivery; pending requests and replies; a time limit per execution segment; the plugin `workflowhost.inprocess` registers it under the provider key `inprocess`, with its settings under `PrismRag:Plugins:WorkflowHost:Options` |
 | `RunRecoveryService` (*host*; `BackgroundService`, role-gated) | Finds `Running` runs with expired leases, re-acquires and resumes from the latest checkpoint |
-| `RunLimits` | Step, time and token limits |
+| `RunLimits` | Step limit (WP-3.5) and the codes of the limits; the time limit per segment is the host's; the token limit comes with the usage of agent nodes in Phase 6 |
 
 **Tests** — `PrismRag.AI.Tests/Runs`
 
@@ -243,12 +246,16 @@ The service and the built-in workflow host are built as two things from the star
 | `WorkflowRunServiceTests` | Component (lockstep, stub nodes) | start persists run and events in order · observer joining late replays then follows · cancel stops execution and marks Cancelled · failure marks Failed with problem · events persisted before delivery (delivery failure does not lose events) |
 | `RunRecoveryTests` | Integration | run abandoned mid-way (lease expired) is resumed and completes · completed nodes are not re-executed (stub node counters) · two recovery services do not both resume the same run |
 | `CheckpointRetentionTests` | Component (fake time) | finished run keeps only the latest checkpoint |
-| `InProcessWorkflowHostConformance` | Conformance | derives `TCK-WORKFLOWHOST` on a PostgreSQL container. The cases that need a request port are skipped by capability until WP-6.2 completes them |
-| `RunServiceHostBoundaryTests` | Architecture | no type outside `PrismRag.AI/Runs/InProcess` references a host type; `WorkflowRunService` has no reference to `InProcessExecution` |
+| `InProcessWorkflowHostConformance` | Conformance | derives `TCK-WORKFLOWHOST` on a PostgreSQL container, with no case skipped: the built-in host keeps pending requests from the start |
+| `RunServiceHostBoundaryTests` | Architecture | no type outside `PrismRag.AI/Runs/InProcess` references a host type; `WorkflowRunService` has no reference to `InProcessExecution`; each rule finds its seeded violation |
+| `RunTests`, `RunEventProjectorTests`, `CompileForRunTests`, `InProcessWorkflowHostPluginTests`, `HostEventMappingTests` | Unit | the run's states and its single end · host events to public events · a canvas compiled for a run takes JSON input · the plugin's manifest and notifications · framework events to host events, failures without stacks |
+| `RunLimitTests` | Component (fake time) | a segment past its time limit fails the run with `run.time_limit` |
+| `RunServiceResumeTests`, `InProcessWorkflowHostEdgeTests`, `CheckpointMaintenanceTests` | Component | a reply resumes a suspended run to its outputs · a start the host refuses fails the run · a cancel after the claim ends the run before it executes · a replica that loses its lease stores nothing more · health · the retention pass on its interval · a checkpoint format this version cannot read |
+| `IsolationSuiteTests` (security suite) | Security | the four run tables have isolation seeders |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration -Project PrismRag.AI.Tests`
 
-**Done when:** exit criterion 2 is demonstrated with stub nodes (real stages in WP-3.11).
+**Done when:** exit criterion 2 is demonstrated with stub nodes (real stages in WP-3.11). The API and the worker register the run services and the built-in host with the Ingestion module (WP-3.10), the first module to start runs; until then their development settings select the in-memory host.
 
 ---
 

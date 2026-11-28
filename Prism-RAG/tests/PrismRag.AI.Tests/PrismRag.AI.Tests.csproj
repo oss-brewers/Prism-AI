@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Agent Framework integration: the canvas model, validator and compiler, run against stub node factories. -->
+  <!--
+    The Agent Framework integration: the canvas model, validator and compiler, run against stub node factories (Unit);
+    and the runs: the run service, the checkpoint store and the built-in workflow host on PostgreSQL in a container
+    (Component, Integration), with TCK-WORKFLOWHOST on the built-in host (Conformance).
+  -->
+
+  <PropertyGroup>
+    <!-- This project holds several tiers; each class says which it is. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
@@ -8,6 +17,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
   </ItemGroup>
 
   <ItemGroup>

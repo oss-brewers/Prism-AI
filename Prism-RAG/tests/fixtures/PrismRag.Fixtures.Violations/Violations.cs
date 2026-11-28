@@ -155,3 +155,37 @@ namespace PrismRag.Fixtures.Violations.Features
         public object CreateChatClient(string model) => model;
     }
 }
+
+namespace PrismRag.Fixtures.Violations.Runs.InProcess
+{
+    /// <summary>Stands for a type of the built-in workflow host, which only its own folder may use.</summary>
+    public sealed class SeededHost
+    {
+        /// <summary>A value.</summary>
+        public int Replica { get; set; }
+    }
+
+    /// <summary>Breaks nothing: a host type may use another.</summary>
+    public sealed class SeededHostPart(SeededHost host)
+    {
+        /// <summary>The use.</summary>
+        public int Replica => host.Replica;
+    }
+}
+
+namespace PrismRag.Fixtures.Violations.Runs
+{
+    /// <summary>Breaks: a type outside the built-in host's folder uses a host type.</summary>
+    public sealed class ServiceThatKnowsTheHost(InProcess.SeededHost host)
+    {
+        /// <summary>The use.</summary>
+        public int Replica => host.Replica;
+    }
+
+    /// <summary>Breaks: the run service executes a workflow itself, here standing for the framework's runner with <see cref="System.Threading.Tasks.Parallel"/>.</summary>
+    public sealed class WorkflowRunService
+    {
+        /// <summary>The use.</summary>
+        public void Run() => System.Threading.Tasks.Parallel.Invoke(() => { });
+    }
+}

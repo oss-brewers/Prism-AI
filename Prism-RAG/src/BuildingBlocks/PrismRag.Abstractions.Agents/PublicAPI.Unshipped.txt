@@ -39,7 +39,19 @@ PrismRag.Abstractions.Agents.HostEvent.Run.get -> PrismRag.SharedKernel.Ids.RunI
 PrismRag.Abstractions.Agents.HostEvent.Run.init -> void
 PrismRag.Abstractions.Agents.HostEvent.Sequence.get -> long
 PrismRag.Abstractions.Agents.HostEvent.Sequence.init -> void
+PrismRag.Abstractions.Agents.HostEventData
+PrismRag.Abstractions.Agents.HostEventData.<Clone>$() -> PrismRag.Abstractions.Agents.HostEventData!
+PrismRag.Abstractions.Agents.HostEventData.Deconstruct(out string! Kind, out string? ExecutorId, out System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEventData.Equals(PrismRag.Abstractions.Agents.HostEventData? other) -> bool
+PrismRag.Abstractions.Agents.HostEventData.ExecutorId.get -> string?
+PrismRag.Abstractions.Agents.HostEventData.ExecutorId.init -> void
+PrismRag.Abstractions.Agents.HostEventData.HostEventData(string! Kind, string? ExecutorId, System.Text.Json.JsonElement Payload) -> void
+PrismRag.Abstractions.Agents.HostEventData.Kind.get -> string!
+PrismRag.Abstractions.Agents.HostEventData.Kind.init -> void
+PrismRag.Abstractions.Agents.HostEventData.Payload.get -> System.Text.Json.JsonElement
+PrismRag.Abstractions.Agents.HostEventData.Payload.init -> void
 PrismRag.Abstractions.Agents.HostEventKinds
+PrismRag.Abstractions.Agents.HostEventMapping
 PrismRag.Abstractions.Agents.HostEventSerializer
 PrismRag.Abstractions.Agents.HostPendingRequest
 PrismRag.Abstractions.Agents.HostPendingRequest.<Clone>$() -> PrismRag.Abstractions.Agents.HostPendingRequest!
@@ -257,6 +269,9 @@ override PrismRag.Abstractions.Agents.GraphEdge.ToString() -> string!
 override PrismRag.Abstractions.Agents.HostEvent.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Agents.HostEvent.GetHashCode() -> int
 override PrismRag.Abstractions.Agents.HostEvent.ToString() -> string!
+override PrismRag.Abstractions.Agents.HostEventData.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.HostEventData.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.HostEventData.ToString() -> string!
 override PrismRag.Abstractions.Agents.HostPendingRequest.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Agents.HostPendingRequest.GetHashCode() -> int
 override PrismRag.Abstractions.Agents.HostPendingRequest.ToString() -> string!
@@ -291,7 +306,14 @@ static PrismRag.Abstractions.Agents.GraphEdge.operator !=(PrismRag.Abstractions.
 static PrismRag.Abstractions.Agents.GraphEdge.operator ==(PrismRag.Abstractions.Agents.GraphEdge? left, PrismRag.Abstractions.Agents.GraphEdge? right) -> bool
 static PrismRag.Abstractions.Agents.HostEvent.operator !=(PrismRag.Abstractions.Agents.HostEvent? left, PrismRag.Abstractions.Agents.HostEvent? right) -> bool
 static PrismRag.Abstractions.Agents.HostEvent.operator ==(PrismRag.Abstractions.Agents.HostEvent? left, PrismRag.Abstractions.Agents.HostEvent? right) -> bool
+static PrismRag.Abstractions.Agents.HostEventData.operator !=(PrismRag.Abstractions.Agents.HostEventData? left, PrismRag.Abstractions.Agents.HostEventData? right) -> bool
+static PrismRag.Abstractions.Agents.HostEventData.operator ==(PrismRag.Abstractions.Agents.HostEventData? left, PrismRag.Abstractions.Agents.HostEventData? right) -> bool
 static PrismRag.Abstractions.Agents.HostEventKinds.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Abstractions.Agents.HostEventMapping.Empty.get -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.Map(Microsoft.Agents.AI.Workflows.WorkflowEvent! workflowEvent) -> PrismRag.Abstractions.Agents.HostEventData!
+static PrismRag.Abstractions.Agents.HostEventMapping.Payload(object? data) -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.RequestData(Microsoft.Agents.AI.Workflows.ExternalRequest! request) -> System.Text.Json.JsonElement
+static PrismRag.Abstractions.Agents.HostEventMapping.RequestPayload(Microsoft.Agents.AI.Workflows.ExternalRequest! request) -> System.Text.Json.JsonElement
 static PrismRag.Abstractions.Agents.HostEventSerializer.Deserialize(string! json) -> PrismRag.Abstractions.Agents.HostEvent!
 static PrismRag.Abstractions.Agents.HostEventSerializer.Serialize(PrismRag.Abstractions.Agents.HostEvent! hostEvent) -> string!
 static PrismRag.Abstractions.Agents.HostPendingRequest.operator !=(PrismRag.Abstractions.Agents.HostPendingRequest? left, PrismRag.Abstractions.Agents.HostPendingRequest? right) -> bool

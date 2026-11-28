@@ -452,3 +452,30 @@ public sealed class SeededViolationTests
         Product.PreviewViolations("PrismRag.Plugins.Adapters.Preview", LockFile, ["PrismRag.Plugins.Adapters.Preview"]).Should().BeEmpty();
     }
 }
+
+/// <summary>The run service reaches execution only through the workflow host port (ADR-028; WP-3.6).</summary>
+public sealed class RunServiceHostBoundaryTests
+{
+    [Fact]
+    public void Runs__only_the_built_in_host_uses_its_types__and_the_run_service_does_not_execute_workflows_itself()
+    {
+        var ai = Product.Named("PrismRag.AI");
+
+        ArchitectureRules.HostTypesUsedOutsideTheHost(ai, ArchitectureRules.BuiltInHostNamespace).Should().BeEmpty();
+        ArchitectureRules.ForbiddenDependency(ai, "WorkflowRunService", "Microsoft.Agents.AI.Workflows.InProcessExecution").Should().BeEmpty();
+        Types().Should().Contain("PrismRag.AI.Runs.InProcess.InProcessWorkflowHost", "the rule has types to check");
+
+        IEnumerable<string> Types() => ai.GetTypes().Select(type => type.FullName!);
+    }
+
+    [Fact]
+    public void Runs__a_host_type_used_outside_the_host__and_a_run_service_that_executes__are_found()
+    {
+        var outside = ArchitectureRules.HostTypesUsedOutsideTheHost(typeof(ViolationsModule).Assembly, "PrismRag.Fixtures.Violations.Runs.InProcess");
+        var executing = ArchitectureRules.ForbiddenDependency(typeof(ViolationsModule).Assembly, "WorkflowRunService", "System.Threading.Tasks.Parallel");
+
+        outside.Should().ContainSingle().Which.Should().Contain("ServiceThatKnowsTheHost");
+        executing.Should().ContainSingle().Which.Should().Contain("WorkflowRunService");
+        ArchitectureRules.HostTypesUsedOutsideTheHost(typeof(ViolationsModule).Assembly, "PrismRag.Fixtures.Violations.Nowhere").Should().BeEmpty();
+    }
+}

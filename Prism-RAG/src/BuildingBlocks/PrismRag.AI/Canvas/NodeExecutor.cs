@@ -69,6 +69,9 @@ public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
     /// <summary>The code a run fails with when it would take more steps than its limit.</summary>
     public const string StepLimitCode = "run.step_limit";
 
+    /// <summary>The code a run fails with when one execution segment runs longer than the host allows.</summary>
+    public const string TimeLimitCode = "run.time_limit";
+
     /// <summary>The code a node fails with when its work throws.</summary>
     public const string NodeFailedCode = "node.failed";
 }

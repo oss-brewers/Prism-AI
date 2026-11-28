@@ -9,6 +9,7 @@ using ValidationIssue = PrismRag.AI.Canvas.ValidationIssue;
 
 namespace PrismRag.AI.Tests.Canvas;
 
+[Trait("Category", "Unit")]
 public sealed class CanvasSerializerTests
 {
     private const string Full = """
@@ -102,6 +103,7 @@ public sealed class CanvasSerializerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class CanvasValidatorTests
 {
     private readonly StubLog _log = new();
@@ -224,6 +226,7 @@ public sealed class CanvasValidatorTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class CanvasCompilerTests
 {
     private readonly StubLog _log = new();
@@ -294,6 +297,7 @@ public sealed class CanvasCompilerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class CompiledWorkflowCacheTests
 {
     private static CompiledWorkflow Compiled(string hash) =>
@@ -331,6 +335,7 @@ public sealed class CompiledWorkflowCacheTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class NodeExecutorTests
 {
     private readonly StubLog _log = new();
@@ -392,6 +397,7 @@ public sealed class NodeExecutorTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class CanvasGoldenTests
 {
     public static TheoryData<string> Pipelines => [.. BuiltInPipelines.Names];
@@ -424,6 +430,7 @@ public sealed class CanvasGoldenTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class JsonSchemaCheckerTests
 {
     private static IReadOnlyList<string> Check(string schema, string value) => JsonSchemaChecker.Check(JsonDocument.Parse(schema).RootElement, JsonDocument.Parse(value).RootElement);

@@ -1,0 +1,251 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Agents;
+using PrismRag.AI.Canvas;
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.AI.Runs;
+
+/// <summary>
+/// The workflow run service (design document 04, sections 6 and 6.7). It resolves and compiles the definition of a
+/// run, keeps the <c>runs</c> row as a projection of what the host reports, projects the host's events to public run
+/// events, and publishes <see cref="RunCompleted"/> through the outbox. It reaches execution only through
+/// <see cref="IWorkflowHost"/>, which it finds in the container when it first needs it, since the host in turn asks the
+/// service for workflows and reports to it.
+/// </summary>
+internal sealed class WorkflowRunService(
+    IServiceProvider services,
+    IServiceScopeFactory scopes,
+    IEnumerable<IRunDefinitionSource> sources,
+    NodeCatalog catalog,
+    TimeProvider clock) : IWorkflowRunService, IWorkflowSource, IHostRunObserver
+{
+    private readonly Dictionary<RunKind, IRunDefinitionSource> _sources = sources.GroupBy(source => source.Kind).ToDictionary(group => group.Key, group => group.Last());
+    private readonly CanvasCompiler _compiler = new(catalog);
+    private readonly IdFactory _ids = new(clock);
+
+    private IWorkflowHost Host => services.GetRequiredService<IWorkflowHost>();
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<RunEvent> StartAsync(RunRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var run = await CreateAsync(request, interactive: true, cancellationToken).ConfigureAwait(false);
+        await foreach (var runEvent in ObserveCoreAsync(run, request.Workspace, 0, cancellationToken).ConfigureAwait(false))
+        {
+            yield return runEvent;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<RunId> StartDetachedAsync(RunRequest request, CancellationToken cancellationToken) => CreateAsync(request, interactive: false, cancellationToken);
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<RunEvent> ResumeAsync(RunId run, ExternalReply reply, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+        var workspace = CurrentWorkspace();
+        var state = await Host.GetStateAsync(run, workspace, cancellationToken).ConfigureAwait(false);
+        if (state is not { Status: HostRunStatus.Suspended } || !state.Pending.Any(pending => pending.RequestId == reply.RequestId))
+        {
+            yield break;
+        }
+
+        await ChangeAsync(run, workspace, row => row.Resume(clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+        await Host.ReplyAsync(run, workspace, new HostReply(reply.RequestId, reply.Payload), cancellationToken).ConfigureAwait(false);
+        await foreach (var runEvent in ObserveCoreAsync(run, workspace, state.LastSequence, cancellationToken).ConfigureAwait(false))
+        {
+            yield return runEvent;
+        }
+    }
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<RunEvent> ObserveAsync(RunId run, long afterSequence, CancellationToken cancellationToken) =>
+        ObserveCoreAsync(run, CurrentWorkspace(), afterSequence, cancellationToken);
+
+    /// <inheritdoc />
+    public Task CancelAsync(RunId run, CancellationToken cancellationToken) => Host.CancelAsync(run, CurrentWorkspace(), cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<Workflow> BuildAsync(WorkflowRef workflow, WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(workflow);
+        if (!_sources.TryGetValue(workflow.Kind, out var source))
+        {
+            throw new InvalidOperationException($"No definition source is registered for runs of the kind {workflow.Kind}.");
+        }
+
+        var document = await source.FindAsync(workflow, workspace, cancellationToken).ConfigureAwait(false)
+            ?? throw new KeyNotFoundException($"There is no definition '{workflow.DefinitionId}' of the kind {workflow.Kind}.");
+        var hash = CanvasSerializer.DefinitionHash(document);
+        if (!string.Equals(hash, workflow.VersionHash, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"The definition '{workflow.DefinitionId}' is now {hash}, not the version {workflow.VersionHash} the run was started with.");
+        }
+
+        // A workflow is owned by one run at a time, so every execution compiles its own.
+        return _compiler.CompileForRun(document, workspace, services).Workflow;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask OnRestingAsync(HostRunState state, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        RunStatus? status = state.Status switch
+        {
+            HostRunStatus.Suspended => RunStatus.Suspended,
+            HostRunStatus.Completed => RunStatus.Succeeded,
+            HostRunStatus.Failed => RunStatus.Failed,
+            HostRunStatus.Cancelled => RunStatus.Cancelled,
+            _ => null,
+        };
+        if (status is not { } resting)
+        {
+            return;
+        }
+
+        var outputs = new List<JsonElement>();
+        var steps = 0;
+        JsonElement? failure = null;
+        await foreach (var hostEvent in Host.ObserveAsync(state.Run, state.Workspace, 0, cancellationToken).ConfigureAwait(false))
+        {
+            switch (RunEventProjector.Project(hostEvent).FirstOrDefault())
+            {
+                case { Type: RunEventTypes.NodeStarted }:
+                    steps++;
+                    break;
+                case { Type: RunEventTypes.NodeFailed } nodeFailed:
+                    failure = RunEventProjector.Problem(nodeFailed.Data.GetProperty("code").GetString(), nodeFailed.Data.GetProperty("message").GetString());
+                    break;
+                case { Type: RunEventTypes.RunFailed } runFailed:
+                    failure ??= runFailed.Data;
+                    break;
+            }
+
+            if (hostEvent.Kind == HostEventKinds.RunOutput)
+            {
+                outputs.Add(hostEvent.Payload);
+            }
+        }
+
+        var outputJson = resting == RunStatus.Succeeded ? JsonSerializer.Serialize(outputs) : null;
+        var errorJson = resting == RunStatus.Failed ? (failure ?? RunEventProjector.Problem(null, null)).GetRawText() : null;
+        await UpdateAsync(state.Run, state.Workspace, row => !row.IsFinished && row.Rest(resting, outputJson, errorJson, steps, clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<RunId> CreateAsync(RunRequest request, bool interactive, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (WorkspaceScope.CurrentWorkspace is { } current && current != request.Workspace)
+        {
+            throw new InvalidOperationException($"A run of workspace {request.Workspace} cannot be started from workspace {current}.");
+        }
+
+        var run = request.Run ?? RunId.New(_ids);
+        using (WorkspaceScope.Begin(request.Workspace))
+        {
+            await using (var scope = scopes.CreateAsyncScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<AiRuntimeDbContext>();
+                if (!await context.Runs.AnyAsync(row => row.Id == run, cancellationToken).ConfigureAwait(false))
+                {
+                    context.Runs.Add(Run.Create(run, request, interactive, clock.GetUtcNow()));
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            try
+            {
+                await Host.StartAsync(new HostStartRequest(run, request.Workspace, request.Workflow, request.Input, interactive ? HostStartMode.Interactive : HostStartMode.Detached), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                var problem = RunEventProjector.Problem("run.start_failed", exception.Message).GetRawText();
+                await UpdateAsync(run, request.Workspace, row => !row.IsFinished && row.Rest(RunStatus.Failed, null, problem, 0, clock.GetUtcNow()), CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        return run;
+    }
+
+    private async IAsyncEnumerable<RunEvent> ObserveCoreAsync(RunId run, WorkspaceId workspace, long afterSequence, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var outputs = new List<JsonElement>();
+        var at = clock.GetUtcNow();
+        await foreach (var hostEvent in Host.ObserveAsync(run, workspace, afterSequence, cancellationToken).ConfigureAwait(false))
+        {
+            at = hostEvent.At;
+            if (hostEvent.Kind == HostEventKinds.RunOutput)
+            {
+                outputs.Add(hostEvent.Payload);
+            }
+
+            foreach (var runEvent in RunEventProjector.Project(hostEvent))
+            {
+                yield return runEvent;
+            }
+        }
+
+        // The run rests. A completed run ends its stream with its outputs, one past the host's last event, which no
+        // host event of a completed run will take.
+        var state = await Host.GetStateAsync(run, workspace, cancellationToken).ConfigureAwait(false);
+        if (state is { Status: HostRunStatus.Completed } && afterSequence <= state.LastSequence)
+        {
+            if (afterSequence > 0)
+            {
+                outputs.Clear();
+                await foreach (var hostEvent in Host.ObserveAsync(run, workspace, 0, cancellationToken).ConfigureAwait(false))
+                {
+                    if (hostEvent.Kind == HostEventKinds.RunOutput)
+                    {
+                        outputs.Add(hostEvent.Payload);
+                    }
+                }
+            }
+
+            yield return new RunEvent(run, state.LastSequence + 1, at, RunEventTypes.RunCompleted, null, JsonSerializer.SerializeToElement(new { outputs }));
+        }
+    }
+
+    // Changes the run row, again when the host wrote its own columns in between.
+    private async Task UpdateAsync(RunId run, WorkspaceId workspace, Func<Run, bool> change, CancellationToken cancellationToken)
+    {
+        using (WorkspaceScope.Begin(workspace))
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var context = scope.ServiceProvider.GetRequiredService<AiRuntimeDbContext>();
+                var row = await context.Runs.SingleOrDefaultAsync(found => found.Id == run, cancellationToken).ConfigureAwait(false);
+                if (row is null || !change(row))
+                {
+                    return;
+                }
+
+                try
+                {
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+                catch (DbUpdateConcurrencyException) when (attempt < 5)
+                {
+                    // The host renewed its lease or moved the run meanwhile; read it again.
+                }
+            }
+        }
+    }
+
+    private Task ChangeAsync(RunId run, WorkspaceId workspace, Action<Run> change, CancellationToken cancellationToken) =>
+        UpdateAsync(run, workspace, row =>
+        {
+            change(row);
+            return true;
+        }, cancellationToken);
+
+    private static WorkspaceId CurrentWorkspace() =>
+        WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A run belongs to a workspace: observe, resume or cancel it inside a workspace scope.");
+}

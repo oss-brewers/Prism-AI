@@ -560,7 +560,7 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
                     switch (workflowEvent)
                     {
                         case WorkflowStartedEvent when checkpoint is null && !resume:
-                            Append(run, HostEventKinds.RunStarted, null, Payload(workflowEvent.Data));
+                            Append(run, HostEventKinds.RunStarted, null, HostEventMapping.Payload(workflowEvent.Data));
                             break;
                         case WorkflowStartedEvent:
                             break;
@@ -584,26 +584,15 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
                             break;
                         case ExecutorFailedEvent executorFailed:
                             failed = true;
-                            Append(run, HostEventKinds.ExecutorFailed, executorFailed.ExecutorId, Payload(executorFailed.Data));
+                            Append(run, HostEventKinds.ExecutorFailed, executorFailed.ExecutorId, HostEventMapping.Payload(executorFailed.Data));
                             break;
                         case WorkflowErrorEvent error:
                             failed = true;
-                            Append(run, HostEventKinds.RunFailed, null, Payload(error.Data));
-                            break;
-                        case ExecutorInvokedEvent invoked:
-                            Append(run, HostEventKinds.ExecutorInvoked, invoked.ExecutorId, default);
-                            break;
-                        case ExecutorCompletedEvent executorCompleted:
-                            Append(run, HostEventKinds.ExecutorCompleted, executorCompleted.ExecutorId, default);
-                            break;
-                        case AgentResponseUpdateEvent update:
-                            Append(run, HostEventKinds.AgentUpdate, update.ExecutorId, Payload(update.Data));
-                            break;
-                        case WorkflowOutputEvent output:
-                            Append(run, HostEventKinds.RunOutput, null, Payload(output.Data));
+                            Append(run, HostEventKinds.RunFailed, null, HostEventMapping.Payload(error.Data));
                             break;
                         default:
-                            Append(run, HostEventKinds.Custom, (workflowEvent as ExecutorEvent)?.ExecutorId, JsonSerializer.SerializeToElement(new { type = workflowEvent.GetType().FullName, data = Payload(workflowEvent.Data) }));
+                            var data = HostEventMapping.Map(workflowEvent);
+                            Append(run, data.Kind, data.ExecutorId, data.Payload);
                             break;
                     }
                 }
@@ -636,10 +625,8 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
                 return;
             }
 
-            var data = request.TryGetDataAs<JsonElement>(out var value) ? value.Clone() : Payload(request.Data);
-            var portId = request.PortInfo.PortId;
-            run.Pending.Add(new HostPendingRequest(request.RequestId, portId, data));
-            AppendLocked(run, HostEventKinds.Request, null, JsonSerializer.SerializeToElement(new { requestId = request.RequestId, portId, data }));
+            run.Pending.Add(new HostPendingRequest(request.RequestId, request.PortInfo.PortId, HostEventMapping.RequestData(request)));
+            AppendLocked(run, HostEventKinds.Request, null, HostEventMapping.RequestPayload(request));
         }
     }
 
@@ -676,7 +663,7 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
     // Stores the event with the next sequence, then wakes the observers. Called under the gate.
     private void AppendLocked(HostedRun run, string kind, string? executorId, JsonElement payload)
     {
-        run.Events.Add(new HostEvent(run.Id, run.Events.Count + 1, _clock.GetUtcNow(), kind, executorId, payload.ValueKind == JsonValueKind.Undefined ? _empty : payload));
+        run.Events.Add(new HostEvent(run.Id, run.Events.Count + 1, _clock.GetUtcNow(), kind, executorId, payload.ValueKind == JsonValueKind.Undefined ? HostEventMapping.Empty : payload));
         run.Signal();
     }
 
@@ -697,33 +684,6 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
         if (_observer() is { } observer)
         {
             await observer.OnRestingAsync(state, CancellationToken.None).ConfigureAwait(false);
-        }
-    }
-
-    private static readonly JsonElement _empty = JsonSerializer.SerializeToElement(new { });
-
-    // An event's data as JSON; what cannot be written as JSON is kept as its text.
-    private static JsonElement Payload(object? data)
-    {
-        if (data is null)
-        {
-            return _empty;
-        }
-
-        object value = data is PortableValue portable
-            ? portable.Is<JsonElement>(out var portableElement) ? portableElement : portable.As<object>() ?? string.Empty
-            : data;
-        try
-        {
-            return value is JsonElement element ? element.Clone() : JsonSerializer.SerializeToElement(value, value.GetType());
-        }
-        catch (NotSupportedException)
-        {
-            return JsonSerializer.SerializeToElement(value.ToString());
-        }
-        catch (InvalidOperationException)
-        {
-            return JsonSerializer.SerializeToElement(value.ToString());
         }
     }
 }

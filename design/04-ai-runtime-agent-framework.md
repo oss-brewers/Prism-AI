@@ -311,7 +311,7 @@ stateDiagram-v2
 
 ### 6.2 Execution
 
-1. Load the definition version; compile or fetch from the compiled-workflow cache.
+1. Load the definition version, from the `IRunDefinitionSource` of the run's kind, check its definition hash against the one the run was started with, and compile it with `CanvasCompiler.CompileForRun`. A framework workflow is owned by one run at a time, so every execution segment compiles its own, and execution takes no workflow from the compiled-workflow cache. A canvas compiled for a run starts with `RunInputExecutor`, which takes the run's input as JSON, keeps it in the workflow state (scope `run`, key `input`) and activates Begin.
 2. Create the run row (`Running`) and a checkpoint manager: `CheckpointManager.CreateJson(postgresCheckpointStore)`.
 3. Call `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId: runId)`.
 4. Consume `WatchStreamAsync()`. Each framework event is projected to a `RunEvent`, appended to `run_events` with a sequence number, and offered to live subscribers.
@@ -342,7 +342,8 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 `PostgresCheckpointStore : ICheckpointStore<JsonElement>` implements `CreateCheckpointAsync(sessionId, value, parent)`, `RetrieveCheckpointAsync(sessionId, key)` and `RetrieveIndexAsync(sessionId, withParent)` over the `workflow_checkpoints` table (document 02, section 4.8).
 
 - The stored value is wrapped in an envelope `{ format, frameworkVersion, definitionHash, compressed, payload }` so that upgrades can detect and migrate older checkpoints (NFR-COMP-003).
-- Payloads are compressed and capped (default 4 MiB); exceeding the cap fails the run with guidance, since state should hold handles, not data.
+- Payloads are compressed with Brotli and capped (default 4 MiB, `PrismRag:Runs:Checkpoints`); exceeding the cap fails the run with guidance, since state should hold handles, not data.
+- The latest checkpoint of a run is the last one made, by the identity column `position`.
 - Retention: all checkpoints while a run is active; after completion only the last is kept for the run-history retention period.
 
 ### 6.6 Limits and cancellation
@@ -350,8 +351,8 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 | Limit | Default | Enforcement |
 |---|---|---|
 | Steps per run | 500 | Counter in state, checked by `NodeExecutor` |
-| Wall time per execution segment | 30 min | Linked cancellation token |
-| Model tokens per run | Unlimited unless set | Accumulated from usage events |
+| Wall time per execution segment | 30 min | Linked cancellation token on the host's clock; the run fails with `run.time_limit` (`SegmentTimeLimit` of the built-in host) |
+| Model tokens per run | Unlimited unless set | Accumulated from usage events; enforced from Phase 6, when agent nodes report usage |
 | Sub-agent depth | 3 | Ambient depth in the run context |
 | Iteration concurrency | Node setting, capped by host setting | Semaphore in `IterationNodeExecutor` |
 | Concurrent runs per workspace | Quota | Admission check before start |
@@ -370,7 +371,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 | Execution | — | Runs supersteps, in this process for an interactive start, on a replica with the `runs` role otherwise |
 | Leases and recovery | — | One replica per run; a run whose replica died is taken over from its last checkpoint |
 | Checkpoints | Registers `PostgresCheckpointStore` (section 6.5) in the container | Uses the registered `ICheckpointStore<JsonElement>` and no other |
-| Event history | Projects host events to public run events (section 7) when they are read | Stores every event with a gap-free sequence before delivering it; replays and follows |
+| Event history | Projects host events to public run events (section 7) when they are read | Stores every event with a gap-free sequence before delivering it; replays and follows. The built-in host's replicas wake one another's observers with PostgreSQL notifications on channel `prismrag_runs`, sent in the transaction that stores an event and when a run comes to rest, and observers read again at an interval besides |
 | Requests and approvals | Validates a reply against what the node asked for | Keeps pending requests; a reply resumes the run on any replica |
 | Limits | Steps, time and tokens, enforced by `NodeExecutor` inside the workflow | Stops an execution segment whose token was cancelled |
 | Child runs | Deterministic child run ids; starts and awaits them through the host | Treats a child as any other run |
@@ -389,7 +390,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 | `run.output` | `WorkflowOutputEvent` | `run.completed` |
 | `run.cancelled`, `run.suspended`, `run.resumed`, `run.expired` | Made by the host | The public events of the same names |
 
-**The built-in host** is sections 6.2 to 6.5 as they stand, with the tables of document 02: the lease columns of `runs`, `run_events`, `pending_requests` and `workflow_checkpoints`.
+**The built-in host** is sections 6.2 to 6.5 as they stand, with the tables of document 02: the lease columns of `runs`, `run_events`, `pending_requests` and `workflow_checkpoints`. It is the plugin `workflowhost.inprocess` (provider key `inprocess`), in `PrismRag.AI/Runs/InProcess`; its settings are the plugin's, under `PrismRag:Plugins:WorkflowHost:Options` (replica name, lease duration, poll interval, look batch, segment time limit). A replica holds a run under the lease columns and renews them at a third of the lease duration; a replica with the `runs` role looks for detached runs and runs whose lease ran out at half of it. An event is stored only while the replica holds the run, so a replica that lost it writes nothing more. A cancel of a run nobody holds ends it at once; one of a held run is flagged and the holder is told by notification.
 
 **Prism Flowline as a host** (`workflowhost.flowline`, release R3; WP-6.18). The plugin registers Flowline's runtime without its HTTP interface and maps the port onto it:
 
@@ -437,7 +438,7 @@ Framework events are internal. The public contract (document 05 of the product s
 | `RequestInfoEvent` for an input port | `input.requested` + `run.suspended` |
 | `RequestInfoEvent` for a tool approval | `approval.requested` + `run.suspended` |
 | `AttachmentEvent` (custom) | `attachment` |
-| `WorkflowOutputEvent` at completion | `run.completed` |
+| `WorkflowOutputEvent` at completion | `run.completed`, once, when the run rests completed: its data holds every output, and its sequence is one past the host's last event, which no event of a completed run takes |
 | `WorkflowErrorEvent`, `ExecutorFailedEvent` not handled by a node policy | `run.failed` |
 | `SuperStepStartedEvent`, `SuperStepCompletedEvent`, `ExecutorInvokedEvent`, `ExecutorCompletedEvent` | Not public; recorded in the trace for the run timeline and telemetry |
 

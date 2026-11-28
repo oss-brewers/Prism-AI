@@ -329,6 +329,7 @@ internal static class MigrationTargets
         new(ModuleContexts.PlatformModule, 20, () => ModuleContexts.Platform(connectionString)),
         new(ModuleContexts.ModelsModule, 30, () => ModuleContexts.Models(connectionString)),
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
+        new(ModuleContexts.AiRuntimeModule, 50, () => ModuleContexts.AiRuntime(connectionString)),
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
         MigrationTarget.ForPlugin(SearchPostgresSchema.Schema, 120),

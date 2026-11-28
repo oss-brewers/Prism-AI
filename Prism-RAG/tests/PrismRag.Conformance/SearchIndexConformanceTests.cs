@@ -520,7 +520,9 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
                     scope,
                     $"bulk-{number:D6}",
                     needles.Contains(number) ? $"record {number} holds the needle" : $"record {number} holds hay",
-                    vector: number == 17 ? new float[] { 0, 0, 1, 0 } : new float[] { 1, (number % 97) + 1, 0, 0 }))],
+                    // The hay leans a little, and unevenly, towards the needle: an approximate index finds its way only
+                    // where distances differ, and hay all at one distance from the query left the needle to chance.
+                    vector: number == 17 ? new float[] { 0, 0, 1, 0 } : new float[] { 1, (number % 97) + 1, ((number % 89) + 1) / 100f, 0 }))],
                 Cancellation);
         }
 

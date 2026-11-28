@@ -2,8 +2,9 @@
 
   <!--
     The Agent Framework integration: agent factory, canvas model, validator and compiler, node executor
-    base, workflow run service, checkpoint store, run event projector and context providers.
-    Its content arrives with Phase 3 (WP-3.5, WP-3.6) and Phase 6.
+    base, workflow run service, checkpoint store, run event projector, the built-in workflow host
+    (workflowhost.inprocess, a plugin) and context providers. Its content arrives with Phase 3 (WP-3.5,
+    WP-3.6) and Phase 6.
   -->
 
   <ItemGroup>
@@ -14,6 +15,10 @@
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
   </ItemGroup>
 
 </Project>

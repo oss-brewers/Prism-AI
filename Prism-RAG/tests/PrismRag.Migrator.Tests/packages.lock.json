@@ -585,6 +585,15 @@
           "PrismRag.Abstractions": "[0.1.0, )"
         }
       },
+      "prismrag.ai": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.Abstractions.Agents": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.identity": {
         "type": "Project",
         "dependencies": {
@@ -624,6 +633,7 @@
       "prismrag.infrastructure.migrations.postgres": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Knowledge": "[0.1.0, )",

@@ -160,10 +160,10 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `agent_templates` | `slug`, `title`, `category`, `definition` jsonb, `locale` | Seeded, global |
 | `agent_sessions` ws | `agent_id`, `user_id` or `external_user`, `title`, `variables` jsonb, `session_state` jsonb, `channel_ref` | |
 | `session_messages` ws | `session_id`, `seq`, `role`, `content`, `attachments`, `run_id` | |
-| `runs` ws | `kind` (agent, pipeline, compile, iteration_child), `definition_ref`, `definition_hash`, `session_id`, `parent_run_id`, `status`, `inputs` jsonb, `outputs` jsonb, `usage` jsonb, `error` jsonb, `step_count`, `lease_owner`, `lease_until`, `started_at`, `finished_at`, `trigger` | One table for all workflow runs |
-| `run_events` ws (partitioned) | `run_id`, `seq` (unique pair), `type`, `node_id`, `at`, `data` jsonb | Append-only |
+| `runs` ws | `kind` (agent, pipeline, compile, iteration_child), `definition_ref`, `definition_hash`, `session_id`, `parent_run_id`, `status`, `inputs` jsonb, `outputs` jsonb, `usage` jsonb, `error` jsonb, `step_count`, `lease_owner`, `lease_until`, `host_state`, `cancel_requested`, `started_at`, `finished_at`, `trigger` | One table for all workflow runs. `status` is the service's projection; `lease_owner`, `lease_until`, `host_state` (pending, running, suspended, completed, failed, cancelled) and `cancel_requested` are the built-in host's |
+| `run_events` ws (partitioned) | `run_id`, `seq` (unique pair), `type`, `executor_id`, `at`, `data` jsonb | Append-only; the host events of document 04, section 6.7, whose executor id names the node (`<type>:<nodeId>`) |
 | `pending_requests` ws | `run_id`, `request_id`, `port_id`, `kind` (input, approval), `payload` jsonb, `answered_at`, `answer` jsonb | |
-| `workflow_checkpoints` ws | `run_id`, `checkpoint_id`, `parent_checkpoint_id`, `created_at`, `envelope` jsonb (format, framework version, definition hash, compressed flag), `payload` bytea | Section 4.8 |
+| `workflow_checkpoints` ws | `run_id`, `checkpoint_id`, `parent_checkpoint_id`, `position`, `created_at`, `envelope` jsonb (format, framework version, definition hash, compressed flag), `payload` bytea | Section 4.8 |
 | `agent_webhooks` ws | `agent_id`, `path_token`, `methods`, `security` jsonb, `secret_ref`, `ip_allow_list`, `response_mode`, `schema` jsonb | |
 | `webhook_calls` ws (partitioned) | `webhook_id`, `at`, `source`, `outcome`, `run_id`, `latency_ms` | |
 | `agent_schedules` ws | `agent_id`, `cron`, `time_zone`, `inputs` jsonb, `next_run_at`, `enabled` | |
@@ -179,7 +179,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 |---|---|
 | `CreateCheckpointAsync(sessionId, value, parent)` | Insert a row with a new `checkpoint_id` (UUID v7), `run_id = sessionId`, `parent_checkpoint_id`, compressed payload |
 | `RetrieveCheckpointAsync(sessionId, key)` | Select by (`run_id`, `checkpoint_id`) |
-| `RetrieveIndexAsync(sessionId, withParent)` | Select ids for the run, optionally filtered by parent |
+| `RetrieveIndexAsync(sessionId, withParent)` | Select ids for the run, optionally filtered by parent, in the order they were made (`position`, an identity column: neither the time nor a version 7 id orders two checkpoints of one millisecond) |
 
 Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps the latest checkpoint of finished runs and deletes the rest. The checkpoint store serves every workflow host (ADR-028). The other tables that keep a run alive — the lease columns of `runs`, `run_events`, `pending_requests` — belong to the built-in host; the Prism Flowline host keeps the corresponding records in a schema of its own, `flowline`, in the same database (document 04, section 6.7).
 

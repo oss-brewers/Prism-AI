@@ -61,6 +61,15 @@ internal sealed class KnowledgeDesignTimeFactory : IDesignTimeDbContextFactory<K
         (Knowledge.Infrastructure.KnowledgeDbContext)ModuleContexts.Knowledge(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
+{
+    /// <inheritdoc />
+    public AI.Runs.AiRuntimeDbContext CreateDbContext(string[] args) =>
+        (AI.Runs.AiRuntimeDbContext)ModuleContexts.AiRuntime(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>
 /// The contexts of the modules, for the migrator: a module's context is internal to the module, and this
 /// assembly, which holds the module's migrations, is the one that may build it.
@@ -91,6 +100,16 @@ public static class ModuleContexts
 
     /// <summary>The name the knowledge module's migrations are recorded under.</summary>
     public const string KnowledgeModule = "knowledge";
+
+    /// <summary>The name the AI runtime's migrations are recorded under.</summary>
+    public const string AiRuntimeModule = "ai";
+
+    /// <summary>The AI runtime's context on the database, with this assembly's migrations: the run tables.</summary>
+    public static DbContext AiRuntime(string connectionString) =>
+        new AI.Runs.AiRuntimeDbContext(
+            (DbContextOptions<AI.Runs.AiRuntimeDbContext>)new DbContextOptionsBuilder<AI.Runs.AiRuntimeDbContext>()
+                .UsePrismRagPostgres<AI.Runs.AiRuntimeDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The knowledge module's context on the database, with this assembly's migrations.</summary>
     public static DbContext Knowledge(string connectionString) =>

@@ -62,7 +62,18 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
     /// <summary>Validates and compiles a canvas.</summary>
     /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
     /// <exception cref="NotSupportedException">The canvas has a container node, which compiles with Phase 6.</exception>
-    public CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services)
+    public CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: false);
+
+    /// <summary>
+    /// Validates and compiles a canvas for a run through a workflow host: the workflow starts with
+    /// <see cref="RunInputExecutor"/>, which takes the run's input as JSON, keeps it in the workflow state and activates
+    /// Begin.
+    /// </summary>
+    /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
+    /// <exception cref="NotSupportedException">The canvas has a container node, which compiles with Phase 6.</exception>
+    public CompiledWorkflow CompileForRun(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: true);
+
+    private CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, bool forRun)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(services);
@@ -96,10 +107,16 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         }
 
         var begin = document.Nodes.Single(node => node.Type == PipelineNodeTypes.Begin);
-        var builder = new WorkflowBuilder(bindings[begin.Id]);
+        ExecutorBinding input = new RunInputExecutor();
+        var builder = new WorkflowBuilder(forRun ? input : bindings[begin.Id]);
         foreach (var node in document.Nodes)
         {
             builder.BindExecutor(bindings[node.Id]);
+        }
+
+        if (forRun)
+        {
+            builder.AddEdge(input, bindings[begin.Id]);
         }
 
         foreach (var group in document.Edges.GroupBy(edge => edge.From, StringComparer.Ordinal))

@@ -260,11 +260,103 @@ internal sealed class UsageDailySeeder : IIsolationSeeder
     }
 }
 
+/// <summary>
+/// The run tables of the AI runtime (WP-3.6), which no route reaches yet: the run service and the built-in host write
+/// them, so the seeds are written as the tables' owner, each with a secret no other workspace may see.
+/// </summary>
+internal static class RunSeeds
+{
+    public static async Task<(Guid Run, string Secret)> RunAsync(SecurityHost host, WorkspaceId workspace, string stem)
+    {
+        var run = IdFactory.System.NewGuid();
+        var secret = $"{stem}-{IdFactory.System.NewGuid():N}";
+        await ExecuteAsync(
+            host,
+            "INSERT INTO runs (id, workspace_id, kind, definition_ref, definition_hash, status, inputs, step_count, cancel_requested, created_at) "
+            + "VALUES (@run, @workspace, 'pipeline', @secret, 'hash', 'queued', '{}'::jsonb, 0, false, now())",
+            ("run", run), ("workspace", workspace.Value), ("secret", secret));
+        return (run, secret);
+    }
+
+    public static async Task ExecuteAsync(SecurityHost host, string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(host.Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+    }
+}
+
+/// <summary>A workflow run of the workspace (AI runtime); the definition it runs is the secret.</summary>
+internal sealed class RunSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.Run, PrismRag.AI", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new((await RunSeeds.RunAsync(host, workspace, "run")).Secret);
+}
+
+/// <summary>An event of a run of the workspace (AI runtime); its data holds the secret.</summary>
+internal sealed class RunEventSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.RunEventRow, PrismRag.AI", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-event");
+        var secret = $"run-event-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO run_events (run_id, seq, at, workspace_id, type, data) VALUES (@run, 1, now(), @workspace, 'custom', jsonb_build_object('secret', @secret::text))",
+            ("run", run), ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>A request a run of the workspace waits for (AI runtime); its port is the secret.</summary>
+internal sealed class PendingRequestSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.PendingRequestRow, PrismRag.AI", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-request");
+        var secret = $"await:request-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO pending_requests (run_id, request_id, workspace_id, port_id, kind, payload, created_at) VALUES (@run, 'r1', @workspace, @secret, 'input', '{}'::jsonb, now())",
+            ("run", run), ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>A checkpoint of a run of the workspace (AI runtime); its envelope holds the secret.</summary>
+internal sealed class WorkflowCheckpointSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.AI.Runs.WorkflowCheckpointRow, PrismRag.AI", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (run, _) = await RunSeeds.RunAsync(host, workspace, "run-of-checkpoint");
+        var secret = $"checkpoint-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO workflow_checkpoints (run_id, checkpoint_id, workspace_id, created_at, envelope, payload) VALUES (@run, @checkpoint, @workspace, now(), jsonb_build_object('definitionHash', @secret::text), '\\x00'::bytea)",
+            ("run", run), ("checkpoint", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4, WP-3.5 and WP-3.15 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4, WP-3.5 and WP-3.15 · in review: WP-3.6 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 6 | 0 | 0 | 6 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 7 | 0 | 0 | 5 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **28** | **0** | **0** | **91** |
+| **Total** |  | **131** | **12** | **29** | **0** | **0** | **90** |
 <!-- summary:end -->
 
 ## Work packages
@@ -100,7 +100,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.3 | PostgreSQL search plugin | XL | 0.7, 1.1 | In review | 2026-11-27 |  | Complete; waits for WP-1.1. See its record |
 | 3.4 | Standard text analyser | M | 0.4 | Done | 2026-11-27 | 2026-11-27 | Commit 150f867 on master; analyser kit and unit tests pass; see the record |
 | 3.5 | Canvas model, validator and compiler (pipeline subset) | L | 0.6 | Done | 2026-11-27 | 2026-11-27 | The WP-3.5 commit on master; 59 canvas tests pass; see the record |
-| 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | Not started |  |  |  |
+| 3.6 | Workflow run service and checkpoint store | L | 3.5, 1.4, 3.15 | In review | 2026-11-28 |  | Complete; waits for WP-1.4. `TCK-WORKFLOWHOST` passes on the built-in host on PostgreSQL with no case skipped; see the record |
 | 3.7 | Parser and chunker conformance kits; text, web and office parsers | L | 0.7 | In review | 2026-11-27 |  | Complete; the golden files wait for a person's review (P6 in todo.md). See the record |
 | 3.8 | PDF plain-text parser | M | 3.7 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden files for the review of P6 in todo.md. See the record |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden chunk files for the review of P6 in todo.md. See the record |
@@ -1049,7 +1049,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Completion criterion: the kit passes including the masked-capability runs, and the migrator's step calls the provider | Both: the kit passes on the full store and with fusion, rank features, regular expressions, highlights, facets and partial updates masked; `SearchCollectionsSeedTests` show the step ensuring a collection per dimension in use, and nothing for another store |
 | `verify`, every tier, the coverage gate | All pass: 1,544 unit, 367 component, 803 conformance (30 skipped for capabilities a store does not declare), 105 integration (one skipped), 6 end-to-end and 12 security tests, and the architecture tests. Coverage: `PrismRag.Plugins.Search.Postgres` 98.7 % line and 90.6 % branch, `PrismRag.Abstractions` 99.2 %, `PrismRag.Migrator` 98.4 % |
 
-**Found on the way.** The pipeline failed on the second WP-3.2 commit (`ebc5d19`): its changed lines were 89.9 % covered, below the 90 % required, because the local gate had measured them against an older base. `9407c95` covers the stream of parts and a session for a missing dataset. The platform writes ids as a prefix and 32 hexadecimal digits (`ds_…`), so a filter on a scope field parses that form, and a text test or a facet on one sees it, as in the other stores. An id column sorts by byte (`COLLATE "C"`), so ties in a ranking break the same way they do in the kit's reference computation. A literal `'{}'` cannot stand in a raw interpolated string with one `$`; the statements read the text of a JSON value another way there.
+**Found on the way.** The pipeline failed on the second WP-3.2 commit (`ebc5d19`): its changed lines were 89.9 % covered, below the 90 % required, because the local gate had measured them against an older base. `9407c95` covers the stream of parts and a session for a missing dataset. The platform writes ids as a prefix and 32 hexadecimal digits (`ds_…`), so a filter on a scope field parses that form, and a text test or a facet on one sees it, as in the other stores. An id column sorts by byte (`COLLATE "C"`), so ties in a ranking break the same way they do in the kit's reference computation. A literal `'{}'` cannot stand in a raw interpolated string with one `$`; the statements read the text of a JSON value another way there. On 2026-11-28 the pipeline failed once on the kit's bulk case (run 46092169289): the nearest record to a vector at the same distance from all ten thousand others was left to the shape of the HNSW graph, and the graph missed it. The hay now leans a little, and unevenly, towards the needle, so that the index has a way to it.
 
 ### WP-3.4 — Standard text analyser
 
@@ -1153,6 +1153,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-3.6 — Workflow run service and checkpoint store
+
+**State on 2026-11-28:** complete; in review until WP-1.4, on which it depends, is done.
+
+| Delivered | Where |
+|---|---|
+| `IWorkflowRunService`, `RunRequest`, `RunEvent`, `RunEventTypes`, `ExternalReply`, `RunStatus`, `IRunDefinitionSource`, `RunCompleted` | `src/BuildingBlocks/PrismRag.AI/Runs/RunContracts.cs` |
+| `WorkflowRunService` (the service, the workflow source and the run observer), `RunEventProjector`, `PostgresCheckpointStore`, `CheckpointRetentionJob`, `AddPrismRagRuns` | `src/BuildingBlocks/PrismRag.AI/Runs` |
+| `AiRuntimeDbContext` with `runs`, `run_events` (partitioned by month), `pending_requests` and `workflow_checkpoints`, all under the workspace policy; the migration `ai` and its place in the migrator | `PrismRag.AI/Runs/RunPersistence.cs`, `PrismRag.Infrastructure.Migrations.Postgres/Migrations/AiRuntime` |
+| The built-in host `workflowhost.inprocess`: `InProcessWorkflowHost`, its options, `RunEventStore`, `RunSignals`, `RunChannel`, `RunNotificationListener`, `RunRecoveryService`, `InProcessWorkflowHostPlugin` | `src/BuildingBlocks/PrismRag.AI/Runs/InProcess` |
+| `CanvasCompiler.CompileForRun` and `RunInputExecutor`; `RunLimits.TimeLimitCode` | `src/BuildingBlocks/PrismRag.AI/Canvas` |
+| `HostEventMapping` and `HostEventData`, which the in-memory host uses now too | `src/BuildingBlocks/PrismRag.Abstractions.Agents/HostEventMapping.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `RunEventStoreTests` (3), `PostgresCheckpointStoreTests` (6), `PostgresCheckpointStoreFrameworkTests` (1), `WorkflowRunServiceTests` (7), `RunRecoveryTests` (2), `CheckpointRetentionTests` (1), `InProcessWorkflowHostConformance` (12, none skipped), `RunServiceHostBoundaryTests` (2). All pass; the concurrent ones in five runs in a row |
+| Added | `RunTests`, `RunEventProjectorTests`, `CompileForRunTests`, `InProcessWorkflowHostPluginTests`, `RunLimitTests`, `RunServiceResumeTests`, `InProcessWorkflowHostEdgeTests`, `CheckpointMaintenanceTests`, `HostEventMappingTests`; isolation seeders for the four run tables in the security suite; the migrator's module list and the row-level security check cover the new tables |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 1,894; component 387; conformance 912 (30 skipped by capability, as before); integration 114 (1 skipped, as before); end-to-end 6; security 12; architecture 260. Coverage: `PrismRag.AI` 96.4 % line and 91.4 % branch; 745 of the 784 changed lines covered (95.0 %) |
+
+**Found on the way.** A framework workflow is owned by one run at a time, so the service compiles a run's canvas for every execution segment rather than taking a workflow from a cache. A canvas workflow starts from an activation of Begin while a host passes the run's input as JSON, so a canvas compiled for a run starts with an input executor that keeps the input in the workflow state. The host stored a custom event's data alone, which for the node events is only the node id; the mapping both hosts now share keeps every public property, and a failure's kind and message without its stack. Checkpoints made in one millisecond have the same time and unordered version 7 ids, so the latest was not always the last made: they are ordered by an identity column. A plugin's settings are its own section, `PrismRag:Plugins:WorkflowHost:Options`, so the host's settings live there. A run that completes has no closing event, so the host sends a notification when a run rests as well as when an event is stored; without it an observer on another replica waited for its next read. The framework's `Run` and `RunStatus` share names with the service's, so code that uses both needs an alias.
 
 ### WP-3.15 — Workflow host port, in-memory host and conformance kit
 
@@ -1456,3 +1477,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.15 | The workflow host port names a run | By its id | By its id and its workspace, on every method but the start; `HostRunState` carries the workspace. Design 03 §7.7 says so |
 | 2026-11-27 | 3.15 | `RunKind`, `HostEventSerializer` | Not named | `RunKind` (agent, pipeline, compile, iteration child) and `HostEventSerializer` in the agent contracts |
 | 2026-11-27 | 3.15 | Selecting the workflow host | `PortSelectionOptions.WorkflowHost` | The port is among `PortSelectionOptions.RequiredPorts`; `IPluginBuilder.AddProvider<TPort, TImplementation>` registers its providers, and each registration records its port interface |
+| 2026-11-28 | 3.6 | Waking observers on other hosts | A bus notification | A PostgreSQL notification on `prismrag_runs`, sent in the transaction that stores an event and when a run rests, as the outbox, the settings cache and the memberships do; observers read again at an interval besides. Design 04 §6.7 says so |
+| 2026-11-28 | 3.6 | The compiled-workflow cache in execution | A run compiles its definition or takes it from the cache | Every execution segment compiles its own: a framework workflow is owned by one run at a time. A canvas compiled for a run starts with `RunInputExecutor` (`CanvasCompiler.CompileForRun`). Design 04 §6.2 says so |
+| 2026-11-28 | 3.6 | The run tables | `run_events.node_id`; `runs` without host columns | `run_events.executor_id`; `runs.host_state` and `runs.cancel_requested` for the built-in host; `workflow_checkpoints.position` orders checkpoints. Design 02 §4.7 and §4.8 say so |
+| 2026-11-28 | 3.6 | The request cases of `TCK-WORKFLOWHOST` on the built-in host | Skipped by capability until WP-6.2 | Run and pass: the host keeps pending requests and resumes on a reply from the start |
+| 2026-11-28 | 3.6 | Types of the plan | `RunEvent` (entity) and `RunEventStore` | `RunEventRow` and `RunEventStore` with `RunSignals`, `RunChannel` and `RunNotificationListener`; added `IRunDefinitionSource`, `RunCompleted` (`ai.run_completed`), `InProcessWorkflowHostOptions`, `InProcessWorkflowHostPlugin`, and `HostEventMapping` in the agent contracts |
+| 2026-11-28 | 3.6 | Run limits | Step, time and token limits | The step limit as in WP-3.5; the time limit per execution segment in the built-in host (`SegmentTimeLimit`, 30 minutes, `run.time_limit`); the token limit with Phase 6, when agent nodes report usage. Design 04 §6.6 says so |
+| 2026-11-28 | 3.6 | Wiring the hosts | Not stated | The API and the worker register the run services and the built-in host with the Ingestion module in WP-3.10; their development settings select the in-memory host until then |

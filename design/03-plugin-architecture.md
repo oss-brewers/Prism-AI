@@ -510,6 +510,7 @@ public sealed record HostEvent(RunId Run, long Sequence, DateTimeOffset At, stri
 public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);   // statuses: Pending, Running, Suspended, Completed, Failed, Cancelled
 public enum RunKind { Agent, Pipeline, Compile, IterationChild }   // the kind column of runs
 public static class HostEventSerializer { /* Serialize and Deserialize, through a source-generated context */ }
+public static class HostEventMapping { /* Map(WorkflowEvent) -> HostEventData(Kind, ExecutorId, Payload): the same for every host; a custom event keeps every public property, a failure its kind and message */ }
 
 [Flags] public enum WorkflowHostCapabilities { None = 0, ApprovalPolicies = 1, ExternalOperations = 2, Rerun = 4 }
 

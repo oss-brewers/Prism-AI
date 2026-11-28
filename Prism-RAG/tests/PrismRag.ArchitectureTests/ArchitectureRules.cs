@@ -169,6 +169,41 @@ internal static class ArchitectureRules
         return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} is a domain type and depends on a framework ({string.Join(", ", FrameworkNamespaces)}).")];
     }
 
+    /// <summary>The namespace of the built-in workflow host, whose types nothing outside it may use (ADR-028).</summary>
+    public const string BuiltInHostNamespace = "PrismRag.AI.Runs.InProcess";
+
+    /// <summary>
+    /// The types outside a workflow host's namespace that use one of its types: the run service and everything else reach
+    /// execution only through <c>IWorkflowHost</c> (WP-3.6).
+    /// </summary>
+    public static IReadOnlyList<string> HostTypesUsedOutsideTheHost(Assembly assembly, string hostNamespace)
+    {
+        var hostTypes = Types.InAssembly(assembly).That().ResideInNamespace(hostNamespace).GetTypes()
+            .Where(type => !type.FullName.Contains('/', StringComparison.Ordinal) && !type.FullName.Contains('+', StringComparison.Ordinal))
+            .Select(type => type.FullName!)
+            .ToArray();
+        if (hostTypes.Length == 0)
+        {
+            return [];
+        }
+
+        var result = Types.InAssembly(assembly)
+            .That().DoNotResideInNamespace(hostNamespace)
+            .ShouldNot().HaveDependencyOnAny(hostTypes)
+            .GetResult();
+        return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} is outside {hostNamespace} and uses one of its types.")];
+    }
+
+    /// <summary>The types of the given name that depend on a type they must not: the run service on the framework's runner.</summary>
+    public static IReadOnlyList<string> ForbiddenDependency(Assembly assembly, string typeName, string forbidden)
+    {
+        var result = Types.InAssembly(assembly)
+            .That().HaveName(typeName)
+            .ShouldNot().HaveDependencyOnAny(forbidden)
+            .GetResult();
+        return [.. (result.FailingTypes ?? []).Select(type => $"{type.FullName} depends on {forbidden}.")];
+    }
+
     /// <summary>The type whose use is forbidden in the request path.</summary>
     public const string SystemScopeType = "PrismRag.Infrastructure.Tenancy.SystemScope";
 

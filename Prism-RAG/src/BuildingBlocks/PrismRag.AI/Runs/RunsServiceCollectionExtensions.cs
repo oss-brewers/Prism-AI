@@ -1,0 +1,41 @@
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows.Checkpointing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Agents;
+using PrismRag.AI.Canvas;
+using PrismRag.Infrastructure.Messaging;
+using PrismRag.Infrastructure.Persistence;
+
+namespace PrismRag.AI.Runs;
+
+/// <summary>Registration of the workflow run service and what it needs.</summary>
+public static class RunsServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the run service as <see cref="IWorkflowRunService"/>, <see cref="IWorkflowSource"/> and
+    /// <see cref="IHostRunObserver"/>, the AI runtime's context, the PostgreSQL checkpoint store as the one every workflow
+    /// host uses, the node catalogue of the registered node factories, the mapping of <see cref="RunCompleted"/>, and the
+    /// checkpoint retention. The workflow host is a plugin, selected by <c>PrismRag:Plugins:WorkflowHost:Provider</c>.
+    /// </summary>
+    public static IServiceCollection AddPrismRagRuns(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddModuleDbContext<AiRuntimeDbContext>();
+        services.TryAddSingleton(configuration.GetSection(CheckpointStoreOptions.Section).Get<CheckpointStoreOptions>() ?? new CheckpointStoreOptions());
+        services.TryAddSingleton(configuration.GetSection(CheckpointRetentionOptions.Section).Get<CheckpointRetentionOptions>() ?? new CheckpointRetentionOptions());
+        services.TryAddSingleton<ICheckpointStore<JsonElement>, PostgresCheckpointStore>();
+        services.TryAddSingleton(provider => new NodeCatalog(provider.GetServices<IWorkflowNodeFactory>()));
+        services.TryAddSingleton<WorkflowRunService>();
+        services.TryAddSingleton<IWorkflowRunService>(provider => provider.GetRequiredService<WorkflowRunService>());
+        services.TryAddSingleton<IWorkflowSource>(provider => provider.GetRequiredService<WorkflowRunService>());
+        services.TryAddSingleton<IHostRunObserver>(provider => provider.GetRequiredService<WorkflowRunService>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IIntegrationEventMapper, RunEventMapper>());
+        services.AddSingleton<CheckpointRetentionJob>();
+        services.AddHostedService(provider => provider.GetRequiredService<CheckpointRetentionJob>());
+        return services;
+    }
+}
