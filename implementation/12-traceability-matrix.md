@@ -120,7 +120,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests`, `QueryNormalizerTests`, `SynonymProviderTests`, `PhraseBuilderTests`, `QueryAnalyzerProperties` |
 | FR-RET-015 | 7.7 | `ExpansionStepsTests` |
 | FR-RET-018 | 7.1 | `ChunkReaderTests`, `GrepChunksToolTests` |
-| FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests` |
+| FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests`, `RetrieveCommandTests`, `RetrievalTestJourneyTests` |
 | FR-RET-021, 022 | 7.11 | `EvaluationSetTests` |
 | FR-RET-040 | 7.10 | `SqlStatementValidatorTests`, `SqlAnswerServiceTests` |
 | FR-RET-041 | 6.8, 7.11 | `<WebSearch>Conformance`, `WebSearchChatTests` |

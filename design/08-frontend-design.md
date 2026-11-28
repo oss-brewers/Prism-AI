@@ -137,7 +137,7 @@ The canvas for agents and ingestion pipelines is built on `@xyflow/react`. A pro
 
 ### 4.5 Background work
 
-Progress for uploads, ingestion, sync and compilation arrives through a page-level event stream (for example `/datasets/{id}/events`) and updates cached rows in place. A notification centre shows completion and failure of background work the user started.
+Progress for uploads, ingestion, sync and compilation arrives through a page-level event stream (for example `/datasets/{id}/events`) and updates cached rows in place. A row keeps the newer of two events of its run (by the run's version), and the list it belongs to is read again every few seconds while one of its rows has not finished, so that an event the stream missed never leaves a row behind. A notification centre shows completion and failure of background work the user started.
 
 ## 5. Third-party libraries
 

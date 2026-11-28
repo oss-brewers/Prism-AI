@@ -28,7 +28,8 @@
     "label": "Dataset",
     "documents": "Documents",
     "log": "Ingestion log",
-    "settings": "Settings"
+    "settings": "Settings",
+    "retrieval": "Retrieval test"
   },
   "upload": {
     "zone": "Upload files",
@@ -115,5 +116,39 @@
     "tokens": "Tokens",
     "previous": "Previous",
     "next": "Next"
+  },
+  "retrieval": {
+    "title": "Retrieval test",
+    "question": "Question",
+    "search": "Search",
+    "searching": "Searching…",
+    "threshold": "Similarity threshold",
+    "keywordWeight": "Keyword weight",
+    "candidates": "Rerank candidates",
+    "topN": "Top N",
+    "fusion": "Fusion",
+    "fusions": {
+      "weighted-sum": "Weighted sum",
+      "rrf": "Reciprocal rank"
+    },
+    "showTrace": "Show the trace",
+    "failed": "The retrieval failed",
+    "empty": "No chunk passed the threshold.",
+    "results": "Results",
+    "total": "{{count}} results pass the threshold",
+    "result": "Result {{rank}}",
+    "pages": "Pages {{pages}}",
+    "relevance": "Relevance {{value}}",
+    "keyword": "Keyword {{value}}",
+    "vector": "Vector {{value}}",
+    "features": "Features {{value}}",
+    "trace": "Trace",
+    "analysed": "Analysed query: {{query}}",
+    "step": "{{order}} {{id}}: {{ms}} ms, {{candidates}} candidates",
+    "invalid": {
+      "unit": "Enter a number from 0 to 1.",
+      "candidates": "Enter a whole number from 1 to 1024.",
+      "topN": "Enter a whole number from 1 to the rerank candidates."
+    }
   }
 }

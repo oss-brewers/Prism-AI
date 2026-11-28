@@ -13,7 +13,7 @@ namespace PrismRag.Retrieval;
 
 /// <summary>
 /// The Retrieval module as a host sees it: query analysis (WP-4.1), fusion and ranking (WP-4.2), and the retrieval
-/// pipeline behind <see cref="IRetrievalService"/> (WP-4.3).
+/// pipeline behind <see cref="IRetrievalService"/> (WP-4.3), and its route (WP-4.4).
 /// </summary>
 public static class RetrievalModule
 {
@@ -65,6 +65,7 @@ public static class RetrievalModule
         ]);
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
+        services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
         return services;
     }
 }

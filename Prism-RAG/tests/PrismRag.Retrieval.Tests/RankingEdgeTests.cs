@@ -11,6 +11,7 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Tests;
 
+[Trait("Category", "Unit")]
 public sealed class RankingGuardTests
 {
     private static readonly RankingOptions _options = new();
@@ -53,6 +54,7 @@ public sealed class RankingGuardTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RankingEdgeTests
 {
     private static readonly RankingOptions _options = new();
@@ -167,6 +169,7 @@ internal sealed class RecordingReranker(Func<IReadOnlyList<string>, IReadOnlyLis
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RerankInvokerEdgeTests
 {
     private static readonly RerankInvoker _invoker = new(new RankingOptions { RerankBatchTokens = 5 }, TimeProvider.System);
@@ -217,6 +220,7 @@ public sealed class RerankInvokerEdgeTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class OptionBoundaryTests
 {
     [Theory]
@@ -327,6 +331,7 @@ public sealed class OptionBoundaryTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RetrievalModuleTests
 {
     private static ServiceCollection Services(Dictionary<string, string?>? settings = null)

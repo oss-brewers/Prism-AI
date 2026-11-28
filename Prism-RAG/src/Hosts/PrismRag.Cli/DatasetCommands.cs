@@ -39,6 +39,8 @@ internal static class DatasetCommands
         var chunk = new Command("chunk", "Read the chunks of a document.");
         chunk.Add(ListChunks(environment));
         yield return chunk;
+
+        yield return Retrieve(environment);
     }
 
     private static Argument<string> DatasetArgument() => new("dataset") { Description = "The dataset's id or name." };
@@ -391,6 +393,99 @@ internal static class DatasetCommands
         return command;
     }
 
+    // retrieve (WP-4.4): a retrieval over datasets with every setting of design 06 section 1.1 the route takes, as a table
+    // of the ranked chunks with their three scores, or the whole response as JSON; the trace goes to standard error.
+    private static Command Retrieve(CliEnvironment environment)
+    {
+        var question = new Argument<string>("question") { Description = "What to look for." };
+        var datasets = new Option<string[]>("--dataset", "-d") { Description = "A dataset to search, by id or name. Repeat for more; all must share an embedding model.", Required = true, AllowMultipleArgumentsPerToken = true };
+        var documents = new Option<string[]>("--document") { Description = "Only these documents, by id. Repeat for more.", AllowMultipleArgumentsPerToken = true };
+        var threshold = new Option<double?>("--threshold") { Description = "The relevance below which a result is dropped, from 0 to 1; 0.2 by default." };
+        var weight = new Option<double?>("--keyword-weight") { Description = "The weight of keyword similarity, from 0 to 1; the vector weight is the rest. 0.7 by default." };
+        var candidates = new Option<int?>("--candidates") { Description = "How many candidates are ranked, from 1 to 1024; 64 by default." };
+        var top = new Option<int?>("--top-n") { Description = "How many results are returned, at most the candidates; 8 by default." };
+        var fusion = new Option<string?>("--fusion") { Description = "weighted-sum (the default), rrf, or a plugin's fusion." };
+        var offset = new Option<int?>("--offset") { Description = "How many ranked results to skip, for the next page." };
+        var trace = new Option<bool>("--trace") { Description = "Show what every step of the pipeline did." };
+        var command = new Command("retrieve", "Search datasets and show the ranked chunks with their scores.") { question, datasets, documents, threshold, weight, candidates, top, fusion, offset, trace };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var ids = new List<string>();
+            foreach (var named in context.Parsed.GetValue(datasets) ?? [])
+            {
+                ids.Add(await api.DatasetIdAsync(named, cancellationToken));
+            }
+
+            var settings = new Dictionary<string, object?>(StringComparer.Ordinal);
+            void Set(string name, object? value)
+            {
+                if (value is not null)
+                {
+                    settings[name] = value;
+                }
+            }
+
+            Set("similarityThreshold", context.Parsed.GetValue(threshold));
+            Set("keywordWeight", context.Parsed.GetValue(weight));
+            Set("rerankCandidates", context.Parsed.GetValue(candidates));
+            Set("topN", context.Parsed.GetValue(top));
+            Set("fusion", context.Parsed.GetValue(fusion));
+            var withTrace = context.Parsed.GetValue(trace);
+            var body = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["question"] = context.Parsed.GetValue(question),
+                ["datasets"] = ids,
+                ["settings"] = settings,
+                ["offset"] = context.Parsed.GetValue(offset) ?? 0,
+                ["includeTrace"] = withTrace,
+            };
+            if (context.Parsed.GetValue(documents) is { Length: > 0 } only)
+            {
+                body["documents"] = only;
+            }
+
+            var response = await api.SendAsync(HttpMethod.Post, "api/v1/retrieval", body, cancellationToken: cancellationToken);
+            if (context.Output.Format == OutputFormat.Json)
+            {
+                context.Output.Result(response, string.Empty);
+                return CliExitCodes.Success;
+            }
+
+            var chunks = response.GetProperty("chunks").EnumerateArray().ToList();
+            if (chunks.Count == 0)
+            {
+                context.Output.Message("Nothing passed the threshold.");
+            }
+            else
+            {
+                context.Output.Rows(
+                    chunks,
+                    ("Relevance", row => Score(row, "relevance")),
+                    ("Keyword", row => Score(row, "keywordSimilarity")),
+                    ("Vector", row => Score(row, "semanticSimilarity")),
+                    ("Document", row => Text(row, "documentName")),
+                    ("Pages", row => string.Join(", ", row.GetProperty("pages").EnumerateArray().Select(page => page.GetRawText()))),
+                    ("Text", row => Text(row, "text") is { } text && text.Length > 80 ? text[..80] + "…" : Text(row, "text")));
+            }
+
+            if (withTrace && response.TryGetProperty("trace", out var steps) && steps.ValueKind == JsonValueKind.Object)
+            {
+                context.Output.Message($"Query: {Text(steps, "query")}");
+                foreach (var step in steps.GetProperty("steps").EnumerateArray())
+                {
+                    var notes = string.Join(" ", step.GetProperty("notes").EnumerateArray().Select(note => note.GetString()));
+                    context.Output.Message($"{Number(step, "order")} {Text(step, "id")}: {Score(step, "durationMs")} ms, {Number(step, "candidates")} candidates{(notes.Length > 0 ? $". {notes}" : string.Empty)}");
+                }
+            }
+
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static string? Score(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble().ToString("0.000", CultureInfo.InvariantCulture) : null;
     private static bool Confirmed(CommandContext context, bool yes, string question)
     {
         if (yes)

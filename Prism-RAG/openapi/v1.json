@@ -6780,6 +6780,86 @@
           }
         }
       }
+    },
+    "/api/v1/retrieval": {
+      "post": {
+        "tags": [
+          "Retrieval"
+        ],
+        "operationId": "Retrieve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrievalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrievalResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7729,6 +7809,50 @@
         },
         "additionalProperties": false,
         "description": "The default model of the workspace for one capability (FR-MOD-009)."
+      },
+      "DocumentAggregate": {
+        "required": [
+          "document",
+          "name",
+          "dataset",
+          "hits",
+          "bestScore"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "hits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many of the ranked results are its chunks.",
+            "format": "int32"
+          },
+          "bestScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The highest relevance among them.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the results of one document add up to."
       },
       "DocumentBatchRequest": {
         "required": [
@@ -9200,6 +9324,139 @@
         "additionalProperties": false,
         "description": "A configured account of a provider in the workspace (FR-MOD-003). Its credential is never returned, only a masked suffix."
       },
+      "RankedChunk": {
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "highlightedText",
+          "document",
+          "documentName",
+          "dataset",
+          "pages",
+          "positions",
+          "imageRef",
+          "headingPath",
+          "metadata",
+          "sourceUrl",
+          "relevance",
+          "keywordSimilarity",
+          "semanticSimilarity",
+          "featureBoost"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The chunk\u0027s id."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Its kind, as the index names it."
+          },
+          "text": {
+            "type": "string",
+            "description": "Its text."
+          },
+          "highlightedText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its text with the matched terms between \u0060\u0026lt;em\u0026gt;\u0060 and \u0060\u0026lt;/em\u0026gt;\u0060 and every other markup character escaped; null when highlighting is off."
+          },
+          "document": {
+            "type": "string",
+            "description": "Its document."
+          },
+          "documentName": {
+            "type": "string",
+            "description": "The document\u0027s name."
+          },
+          "dataset": {
+            "type": "string",
+            "description": "Its dataset."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages it comes from."
+          },
+          "positions": {
+            "description": "Where on those pages, as the parser gave them (JSON); null when the document has no layout."
+          },
+          "imageRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The blob key of its image, for a figure."
+          },
+          "headingPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The headings above it."
+          },
+          "metadata": {
+            "description": "The document\u0027s metadata (a JSON object); null when it has none."
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the document came from, for one a connector or a crawl brought in.",
+            "format": "uri"
+          },
+          "relevance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Its final relevance.",
+            "format": "double"
+          },
+          "keywordSimilarity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Its keyword similarity, from 0 to 1.",
+            "format": "double"
+          },
+          "semanticSimilarity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Its vector similarity, from 0 to 1.",
+            "format": "double"
+          },
+          "featureBoost": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "What its rank features added.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016)."
+      },
       "RegisterRequest": {
         "required": [
           "email",
@@ -9244,6 +9501,231 @@
         },
         "additionalProperties": false,
         "description": "A request to rename a workspace."
+      },
+      "RetrievalRequest": {
+        "required": [
+          "question",
+          "datasets"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The question."
+          },
+          "datasets": {
+            "type": "array",
+            "description": "The datasets to search, at least one; all of one embedding model."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "The documents to restrict the search to; null for every document of the datasets (FR-RET-011)."
+          },
+          "settings": {
+            "description": "The settings.",
+            "$ref": "#/components/schemas/RetrievalSettings"
+          },
+          "offset": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many ranked results to skip, for the pages after the first (FR-RET-017).",
+            "format": "int32"
+          },
+          "includeTrace": {
+            "type": "boolean",
+            "description": "True to return what every step did (design document 06, section 1)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A retrieval: a question over datasets of the current workspace."
+      },
+      "RetrievalResponse": {
+        "required": [
+          "chunks",
+          "documents",
+          "total",
+          "trace"
+        ],
+        "type": "object",
+        "properties": {
+          "chunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RankedChunk"
+            },
+            "description": "The page of results asked for, best first."
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentAggregate"
+            },
+            "description": "The documents of every ranked result, by best score."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many results passed the threshold within the candidate window, over every page.",
+            "format": "int32"
+          },
+          "trace": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What every step did, when it was asked for.",
+                "$ref": "#/components/schemas/RetrievalTrace"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a retrieval found."
+      },
+      "RetrievalSettings": {
+        "type": "object",
+        "properties": {
+          "similarityThreshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The relevance below which a result is dropped, from 0 to 1 (FR-RET-003).",
+            "format": "double"
+          },
+          "keywordWeight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The weight of keyword similarity in the relevance, from 0 to 1; the vector weight is the rest (FR-RET-002).",
+            "format": "double"
+          },
+          "rerankCandidates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many candidates the ranking step scores, from 1 to 1,024 (FR-RET-004).",
+            "format": "int32"
+          },
+          "topN": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many results are returned, from 1 to int RetrievalSettings.RerankCandidates (FR-RET-004).",
+            "format": "int32"
+          },
+          "fusion": {
+            "type": "string",
+            "description": "The fusion strategy of a store that does not fuse: \u0060weighted-sum\u0060, \u0060rrf\u0060 or a plugin\u0027s id (FR-RET-009)."
+          },
+          "kinds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The kinds of chunk to search, as the index names them; null for every kind."
+          },
+          "highlight": {
+            "type": "boolean",
+            "description": "Whether results carry their text with the matched terms marked."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting\nof a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step."
+      },
+      "RetrievalTrace": {
+        "required": [
+          "query",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The query as analysed."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetrievalTraceStep"
+            },
+            "description": "The steps, in the order they ran."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What every step of one retrieval did, for retrieval testing and telemetry."
+      },
+      "RetrievalTraceStep": {
+        "required": [
+          "id",
+          "order",
+          "durationMs",
+          "candidates",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The step\u0027s id."
+          },
+          "order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its slot.",
+            "format": "int32"
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How long it took, without the steps after it.",
+            "format": "double"
+          },
+          "candidates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many candidates there were when it handed on.",
+            "format": "int32"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What it reported, such as a fallback it took."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What one step of the pipeline did."
       },
       "SetDefaultModelRequest": {
         "required": [
@@ -10060,6 +10542,9 @@
     },
     {
       "name": "Ingestion"
+    },
+    {
+      "name": "Retrieval"
     }
   ],
   "x-error-codes": [

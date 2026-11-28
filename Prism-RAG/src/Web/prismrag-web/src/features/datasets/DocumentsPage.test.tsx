@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useSessionStore } from '@/api/client';
-import { answer, origin, problem, signedIn } from '@/test/api';
+import { answer, HttpResponse, origin, problem, signedIn } from '@/test/api';
 import { findAccessibilityViolations } from '@/test/a11y';
 import { findDialog, renderRoutes } from '@/test/render';
 
-import { DocumentsPage } from './DatasetPages';
+import { DocumentsPage, rereadIntervalMs } from './DatasetPages';
 import { dataset, document, progressStream, run } from './datasetFixtures';
 
 function renderPage() {
@@ -58,6 +58,47 @@ describe('DocumentsPageTests', () => {
     expect(screen.getByRole('progressbar', { name: 'Progress' })).toBeInTheDocument();
   });
 
+  it('keeps the newer event of a run when the stream delivers an older one after it', async () => {
+    standardAnswers([document({ status: 'running' })]);
+    progressStream(
+      'ds1',
+      run({ status: 'succeeded', stage: null, progress: 100, version: 3, finishedAt: '2026-11-28T09:00:09Z' }),
+      run({ status: 'running', stage: 'index', progress: 80, version: 2 }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Succeeded')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText('Indexing')).toBeNull();
+  });
+
+  it('shows the list once it was read after a stale event and says the document finished', async () => {
+    standardAnswers([document({ status: 'succeeded', updatedAt: '2026-11-28T09:00:09Z' })]);
+    progressStream('ds1', run({ status: 'running', stage: 'index', progress: 80, version: 2 }));
+
+    renderPage();
+
+    expect(await screen.findByText('Succeeded')).toBeInTheDocument();
+    expect(screen.queryByText('Indexing')).toBeNull();
+  });
+
+  it('reads the list again while a document has not finished, in case the stream missed its end', async () => {
+    signedIn();
+    answer('get', '/api/v1/datasets/ds1', dataset());
+    let reads = 0;
+    answer('get', '/api/v1/datasets/ds1/documents', () => {
+      reads += 1;
+      const status = reads === 1 ? 'running' : 'succeeded';
+      return HttpResponse.json({ items: [document({ status })], nextCursor: null, total: null });
+    });
+    progressStream('ds1');
+
+    renderPage();
+
+    expect(await screen.findByText('Running')).toBeInTheDocument();
+    expect(await screen.findByText('Succeeded', {}, { timeout: rereadIntervalMs + 2000 })).toBeInTheDocument();
+  });
   it('calls the API with the selected documents for each bulk action', async () => {
     standardAnswers();
     progressStream('ds1');

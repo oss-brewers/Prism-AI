@@ -66,6 +66,7 @@ public sealed class IngestFixture : IAsyncLifetime
 /// Steps 4 and 5 of journey J1 in a browser: create a dataset, add five files, watch them be parsed to the end on the
 /// progress stream, and open the chunks of one, with an accessibility audit of each page.
 /// </summary>
+[Collection(IngestingJourneys.Name)]
 public sealed class IngestJourneyTests(IngestFixture fixture) : IClassFixture<IngestFixture>
 {
     private const string Email = "ingest-admin@example.com";

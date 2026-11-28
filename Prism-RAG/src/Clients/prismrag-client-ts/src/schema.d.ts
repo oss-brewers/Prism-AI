@@ -1011,6 +1011,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/retrieval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Retrieve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1385,6 +1401,25 @@ export interface components {
             capability: string;
             /** @description The model's reference, or null when the workspace has no default for it. */
             model: null | string;
+        };
+        /** @description What the results of one document add up to. */
+        DocumentAggregate: {
+            /** @description The document. */
+            document: string;
+            /** @description Its name. */
+            name: string;
+            /** @description Its dataset. */
+            dataset: string;
+            /**
+             * Format: int32
+             * @description How many of the ranked results are its chunks.
+             */
+            hits: number | string;
+            /**
+             * Format: double
+             * @description The highest relevance among them.
+             */
+            bestScore: number | string;
         };
         /** @description One action on several documents of a dataset. */
         DocumentBatchRequest: {
@@ -1985,6 +2020,58 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** @description One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016). */
+        RankedChunk: {
+            /** @description The chunk's id. */
+            id: string;
+            /** @description Its kind, as the index names it. */
+            kind: string;
+            /** @description Its text. */
+            text: string;
+            /** @description Its text with the matched terms between `&lt;em&gt;` and `&lt;/em&gt;` and every other markup character escaped; null when highlighting is off. */
+            highlightedText: null | string;
+            /** @description Its document. */
+            document: string;
+            /** @description The document's name. */
+            documentName: string;
+            /** @description Its dataset. */
+            dataset: string;
+            /** @description The pages it comes from. */
+            pages: (number | string)[];
+            /** @description Where on those pages, as the parser gave them (JSON); null when the document has no layout. */
+            positions: unknown;
+            /** @description The blob key of its image, for a figure. */
+            imageRef: null | string;
+            /** @description The headings above it. */
+            headingPath: string[];
+            /** @description The document's metadata (a JSON object); null when it has none. */
+            metadata: unknown;
+            /**
+             * Format: uri
+             * @description Where the document came from, for one a connector or a crawl brought in.
+             */
+            sourceUrl: null | string;
+            /**
+             * Format: double
+             * @description Its final relevance.
+             */
+            relevance: number | string;
+            /**
+             * Format: double
+             * @description Its keyword similarity, from 0 to 1.
+             */
+            keywordSimilarity: number | string;
+            /**
+             * Format: double
+             * @description Its vector similarity, from 0 to 1.
+             */
+            semanticSimilarity: number | string;
+            /**
+             * Format: double
+             * @description What its rank features added.
+             */
+            featureBoost: number | string;
+        };
         /** @description A request to register an account. */
         RegisterRequest: {
             /** @description The email address. */
@@ -2000,6 +2087,98 @@ export interface components {
         RenameWorkspaceRequest: {
             /** @description The new name. */
             name: string;
+        };
+        /** @description A retrieval: a question over datasets of the current workspace. */
+        RetrievalRequest: {
+            /** @description The question. */
+            question: string;
+            /** @description The datasets to search, at least one; all of one embedding model. */
+            datasets: unknown[];
+            /** @description The documents to restrict the search to; null for every document of the datasets (FR-RET-011). */
+            documents?: null | unknown[];
+            /** @description The settings. */
+            settings?: components["schemas"]["RetrievalSettings"];
+            /**
+             * Format: int32
+             * @description How many ranked results to skip, for the pages after the first (FR-RET-017).
+             */
+            offset?: number | string;
+            /** @description True to return what every step did (design document 06, section 1). */
+            includeTrace?: boolean;
+        };
+        /** @description What a retrieval found. */
+        RetrievalResponse: {
+            /** @description The page of results asked for, best first. */
+            chunks: components["schemas"]["RankedChunk"][];
+            /** @description The documents of every ranked result, by best score. */
+            documents: components["schemas"]["DocumentAggregate"][];
+            /**
+             * Format: int32
+             * @description How many results passed the threshold within the candidate window, over every page.
+             */
+            total: number | string;
+            trace: null | components["schemas"]["RetrievalTrace"];
+        };
+        /**
+         * @description The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting
+         *     of a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step.
+         */
+        RetrievalSettings: {
+            /**
+             * Format: double
+             * @description The relevance below which a result is dropped, from 0 to 1 (FR-RET-003).
+             */
+            similarityThreshold?: number | string;
+            /**
+             * Format: double
+             * @description The weight of keyword similarity in the relevance, from 0 to 1; the vector weight is the rest (FR-RET-002).
+             */
+            keywordWeight?: number | string;
+            /**
+             * Format: int32
+             * @description How many candidates the ranking step scores, from 1 to 1,024 (FR-RET-004).
+             */
+            rerankCandidates?: number | string;
+            /**
+             * Format: int32
+             * @description How many results are returned, from 1 to int RetrievalSettings.RerankCandidates (FR-RET-004).
+             */
+            topN?: number | string;
+            /** @description The fusion strategy of a store that does not fuse: `weighted-sum`, `rrf` or a plugin's id (FR-RET-009). */
+            fusion?: string;
+            /** @description The kinds of chunk to search, as the index names them; null for every kind. */
+            kinds?: null | string[];
+            /** @description Whether results carry their text with the matched terms marked. */
+            highlight?: boolean;
+        };
+        /** @description What every step of one retrieval did, for retrieval testing and telemetry. */
+        RetrievalTrace: {
+            /** @description The query as analysed. */
+            query: string;
+            /** @description The steps, in the order they ran. */
+            steps: components["schemas"]["RetrievalTraceStep"][];
+        };
+        /** @description What one step of the pipeline did. */
+        RetrievalTraceStep: {
+            /** @description The step's id. */
+            id: string;
+            /**
+             * Format: int32
+             * @description Its slot.
+             */
+            order: number | string;
+            /**
+             * Format: double
+             * @description How long it took, without the steps after it.
+             */
+            durationMs: number | string;
+            /**
+             * Format: int32
+             * @description How many candidates there were when it handed on.
+             */
+            candidates: number | string;
+            /** @description What it reported, such as a fallback it took. */
+            notes: string[];
         };
         /** @description Sets the default model for a capability. */
         SetDefaultModelRequest: {
@@ -7846,6 +8025,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestionRunDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    Retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetrievalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrievalResponse"];
                 };
             };
             /** @description Bad Request */

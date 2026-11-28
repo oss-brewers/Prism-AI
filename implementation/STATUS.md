@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 2 | 1 | 0 | 0 | 9 |
+| 4 — Retrieval and Chat | R1 | 12 | 2 | 2 | 0 | 0 | 8 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **14** | **35** | **0** | **0** | **82** |
+| **Total** |  | **131** | **14** | **36** | **0** | **0** | **81** |
 <!-- summary:end -->
 
 ## Work packages
@@ -118,7 +118,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.1 | Query analysis | L | 3.4 | Done | 2026-11-28 | 2026-11-28 | The WP-4.1 commit on master. Every default of design 06 §5 is a validated option with a test pinning it; mutation score 82 %; see the record |
 | 4.2 | Fusion and ranking | M | 4.1 | Done | 2026-11-28 | 2026-11-28 | The WP-4.2 commit on master. Both fusions agree with the reference computations of `TCK-SEARCH`; mutation score 92 %; see the record |
 | 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12. Every consumer retrieves through `IRetrievalService`, and an architecture test holds it; see the record |
-| 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | Not started |  |  |  |
+| 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | In review | 2026-11-28 |  | Complete; waits for WP-4.3. A knowledge engineer tunes retrieval in the browser and sees every score and step; see the record |
 | 4.5 | Citation service | M | 4.2 | Not started |  |  |  |
 | 4.6 | Assistants | M | 3.1, 2.1 | Not started |  |  |  |
 | 4.7 | Conversations and history | M | 4.6 | Not started |  |  |  |
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.4 — Retrieval API and retrieval-test UI
+
+**State on 2026-11-28:** complete; waits for WP-4.3.
+
+| Delivered | Where |
+|---|---|
+| `POST /api/v1/retrieval` (`Retrieve`), scope `datasets:read`; a setting out of its range answers 400 with the field | `PrismRag.Retrieval/Endpoints/RetrievalEndpoints.cs`, `Pipeline/RetrievalService.cs` |
+| The description and both clients regenerated | `openapi/v1.json`, `PrismRag.Client/Generated`, `prismrag-client-ts/src/schema.d.ts` |
+| `RetrievalTestPage` with its route and the link in the dataset navigation, `useRetrieval` | `prismrag-web/src/features/datasets/RetrievalTestPage.tsx`, `src/api/retrieval.ts`, `src/app/router.tsx` |
+| `prismrag retrieve` with every setting as an option, a table or JSON, and the trace on standard error | `PrismRag.Cli/DatasetCommands.cs` |
+| The documents page keeps the newer of a run's events and reads its list again while a document has not finished | `prismrag-web/src/features/datasets/DatasetPages.tsx` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `RetrievalEndpointTests` (7, on the API host), `RetrievalTestPageTests` (6), `RetrievalTestJourneyTests` (journey J1 step 6 in Chromium, with an accessibility audit); and `RetrieveCommandTests` and three new `DocumentsPageTests`. All pass |
+| Done when | A knowledge engineer tunes the threshold, keyword weight, candidates, top N and fusion and sees the ranking follow, with the three scores, the feature boost, the highlights and the trace of every step, in the browser journey |
+| `test-ui` | The five journeys pass |
+| `verify`, every tier with `test-ui`, the coverage gate | All green. `PrismRag.Retrieval` 97.83 % of lines and 91.26 % of branches, the web client 93.37 % and 80.86 %; changed lines 119 of 126 (94.4 %) |
+
+**Found on the way.** The browser journey found a fault of the documents page of WP-3.13: a row kept the state of the last event the progress stream gave for its document, so a file could stay at *Running, Indexing* after its run had succeeded until the page was reloaded. The page now keeps the newer of two events (by the run's version, then its creation), shows the list when it was read after a stale event and says the document finished, and reads the list again every 3 s while a document has not finished, as a net under a stream that missed an end. `RankedChunk` carried its positions and metadata as `JsonElement`, which made the .NET client generate a model of that name and clash with `System.Text.Json` in the CLI; they are `object`, with the same JSON.
 ### WP-4.3 — Retrieval pipeline and service
 
 **State on 2026-11-28:** complete; waits for WP-3.12.
@@ -1679,3 +1699,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.3 | Highlighting | The store's or the managed highlighter | The managed highlighter only: a store's fragments are cut short and come from its own analysis. Design 06 §11 says so |
 | 2026-11-28 | 4.3 | Test tiers and places | Component tests in `PrismRag.Retrieval.Tests`, integration tests in `PrismRag.IntegrationTests` | The in-memory tests are unit tests, having no input or output; `RetrievalOnPostgresTests` is in `PrismRag.Ingestion.Tests`, whose API host ingests the documents it retrieves (there is no `PrismRag.IntegrationTests`); `DatasetCatalogTests` is in `PrismRag.Knowledge.Tests` |
 | 2026-11-28 | 4.3 | `RetrievalLatencyBench` | With the package | With the benchmark harness of WP-9.9 |
+| 2026-11-28 | 4.4 | The route's validator | A validator on the endpoint | The ranges are `RetrievalService`'s, so that every caller gets them; it answers a `ValidationError` naming the field, which the route turns into 400 |
+| 2026-11-28 | 4.4 | `PrismRag.Retrieval.Tests` | Unit tests only | Unit and component tests: the project clears its default tier and every class names its own |
+| 2026-11-28 | 4.4 | The CLI | Not stated | `RetrieveCommandTests`, against a host that ingests the file it then retrieves |
+| 2026-11-28 | 3.13 | The documents page and the progress stream | The last event of a document's run decides its row | The newer event decides, a list read later and finished wins over a stale event, and the list is read again every 3 s while a document has not finished; found by the browser journey of WP-4.4 |
+| 2026-11-28 | 4.4 | The browser journeys that ingest | Run side by side | One collection, one after the other: two hosts ingesting at once on a small machine missed the time limit |

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -75,10 +74,10 @@ public sealed record RetrievalRequest(string Question, IReadOnlyList<DatasetId> 
 /// <param name="DocumentName">The document's name.</param>
 /// <param name="Dataset">Its dataset.</param>
 /// <param name="Pages">The pages it comes from.</param>
-/// <param name="Positions">Where on those pages, as the parser gave them; null when the document has no layout.</param>
+/// <param name="Positions">Where on those pages, as the parser gave them (JSON); null when the document has no layout.</param>
 /// <param name="ImageRef">The blob key of its image, for a figure.</param>
 /// <param name="HeadingPath">The headings above it.</param>
-/// <param name="Metadata">The document's metadata; null when it has none.</param>
+/// <param name="Metadata">The document's metadata (a JSON object); null when it has none.</param>
 /// <param name="SourceUrl">Where the document came from, for one a connector or a crawl brought in.</param>
 /// <param name="Relevance">Its final relevance.</param>
 /// <param name="KeywordSimilarity">Its keyword similarity, from 0 to 1.</param>
@@ -93,10 +92,10 @@ public sealed record RankedChunk(
     string DocumentName,
     DatasetId Dataset,
     IReadOnlyList<int> Pages,
-    JsonElement? Positions,
+    object? Positions,
     string? ImageRef,
     IReadOnlyList<string> HeadingPath,
-    JsonElement? Metadata,
+    object? Metadata,
     Uri? SourceUrl,
     double Relevance,
     double KeywordSimilarity,

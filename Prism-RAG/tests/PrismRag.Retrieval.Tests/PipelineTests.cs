@@ -62,6 +62,7 @@ internal static class Contexts
     public static Task Done(RetrievalContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
+[Trait("Category", "Unit")]
 public sealed class RetrievalPipelineTests
 {
     [Fact]
@@ -138,6 +139,7 @@ public sealed class RetrievalPipelineTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class ScopeStepTests
 {
     [Fact]
@@ -217,6 +219,7 @@ public sealed class ScopeStepTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RecallStepTests
 {
     [Fact]
@@ -370,6 +373,7 @@ internal static class HashEmbeddingProbe
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class GenerationGuardStepTests
 {
     private static SearchHit Hit(string id, DocumentId document, int generation) =>
@@ -433,6 +437,7 @@ public sealed class GenerationGuardStepTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class ThresholdAndPageStepTests
 {
     private static RankedRecord Ranked(string id, double relevance) => new(Records.Record(id), relevance, 0, 0, 0);
@@ -497,6 +502,7 @@ public sealed class ThresholdAndPageStepTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class HighlighterTests
 {
     private static string Highlight(string text, params string[] queryWords)
@@ -538,6 +544,7 @@ public sealed class HighlighterTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class QueryEmbeddingCacheTests
 {
     [Fact]
@@ -590,6 +597,7 @@ public sealed class QueryEmbeddingCacheTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RetrievalServiceTests
 {
     private static async Task<RetrievalHarness> SeededAsync()
@@ -728,6 +736,7 @@ public sealed class RetrievalServiceTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PipelineOptionsTests
 {
     [Fact]

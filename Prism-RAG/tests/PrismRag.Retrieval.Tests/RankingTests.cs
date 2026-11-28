@@ -49,6 +49,7 @@ internal static class Records
     public static QueryTerm Term(string text, double weight) => new(text, weight, 0, false, false);
 }
 
+[Trait("Category", "Unit")]
 public sealed class WeightedSumFusionTests
 {
     [Fact]
@@ -83,6 +84,7 @@ public sealed class WeightedSumFusionTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class ReciprocalRankFusionTests
 {
     [Fact]
@@ -104,6 +106,7 @@ public sealed class ReciprocalRankFusionTests
 }
 
 /// <summary>The fusions agree with the reference computations of <c>TCK-SEARCH</c> on shared fixtures.</summary>
+[Trait("Category", "Unit")]
 public sealed class FusionAgreesWithTheKitTests
 {
     public static TheoryData<string> Specs => ["weighted-sum 0.7/0.3", "weighted-sum 0.2/0.8", "rrf 60", "rrf 10"];
@@ -133,6 +136,7 @@ public sealed class FusionAgreesWithTheKitTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class KeywordSimilarityTests
 {
     private static readonly RankingOptions _options = new();
@@ -185,6 +189,7 @@ public sealed class KeywordSimilarityTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class SemanticSimilarityTests
 {
     [Fact]
@@ -201,6 +206,7 @@ public sealed class SemanticSimilarityTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RankFeatureScorerTests
 {
     [Fact]
@@ -223,6 +229,7 @@ public sealed class RankFeatureScorerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class HybridRankerTests
 {
     private static readonly RankingOptions _options = new();
@@ -286,6 +293,7 @@ public sealed class HybridRankerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RerankInvokerTests
 {
     private static readonly TimeProvider _clock = TimeProvider.System;
@@ -346,6 +354,7 @@ public sealed class RerankInvokerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RankingOptionsTests
 {
     [Fact]
@@ -363,6 +372,7 @@ public sealed class RankingOptionsTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RankingProperties
 {
     private static readonly RankingOptions _options = new();

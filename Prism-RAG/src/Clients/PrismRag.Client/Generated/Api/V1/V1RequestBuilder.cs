@@ -14,6 +14,7 @@ using PrismRag.Client.Generated.Api.V1.ModelProviders;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests;
 using PrismRag.Client.Generated.Api.V1.Operations;
 using PrismRag.Client.Generated.Api.V1.ProviderInstances;
+using PrismRag.Client.Generated.Api.V1.Retrieval;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
@@ -87,6 +88,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder ProviderInstances
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The retrieval property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Retrieval.RetrievalRequestBuilder Retrieval
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Retrieval.RetrievalRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System

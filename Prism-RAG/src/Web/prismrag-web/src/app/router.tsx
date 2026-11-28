@@ -97,6 +97,13 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         { path: 'datasets/:datasetId/settings', lazy: datasets('DatasetSettingsPage') },
         { path: 'datasets/:datasetId/log', lazy: datasets('IngestionLogPage') },
         { path: 'datasets/:datasetId/documents/:documentId/chunks', lazy: datasets('ChunkListPage') },
+        {
+          path: 'datasets/:datasetId/test',
+          lazy: async () => {
+            const { RetrievalTestPage } = await import('@/features/datasets/RetrievalTestPage');
+            return { Component: RetrievalTestPage };
+          },
+        },
         ...(flags.administration
           ? [
               {

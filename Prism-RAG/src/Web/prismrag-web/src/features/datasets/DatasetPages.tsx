@@ -21,12 +21,14 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { ApiError } from '@prismrag/client';
-import { useCallback, useState, type SubmitEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import {
   count,
+  datasetKeys,
   useCancelIngestion,
   useChunks,
   useCreateDataset,
@@ -44,6 +46,7 @@ import {
   type IngestionRun,
   type UploadProgress,
 } from '@/api/datasets';
+import { useSessionStore } from '@/api/client';
 import { fieldErrors, messageOf } from '@/api/hooks';
 import { useDefaultModels, useUsableModels } from '@/api/models';
 import { ConfirmDialog, DataGrid, EmptyState, ErrorState, ModelSelector } from '@/components';
@@ -224,19 +227,61 @@ export function CreateDatasetDialog({ open, onClose }: { readonly open: boolean;
   );
 }
 
-function DatasetNavigation({ dataset }: { readonly dataset: string }) {
+/** The links between the pages of a dataset. */
+export function DatasetNavigation({ dataset }: { readonly dataset: string }) {
   const { t } = useTranslation('datasets');
   const styles = useStyles();
   return (
     <nav className={styles.row} aria-label={t('nav.label')}>
       <Link to={`/datasets/${dataset}`}>{t('nav.documents')}</Link>
       <Link to={`/datasets/${dataset}/log`}>{t('nav.log')}</Link>
+      <Link to={`/datasets/${dataset}/test`}>{t('nav.retrieval')}</Link>
       <Link to={`/datasets/${dataset}/settings`}>{t('nav.settings')}</Link>
     </nav>
   );
 }
 
 type BulkAction = 'parse' | 'cancel' | 'enable' | 'disable' | 'delete';
+
+/** The states in which a document's run has ended. */
+const finished: readonly string[] = ['succeeded', 'failed', 'cancelled'];
+
+/** How often the list is read again while a document's run has not ended, in case the stream missed its end. */
+export const rereadIntervalMs = 3000;
+
+/**
+ * Whether an event of a document's run is newer than the one the page knows: a later version of the same run, or a run
+ * created later. The stream can deliver an older event after a newer one, which must not take the row back.
+ */
+function isNewer(run: IngestionRun, known: IngestionRun | undefined): boolean {
+  if (!known) return true;
+  if (run.id === known.id) return count(run.version) >= count(known.version);
+  return Date.parse(run.createdAt) >= Date.parse(known.createdAt);
+}
+
+/** The run to show for a document: the stream's, unless the list was read after it and says the document finished. */
+function shownRun(document: DatasetDocument, run: IngestionRun | undefined): IngestionRun | undefined {
+  if (!run) return undefined;
+  const told = Date.parse(run.finishedAt ?? run.startedAt ?? run.createdAt);
+  const stale =
+    !finished.includes(run.status) && finished.includes(document.status) && Date.parse(document.updatedAt) > told;
+  return stale ? undefined : run;
+}
+
+/** Reads the documents again every few seconds while one of them has not finished, as a net under the stream. */
+function useRereadWhileUnfinished(dataset: string, unfinished: boolean) {
+  const queryClient = useQueryClient();
+  const workspace = useSessionStore((state) => state.workspace);
+  useEffect(() => {
+    if (!unfinished) return undefined;
+    const timer = setInterval(() => {
+      void queryClient.invalidateQueries({ queryKey: datasetKeys.documents(workspace, dataset) });
+    }, rereadIntervalMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [dataset, workspace, unfinished, queryClient]);
+}
 
 /**
  * The documents of a dataset (FR-ING-001…004): their state, progress, stage and counts, kept current by the progress
@@ -259,8 +304,13 @@ export function DocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState<'cancel' | 'delete' | null>(null);
   const onRun = useCallback((run: IngestionRun) => {
-    setRuns((known) => ({ ...known, [run.documentId]: run }));
+    setRuns((known) => (isNewer(run, known[run.documentId]) ? { ...known, [run.documentId]: run } : known));
   }, []);
+  const shown = (document: DatasetDocument) => shownRun(document, runs[document.id]);
+  const unfinished = (documents.data ?? []).some(
+    (document) => !finished.includes(shown(document)?.status ?? document.status),
+  );
+  useRereadWhileUnfinished(datasetId, unfinished);
   const ids = [...selected];
   const failure = parse.error ?? cancel.error ?? batch.error;
 
@@ -375,10 +425,12 @@ export function DocumentsPage() {
             {
               key: 'status',
               header: t('documents.status'),
-              // The stream may tell of a run before the list was read again: its state is the newer.
-              render: (document) => (
-                <ProgressCell status={runs[document.id]?.status ?? document.status} run={runs[document.id]} />
-              ),
+              // The stream may tell of a run before the list was read again: its state is the newer, unless the list
+              // was read after it and says the document finished.
+              render: (document) => {
+                const run = shown(document);
+                return <ProgressCell status={run?.status ?? document.status} run={run} />;
+              },
             },
             { key: 'chunks', header: t('documents.chunks'), render: (document) => count(document.stats.chunks) },
             {

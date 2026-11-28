@@ -42,6 +42,7 @@ internal sealed class FakeSettings : ISettings
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class RetrievalOptionsTests
 {
     [Fact]
@@ -86,6 +87,7 @@ public sealed class RetrievalOptionsTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class QueryNormalizerTests
 {
     [Fact]
@@ -133,6 +135,7 @@ public sealed class QueryNormalizerTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class TermWeighterTests
 {
     private static TermCandidate Term(string text, int position = 0, bool stop = false, bool identifier = false, bool emphasised = false) => new(text, position, stop, identifier, emphasised);
@@ -194,6 +197,7 @@ public sealed class TermWeighterTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class SynonymProviderTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -246,6 +250,7 @@ public sealed class SynonymProviderTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class PhraseBuilderTests
 {
     [Fact]
@@ -266,6 +271,7 @@ public sealed class PhraseBuilderTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class LexicalQueryBuilderTests
 {
     [Fact]
@@ -314,6 +320,7 @@ public sealed class LexicalQueryBuilderTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class QueryAnalyzerTests
 {
     [Fact]
@@ -344,6 +351,7 @@ public sealed class QueryAnalyzerTests
 }
 
 /// <summary>Twenty queries in four languages, each analysed into the snapshot beside it (<c>Golden/queries.json</c>).</summary>
+[Trait("Category", "Unit")]
 public sealed class QueryAnalyzerGoldenTests
 {
     private static readonly (string Language, string Query)[] _queries =
@@ -409,6 +417,7 @@ public sealed class QueryAnalyzerGoldenTests
     }
 }
 
+[Trait("Category", "Unit")]
 public sealed class QueryAnalyzerProperties
 {
     [Fact]

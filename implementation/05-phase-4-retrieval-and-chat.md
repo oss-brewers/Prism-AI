@@ -163,17 +163,20 @@
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `PrismRag.Retrieval` | Endpoint `POST /retrieval` | Request: question, dataset ids, document ids, settings, `includeTrace`; validator (ranges of design 06 §1.1); scope `datasets:read` |
-| `prismrag-web/src/features/datasets` | `RetrievalTestPage` | Query box; controls for threshold, keyword weight, candidates, top-N, fusion; ranked results with the three scores, highlights, document and page; trace panel (analysed terms, counts per leg, timings); click-through to the chunk list |
+| `PrismRag.Retrieval` | Endpoint `POST /retrieval` (`RetrievalEndpointModule`) | Request: `RetrievalRequest` of the contracts (question, dataset ids, document ids, settings, offset, `includeTrace`); the ranges of design 06 §1.1 are checked by `RetrievalService`, which answers a `ValidationError` naming the field (400); scope `datasets:read` |
+| `prismrag-web/src/features/datasets` | `RetrievalTestPage`, `useRetrieval` (`src/api/retrieval.ts`) | Query box; controls for threshold, keyword weight, candidates, top-N, fusion, checked before they are sent and debounced; ranked results with the three scores and the feature boost, highlights rendered as text, document and pages; trace panel (analysed query, each step with its time, candidates and notes); click-through to the chunk list; a link in the dataset navigation |
+| `prismrag-web/src/features/datasets` | `DocumentsPage` | Keeps the newer of a run's events, shows the list over a stale event once the list says the document finished, and reads the list again every 3 s while a document has not finished |
 | `PrismRag.Cli` | `retrieve` | All settings as options; table or JSON output |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Retrieval.Tests` | `RetrievalEndpointTests` | Component | valid request → ranked results · out-of-range setting → 400 with field · top-N greater than candidates → 400 · key without `datasets:read` → 403 · foreign dataset → 404 |
-| `prismrag-web` (Vitest) | `RetrievalTestPageTests` | Unit (Vitest) | changing a control re-runs the query (debounced) · scores and highlights rendered safely · empty state · trace panel toggles |
-| `PrismRag.UI.E2E` | `RetrievalTestJourneyTests` | UI | journey J1 step 6 |
+| `PrismRag.Retrieval.Tests` | `RetrievalEndpointTests` | Component (API host, `RetrievalApiHost`) | valid request → ranked results · out-of-range setting → 400 with field · top-N greater than candidates → 400 · key without `datasets:read` → 403 · foreign dataset → 404 |
+| `PrismRag.Cli.Tests` | `RetrieveCommandTests` | Component | an ingested chunk found as JSON and as a table with the trace · a setting out of range refused with its field · nothing above the threshold |
+| `prismrag-web` (Vitest) | `RetrievalTestPageTests` | Unit (Vitest) | changing a control re-runs the query (debounced) · scores and highlights rendered safely · empty state · trace panel toggles · a top-N above the candidates refused without a request |
+| `prismrag-web` (Vitest) | `DocumentsPageTests` | Unit (Vitest) | an older event after a newer one does not take the row back · a list read after a stale event wins when it says finished · the list is read again while a document has not finished |
+| `PrismRag.UI.E2E` | `RetrievalTestJourneyTests` | UI | journey J1 step 6: search, a threshold that empties and refills the results, the trace, the chunks of a result, an accessibility audit; in one collection with the ingestion journey, since both ingest against a time limit |
 
 **Coverage:** default thresholds; web group for the page · **Verify:** `ci-pr`
 

@@ -18,7 +18,9 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
         ArgumentNullException.ThrowIfNull(request);
         if (Problem(request, fusions) is { } problem)
         {
-            return Error.Validation(RetrievalErrors.Invalid, problem);
+            // A problem reads "field: what is wrong", and the API answers it with the field.
+            var field = problem[..problem.IndexOf(':', StringComparison.Ordinal)];
+            return new ValidationError([new KeyValuePair<string, string>(field, problem[(field.Length + 2)..])], RetrievalErrors.Invalid, problem);
         }
 
         var current = workspace.Current ?? throw new InvalidOperationException("A retrieval runs in a workspace.");
