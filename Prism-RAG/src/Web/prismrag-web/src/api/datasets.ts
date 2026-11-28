@@ -297,11 +297,6 @@ export function useUploadDocuments(dataset: string) {
   };
 }
 
-/** The state a run puts its document in, as the documents list names it. */
-function documentStatus(run: IngestionRun): string {
-  return run.status;
-}
-
 /**
  * Follows the progress stream of a dataset (FR-ING-002, `/datasets/{id}/events`) while the page is open: each event
  * updates its document's row at once, and a run that ended makes the list be read again for its counts.
@@ -323,7 +318,7 @@ export function useDatasetEvents(dataset: string, onRun?: (run: IngestionRun) =>
         onRun?.(run);
         queryClient.setQueryData<DatasetDocument[]>(datasetKeys.documents(workspace, dataset), (documents) =>
           documents?.map((document) =>
-            document.id === run.documentId ? { ...document, status: documentStatus(run) } : document,
+            document.id === run.documentId ? { ...document, status: run.status } : document,
           ),
         );
         if (['succeeded', 'failed', 'cancelled'].includes(run.status)) {

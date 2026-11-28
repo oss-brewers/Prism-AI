@@ -90,6 +90,22 @@ public sealed class DocumentCommandsTests(PostgresFixture server)
             (await File.ReadAllTextAsync(copy, TestContext.Current.CancellationToken)).Should().StartWith("Annual leave");
 
             (await cli.RunAsync($"document parse {dataset} {document}")).ExitCode.Should().Be(0);
+            (await cli.RunAsync($"document cancel {dataset} {document}")).ExitCode.Should().Be(0);
+            (await cli.RunAsync("dataset list")).Output.Should().Contain("Staff-handbook");
+            var noChange = await cli.RunAsync("dataset update Staff-handbook");
+            noChange.ExitCode.Should().Be(2);
+            noChange.Error.Should().Contain("Give --name or --description.");
+            (await cli.RunAsync($"document upload {dataset} {Path.Combine(folder.FullName, "missing.txt")}")).ExitCode.Should().Be(2);
+            var second = Path.Combine(folder.FullName, "travel.txt");
+            await File.WriteAllTextAsync(second, "Travel is booked through the desk.", TestContext.Current.CancellationToken);
+            (await cli.RunAsync($"document upload {dataset} {second}")).Output.Should().Contain("travel.txt").And.Contain("pending");
+            var third = Path.Combine(folder.FullName, "pay.txt");
+            await File.WriteAllTextAsync(third, "Pay day is the last working day of the month.", TestContext.Current.CancellationToken);
+            var late = await cli.RunAsync($"document upload {dataset} {third} --wait --timeout 00:00:00");
+            late.ExitCode.Should().Be(1);
+            late.Error.Should().Contain("had not finished");
+            var missingDownload = await cli.RunAsync($"document download {dataset} doc_missing --out {Path.Combine(folder.FullName, "none.txt")}");
+            missingDownload.ExitCode.Should().Be(1);
             (await cli.RunAsync($"document delete {dataset} {document}")).ExitCode.Should().Be(2, "a delete without a person asks for --yes");
             (await cli.RunAsync($"document delete {dataset} {document} --yes")).ExitCode.Should().Be(0);
             (await cli.RunAsync($"document status {dataset} {document}")).ExitCode.Should().Be(1);

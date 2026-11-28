@@ -70,21 +70,28 @@ export function run(change: Partial<Schemas['IngestionRunDto']> = {}): Schemas['
   };
 }
 
-/** Answers a dataset's progress stream with the runs given, as progress events, and keeps it open. */
-export function progressStream(datasetId: string, ...runs: Schemas['IngestionRunDto'][]) {
+/** Answers a dataset's progress stream with the runs given, as progress events after a delay, and keeps it open. */
+export function delayedProgressStream(datasetId: string, delay: number, ...runs: Schemas['IngestionRunDto'][]) {
   server.use(
     http.get(`${origin}/api/v1/datasets/${datasetId}/events`, () => {
       const encoder = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
-          for (const item of runs) {
-            controller.enqueue(
-              encoder.encode(`id: ${String(item.version)}\nevent: progress\ndata: ${JSON.stringify(item)}\n\n`),
-            );
-          }
+          setTimeout(() => {
+            for (const item of runs) {
+              controller.enqueue(
+                encoder.encode(`id: ${String(item.version)}\nevent: progress\ndata: ${JSON.stringify(item)}\n\n`),
+              );
+            }
+          }, delay);
         },
       });
       return new HttpResponse(stream, { headers: { 'Content-Type': 'text/event-stream' } });
     }),
   );
+}
+
+/** Answers a dataset's progress stream with the runs given at once, and keeps it open. */
+export function progressStream(datasetId: string, ...runs: Schemas['IngestionRunDto'][]) {
+  delayedProgressStream(datasetId, 0, ...runs);
 }
