@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Conversations.Application;
 using PrismRag.Conversations.Contracts;
@@ -15,7 +16,8 @@ namespace PrismRag.Conversations.Endpoints;
 /// <summary>
 /// The Conversations module's routes: assistants (FR-CHAT-001), private to their creator (FR-ID-023). A member lists
 /// their own; editors and above create; only the creator reads, changes, copies and deletes one, and anyone else is told
-/// it does not exist. A change carries the <c>If-Match</c> of the version it was made from.
+/// it does not exist. A change carries the <c>If-Match</c> of the version it was made from. The conversations of an
+/// assistant (FR-CHAT-014, 015) are its creator's: reading the assistant is what they need, whatever their role now.
 /// </summary>
 internal sealed class ConversationsEndpointModule : IEndpointModule
 {
@@ -34,12 +36,59 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
             .RequirePermission(Permission.Delete, ChatScope, ConversationsResources.Assistant).Audited("assistant.delete", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
         assistants.MapPost("/{assistantId}:duplicate", DuplicateAsync).WithName("DuplicateAssistant").Produces<AssistantDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Create, ChatScope, ConversationsResources.Assistant);
+
+        var conversations = endpoints.MapApiGroup("assistants/{assistantId}/conversations", "Conversations").Protected();
+        conversations.MapGet("/", ListConversationsAsync).WithName("ListConversations").Produces<Page<ConversationDto>>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapPost("/", CreateConversationAsync).WithName("CreateConversation").Produces<ConversationDto>(StatusCodes.Status201Created).RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapDelete("/", DeleteConversationsAsync).WithName("DeleteConversations").Produces<DeleteConversationsResponse>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapGet("/{conversationId}", GetConversationAsync).WithName("GetConversation").Produces<ConversationDetailDto>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapPatch("/{conversationId}", RenameConversationAsync).WithName("RenameConversation").Produces<ConversationDto>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapDelete("/{conversationId}", DeleteConversationAsync).WithName("DeleteConversation").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapDelete("/{conversationId}/messages/{messageId}", DeleteExchangeAsync).WithName("DeleteExchange").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        conversations.MapPut("/{conversationId}/messages/{messageId}/feedback", SetFeedbackAsync).WithName("SetMessageFeedback").Produces<MessageDto>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
     }
 
     private static WorkspaceId Workspace(IWorkspaceContext workspace) => workspace.Current.GetValueOrDefault();
 
     private static AssistantId Assistant(string assistantId) => AssistantId.Parse(assistantId);
 
+    // An id that does not parse names no conversation or message, which the handlers answer as not found.
+    private static ConversationId Conversation(string conversationId) => ConversationId.TryParse(conversationId, out var id) ? id : default;
+
+    private static Guid Message(string messageId) => Guid.TryParse(messageId, out var id) ? id : Guid.Empty;
+
+    private static async Task<IResult> ListConversationsAsync(string assistantId, PageRequest page, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new ListConversationsQuery(Workspace(workspace), Assistant(assistantId), page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> CreateConversationAsync(string assistantId, CreateConversationRequest? request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new CreateConversationCommand(Workspace(workspace), Assistant(assistantId), request ?? new CreateConversationRequest()), context.RequestAborted).ConfigureAwait(false);
+        return result.Match(created => Results.Created(new Uri($"/api/v1/assistants/{assistantId}/conversations/{created.Id}", UriKind.Relative), created), error => error.ToProblem());
+    }
+
+    private static async Task<IResult> DeleteConversationsAsync(string assistantId, [FromBody] DeleteConversationsRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new DeleteConversationsCommand(Workspace(workspace), Assistant(assistantId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> GetConversationAsync(string assistantId, string conversationId, PageRequest page, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new GetConversationQuery(Workspace(workspace), Assistant(assistantId), Conversation(conversationId), page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> RenameConversationAsync(string assistantId, string conversationId, RenameConversationRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new RenameConversationCommand(Workspace(workspace), Assistant(assistantId), Conversation(conversationId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteConversationAsync(string assistantId, string conversationId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new DeleteConversationCommand(Workspace(workspace), Assistant(assistantId), Conversation(conversationId)), context.RequestAborted).ConfigureAwait(false);
+        return result.Match(_ => Results.NoContent(), error => error.ToProblem());
+    }
+
+    private static async Task<IResult> DeleteExchangeAsync(string assistantId, string conversationId, string messageId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new DeleteExchangeCommand(Workspace(workspace), Assistant(assistantId), Conversation(conversationId), Message(messageId)), context.RequestAborted).ConfigureAwait(false);
+        return result.Match(_ => Results.NoContent(), error => error.ToProblem());
+    }
+
+    private static async Task<IResult> SetFeedbackAsync(string assistantId, string conversationId, string messageId, MessageFeedback? feedback, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new SetMessageFeedbackCommand(Workspace(workspace), Assistant(assistantId), Conversation(conversationId), Message(messageId), feedback), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
     private static async Task<IResult> ListAsync(PageRequest page, string? search, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
         (await dispatcher.QueryAsync(new ListAssistantsQuery(Workspace(workspace), search, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 

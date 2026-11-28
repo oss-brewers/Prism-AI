@@ -8,6 +8,7 @@ using PrismRag.Conversations.Domain;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -19,10 +20,18 @@ internal sealed class ConversationsPersistence : IPersistenceModule
     public static string Name => "conversations";
 }
 
-/// <summary>The conversation tables of design document 02, section 4.6: <c>assistants</c> (WP-4.6), and conversations and messages with WP-4.7.</summary>
+/// <summary>The conversation tables of design document 02, section 4.6: <c>assistants</c> (WP-4.6), <c>conversations</c> and <c>messages</c> (WP-4.7).</summary>
 internal sealed class ConversationsDbContext(DbContextOptions<ConversationsDbContext> options) : ModuleDbContext<ConversationsPersistence>(options)
 {
     public DbSet<Assistant> Assistants => Set<Assistant>();
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<Message> Messages => Set<Message>();
+
+    // The sources of an answer are kept as JSON with it; the convention that finds them through the message's list of
+    // them would otherwise take them for an entity.
+    protected override void ConfigureModule(ModelBuilder modelBuilder) => modelBuilder.Ignore<SourceRef>();
 }
 
 /// <summary>The assistants that are not deleted.</summary>
@@ -36,8 +45,9 @@ internal static class JsonColumn
 {
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
+    // A null value is stored as SQL null: EF Core does not pass it through the converter.
     public static PropertyBuilder<T> AsJson<T>(this PropertyBuilder<T> property)
-        where T : class =>
+        where T : class? =>
         property.HasColumnType("jsonb")
             .HasConversion(
                 value => JsonSerializer.Serialize(value, _options),
@@ -72,6 +82,45 @@ internal sealed class AssistantConfiguration : IEntityTypeConfiguration<Assistan
     }
 }
 
+[EntityConfigurationFor(typeof(ConversationsDbContext))]
+internal sealed class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
+{
+    public void Configure(EntityTypeBuilder<Conversation> builder)
+    {
+        builder.ToTable("conversations");
+        builder.HasKey(conversation => conversation.Id);
+        builder.Property(conversation => conversation.Id).ValueGeneratedNever();
+        builder.Ignore(conversation => conversation.DomainEvents);
+        builder.Ignore(conversation => conversation.HasFirstExchange);
+        builder.Property(conversation => conversation.Title).HasMaxLength(Conversation.MaximumTitleLength);
+        builder.Property(conversation => conversation.SessionState).AsJson();
+        builder.HasMany(conversation => conversation.Messages).WithOne().HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(conversation => conversation.Messages).HasField("_messages").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasOne<Assistant>().WithMany().HasForeignKey(conversation => conversation.AssistantId).OnDelete(DeleteBehavior.Cascade);
+
+        // A user's conversations with an assistant, the most recent first (FR-CHAT-014).
+        builder.HasIndex(conversation => new { conversation.AssistantId, conversation.OwnerUserId, conversation.LastMessageAt });
+    }
+}
+
+[EntityConfigurationFor(typeof(ConversationsDbContext))]
+internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
+{
+    public void Configure(EntityTypeBuilder<Message> builder)
+    {
+        builder.ToTable("messages");
+        builder.HasKey(message => message.Id);
+        builder.Property(message => message.Id).ValueGeneratedNever();
+        builder.Property(message => message.Role).HasMaxLength(20);
+        builder.Property(message => message.Mode).HasMaxLength(20);
+        builder.Property(message => message.FinishReason).HasMaxLength(40);
+        builder.Property(message => message.Usage).AsJson();
+        builder.Property(message => message.Citations).AsJson();
+        builder.Property(message => message.References).AsJson();
+        builder.Property(message => message.Feedback).AsJson();
+        builder.HasIndex(message => new { message.ConversationId, message.Seq }).IsUnique();
+    }
+}
 /// <summary>Finds the assistant a route names in <c>{assistantId}</c>, in the workspace the request acts in, for the permission filter: private to its creator.</summary>
 internal sealed class AssistantRefResolver(ConversationsDbContext context) : IResourceRefResolver
 {

@@ -338,3 +338,22 @@ static PrismRag.SharedKernel.Ids.AssistantId.operator ==(PrismRag.SharedKernel.I
 static PrismRag.SharedKernel.Ids.AssistantId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AssistantId
 static PrismRag.SharedKernel.Ids.AssistantId.Prefix.get -> string!
 static PrismRag.SharedKernel.Ids.AssistantId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AssistantId id) -> bool
+~override PrismRag.SharedKernel.Ids.ConversationId.Equals(object obj) -> bool
+override PrismRag.SharedKernel.Ids.ConversationId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.ConversationId.ToString() -> string!
+PrismRag.SharedKernel.Ids.ConversationId
+PrismRag.SharedKernel.Ids.ConversationId.ConversationId() -> void
+PrismRag.SharedKernel.Ids.ConversationId.ConversationId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.ConversationId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.ConversationId.Equals(PrismRag.SharedKernel.Ids.ConversationId other) -> bool
+PrismRag.SharedKernel.Ids.ConversationId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.ConversationId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.ConversationId.Value.init -> void
+static PrismRag.SharedKernel.Ids.ConversationId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.New() -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.operator !=(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
+static PrismRag.SharedKernel.Ids.ConversationId.operator ==(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
+static PrismRag.SharedKernel.Ids.ConversationId.Parse(string! text) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.ConversationId.TryParse(string? text, out PrismRag.SharedKernel.Ids.ConversationId id) -> bool

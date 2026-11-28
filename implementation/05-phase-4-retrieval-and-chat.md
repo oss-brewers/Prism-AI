@@ -261,19 +261,22 @@
 | Layer | Type | Responsibility |
 |---|---|---|
 | Domain | `Conversation` (aggregate) → `Message` | Append-only messages with `seq`; `AppendUser`, `AppendAssistant` (content, reasoning, mode, usage, finish reason, references); delete an exchange (user + assistant pair); rename; `SessionState` |
-| | `MessageReference` | Citation source rows |
-| Application | `CreateConversationCommand`, `RenameConversationCommand`, `DeleteConversationsCommand`, `DeleteExchangeCommand`, `ListConversationsQuery`, `GetConversationQuery` (messages with references, cursor) | |
+| | `SourceRef`, `CitationSpan` (Retrieval contracts) | The sources an answer cites and its cited spans, kept as JSON on the message with its feedback (design document 02, section 4.6) |
+| Application | `CreateConversationCommand`, `RenameConversationCommand`, `DeleteConversationCommand`, `DeleteConversationsCommand` (at most 500), `DeleteExchangeCommand`, `ListConversationsQuery` (the most recent message first), `GetConversationQuery` (messages with references, oldest first, cursor) | The caller's own conversations with their own assistant; any other is not found |
 | | `SetMessageFeedbackCommand` | Rating and comment |
-| | `ConversationTitleJob` | After the first exchange: short model call to title the conversation; fallback to the first words of the question |
+| | `ConversationTitleJob` | After the first exchange (scheduled by the completion service, WP-4.8, in the queue `conversations`): short model call in the background lane to title the conversation; fallback to the first eight words of the question when the model fails or answers nothing; a title the user gave stays |
+| | `ConversationHistoryReader : IConversationHistoryReader` | The messages of a conversation, oldest first |
 | `PrismRag.AI` | `ConversationHistoryProvider : ChatHistoryProvider` | `ProvideChatHistoryAsync`: most recent whole turns within the history budget from an `IConversationHistoryReader` (contract implemented by Conversations and, later, Agents); `StoreChatHistoryAsync`: no-op (messages are persisted by the completion service in its transaction) |
-| Endpoints | `/assistants/{id}/conversations` (GET, POST, DELETE bulk), `/assistants/{id}/conversations/{cid}` (GET, PATCH, DELETE), `…/messages/{mid}` (DELETE exchange), `…/messages/{mid}/feedback` (PUT) | |
+| Endpoints | `/assistants/{id}/conversations` (GET, POST, DELETE bulk with a body), `/assistants/{id}/conversations/{cid}` (GET, PATCH, DELETE), `…/messages/{mid}` (DELETE exchange), `…/messages/{mid}/feedback` (PUT; an empty body takes it back) | Permission `Read` on the assistant with the scope `chat:use`: the conversations are its creator's, whatever their role now |
+| Persistence | Migration `Conversations`: `conversations`, `messages`, with row-level security; relational schema 1.14 | |
 
 **Tests** — `PrismRag.Conversations.Tests`, `PrismRag.AI.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `ConversationTests` | Unit | sequence increments · assistant message must follow a user message · deleting an exchange removes both · rename validation |
-| `ConversationCommandsTests` | Component | create, list (ordered by last message), rename, bulk delete · foreign conversation → 404 · feedback stored and replaced |
+| `ConversationCommandsTests` | Component | create, list (ordered by last message), rename, bulk delete · foreign conversation → 404 · feedback stored and replaced · an exchange deleted · the history reader |
+| `ConversationTitleTests` | Unit | the model's answer made one plain line · the fallback's first eight words · the job's envelope round-trips |
 | `ConversationTitleJobTests` | Component (scripted model) | sets a short title · model failure falls back to truncated question · does not overwrite a manual rename |
 | `ConversationHistoryProviderTests` | Unit | returns whole turns newest-first within budget · empty conversation returns nothing · reasoning content excluded from history |
 

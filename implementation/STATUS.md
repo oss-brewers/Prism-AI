@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 3 | 0 | 0 | 6 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 4 | 0 | 0 | 5 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **37** | **0** | **0** | **79** |
+| **Total** |  | **131** | **15** | **38** | **0** | **0** | **78** |
 <!-- summary:end -->
 
 ## Work packages
@@ -121,7 +121,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | In review | 2026-11-28 |  | Complete; waits for WP-4.3. A knowledge engineer tunes retrieval in the browser and sees every score and step; see the record |
 | 4.5 | Citation service | M | 4.2 | Done | 2026-11-28 | 2026-11-28 | The WP-4.5 commit on master. Markers validated and similarity attribution with every threshold a pinned option; mutation 90 %; see the record |
 | 4.6 | Assistants | M | 3.1, 2.1 | In review | 2026-11-28 |  | Complete; waits for WP-3.1 and WP-2.1. Assistants pass the authorization matrix as private resources; see the record |
-| 4.7 | Conversations and history | M | 4.6 | Not started |  |  |  |
+| 4.7 | Conversations and history | M | 4.6 | In review | 2026-11-28 |  | Complete; waits for WP-4.6. The WP-4.7 commit on master; history is read from the platform's store on every run; see the record |
 | 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | Not started |  |  |  |
 | 4.9 | OpenAI-compatible API | M | 4.8 | Not started |  |  |  |
 | 4.10 | Chat UI | L | 4.8 | Not started |  |  |  |
@@ -1171,6 +1171,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.7 — Conversations and history
+
+**State on 2026-11-28:** complete; waits for WP-4.6.
+
+| Delivered | Where |
+|---|---|
+| `ConversationId` (`conv_`) | `PrismRag.SharedKernel/Ids` |
+| `ConversationDto`, `MessageDto`, `MessageFeedback`, `MessageUsage`, `ConversationDetailDto`, `CreateConversationRequest`, `RenameConversationRequest`, `DeleteConversationsRequest`, `DeleteConversationsResponse`; the errors `conversation.not_found`, `conversation.invalid`, `message.not_found` | `PrismRag.Conversations.Contracts` |
+| `Conversation` → `Message` (append-only, numbered, an exchange deleted whole, the automatic title never over the user's); the eight handlers; `ConversationHistoryReader`; `ConversationTitleJob` and its handler in the queue `conversations`, which the worker serves | `PrismRag.Conversations/Domain/Conversations.cs`, `Application/Conversations.cs`, `PrismRag.Worker` |
+| `HistoryMessage`, `IConversationHistoryReader`, `ConversationHistoryProvider` (whole turns, newest first within the budget, without the reasoning; stores nothing) | `PrismRag.AI/Conversations` |
+| The nine conversation routes under `/assistants/{assistantId}/conversations`, scope `chat:use` | `PrismRag.Conversations/Endpoints/ConversationsEndpoints.cs` |
+| Migration `Conversations/Conversations` (tables `conversations` and `messages`, row-level security); the relational schema is 1.14 | `PrismRag.Infrastructure.Migrations.Postgres` |
+| The routes in the description and both clients | `openapi/v1.json`, `PrismRag.Client`, `prismrag-client-ts` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ConversationTests` (22 with the theories), `ConversationTitleTests`, `ConversationCommandsTests` (9), `ConversationTitleJobTests` (7 with the theory), `ConversationHistoryProviderTests` (9); and `ConversationSeeder` and `MessageSeeder` of the isolation suite. All pass |
+| Done when | History loading is independent of any provider-side conversation state: `ConversationHistoryProvider` reads the platform's store on every run and stores nothing; a second run of the same session sees only what the store holds |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Conversations` 98.12 % of lines and 96.22 % of branches, `PrismRag.AI` 96.33 % and 91.81 %; changed lines 519 of 519 |
+
+**Found on the way.** EF Core took `SourceRef`, found through the message's list of references, for an entity; the context tells it otherwise. The title job asks the assistant's own chat model in the background lane, and the scripted tests give the handler a resolver of their own.
 ### WP-4.6 — Assistants
 
 **State on 2026-11-28:** complete; waits for WP-3.1 and WP-2.1.
@@ -1749,3 +1770,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.6 | `assistants.dataset_ids` | `uuid[]` | `jsonb`, as the module's other lists; design 02 says so |
 | 2026-11-28 | 4.6 | The presets' values | Not stated | Precise 0.2/0.75/0.5/0.5, Balanced 0.5/0.85/0.2/0.3, Creative 0.8/0.9/0.1/0.1, with 4,096 output tokens; design 06 §12 |
 | 2026-11-28 | 4.6 | The authorization matrix's key | Holds `chat:use` | Holds a scope the route does not require, since the assistant routes require `chat:use` |
+| 2026-11-28 | 4.7 | `MessageReference` and `message_feedback` | Rows of their own tables | The sources (`SourceRef`), the cited spans (`CitationSpan`) and the feedback are `jsonb` columns of `messages`: they are always read with the message and never apart from it, and a conversation is its creator's alone, so an answer has one rating at most. Design 02 §4.6 says so |
+| 2026-11-28 | 4.7 | The permission of the conversation routes | Not stated | `Read` on the assistant with the scope `chat:use` for every route: the conversations are the creator's own data, whatever their role becomes; the assistant's resolver already tells everyone else it does not exist |
+| 2026-11-28 | 4.7 | The bulk deletion | `DELETE` on the list | `DELETE` with a body of at most 500 ids; ids that are not the caller's, or of another assistant, are left alone and not counted |
+| 2026-11-28 | 4.7 | Who schedules the title job | Not stated | The completion service of WP-4.8, after it stores the first exchange, through `ConversationTitleJob.ScheduleAfterFirstExchange`; the job runs in the queue `conversations`, which the worker serves |
+| 2026-11-28 | 4.7 | The worker's modules | Not stated | The worker adds the Retrieval and Conversations modules, to run the title job: the Conversations handlers need the retrieval service to be registered |

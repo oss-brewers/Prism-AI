@@ -1075,6 +1075,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistants/{assistantId}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListConversations"];
+        put?: never;
+        post: operations["CreateConversation"];
+        delete: operations["DeleteConversations"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetConversation"];
+        put?: never;
+        post?: never;
+        delete: operations["DeleteConversation"];
+        options?: never;
+        head?: never;
+        patch: operations["RenameConversation"];
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}/conversations/{conversationId}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteExchange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}/conversations/{conversationId}/messages/{messageId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetMessageFeedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1385,6 +1449,21 @@ export interface components {
             /** @description Whether retrieval uses it. */
             available: boolean;
         };
+        /** @description A span of an answer's text and the sources that support it. */
+        CitationSpan: {
+            /**
+             * Format: int32
+             * @description The offset of its first character in the text without markers.
+             */
+            start: number | string;
+            /**
+             * Format: int32
+             * @description The offset after its last character.
+             */
+            end: number | string;
+            /** @description The numbers of its sources, in ascending order. */
+            sources: (number | string)[];
+        };
         /** @description Completes an upload: its parts, in order, become the file. */
         CompleteUploadRequest: {
             /** @description The SHA-256 of the whole file, in hexadecimal, which the composed content must have. */
@@ -1412,6 +1491,39 @@ export interface components {
              */
             latencyMilliseconds: null | number | string;
         };
+        /** @description A conversation with a page of its messages, oldest first. */
+        ConversationDetailDto: {
+            /** @description The conversation. */
+            conversation: components["schemas"]["ConversationDto"];
+            /** @description The page of its messages. */
+            messages: components["schemas"]["MessageDto"][];
+            /** @description Where the next page starts; null after the last. */
+            nextCursor: null | string;
+        };
+        /** @description A conversation with an assistant, as a list shows it (FR-CHAT-014). */
+        ConversationDto: {
+            /** @description Its id. */
+            id: string;
+            /** @description The assistant it is with. */
+            assistant: string;
+            /** @description Its title, a model's summary of its first exchange until the user renames it. */
+            title: string;
+            /**
+             * Format: int32
+             * @description How many messages it has.
+             */
+            messageCount: number | string;
+            /**
+             * Format: date-time
+             * @description When it was started.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When its last message was added; null before the first.
+             */
+            lastMessageAt: null | string;
+        };
         /** @description A request to create an API key in the current workspace. */
         CreateApiKeyRequest: {
             /** @description A name to tell the key by. */
@@ -1425,6 +1537,11 @@ export interface components {
             expiresAt?: null | string;
             /** @description The resources the key is limited to, as `kind:id`; every resource its scopes reach when null. */
             resourceScope?: null | string[];
+        };
+        /** @description A new conversation. */
+        CreateConversationRequest: {
+            /** @description Its title; it is given one after its first exchange when not. */
+            title?: null | string;
         };
         /** @description A key just created: the only time its secret is shown. */
         CreatedApiKeyResponse: {
@@ -1561,6 +1678,19 @@ export interface components {
             capability: string;
             /** @description The model's reference, or null when the workspace has no default for it. */
             model: null | string;
+        };
+        /** @description Conversations of an assistant to delete together. */
+        DeleteConversationsRequest: {
+            /** @description The conversations, at most 500; those that are not the caller's are left as they are. */
+            conversations: unknown[];
+        };
+        /** @description What a bulk deletion did. */
+        DeleteConversationsResponse: {
+            /**
+             * Format: int32
+             * @description How many conversations it deleted.
+             */
+            deleted: number | string;
         };
         /** @description What the results of one document add up to. */
         DocumentAggregate: {
@@ -1909,6 +2039,63 @@ export interface components {
              */
             joinedAt: string;
         };
+        /** @description A message of a conversation (FR-CHAT-015). */
+        MessageDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description Its place in the conversation, from 1; a deleted exchange leaves a gap.
+             */
+            seq: number | string;
+            /** @description `user` or `assistant`. */
+            role: string;
+            /** @description What was said, without citation markers. */
+            content: string;
+            /** @description The model's reasoning, for an answer that has some. */
+            reasoning: null | string;
+            /** @description How the answer was made, such as `naive` or `agentic`. */
+            mode: null | string;
+            usage: null | components["schemas"]["MessageUsage"];
+            /** @description Why the model stopped. */
+            finishReason: null | string;
+            /** @description The cited spans of an answer. */
+            citations: components["schemas"]["CitationSpan"][];
+            /** @description The sources the spans cite (the message's references). */
+            references: components["schemas"]["SourceRef"][];
+            feedback: null | components["schemas"]["MessageFeedback"];
+            /**
+             * Format: date-time
+             * @description When it was added.
+             */
+            createdAt: string;
+        };
+        /** @description What a user thought of an answer. */
+        MessageFeedback: {
+            /**
+             * Format: int32
+             * @description 1 for a good answer, −1 for a bad one.
+             */
+            rating: number | string;
+            /** @description Why, at most 2,000 characters. */
+            comment?: null | string;
+        };
+        /** @description The tokens a message took. */
+        MessageUsage: {
+            /**
+             * Format: int64
+             * @description The tokens sent to the model.
+             */
+            inputTokens: number | string;
+            /**
+             * Format: int64
+             * @description The tokens it answered with.
+             */
+            outputTokens: number | string;
+        };
         /** @description A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001). */
         ModelProviderResponse: {
             /** @description The provider's id, such as `openai`. */
@@ -1975,6 +2162,18 @@ export interface components {
         PageOfChunkView: {
             /** @description The items. */
             items: components["schemas"]["ChunkView"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfConversationDto: {
+            /** @description The items. */
+            items: components["schemas"]["ConversationDto"][];
             /** @description The cursor of the next page; null on the last. */
             nextCursor: null | string;
             /**
@@ -2300,6 +2499,11 @@ export interface components {
             /** @description The token of an invitation of the address, which registration by invitation only needs. */
             invitationToken?: null | string;
         };
+        /** @description A new title for a conversation, which the automatic title never replaces. */
+        RenameConversationRequest: {
+            /** @description The title, at most 256 characters. */
+            title: string;
+        };
         /** @description A request to rename a workspace. */
         RenameWorkspaceRequest: {
             /** @description The new name. */
@@ -2431,6 +2635,38 @@ export interface components {
             email: string;
             /** @description The password. */
             password: string;
+        };
+        /** @description A source an answer cites. */
+        SourceRef: {
+            /**
+             * Format: int32
+             * @description Its number.
+             */
+            id: number | string;
+            /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+            kind: string;
+            /** @description The chunk. */
+            chunkId: null | string;
+            /** @description The chunk's document. */
+            document: string;
+            /** @description The document's name. */
+            documentName: null | string;
+            /** @description The chunk's dataset. */
+            dataset: string;
+            /** @description The pages. */
+            pages: (number | string)[];
+            /** @description Where on the pages (JSON). */
+            positions: unknown;
+            /**
+             * Format: double
+             * @description Its relevance when it was retrieved.
+             */
+            score: null | number | string;
+            /**
+             * Format: uri
+             * @description Where it came from.
+             */
+            sourceUrl: null | string;
         };
         SystemInfo: {
             product: string;
@@ -8721,6 +8957,561 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfConversationDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["CreateConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteConversationsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteConversationsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RenameConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+                conversationId: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetMessageFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+                conversationId: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["MessageFeedback"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageDto"];
                 };
             };
             /** @description Bad Request */

@@ -17,6 +17,8 @@
     <ProjectReference Include="../../Modules/Models/PrismRag.Models/PrismRag.Models.csproj" />
     <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
     <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
   </ItemGroup>
 
   <Import Project="$(SolutionRoot)build/Plugins.props" />

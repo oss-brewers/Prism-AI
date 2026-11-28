@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAssistantItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The conversations property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.ConversationsRequestBuilder Conversations
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.ConversationsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Assistants.Item.WithAssistantItemRequestBuilder"/> and sets the default values.
         /// </summary>

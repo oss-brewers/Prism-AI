@@ -38,6 +38,7 @@ public class StronglyTypedIdTests
         DocumentId.New(factory).Value.ToString("N").Should().StartWith(expected);
         RunId.New(factory).Value.ToString("N").Should().StartWith(expected);
         AssistantId.New(factory).Value.ToString("N").Should().StartWith(expected);
+        ConversationId.New(factory).Value.ToString("N").Should().StartWith(expected);
     }
 
     [Fact]
@@ -68,6 +69,7 @@ public class StronglyTypedIdTests
         DocumentId.FromGuid(value).ToString().Should().StartWith("doc_");
         RunId.FromGuid(value).ToString().Should().StartWith("run_");
         AssistantId.FromGuid(value).ToString().Should().StartWith("ast_");
+        ConversationId.FromGuid(value).ToString().Should().StartWith("conv_");
     }
 
     [Fact]
@@ -79,6 +81,7 @@ public class StronglyTypedIdTests
         var document = DocumentId.New();
         var run = RunId.New();
         var assistant = AssistantId.New();
+        var conversation = ConversationId.New();
 
         WorkspaceId.Parse(workspace.ToString()).Should().Be(workspace);
         UserId.Parse(user.ToString()).Should().Be(user);
@@ -86,6 +89,7 @@ public class StronglyTypedIdTests
         DocumentId.Parse(document.ToString()).Should().Be(document);
         RunId.Parse(run.ToString()).Should().Be(run);
         AssistantId.Parse(assistant.ToString()).Should().Be(assistant);
+        ConversationId.Parse(conversation.ToString()).Should().Be(conversation);
 
         WorkspaceId.TryParse(workspace.ToString(), out var parsedWorkspace).Should().BeTrue();
         UserId.TryParse(user.ToString(), out var parsedUser).Should().BeTrue();
@@ -93,6 +97,8 @@ public class StronglyTypedIdTests
         RunId.TryParse(run.ToString(), out var parsedRun).Should().BeTrue();
         AssistantId.TryParse(assistant.ToString(), out var parsedAssistant).Should().BeTrue();
         parsedAssistant.Should().Be(assistant);
+        ConversationId.TryParse(conversation.ToString(), out var parsedConversation).Should().BeTrue();
+        parsedConversation.Should().Be(conversation);
         (parsedWorkspace, parsedUser, parsedDocument, parsedRun).Should().Be((workspace, user, document, run));
     }
 
@@ -134,6 +140,8 @@ public class StronglyTypedIdTests
         default(DocumentId).IsEmpty.Should().BeTrue();
         default(AssistantId).IsEmpty.Should().BeTrue();
         AssistantId.New().IsEmpty.Should().BeFalse();
+        default(ConversationId).IsEmpty.Should().BeTrue();
+        ConversationId.New().IsEmpty.Should().BeFalse();
         default(RunId).IsEmpty.Should().BeTrue();
     }
 

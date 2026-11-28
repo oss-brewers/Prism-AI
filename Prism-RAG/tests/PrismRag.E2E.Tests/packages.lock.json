@@ -1116,6 +1116,7 @@
       "prismrag.conversations": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Conversations.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",
@@ -1400,6 +1401,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
@@ -1419,6 +1421,7 @@
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
+          "PrismRag.Retrieval": "[0.1.0, )",
           "PrismRag.ServiceDefaults": "[0.1.0, )",
           "PrismRag.Testing": "[0.1.0, )"
         }

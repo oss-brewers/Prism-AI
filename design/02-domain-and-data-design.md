@@ -145,10 +145,10 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 |---|---|
 | `evaluation_sets` ws, `evaluation_cases`, `evaluation_runs` | set `dataset_id`, `name`; case `question`, `expected_documents`, `expected_passages`, `reference_answer`; run `settings` jsonb, `metrics` jsonb |
 | `assistants` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `chat_model`, `generation` jsonb, `greeting`, `dataset_ids` jsonb, `system_prompt`, `variables` jsonb, `retrieval` jsonb, `empty_response`, `features` jsonb (citations, tts, web search provider, multi-turn, keyword analysis, cross-language), `agentic` jsonb (decision model, template), `published` jsonb, `deleted_at` |
-| `conversations` ws | `assistant_id`, `user_id` or `external_user`, `title`, `session_state` jsonb, `channel_ref`, `last_message_at` |
-| `messages` ws | `conversation_id`, `seq`, `role`, `content`, `reasoning`, `mode`, `effort`, `attachments` jsonb, `usage` jsonb, `finish_reason`, `run_id` |
-| `message_references` ws | `message_id`, `ordinal`, `chunk_id`, `document_id`, `dataset_id`, `document_name`, `pages`, `positions` jsonb, `score`, `source_url`, `kind` (corpus, web), `spans` jsonb |
-| `message_feedback` ws | `message_id`, `user_id`, `rating`, `comment` |
+| `conversations` ws | `assistant_id`, `owner_user_id` (or `external_user`, with the published channels), `title`, `titled_by_user`, `titled_automatically`, `session_state` jsonb, `message_count`, `next_seq`, `channel_ref` (with the channels), `created_at`, `last_message_at`; index (`assistant_id`, `owner_user_id`, `last_message_at`) |
+| `messages` ws | `conversation_id`, `seq` (unique per conversation, never reused), `role`, `content`, `reasoning`, `mode`, `usage` jsonb, `finish_reason`, `citations` jsonb (the cited spans), `references` jsonb (the sources the spans cite: `id` (ordinal), `kind` (corpus, web), `chunk_id`, `document`, `dataset`, `document_name`, `pages`, `positions`, `score`, `source_url`), `feedback` jsonb (`rating`, `comment`), `created_at`; `effort`, `attachments` jsonb and `run_id` arrive with the work packages that use them |
+
+A message's references and feedback are kept as JSON on the message (WP-4.7): they are always read with it, never queried apart from it, and a conversation is its creator's alone, so an answer has one rating at most.
 | `search_apps` ws | `name`, `dataset_ids`, `retrieval` jsonb, `model`, `features` jsonb, `sharing_scope`, `published` jsonb |
 
 ### 4.7 Agents

@@ -873,6 +873,7 @@
       "prismrag.conversations": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Conversations.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",

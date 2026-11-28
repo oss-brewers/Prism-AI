@@ -21,7 +21,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-012 | 1.10, 9.1 | `RoleMatrixTests`, `ViewerEditorMatrixTests` |
 | FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `AuthorizationMatrixTests` |
 | FR-ID-022 | 9.1 | `UploaderAccessTests` |
-| FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ListAssistantsTests`, `AuthorizationMatrixTests`, `ConversationCommandsTests` |
+| FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ListAssistantsTests`, `AuthorizationMatrixTests`, `ConversationCommandsTests`, `IsolationSuiteTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
 | FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditTrailTests`, `AuditCoverageTests` |
@@ -137,8 +137,8 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
 | FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
 | FR-CHAT-013, 019 | 6.14 | `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `WidgetScriptTests` |
-| FR-CHAT-014 | 4.7, 4.8 | `ConversationCommandsTests`, `CompletionServiceTests` (regenerate) |
-| FR-CHAT-015 | 4.7, 6.14 | `ConversationCommandsTests`, `FeedbackExportTests` |
+| FR-CHAT-014 | 4.7, 4.8 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate) |
+| FR-CHAT-015 | 4.7, 6.14 | `ConversationTests`, `ConversationCommandsTests`, `ConversationHistoryProviderTests`, `FeedbackExportTests` |
 | FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
 | FR-CHAT-021 | 4.8, 4.10 | `MarkdownViewTests`, `ChatStoreTests` |
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |

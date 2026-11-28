@@ -1,6 +1,9 @@
 #nullable enable
 const PrismRag.Conversations.Contracts.ConversationsErrors.AssistantInvalid = "assistant.invalid" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.AssistantNotFound = "assistant.not_found" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.ConversationInvalid = "conversation.invalid" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.ConversationNotFound = "conversation.not_found" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.MessageNotFound = "message.not_found" -> string!
 const PrismRag.Conversations.Contracts.ConversationsResources.Assistant = "assistant" -> string!
 const PrismRag.Conversations.Contracts.ConversationsResources.AssistantRouteValue = "assistantId" -> string!
 override PrismRag.Conversations.Contracts.AssistantDto.Equals(object? obj) -> bool
@@ -12,15 +15,42 @@ override PrismRag.Conversations.Contracts.AssistantFeatures.ToString() -> string
 override PrismRag.Conversations.Contracts.AssistantRequest.Equals(object? obj) -> bool
 override PrismRag.Conversations.Contracts.AssistantRequest.GetHashCode() -> int
 override PrismRag.Conversations.Contracts.AssistantRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.ConversationDetailDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.ConversationDetailDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.ConversationDetailDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.ConversationDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.ConversationDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.ConversationDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.CreateConversationRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.CreateConversationRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.CreateConversationRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.DeleteConversationsRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.DeleteConversationsRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.DeleteConversationsRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.DeleteConversationsResponse.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.DeleteConversationsResponse.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.DeleteConversationsResponse.ToString() -> string!
 override PrismRag.Conversations.Contracts.DuplicateAssistantRequest.Equals(object? obj) -> bool
 override PrismRag.Conversations.Contracts.DuplicateAssistantRequest.GetHashCode() -> int
 override PrismRag.Conversations.Contracts.DuplicateAssistantRequest.ToString() -> string!
 override PrismRag.Conversations.Contracts.GenerationSettings.Equals(object? obj) -> bool
 override PrismRag.Conversations.Contracts.GenerationSettings.GetHashCode() -> int
 override PrismRag.Conversations.Contracts.GenerationSettings.ToString() -> string!
+override PrismRag.Conversations.Contracts.MessageDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.MessageDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.MessageDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.MessageFeedback.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.MessageFeedback.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.MessageFeedback.ToString() -> string!
+override PrismRag.Conversations.Contracts.MessageUsage.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.MessageUsage.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.MessageUsage.ToString() -> string!
 override PrismRag.Conversations.Contracts.PromptVariable.Equals(object? obj) -> bool
 override PrismRag.Conversations.Contracts.PromptVariable.GetHashCode() -> int
 override PrismRag.Conversations.Contracts.PromptVariable.ToString() -> string!
+override PrismRag.Conversations.Contracts.RenameConversationRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.RenameConversationRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.RenameConversationRequest.ToString() -> string!
 PrismRag.Conversations.Contracts.AssistantDto
 PrismRag.Conversations.Contracts.AssistantDto.<Clone>$() -> PrismRag.Conversations.Contracts.AssistantDto!
 PrismRag.Conversations.Contracts.AssistantDto.AssistantDto(PrismRag.SharedKernel.Ids.AssistantId Id, string! Name, string? Description, string! ChatModel, PrismRag.Conversations.Contracts.GenerationSettings! Generation, string? Greeting, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, string! SystemPrompt, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>! Variables, PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, string? EmptyResponse, PrismRag.Conversations.Contracts.AssistantFeatures! Features, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.Collections.Generic.IReadOnlyList<string!>! Warnings, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
@@ -108,8 +138,57 @@ PrismRag.Conversations.Contracts.AssistantRequest.TopP.get -> double?
 PrismRag.Conversations.Contracts.AssistantRequest.TopP.init -> void
 PrismRag.Conversations.Contracts.AssistantRequest.Variables.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>?
 PrismRag.Conversations.Contracts.AssistantRequest.Variables.init -> void
+PrismRag.Conversations.Contracts.ConversationDetailDto
+PrismRag.Conversations.Contracts.ConversationDetailDto.<Clone>$() -> PrismRag.Conversations.Contracts.ConversationDetailDto!
+PrismRag.Conversations.Contracts.ConversationDetailDto.Conversation.get -> PrismRag.Conversations.Contracts.ConversationDto!
+PrismRag.Conversations.Contracts.ConversationDetailDto.Conversation.init -> void
+PrismRag.Conversations.Contracts.ConversationDetailDto.ConversationDetailDto(PrismRag.Conversations.Contracts.ConversationDto! Conversation, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MessageDto!>! Messages, string? NextCursor) -> void
+PrismRag.Conversations.Contracts.ConversationDetailDto.Deconstruct(out PrismRag.Conversations.Contracts.ConversationDto! Conversation, out System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MessageDto!>! Messages, out string? NextCursor) -> void
+PrismRag.Conversations.Contracts.ConversationDetailDto.Equals(PrismRag.Conversations.Contracts.ConversationDetailDto? other) -> bool
+PrismRag.Conversations.Contracts.ConversationDetailDto.Messages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MessageDto!>!
+PrismRag.Conversations.Contracts.ConversationDetailDto.Messages.init -> void
+PrismRag.Conversations.Contracts.ConversationDetailDto.NextCursor.get -> string?
+PrismRag.Conversations.Contracts.ConversationDetailDto.NextCursor.init -> void
+PrismRag.Conversations.Contracts.ConversationDto
+PrismRag.Conversations.Contracts.ConversationDto.<Clone>$() -> PrismRag.Conversations.Contracts.ConversationDto!
+PrismRag.Conversations.Contracts.ConversationDto.Assistant.get -> PrismRag.SharedKernel.Ids.AssistantId
+PrismRag.Conversations.Contracts.ConversationDto.Assistant.init -> void
+PrismRag.Conversations.Contracts.ConversationDto.ConversationDto(PrismRag.SharedKernel.Ids.ConversationId Id, PrismRag.SharedKernel.Ids.AssistantId Assistant, string! Title, int MessageCount, System.DateTimeOffset CreatedAt, System.DateTimeOffset? LastMessageAt) -> void
+PrismRag.Conversations.Contracts.ConversationDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.ConversationDto.CreatedAt.init -> void
+PrismRag.Conversations.Contracts.ConversationDto.Deconstruct(out PrismRag.SharedKernel.Ids.ConversationId Id, out PrismRag.SharedKernel.Ids.AssistantId Assistant, out string! Title, out int MessageCount, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset? LastMessageAt) -> void
+PrismRag.Conversations.Contracts.ConversationDto.Equals(PrismRag.Conversations.Contracts.ConversationDto? other) -> bool
+PrismRag.Conversations.Contracts.ConversationDto.Id.get -> PrismRag.SharedKernel.Ids.ConversationId
+PrismRag.Conversations.Contracts.ConversationDto.Id.init -> void
+PrismRag.Conversations.Contracts.ConversationDto.LastMessageAt.get -> System.DateTimeOffset?
+PrismRag.Conversations.Contracts.ConversationDto.LastMessageAt.init -> void
+PrismRag.Conversations.Contracts.ConversationDto.MessageCount.get -> int
+PrismRag.Conversations.Contracts.ConversationDto.MessageCount.init -> void
+PrismRag.Conversations.Contracts.ConversationDto.Title.get -> string!
+PrismRag.Conversations.Contracts.ConversationDto.Title.init -> void
 PrismRag.Conversations.Contracts.ConversationsErrors
 PrismRag.Conversations.Contracts.ConversationsResources
+PrismRag.Conversations.Contracts.CreateConversationRequest
+PrismRag.Conversations.Contracts.CreateConversationRequest.<Clone>$() -> PrismRag.Conversations.Contracts.CreateConversationRequest!
+PrismRag.Conversations.Contracts.CreateConversationRequest.CreateConversationRequest(string? Title = null) -> void
+PrismRag.Conversations.Contracts.CreateConversationRequest.Deconstruct(out string? Title) -> void
+PrismRag.Conversations.Contracts.CreateConversationRequest.Equals(PrismRag.Conversations.Contracts.CreateConversationRequest? other) -> bool
+PrismRag.Conversations.Contracts.CreateConversationRequest.Title.get -> string?
+PrismRag.Conversations.Contracts.CreateConversationRequest.Title.init -> void
+PrismRag.Conversations.Contracts.DeleteConversationsRequest
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.<Clone>$() -> PrismRag.Conversations.Contracts.DeleteConversationsRequest!
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.Conversations.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.ConversationId>!
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.Conversations.init -> void
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.ConversationId>! Conversations) -> void
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.DeleteConversationsRequest(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.ConversationId>! Conversations) -> void
+PrismRag.Conversations.Contracts.DeleteConversationsRequest.Equals(PrismRag.Conversations.Contracts.DeleteConversationsRequest? other) -> bool
+PrismRag.Conversations.Contracts.DeleteConversationsResponse
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.<Clone>$() -> PrismRag.Conversations.Contracts.DeleteConversationsResponse!
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.Deconstruct(out int Deleted) -> void
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.DeleteConversationsResponse(int Deleted) -> void
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.Deleted.get -> int
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.Deleted.init -> void
+PrismRag.Conversations.Contracts.DeleteConversationsResponse.Equals(PrismRag.Conversations.Contracts.DeleteConversationsResponse? other) -> bool
 PrismRag.Conversations.Contracts.DuplicateAssistantRequest
 PrismRag.Conversations.Contracts.DuplicateAssistantRequest.<Clone>$() -> PrismRag.Conversations.Contracts.DuplicateAssistantRequest!
 PrismRag.Conversations.Contracts.DuplicateAssistantRequest.Deconstruct(out string? Name) -> void
@@ -134,6 +213,53 @@ PrismRag.Conversations.Contracts.GenerationSettings.Temperature.get -> double
 PrismRag.Conversations.Contracts.GenerationSettings.Temperature.init -> void
 PrismRag.Conversations.Contracts.GenerationSettings.TopP.get -> double
 PrismRag.Conversations.Contracts.GenerationSettings.TopP.init -> void
+PrismRag.Conversations.Contracts.MessageDto
+PrismRag.Conversations.Contracts.MessageDto.<Clone>$() -> PrismRag.Conversations.Contracts.MessageDto!
+PrismRag.Conversations.Contracts.MessageDto.Citations.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.CitationSpan!>!
+PrismRag.Conversations.Contracts.MessageDto.Citations.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Content.get -> string!
+PrismRag.Conversations.Contracts.MessageDto.Content.init -> void
+PrismRag.Conversations.Contracts.MessageDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.MessageDto.CreatedAt.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Deconstruct(out System.Guid Id, out int Seq, out string! Role, out string! Content, out string? Reasoning, out string? Mode, out PrismRag.Conversations.Contracts.MessageUsage? Usage, out string? FinishReason, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.CitationSpan!>! Citations, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SourceRef!>! References, out PrismRag.Conversations.Contracts.MessageFeedback? Feedback, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Conversations.Contracts.MessageDto.Equals(PrismRag.Conversations.Contracts.MessageDto? other) -> bool
+PrismRag.Conversations.Contracts.MessageDto.Feedback.get -> PrismRag.Conversations.Contracts.MessageFeedback?
+PrismRag.Conversations.Contracts.MessageDto.Feedback.init -> void
+PrismRag.Conversations.Contracts.MessageDto.FinishReason.get -> string?
+PrismRag.Conversations.Contracts.MessageDto.FinishReason.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Id.get -> System.Guid
+PrismRag.Conversations.Contracts.MessageDto.Id.init -> void
+PrismRag.Conversations.Contracts.MessageDto.MessageDto(System.Guid Id, int Seq, string! Role, string! Content, string? Reasoning, string? Mode, PrismRag.Conversations.Contracts.MessageUsage? Usage, string? FinishReason, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.CitationSpan!>! Citations, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SourceRef!>! References, PrismRag.Conversations.Contracts.MessageFeedback? Feedback, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Conversations.Contracts.MessageDto.Mode.get -> string?
+PrismRag.Conversations.Contracts.MessageDto.Mode.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Reasoning.get -> string?
+PrismRag.Conversations.Contracts.MessageDto.Reasoning.init -> void
+PrismRag.Conversations.Contracts.MessageDto.References.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SourceRef!>!
+PrismRag.Conversations.Contracts.MessageDto.References.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Role.get -> string!
+PrismRag.Conversations.Contracts.MessageDto.Role.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Seq.get -> int
+PrismRag.Conversations.Contracts.MessageDto.Seq.init -> void
+PrismRag.Conversations.Contracts.MessageDto.Usage.get -> PrismRag.Conversations.Contracts.MessageUsage?
+PrismRag.Conversations.Contracts.MessageDto.Usage.init -> void
+PrismRag.Conversations.Contracts.MessageFeedback
+PrismRag.Conversations.Contracts.MessageFeedback.<Clone>$() -> PrismRag.Conversations.Contracts.MessageFeedback!
+PrismRag.Conversations.Contracts.MessageFeedback.Comment.get -> string?
+PrismRag.Conversations.Contracts.MessageFeedback.Comment.init -> void
+PrismRag.Conversations.Contracts.MessageFeedback.Deconstruct(out int Rating, out string? Comment) -> void
+PrismRag.Conversations.Contracts.MessageFeedback.Equals(PrismRag.Conversations.Contracts.MessageFeedback? other) -> bool
+PrismRag.Conversations.Contracts.MessageFeedback.MessageFeedback(int Rating, string? Comment = null) -> void
+PrismRag.Conversations.Contracts.MessageFeedback.Rating.get -> int
+PrismRag.Conversations.Contracts.MessageFeedback.Rating.init -> void
+PrismRag.Conversations.Contracts.MessageUsage
+PrismRag.Conversations.Contracts.MessageUsage.<Clone>$() -> PrismRag.Conversations.Contracts.MessageUsage!
+PrismRag.Conversations.Contracts.MessageUsage.Deconstruct(out long InputTokens, out long OutputTokens) -> void
+PrismRag.Conversations.Contracts.MessageUsage.Equals(PrismRag.Conversations.Contracts.MessageUsage? other) -> bool
+PrismRag.Conversations.Contracts.MessageUsage.InputTokens.get -> long
+PrismRag.Conversations.Contracts.MessageUsage.InputTokens.init -> void
+PrismRag.Conversations.Contracts.MessageUsage.MessageUsage(long InputTokens, long OutputTokens) -> void
+PrismRag.Conversations.Contracts.MessageUsage.OutputTokens.get -> long
+PrismRag.Conversations.Contracts.MessageUsage.OutputTokens.init -> void
 PrismRag.Conversations.Contracts.PromptVariable
 PrismRag.Conversations.Contracts.PromptVariable.<Clone>$() -> PrismRag.Conversations.Contracts.PromptVariable!
 PrismRag.Conversations.Contracts.PromptVariable.Deconstruct(out string! Key, out bool Optional) -> void
@@ -143,15 +269,40 @@ PrismRag.Conversations.Contracts.PromptVariable.Key.init -> void
 PrismRag.Conversations.Contracts.PromptVariable.Optional.get -> bool
 PrismRag.Conversations.Contracts.PromptVariable.Optional.init -> void
 PrismRag.Conversations.Contracts.PromptVariable.PromptVariable(string! Key, bool Optional) -> void
+PrismRag.Conversations.Contracts.RenameConversationRequest
+PrismRag.Conversations.Contracts.RenameConversationRequest.<Clone>$() -> PrismRag.Conversations.Contracts.RenameConversationRequest!
+PrismRag.Conversations.Contracts.RenameConversationRequest.Deconstruct(out string! Title) -> void
+PrismRag.Conversations.Contracts.RenameConversationRequest.Equals(PrismRag.Conversations.Contracts.RenameConversationRequest? other) -> bool
+PrismRag.Conversations.Contracts.RenameConversationRequest.RenameConversationRequest(string! Title) -> void
+PrismRag.Conversations.Contracts.RenameConversationRequest.Title.get -> string!
+PrismRag.Conversations.Contracts.RenameConversationRequest.Title.init -> void
 static PrismRag.Conversations.Contracts.AssistantDto.operator !=(PrismRag.Conversations.Contracts.AssistantDto? left, PrismRag.Conversations.Contracts.AssistantDto? right) -> bool
 static PrismRag.Conversations.Contracts.AssistantDto.operator ==(PrismRag.Conversations.Contracts.AssistantDto? left, PrismRag.Conversations.Contracts.AssistantDto? right) -> bool
 static PrismRag.Conversations.Contracts.AssistantFeatures.operator !=(PrismRag.Conversations.Contracts.AssistantFeatures? left, PrismRag.Conversations.Contracts.AssistantFeatures? right) -> bool
 static PrismRag.Conversations.Contracts.AssistantFeatures.operator ==(PrismRag.Conversations.Contracts.AssistantFeatures? left, PrismRag.Conversations.Contracts.AssistantFeatures? right) -> bool
 static PrismRag.Conversations.Contracts.AssistantRequest.operator !=(PrismRag.Conversations.Contracts.AssistantRequest? left, PrismRag.Conversations.Contracts.AssistantRequest? right) -> bool
 static PrismRag.Conversations.Contracts.AssistantRequest.operator ==(PrismRag.Conversations.Contracts.AssistantRequest? left, PrismRag.Conversations.Contracts.AssistantRequest? right) -> bool
+static PrismRag.Conversations.Contracts.ConversationDetailDto.operator !=(PrismRag.Conversations.Contracts.ConversationDetailDto? left, PrismRag.Conversations.Contracts.ConversationDetailDto? right) -> bool
+static PrismRag.Conversations.Contracts.ConversationDetailDto.operator ==(PrismRag.Conversations.Contracts.ConversationDetailDto? left, PrismRag.Conversations.Contracts.ConversationDetailDto? right) -> bool
+static PrismRag.Conversations.Contracts.ConversationDto.operator !=(PrismRag.Conversations.Contracts.ConversationDto? left, PrismRag.Conversations.Contracts.ConversationDto? right) -> bool
+static PrismRag.Conversations.Contracts.ConversationDto.operator ==(PrismRag.Conversations.Contracts.ConversationDto? left, PrismRag.Conversations.Contracts.ConversationDto? right) -> bool
+static PrismRag.Conversations.Contracts.CreateConversationRequest.operator !=(PrismRag.Conversations.Contracts.CreateConversationRequest? left, PrismRag.Conversations.Contracts.CreateConversationRequest? right) -> bool
+static PrismRag.Conversations.Contracts.CreateConversationRequest.operator ==(PrismRag.Conversations.Contracts.CreateConversationRequest? left, PrismRag.Conversations.Contracts.CreateConversationRequest? right) -> bool
+static PrismRag.Conversations.Contracts.DeleteConversationsRequest.operator !=(PrismRag.Conversations.Contracts.DeleteConversationsRequest? left, PrismRag.Conversations.Contracts.DeleteConversationsRequest? right) -> bool
+static PrismRag.Conversations.Contracts.DeleteConversationsRequest.operator ==(PrismRag.Conversations.Contracts.DeleteConversationsRequest? left, PrismRag.Conversations.Contracts.DeleteConversationsRequest? right) -> bool
+static PrismRag.Conversations.Contracts.DeleteConversationsResponse.operator !=(PrismRag.Conversations.Contracts.DeleteConversationsResponse? left, PrismRag.Conversations.Contracts.DeleteConversationsResponse? right) -> bool
+static PrismRag.Conversations.Contracts.DeleteConversationsResponse.operator ==(PrismRag.Conversations.Contracts.DeleteConversationsResponse? left, PrismRag.Conversations.Contracts.DeleteConversationsResponse? right) -> bool
 static PrismRag.Conversations.Contracts.DuplicateAssistantRequest.operator !=(PrismRag.Conversations.Contracts.DuplicateAssistantRequest? left, PrismRag.Conversations.Contracts.DuplicateAssistantRequest? right) -> bool
 static PrismRag.Conversations.Contracts.DuplicateAssistantRequest.operator ==(PrismRag.Conversations.Contracts.DuplicateAssistantRequest? left, PrismRag.Conversations.Contracts.DuplicateAssistantRequest? right) -> bool
 static PrismRag.Conversations.Contracts.GenerationSettings.operator !=(PrismRag.Conversations.Contracts.GenerationSettings? left, PrismRag.Conversations.Contracts.GenerationSettings? right) -> bool
 static PrismRag.Conversations.Contracts.GenerationSettings.operator ==(PrismRag.Conversations.Contracts.GenerationSettings? left, PrismRag.Conversations.Contracts.GenerationSettings? right) -> bool
+static PrismRag.Conversations.Contracts.MessageDto.operator !=(PrismRag.Conversations.Contracts.MessageDto? left, PrismRag.Conversations.Contracts.MessageDto? right) -> bool
+static PrismRag.Conversations.Contracts.MessageDto.operator ==(PrismRag.Conversations.Contracts.MessageDto? left, PrismRag.Conversations.Contracts.MessageDto? right) -> bool
+static PrismRag.Conversations.Contracts.MessageFeedback.operator !=(PrismRag.Conversations.Contracts.MessageFeedback? left, PrismRag.Conversations.Contracts.MessageFeedback? right) -> bool
+static PrismRag.Conversations.Contracts.MessageFeedback.operator ==(PrismRag.Conversations.Contracts.MessageFeedback? left, PrismRag.Conversations.Contracts.MessageFeedback? right) -> bool
+static PrismRag.Conversations.Contracts.MessageUsage.operator !=(PrismRag.Conversations.Contracts.MessageUsage? left, PrismRag.Conversations.Contracts.MessageUsage? right) -> bool
+static PrismRag.Conversations.Contracts.MessageUsage.operator ==(PrismRag.Conversations.Contracts.MessageUsage? left, PrismRag.Conversations.Contracts.MessageUsage? right) -> bool
 static PrismRag.Conversations.Contracts.PromptVariable.operator !=(PrismRag.Conversations.Contracts.PromptVariable? left, PrismRag.Conversations.Contracts.PromptVariable? right) -> bool
 static PrismRag.Conversations.Contracts.PromptVariable.operator ==(PrismRag.Conversations.Contracts.PromptVariable? left, PrismRag.Conversations.Contracts.PromptVariable? right) -> bool
+static PrismRag.Conversations.Contracts.RenameConversationRequest.operator !=(PrismRag.Conversations.Contracts.RenameConversationRequest? left, PrismRag.Conversations.Contracts.RenameConversationRequest? right) -> bool
+static PrismRag.Conversations.Contracts.RenameConversationRequest.operator ==(PrismRag.Conversations.Contracts.RenameConversationRequest? left, PrismRag.Conversations.Contracts.RenameConversationRequest? right) -> bool

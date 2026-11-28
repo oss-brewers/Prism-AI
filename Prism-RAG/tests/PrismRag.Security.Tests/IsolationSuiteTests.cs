@@ -87,6 +87,15 @@ internal static class ConversationSeeds
         created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
     }
+
+    public static async Task<(string Id, string Title)> ConversationAsync(Caller creator, WorkspaceId workspace)
+    {
+        var (assistant, _) = await AssistantAsync(creator, workspace);
+        var title = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await creator.SendAsync(HttpMethod.Post, $"/api/v1/assistants/{assistant}/conversations", new { title }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, title);
+    }
 }
 
 /// <summary>An assistant of the workspace (Conversations), reached at <c>/api/v1/assistants/{assistantId}</c>.</summary>
@@ -98,6 +107,39 @@ internal sealed class AssistantSeeder : IIsolationSeeder
     {
         var (id, name) = await ConversationSeeds.AssistantAsync(owner, workspace);
         return new IsolationSeed(name, "assistantId", id);
+    }
+}
+
+/// <summary>A conversation of the workspace (Conversations), reached at <c>/api/v1/assistants/{assistantId}/conversations/{conversationId}</c>; its title is the secret.</summary>
+internal sealed class ConversationSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Conversation, PrismRag.Conversations", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, title) = await ConversationSeeds.ConversationAsync(owner, workspace);
+        return new IsolationSeed(title, "conversationId", id);
+    }
+}
+
+/// <summary>
+/// A message of a conversation of the workspace (Conversations); its content is the secret. The completion service
+/// writes messages (WP-4.8), so the seed is written as the table's owner.
+/// </summary>
+internal sealed class MessageSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Message, PrismRag.Conversations", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (conversation, _) = await ConversationSeeds.ConversationAsync(owner, workspace);
+        var secret = $"message-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO messages (id, workspace_id, conversation_id, seq, role, content, citations, \"references\", created_at) "
+            + "VALUES (@id, @workspace, @conversation, 1, 'user', @secret, '[]'::jsonb, '[]'::jsonb, now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("conversation", ConversationId.Parse(conversation).Value), ("secret", secret));
+        return new IsolationSeed(secret);
     }
 }
 /// <summary>The knowledge module's seeders: they work through the routes, as the workspace's owner, with the scripted provider's embedding model.</summary>
@@ -459,7 +501,7 @@ internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new AssistantSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

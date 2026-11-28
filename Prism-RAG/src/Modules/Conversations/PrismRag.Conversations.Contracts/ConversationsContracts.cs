@@ -11,6 +11,15 @@ public static class ConversationsErrors
 
     /// <summary>A field of an assistant is wrong; <c>errors</c> names it.</summary>
     public const string AssistantInvalid = "assistant.invalid";
+
+    /// <summary>No such conversation of the assistant, or it is not the caller's.</summary>
+    public const string ConversationNotFound = "conversation.not_found";
+
+    /// <summary>A field of a conversation or a message is wrong; <c>errors</c> names it.</summary>
+    public const string ConversationInvalid = "conversation.invalid";
+
+    /// <summary>No such message in the conversation.</summary>
+    public const string MessageNotFound = "message.not_found";
 }
 
 /// <summary>The kinds of resource of the Conversations module, by which a route asks for its permission.</summary>
@@ -135,3 +144,71 @@ public sealed record AssistantRequest(string Name)
 /// <summary>A copy of an assistant with all its settings.</summary>
 /// <param name="Name">The copy's name; the original's with <c> (copy)</c> when not given.</param>
 public sealed record DuplicateAssistantRequest(string? Name = null);
+
+/// <summary>A conversation with an assistant, as a list shows it (FR-CHAT-014).</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Assistant">The assistant it is with.</param>
+/// <param name="Title">Its title, a model's summary of its first exchange until the user renames it.</param>
+/// <param name="MessageCount">How many messages it has.</param>
+/// <param name="CreatedAt">When it was started.</param>
+/// <param name="LastMessageAt">When its last message was added; null before the first.</param>
+public sealed record ConversationDto(ConversationId Id, AssistantId Assistant, string Title, int MessageCount, DateTimeOffset CreatedAt, DateTimeOffset? LastMessageAt);
+
+/// <summary>What a user thought of an answer.</summary>
+/// <param name="Rating">1 for a good answer, −1 for a bad one.</param>
+/// <param name="Comment">Why, at most 2,000 characters.</param>
+public sealed record MessageFeedback(int Rating, string? Comment = null);
+
+/// <summary>The tokens a message took.</summary>
+/// <param name="InputTokens">The tokens sent to the model.</param>
+/// <param name="OutputTokens">The tokens it answered with.</param>
+public sealed record MessageUsage(long InputTokens, long OutputTokens);
+
+/// <summary>A message of a conversation (FR-CHAT-015).</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Seq">Its place in the conversation, from 1; a deleted exchange leaves a gap.</param>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Content">What was said, without citation markers.</param>
+/// <param name="Reasoning">The model's reasoning, for an answer that has some.</param>
+/// <param name="Mode">How the answer was made, such as <c>naive</c> or <c>agentic</c>.</param>
+/// <param name="Usage">The tokens an answer took.</param>
+/// <param name="FinishReason">Why the model stopped.</param>
+/// <param name="Citations">The cited spans of an answer.</param>
+/// <param name="References">The sources the spans cite (the message's references).</param>
+/// <param name="Feedback">What the user thought of an answer.</param>
+/// <param name="CreatedAt">When it was added.</param>
+public sealed record MessageDto(
+    Guid Id,
+    int Seq,
+    string Role,
+    string Content,
+    string? Reasoning,
+    string? Mode,
+    MessageUsage? Usage,
+    string? FinishReason,
+    IReadOnlyList<CitationSpan> Citations,
+    IReadOnlyList<SourceRef> References,
+    MessageFeedback? Feedback,
+    DateTimeOffset CreatedAt);
+
+/// <summary>A conversation with a page of its messages, oldest first.</summary>
+/// <param name="Conversation">The conversation.</param>
+/// <param name="Messages">The page of its messages.</param>
+/// <param name="NextCursor">Where the next page starts; null after the last.</param>
+public sealed record ConversationDetailDto(ConversationDto Conversation, IReadOnlyList<MessageDto> Messages, string? NextCursor);
+
+/// <summary>A new conversation.</summary>
+/// <param name="Title">Its title; it is given one after its first exchange when not.</param>
+public sealed record CreateConversationRequest(string? Title = null);
+
+/// <summary>A new title for a conversation, which the automatic title never replaces.</summary>
+/// <param name="Title">The title, at most 256 characters.</param>
+public sealed record RenameConversationRequest(string Title);
+
+/// <summary>Conversations of an assistant to delete together.</summary>
+/// <param name="Conversations">The conversations, at most 500; those that are not the caller's are left as they are.</param>
+public sealed record DeleteConversationsRequest(IReadOnlyList<ConversationId> Conversations);
+
+/// <summary>What a bulk deletion did.</summary>
+/// <param name="Deleted">How many conversations it deleted.</param>
+public sealed record DeleteConversationsResponse(int Deleted);
