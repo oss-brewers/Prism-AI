@@ -108,7 +108,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | In review | 2026-11-28 |  | Complete; waits for WP-3.8, WP-3.9 and WP-3.10. A document flows Begin → Parser → Chunker on the run service with durable stage results; see the record |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | In review | 2026-11-28 |  | Complete; waits for WP-3.3 and WP-3.11, and the throughput benchmark for WP-9.9. Documents of seven formats are searchable; a re-parse under query load never shows a partial document; see the record |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12 and WP-1.12. Milestone M3 shows in the browser: a dataset is created, five files are added and watched to the end, and their chunks are listed; see the record |
-| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | In review | 2026-11-28 |  | Complete; waits for the owner's review of `spikes/flowline/REPORT.md` (P7 in todo.md). Two of the four conditions of ADR-028, third point, hold; see the record |
+| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | In review | 2026-11-28 |  | Complete; waits for the owner's review of `spikes/flowline/REPORT.md` (P7 in todo.md). Three of the four conditions of ADR-028, third point, hold; see the record |
 | 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Done | 2026-11-27 | 2026-11-27 | The WP-3.15 commit on master; the kit passes on the in-memory host with no case skipped; see the record |
 
 ### Phase 4 — Retrieval and Chat (R1)
@@ -528,7 +528,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Delivered | Where |
 |---|---|
-| A throw-away test project outside the solution, with Flowline by project path from `references/Prism-Flowline` and the platform's agent contracts beside it: a harness of two replicas on shared in-memory stores, a workflow source that makes canvases when first named, and the shapes the canvas compiler makes | `Prism-RAG/spikes/flowline` |
+| A throw-away test project outside the solution, with Flowline restored from nuget.org (`OssBrewers.Prism.Flowline` 1.0.0, built from `d315645`) and the platform's agent contracts beside it: a harness of two replicas on shared in-memory stores, a workflow source that makes canvases when first named, and the shapes the canvas compiler makes | `Prism-RAG/spikes/flowline` |
 | One test per question of design 04, section 6.7, and one more on resumption (`Q2b`); all ten pass | `spikes/flowline/Questions.cs` |
 | The report: the nine answers, the six changes Flowline would need, the three changes to the port's mapping, and the recommendation | `spikes/flowline/REPORT.md` |
 
@@ -537,11 +537,11 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | .NET 10 and the pinned framework | Met; one copy of each framework assembly in the process |
 | A workflow not registered at start-up can be run | Met, through `IWorkflowDefinitionSource` |
 | Executors, events and request ports behave as the kit demands | Not met: custom events and gates on raw executors work; agent updates are streamed but not stored; a request port suspends with no lease but cannot be answered; a re-claimed instance replays its graph from its input |
-| Restorable from a feed without a credential | Not met yet: the licences pass, but nuget.org has no `Prism.Flowline` package on 2026-11-28 |
+| Restorable from a feed without a credential | Met: `OssBrewers.Prism.Flowline` 1.0.0 on nuget.org, MIT, with MIT dependencies; the spike restores it from the solution's feeds |
 
-**Recommendation.** Keep the provider in the plan, conditional on the Flowline changes 3.1 to 3.3 and 3.6 of the report, and run the probe again before WP-6.18 is planned in detail (D12 in todo.md).
+**Recommendation.** Keep the provider in the plan, conditional on the Flowline changes 3.1 to 3.3 of the report, and run the probe again before WP-6.18 is planned in detail (D12 in todo.md).
 
-**Found on the way.** The framework refuses a message or an output an executor did not declare, so the spike's executors declare what they send and yield, as `NodeExecutor` does. A fan-in barrier hands its sources' messages on one by one, not as a list. The first event of a start through Flowline's dispatcher came after a median of 532 ms; a claim on the starting replica brought it to 1 ms.
+**Found on the way.** The framework refuses a message or an output an executor did not declare, so the spike's executors declare what they send and yield, as `NodeExecutor` does. A fan-in barrier hands its sources' messages on one by one, not as a list. The first event of a start through Flowline's dispatcher came after a median of 532 to 670 ms; a claim on the starting replica brought it to 1 ms or less. The package is published as `OssBrewers.Prism.Flowline`, not `Prism.Flowline`, which the first look for it on nuget.org had searched for.
 
 ### WP-1.1 — Persistence foundation and migrator
 

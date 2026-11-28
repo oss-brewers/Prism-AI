@@ -87,6 +87,17 @@
           "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
+      "OssBrewers.Prism.Flowline": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "yyqRVMffkFawTYrQs6nPiT+2oCuh7154opqPo7vvQJ9Wjqc4sKAt/QQOGXJU+k1SeuCoKu3LRRvzr5G2zr3tlg==",
+        "dependencies": {
+          "JsonSchema.Net": "7.3.4",
+          "Microsoft.Agents.AI.Workflows": "1.28.0",
+          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
+        }
+      },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
         "requested": "[4.0.3, )",
@@ -312,14 +323,6 @@
         "dependencies": {
           "xunit.v3.extensibility.core": "[4.0.3]",
           "xunit.v3.runner.common": "[4.0.3]"
-        }
-      },
-      "prism.flowline": {
-        "type": "Project",
-        "dependencies": {
-          "JsonSchema.Net": "[7.3.4, )",
-          "Microsoft.Agents.AI.Workflows": "[1.28.0, )",
-          "Microsoft.Extensions.AI.Abstractions": "[10.11.0, )"
         }
       },
       "prismrag.abstractions": {

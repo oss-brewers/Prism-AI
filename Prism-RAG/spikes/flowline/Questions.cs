@@ -299,32 +299,39 @@ public sealed class Questions(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Q9_The_package_and_its_dependencies__their_licences__and_whether_a_public_feed_has_them()
+    public void Q9_The_package_restores_from_nuget_org__and_it_and_its_dependencies_carry_permitted_licences()
     {
-        var project = XDocument.Load(Path.Combine(Root(), "references", "Prism-Flowline", "src", "Prism.Flowline", "Prism.Flowline.csproj"));
-        var licence = project.Descendants("PackageLicenseExpression").Single().Value;
-        var packageId = project.Descendants("PackageId").SingleOrDefault()?.Value;
-        var dependencies = project.Descendants("PackageReference").Select(reference => reference.Attribute("Include")!.Value).ToList();
+        var location = typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.Location;
+        var nuspec = Nuspec("ossbrewers.prism.flowline");
+        var metadata = nuspec.Descendants().First(element => element.Name.LocalName == "metadata");
+        var licence = metadata.Elements().First(element => element.Name.LocalName == "license").Value;
+        var dependencies = metadata.Descendants().Where(element => element.Name.LocalName == "dependency").Select(element => element.Attribute("id")!.Value).ToList();
         var permitted = File.ReadAllLines(Path.Combine(Root(), "Prism-RAG", "build", "permitted-licences.txt"))
             .Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var licences = dependencies.ToDictionary(dependency => dependency, LicenceOf);
-        output.WriteLine($"{packageId}: {licence}; {string.Join(", ", licences.Select(pair => $"{pair.Key} {pair.Value}"))}");
+        output.WriteLine($"loaded from {location}");
+        output.WriteLine($"{metadata.Elements().First(element => element.Name.LocalName == "id").Value} {metadata.Elements().First(element => element.Name.LocalName == "version").Value}: {licence}; {string.Join(", ", licences.Select(pair => $"{pair.Key} {pair.Value}"))}");
 
-        packageId.Should().Be("Prism.Flowline");
+        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "Prism-RAG", "spikes", "flowline", "obj", "project.assets.json")));
+        var flowline = assets.RootElement.GetProperty("libraries").EnumerateObject().Where(library => library.Name.StartsWith("OssBrewers.Prism.Flowline/", StringComparison.OrdinalIgnoreCase)).ToList();
+        output.WriteLine($"informational version {typeof(Prism.Flowline.Core.WorkflowRunner).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion}");
+
+        flowline.Should().ContainSingle().Which.Value.GetProperty("type").GetString().Should().Be("package", "Flowline is restored from the package, not built from a clone");
+        flowline[0].Name.Should().Be("OssBrewers.Prism.Flowline/1.0.0");
         permitted.Should().Contain(licence);
         licences.Values.Should().OnlyContain(value => permitted.Contains(value), "every dependency's licence is on the permitted list");
-        // Whether nuget.org has the package was checked by hand on 2026-11-28 (REPORT.md): it does not, yet.
     }
 
-    // The licence expression of a package in the local package folder, from its nuspec.
-    private static string LicenceOf(string package)
+    // The nuspec of a package in the local package folder, which restore filled from the solution's feeds (nuget.org only).
+    private static XDocument Nuspec(string package)
     {
         var folder = Path.Combine(Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages"), package.ToLowerInvariant());
-        var nuspec = Directory.GetFiles(folder, "*.nuspec", SearchOption.AllDirectories).OrderDescending().First();
-        var document = XDocument.Load(nuspec);
-        return document.Descendants().FirstOrDefault(element => element.Name.LocalName == "license")?.Value ?? "unknown";
+        return XDocument.Load(Directory.GetFiles(folder, "*.nuspec", SearchOption.AllDirectories).OrderDescending().First());
     }
 
+    // The licence expression of a package, from its nuspec.
+    private static string LicenceOf(string package) =>
+        Nuspec(package).Descendants().FirstOrDefault(element => element.Name.LocalName == "license")?.Value ?? "unknown";
     private static string Root()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
