@@ -461,26 +461,45 @@ internal sealed class DocumentBatchHandler(KnowledgeDbContext context, DocumentR
             return new ValidationError([new("documentIds", $"Name one to {MaximumDocuments} documents.")], DocumentErrorCodes.Invalid);
         }
 
-        if (await Datasets.FindAsync(context, command.Dataset, cancellationToken).ConfigureAwait(false) is not { } dataset)
+        // Ingestion moves a document's state while it runs, so a batch that lost the race reads the rows again and makes
+        // its change on what is there now: the caller named no version of them, so no change of theirs is lost.
+        for (var attempt = 1; ; attempt++)
         {
-            return Datasets.NotFound;
-        }
+            context.ChangeTracker.Clear();
+            if (await Datasets.FindAsync(context, command.Dataset, cancellationToken).ConfigureAwait(false) is not { } dataset)
+            {
+                return Datasets.NotFound;
+            }
 
-        var wanted = request.DocumentIds.Distinct().ToList();
-        var documents = await context.Documents.Where(document => document.DatasetId == command.Dataset && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var now = timeProvider.GetUtcNow();
-        if (request.Action == "delete")
-        {
-            await remover.RemoveAsync(dataset, documents, cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            documents.ForEach(document => document.SetEnabled(request.Action == "enable", now));
-        }
+            var wanted = request.DocumentIds.Distinct().ToList();
+            var documents = await context.Documents.Where(document => document.DatasetId == command.Dataset && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            var now = timeProvider.GetUtcNow();
+            if (request.Action == "delete")
+            {
+                await remover.RemoveAsync(dataset, documents, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                documents.ForEach(document => document.SetEnabled(request.Action == "enable", now));
+            }
 
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new DocumentBatchResponse(documents.Count, [.. wanted.Except(documents.Select(document => document.Id))]);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return new DocumentBatchResponse(documents.Count, [.. wanted.Except(documents.Select(document => document.Id))]);
+            }
+            catch (DbUpdateConcurrencyException conflict)
+            {
+                if (attempt == MaximumAttempts)
+                {
+                    context.ChangeTracker.Clear();
+                    return PrismRag.Infrastructure.Persistence.PersistenceErrors.From(conflict);
+                }
+            }
+        }
     }
+
+    private const int MaximumAttempts = 5;
 }
 
 /// <summary>Deletes the blobs nothing has referred to for the grace period, across workspaces (FR-FILE-004).</summary>

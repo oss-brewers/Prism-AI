@@ -96,6 +96,7 @@
 | `StreamingUploadMemoryTests` | Integration | 1 GiB synthetic upload completes with managed heap growth ≤ 64 MiB |
 | `ResumableUploadTests` | Component | parts in any order compose correctly · wrong final hash rejected · abandoned session expires and parts are removed · a gap, a bad part number, a disallowed type or size refused · abort removes the parts |
 | `DeleteDocumentTests` (in `DocumentLifecycleTests`) | Component | removes records by filter · releases blob · foreign-workspace id → 404; cancelling an active run moves to WP-3.10 |
+| `DocumentBatchRaceTests` | Component | a delete that loses a race with a change of the document (as ingestion makes) reads it again and deletes it · a batch that loses every race answers `persistence.stale` (412), never a server error |
 | `DownloadTests` | Component | bytes identical · range request · attachment disposition and `nosniff` headers |
 | `BlobGarbageCollectorTests` | Component (fake time) | zero-reference blob removed after grace · referenced blob kept |
 
