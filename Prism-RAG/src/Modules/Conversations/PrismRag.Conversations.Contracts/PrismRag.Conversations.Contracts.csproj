@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Conversations module: the views and requests of an assistant (WP-4.6), and, with the later
+    work packages of Phase 4, of its conversations and their messages; the error codes and the kinds of resource.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -131,7 +131,7 @@ public sealed class SchemaVersionTests
         SchemaVersion.Parse(host).CanRunAgainst(SchemaVersion.Parse(database)).Should().Be(expected);
 
     [Fact]
-    public void Current__relational_schema__is_the_version_with_the_stage_results_and_the_embedding_cache() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 12));
+    public void Current__relational_schema__is_the_version_with_the_assistants() => RelationalSchema.Current.Should().Be(new SchemaVersion(1, 13));
 }
 
 [Trait("Category", "Unit")]

@@ -2,6 +2,7 @@
 const PrismRag.Retrieval.Contracts.RetrievalErrors.DatasetNotFound = "dataset.not_found" -> string!
 const PrismRag.Retrieval.Contracts.RetrievalErrors.EmbeddingModelsDiffer = "retrieval.embedding_models_differ" -> string!
 const PrismRag.Retrieval.Contracts.RetrievalErrors.Invalid = "retrieval.invalid" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalSettings.MaximumCandidates = 1024 -> int
 override PrismRag.Retrieval.Contracts.CitationOptions.Equals(object? obj) -> bool
 override PrismRag.Retrieval.Contracts.CitationOptions.GetHashCode() -> int
 override PrismRag.Retrieval.Contracts.CitationOptions.ToString() -> string!
@@ -91,6 +92,7 @@ PrismRag.Retrieval.Contracts.ICitationService
 PrismRag.Retrieval.Contracts.ICitationService.AttributeAsync(string! answer, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SuppliedSource!>! sources, PrismRag.Retrieval.Contracts.CitationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.CitedAnswer!>!
 PrismRag.Retrieval.Contracts.ICitationService.RenderInline(PrismRag.Retrieval.Contracts.CitedAnswer! answer) -> string!
 PrismRag.Retrieval.Contracts.IRetrievalService
+PrismRag.Retrieval.Contracts.IRetrievalService.CheckAsync(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
 PrismRag.Retrieval.Contracts.IRetrievalService.RetrieveAsync(PrismRag.Retrieval.Contracts.RetrievalRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.RetrievalResponse!>>!
 PrismRag.Retrieval.Contracts.RankedChunk
 PrismRag.Retrieval.Contracts.RankedChunk.<Clone>$() -> PrismRag.Retrieval.Contracts.RankedChunk!
@@ -173,6 +175,7 @@ PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.get -> double
 PrismRag.Retrieval.Contracts.RetrievalSettings.KeywordWeight.init -> void
 PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>?
 PrismRag.Retrieval.Contracts.RetrievalSettings.Kinds.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.Problem() -> string?
 PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.get -> int
 PrismRag.Retrieval.Contracts.RetrievalSettings.RerankCandidates.init -> void
 PrismRag.Retrieval.Contracts.RetrievalSettings.RetrievalSettings() -> void

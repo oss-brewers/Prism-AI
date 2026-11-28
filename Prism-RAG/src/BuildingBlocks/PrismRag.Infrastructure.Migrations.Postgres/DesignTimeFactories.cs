@@ -70,6 +70,15 @@ internal sealed class IngestionDesignTimeFactory : IDesignTimeDbContextFactory<I
         (Ingestion.Infrastructure.IngestionDbContext)ModuleContexts.Ingestion(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the conversations module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class ConversationsDesignTimeFactory : IDesignTimeDbContextFactory<Conversations.Infrastructure.ConversationsDbContext>
+{
+    /// <inheritdoc />
+    public Conversations.Infrastructure.ConversationsDbContext CreateDbContext(string[] args) =>
+        (Conversations.Infrastructure.ConversationsDbContext)ModuleContexts.Conversations(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -117,6 +126,16 @@ public static class ModuleContexts
         new Ingestion.Infrastructure.IngestionDbContext(
             (DbContextOptions<Ingestion.Infrastructure.IngestionDbContext>)new DbContextOptionsBuilder<Ingestion.Infrastructure.IngestionDbContext>()
                 .UsePrismRagPostgres<Ingestion.Infrastructure.IngestionDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the conversations module's migrations are recorded under.</summary>
+    public const string ConversationsModule = "conversations";
+
+    /// <summary>The conversations module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Conversations(string connectionString) =>
+        new Conversations.Infrastructure.ConversationsDbContext(
+            (DbContextOptions<Conversations.Infrastructure.ConversationsDbContext>)new DbContextOptionsBuilder<Conversations.Infrastructure.ConversationsDbContext>()
+                .UsePrismRagPostgres<Conversations.Infrastructure.ConversationsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>

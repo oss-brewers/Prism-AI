@@ -144,7 +144,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | Table | Key columns |
 |---|---|
 | `evaluation_sets` ws, `evaluation_cases`, `evaluation_runs` | set `dataset_id`, `name`; case `question`, `expected_documents`, `expected_passages`, `reference_answer`; run `settings` jsonb, `metrics` jsonb |
-| `assistants` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `chat_model`, `generation` jsonb, `greeting`, `dataset_ids` uuid[], `system_prompt`, `variables` jsonb, `retrieval` jsonb, `empty_response`, `features` jsonb (citations, tts, web search provider, multi-turn, keyword analysis, cross-language), `agentic` jsonb (decision model, template), `published` jsonb, `deleted_at` |
+| `assistants` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `chat_model`, `generation` jsonb, `greeting`, `dataset_ids` jsonb, `system_prompt`, `variables` jsonb, `retrieval` jsonb, `empty_response`, `features` jsonb (citations, tts, web search provider, multi-turn, keyword analysis, cross-language), `agentic` jsonb (decision model, template), `published` jsonb, `deleted_at` |
 | `conversations` ws | `assistant_id`, `user_id` or `external_user`, `title`, `session_state` jsonb, `channel_ref`, `last_message_at` |
 | `messages` ws | `conversation_id`, `seq`, `role`, `content`, `reasoning`, `mode`, `effort`, `attachments` jsonb, `usage` jsonb, `finish_reason`, `run_id` |
 | `message_references` ws | `message_id`, `ordinal`, `chunk_id`, `document_id`, `dataset_id`, `document_name`, `pages`, `positions` jsonb, `score`, `source_url`, `kind` (corpus, web), `spans` jsonb |

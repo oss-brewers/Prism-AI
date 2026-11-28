@@ -227,11 +227,13 @@
 
 | Layer | Type | Responsibility |
 |---|---|---|
-| Domain | `Assistant` (aggregate) | Name, description, avatar, chat model reference, `GenerationSettings` (preset or manual: temperature, top-p, penalties, max output tokens), greeting, dataset ids (must share one embedding model), system prompt (must contain `{knowledge}` when datasets are set — warning, not error), `PromptVariable`s (key, optional), `RetrievalSettings`, empty response, feature flags; private to creator |
-| | `GenerationPresets` | Precise, Balanced, Creative values |
+| Domain | `Assistant` (aggregate) | Name, description, chat model reference, `GenerationSettings` (preset or manual: temperature, top-p, penalties, max output tokens), greeting, dataset ids (must share one embedding model), system prompt (must contain `{knowledge}` when datasets are set — warning, not error), `PromptVariable`s (key, optional), `RetrievalSettings` (the contract of Retrieval, which checks its own ranges), empty response, `AssistantFeatures`; private to creator. The avatar arrives with the chat UI (WP-4.10) |
+| | `GenerationPresets` | Precise, Balanced, Creative values, in design 06 §12 |
 | | `DefaultPrompts` | Default system prompt resource with citation instruction |
-| Application | `CreateAssistantCommand`, `UpdateAssistantCommand` (`If-Match`), `DuplicateAssistantCommand`, `DeleteAssistantCommand`, `GetAssistantQuery`, `ListAssistantsQuery` | Dataset access validated through `IPermissionService`; model capability validated through `IModelResolver.DescribeAsync` |
-| Endpoints | `/assistants` (GET, POST), `/assistants/{id}` (GET, PUT, DELETE), `/assistants/{id}:duplicate` | |
+| Application | `CreateAssistantCommand`, `UpdateAssistantCommand` (`If-Match`), `DuplicateAssistantCommand`, `DeleteAssistantCommand`, `GetAssistantQuery`, `ListAssistantsQuery` | Datasets and retrieval settings checked through `IRetrievalService.CheckAsync` (readable, one embedding model, settings in range), since Conversations does not depend on Knowledge; model capability validated through `IModelResolver.DescribeAsync` |
+| Endpoints | `/assistants` (GET, POST), `/assistants/{id}` (GET, PUT, DELETE), `/assistants/{id}:duplicate` | Scope `chat:use`; `AssistantRefResolver` gives the permission filter an assistant as a private resource of its creator |
+| Persistence | `ConversationsDbContext`, table `assistants`, migration `Conversations/Initial` | Row-level security by workspace; the relational schema becomes 1.13 |
+| Retrieval contracts | `IRetrievalService.CheckAsync`, `RetrievalSettings.Problem` | The checks an assistant needs before any retrieval |
 
 **Tests** — `PrismRag.Conversations.Tests`
 
@@ -240,6 +242,9 @@
 | `AssistantTests` | Unit | preset sets documented values · manual values validated by range · datasets with different embedding models rejected · variables keys unique · retrieval settings ranges · no datasets allowed (plain chat) |
 | `AssistantCommandsTests` | Component | create with defaults (workspace default chat model, default prompt) · inaccessible dataset rejected · non-chat model rejected · update with stale tag → 412 · duplicate copies settings with a new name · another member cannot read or edit (404) |
 | `ListAssistantsTests` | Component | lists only the creator's assistants · search and paging |
+| `AssistantHandlerTests` | Component | the handlers' own refusals: not found, no user, a replacement or copy that breaks a setting · an id that is no assistant id · sorting by several fields |
+| `AuthorizationMatrixTests` (`PrismRag.Security.Tests`) | Security | every assistant route as every principal: the creator through, every other member 404 whatever their role, a key without `chat:use` 403; and an isolation seeder for the assistants table |
+| `RetrievalCheckTests` (`PrismRag.Retrieval.Tests`) | Unit | no datasets and readable datasets of one model pass · settings, fusion, an unseen dataset and two models refused |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 

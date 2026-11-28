@@ -75,6 +75,31 @@ internal static class ModelSeeds
     }
 }
 
+/// <summary>The conversations module's seeders: they work through the routes, with the scripted provider's chat model.</summary>
+internal static class ConversationSeeds
+{
+    public static async Task<(string Id, string Name)> AssistantAsync(Caller creator, WorkspaceId workspace, Caller? integrations = null)
+    {
+        // The instance is made by someone who manages the workspace's integrations: the creator, unless told otherwise.
+        var (_, instance) = await ModelSeeds.InstanceAsync(integrations ?? creator, workspace);
+        var name = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/assistants", new { name, chatModel = $"{ScriptedModelProvider.ChatModel}@{instance}@{ScriptedModelProvider.ProviderId}" }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
+    }
+}
+
+/// <summary>An assistant of the workspace (Conversations), reached at <c>/api/v1/assistants/{assistantId}</c>.</summary>
+internal sealed class AssistantSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Conversations.Domain.Assistant, PrismRag.Conversations", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await ConversationSeeds.AssistantAsync(owner, workspace);
+        return new IsolationSeed(name, "assistantId", id);
+    }
+}
 /// <summary>The knowledge module's seeders: they work through the routes, as the workspace's owner, with the scripted provider's embedding model.</summary>
 internal static class KnowledgeSeeds
 {
@@ -434,7 +459,7 @@ internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new AssistantSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

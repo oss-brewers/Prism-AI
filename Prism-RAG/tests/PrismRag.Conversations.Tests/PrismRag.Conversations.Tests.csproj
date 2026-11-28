@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Conversations module: the assistant and its settings (Unit), and the assistant routes against the API
+    host on a test server with the scripted model provider and PostgreSQL in a container (Component).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+  </ItemGroup>
+
+</Project>

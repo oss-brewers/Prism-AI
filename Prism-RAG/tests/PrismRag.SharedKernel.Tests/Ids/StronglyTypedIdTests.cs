@@ -37,6 +37,7 @@ public class StronglyTypedIdTests
         DatasetId.New(factory).Value.ToString("N").Should().StartWith(expected);
         DocumentId.New(factory).Value.ToString("N").Should().StartWith(expected);
         RunId.New(factory).Value.ToString("N").Should().StartWith(expected);
+        AssistantId.New(factory).Value.ToString("N").Should().StartWith(expected);
     }
 
     [Fact]
@@ -66,6 +67,7 @@ public class StronglyTypedIdTests
         DatasetId.FromGuid(value).ToString().Should().StartWith("ds_");
         DocumentId.FromGuid(value).ToString().Should().StartWith("doc_");
         RunId.FromGuid(value).ToString().Should().StartWith("run_");
+        AssistantId.FromGuid(value).ToString().Should().StartWith("ast_");
     }
 
     [Fact]
@@ -76,17 +78,21 @@ public class StronglyTypedIdTests
         var dataset = DatasetId.New();
         var document = DocumentId.New();
         var run = RunId.New();
+        var assistant = AssistantId.New();
 
         WorkspaceId.Parse(workspace.ToString()).Should().Be(workspace);
         UserId.Parse(user.ToString()).Should().Be(user);
         DatasetId.Parse(dataset.ToString()).Should().Be(dataset);
         DocumentId.Parse(document.ToString()).Should().Be(document);
         RunId.Parse(run.ToString()).Should().Be(run);
+        AssistantId.Parse(assistant.ToString()).Should().Be(assistant);
 
         WorkspaceId.TryParse(workspace.ToString(), out var parsedWorkspace).Should().BeTrue();
         UserId.TryParse(user.ToString(), out var parsedUser).Should().BeTrue();
         DocumentId.TryParse(document.ToString(), out var parsedDocument).Should().BeTrue();
         RunId.TryParse(run.ToString(), out var parsedRun).Should().BeTrue();
+        AssistantId.TryParse(assistant.ToString(), out var parsedAssistant).Should().BeTrue();
+        parsedAssistant.Should().Be(assistant);
         (parsedWorkspace, parsedUser, parsedDocument, parsedRun).Should().Be((workspace, user, document, run));
     }
 
@@ -126,6 +132,8 @@ public class StronglyTypedIdTests
         default(WorkspaceId).IsEmpty.Should().BeTrue();
         default(UserId).IsEmpty.Should().BeTrue();
         default(DocumentId).IsEmpty.Should().BeTrue();
+        default(AssistantId).IsEmpty.Should().BeTrue();
+        AssistantId.New().IsEmpty.Should().BeFalse();
         default(RunId).IsEmpty.Should().BeTrue();
     }
 

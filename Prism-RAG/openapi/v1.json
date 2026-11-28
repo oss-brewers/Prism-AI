@@ -6860,6 +6860,498 @@
           }
         }
       }
+    },
+    "/api/v1/assistants": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "ListAssistants",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAssistantDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "CreateAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistants/{assistantId}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetAssistant",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "UpdateAssistant",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "DeleteAssistant",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/assistants/{assistantId}:duplicate": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "DuplicateAssistant",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DuplicateAssistantRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7011,6 +7503,284 @@
         },
         "additionalProperties": false,
         "description": "An API key as its owner sees it, without its secret."
+      },
+      "AssistantDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "chatModel",
+          "generation",
+          "greeting",
+          "datasets",
+          "systemPrompt",
+          "variables",
+          "retrieval",
+          "emptyResponse",
+          "features",
+          "ownerUserId",
+          "warnings",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for."
+          },
+          "chatModel": {
+            "type": "string",
+            "description": "Its chat model, \u0060model@instance@provider\u0060."
+          },
+          "generation": {
+            "description": "How the model generates.",
+            "$ref": "#/components/schemas/GenerationSettings"
+          },
+          "greeting": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it opens a conversation with."
+          },
+          "datasets": {
+            "type": "array",
+            "description": "The datasets it answers from, of one embedding model; none for a plain model chat (FR-CHAT-020)."
+          },
+          "systemPrompt": {
+            "type": "string",
+            "description": "Its system prompt, with \u0060{knowledge}\u0060 where the retrieved passages go."
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromptVariable"
+            },
+            "description": "The variables of the system prompt."
+          },
+          "retrieval": {
+            "description": "How it retrieves (FR-CHAT-004).",
+            "$ref": "#/components/schemas/RetrievalSettings"
+          },
+          "emptyResponse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it answers when retrieval finds nothing; the model answers without context when null (FR-CHAT-005)."
+          },
+          "features": {
+            "description": "What it does beside answering.",
+            "$ref": "#/components/schemas/AssistantFeatures"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Its creator, the only one who sees it."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What looks wrong but is allowed, such as a system prompt without \u0060{knowledge}\u0060 for an assistant with datasets."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An assistant as the API shows it (FR-CHAT-001)."
+      },
+      "AssistantFeatures": {
+        "type": "object",
+        "properties": {
+          "citations": {
+            "type": "boolean",
+            "description": "Whether answers carry citations (FR-CHAT-007).",
+            "default": true
+          },
+          "multiTurn": {
+            "type": "boolean",
+            "description": "Whether a follow-up question is rewritten with the conversation before retrieval (Phase 5).",
+            "default": false
+          },
+          "keywordAnalysis": {
+            "type": "boolean",
+            "description": "Whether the model adds key terms to the retrieval (Phase 5).",
+            "default": false
+          },
+          "textToSpeech": {
+            "type": "boolean",
+            "description": "Whether answers are read aloud (Phase 5).",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "What an assistant does beside answering."
+      },
+      "AssistantRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name, at most 128 characters."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for, at most 2,000 characters."
+          },
+          "chatModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its chat model; the workspace\u0027s default chat model when not given."
+          },
+          "preset": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A preset, \u0060precise\u0060 by default, whose values the manual ones replace when the preset is \u0060manual\u0060."
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The temperature of a manual preset.",
+            "format": "double"
+          },
+          "topP": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The top-p of a manual preset.",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The presence penalty of a manual preset.",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The frequency penalty of a manual preset.",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The most tokens an answer has, for any preset.",
+            "format": "int32"
+          },
+          "greeting": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it opens a conversation with."
+          },
+          "datasets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "The datasets it answers from."
+          },
+          "systemPrompt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its system prompt; the default one, with citation instructions, when not given."
+          },
+          "variables": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PromptVariable"
+            },
+            "description": "The variables of the system prompt."
+          },
+          "retrieval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How it retrieves; the defaults of design document 06, section 1.1, when not given.",
+                "$ref": "#/components/schemas/RetrievalSettings"
+              }
+            ]
+          },
+          "emptyResponse": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it answers when retrieval finds nothing."
+          },
+          "features": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it does beside answering.",
+                "$ref": "#/components/schemas/AssistantFeatures"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "An assistant to create, or its settings to replace; a field left out takes its default."
       },
       "AuditEventResponse": {
         "required": [
@@ -8017,6 +8787,84 @@
         "additionalProperties": false,
         "description": "A document\u0027s counts."
       },
+      "DuplicateAssistantRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The copy\u0027s name; the original\u0027s with \u0060(copy)\u0060 when not given."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A copy of an assistant with all its settings."
+      },
+      "GenerationSettings": {
+        "required": [
+          "preset",
+          "temperature",
+          "topP",
+          "presencePenalty",
+          "frequencyPenalty",
+          "maxOutputTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string",
+            "description": "\u0060precise\u0060, \u0060balanced\u0060, \u0060creative\u0060 or \u0060manual\u0060."
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "From 0 to 2.",
+            "format": "double"
+          },
+          "topP": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "From 0 to 1.",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "From \u22122 to 2.",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "From \u22122 to 2.",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "From 1 to 1,000,000.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How a model generates (FR-CHAT-002): a preset, \u0060precise\u0060, \u0060balanced\u0060 or \u0060creative\u0060, with the values\nit stands for; or \u0060manual\u0060 with the values given."
+      },
       "IndexerSettings": {
         "required": [
           "filenameWeight",
@@ -8650,6 +9498,42 @@
         "additionalProperties": false,
         "description": "An operation as a client follows it."
       },
+      "PageOfAssistantDto": {
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantDto"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor of the next page; null on the last."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items of the whole list, when it was asked for.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A page of a list, with the cursor of the next page when there is one."
+      },
       "PageOfChunkView": {
         "required": [
           "items",
@@ -9222,6 +10106,25 @@
         },
         "additionalProperties": false,
         "description": "The signed-in user\u0027s profile."
+      },
+      "PromptVariable": {
+        "required": [
+          "key",
+          "optional"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Its key: a letter or an underscore, then letters, digits or underscores; not \u0060knowledge\u0060."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Whether a request may leave it out; a required one left out is refused."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A variable of the system prompt, written \u0060{key}\u0060 in it and supplied with each request (FR-CHAT-003)."
       },
       "ProviderHealthResponse": {
         "required": [
@@ -10545,6 +11448,9 @@
     },
     {
       "name": "Retrieval"
+    },
+    {
+      "name": "Conversations"
     }
   ],
   "x-error-codes": [

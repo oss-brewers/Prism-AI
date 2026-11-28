@@ -21,7 +21,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-012 | 1.10, 9.1 | `RoleMatrixTests`, `ViewerEditorMatrixTests` |
 | FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `AuthorizationMatrixTests` |
 | FR-ID-022 | 9.1 | `UploaderAccessTests` |
-| FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ConversationCommandsTests` |
+| FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ListAssistantsTests`, `AuthorizationMatrixTests`, `ConversationCommandsTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
 | FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditTrailTests`, `AuditCoverageTests` |
@@ -130,7 +130,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `CompletionServiceTests` |
+| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `ListAssistantsTests`, `CompletionServiceTests` |
 | FR-CHAT-006 | 5.10 | `MultiTurnRewriteStepTests` |
 | FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests` |
 | FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `MessageFitterTests` |

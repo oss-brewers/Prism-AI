@@ -1027,6 +1027,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAssistants"];
+        put?: never;
+        post: operations["CreateAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAssistant"];
+        put: operations["UpdateAssistant"];
+        post?: never;
+        delete: operations["DeleteAssistant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}:duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DuplicateAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1095,6 +1143,118 @@ export interface components {
              * @description When it was revoked, if it was.
              */
             revokedAt: null | string;
+        };
+        /** @description An assistant as the API shows it (FR-CHAT-001). */
+        AssistantDto: {
+            /** @description Its id. */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description: null | string;
+            /** @description Its chat model, `model@instance@provider`. */
+            chatModel: string;
+            /** @description How the model generates. */
+            generation: components["schemas"]["GenerationSettings"];
+            /** @description What it opens a conversation with. */
+            greeting: null | string;
+            /** @description The datasets it answers from, of one embedding model; none for a plain model chat (FR-CHAT-020). */
+            datasets: unknown[];
+            /** @description Its system prompt, with `{knowledge}` where the retrieved passages go. */
+            systemPrompt: string;
+            /** @description The variables of the system prompt. */
+            variables: components["schemas"]["PromptVariable"][];
+            /** @description How it retrieves (FR-CHAT-004). */
+            retrieval: components["schemas"]["RetrievalSettings"];
+            /** @description What it answers when retrieval finds nothing; the model answers without context when null (FR-CHAT-005). */
+            emptyResponse: null | string;
+            /** @description What it does beside answering. */
+            features: components["schemas"]["AssistantFeatures"];
+            /** @description Its creator, the only one who sees it. */
+            ownerUserId: string;
+            /** @description What looks wrong but is allowed, such as a system prompt without `{knowledge}` for an assistant with datasets. */
+            warnings: string[];
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When it last changed.
+             */
+            updatedAt: string;
+        };
+        /** @description What an assistant does beside answering. */
+        AssistantFeatures: {
+            /**
+             * @description Whether answers carry citations (FR-CHAT-007).
+             * @default true
+             */
+            citations: boolean;
+            /**
+             * @description Whether a follow-up question is rewritten with the conversation before retrieval (Phase 5).
+             * @default false
+             */
+            multiTurn: boolean;
+            /**
+             * @description Whether the model adds key terms to the retrieval (Phase 5).
+             * @default false
+             */
+            keywordAnalysis: boolean;
+            /**
+             * @description Whether answers are read aloud (Phase 5).
+             * @default false
+             */
+            textToSpeech: boolean;
+        };
+        /** @description An assistant to create, or its settings to replace; a field left out takes its default. */
+        AssistantRequest: {
+            /** @description Its name, at most 128 characters. */
+            name: string;
+            /** @description What it is for, at most 2,000 characters. */
+            description?: null | string;
+            /** @description Its chat model; the workspace's default chat model when not given. */
+            chatModel?: null | string;
+            /** @description A preset, `precise` by default, whose values the manual ones replace when the preset is `manual`. */
+            preset?: null | string;
+            /**
+             * Format: double
+             * @description The temperature of a manual preset.
+             */
+            temperature?: null | number | string;
+            /**
+             * Format: double
+             * @description The top-p of a manual preset.
+             */
+            topP?: null | number | string;
+            /**
+             * Format: double
+             * @description The presence penalty of a manual preset.
+             */
+            presencePenalty?: null | number | string;
+            /**
+             * Format: double
+             * @description The frequency penalty of a manual preset.
+             */
+            frequencyPenalty?: null | number | string;
+            /**
+             * Format: int32
+             * @description The most tokens an answer has, for any preset.
+             */
+            maxOutputTokens?: null | number | string;
+            /** @description What it opens a conversation with. */
+            greeting?: null | string;
+            /** @description The datasets it answers from. */
+            datasets?: null | unknown[];
+            /** @description Its system prompt; the default one, with citation instructions, when not given. */
+            systemPrompt?: null | string;
+            /** @description The variables of the system prompt. */
+            variables?: null | components["schemas"]["PromptVariable"][];
+            retrieval?: null | components["schemas"]["RetrievalSettings"];
+            /** @description What it answers when retrieval finds nothing. */
+            emptyResponse?: null | string;
+            features?: null | components["schemas"]["AssistantFeatures"];
         };
         /** @description An audit record as the administration endpoints show it. */
         AuditEventResponse: {
@@ -1495,6 +1655,44 @@ export interface components {
              */
             tokens: number | string;
         };
+        /** @description A copy of an assistant with all its settings. */
+        DuplicateAssistantRequest: {
+            /** @description The copy's name; the original's with `(copy)` when not given. */
+            name?: null | string;
+        };
+        /**
+         * @description How a model generates (FR-CHAT-002): a preset, `precise`, `balanced` or `creative`, with the values
+         *     it stands for; or `manual` with the values given.
+         */
+        GenerationSettings: {
+            /** @description `precise`, `balanced`, `creative` or `manual`. */
+            preset: string;
+            /**
+             * Format: double
+             * @description From 0 to 2.
+             */
+            temperature: number | string;
+            /**
+             * Format: double
+             * @description From 0 to 1.
+             */
+            topP: number | string;
+            /**
+             * Format: double
+             * @description From −2 to 2.
+             */
+            presencePenalty: number | string;
+            /**
+             * Format: double
+             * @description From −2 to 2.
+             */
+            frequencyPenalty: number | string;
+            /**
+             * Format: int32
+             * @description From 1 to 1,000,000.
+             */
+            maxOutputTokens: number | string;
+        };
         /** @description How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11). */
         IndexerSettings: {
             /**
@@ -1762,6 +1960,18 @@ export interface components {
             updatedAt: string;
         };
         /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfAssistantDto: {
+            /** @description The items. */
+            items: components["schemas"]["AssistantDto"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
         PageOfChunkView: {
             /** @description The items. */
             items: components["schemas"]["ChunkView"][];
@@ -1973,6 +2183,13 @@ export interface components {
             timeZone: string;
             /** @description The theme. */
             theme: string;
+        };
+        /** @description A variable of the system prompt, written `{key}` in it and supplied with each request (FR-CHAT-003). */
+        PromptVariable: {
+            /** @description Its key: a letter or an underscore, then letters, digits or underscores; not `knowledge`. */
+            key: string;
+            /** @description Whether a request may leave it out; a required one left out is refused. */
+            optional: boolean;
         };
         ProviderHealthResponse: {
             instance: string;
@@ -8094,6 +8311,416 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetrievalResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListAssistants: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfAssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DuplicateAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["DuplicateAssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
                 };
             };
             /** @description Bad Request */

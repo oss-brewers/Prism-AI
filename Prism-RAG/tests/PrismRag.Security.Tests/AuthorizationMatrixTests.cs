@@ -76,7 +76,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     {
                         "anonymous" => _anonymous,
                         "stranger" => _stranger,
-                        "key" => await _host.KeyAsync(_owner, team, "chat:use"),
+                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
                         "viewer" => _viewer,
                         "editor" => _editor,
                         "admin" => _admin,
@@ -124,7 +124,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     {
                         "anonymous" => _anonymous,
                         "stranger" => _stranger,
-                        "key" => await _host.KeyAsync(_owner, team, "chat:use"),
+                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
                         "viewer" => _viewer,
                         "editor" => _editor,
                         "admin" => _admin,
@@ -164,6 +164,56 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
         failures.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Assistant_routes__answer_every_principal_as_a_private_resource_of_its_creator()
+    {
+        var failures = new List<string>();
+        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "assistant" }).ToList();
+        routes.Should().NotBeEmpty();
+        foreach (var route in routes)
+        {
+            foreach (var method in route.Methods)
+            {
+                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "admin", "owner", "editor" })
+                {
+                    // An assistant of its own for every call, made by the editor: private to them (FR-ID-023).
+                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
+                    var (assistant, _) = await ConversationSeeds.AssistantAsync(_editor, team, integrations: _owner);
+                    var path = RouteValue().Replace(route.Pattern.Replace("{assistantId}", assistant, StringComparison.Ordinal), _ => "x");
+                    var caller = principal switch
+                    {
+                        "anonymous" => _anonymous,
+                        "stranger" => _stranger,
+                        "key" => await _host.KeyAsync(_editor, team, WrongScope(route)),
+                        "viewer" => _viewer,
+                        "admin" => _admin,
+                        "owner" => _owner,
+                        _ => _editor,
+                    };
+
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PUT" ? "\"0\"" : null);
+                    var code = await SecurityHost.CodeOfAsync(response);
+                    var expected = principal switch
+                    {
+                        "anonymous" => "401",
+                        "key" => "403",
+                        "editor" => "through",
+                        _ => "404",
+                    };
+                    if (!Matches(expected, response.StatusCode, code))
+                    {
+                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
+                    }
+                }
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    // A scope the route does not require, so that a key that holds only it is refused for its scope.
+    private static string WrongScope(EndpointSecurityMetadata route) =>
+        route.Security is PermissionEndpoint { Scope: "chat:use" } ? "datasets:read" : "chat:use";
     // A shared dataset owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
     // workspace's admins delete it or change its sharing (design document 07, section 3).
     private static string ExpectedForSharedDataset(string principal, Permission permission) => principal switch

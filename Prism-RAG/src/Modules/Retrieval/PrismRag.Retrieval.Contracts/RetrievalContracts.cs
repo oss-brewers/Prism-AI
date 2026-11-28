@@ -45,6 +45,19 @@ public sealed record RetrievalSettings
 
     /// <summary>Whether results carry their text with the matched terms marked.</summary>
     public bool Highlight { get; init; } = true;
+
+    /// <summary>The first setting out of its range, as <c>field: what is wrong</c>, or null; the fusion is checked by the service, which knows the strategies.</summary>
+    public string? Problem() =>
+        SimilarityThreshold is < 0 or > 1 || double.IsNaN(SimilarityThreshold) ? "similarityThreshold: from 0 to 1."
+        : KeywordWeight is < 0 or > 1 || double.IsNaN(KeywordWeight) ? "keywordWeight: from 0 to 1."
+        : RerankCandidates is < 1 or > MaximumCandidates ? $"rerankCandidates: from 1 to {MaximumCandidates}."
+        : TopN < 1 || TopN > RerankCandidates ? "topN: from 1 to rerankCandidates."
+        : string.IsNullOrWhiteSpace(Fusion) ? "fusion: a fusion strategy."
+        : Kinds is { } kinds && (kinds.Count == 0 || kinds.Any(string.IsNullOrWhiteSpace)) ? "kinds: at least one kind, none blank; leave it out for every kind."
+        : null;
+
+    /// <summary>The most candidates a retrieval ranks.</summary>
+    public const int MaximumCandidates = 1024;
 }
 
 /// <summary>A retrieval: a question over datasets of the current workspace.</summary>
@@ -141,6 +154,13 @@ public interface IRetrievalService
     /// sees them: a dataset the user cannot see is not found.
     /// </summary>
     Task<Result<RetrievalResponse>> RetrieveAsync(RetrievalRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks ahead of any retrieval what an assistant saves for its retrievals: the settings in their ranges with a
+    /// fusion the service knows, and the datasets, if any, there for the caller and of one embedding model. A dataset the
+    /// caller cannot see is not found, as in a retrieval.
+    /// </summary>
+    Task<Result> CheckAsync(IReadOnlyList<DatasetId> datasets, RetrievalSettings settings, CancellationToken cancellationToken);
 }
 
 /// <summary>A passage supplied to a model for an answer, by the number it was shown under (design document 06, section 13).</summary>

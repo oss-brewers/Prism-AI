@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 2 | 0 | 0 | 7 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 3 | 0 | 0 | 6 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **36** | **0** | **0** | **80** |
+| **Total** |  | **131** | **15** | **37** | **0** | **0** | **79** |
 <!-- summary:end -->
 
 ## Work packages
@@ -120,7 +120,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12. Every consumer retrieves through `IRetrievalService`, and an architecture test holds it; see the record |
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | In review | 2026-11-28 |  | Complete; waits for WP-4.3. A knowledge engineer tunes retrieval in the browser and sees every score and step; see the record |
 | 4.5 | Citation service | M | 4.2 | Done | 2026-11-28 | 2026-11-28 | The WP-4.5 commit on master. Markers validated and similarity attribution with every threshold a pinned option; mutation 90 %; see the record |
-| 4.6 | Assistants | M | 3.1, 2.1 | Not started |  |  |  |
+| 4.6 | Assistants | M | 3.1, 2.1 | In review | 2026-11-28 |  | Complete; waits for WP-3.1 and WP-2.1. Assistants pass the authorization matrix as private resources; see the record |
 | 4.7 | Conversations and history | M | 4.6 | Not started |  |  |  |
 | 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | Not started |  |  |  |
 | 4.9 | OpenAI-compatible API | M | 4.8 | Not started |  |  |  |
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.6 — Assistants
+
+**State on 2026-11-28:** complete; waits for WP-3.1 and WP-2.1.
+
+| Delivered | Where |
+|---|---|
+| `AssistantId` (`ast_`) | `PrismRag.SharedKernel/Ids` |
+| The Conversations module: `AssistantDto`, `AssistantRequest`, `DuplicateAssistantRequest`, `GenerationSettings`, `PromptVariable`, `AssistantFeatures`, `ConversationsErrors`, `ConversationsResources` | `PrismRag.Conversations.Contracts` (new project) |
+| `Assistant`, `GenerationPresets`, `DefaultPrompts` with the default system prompt as a resource; the six handlers; `/assistants` routes with scope `chat:use`; `AssistantRefResolver`; `ConversationsDbContext` | `PrismRag.Conversations` (new project) |
+| Migration `Conversations/Initial` (table `assistants`, row-level security); the migrator, the API host and the test hosts migrate it; the relational schema is 1.13 | `PrismRag.Infrastructure.Migrations.Postgres`, `PrismRag.Migrator` |
+| `IRetrievalService.CheckAsync` and `RetrievalSettings.Problem` | `PrismRag.Retrieval.Contracts`, `PrismRag.Retrieval/Pipeline/RetrievalService.cs` |
+| The routes in the description and both clients | `openapi/v1.json`, `PrismRag.Client`, `prismrag-client-ts` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AssistantTests` (14), `AssistantCommandsTests` (6), `ListAssistantsTests` (1); and `AssistantHandlerTests` (3, the handlers' own refusals through the dispatcher), `RetrievalCheckTests` (3), the assistant case of `AuthorizationMatrixTests` and `AssistantSeeder` of the isolation suite. All pass |
+| Done when | Assistants pass the authorization matrix as private resources: on every assistant route the creator is let through, every other member is told it does not exist whatever their role, a stranger too, and a key without `chat:use` is refused |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Conversations` 100 % of lines and 97.77 % of branches (it was 94.85 % and 86.79 % before `AssistantHandlerTests` and the variable check without a generated expression); changed lines 46 of 46 |
+
+**Found on the way.** The authorization matrix probed every route with a key holding `chat:use` as the scope it lacks; the assistant routes need that scope, so the probe now holds a scope the route does not require. The presets had no documented values; they are those of the reference implementation and are now in design 06 §12.
 ### WP-4.5 — Citation service
 
 **State on 2026-11-28:** complete.
@@ -1724,3 +1744,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.5 | `ICitationService` | `AttributeAsync` | `AttributeAsync` and `RenderInline`, so that a client of another module renders inline markers through the contract; `SuppliedSource` may carry its vector, which stage B does not embed again |
 | 2026-11-28 | 4.5 | The numbers of stage B | The five of the plan | Also the vector weight (0.9) and the minimum of tokens (5), all in `AttributionOptions` under `PrismRag:Retrieval:Citations`, checked at start |
 | 2026-11-28 | 3.13 | The CLI tests after a login | A command follows the login at once | `CliRunner` waits, after a login, until the user's personal workspace is listed: it follows from an event the outbox delivers (FR-ID-010), and under load a command came first and was refused with `workspace.required` |
+| 2026-11-28 | 4.6 | Checking an assistant's datasets | Through `IPermissionService` | Through `IRetrievalService.CheckAsync`: Conversations depends on Retrieval and Models only, and Retrieval reads the datasets through Knowledge's `IDatasetCatalog`, with the read rule and the one-model rule a retrieval applies. `RetrievalSettings.Problem` gives an assistant the ranges of design 06 §1.1 |
+| 2026-11-28 | 4.6 | The avatar of an assistant | With the package | With the chat UI (WP-4.10), which shows it; the table has no avatar column yet |
+| 2026-11-28 | 4.6 | `assistants.dataset_ids` | `uuid[]` | `jsonb`, as the module's other lists; design 02 says so |
+| 2026-11-28 | 4.6 | The presets' values | Not stated | Precise 0.2/0.75/0.5/0.5, Balanced 0.5/0.85/0.2/0.3, Creative 0.8/0.9/0.1/0.1, with 4,096 output tokens; design 06 §12 |
+| 2026-11-28 | 4.6 | The authorization matrix's key | Holds `chat:use` | Holds a scope the route does not require, since the assistant routes require `chat:use` |

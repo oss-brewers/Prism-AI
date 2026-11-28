@@ -18,6 +18,7 @@
     <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
     <ProjectReference Include="../PrismRag.AI/PrismRag.AI.csproj" />
     <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
   </ItemGroup>
 
 </Project>

@@ -319,3 +319,22 @@ virtual PrismRag.SharedKernel.Error.EqualityContract.get -> System.Type!
 virtual PrismRag.SharedKernel.Error.Equals(PrismRag.SharedKernel.Error? other) -> bool
 virtual PrismRag.SharedKernel.Error.PrintMembers(System.Text.StringBuilder! builder) -> bool
 static PrismRag.SharedKernel.ContentHash.FromBytes(System.ReadOnlySpan<byte> sha256) -> PrismRag.SharedKernel.ContentHash
+~override PrismRag.SharedKernel.Ids.AssistantId.Equals(object obj) -> bool
+override PrismRag.SharedKernel.Ids.AssistantId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.AssistantId.ToString() -> string!
+PrismRag.SharedKernel.Ids.AssistantId
+PrismRag.SharedKernel.Ids.AssistantId.AssistantId() -> void
+PrismRag.SharedKernel.Ids.AssistantId.AssistantId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AssistantId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AssistantId.Equals(PrismRag.SharedKernel.Ids.AssistantId other) -> bool
+PrismRag.SharedKernel.Ids.AssistantId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.AssistantId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.AssistantId.Value.init -> void
+static PrismRag.SharedKernel.Ids.AssistantId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.New() -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.operator !=(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
+static PrismRag.SharedKernel.Ids.AssistantId.operator ==(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
+static PrismRag.SharedKernel.Ids.AssistantId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.AssistantId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AssistantId id) -> bool

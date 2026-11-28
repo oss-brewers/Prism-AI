@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.OpenApi;
+using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
@@ -38,6 +39,7 @@ internal static class ApiHost
         builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddIngestionModule(builder.Configuration);
         builder.Services.AddRetrievalModule(builder.Configuration);
+        builder.Services.AddConversationsModule();
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.

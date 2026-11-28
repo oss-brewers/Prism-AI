@@ -1605,6 +1605,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
@@ -1643,6 +1644,22 @@
           "WireMock.Net.Minimal": "[2.32.0, )",
           "xunit.v3.assert": "[4.0.3, )",
           "xunit.v3.extensibility.core": "[4.0.3, )"
+        }
+      },
+      "prismrag.conversations": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Conversations.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )",
+          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.conversations.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Retrieval.Contracts": "[0.1.0, )",
+          "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.identity": {
@@ -1685,6 +1702,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",

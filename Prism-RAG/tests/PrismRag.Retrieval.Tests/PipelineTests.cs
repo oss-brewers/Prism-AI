@@ -755,3 +755,51 @@ public sealed class PipelineOptionsTests
         new RetrievalOptions { Pipeline = new PipelineOptions { DenseTopK = 0 } }.Problem().Should().Contain("candidates");
     }
 }
+
+[Trait("Category", "Unit")]
+public sealed class RetrievalCheckTests
+{
+    private static async Task<Result> CheckAsync(RetrievalHarness harness, IReadOnlyList<DatasetId> datasets, RetrievalSettings? settings = null)
+    {
+        await using var scope = harness.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IRetrievalService>().CheckAsync(datasets, settings ?? RetrievalSettings.Default, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task No_datasets_and_readable_datasets_of_one_model__pass()
+    {
+        using var harness = new RetrievalHarness();
+
+        (await CheckAsync(harness, [])).IsSuccess.Should().BeTrue("an assistant may chat without datasets");
+        (await CheckAsync(harness, [harness.Dataset, harness.Dataset])).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Settings_out_of_range__an_unknown_fusion__an_unseen_dataset__and_two_models__are_refused()
+    {
+        using var harness = new RetrievalHarness();
+        var other = DatasetId.New();
+        harness.Catalog.Datasets[other] = new SearchableDataset(other, harness.Workspace, "Other", "en", "wide@main@scripted", 32, 0);
+
+        var range = await CheckAsync(harness, [], new RetrievalSettings { TopN = 100 });
+        var fusion = await CheckAsync(harness, [], new RetrievalSettings { Fusion = "unknown" });
+        var unseen = await CheckAsync(harness, [DatasetId.New()]);
+        var models = await CheckAsync(harness, [harness.Dataset, other]);
+
+        ((ValidationError)range.Error).Errors.Keys.Should().Equal("topN");
+        ((ValidationError)fusion.Error).Errors.Keys.Should().Equal("fusion");
+        unseen.Error.Code.Should().Be(RetrievalErrors.DatasetNotFound);
+        models.Error.Code.Should().Be(RetrievalErrors.EmbeddingModelsDiffer);
+    }
+
+    [Fact]
+    public void The_settings_check_their_own_ranges()
+    {
+        RetrievalSettings.Default.Problem().Should().BeNull();
+        new RetrievalSettings { Fusion = " " }.Problem().Should().StartWith("fusion");
+        new RetrievalSettings { RerankCandidates = RetrievalSettings.MaximumCandidates + 1 }.Problem().Should().StartWith("rerankCandidates");
+        new RetrievalSettings { Kinds = [] }.Problem().Should().StartWith("kinds");
+        FluentActions.Invoking(() => RetrievalService.SettingsProblem(null!, [])).Should().Throw<ArgumentNullException>();
+        FluentActions.Invoking(() => RetrievalService.SettingsProblem(RetrievalSettings.Default, null!)).Should().Throw<ArgumentNullException>();
+    }
+}

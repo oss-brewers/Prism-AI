@@ -182,6 +182,17 @@ Highlighting is the module's own: the text is analysed as it was for the index, 
 
 Orchestrated by `CompletionService` in the Conversations module around a `ChatClientAgent`.
 
+An assistant's generation settings are a preset or manual values (FR-CHAT-002). A preset sets four values; the most output tokens is a setting of its own beside any preset, 4,096 by default:
+
+| Preset | Temperature | Top-p | Presence penalty | Frequency penalty |
+|---|---|---|---|---|
+| `precise` (the default) | 0.2 | 0.75 | 0.5 | 0.5 |
+| `balanced` | 0.5 | 0.85 | 0.2 | 0.3 |
+| `creative` | 0.8 | 0.9 | 0.1 | 0.1 |
+| `manual` | 0 to 2 | 0 to 1 | −2 to 2 | −2 to 2 |
+
+The default system prompt tells the model to answer from the knowledge base, to say so when it does not hold the answer, and to write `[ID:n]` after each sentence that uses a passage; `{knowledge}` marks where the passages go. A system prompt without it, for an assistant with datasets, is saved with a warning. An assistant's datasets and retrieval settings are checked on save by `IRetrievalService.CheckAsync`, as a retrieval of them would be: datasets the creator can see, of one embedding model.
+
 1. **Load** assistant, conversation and the user's message; resolve the chat model and its context window *C* and maximum output *O*.
 2. **Short-circuit.** No datasets → skip retrieval. Datasets but an empty retrieval result and an `emptyResponse` configured → return that text without calling the model (FR-CHAT-005).
 3. **Retrieve** through `KnowledgeContextProvider` (document 04, section 3.2) with the assistant's settings; emit `retrieval.completed`.
