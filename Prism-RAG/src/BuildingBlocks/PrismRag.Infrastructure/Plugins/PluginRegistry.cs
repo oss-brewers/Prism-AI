@@ -32,7 +32,11 @@ public sealed record PluginEntry(PluginManifest Manifest, PluginOrigin Origin, P
 /// <param name="Key">The provider key of an infrastructure port, or null for a catalogue port.</param>
 /// <param name="PluginId">The plugin that registered it.</param>
 /// <param name="ImplementationType">The implementing type.</param>
-public sealed record PortRegistration(PortId Port, string? Key, string PluginId, Type ImplementationType);
+public sealed record PortRegistration(PortId Port, string? Key, string PluginId, Type ImplementationType)
+{
+    /// <summary>The port interface the provider is registered as, for an infrastructure port; null for a catalogue port.</summary>
+    public Type? ServiceType { get; init; }
+}
 
 /// <summary>A health check a plugin registered.</summary>
 /// <param name="PluginId">The plugin that registered it.</param>
@@ -113,6 +117,15 @@ public sealed class PluginRegistry
         lock (_gate)
         {
             return _registrations.Find(registration => registration.Port == port && registration.Key == key);
+        }
+    }
+
+    /// <summary>The port whose providers are registered as the given interface, or null when none is.</summary>
+    public PortId? PortOf(Type serviceType)
+    {
+        lock (_gate)
+        {
+            return _registrations.Find(registration => registration.ServiceType == serviceType)?.Port;
         }
     }
 

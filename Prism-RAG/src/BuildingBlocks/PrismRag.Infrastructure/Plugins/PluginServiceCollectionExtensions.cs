@@ -50,6 +50,16 @@ public static class PluginServiceCollectionExtensions
         AddSelected<IEventBus>(services);
         AddSelected<ILeaseProvider>(services);
 
+        // A port whose interface lives in another contract assembly, such as the workflow host, is selected the same way.
+        foreach (var serviceType in registry.Registrations
+                     .Where(registration => registration.ServiceType is { } type && !InfrastructurePorts.TryGetPort(type, out _))
+                     .Select(registration => registration.ServiceType!)
+                     .Distinct())
+        {
+            var resolver = typeof(PortResolver<>).MakeGenericType(serviceType);
+            services.TryAdd(ServiceDescriptor.Singleton(serviceType, provider => ((IPortResolver)provider.GetRequiredService(resolver)).ResolveProvider()));
+        }
+
         // Every value the secret store reveals is masked in the logs from then on.
         services.AddSingleton<ISecretStore>(provider =>
         {

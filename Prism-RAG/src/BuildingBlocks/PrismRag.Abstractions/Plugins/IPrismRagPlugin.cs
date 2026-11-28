@@ -76,6 +76,16 @@ public interface IPluginBuilder
     IPluginBuilder AddUsageSink<T>(string key)
         where T : class, IUsageSink;
 
+    /// <summary>
+    /// Registers a provider of an infrastructure port whose interface lives in another contract assembly, such as the
+    /// workflow host, under a provider key. The typed methods of those assemblies call it; a plugin calls them.
+    /// </summary>
+    /// <typeparam name="TPort">The port interface.</typeparam>
+    /// <typeparam name="TImplementation">The implementation.</typeparam>
+    IPluginBuilder AddProvider<TPort, TImplementation>(PortId port, string key)
+        where TPort : class
+        where TImplementation : class, TPort;
+
     /// <summary>Adds a model provider to the catalogue.</summary>
     IPluginBuilder AddModelProvider<T>()
         where T : class, IModelProviderPlugin;

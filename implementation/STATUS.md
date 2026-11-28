@@ -2,7 +2,7 @@
 
 Tracks every work package of the [implementation plan](README.md). The phase files define the work packages; this file records where each one stands. Update it in the same commit that changes a work package's state.
 
-**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4 and WP-3.5 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
+**Last updated:** 2026-11-27 · **Current phase:** 0 — Foundations (closing; every work package done or with a person), 1 — Platform Core and 2 — Model Gateway (every work package complete), and 3 — Knowledge and Ingestion · **Done:** WP-0.1 to WP-0.7, WP-1.5, WP-2.4, WP-3.4, WP-3.5 and WP-3.15 · **In review:** WP-0.8 and WP-0.9 (their reports await review; WP-0.9 also needs a hand-labelled page set) and WP-0.10 (one check is left for a person: see its record), and WP-1.1 to WP-1.3 (complete; they wait only for WP-0.10, on which WP-1.1 depends), and WP-1.4 (complete but for a look at the queue metrics in the dashboard) and WP-1.6 (complete; waits for WP-1.1) and WP-1.7 to WP-1.12 and WP-2.1 to WP-2.3 (complete; they wait for WP-1.1 or WP-1.2) and WP-2.5 (complete but for a Live run with credentials) and WP-2.6 to WP-2.9 (complete; they wait for WP-2.5, WP-2.3, WP-2.1 or WP-1.12) and WP-3.1 (complete; waits for WP-2.1) and WP-3.2 (complete; waits for WP-3.1) and WP-3.3 (complete; waits for WP-1.1) and WP-3.7 to WP-3.9 (complete; their golden files wait for a review) · **Waiting on something outside the repository:** WP-3.14 (an update of Prism Flowline; see its record)
 
 The code lives in the `Prism-RAG/` folder of this repository. Commands in this file are run from that folder.
 
@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 2 | 6 | 0 | 0 | 7 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 6 | 0 | 0 | 6 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **11** | **28** | **0** | **0** | **92** |
+| **Total** |  | **131** | **12** | **28** | **0** | **0** | **91** |
 <!-- summary:end -->
 
 ## Work packages
@@ -109,7 +109,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | Not started |  |  |  |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | Not started |  |  |  |
 | 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | Not started |  |  |  |
-| 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Not started |  |  |  |
+| 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Done | 2026-11-27 | 2026-11-27 | The WP-3.15 commit on master; the kit passes on the in-memory host with no case skipped; see the record |
 
 ### Phase 4 — Retrieval and Chat (R1)
 
@@ -1154,6 +1154,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-3.15 — Workflow host port, in-memory host and conformance kit
+
+**State on 2026-11-27:** done.
+
+| Delivered | Where |
+|---|---|
+| `PortId.WorkflowHost`, the twenty-fourth port id and the ninth infrastructure port; `IPluginBuilder.AddProvider<TPort, TImplementation>` for a provider whose port interface lives in another contract assembly | `src/BuildingBlocks/PrismRag.Abstractions/Plugins` |
+| `IWorkflowHost`, `WorkflowHostDescriptor`, `WorkflowHostCapabilities`, `HostStartRequest`, `HostStartMode`, `WorkflowRef`, `RunKind`, `HostReply`, `HostEvent`, `HostEventKinds`, `HostEventSerializer`, `HostRunState`, `HostRunStatus`, `HostPendingRequest`, `IWorkflowSource`, `IHostRunObserver`, `AddWorkflowHost` | `src/BuildingBlocks/PrismRag.Abstractions.Agents/WorkflowHosting.cs` |
+| The workflow host is a required port: `PrismRag:Plugins:WorkflowHost:Provider` is checked at start-up, and the resolver serves a port known by the interface its providers are registered as | `src/BuildingBlocks/PrismRag.Infrastructure/Plugins` |
+| `InMemoryWorkflowHost` (`memory`, in `testing.memory`) with `InMemoryWorkflowHostState`, `InMemoryCheckpointStore` and `KitWorkflows` | `tests/PrismRag.Testing/Plugins` |
+| `TCK-WORKFLOWHOST`: `WorkflowHostConformanceTests<TFixture>`, `WorkflowHostFixture`, `RecordingRunObserver` | `tests/PrismRag.Conformance/WorkflowHostConformanceTests.cs` |
+| The development settings select `memory` for the workflow host until the built-in host of WP-3.6 | `appsettings.Development.json` of the API and the worker |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `WorkflowHostContractTests` (22), the public API baselines of both contract projects, the additions to `PortResolverTests` (5), `InMemoryWorkflowHostConformance` (12 cases, none skipped; green in five runs in a row), `KitWorkflowsTests` (8), `InMemoryWorkflowHostTests` (4). All pass |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 1,861; component 367; conformance 900 (30 skipped by capability, as before); integration 105 (1 skipped, as before); end-to-end 6; security 12; architecture 258. The coverage gate passes, with the 47 changed lines all covered |
+
+**Found on the way.** The port's methods named a run by its id alone, so the kit's case that a run of one workspace cannot be observed, answered or cancelled from another had nothing to check against; every method but the start now names the workspace too, as the other ports do, and `HostRunState` carries it for the observer. `WorkflowRef` named a `RunKind` that no contract defined; it is in the agent contracts with the kinds of the `runs` table. The infrastructure resolved providers by a fixed map of port interfaces that cannot name one from the agent contracts; a registration now records the interface it is registered as. The framework re-raises a pending request when a run is resumed from its checkpoint, so the in-memory host answers it there from the stored reply.
+
 ## Deviations and decisions log
 
 Differences between the plan and what was built, and decisions taken while building. The plan documents are corrected in the same commit, so the plan and the code agree.
@@ -1433,3 +1453,6 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-27 | 3.9 | Text of a table chunk | Not stated | The caption and cells, the HTML in `Fields.html`; warnings and block types in `Fields.warnings` and `Fields.blockTypes`; design 05 §8.1 says so |
 | 2026-11-27 | 3.9 | Default delimiters | A line break and sentence-ending punctuation | Without the full stop; D11 in `todo.md` |
 | 2026-11-27 | 3.9 | Context windows | Range not stated | 0 to 2,048 tokens |
+| 2026-11-27 | 3.15 | The workflow host port names a run | By its id | By its id and its workspace, on every method but the start; `HostRunState` carries the workspace. Design 03 §7.7 says so |
+| 2026-11-27 | 3.15 | `RunKind`, `HostEventSerializer` | Not named | `RunKind` (agent, pipeline, compile, iteration child) and `HostEventSerializer` in the agent contracts |
+| 2026-11-27 | 3.15 | Selecting the workflow host | `PortSelectionOptions.WorkflowHost` | The port is among `PortSelectionOptions.RequiredPorts`; `IPluginBuilder.AddProvider<TPort, TImplementation>` registers its providers, and each registration records its port interface |

@@ -20,7 +20,7 @@ public sealed class PortSelectionOptions
     /// sandbox the code tools are unavailable, and without a usage sink usage is not exported.
     /// </summary>
     public static IReadOnlyList<PortId> RequiredPorts { get; } =
-        [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore];
+        [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.WorkflowHost];
 
     /// <summary>Reads the selection from configuration.</summary>
     public static PortSelectionOptions FromConfiguration(IConfiguration configuration)
@@ -55,7 +55,7 @@ public sealed class PortSelectionOptions
 /// names the setting and lists the keys that are available.
 /// </summary>
 /// <typeparam name="TPort">The port interface, for example <c>IBlobStore</c>.</typeparam>
-public sealed class PortResolver<TPort>
+public sealed class PortResolver<TPort> : IPortResolver
     where TPort : class
 {
     private readonly IServiceProvider _services;
@@ -70,9 +70,12 @@ public sealed class PortResolver<TPort>
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(registry);
 
+        // The ports of the core contracts are known here; one whose interface lives in another contract assembly is
+        // known by the interface its providers were registered as.
         if (!InfrastructurePorts.TryGetPort(typeof(TPort), out var port))
         {
-            throw new InvalidOperationException($"{typeof(TPort).Name} is not an infrastructure port, so no provider is selected for it by configuration.");
+            port = registry.PortOf(typeof(TPort))
+                ?? throw new InvalidOperationException($"{typeof(TPort).Name} is not an infrastructure port, so no provider is selected for it by configuration.");
         }
 
         Port = port;
@@ -94,6 +97,9 @@ public sealed class PortResolver<TPort>
             ? provider
             : throw PortErrors.NotSelected(Port, _registry);
 
+    /// <inheritdoc />
+    object IPortResolver.ResolveProvider() => Resolve();
+
     /// <summary>Returns the selected provider, or false when none is selected.</summary>
     /// <exception cref="PluginLoadException">A provider is selected, but its key is not registered.</exception>
     public bool TryResolve([NotNullWhen(true)] out TPort? provider)
@@ -112,6 +118,13 @@ public sealed class PortResolver<TPort>
         provider = _services.GetRequiredKeyedService<TPort>(key);
         return true;
     }
+}
+
+/// <summary>A port resolver whose port type is known only at run time.</summary>
+internal interface IPortResolver
+{
+    /// <summary>Returns the selected provider.</summary>
+    object ResolveProvider();
 }
 
 /// <summary>The messages for a port without a usable provider.</summary>

@@ -362,11 +362,11 @@ PrismRag.Abstractions.Documents.ChunkerOptions.<Clone>$() -> PrismRag.Abstractio
 PrismRag.Abstractions.Documents.ChunkerOptions.ChunkerOptions(PrismRag.SharedKernel.Ids.DocumentId Document) -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.CountTokens.get -> System.Func<string!, int>?
 PrismRag.Abstractions.Documents.ChunkerOptions.CountTokens.init -> void
-PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.get -> int?
-PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.init -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document) -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Abstractions.Documents.ChunkerOptions.Document.init -> void
+PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.get -> int?
+PrismRag.Abstractions.Documents.ChunkerOptions.EmbeddingInputLimit.init -> void
 PrismRag.Abstractions.Documents.ChunkerOptions.Equals(PrismRag.Abstractions.Documents.ChunkerOptions? other) -> bool
 PrismRag.Abstractions.Documents.ChunkerOptions.Settings.get -> System.Text.Json.JsonElement?
 PrismRag.Abstractions.Documents.ChunkerOptions.Settings.init -> void
@@ -1265,6 +1265,7 @@ PrismRag.Abstractions.Plugins.IPluginBuilder.AddKnowledgeCompiler<T>() -> PrismR
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLayoutAnalyzer<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddLeaseProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddModelProvider<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
+PrismRag.Abstractions.Plugins.IPluginBuilder.AddProvider<TPort, TImplementation>(PrismRag.Abstractions.Plugins.PortId port, string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddRetrievalStep<T>() -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddSearchIndexProvider<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
 PrismRag.Abstractions.Plugins.IPluginBuilder.AddSecretStore<T>(string! key) -> PrismRag.Abstractions.Plugins.IPluginBuilder!
@@ -2776,6 +2777,7 @@ static PrismRag.Abstractions.Plugins.PortId.SecretStore.get -> PrismRag.Abstract
 static PrismRag.Abstractions.Plugins.PortId.TextAnalyzer.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.UsageSink.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.WebSearch.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Plugins.PortId.WorkflowHost.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.WorkflowNode.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Plugins.PortId.operator !=(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool
 static PrismRag.Abstractions.Plugins.PortId.operator ==(PrismRag.Abstractions.Plugins.PortId left, PrismRag.Abstractions.Plugins.PortId right) -> bool

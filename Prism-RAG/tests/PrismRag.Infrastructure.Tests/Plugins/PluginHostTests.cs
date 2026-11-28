@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Storage;
@@ -18,7 +19,7 @@ public sealed class PluginHostTests
         var registry = Load([TestPlugins.Blob()], TestPlugins.Enable("test.blob"));
 
         registry.Find("test.blob")!.Status.Should().Be(PluginStatus.Enabled);
-        registry.Registrations.Should().ContainSingle().Which.Should().Be(new PortRegistration(PortId.BlobStore, "fake", "test.blob", typeof(FakeBlobStore)));
+        registry.Registrations.Should().ContainSingle().Which.Should().Be(new PortRegistration(PortId.BlobStore, "fake", "test.blob", typeof(FakeBlobStore)) { ServiceType = typeof(IBlobStore) });
         using var provider = _services.BuildServiceProvider();
         provider.GetRequiredKeyedService<IBlobStore>("fake").Should().BeOfType<FakeBlobStore>();
     }
@@ -300,6 +301,7 @@ public sealed class PluginHostTests
             .AddSecretStore<FakeSecretStore>("fake")
             .AddCodeSandbox<FakeSandbox>("fake")
             .AddUsageSink<FakeUsageSink>("fake")
+            .AddWorkflowHost<FakeWorkflowHost>("fake")
             .AddModelProvider<FakeModelProvider>()
             .AddDocumentParser<FakeParser>()
             .AddLayoutAnalyzer<FakeLayoutAnalyzer>()

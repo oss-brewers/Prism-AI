@@ -57,28 +57,40 @@ internal sealed class PluginBuilder(
     public IHostEnvironment Environment { get; } = environment;
 
     public IPluginBuilder AddSearchIndexProvider<T>(string key)
-        where T : class, ISearchIndexProvider => AddProvider<ISearchIndexProvider, T>(PortId.SearchIndex, key);
+        where T : class, ISearchIndexProvider => AddKeyed<ISearchIndexProvider, T>(PortId.SearchIndex, key);
 
     public IPluginBuilder AddBlobStore<T>(string key)
-        where T : class, IBlobStore => AddProvider<IBlobStore, T>(PortId.BlobStore, key);
+        where T : class, IBlobStore => AddKeyed<IBlobStore, T>(PortId.BlobStore, key);
 
     public IPluginBuilder AddJobQueue<T>(string key)
-        where T : class, IJobQueue => AddProvider<IJobQueue, T>(PortId.JobQueue, key);
+        where T : class, IJobQueue => AddKeyed<IJobQueue, T>(PortId.JobQueue, key);
 
     public IPluginBuilder AddEventBus<T>(string key)
-        where T : class, IEventBus => AddProvider<IEventBus, T>(PortId.EventBus, key);
+        where T : class, IEventBus => AddKeyed<IEventBus, T>(PortId.EventBus, key);
 
     public IPluginBuilder AddLeaseProvider<T>(string key)
-        where T : class, ILeaseProvider => AddProvider<ILeaseProvider, T>(PortId.Leases, key);
+        where T : class, ILeaseProvider => AddKeyed<ILeaseProvider, T>(PortId.Leases, key);
 
     public IPluginBuilder AddSecretStore<T>(string key)
-        where T : class, ISecretStore => AddProvider<ISecretStore, T>(PortId.SecretStore, key);
+        where T : class, ISecretStore => AddKeyed<ISecretStore, T>(PortId.SecretStore, key);
 
     public IPluginBuilder AddCodeSandbox<T>(string key)
-        where T : class, ICodeSandbox => AddProvider<ICodeSandbox, T>(PortId.Sandbox, key);
+        where T : class, ICodeSandbox => AddKeyed<ICodeSandbox, T>(PortId.Sandbox, key);
 
     public IPluginBuilder AddUsageSink<T>(string key)
-        where T : class, IUsageSink => AddProvider<IUsageSink, T>(PortId.UsageSink, key);
+        where T : class, IUsageSink => AddKeyed<IUsageSink, T>(PortId.UsageSink, key);
+
+    public IPluginBuilder AddProvider<TPort, TImplementation>(PortId port, string key)
+        where TPort : class
+        where TImplementation : class, TPort
+    {
+        if (!port.IsInfrastructure)
+        {
+            throw new ArgumentException($"{port} is a catalogue port; only an infrastructure port has providers under keys.", nameof(port));
+        }
+
+        return AddKeyed<TPort, TImplementation>(port, key);
+    }
 
     public IPluginBuilder AddModelProvider<T>()
         where T : class, IModelProviderPlugin => AddToCatalogue<IModelProviderPlugin, T>(PortId.ModelProvider);
@@ -138,7 +150,7 @@ internal sealed class PluginBuilder(
         }
     }
 
-    private PluginBuilder AddProvider<TPort, TImplementation>(PortId port, string key)
+    private PluginBuilder AddKeyed<TPort, TImplementation>(PortId port, string key)
         where TPort : class
         where TImplementation : class, TPort
     {
@@ -163,7 +175,7 @@ internal sealed class PluginBuilder(
         }
 
         Services.AddKeyedSingleton<TPort, TImplementation>(key);
-        registry.Add(new PortRegistration(port, key, manifest.Id, typeof(TImplementation)));
+        registry.Add(new PortRegistration(port, key, manifest.Id, typeof(TImplementation)) { ServiceType = typeof(TPort) });
         return this;
     }
 

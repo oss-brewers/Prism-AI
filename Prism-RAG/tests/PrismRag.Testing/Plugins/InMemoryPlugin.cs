@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Testing.Plugins;
 
@@ -26,7 +27,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         DisplayName = "In-memory providers (testing)",
         Version = new Version(1, 0, 0),
         ContractVersion = ContractVersion.Current,
-        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.ModelProvider],
+        Implements = [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.Sandbox, PortId.WorkflowHost, PortId.ModelProvider],
         Stability = PluginStability.Preview,
         License = "Apache-2.0",
     };
@@ -42,6 +43,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
         ["PrismRag:Plugins:Leases:Provider"] = ProviderKey,
         ["PrismRag:Plugins:SecretStore:Provider"] = ProviderKey,
         ["PrismRag:Plugins:Sandbox:Provider"] = ProviderKey,
+        ["PrismRag:Plugins:WorkflowHost:Provider"] = ProviderKey,
     };
 
     /// <inheritdoc />
@@ -51,6 +53,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
 
         // The implementations take their time from the host, so a test that registers a fake clock controls them all.
         builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.TryAddSingleton<InMemoryWorkflowHostState>();
         builder
             .AddSearchIndexProvider<InMemorySearchIndexProvider>(ProviderKey)
             .AddBlobStore<InMemoryBlobStore>(ProviderKey)
@@ -59,6 +62,7 @@ public sealed class InMemoryPlugin : IPrismRagPlugin
             .AddLeaseProvider<InMemoryLeaseProvider>(ProviderKey)
             .AddSecretStore<InMemorySecretStore>(ProviderKey)
             .AddCodeSandbox<FakeSandbox>(ProviderKey)
+            .AddWorkflowHost<InMemoryWorkflowHost>(ProviderKey)
             .AddModelProvider<Models.ScriptedModelProvider>()
             .AddModelProvider<Models.UnreachableModelProvider>();
     }

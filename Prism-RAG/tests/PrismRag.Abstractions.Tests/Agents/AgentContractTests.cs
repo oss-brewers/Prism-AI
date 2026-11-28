@@ -194,6 +194,16 @@ public sealed class PluginBuilderAgentExtensionsTests
         public IPluginBuilder AddUsageSink<T>(string key)
             where T : class, PrismRag.Abstractions.Operations.IUsageSink => this;
 
+        public List<(PortId Port, string Key, Type Service, Type Implementation)> Providers { get; } = [];
+
+        public IPluginBuilder AddProvider<TPort, TImplementation>(PortId port, string key)
+            where TPort : class
+            where TImplementation : class, TPort
+        {
+            Providers.Add((port, key, typeof(TPort), typeof(TImplementation)));
+            return this;
+        }
+
         public IPluginBuilder AddModelProvider<T>()
             where T : class, PrismRag.Abstractions.Models.IModelProviderPlugin => this;
 

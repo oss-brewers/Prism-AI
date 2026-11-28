@@ -28,6 +28,17 @@ public static class PluginBuilderAgentExtensions
         return builder;
     }
 
+    /// <summary>
+    /// Registers a workflow host under a provider key. The setting <c>PrismRag:Plugins:WorkflowHost:Provider</c> selects
+    /// the one that <see cref="IWorkflowHost"/> resolves to.
+    /// </summary>
+    public static IPluginBuilder AddWorkflowHost<T>(this IPluginBuilder builder, string key)
+        where T : class, IWorkflowHost
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.AddProvider<IWorkflowHost, T>(PortId.WorkflowHost, key);
+    }
+
     /// <summary>Adds a context provider factory to the catalogue. Adding the same type twice has no further effect.</summary>
     public static IPluginBuilder AddContextProviderFactory<T>(this IPluginBuilder builder)
         where T : class, IContextProviderFactory

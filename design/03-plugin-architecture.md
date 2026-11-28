@@ -496,10 +496,10 @@ public interface IWorkflowHost                    // infrastructure port: execut
 {
     WorkflowHostDescriptor Descriptor { get; }    // id, capabilities
     Task StartAsync(HostStartRequest request, CancellationToken ct);            // the caller chooses the run id; a second start with the same id is ignored
-    Task ReplyAsync(RunId run, HostReply reply, CancellationToken ct);          // answers a pending request; idempotent on the request id; the run continues on any replica
-    Task CancelAsync(RunId run, CancellationToken ct);
-    IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, long afterSequence, CancellationToken ct);   // stored events after the sequence, then live ones, until the run rests
-    Task<HostRunState?> GetStateAsync(RunId run, CancellationToken ct);         // status, last sequence, pending requests; null for an unknown run
+    Task ReplyAsync(RunId run, WorkspaceId workspace, HostReply reply, CancellationToken ct);          // answers a pending request; idempotent on the request id; the run continues on any replica
+    Task CancelAsync(RunId run, WorkspaceId workspace, CancellationToken ct);
+    IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, CancellationToken ct);   // stored events after the sequence, then live ones, until the run rests
+    Task<HostRunState?> GetStateAsync(RunId run, WorkspaceId workspace, CancellationToken ct);         // status, last sequence, pending requests; null for an unknown run
     Task<HealthReport> CheckHealthAsync(CancellationToken ct);
 }
 
@@ -507,7 +507,9 @@ public sealed record HostStartRequest(RunId Run, WorkspaceId Workspace, Workflow
 public sealed record WorkflowRef(string DefinitionId, string VersionHash, RunKind Kind);     // what a host stores of a workflow; never the graph
 public sealed record HostReply(string RequestId, JsonElement Payload);
 public sealed record HostEvent(RunId Run, long Sequence, DateTimeOffset At, string Kind, string? ExecutorId, JsonElement Payload);     // serialisable; kinds in document 04, section 6.7
-public sealed record HostRunState(RunId Run, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);
+public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);   // statuses: Pending, Running, Suspended, Completed, Failed, Cancelled
+public enum RunKind { Agent, Pipeline, Compile, IterationChild }   // the kind column of runs
+public static class HostEventSerializer { /* Serialize and Deserialize, through a source-generated context */ }
 
 [Flags] public enum WorkflowHostCapabilities { None = 0, ApprovalPolicies = 1, ExternalOperations = 2, Rerun = 4 }
 
@@ -535,7 +537,7 @@ public interface ICodeSandbox
 
 Tools are `Microsoft.Extensions.AI` `AITool` instances (normally `AIFunction`), so anything the ecosystem produces — including MCP tools from the official client — plugs in unchanged.
 
-A workflow host never sees a canvas, a module or a model. It is given a reference to a workflow and asks `IWorkflowSource` for the graph whenever it needs one, which is what lets a run resume in another process. It stores events in a serialisable form of its own; the public run events are projected from them by `PrismRag.AI`. It takes its checkpoint store from the container (`ICheckpointStore<JsonElement>`, which `PrismRag.AI` registers), so checkpoints have one format and one home under every host. The capabilities say what a host offers beyond the contract: approval policies set outside the workflow, an operations interface of its own, and reruns. Nothing in the platform depends on them.
+Every method but `StartAsync` names the run's workspace as well as its id, as the other ports name the workspace of what they touch: a run of another workspace is, to the host, a run that does not exist, so it cannot be observed, answered or cancelled from there. A workflow host never sees a canvas, a module or a model. It is given a reference to a workflow and asks `IWorkflowSource` for the graph whenever it needs one, which is what lets a run resume in another process. It stores events in a serialisable form of its own; the public run events are projected from them by `PrismRag.AI`. It takes its checkpoint store from the container (`ICheckpointStore<JsonElement>`, which `PrismRag.AI` registers), so checkpoints have one format and one home under every host. The capabilities say what a host offers beyond the contract: approval policies set outside the workflow, an operations interface of its own, and reruns. Nothing in the platform depends on them.
 
 ### 7.8 Security and operations
 

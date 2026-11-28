@@ -98,7 +98,7 @@ public sealed partial class PluginStartupValidator(
 
             try
             {
-                services.GetRequiredKeyedService(InfrastructurePorts.ServiceType(port), key);
+                services.GetRequiredKeyedService(registration.ServiceType ?? InfrastructurePorts.ServiceType(port), key);
             }
             catch (InvalidOperationException exception)
             {

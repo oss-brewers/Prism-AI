@@ -33,6 +33,9 @@ public readonly record struct PortId(string Value)
     /// <summary>The usage sink.</summary>
     public static PortId UsageSink { get; } = new("UsageSink");
 
+    /// <summary>The workflow host, which executes runs and keeps them durable (ADR-028).</summary>
+    public static PortId WorkflowHost { get; } = new("WorkflowHost");
+
     // Catalogue ports: many implementations are active together.
 
     /// <summary>Model providers.</summary>
@@ -82,7 +85,7 @@ public readonly record struct PortId(string Value)
 
     /// <summary>The infrastructure ports, in the order the host checks them at start-up.</summary>
     public static IReadOnlyList<PortId> Infrastructure { get; } =
-        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink];
+        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost];
 
     /// <summary>True for a port that one named provider serves; false for a catalogue port.</summary>
     public bool IsInfrastructure => Infrastructure.Contains(this);
