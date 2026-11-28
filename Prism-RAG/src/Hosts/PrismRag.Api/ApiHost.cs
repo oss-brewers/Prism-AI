@@ -9,6 +9,7 @@ using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Models;
 using PrismRag.Platform;
+using PrismRag.Retrieval;
 using PrismRag.ServiceDefaults;
 
 namespace PrismRag.Api;
@@ -36,6 +37,7 @@ internal static class ApiHost
         builder.Services.AddModelsModule(builder.Configuration);
         builder.Services.AddKnowledgeModule(builder.Configuration);
         builder.Services.AddIngestionModule(builder.Configuration);
+        builder.Services.AddRetrievalModule(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.

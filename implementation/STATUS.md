@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
+| 4 — Retrieval and Chat | R1 | 12 | 1 | 0 | 0 | 0 | 11 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **34** | **0** | **0** | **85** |
+| **Total** |  | **131** | **13** | **34** | **0** | **0** | **84** |
 <!-- summary:end -->
 
 ## Work packages
@@ -115,7 +115,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 4.1 | Query analysis | L | 3.4 | Not started |  |  |  |
+| 4.1 | Query analysis | L | 3.4 | Done | 2026-11-28 | 2026-11-28 | The WP-4.1 commit on master. Every default of design 06 §5 is a validated option with a test pinning it; mutation score 82 %; see the record |
 | 4.2 | Fusion and ranking | M | 4.1 | Not started |  |  |  |
 | 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | Not started |  |  |  |
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | Not started |  |  |  |
@@ -1171,6 +1171,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.1 — Query analysis
+
+**State on 2026-11-28:** complete.
+
+| Delivered | Where |
+|---|---|
+| The Retrieval module, `PrismRag.Retrieval`, registered by the API host; its test project | `src/Modules/Retrieval`, `tests/PrismRag.Retrieval.Tests` |
+| `IQueryAnalyzer`, `QueryAnalyzer`, `QueryNormalizer`, `ITermWeighter`, `TermWeighter`, `GeneralTermStatistics`, `ICorpusStatistics` with `NoCorpusStatistics`, `ISynonymProvider` with `BundledSynonymProvider`, `WorkspaceSynonymProvider` and `CompositeSynonymProvider`, `PhraseBuilder`, `LexicalQueryBuilder`, `AnalyzedQuery`; the setting `retrieval.synonyms` | `PrismRag.Retrieval/Analysis` |
+| `RetrievalOptions` and `QueryAnalysisOptions`, every number of design 06 §5 with its default, validated at start | `PrismRag.Retrieval/RetrievalOptions.cs` |
+| Bundled resources: question words and seed synonyms for `en`, `de`, `fr`, `es`, and the general frequency table | `PrismRag.Retrieval/Analysis/Resources` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `QueryNormalizerTests` (4 cases, 13 runs), `TermWeighterTests` (4), `SynonymProviderTests` (3), `PhraseBuilderTests` (1), `LexicalQueryBuilderTests` (4), `QueryAnalyzerGoldenTests` (20 queries in four languages), `QueryAnalyzerProperties` (CsCheck, 600 inputs); and `RetrievalOptionsTests` and `QueryAnalyzerTests`. All pass |
+| Mutation | 82.0 % (target 80 %): 261 mutants killed, 43 survived, 15 not covered, of 424 made |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 2,032; component 433; conformance 928 (30 skipped by capability, as before); integration 117 (1 skipped, as before); end-to-end 6; security 12; architecture 278. Coverage: `PrismRag.Retrieval` 99.5 % line and 97.1 % branch |
+
+**Found on the way.** A module may not reference a plugin, so the general frequency table of the standard analyser is not reachable from Retrieval: the module bundles its own copy. The analyser drops stop words in query mode and keeps them in index mode, so a stop word is found by comparing the two, with no change to the analyser port. `string.Normalize` throws on a lone surrogate, which a property test's arbitrary text holds; the normaliser replaces one with U+FFFD first. The dataset dialog of WP-3.13 proposed the language `English`, which passes the dataset's check but is no language tag: no analyser would stem for it. It now proposes `en`, and says a tag is wanted. Prettier formats the golden snapshot as it formats any JSON file, so the snapshot is compared as JSON, not as text, as the parsers' golden files are.
 ### WP-3.13 — Dataset and document UI, progress stream, CLI
 
 **State on 2026-11-28:** complete; in review until WP-3.12 and WP-1.12, on which it depends, are done.
@@ -1612,3 +1630,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.13 | `IChunkStore` | `ListAsync(document, offset, limit)` | `ListAsync(dataset, document, search, offset, limit)`, null when the dataset has no such document, and `GetAsync(dataset, document, chunkId)`, so that the route answers 404 for another dataset's document |
 | 2026-11-28 | 3.14 | Question 5: a reply given on the second replica | A test that replies on the second replica and a second reply that changes nothing | Not written: Flowline has no reply to a request port. The test asserts the suspension with no lease, and that no reply operation exists, so that it fails when Flowline adds one |
 | 2026-11-28 | 3.14 | Question 2: "runs, resumes and recovers" | One test | Two: the run at run time on either replica (`Q2`), and `Q2b`, which shows a re-claimed instance replaying its graph from its input |
+| 2026-11-28 | 4.1 | The lexical query's boosts | `keywords` 30 exact and 20 analysed; fine-grained `text` 1; group boosts 5 and 0.7 | The port's `LexicalQuery` has one weight per term and one boost per field: the group boosts and the fine-text boost are folded into the terms' weights, and `keywords` is searched once, at 30. The analysed boost stays a setting. Design 06 §5 says so |
+| 2026-11-28 | 4.1 | `idf_general` | From a bundled frequency table per language | One table, English, the module's own copy of the standard analyser's (a module may not reference a plugin); a stop word of another language counts among the commonest words, any other unknown term as rare |
+| 2026-11-28 | 4.1 | Bundled language resources | A lexical resource per language | Seed tables of question words and synonyms for `en`, `de`, `fr` and `es`; a workspace adds its synonyms through `retrieval.synonyms` |
+| 2026-11-28 | 3.13 | The language a new dataset proposes | Not stated | `en`, a language tag, where the dialog proposed `English` |

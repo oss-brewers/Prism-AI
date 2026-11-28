@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Retrieval module (Phase 4): query analysis (WP-4.1), fusion and ranking (WP-4.2), the retrieval pipeline and
+    service (WP-4.3). Everything here is internal except RetrievalModule, which a host calls.
+  -->
+
+  <!-- A name such as synonyms.de.txt would otherwise be taken for a German resource and moved to a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Analysis/Resources/*.txt" LogicalName="PrismRag.Retrieval.Analysis.Resources.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

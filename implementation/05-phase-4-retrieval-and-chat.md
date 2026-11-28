@@ -40,14 +40,15 @@
 | Type | Responsibility |
 |---|---|
 | `IQueryAnalyzer`, `QueryAnalyzer` | Steps 1–7 of design 06 §5 |
-| `QueryNormalizer` | NFKC, case and width folding, whitespace; interrogative and filler stripping per language (resource tables) |
+| `QueryNormalizer` | NFKC, case and width folding, whitespace, quoted segments; interrogative and filler stripping per language (resource tables for `en`, `de`, `fr`, `es`; every table when the language is detected) |
 | `ITermWeighter`, `TermWeighter` | `w(t) = (0.3·idf_general + 0.7·idf_corpus) × typeFactor`, normalised; type factors (number/identifier 2.0, capitalised or quoted 1.5, stop word 0.1) |
 | `ICorpusStatistics` | Optional store statistics for `idf_corpus`; falls back to general |
-| `ISynonymProvider`, `CompositeSynonymProvider`, `BundledSynonymProvider`, `WorkspaceSynonymProvider` | Up to 3 synonyms per term at 0.2 × weight; workspace-defined synonyms stored as a setting |
+| `ISynonymProvider`, `CompositeSynonymProvider`, `BundledSynonymProvider`, `WorkspaceSynonymProvider` | Up to 3 synonyms per term at 0.2 × weight; seed tables bundled for `en`, `de`, `fr`, `es`; workspace-defined synonyms stored as the setting `retrieval.synonyms`, replacing the bundled ones of the same term; synonyms analysed as the query is |
 | `PhraseBuilder` | Adjacent-pair proximity phrases (slop 2, boost 1.5 × max weight); quoted text → exact phrases |
-| `LexicalQueryBuilder` | Fields and boosts (keywords 30/20, questions 20, title 2, text 2, fine text 1); main-term group boost 5 vs synonyms 0.7; minimum-should-match 30 %; term cap 32 |
+| `LexicalQueryBuilder` | Fields and boosts (keywords 30, questions 20, title 2, text 2); main-term group boost 5 vs synonyms 0.7 and the fine-text boost 1 against the text boost, folded into the terms' weights, as `LexicalQuery` has one weight per term and one boost per field; minimum-should-match 30 %; term cap 32 |
 | `AnalyzedQuery` | Weighted tokens, fine tokens, synonyms, phrases, built `LexicalQuery` |
-| `RetrievalOptions` | All numeric defaults above as validated options |
+| `RetrievalOptions`, `QueryAnalysisOptions` | All numeric defaults above as validated options, under `PrismRag:Retrieval:Analysis` |
+| `GeneralTermStatistics` | `idf_general` from a bundled frequency table (the module's own copy of the standard analyser's), the rank standing in for the frequency |
 
 **Tests** — `PrismRag.Retrieval.Tests`
 

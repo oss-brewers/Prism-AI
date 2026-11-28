@@ -117,7 +117,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-RET-001, 003, 004, 008, 011, 016, 017 | 4.3 | `RetrievalServiceTests`, `RecallStepTests`, `ThresholdAndPageStepTests`, `ScopeStepTests` |
 | FR-RET-002, 006, 009 | 4.2 | `HybridRankerTests`, `WeightedSumFusionTests`, `ReciprocalRankFusionTests`, `RankFeatureScorerTests` |
 | FR-RET-005, 010, 012…014 | 5.10 | `RerankRankingTests`, `MetadataFilterStepTests`, `CrossLanguageStepTests`, `KeywordAnalysisStepTests`, `ParentExpansionStepTests` |
-| FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests` |
+| FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests`, `QueryNormalizerTests`, `SynonymProviderTests`, `PhraseBuilderTests`, `QueryAnalyzerProperties` |
 | FR-RET-015 | 7.7 | `ExpansionStepsTests` |
 | FR-RET-018 | 7.1 | `ChunkReaderTests`, `GrepChunksToolTests` |
 | FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests` |

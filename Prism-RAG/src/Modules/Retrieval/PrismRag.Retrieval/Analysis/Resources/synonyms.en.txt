@@ -1,0 +1,17 @@
+# Synonyms by term, as the query analyser looks them up: a folded term, then its synonyms, nearest first. A seed table
+# of common words; a workspace adds its own as the setting retrieval.synonyms.
+car = automobile, vehicle, motorcar, auto
+holiday = vacation, leave, break
+employee = staff, worker, personnel
+salary = pay, wage, remuneration, compensation
+buy = purchase, acquire
+price = cost, charge, fee
+error = fault, failure, mistake, bug
+start = begin, launch, commence
+fast = quick, rapid, swift
+big = large, huge, great
+small = little, tiny
+doctor = physician, medic
+contract = agreement, deal
+invoice = bill
+help = assist, support, aid

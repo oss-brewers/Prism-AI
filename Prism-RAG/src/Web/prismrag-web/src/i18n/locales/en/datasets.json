@@ -15,6 +15,7 @@
     "title": "Create a dataset",
     "name": "Name",
     "language": "Language",
+    "languageHint": "A language tag, such as en, de or pt-BR.",
     "embeddingModel": "Embedding model",
     "template": "Template",
     "submit": "Create"

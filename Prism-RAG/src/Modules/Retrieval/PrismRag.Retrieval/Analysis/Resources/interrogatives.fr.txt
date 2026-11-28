@@ -1,0 +1,28 @@
+# Leading words and phrases of a French question that say nothing about what is asked.
+pouvez-vous me dire
+peux-tu me dire
+je voudrais savoir
+dites-moi
+dis-moi
+s'il vous plaît
+qu'est-ce que
+qu'est-ce qu'
+est-ce que
+quel est
+quelle est
+quels sont
+quelles sont
+où est
+où sont
+quand est
+pourquoi est
+comment puis-je
+comment
+combien de
+combien
+pourquoi
+quand
+quel
+quelle
+qui est
+qui

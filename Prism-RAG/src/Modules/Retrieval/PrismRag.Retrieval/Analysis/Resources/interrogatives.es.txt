@@ -1,0 +1,28 @@
+# Leading words and phrases of a Spanish question that say nothing about what is asked.
+puedes decirme
+puede decirme
+me gustaría saber
+quiero saber
+dime
+por favor
+qué es
+que es
+qué son
+cuál es
+cuáles son
+quién es
+dónde está
+dónde están
+cuándo es
+por qué
+cómo puedo
+cómo se
+cómo
+cuánto
+cuántos
+cuántas
+qué
+quién
+dónde
+cuándo
+cuál

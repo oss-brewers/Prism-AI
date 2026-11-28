@@ -103,6 +103,8 @@ Performed by `IQueryAnalyzer` using the dataset language's `ITextAnalyzer`.
 
 The `AnalyzedQuery` is kept in the context: the ranking step reuses its weighted tokens.
 
+The search port's `LexicalQuery` carries one weight per term and one boost per field, so the group boosts and the fine-text boost are folded into the terms' weights (a main term at 5 × its weight, a synonym at 0.7 × 0.2 × its term's, a fine-grained token at 5 × 1/2 of the smallest term weight), and `keywords` is searched once, at its exact-match boost of 30; the analysed boost of 20 is kept as a setting for a store that tells the two apart. A stop word is a token the analyser keeps for the index and drops for a query: it stays a term, at the stop-word factor.
+
 ## 6. Recall (step 600)
 
 1. **First pass.** One `SearchRequest` with `Lexical` (top 1,024), `Dense` (k = 1,024, minimum similarity 0.1), the filter, and `Fusion`. With `ServerSideFusion` the store fuses; otherwise the two legs run in parallel and are fused by `IFusionStrategy`. The candidate limit is `max(rerankCandidates, offset + topN)` plus the size of the transition set.

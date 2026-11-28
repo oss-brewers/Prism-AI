@@ -331,7 +331,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (141)
+### NuGet packages (145)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -406,9 +406,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Humanizer.Core.zh-Hant | 2.14.1 | MIT |
 | JmesPath.Net | 1.1.0 | Apache-2.0 |
 | JmesPath.Net.Parser | 1.1.0 | https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE |
+| Json.More.Net | 2.1.1 | MIT |
 | JsonConverter.Abstractions | 0.13.0 | MIT |
 | JsonConverter.Newtonsoft.Json | 0.13.0 | MIT |
 | JsonConverter.System.Text.Json | 0.13.0 | MIT |
+| JsonPointer.Net | 5.3.1 | MIT |
+| JsonSchema.Net | 7.3.4 | MIT |
 | Microsoft.Agents.AI.Harness | 1.28.0 | MIT |
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
@@ -444,6 +447,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | NJsonSchema.Extensions | 0.2.0 | MIT |
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | NSwag.Core | 13.16.1 | MIT |
+| OssBrewers.Prism.Flowline | 1.0.0 | MIT |
 | PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |

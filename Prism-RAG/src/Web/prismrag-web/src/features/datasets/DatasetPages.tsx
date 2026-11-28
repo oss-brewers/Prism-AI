@@ -136,7 +136,7 @@ export function CreateDatasetDialog({ open, onClose }: { readonly open: boolean;
   const models = useUsableModels();
   const defaults = useDefaultModels();
   const [name, setName] = useState('');
-  const [language, setLanguage] = useState('English');
+  const [language, setLanguage] = useState('en');
   const [model, setModel] = useState<string | null>(null);
   const [template, setTemplate] = useState<string>('general');
   const errors = fieldErrors(create.error);
@@ -173,7 +173,7 @@ export function CreateDatasetDialog({ open, onClose }: { readonly open: boolean;
                   }}
                 />
               </Field>
-              <Field label={t('create.language')}>
+              <Field label={t('create.language')} hint={t('create.languageHint')}>
                 <Input
                   value={language}
                   onChange={(_, data) => {

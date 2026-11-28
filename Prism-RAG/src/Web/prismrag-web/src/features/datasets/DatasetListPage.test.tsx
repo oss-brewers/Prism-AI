@@ -57,7 +57,7 @@ describe('DatasetListPageTests', () => {
     await userEvent.click(button('Create'));
 
     expect(await screen.findByRole('heading', { name: 'Policies', level: 1 })).toBeInTheDocument();
-    expect(await created[0]?.json()).toEqual({ name: 'Policies', language: 'English', template: 'one' });
+    expect(await created[0]?.json()).toEqual({ name: 'Policies', language: 'en', template: 'one' });
   });
 });
 
