@@ -1738,6 +1738,13 @@ export interface components {
             /** @description What went wrong (`error`). */
             detail?: null | string;
         };
+        /** @description A message of a history a client sends with its question. */
+        CompletionHistoryMessage: {
+            /** @description `user` or `assistant`. */
+            role: string;
+            /** @description What was said. */
+            content: string;
+        };
         /** @description A question to an assistant (FR-CHAT-005…011, 014). */
         CompletionRequest: {
             /** @description The question; for a regeneration, none, which asks the last question again. */
@@ -1759,6 +1766,14 @@ export interface components {
             mode?: null | string;
             /** @description Files attached to the question; refused until Phase 5. */
             attachments?: null | string[];
+            /**
+             * @description The history of a new conversation that is not stored, as a client that keeps its own history sends it (the
+             *     OpenAI-compatible API); ignored when ConversationId? CompletionRequest.Conversation names a stored one.
+             */
+            history?: null | components["schemas"]["CompletionHistoryMessage"][];
+            generation?: null | components["schemas"]["GenerationOverrides"];
+            /** @description Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be. */
+            store?: boolean;
         };
         /** @description A completed answer, when it was not streamed. */
         CompletionResponse: {
@@ -2084,6 +2099,34 @@ export interface components {
         DuplicateAssistantRequest: {
             /** @description The copy's name; the original's with `(copy)` when not given. */
             name?: null | string;
+        };
+        /** @description Values that replace an assistant's generation settings for one answer; a value left out keeps the assistant's. */
+        GenerationOverrides: {
+            /**
+             * Format: double
+             * @description From 0 to 2.
+             */
+            temperature?: null | number | string;
+            /**
+             * Format: double
+             * @description From 0 to 1.
+             */
+            topP?: null | number | string;
+            /**
+             * Format: double
+             * @description From −2 to 2.
+             */
+            presencePenalty?: null | number | string;
+            /**
+             * Format: double
+             * @description From −2 to 2.
+             */
+            frequencyPenalty?: null | number | string;
+            /**
+             * Format: int32
+             * @description At least 1, and at most the assistant's own.
+             */
+            maxOutputTokens?: null | number | string;
         };
         /**
          * @description How a model generates (FR-CHAT-002): a preset, `precise`, `balanced` or `creative`, with the values

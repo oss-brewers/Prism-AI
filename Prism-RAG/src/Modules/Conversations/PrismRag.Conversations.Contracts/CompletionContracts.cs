@@ -1,5 +1,6 @@
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Retrieval.Contracts;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Contracts;
@@ -81,6 +82,74 @@ public sealed record CompletionRequest(string? Question = null)
 
     /// <summary>Files attached to the question; refused until Phase 5.</summary>
     public IReadOnlyList<string>? Attachments { get; init; }
+
+    /// <summary>
+    /// The history of a new conversation that is not stored, as a client that keeps its own history sends it (the
+    /// OpenAI-compatible API); ignored when <see cref="Conversation"/> names a stored one.
+    /// </summary>
+    public IReadOnlyList<CompletionHistoryMessage>? History { get; init; }
+
+    /// <summary>Values that replace the assistant's generation settings for this answer.</summary>
+    public GenerationOverrides? Generation { get; init; }
+
+    /// <summary>Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be.</summary>
+    public bool Store { get; init; } = true;
+}
+
+/// <summary>A message of a history a client sends with its question.</summary>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Content">What was said.</param>
+public sealed record CompletionHistoryMessage(string Role, string Content);
+
+/// <summary>Values that replace an assistant's generation settings for one answer; a value left out keeps the assistant's.</summary>
+/// <param name="Temperature">From 0 to 2.</param>
+/// <param name="TopP">From 0 to 1.</param>
+/// <param name="PresencePenalty">From −2 to 2.</param>
+/// <param name="FrequencyPenalty">From −2 to 2.</param>
+/// <param name="MaxOutputTokens">At least 1, and at most the assistant's own.</param>
+public sealed record GenerationOverrides(double? Temperature = null, double? TopP = null, double? PresencePenalty = null, double? FrequencyPenalty = null, int? MaxOutputTokens = null);
+
+/// <summary>An assistant as a client that lists what it may chat with sees it.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">What it is for.</param>
+/// <param name="CreatedAt">When it was created.</param>
+public sealed record AssistantSummary(AssistantId Id, string Name, string? Description, DateTimeOffset CreatedAt);
+
+/// <summary>One event of an answer being given.</summary>
+/// <param name="Id">Its id, which a reconnecting client sends back.</param>
+/// <param name="Name">Its name, one of <see cref="CompletionEvents"/>.</param>
+/// <param name="Data">Its data.</param>
+public sealed record CompletionStreamItem(string Id, string Name, CompletionEvent Data);
+
+/// <summary>An answer being given: its conversation, the id it is stored under, its events, and how it ended.</summary>
+public interface ICompletionStream
+{
+    /// <summary>The conversation.</summary>
+    ConversationId Conversation { get; }
+
+    /// <summary>The id the answer is stored under.</summary>
+    Guid Message { get; }
+
+    /// <summary>How the answer ended: the exchange, or the problem.</summary>
+    Task<Result<CompletionResponse>> Finished { get; }
+
+    /// <summary>The events from the first, then each as it comes, until the answer ends or the reader leaves.</summary>
+    IAsyncEnumerable<CompletionStreamItem> ReadAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The completions of assistants for the hosts' other surfaces (ADR-017: the OpenAI-compatible API): an answer is
+/// started as the completion route starts it, in the workspace and as the user of the request, and the user's own
+/// assistants are listed.
+/// </summary>
+public interface IAssistantCompletionService
+{
+    /// <summary>Starts an answer of the caller's assistant, or says why not before its first event.</summary>
+    Task<Result<ICompletionStream>> StartAsync(WorkspaceId workspace, AssistantId assistant, CompletionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The caller's assistants, by name.</summary>
+    Task<IReadOnlyList<AssistantSummary>> ListAssistantsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Cancels the answer a conversation is giving.</summary>

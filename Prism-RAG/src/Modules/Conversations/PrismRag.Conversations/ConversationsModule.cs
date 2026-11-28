@@ -4,6 +4,7 @@ using PrismRag.AI.Agents;
 using PrismRag.AI.Conversations;
 using PrismRag.Conversations.Application;
 using PrismRag.Conversations.Completions;
+using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Endpoints;
 using PrismRag.Conversations.Infrastructure;
 using PrismRag.Infrastructure.Api;
@@ -41,6 +42,7 @@ public static class ConversationsModule
             .ValidateOnStart();
         services.TryAddSingleton<CompletionRuns>();
         services.AddScoped<CompletionService>();
+        services.AddScoped<IAssistantCompletionService, AssistantCompletionService>();
         services.AddEndpointModule<CompletionEndpointModule>();
         services.AddEndpointModule<ConversationsEndpointModule>();
         return services;

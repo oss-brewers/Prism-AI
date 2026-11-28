@@ -11,6 +11,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Text;
 using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 

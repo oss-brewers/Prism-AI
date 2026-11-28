@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.OpenApi;
+using PrismRag.Api.OpenAICompat;
 using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
@@ -92,6 +93,7 @@ internal static class ApiHost
         app.MapDefaultEndpoints();
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapPrismRagEndpoints();
+        app.MapOpenAICompat();
 
         // In a published build the host also serves the web client. Client-side routes are handled by the
         // web client, so any path that is not a file and not under the API returns its entry page.

@@ -205,11 +205,18 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         using var ownedClient = client;
         var counter = services.GetRequiredService<ITokenCounterProvider>().For(descriptor);
         var window = descriptor.ContextWindow ?? options.DefaultContextWindow;
-        var output = Math.Min(assistant.Generation.MaxOutputTokens, descriptor.MaxOutputTokens ?? int.MaxValue);
+        var output = Math.Min(request.Generation?.MaxOutputTokens ?? assistant.Generation.MaxOutputTokens, descriptor.MaxOutputTokens ?? int.MaxValue);
         var fitter = new MessageFitter(counter);
         var exclude = replaced.Select(message => message.Id).ToHashSet();
-        var history = conversation.Messages.Where(message => !exclude.Contains(message.Id))
-            .Select(message => new ChatMessage(message.Role == Message.UserRole ? ChatRole.User : ChatRole.Assistant, message.Content)).ToList();
+
+        // The stored history, or the one a client that keeps its own sent with a new conversation.
+        IReadOnlyList<HistoryMessage> given = isNew && request.History is { Count: > 0 } sent
+            ? [.. sent.Select(message => new HistoryMessage(message.Role, message.Content))]
+            : [.. conversation.Messages.Where(message => !exclude.Contains(message.Id)).Select(message => new HistoryMessage(message.Role, message.Content))];
+        var reader = isNew && request.History is { Count: > 0 }
+            ? new GivenHistoryReader(given)
+            : (IConversationHistoryReader)new ExcludingHistoryReader(services.GetRequiredService<IConversationHistoryReader>(), exclude, _context);
+        var history = given.Select(message => new ChatMessage(message.Role == Message.UserRole ? ChatRole.User : ChatRole.Assistant, message.Content)).ToList();
         // The answer may take at most half the window, so that a small window still leaves room for the question.
         _reserved = Math.Min(output, Math.Max(window / 2, 1));
         var allocation = TokenBudget.For(window, _reserved, counter)
@@ -253,7 +260,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
         else
         {
-            var generated = await GenerateAsync(assistant, client, counter, knowledge, declared, conversation.Id, history.Count == 0 ? null : allocation.Value.History, exclude, question, cancellationToken).ConfigureAwait(false);
+            var generated = await GenerateAsync(assistant, client, counter, knowledge, declared, conversation.Id, history.Count == 0 ? null : allocation.Value.History, reader, question, cancellationToken).ConfigureAwait(false);
             if (generated is { } failure)
             {
                 return Fail(failure);
@@ -282,9 +289,40 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return Error.Unprocessable(CompletionErrors.AttachmentsUnsupported, "Attachments arrive with a later release.");
         }
 
+        var failures = new List<KeyValuePair<string, string>>();
+        if (request.Generation is { } generation)
+        {
+            Range(failures, "generation.temperature", generation.Temperature, 0, 2);
+            Range(failures, "generation.topP", generation.TopP, 0, 1);
+            Range(failures, "generation.presencePenalty", generation.PresencePenalty, -2, 2);
+            Range(failures, "generation.frequencyPenalty", generation.FrequencyPenalty, -2, 2);
+            if (generation.MaxOutputTokens is < 1)
+            {
+                failures.Add(new("generation.maxOutputTokens", "The most tokens of an answer is at least 1."));
+            }
+        }
+
+        if (request.History is { } history && history.Any(message => message.Role is not (Message.UserRole or Message.AssistantRole) || string.IsNullOrWhiteSpace(message.Content)))
+        {
+            failures.Add(new("history", "A message of the history is a user's or an assistant's, and says something."));
+        }
+
+        if (failures.Count > 0)
+        {
+            return new ValidationError(failures, CompletionErrors.Invalid);
+        }
+
         return request.Mode is null or CompletionService.NaiveMode
             ? null
             : new ValidationError([new("mode", "The mode is naive.")], CompletionErrors.Invalid);
+    }
+
+    private static void Range(List<KeyValuePair<string, string>> failures, string field, double? value, double low, double high)
+    {
+        if (value is { } given && (given < low || given > high || double.IsNaN(given)))
+        {
+            failures.Add(new(field, $"Give a value from {low} to {high}."));
+        }
     }
 
     // The last question and its answer.
@@ -311,13 +349,18 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             .Select(group => new CompletionDocument(group.Key, group.First().DocumentName ?? string.Empty, group.Count()))],
     };
 
-    private async Task<Error?> GenerateAsync(Assistant assistant, IChatClient client, ITokenCounter counter, KnowledgeContextProvider knowledge, IReadOnlyList<PromptVariableSpec> declared, ConversationId conversation, int? historyBudget, HashSet<Guid> exclude, string question, CancellationToken cancellationToken)
+    private async Task<Error?> GenerateAsync(Assistant assistant, IChatClient client, ITokenCounter counter, KnowledgeContextProvider knowledge, IReadOnlyList<PromptVariableSpec> declared, ConversationId conversation, int? historyBudget, IConversationHistoryReader reader, string question, CancellationToken cancellationToken)
     {
-        var reader = new ExcludingHistoryReader(services.GetRequiredService<IConversationHistoryReader>(), exclude, _context);
         var generation = assistant.Generation;
+        var overrides = command.Request.Generation;
         var spec = new AgentSpec(assistant.Name)
         {
-            Generation = new AgentGeneration((float)generation.Temperature, (float)generation.TopP, (float)generation.PresencePenalty, (float)generation.FrequencyPenalty, _reserved),
+            Generation = new AgentGeneration(
+                (float)(overrides?.Temperature ?? generation.Temperature),
+                (float)(overrides?.TopP ?? generation.TopP),
+                (float)(overrides?.PresencePenalty ?? generation.PresencePenalty),
+                (float)(overrides?.FrequencyPenalty ?? generation.FrequencyPenalty),
+                _reserved),
             ContextProviders = [knowledge, new VariableContextProvider(assistant.SystemPrompt, declared, command.Request.Variables, () => knowledge.HasDatasets ? knowledge.Prepared?.Text : null)],
             History = historyBudget is { } budget ? new ConversationHistoryProvider(reader, conversation, budget, text => counter.Count(text) + TokenCounterBase.PerMessage) : null,
             MaximumIterations = 1,
@@ -380,6 +423,13 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return answered.Error;
         }
 
+        var response = new CompletionResponse(Application.Conversations.ToDto(conversation), Application.Conversations.ToDto(asked.Value), Application.Conversations.ToDto(answered.Value));
+        if (!command.Request.Store)
+        {
+            // A client that keeps its own history asked for the exchange to be left unstored.
+            return response;
+        }
+
         conversation.Completed(answered.Value, now);
         if (isNew)
         {
@@ -396,7 +446,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return Error.Conflict(CompletionErrors.InProgress, "The conversation changed while it was answered. Ask again.");
         }
 
-        return new CompletionResponse(Application.Conversations.ToDto(conversation), Application.Conversations.ToDto(asked.Value), Application.Conversations.ToDto(answered.Value));
+        return response;
     }
 
     private Result<CompletionResponse> Refuse(Error error)
@@ -410,6 +460,12 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
     {
         run.Add(CompletionEvents.Error, new CompletionEvent { Code = error.Code, Detail = error.Message });
         return error;
+    }
+
+    /// <summary>The history a client sent with a conversation that is not stored.</summary>
+    private sealed class GivenHistoryReader(IReadOnlyList<HistoryMessage> messages) : IConversationHistoryReader
+    {
+        public Task<IReadOnlyList<HistoryMessage>> ReadAsync(ConversationId conversation, CancellationToken cancellationToken) => Task.FromResult(messages);
     }
 
     /// <summary>The stored history without the exchange a replacement takes the place of.</summary>

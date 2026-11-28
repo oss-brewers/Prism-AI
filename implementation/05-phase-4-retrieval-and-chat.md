@@ -336,18 +336,20 @@
 
 | Type | Responsibility |
 |---|---|
-| `ChatCompletionsEndpoint` | `POST /openai/v1/chat/completions`; `model` = `assistant/{id}` (raw models and agents in later phases); maps `messages` (last user message = question; earlier messages = ad-hoc history unless `conversation_id` given), sampling parameters, `stream` |
-| `OpenAIExtensions` + validator | `conversation_id`, `reference`, `reference_metadata`, `metadata_condition` (accepted, applied from Phase 5), `variables`; unknown extension fields rejected listing valid ones |
-| `ChatCompletionChunkWriter` | Completion events → OpenAI streaming chunks (`delta.content`, `delta.reasoning_content`), final chunk with `finish_reason`, `usage`, and `reference` when requested; `[DONE]` terminator |
+| `ChatCompletionsEndpoint` | `POST /openai/v1/chat/completions`; `model` = `assistant/{id}` (raw models and agents in later phases); maps `messages` (last user message = question; earlier messages = ad-hoc history unless `conversation_id` given; system messages are left to the assistant's own prompt), sampling parameters, `stream`. Without `conversation_id` nothing is stored; with it the stored conversation continues and the answer names it |
+| `IAssistantCompletionService` (Conversations contract) | Starts an answer as the completion route does and lists the caller's assistants, for the API host (ADR-017: over module contracts); `CompletionRequest` gains `History`, `Generation` and `Store` |
+| `OpenAIExtensions`, `OpenAIChatRequest` | `conversation_id`, `reference`, `reference_metadata`, `metadata_condition` (accepted, applied from Phase 5), `mode`, `effort`, `variables`; unknown extension fields rejected listing valid ones |
+| `ChatCompletionChunkWriter`, `MarkerRewriter` | Completion events → OpenAI streaming chunks (`delta.content` with `[ID:n]` rewritten as `[n]`, `delta.reasoning_content`), final chunk with `finish_reason` and `reference` when requested, a usage chunk with `stream_options.include_usage`; `[DONE]` terminator |
 | `ModelsEndpoint` | `GET /openai/v1/models` listing assistants the key may use |
-| `OpenAIErrorWriter` | Errors in the OpenAI error object shape with HTTP status preserved |
+| `OpenAIErrorWriter` | Errors in the OpenAI error object shape with HTTP status preserved, the permission filter's refusals included. The routes are left out of the platform's API description: they follow OpenAI's |
 
 **Tests** — `PrismRag.Api.Tests/OpenAICompat`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `ChatCompletionsEndpointTests` | Component | non-stream response shape (id, object, choices, usage) · stream chunk sequence and `[DONE]` · inline `[n]` markers present by default · `reference: true` adds sources to the final chunk · `conversation_id` continues stored history · unknown model → 404 in OpenAI error shape · unknown extension field → 400 listing valid fields |
-| `OpenAIClientCompatibilityTests` | E2E | the official OpenAI .NET client pointed at `/openai/v1` completes a non-streaming and a streaming chat against a scripted model |
+| `OpenAIClientCompatibilityTests` | E2E (smoke) | the official OpenAI .NET client pointed at `/openai/v1` completes a non-streaming and a streaming chat against a scripted model |
+| `MarkerRewriterTests` | Unit | markers rewritten, other brackets kept · a marker split over chunks written whole |
 | `ModelsEndpointTests` | Component | lists accessible assistants only |
 
 **Coverage:** default thresholds · **Verify:** `test-component`, `test-e2e`

@@ -296,7 +296,11 @@ internal sealed class SecurityHost : IAsyncDisposable
         try
         {
             using var document = body.Length > 0 ? JsonDocument.Parse(body) : null;
-            return document?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("code", out var code) ? code.GetString() : null;
+            // A problem document carries its code at the root; the OpenAI-compatible API, in its error object.
+            return document?.RootElement is not { ValueKind: JsonValueKind.Object } root ? null
+                : root.TryGetProperty("code", out var code) ? code.GetString()
+                : root.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object && error.TryGetProperty("code", out var openAI) && openAI.ValueKind == JsonValueKind.String ? openAI.GetString()
+                : null;
         }
         catch (JsonException)
         {

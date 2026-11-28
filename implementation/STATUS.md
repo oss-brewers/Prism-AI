@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 5 | 0 | 0 | 4 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 6 | 1 | 0 | 2 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **39** | **0** | **0** | **77** |
+| **Total** |  | **131** | **15** | **40** | **1** | **0** | **75** |
 <!-- summary:end -->
 
 ## Work packages
@@ -121,10 +121,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | In review | 2026-11-28 |  | Complete; waits for WP-4.3. A knowledge engineer tunes retrieval in the browser and sees every score and step; see the record |
 | 4.5 | Citation service | M | 4.2 | Done | 2026-11-28 | 2026-11-28 | The WP-4.5 commit on master. Markers validated and similarity attribution with every threshold a pinned option; mutation 90 %; see the record |
 | 4.6 | Assistants | M | 3.1, 2.1 | In review | 2026-11-28 |  | Complete; waits for WP-3.1 and WP-2.1. Assistants pass the authorization matrix as private resources; see the record |
-| 4.7 | Conversations and history | M | 4.6 | In review | 2026-11-28 |  | Complete; waits for WP-4.6. The WP-4.7 commit on master; history is read from the platform's store on every run; see the record |
-| 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | In review | 2026-11-28 |  | Complete; waits for WP-4.3 and WP-4.7. The WP-4.8 commit on master; a chat turn is one trace and the event stream is `CompletionEvent` in the description; see the record |
-| 4.9 | OpenAI-compatible API | M | 4.8 | Not started |  |  |  |
-| 4.10 | Chat UI | L | 4.8 | Not started |  |  |  |
+| 4.7 | Conversations and history | M | 4.6 | In review | 2026-11-28 |  | Complete; waits for WP-4.6. The WP-4.7 commit on master, CI green with 9da95f7; history is read from the platform's store on every run; see the record |
+| 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | In review | 2026-11-28 |  | Complete; waits for WP-4.3 and WP-4.7. The WP-4.8 commit on master, CI green (9da95f7); a chat turn is one trace and the event stream is `CompletionEvent` in the description; see the record |
+| 4.9 | OpenAI-compatible API | M | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.9 commit on master; the official OpenAI .NET client completes a streamed chat with citations; see the record |
+| 4.10 | Chat UI | L | 4.8 | In progress | 2026-11-28 |  | Started: the Markdown, sanitising and highlighting packages the design pins, then the components |
 | 4.11 | Evaluation harness and quality gates | L | 4.8 | Not started |  |  |  |
 | 4.12 | R1 packaging, Docker Compose minimal profile and release checks | L | all | Not started |  |  |  |
 
@@ -1171,6 +1171,23 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.9 — OpenAI-compatible API
+
+**State on 2026-11-28:** complete; waits for WP-4.8.
+
+| Delivered | Where |
+|---|---|
+| `POST /openai/v1/chat/completions` and `GET /openai/v1/models`, scope `chat:use`; `OpenAIChatRequest`, `OpenAIExtensions`, `ChatCompletionChunkWriter`, `MarkerRewriter`, `OpenAIErrorWriter` | `PrismRag.Api/OpenAICompat` |
+| `IAssistantCompletionService`, `ICompletionStream`, `CompletionStreamItem`, `AssistantSummary`; `CompletionRequest.History`, `.Generation` (`GenerationOverrides`) and `.Store`; `CompletionHistoryMessage` | `PrismRag.Conversations.Contracts`, `PrismRag.Conversations/Completions` |
+| `ScriptedCompletions` and `ScriptedKnowledge`, moved from the Conversations tests so that the API tests script answers the same way | `tests/PrismRag.Testing.ApiHost` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ChatCompletionsEndpointTests` (9), `ModelsEndpointTests` (1), `OpenAIClientCompatibilityTests` (2, E2E, smoke); and `MarkerRewriterTests` (10 with the theories). All pass; the authorization matrix passes on the two routes |
+| Done when | Exit criterion 4: the official OpenAI .NET client (`OpenAI` 2.15.0) completes a streamed chat with citations against `/openai/v1`, the markers arriving as `[1]` even when the model splits one over two chunks |
+| `verify`, every tier, the coverage gate | All green: unit 2,396, component 502, conformance 928, integration 118, end-to-end 8, security 14, architecture 311. `PrismRag.Api` 94.27 % of lines and 78.77 % of branches, `PrismRag.Conversations` 95.02 % and 92.05 %; changed lines 343 of 374 (91.71 %) |
+
+**Found on the way.** The routes would have put a `JsonElement` body into the platform's description, which makes the generated .NET client clash with `System.Text.Json`; they follow OpenAI's API and are left out of it. The security host reads the code of an OpenAI error object as it reads a problem's.
 ### WP-4.8 — Agent factory, knowledge context provider and completion service
 
 **State on 2026-11-28:** complete; waits for WP-4.3 and WP-4.7.
@@ -1804,3 +1821,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.8 | `ChatOverheadBench` | With the package | With the `bench` target and the benchmarks project of WP-9.9 |
 | 2026-11-28 | 4.8 | The citations' embedding model | Not stated | `RetrievalResponse.EmbeddingModel`, the datasets' model, which the citations embed the answer with |
 | 2026-11-28 | 4.8 | The CI job's limit | 60 minutes | 90 minutes: the run of the WP-4.7 commit passed every stage up to the security tests and was cancelled at 60 minutes; `ci-pr` takes about 55 minutes now |
+| 2026-11-28 | 4.9 | How the API host reaches the completions | Not stated | Through `IAssistantCompletionService`, a contract of Conversations (ADR-017: over module contracts) |
+| 2026-11-28 | 4.9 | A request without `conversation_id` | Ad-hoc history | Ad-hoc history, and nothing stored: an OpenAI client keeps its own history and sends it with every request. With `conversation_id` the stored conversation continues and the answer names it |
+| 2026-11-28 | 4.9 | The routes in the API description | Not stated | Left out: they follow OpenAI's API, and a `JsonElement` body would clash in the generated .NET client |
+| 2026-11-28 | 4.9 | Where `OpenAIClientCompatibilityTests` runs | The E2E tier | The E2E tier in `PrismRag.Api.Tests`, marked smoke so that the pull-request pipeline runs it; the project holds two tiers and each class names its own |

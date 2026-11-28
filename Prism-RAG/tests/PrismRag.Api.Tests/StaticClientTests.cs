@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 namespace PrismRag.Api.Tests;
 
 /// <summary>The host serves a built web client from its web root (design document 07, section 5).</summary>
+[Trait("Category", "Component")]
 public sealed partial class StaticClientTests : IDisposable
 {
     private const string Asset = "assets/index-Bx81Qd2s.js";

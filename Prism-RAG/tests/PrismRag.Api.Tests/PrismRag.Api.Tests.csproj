@@ -1,19 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Component tests of the API host: the host is built as in production, on a test server, with the in-memory plugin. -->
+  <!--
+    Tests of the API host: the host is built as in production, on a test server, with the in-memory plugin. The project
+    holds two tiers, Component and E2E (the official OpenAI client against /openai/v1), so each class names its own.
+  -->
 
   <PropertyGroup>
-    <DefaultTestCategory>Component</DefaultTestCategory>
+    <DefaultTestCategory></DefaultTestCategory>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="OpenAI" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
   </ItemGroup>
 
 </Project>

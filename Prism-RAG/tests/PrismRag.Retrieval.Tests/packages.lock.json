@@ -1928,6 +1928,7 @@
           "Microsoft.AspNetCore.Mvc.Testing": "[10.0.15, )",
           "PrismRag.Api": "[0.1.0, )",
           "PrismRag.Infrastructure.Migrations.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Testing": "[0.1.0, )"
         }
       },

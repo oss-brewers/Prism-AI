@@ -9682,6 +9682,25 @@
         "additionalProperties": false,
         "description": "The data of one completion event. Every event carries int CompletionEvent.SchemaVersion; the other fields are those its\nname gives in CompletionEvents, and null otherwise."
       },
+      "CompletionHistoryMessage": {
+        "required": [
+          "role",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "\u0060user\u0060 or \u0060assistant\u0060."
+          },
+          "content": {
+            "type": "string",
+            "description": "What was said."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A message of a history a client sends with its question."
+      },
       "CompletionRequest": {
         "type": "object",
         "properties": {
@@ -9730,6 +9749,31 @@
               "type": "string"
             },
             "description": "Files attached to the question; refused until Phase 5."
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CompletionHistoryMessage"
+            },
+            "description": "The history of a new conversation that is not stored, as a client that keeps its own history sends it (the\nOpenAI-compatible API); ignored when ConversationId? CompletionRequest.Conversation names a stored one."
+          },
+          "generation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Values that replace the assistant\u0027s generation settings for this answer.",
+                "$ref": "#/components/schemas/GenerationOverrides"
+              }
+            ]
+          },
+          "store": {
+            "type": "boolean",
+            "description": "Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be."
           }
         },
         "additionalProperties": false,
@@ -10552,6 +10596,63 @@
         },
         "additionalProperties": false,
         "description": "A copy of an assistant with all its settings."
+      },
+      "GenerationOverrides": {
+        "type": "object",
+        "properties": {
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "From 0 to 2.",
+            "format": "double"
+          },
+          "topP": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "From 0 to 1.",
+            "format": "double"
+          },
+          "presencePenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "From \u22122 to 2.",
+            "format": "double"
+          },
+          "frequencyPenalty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "From \u22122 to 2.",
+            "format": "double"
+          },
+          "maxOutputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "At least 1, and at most the assistant\u0027s own.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Values that replace an assistant\u0027s generation settings for one answer; a value left out keeps the assistant\u0027s."
       },
       "GenerationSettings": {
         "required": [

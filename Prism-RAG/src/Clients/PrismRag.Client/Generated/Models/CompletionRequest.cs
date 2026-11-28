@@ -29,6 +29,22 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Conversation { get; set; }
 #endif
+        /// <summary>The generation property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.GenerationOverrides? Generation { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.GenerationOverrides Generation { get; set; }
+#endif
+        /// <summary>The history of a new conversation that is not stored, as a client that keeps its own history sends it (theOpenAI-compatible API); ignored when ConversationId? CompletionRequest.Conversation names a stored one.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage>? History { get; set; }
+#nullable restore
+#else
+        public List<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage> History { get; set; }
+#endif
         /// <summary>`naive`, the only mode before Phase 5.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -47,6 +63,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>Whether the answer replaces the conversation&apos;s last exchange: without a question it asks the last question again(regenerate); with one it asks the new question in its place (edit and resend).</summary>
         public bool? ReplaceLast { get; set; }
+        /// <summary>Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be.</summary>
+        public bool? Store { get; set; }
         /// <summary>Whether the answer is streamed as server-sent events (the default) or answered as JSON when it is complete.</summary>
         public bool? Stream { get; set; }
         /// <summary>The values of the system prompt&apos;s variables.</summary>
@@ -77,9 +95,12 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "attachments", n => { Attachments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "conversation", n => { Conversation = n.GetStringValue(); } },
+                { "generation", n => { Generation = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>(global::PrismRag.Client.Generated.Models.GenerationOverrides.CreateFromDiscriminatorValue); } },
+                { "history", n => { History = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage>(global::PrismRag.Client.Generated.Models.CompletionHistoryMessage.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "mode", n => { Mode = n.GetStringValue(); } },
                 { "question", n => { Question = n.GetStringValue(); } },
                 { "replaceLast", n => { ReplaceLast = n.GetBoolValue(); } },
+                { "store", n => { Store = n.GetBoolValue(); } },
                 { "stream", n => { Stream = n.GetBoolValue(); } },
                 { "variables", n => { Variables = n.GetObjectValue<global::PrismRag.Client.Generated.Models.CompletionRequest_variables>(global::PrismRag.Client.Generated.Models.CompletionRequest_variables.CreateFromDiscriminatorValue); } },
             };
@@ -93,9 +114,12 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("attachments", Attachments);
             writer.WriteStringValue("conversation", Conversation);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>("generation", Generation);
+            writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage>("history", History);
             writer.WriteStringValue("mode", Mode);
             writer.WriteStringValue("question", Question);
             writer.WriteBoolValue("replaceLast", ReplaceLast);
+            writer.WriteBoolValue("store", Store);
             writer.WriteBoolValue("stream", Stream);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.CompletionRequest_variables>("variables", Variables);
         }
