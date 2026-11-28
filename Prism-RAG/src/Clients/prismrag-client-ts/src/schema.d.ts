@@ -803,6 +803,22 @@ export interface paths {
         patch: operations["UpdateDocument"];
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListChunks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{datasetId}/uploads": {
         parameters: {
             query?: never;
@@ -1167,6 +1183,31 @@ export interface components {
             overlapPercent: number | string;
             /** @description Where a text may be split, in order of preference. */
             delimiters: string[];
+        };
+        /** @description A chunk of a document's active generation, as its index record holds it. */
+        ChunkView: {
+            /** @description The chunk's id. */
+            id: string;
+            /**
+             * Format: int32
+             * @description Its place in the document's reading order.
+             */
+            ordinal: number | string;
+            /** @description Its kind, as the index names it. */
+            kind: string;
+            /** @description Its text. */
+            text: string;
+            /**
+             * Format: int32
+             * @description Its tokens.
+             */
+            tokenCount: number | string;
+            /** @description The pages it comes from. */
+            pages: (number | string)[];
+            /** @description The headings above it. */
+            headingPath: string[];
+            /** @description Whether retrieval uses it. */
+            available: boolean;
         };
         /** @description Completes an upload: its parts, in order, become the file. */
         CompleteUploadRequest: {
@@ -1684,6 +1725,18 @@ export interface components {
              * @description When it last changed.
              */
             updatedAt: string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfChunkView: {
+            /** @description The items. */
+            items: components["schemas"]["ChunkView"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
         };
         /** @description A page of a list, with the cursor of the next page when there is one. */
         PageOfDatasetDto: {
@@ -6828,6 +6881,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListChunks: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfChunkView"];
                 };
             };
             /** @description Bad Request */

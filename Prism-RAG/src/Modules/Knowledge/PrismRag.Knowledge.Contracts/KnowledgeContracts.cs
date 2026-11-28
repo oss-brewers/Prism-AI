@@ -447,9 +447,12 @@ public sealed record ChunkView(string Id, int Ordinal, string Kind, string Text,
 /// </summary>
 public interface IChunkStore
 {
-    /// <summary>A page of a document's chunks in reading order; empty when the document does not exist or has none yet.</summary>
-    Task<IReadOnlyList<ChunkView>> ListAsync(DocumentId document, int offset, int limit, CancellationToken cancellationToken);
+    /// <summary>
+    /// A page of a document's chunks in reading order, of those whose text holds the search when one is given (case
+    /// ignored); empty when it has none yet, and null when the dataset has no such document.
+    /// </summary>
+    Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, int offset, int limit, CancellationToken cancellationToken);
 
     /// <summary>One chunk of a document's active generation, or null.</summary>
-    Task<ChunkView?> GetAsync(DocumentId document, string chunkId, CancellationToken cancellationToken);
+    Task<ChunkView?> GetAsync(DatasetId dataset, DocumentId document, string chunkId, CancellationToken cancellationToken);
 }

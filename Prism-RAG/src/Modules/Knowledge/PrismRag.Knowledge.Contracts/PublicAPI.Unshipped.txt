@@ -272,8 +272,8 @@ PrismRag.Knowledge.Contracts.DocumentsUploaded.Equals(PrismRag.Knowledge.Contrac
 PrismRag.Knowledge.Contracts.DocumentsUploaded.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Knowledge.Contracts.DocumentsUploaded.WorkspaceId.init -> void
 PrismRag.Knowledge.Contracts.IChunkStore
-PrismRag.Knowledge.Contracts.IChunkStore.GetAsync(PrismRag.SharedKernel.Ids.DocumentId document, string! chunkId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.ChunkView?>!
-PrismRag.Knowledge.Contracts.IChunkStore.ListAsync(PrismRag.SharedKernel.Ids.DocumentId document, int offset, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkView!>!>!
+PrismRag.Knowledge.Contracts.IChunkStore.GetAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string! chunkId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.ChunkView?>!
+PrismRag.Knowledge.Contracts.IChunkStore.ListAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string? search, int offset, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkView!>?>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.AbandonGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ActivateGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, PrismRag.Knowledge.Contracts.DocumentStats! stats, System.Collections.Generic.IReadOnlyList<string!>! stageResults, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

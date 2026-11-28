@@ -488,9 +488,9 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 | | `DatasetSettingsPage` (basic) | Name, description, language, sharing, embedding model (locked when chunks exist), priority, template and General settings (chunk size, overlap, delimiters) |
 | | `IngestionLogPage` | Runs with status filter; run detail with stages and messages |
 | | `ChunkListPage` (basic) | Chunks of a document in order with search and paging (viewer and editing in Phase 5) |
-| `prismrag-web/src/components` | `UploadDropZone`, `ProgressCell`, `EventStreamSubscription` | Shared pieces |
-| `PrismRag.Cli` | `dataset list|create|get|update|delete|stats`, `document list|upload|parse|cancel|status|delete|download`, `chunk list` | `document upload --wait` follows progress |
-| Endpoints | `GET /datasets/{id}/documents/{docId}/chunks` (list in order, search, paging) | Uses `IChunkStore` |
+| `prismrag-web/src/components` | `UploadDropZone`, `ProgressCell`, `EventStreamSubscription` (`components/ingestion.tsx`) | Shared pieces; the API calls and the stream are in `src/api/datasets.ts` |
+| `PrismRag.Cli` | `dataset list|create|get|update|delete|stats`, `document list|upload|parse|cancel|status|delete|download`, `chunk list` (`DatasetCommands`) | A dataset is named by id or name; `document upload --wait` follows each document's state until it finishes |
+| Endpoints | `GET /datasets/{id}/documents/{docId}/chunks` (list in order, search, paging with an opaque cursor) | Uses `IChunkStore`; 404 for a document the dataset does not have |
 
 **Tests**
 
@@ -498,10 +498,11 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 |---|---|---|---|
 | `PrismRag.Knowledge.Tests` | `ListChunksTests` | Component | reading order · paging · search · only active generation returned |
 | `prismrag-web` (Vitest) | `DocumentsPageTests` | Unit (Vitest) | renders statuses · progress updates from a fake event stream · bulk actions call API with selected ids · upload shows per-file progress and errors · cancel asks confirmation |
+| | `ChunkListPageTests` | Unit | paging forward and back · search |
 | | `DatasetSettingsPageTests` | Unit | embedding model disabled with explanation when chunks exist · validation ranges for chunk size and overlap · stale save shows conflict message |
 | | `IngestionLogPageTests` | Unit | failed run shows stage and error · filter by status |
-| `PrismRag.Cli.Tests` | `DocumentCommandsTests` | E2E | `dataset create` → `document upload --wait` → `chunk list` returns chunks |
-| `PrismRag.UI.E2E` | `IngestJourneyTests` | UI | journey J1 steps 4–5: create dataset, drop five files, watch progress to completion, open chunk list; accessibility audit |
+| `PrismRag.Cli.Tests` | `DocumentCommandsTests` | Component | `dataset create` → `document upload --wait` → `chunk list` returns chunks; get, update, stats, status, download, parse and delete |
+| `PrismRag.UI.E2E` | `IngestJourneyTests` | UI | journey J1 steps 4–5: create dataset, add five files, watch progress to completion, open chunk list; accessibility audit |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
 

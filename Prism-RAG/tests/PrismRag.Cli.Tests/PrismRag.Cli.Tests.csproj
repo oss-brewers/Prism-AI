@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Tests of the prismrag CLI: the command tree, its output and its guidance (Unit), and a journey from bootstrap to
-    API keys against the API host on a test server with PostgreSQL in a container (Component). The CLI runs in process,
+    Tests of the prismrag CLI: the command tree, its output and its guidance (Unit), and journeys from bootstrap to
+    API keys, and from a dataset to its chunks, against the API host on a test server with PostgreSQL in a container (Component). The CLI runs in process,
     with its console, configuration folder and network passed in.
   -->
 
@@ -13,6 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
   </ItemGroup>
 
 </Project>

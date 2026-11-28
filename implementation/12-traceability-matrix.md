@@ -49,18 +49,18 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-DS-001, 002 | 3.1 | `DatasetTests`, `CreateDatasetTests`, `ListDatasetsTests`, `UpdateDatasetTests` |
+| FR-DS-001, 002 | 3.1, 3.13 | `DatasetTests`, `CreateDatasetTests`, `ListDatasetsTests`, `UpdateDatasetTests`, `DocumentCommandsTests`, `IngestJourneyTests` |
 | FR-DS-003 | 5.11 | `EmbeddingCompatibilityCheckerTests`, `ChangeEmbeddingModelTests` |
 | FR-DS-004 | 5.13 | `ReembedDatasetTests` |
 | FR-DS-005 | 4.2 | `RankFeatureScorerTests`, `HybridRankerTests` |
 | FR-DS-006 | 3.1, 6.13 | `CreateDatasetTests`, `DatasetPipelinePinningTests` |
 | FR-DS-007 | 3.10, 5.12 | `StartIngestionTests`, `DatasetSettingsPageTests` |
-| FR-DS-008 | 3.1, 3.12 | `GenerationTests` (stats), `DatasetTests` |
+| FR-DS-008 | 3.1, 3.12, 3.13 | `GenerationTests` (stats), `DatasetTests`, `DatasetSettingsPageTests` |
 | FR-DS-009 | 3.1 | `DatasetPurgeTests` |
 | FR-DS-010 | 7.10 | `TagSetServiceTests` |
 | FR-DS-011, 012 | 5.11, 5.9 | `MetadataFieldCatalogTests`, `MetadataEnricherTests` |
 | FR-DS-013 | Unscheduled | — |
-| FR-DS-014 | 3.10 | `IngestionLogTests` |
+| FR-DS-014 | 3.10, 3.13 | `IngestionLogTests`, `IngestionLogPageTests` |
 | FR-DS-015 | 8.2 | `SyncSchedulerTests` |
 | FR-FILE-001, 003…007 | 5.12 | `FileManagerTests`, `PreviewTests`, `FileBrowserPageTests` |
 | FR-FILE-002 | 3.2 | `UploadDocumentsTests`, `StreamingUploadMemoryTests`, `ResumableUploadTests` |
@@ -70,12 +70,12 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-ING-001 | 3.2, 5.12, 8.1 | `UploadDocumentsTests`, `ImportFromUrlTests`, `SyncJobHandlerTests` |
-| FR-ING-002…004, 006 | 3.10, 3.6 | `IngestionRunTests`, `IngestionJobHandlerTests`, `IngestionResumeTests` |
+| FR-ING-001 | 3.2, 3.13, 5.12, 8.1 | `UploadDocumentsTests`, `DocumentsPageTests`, `ImportFromUrlTests`, `SyncJobHandlerTests` |
+| FR-ING-002…004, 006 | 3.10, 3.6, 3.13 | `IngestionRunTests`, `IngestionJobHandlerTests`, `IngestionResumeTests`, `DocumentsPageTests` |
 | FR-ING-005 | 3.12 | `GenerationTests`, `IndexerStageTests`, `ReparseUnderLoadTests` |
 | FR-ING-007, 009 | 3.2 | `DocumentStateMachineTests`, `DeleteDocumentTests`, `DownloadTests` |
 | FR-ING-008 | 5.11 | `UpdateChunkTests` (override cases), `DatasetSettingsPageTests` |
-| FR-ING-010, 011 | 3.10 | `ProgressStreamTests`, `IngestionEventProjectorTests` |
+| FR-ING-010, 011 | 3.10, 3.13 | `ProgressStreamTests`, `IngestionEventProjectorTests`, `IngestionLogPageTests` |
 | FR-ING-012 | 3.11, 3.12 | `IndexerStageTests`, `ChunkEmbedderTests`, `ParserStageExecutorTests`, `IngestionResumeAfterStageTests` |
 | FR-ING-013 | 5.5 | `ImageAssetStoreTests` |
 | FR-ING-014 | 1.4, 3.10 | `FairShareLeaseTests`, `FairnessTests` |
@@ -101,7 +101,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-IDX-003, 004 | 3.12, 2.3 | `ChunkEmbedderTests`, `BatchingEmbeddingGeneratorTests` |
 | FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkRetrievalTests` |
 | FR-IDX-007 | 4.3 | `ScopeStepTests` |
-| FR-CHK-001 | 3.13 | `ListChunksTests` |
+| FR-CHK-001 | 3.13 | `ListChunksTests`, `ChunkListPageTests`, `DocumentCommandsTests` |
 | FR-CHK-002, 006, 007 | 5.12 | `SourceViewerTests`, `ChunkViewerPageTests` |
 | FR-CHK-003…005 | 5.11 | `UpdateChunkTests`, `AddDeleteChunkTests`, `AvailabilityTests`, `OverrideLifecycleTests` |
 

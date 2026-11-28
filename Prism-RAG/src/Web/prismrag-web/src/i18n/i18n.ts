@@ -3,13 +3,14 @@ import { initReactI18next } from 'react-i18next';
 
 import auth from './locales/en/auth.json';
 import common from './locales/en/common.json';
+import datasets from './locales/en/datasets.json';
 import models from './locales/en/models.json';
 import settings from './locales/en/settings.json';
 
 export const defaultNamespace = 'common';
 
 /** Every user-visible string lives in a resource file, one per feature. English is the source language. */
-export const resources = { en: { common, auth, settings, models } } as const;
+export const resources = { en: { common, auth, settings, models, datasets } } as const;
 
 export const i18n = i18next.createInstance();
 
@@ -18,7 +19,7 @@ void i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: defaultNamespace,
-  ns: ['common', 'auth', 'settings', 'models'],
+  ns: ['common', 'auth', 'settings', 'models', 'datasets'],
   resources,
   initAsync: false,
   // React escapes text content itself.

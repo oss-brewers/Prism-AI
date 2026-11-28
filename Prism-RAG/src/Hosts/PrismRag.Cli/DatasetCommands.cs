@@ -1,0 +1,527 @@
+using System.CommandLine;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace PrismRag.Cli;
+
+/// <summary>
+/// <c>dataset</c>, <c>document</c> and <c>chunk</c>: the datasets of the current workspace, their documents and the chunks
+/// of a document (WP-3.13). A dataset is named by its id or its name.
+/// </summary>
+internal static class DatasetCommands
+{
+    private static readonly string[] _finished = ["succeeded", "failed", "cancelled"];
+
+    public static IEnumerable<Command> Build(CliEnvironment environment)
+    {
+        var dataset = new Command("dataset", "Manage the datasets of the current workspace.");
+        dataset.Add(ListDatasets(environment));
+        dataset.Add(CreateDataset(environment));
+        dataset.Add(GetDataset(environment));
+        dataset.Add(UpdateDataset(environment));
+        dataset.Add(DeleteDataset(environment));
+        dataset.Add(Stats(environment));
+        yield return dataset;
+
+        var document = new Command("document", "Upload documents to a dataset, parse them, follow their progress, and remove them.");
+        document.Add(ListDocuments(environment));
+        document.Add(Upload(environment));
+        document.Add(Parse(environment));
+        document.Add(Cancel(environment));
+        document.Add(Status(environment));
+        document.Add(DeleteDocument(environment));
+        document.Add(Download(environment));
+        yield return document;
+
+        var chunk = new Command("chunk", "Read the chunks of a document.");
+        chunk.Add(ListChunks(environment));
+        yield return chunk;
+    }
+
+    private static Argument<string> DatasetArgument() => new("dataset") { Description = "The dataset's id or name." };
+
+    private static Command ListDatasets(CliEnvironment environment)
+    {
+        var command = new Command("list", "List the datasets you can see in the current workspace.");
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var page = await api.SendAsync(HttpMethod.Get, "api/v1/datasets?limit=200", cancellationToken: cancellationToken);
+            context.Output.Rows(
+                [.. page.GetProperty("items").EnumerateArray()],
+                ("Id", row => Text(row, "id")),
+                ("Name", row => Text(row, "name")),
+                ("Documents", row => Number(row.GetProperty("stats"), "documents")),
+                ("Chunks", row => Number(row.GetProperty("stats"), "chunks")),
+                ("Embedding model", row => Text(row, "embeddingModel")));
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command CreateDataset(CliEnvironment environment)
+    {
+        var name = new Option<string>("--name") { Description = "The dataset's name.", Required = true };
+        var description = new Option<string?>("--description") { Description = "What the dataset holds." };
+        var model = new Option<string?>("--embedding-model") { Description = "model@instance@provider; the workspace's default embedding model when not given." };
+        var template = new Option<string?>("--template") { Description = "How documents are chunked: general (the default) or one." };
+        var language = new Option<string?>("--language") { Description = "The language of the documents, such as English." };
+        var command = new Command("create", "Create a dataset.") { name, description, model, template, language };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var body = new Dictionary<string, object?> { ["name"] = context.Parsed.GetValue(name) };
+            Put(body, "description", context.Parsed.GetValue(description));
+            Put(body, "embeddingModel", context.Parsed.GetValue(model));
+            Put(body, "language", context.Parsed.GetValue(language));
+            Put(body, "template", context.Parsed.GetValue(template));
+
+            var created = await api.SendAsync(HttpMethod.Post, "api/v1/datasets", body, cancellationToken: cancellationToken);
+            context.Output.Result(created, $"Created the dataset {Text(created, "name")} ({Text(created, "id")}).");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command GetDataset(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var command = new Command("get", "Show a dataset and its settings.") { dataset };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var found = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken)}", cancellationToken: cancellationToken);
+            var mode = found.GetProperty("parsingMode");
+            context.Output.Result(
+                found,
+                string.Join(
+                    Environment.NewLine,
+                    $"{Text(found, "name")} ({Text(found, "id")})",
+                    $"  embedding model  {Text(found, "embeddingModel")}",
+                    $"  template         {Text(mode, "template")}",
+                    $"  documents        {Number(found.GetProperty("stats"), "documents")}",
+                    $"  chunks           {Number(found.GetProperty("stats"), "chunks")}"));
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command UpdateDataset(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var name = new Option<string?>("--name") { Description = "A new name." };
+        var description = new Option<string?>("--description") { Description = "A new description." };
+        var command = new Command("update", "Change a dataset's name or description.") { dataset, name, description };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var change = new Dictionary<string, object?>();
+            Put(change, "name", context.Parsed.GetValue(name));
+            Put(change, "description", context.Parsed.GetValue(description));
+            if (change.Count == 0)
+            {
+                throw new CliException("Give --name or --description.", CliExitCodes.Usage);
+            }
+
+            // A change carries the entity tag of the version it was made from.
+            var (_, tag) = await api.SendWithTagAsync(HttpMethod.Get, $"api/v1/datasets/{id}", cancellationToken);
+            var updated = await api.SendAsync(HttpMethod.Patch, $"api/v1/datasets/{id}", change, tag, cancellationToken);
+            context.Output.Result(updated, $"Updated the dataset {Text(updated, "name")}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command DeleteDataset(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var yes = new Option<bool>("--yes", "-y") { Description = "Delete without asking; needed when no one is at the terminal." };
+        var command = new Command("delete", "Delete a dataset with its documents and chunks.") { dataset, yes };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            if (!Confirmed(context, context.Parsed.GetValue(yes), $"Delete the dataset {id} with its documents and chunks?"))
+            {
+                return CliExitCodes.Success;
+            }
+
+            await api.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{id}", cancellationToken: cancellationToken);
+            context.Output.Result(new { id, deleted = true }, $"Deleted the dataset {id}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command Stats(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var command = new Command("stats", "Show a dataset's counts.") { dataset };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var stats = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken)}/stats", cancellationToken: cancellationToken);
+            context.Output.Result(stats, $"{Number(stats, "documents")} documents, {Number(stats, "chunks")} chunks, {Number(stats, "tokens")} tokens, {Number(stats, "bytes")} bytes.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command ListDocuments(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var status = new Option<string?>("--status") { Description = "Only documents in this state: pending, queued, running, succeeded, failed or cancelled." };
+        var command = new Command("list", "List the documents of a dataset.") { dataset, status };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var filter = context.Parsed.GetValue(status) is { } wanted ? $"&status={Uri.EscapeDataString(wanted)}" : string.Empty;
+            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{id}/documents?limit=200{filter}", cancellationToken: cancellationToken);
+            context.Output.Rows(
+                [.. page.GetProperty("items").EnumerateArray()],
+                ("Id", row => Text(row, "id")),
+                ("Name", row => Text(row, "name")),
+                ("Status", row => Text(row, "status")),
+                ("Chunks", row => Number(row.GetProperty("stats"), "chunks")),
+                ("Size", row => Number(row, "sizeBytes")));
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command Upload(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var files = new Argument<FileInfo[]>("files") { Description = "The files to upload.", Arity = ArgumentArity.OneOrMore };
+        var parse = new Option<bool>("--parse") { Description = "Parse the documents as soon as they are uploaded." };
+        var wait = new Option<bool>("--wait") { Description = "Parse them, and follow their progress until each has finished." };
+        var timeout = new Option<TimeSpan>("--timeout") { Description = "How long --wait waits, such as 00:10:00.", DefaultValueFactory = _ => TimeSpan.FromMinutes(10) };
+        var command = new Command("upload", "Upload files to a dataset.") { dataset, files, parse, wait, timeout };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var waiting = context.Parsed.GetValue(wait);
+            var autoParse = waiting || context.Parsed.GetValue(parse);
+            using var body = new MultipartFormDataContent();
+            var streams = new List<Stream>();
+            try
+            {
+                foreach (var file in context.Parsed.GetValue(files) ?? [])
+                {
+                    if (!file.Exists)
+                    {
+                        throw new CliException($"There is no file {file.FullName}.", CliExitCodes.Usage);
+                    }
+
+                    var stream = file.OpenRead();
+                    streams.Add(stream);
+                    body.Add(new StreamContent(stream), "files", file.Name);
+                }
+
+                var uploaded = await api.SendContentAsync(HttpMethod.Post, $"api/v1/datasets/{id}/documents{(autoParse ? "?autoParse=true" : string.Empty)}", body, cancellationToken);
+                var documents = uploaded.EnumerateArray().Select(document => (Id: Text(document, "id")!, Name: Text(document, "name")!)).ToList();
+                if (!waiting)
+                {
+                    context.Output.Rows([.. uploaded.EnumerateArray()], ("Id", row => Text(row, "id")), ("Name", row => Text(row, "name")), ("Status", row => Text(row, "status")));
+                    return CliExitCodes.Success;
+                }
+
+                var settled = await FollowAsync(context, api, id, documents, context.Parsed.GetValue(timeout), cancellationToken);
+                context.Output.Rows(settled, ("Id", row => Text(row, "id")), ("Name", row => Text(row, "name")), ("Status", row => Text(row, "status")), ("Chunks", row => Number(row.GetProperty("stats"), "chunks")));
+                return settled.All(document => Text(document, "status") == "succeeded") ? CliExitCodes.Success : CliExitCodes.Failed;
+            }
+            finally
+            {
+                foreach (var stream in streams)
+                {
+                    await stream.DisposeAsync();
+                }
+            }
+        }));
+        return command;
+    }
+
+    // Reads the documents until each has finished, and tells each change of state as it happens.
+    private static async Task<List<JsonElement>> FollowAsync(CommandContext context, Api api, string dataset, List<(string Id, string Name)> documents, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var known = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var until = TimeProvider.System.GetUtcNow() + timeout;
+        while (true)
+        {
+            var current = new List<JsonElement>();
+            foreach (var (id, name) in documents)
+            {
+                var document = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}/documents/{id}", cancellationToken: cancellationToken);
+                var status = Text(document, "status");
+                if (known.GetValueOrDefault(id) != status)
+                {
+                    known[id] = status;
+                    context.Output.Message($"{name}: {status}");
+                }
+
+                current.Add(document);
+            }
+
+            if (current.All(document => _finished.Contains(Text(document, "status"))))
+            {
+                return current;
+            }
+
+            if (TimeProvider.System.GetUtcNow() > until)
+            {
+                throw new CliException($"The documents had not finished after {timeout}; see prismrag document list {dataset}.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
+    }
+
+    private static Command Parse(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var documents = new Argument<string[]>("documents") { Description = "The documents' ids.", Arity = ArgumentArity.OneOrMore };
+        var command = new Command("parse", "Parse documents again, or for the first time.") { dataset, documents };
+        command.SetAction(Runs(environment, dataset, documents, "documents:parse", "Queued"));
+        return command;
+    }
+
+    private static Command Cancel(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var documents = new Argument<string[]>("documents") { Description = "The documents' ids.", Arity = ArgumentArity.OneOrMore };
+        var command = new Command("cancel", "Cancel the parsing of documents.") { dataset, documents };
+        command.SetAction(Runs(environment, dataset, documents, "documents:cancel", "Asked to cancel"));
+        return command;
+    }
+
+    private static Func<ParseResult, CancellationToken, Task<int>> Runs(CliEnvironment environment, Argument<string> dataset, Argument<string[]> documents, string action, string verb) =>
+        CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var named = context.Parsed.GetValue(documents) ?? [];
+            var answer = await api.SendAsync(HttpMethod.Post, $"api/v1/datasets/{id}/{action}", new { documentIds = named }, cancellationToken: cancellationToken);
+            context.Output.Result(answer, $"{verb}: {string.Join(", ", named)}.");
+            return CliExitCodes.Success;
+        });
+
+    private static Command Status(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var command = new Command("status", "Show a document's state and counts.") { dataset, document };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var found = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}", cancellationToken: cancellationToken);
+            context.Output.Result(found, $"{Text(found, "name")}: {Text(found, "status")}, {Number(found.GetProperty("stats"), "chunks")} chunks.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command DeleteDocument(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var yes = new Option<bool>("--yes", "-y") { Description = "Delete without asking; needed when no one is at the terminal." };
+        var command = new Command("delete", "Delete a document with its chunks.") { dataset, document, yes };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var documentId = context.Parsed.GetValue(document)!;
+            if (!Confirmed(context, context.Parsed.GetValue(yes), $"Delete the document {documentId} with its chunks?"))
+            {
+                return CliExitCodes.Success;
+            }
+
+            await api.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{id}/documents/{documentId}", cancellationToken: cancellationToken);
+            context.Output.Result(new { id = documentId, deleted = true }, $"Deleted the document {documentId}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command Download(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var output = new Option<FileInfo>("--out") { Description = "The file to write.", Required = true };
+        var command = new Command("download", "Download a document's original file.") { dataset, document, output };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var target = context.Parsed.GetValue(output)!;
+            var bytes = await api.DownloadAsync($"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}/content", target, cancellationToken);
+            context.Output.Result(new { path = target.FullName, bytes }, $"Wrote {bytes} bytes to {target.FullName}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command ListChunks(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var search = new Option<string?>("--search") { Description = "Only the chunks whose text holds this, case ignored." };
+        var limit = new Option<int>("--limit") { Description = "How many chunks, at most 200.", DefaultValueFactory = _ => 50 };
+        var command = new Command("list", "List a document's chunks in reading order.") { dataset, document, search, limit };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var query = $"?limit={context.Parsed.GetValue(limit).ToString(CultureInfo.InvariantCulture)}{(context.Parsed.GetValue(search) is { } text ? $"&search={Uri.EscapeDataString(text)}" : string.Empty)}";
+            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}/chunks{query}", cancellationToken: cancellationToken);
+            context.Output.Rows(
+                [.. page.GetProperty("items").EnumerateArray()],
+                ("#", row => Number(row, "ordinal")),
+                ("Tokens", row => Number(row, "tokenCount")),
+                ("Text", row => Text(row, "text") is { } chunk && chunk.Length > 80 ? chunk[..80] + "…" : Text(row, "text")));
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static bool Confirmed(CommandContext context, bool yes, string question)
+    {
+        if (yes)
+        {
+            return true;
+        }
+
+        if (!context.Environment.Interactive)
+        {
+            throw new CliException("Pass --yes to delete without a prompt.", CliExitCodes.Usage);
+        }
+
+        if (context.Output.Confirm(question))
+        {
+            return true;
+        }
+
+        context.Output.Message("Nothing was deleted.");
+        return false;
+    }
+
+    private static void Put(Dictionary<string, object?> body, string name, string? value)
+    {
+        if (value is { Length: > 0 })
+        {
+            body[name] = value;
+        }
+    }
+
+    private static string? Text(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static string? Number(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetRawText() : null;
+
+    /// <summary>The API's routes over the client's HTTP pipeline, which carries the credential, the workspace and the anti-forgery token.</summary>
+    private sealed class Api(ConnectedClient connected) : IDisposable
+    {
+#pragma warning disable CA2000 // The Api owns the connected client and disposes it with itself.
+        public static Api Connect(CommandContext context) => new(context.Connect(context.SignedInProfile()));
+#pragma warning restore CA2000
+
+        /// <summary>The id of a dataset named by its id or by its name.</summary>
+        public async Task<string> DatasetIdAsync(string named, CancellationToken cancellationToken)
+        {
+            var page = await SendAsync(HttpMethod.Get, "api/v1/datasets?limit=200", cancellationToken: cancellationToken);
+            var datasets = page.GetProperty("items").EnumerateArray().ToList();
+            var found = datasets.FirstOrDefault(dataset => Text(dataset, "id") == named);
+            if (found.ValueKind == JsonValueKind.Undefined)
+            {
+                found = datasets.FirstOrDefault(dataset => string.Equals(Text(dataset, "name"), named, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return Text(found, "id") ?? throw new CliException($"There is no dataset '{named}' in the current workspace; see prismrag dataset list.");
+        }
+
+        public async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body = null, EntityTagHeaderValue? ifMatch = null, CancellationToken cancellationToken = default)
+        {
+            using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
+            if (ifMatch is not null)
+            {
+                request.Headers.IfMatch.Add(ifMatch);
+            }
+
+            return (await ReadAsync(request, cancellationToken)).Body;
+        }
+
+        public async Task<(JsonElement Body, EntityTagHeaderValue? Tag)> SendWithTagAsync(HttpMethod method, string path, CancellationToken cancellationToken)
+        {
+            using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+            return await ReadAsync(request, cancellationToken);
+        }
+
+        public async Task<JsonElement> SendContentAsync(HttpMethod method, string path, HttpContent content, CancellationToken cancellationToken)
+        {
+            using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = content };
+            return (await ReadAsync(request, cancellationToken)).Body;
+        }
+
+        public async Task<long> DownloadAsync(string path, FileInfo target, CancellationToken cancellationToken)
+        {
+            using var response = await connected.Client.Http.GetAsync(new Uri(path, UriKind.Relative), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                await FailAsync(response, cancellationToken);
+            }
+
+            var file = target.Create();
+            await using (file)
+            {
+                await response.Content.CopyToAsync(file, cancellationToken);
+                return file.Length;
+            }
+        }
+
+        public void Dispose() => connected.Dispose();
+
+        private async Task<(JsonElement Body, EntityTagHeaderValue? Tag)> ReadAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var response = await connected.Client.Http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                await FailAsync(response, cancellationToken);
+            }
+
+            var text = await response.Content.ReadAsStringAsync(cancellationToken);
+            using var document = text.Length == 0 ? null : JsonDocument.Parse(text);
+            return (document?.RootElement.Clone() ?? default, response.Headers.ETag);
+        }
+
+        // A refusal becomes the CLI's message: the problem's detail and code, with the guidance to sign in again for a 401.
+        private static async Task FailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            var text = await response.Content.ReadAsStringAsync(cancellationToken);
+            string? detail = null;
+            string? code = null;
+            try
+            {
+                using var problem = JsonDocument.Parse(text);
+                detail = Text(problem.RootElement, "detail") ?? Text(problem.RootElement, "title");
+                code = Text(problem.RootElement, "code");
+            }
+            catch (JsonException)
+            {
+                // Not a problem document: the status says enough.
+            }
+
+            var message = $"{detail ?? $"The request failed with {(int)response.StatusCode}."}{(code is null ? string.Empty : $" ({code})")}";
+            throw response.StatusCode == HttpStatusCode.Unauthorized
+                ? new CliException($"{message}{Environment.NewLine}Sign in again: prismrag auth login", CliExitCodes.NotSignedIn)
+                : new CliException(message);
+        }
+    }
+}

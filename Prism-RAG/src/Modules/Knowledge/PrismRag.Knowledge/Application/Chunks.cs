@@ -66,34 +66,51 @@ internal sealed class TransitionSetProvider(IServiceScopeFactory scopes, TimePro
 }
 
 /// <summary>The chunks of documents' active generations, read from the search index (WP-3.12).</summary>
-internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvider search) : IChunkStore
+internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvider searchIndex) : IChunkStore
 {
-    public async Task<IReadOnlyList<ChunkView>> ListAsync(DocumentId document, int offset, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, int offset, int limit, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        var found = await FindAsync(document, cancellationToken).ConfigureAwait(false);
+        var found = await FindAsync(dataset, document, cancellationToken).ConfigureAwait(false);
         if (found is null)
+        {
+            return null;
+        }
+
+        if (found.Value.Generation == 0)
         {
             return [];
         }
 
+        var searching = !string.IsNullOrWhiteSpace(search);
         var request = new ScanRequest(found.Value.Scope)
         {
             Filter = Of(document, found.Value.Generation),
             OrderBy = [new SortField(IndexFields.Ordinal)],
             IncludeUnavailable = true,
-            Limit = offset + limit,
+            Limit = searching ? null : offset + limit,
         };
         var chunks = new List<ChunkView>();
         try
         {
             var index = 0;
-            await foreach (var record in search.GetIndex(found.Value.Collection).ScanAsync(request, cancellationToken).ConfigureAwait(false))
+            await foreach (var record in searchIndex.GetIndex(found.Value.Collection).ScanAsync(request, cancellationToken).ConfigureAwait(false))
             {
+                var chunk = View(record);
+                if (searching && !chunk.Text.Contains(search!.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 if (index++ >= offset)
                 {
-                    chunks.Add(View(record));
+                    chunks.Add(chunk);
+                }
+
+                if (chunks.Count == limit)
+                {
+                    break;
                 }
             }
         }
@@ -106,19 +123,19 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
         return chunks;
     }
 
-    public async Task<ChunkView?> GetAsync(DocumentId document, string chunkId, CancellationToken cancellationToken)
+    public async Task<ChunkView?> GetAsync(DatasetId dataset, DocumentId document, string chunkId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(chunkId);
-        var found = await FindAsync(document, cancellationToken).ConfigureAwait(false);
-        if (found is null)
+        var found = await FindAsync(dataset, document, cancellationToken).ConfigureAwait(false);
+        if (found is not { Generation: > 0 } known)
         {
             return null;
         }
 
         try
         {
-            var record = await search.GetIndex(found.Value.Collection).GetAsync(found.Value.Scope, chunkId, FieldSelection.Default, cancellationToken).ConfigureAwait(false);
-            return record is not null && record.Document == document && record.Generation == found.Value.Generation ? View(record) : null;
+            var record = await searchIndex.GetIndex(known.Collection).GetAsync(known.Scope, chunkId, FieldSelection.Default, cancellationToken).ConfigureAwait(false);
+            return record is not null && record.Document == document && record.Generation == known.Generation ? View(record) : null;
         }
         catch (PermanentPortException)
         {
@@ -129,13 +146,14 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
     private static Filter Of(DocumentId document, int generation) =>
         Filter.And(Filter.Eq(IndexFields.DocumentId, document.ToString()), Filter.Eq(IndexFields.Generation, generation));
 
-    private async Task<(IndexScope Scope, CollectionName Collection, int Generation)?> FindAsync(DocumentId document, CancellationToken cancellationToken)
+    // The document's scope, collection and active generation (zero before the first), or null when the dataset has no such document.
+    private async Task<(IndexScope Scope, CollectionName Collection, int Generation)?> FindAsync(DatasetId datasetId, DocumentId document, CancellationToken cancellationToken)
     {
-        var found = await (from candidate in context.Documents.AsNoTracking().Where(row => row.Id == document)
+        var found = await (from candidate in context.Documents.AsNoTracking().Where(row => row.Id == document && row.DatasetId == datasetId)
                            join dataset in context.Datasets.Live() on candidate.DatasetId equals dataset.Id
                            select new { candidate.WorkspaceId, candidate.DatasetId, candidate.ActiveGeneration, dataset.EmbeddingDimensions })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null || found.ActiveGeneration == 0
+        return found is null
             ? null
             : (new IndexScope(found.WorkspaceId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
     }

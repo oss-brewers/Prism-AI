@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Search;
@@ -164,7 +165,7 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
             },
             Vector = new float[64],
         };
-        var none = await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().ListAsync(document, 0, 10, Cancellation));
+        var none = await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().ListAsync(dataset, document, null, 0, 10, Cancellation));
         await index.UpsertAsync([Record("g1-c2", 1, 2), Record("g1-c0", 1, 0), Record("g1-c1", 1, 1), Record("g2-c0", 2, 0)], Cancellation);
         await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash", Cancellation));
         await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 3, 9), [], Cancellation));
@@ -172,20 +173,74 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         {
             var chunks = services.GetRequiredService<IChunkStore>();
             return (
-                await chunks.ListAsync(document, 0, 10, Cancellation),
-                await chunks.ListAsync(document, 1, 1, Cancellation),
-                await chunks.GetAsync(document, "g1-c1", Cancellation),
-                await chunks.GetAsync(document, "g2-c0", Cancellation));
+                await chunks.ListAsync(dataset, document, null, 0, 10, Cancellation),
+                await chunks.ListAsync(dataset, document, null, 1, 1, Cancellation),
+                await chunks.GetAsync(dataset, document, "g1-c1", Cancellation),
+                await chunks.GetAsync(dataset, document, "g2-c0", Cancellation));
         });
 
         none.Should().BeEmpty("a document with no active generation has no chunks to show");
-        all.Select(chunk => chunk.Id).Should().Equal("g1-c0", "g1-c1", "g1-c2");
-        all[0].Should().BeEquivalentTo(new { Ordinal = 0, Kind = "text", Text = "chunk 0 of 1", TokenCount = 3, Available = true });
-        all[0].Pages.Should().Equal(1);
-        all[0].HeadingPath.Should().Equal("Intro");
-        page.Select(chunk => chunk.Id).Should().Equal("g1-c1");
+        all.Should().NotBeNull();
+        all!.Select(chunk => chunk.Id).Should().Equal("g1-c0", "g1-c1", "g1-c2");
+        all![0].Should().BeEquivalentTo(new { Ordinal = 0, Kind = "text", Text = "chunk 0 of 1", TokenCount = 3, Available = true });
+        all![0].Pages.Should().Equal(1);
+        all![0].HeadingPath.Should().Equal("Intro");
+        page!.Select(chunk => chunk.Id).Should().Equal("g1-c1");
         one!.Available.Should().BeFalse();
         other.Should().BeNull("a record of another generation is not the document's chunk");
-        (await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().GetAsync(DocumentId.New(), "g1-c0", Cancellation))).Should().BeNull();
+        (await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().GetAsync(dataset, DocumentId.New(), "g1-c0", Cancellation))).Should().BeNull();
+    }
+}
+
+/// <summary>The chunk list of a document through the API (FR-CHK-001): reading order, paging, search, the active generation only.</summary>
+[Trait("Category", "Component")]
+[Collection(KnowledgeDatabaseCollection.Name)]
+public sealed class ListChunksTests(KnowledgeHost fixture) : IClassFixture<KnowledgeHost>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task The_chunks__come_in_reading_order__by_page__found_by_search__and_of_the_active_generation_only()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var datasetText = await Uploads.DatasetAsync(fixture, "Chunk list");
+        using var uploaded = await UploadAsync(owner, datasetText, [("list.txt", Uploads.Text($"list {IdFactory.System.NewGuid():N}"))]);
+        var documentText = (await Uploads.JsonAsync(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
+        var workspace = WorkspaceId.Parse(fixture.Team);
+        var dataset = DatasetId.Parse(datasetText);
+        var document = DocumentId.Parse(documentText);
+        var search = fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>();
+        await search.EnsureCollectionAsync(ChunkCollection.Spec(64), Cancellation);
+        IndexRecord Record(int generation, int ordinal, string text) => new()
+        {
+            Id = $"{documentText}-{generation}-{ordinal}",
+            Workspace = workspace,
+            Dataset = dataset,
+            Document = document,
+            Generation = generation,
+            Fields = new Dictionary<string, object?> { [IndexFields.DocumentId] = documentText, [IndexFields.Generation] = generation, [IndexFields.Ordinal] = ordinal, [IndexFields.Text] = text, [IndexFields.Kind] = "text" },
+            Vector = new float[64],
+        };
+        await search.GetIndex(CollectionName.Chunks(64)).UpsertAsync([Record(1, 2, "Gamma rays"), Record(1, 0, "Alpha waves"), Record(1, 1, "Beta blockers"), Record(2, 0, "Next generation")], Cancellation);
+        await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
+        using (WorkspaceScope.Begin(workspace))
+        {
+            var documents = scope.ServiceProvider.GetRequiredService<IDocumentLifecycle>();
+            await documents.BeginGenerationAsync(document, 1, "hash", Cancellation);
+            await documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 3, 6), [], Cancellation);
+        }
+
+        var path = $"api/v1/datasets/{datasetText}/documents/{documentText}/chunks";
+        var first = await SendAsync<JsonElement>(owner, HttpMethod.Get, $"{path}?limit=2");
+        var second = await SendAsync<JsonElement>(owner, HttpMethod.Get, $"{path}?limit=2&cursor={first.GetProperty("nextCursor").GetString()}");
+        var found = await SendAsync<JsonElement>(owner, HttpMethod.Get, $"{path}?search=BETA");
+        using var missing = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{datasetText}/documents/{DocumentId.New()}/chunks");
+
+        static IEnumerable<string?> Texts(JsonElement page) => page.GetProperty("items").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString());
+        Texts(first).Should().Equal("Alpha waves", "Beta blockers");
+        Texts(second).Should().Equal("Gamma rays");
+        second.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
+        Texts(found).Should().Equal("Beta blockers");
+        missing.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

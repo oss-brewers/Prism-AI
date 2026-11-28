@@ -1,0 +1,118 @@
+{
+  "loading": "Loading…",
+  "cancel": "Cancel",
+  "yes": "Yes",
+  "no": "No",
+  "progress": "Progress",
+  "list": {
+    "title": "Datasets",
+    "create": "Create dataset",
+    "failed": "The datasets could not be loaded",
+    "empty": "There are no datasets in this workspace yet.",
+    "counts": "{{documents}} documents · {{chunks}} chunks"
+  },
+  "create": {
+    "title": "Create a dataset",
+    "name": "Name",
+    "language": "Language",
+    "embeddingModel": "Embedding model",
+    "template": "Template",
+    "submit": "Create"
+  },
+  "template": {
+    "general": "General",
+    "one": "One chunk per document"
+  },
+  "nav": {
+    "label": "Dataset",
+    "documents": "Documents",
+    "log": "Ingestion log",
+    "settings": "Settings"
+  },
+  "upload": {
+    "zone": "Upload files",
+    "hint": "Drop files here, or choose them. Each is parsed once it is uploaded.",
+    "choose": "Choose files",
+    "files": "Uploads",
+    "progressOf": "Upload of {{name}}"
+  },
+  "status": {
+    "pending": "Pending",
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "stage": {
+    "begin": "Starting",
+    "parse": "Parsing",
+    "chunk": "Chunking",
+    "index": "Indexing"
+  },
+  "documents": {
+    "title": "Documents",
+    "actions": "Actions on the selected documents",
+    "parse": "Parse",
+    "cancel": "Cancel parsing",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete",
+    "actionFailed": "The action failed",
+    "failed": "The documents could not be loaded",
+    "empty": "This dataset has no documents yet. Upload some above.",
+    "select": "Select",
+    "selectOne": "Select {{name}}",
+    "name": "Name",
+    "status": "Status",
+    "chunks": "Chunks",
+    "enabled": "Enabled",
+    "deleteTitle": "Delete documents?",
+    "deleteMessage": "The {{count}} selected documents and their chunks are deleted. This cannot be undone.",
+    "cancelTitle": "Cancel parsing?",
+    "cancelMessage": "The parsing of the {{count}} selected documents stops; what they had before is kept."
+  },
+  "settings": {
+    "title": "Settings of {{name}}",
+    "failed": "The dataset could not be loaded",
+    "description": "Description",
+    "modelLocked": "The embedding model cannot change once the dataset has chunks.",
+    "chunkSize": "Chunk size (tokens)",
+    "chunkSizeRange": "Enter a whole number from 64 to 8192.",
+    "overlap": "Overlap (%)",
+    "overlapRange": "Enter a whole number from 0 to 50.",
+    "delimiters": "Delimiters",
+    "delimitersHint": "Separated by spaces, such as ## or \\n.",
+    "save": "Save",
+    "saved": "The settings are saved.",
+    "conflictTitle": "Someone else changed this dataset",
+    "conflict": "Your change was not saved, because the dataset changed after you opened it. Reload the page and make your change again."
+  },
+  "log": {
+    "title": "Ingestion log",
+    "filter": "Status",
+    "all": "All",
+    "failed": "The log could not be loaded",
+    "empty": "No runs yet.",
+    "created": "Started",
+    "stage": "Stage",
+    "error": "Error",
+    "detail": "Detail",
+    "open": "Show",
+    "detailOf": "Run detail",
+    "stages": "Stages",
+    "duration": "Duration",
+    "messages": "Messages"
+  },
+  "chunks": {
+    "title": "Chunks",
+    "search": "Search the chunks",
+    "find": "Search",
+    "failed": "The chunks could not be loaded",
+    "empty": "No chunks to show.",
+    "text": "Text",
+    "tokens": "Tokens",
+    "previous": "Previous",
+    "next": "Next"
+  }
+}

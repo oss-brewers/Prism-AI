@@ -63,6 +63,12 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     const pages = await import('@/features/settings/SettingsPages');
     return { Component: pages[page] };
   };
+  const datasets =
+    (page: 'DatasetListPage' | 'DocumentsPage' | 'DatasetSettingsPage' | 'IngestionLogPage' | 'ChunkListPage') =>
+    async () => {
+      const pages = await import('@/features/datasets/DatasetPages');
+      return { Component: pages[page] };
+    };
   const modelProviders = async () => {
     const { ModelProvidersPage } = await import('@/features/settings/ModelProvidersPage');
     return { Component: ModelProvidersPage };
@@ -86,6 +92,11 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         { path: 'members', lazy: settings('MembersPage') },
         { path: 'api-keys', lazy: settings('ApiKeysPage') },
         { path: 'settings/models', lazy: modelProviders },
+        { path: 'datasets', lazy: datasets('DatasetListPage') },
+        { path: 'datasets/:datasetId', lazy: datasets('DocumentsPage') },
+        { path: 'datasets/:datasetId/settings', lazy: datasets('DatasetSettingsPage') },
+        { path: 'datasets/:datasetId/log', lazy: datasets('IngestionLogPage') },
+        { path: 'datasets/:datasetId/documents/:documentId/chunks', lazy: datasets('ChunkListPage') },
         ...(flags.administration
           ? [
               {

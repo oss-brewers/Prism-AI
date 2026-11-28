@@ -16,6 +16,7 @@
     "signOut": "Sign out",
     "theme": "Dark theme",
     "models": "Model providers",
+    "datasets": "Datasets",
     "status": "System status"
   },
   "error": {

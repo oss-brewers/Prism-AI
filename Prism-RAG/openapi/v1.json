@@ -5537,6 +5537,101 @@
         }
       }
     },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListChunks",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfChunkView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/datasets/{datasetId}/uploads": {
       "post": {
         "tags": [
@@ -7099,6 +7194,76 @@
         "additionalProperties": false,
         "description": "How the token chunker splits a document (FR-CHUNK-001\u2026003)."
       },
+      "ChunkView": {
+        "required": [
+          "id",
+          "ordinal",
+          "kind",
+          "text",
+          "tokenCount",
+          "pages",
+          "headingPath",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The chunk\u0027s id."
+          },
+          "ordinal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its place in the document\u0027s reading order.",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Its kind, as the index names it."
+          },
+          "text": {
+            "type": "string",
+            "description": "Its text."
+          },
+          "tokenCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its tokens.",
+            "format": "int32"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The pages it comes from."
+          },
+          "headingPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The headings above it."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether retrieval uses it."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A chunk of a document\u0027s active generation, as its index record holds it."
+      },
       "CompleteUploadRequest": {
         "required": [
           "sha256"
@@ -8360,6 +8525,42 @@
         },
         "additionalProperties": false,
         "description": "An operation as a client follows it."
+      },
+      "PageOfChunkView": {
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChunkView"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor of the next page; null on the last."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items of the whole list, when it was asked for.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A page of a list, with the cursor of the next page when there is one."
       },
       "PageOfDatasetDto": {
         "required": [

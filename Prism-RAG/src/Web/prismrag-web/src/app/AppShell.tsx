@@ -36,6 +36,7 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
         <Text weight="semibold">{t('app.name')}</Text>
         <WorkspaceSwitcher />
         <NavLink to="/">{t('nav.home')}</NavLink>
+        <NavLink to="/datasets">{t('nav.datasets')}</NavLink>
         <NavLink to="/profile">{t('nav.profile')}</NavLink>
         <NavLink to="/members">{t('nav.members')}</NavLink>
         <NavLink to="/api-keys">{t('nav.apiKeys')}</NavLink>

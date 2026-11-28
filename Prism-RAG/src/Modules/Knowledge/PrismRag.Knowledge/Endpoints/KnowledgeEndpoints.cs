@@ -55,6 +55,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         datasets.MapPost("/{datasetId}/documents:batch", BatchAsync).WithName("BatchDocuments").Produces<DocumentBatchResponse>()
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}", GetDocumentAsync).WithName("GetDocument").Produces<DocumentDto>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapGet("/{datasetId}/documents/{documentId}/chunks", ListChunksAsync).WithName("ListChunks").Produces<Page<ChunkView>>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapPatch("/{datasetId}/documents/{documentId}", UpdateDocumentAsync).WithName("UpdateDocument").Produces<DocumentDto>()
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapDelete("/{datasetId}/documents/{documentId}", DeleteDocumentAsync).WithName("DeleteDocument").Produces(StatusCodes.Status204NoContent)
@@ -78,6 +79,16 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     public static long UploadLimit(UploadOptions options) => (options.MaxFileBytes * options.MaxFilesPerRequest) + (64L * 1024 * options.MaxFilesPerRequest);
 
     private static DocumentId Document(string documentId) => DocumentId.TryParse(documentId, out var id) ? id : default;
+
+    // The chunks of a document's active generation in reading order (FR-CHK-001): the cursor is the place of the next page's first chunk.
+    private static async Task<IResult> ListChunksAsync(string datasetId, string documentId, PageRequest page, string? search, IChunkStore chunks, HttpContext context)
+    {
+        var offset = page.Cursor is { } cursor && int.TryParse(Cursors.Decode(cursor), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var start) ? start : 0;
+        var found = await chunks.ListAsync(Dataset(datasetId), Document(documentId), search, offset, page.Limit, context.RequestAborted).ConfigureAwait(false);
+        return found is null
+            ? Documents.NotFound.ToProblem()
+            : Results.Ok(new Page<ChunkView>(found, found.Count == page.Limit ? Cursors.Encode((offset + page.Limit).ToString(System.Globalization.CultureInfo.InvariantCulture)) : null, null));
+    }
 
     private static async Task<IResult> ListDocumentsAsync(string datasetId, PageRequest page, string? search, string? status, IDispatcher dispatcher, HttpContext context) =>
         (await dispatcher.QueryAsync(new ListDocumentsQuery(Dataset(datasetId), search, status, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

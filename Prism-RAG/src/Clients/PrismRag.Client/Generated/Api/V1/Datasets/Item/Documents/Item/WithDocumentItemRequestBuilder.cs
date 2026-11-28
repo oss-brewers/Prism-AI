@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -18,6 +19,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithDocumentItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The chunks property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.ChunksRequestBuilder Chunks
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.ChunksRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The content property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content.ContentRequestBuilder Content
         {
