@@ -514,7 +514,7 @@ The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pag
 
 **Requirements:** ADR-028, the conditions of its third point (enabling; it proves no requirement by itself) · **Depends on:** 0.6 · **Size:** S · *Time-boxed: 1 week*
 
-**Precondition outside this repository.** Prism Flowline targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props`. Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
+**Precondition outside this repository.** Prism Flowline targets .NET 10 and the Agent Framework version pinned in `Directory.Packages.props` (met at Flowline `d315645`, on 2026-11-25). Until then this work package cannot start, and it does not hold up the phase: WP-3.15 is then built from design 04 §6.7 as it stands, and whatever the probe later finds is brought in as an addition to the port.
 
 **Code** — `spikes/flowline` (throw-away; a test project outside the solution that takes its package versions from the central list and references the Flowline library by project path or by a locally packed package)
 

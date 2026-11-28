@@ -413,7 +413,7 @@ Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token;
 
 It offers the capabilities `ApprovalPolicies` (gates set per workspace outside the canvas), `ExternalOperations` (Flowline's instance interface and control plane can show and act on the platform's runs when an operator maps them) and `Rerun`.
 
-**What is not known yet.** The probe WP-3.14 answers these before the provider is planned in detail; each is a condition of ADR-028 or a risk to the mapping above.
+**What is not known yet.** The probe WP-3.14 answers these before the provider is planned in detail; each is a condition of ADR-028 or a risk to the mapping above. It answered them on 2026-11-28 against Flowline at `d315645`: questions 1 to 3 and 7 to 9 hold or hold with a known limit, request ports cannot yet be answered (5), agent updates are streamed but not stored (4), a re-claimed instance replays from its input rather than its last checkpoint, an interactive start needs a claim on the starting replica to meet its first-event target (6), and the package is not yet on a public feed. The answers, the changes Flowline would need and the recommendation are in `Prism-RAG/spikes/flowline/REPORT.md`.
 
 1. Does Flowline, built for the pinned Agent Framework version, load beside the platform without a second copy of the framework's assemblies?
 2. Can its registry resolve a workflow that was not registered at start-up, or must one generic definition stand for every canvas — and if so, what becomes of gate policies, which Flowline keys by workflow version?

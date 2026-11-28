@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 11 | 0 | 0 | 1 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **33** | **0** | **0** | **86** |
+| **Total** |  | **131** | **12** | **34** | **0** | **0** | **85** |
 <!-- summary:end -->
 
 ## Work packages
@@ -108,7 +108,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | In review | 2026-11-28 |  | Complete; waits for WP-3.8, WP-3.9 and WP-3.10. A document flows Begin → Parser → Chunker on the run service with durable stage results; see the record |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | In review | 2026-11-28 |  | Complete; waits for WP-3.3 and WP-3.11, and the throughput benchmark for WP-9.9. Documents of seven formats are searchable; a re-parse under query load never shows a partial document; see the record |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12 and WP-1.12. Milestone M3 shows in the browser: a dataset is created, five files are added and watched to the end, and their chunks are listed; see the record |
-| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | Not started |  |  |  |
+| 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | In review | 2026-11-28 |  | Complete; waits for the owner's review of `spikes/flowline/REPORT.md` (P7 in todo.md). Two of the four conditions of ADR-028, third point, hold; see the record |
 | 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Done | 2026-11-27 | 2026-11-27 | The WP-3.15 commit on master; the kit passes on the in-memory host with no case skipped; see the record |
 
 ### Phase 4 — Retrieval and Chat (R1)
@@ -524,7 +524,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 **What a person still has to do.** Run `dotnet run --project src/Hosts/PrismRag.AppHost`, open the dashboard, call `http://localhost:8080/api/v1/system/info` once, and confirm that the dashboard shows a trace of that request and logs and metrics of both `api` and `worker`. Then set this work package to *Done*.
 ### WP-3.14 — Probe: Prism Flowline as a workflow host
 
-**State on 2026-11-25:** not started, and it cannot start yet: it waits for a precondition outside this repository. The probe needs Prism Flowline built for .NET 10 and for the Agent Framework version pinned here (1.28.0); on this day Flowline targets .NET 9 and 1.16.0, and its owner has said the update comes first. The wait holds up nothing else: WP-3.15 does not depend on the probe and is built from design document 04, section 6.7 if the probe has not run by then. The work package was added with ADR-028, accepted on the same day; see the deviations log.
+**State on 2026-11-28:** complete; in review until the owner reviews the report, which is the work package's own condition of done. Its precondition was met: Flowline at `d315645` targets .NET 10 and Agent Framework 1.28.0.
+
+| Delivered | Where |
+|---|---|
+| A throw-away test project outside the solution, with Flowline by project path from `references/Prism-Flowline` and the platform's agent contracts beside it: a harness of two replicas on shared in-memory stores, a workflow source that makes canvases when first named, and the shapes the canvas compiler makes | `Prism-RAG/spikes/flowline` |
+| One test per question of design 04, section 6.7, and one more on resumption (`Q2b`); all ten pass | `spikes/flowline/Questions.cs` |
+| The report: the nine answers, the six changes Flowline would need, the three changes to the port's mapping, and the recommendation | `spikes/flowline/REPORT.md` |
+
+| ADR-028, third point | Found |
+|---|---|
+| .NET 10 and the pinned framework | Met; one copy of each framework assembly in the process |
+| A workflow not registered at start-up can be run | Met, through `IWorkflowDefinitionSource` |
+| Executors, events and request ports behave as the kit demands | Not met: custom events and gates on raw executors work; agent updates are streamed but not stored; a request port suspends with no lease but cannot be answered; a re-claimed instance replays its graph from its input |
+| Restorable from a feed without a credential | Not met yet: the licences pass, but nuget.org has no `Prism.Flowline` package on 2026-11-28 |
+
+**Recommendation.** Keep the provider in the plan, conditional on the Flowline changes 3.1 to 3.3 and 3.6 of the report, and run the probe again before WP-6.18 is planned in detail (D12 in todo.md).
+
+**Found on the way.** The framework refuses a message or an output an executor did not declare, so the spike's executors declare what they send and yield, as `NodeExecutor` does. A fan-in barrier hands its sources' messages on one by one, not as a list. The first event of a start through Flowline's dispatcher came after a median of 532 ms; a claim on the starting replica brought it to 1 ms.
 
 ### WP-1.1 — Persistence foundation and migrator
 
@@ -1593,3 +1610,5 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.13 | Upload progress | Per file, of its bytes | Per file: a small file is one request and is done or failed when it ends; a file of 16 MiB or more goes as a resumable upload, its progress per part. The web client calls the server only through `@prismrag/client` |
 | 2026-11-28 | 3.13 | The browser journey | Five files dropped | Five text, Markdown and CSV files set on the upload's file input, since a browser driver cannot drop files from disk; the other formats are covered by `IngestionEndToEndTests` |
 | 2026-11-28 | 3.13 | `IChunkStore` | `ListAsync(document, offset, limit)` | `ListAsync(dataset, document, search, offset, limit)`, null when the dataset has no such document, and `GetAsync(dataset, document, chunkId)`, so that the route answers 404 for another dataset's document |
+| 2026-11-28 | 3.14 | Question 5: a reply given on the second replica | A test that replies on the second replica and a second reply that changes nothing | Not written: Flowline has no reply to a request port. The test asserts the suspension with no lease, and that no reply operation exists, so that it fails when Flowline adds one |
+| 2026-11-28 | 3.14 | Question 2: "runs, resumes and recovers" | One test | Two: the run at run time on either replica (`Q2`), and `Q2b`, which shows a re-claimed instance replaying its graph from its input |
