@@ -1,0 +1,344 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Agents;
+using PrismRag.Abstractions.Common;
+using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Storage;
+using PrismRag.AI.Canvas;
+using PrismRag.Infrastructure.Documents;
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Knowledge.Contracts;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Ingestion.Pipeline;
+
+/// <summary>A stage reported how far it is; for the run's timeline.</summary>
+/// <param name="NodeId">The node.</param>
+/// <param name="Stage">The stage.</param>
+/// <param name="Fraction">How much of the stage is done, from 0 to 1.</param>
+/// <param name="Message">What it is doing, if it says.</param>
+internal sealed class StageProgressEvent(string NodeId, string Stage, double Fraction, string? Message) : WorkflowEvent(NodeId)
+{
+    public string NodeId { get; } = NodeId;
+
+    public string Stage { get; } = Stage;
+
+    public double Fraction { get; } = Fraction;
+
+    public string? Message { get; } = Message;
+}
+
+/// <summary>What every pipeline node factory has: a descriptor of the ingestion category and validation by schema alone.</summary>
+internal abstract class PipelineNodeFactory(string typeId, string displayName, NodeCategory category, JsonSchemaDocument schema) : IWorkflowNodeFactory
+{
+    public NodeDescriptor Descriptor { get; } = new()
+    {
+        TypeId = typeId,
+        DisplayName = displayName,
+        Category = category,
+        ConfigSchema = schema,
+    };
+
+    public virtual ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
+
+    public abstract ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
+
+    protected static string? Text(JsonElement config, string property) =>
+        config.ValueKind == JsonValueKind.Object && config.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+}
+
+/// <summary>
+/// Begin (design document 05, section 3): reads the run's input, starts the document's target generation
+/// (<c>building</c>) and leaves the hand-off with the source's handle for the stages after it.
+/// </summary>
+internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Begin, "Begin", NodeCategory.Shared, PipelineNodeSchemas.Begin)
+{
+    public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(context);
+        return new BeginExecutor(context.ExecutorId, node.Id, context.Services);
+    }
+
+    private sealed class BeginExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>())
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        {
+            var input = await context.ReadStateAsync<JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken).ConfigureAwait(false);
+            if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("document", out var documentValue) || !DocumentId.TryParse(documentValue.GetString(), out var documentId))
+            {
+                throw new PermanentPortException("The run names no document to ingest.");
+            }
+
+            var generation = input.TryGetProperty("generation", out var generationValue) ? generationValue.GetInt32() : 1;
+            var configHash = input.TryGetProperty("configHash", out var hashValue) ? hashValue.GetString() ?? string.Empty : string.Empty;
+            await using var scope = services.CreateAsyncScope();
+            var documents = scope.ServiceProvider.GetRequiredService<IDocumentLifecycle>();
+            var document = await documents.FindAsync(documentId, cancellationToken).ConfigureAwait(false)
+                ?? throw new PermanentPortException($"The document {documentId} does not exist any more.");
+            await documents.BeginGenerationAsync(documentId, generation, configHash, cancellationToken).ConfigureAwait(false);
+            await new StageHandoff
+            {
+                Document = documentId,
+                Generation = generation,
+                ConfigHash = configHash,
+                Source = document.StorageKey,
+                FileName = document.Name,
+                MediaType = document.MediaType,
+                SizeBytes = document.SizeBytes,
+                ContentHash = document.Sha256,
+            }.WriteAsync(context, cancellationToken).ConfigureAwait(false);
+            return NodeResult.Default;
+        }
+    }
+}
+
+/// <summary>
+/// The parser stage (design document 05, sections 3 and 5): picks the parser of the file, and reuses the parsed document
+/// when one of the same content, parser and settings exists; otherwise it copies the source to a temporary file, parses
+/// it, stores the result and removes the file, whether the parse succeeded or not. A parser's failure that may pass
+/// stays one, so that the run is tried again; any other is permanent.
+/// </summary>
+internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Parser, "Parser", NodeCategory.Ingestion, PipelineNodeSchemas.Parser)
+{
+    /// <summary>The file name of a parsed document's stage result.</summary>
+    public const string ResultName = "parsed.json";
+
+    public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(context);
+        return new ParserExecutor(context.ExecutorId, node, context.Services);
+    }
+
+    private sealed class ParserExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        {
+            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
+            var blobs = services.GetRequiredService<IBlobStore>();
+            var store = new StageResultStore(blobs);
+#pragma warning disable CA1308 // File extensions are compared in lower case, as the parsers declare their formats.
+            var extension = Path.GetExtension(handoff.FileName).TrimStart('.').ToLowerInvariant();
+#pragma warning restore CA1308
+            var file = new SourceFileInfo(handoff.FileName, extension, handoff.SizeBytes, handoff.MediaType);
+            var options = ParseOptions(node.Config);
+            var parser = new ParserSelector(new ParserRegistry(services.GetServices<IDocumentParser>())).Select(file, options, new ParserChoice(Text(node.Config, "parserId")))
+                ?? throw new PermanentPortException($"No parser reads files of the format '{extension}'.");
+            var key = StageResultStore.Key(handoff.ContentHash, parser.Descriptor.Id, parser.Descriptor.Version, node.Config.GetRawText());
+            var location = StageResultStore.Location(workspace, handoff.Document, "parse", key, ResultName);
+
+            ParsedDocument parsed;
+            string hash;
+            if (await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false))
+            {
+                var stored = await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false);
+                parsed = ParsedDocumentSerializer.Deserialize(Encoding.UTF8.GetString(stored));
+                hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stored));
+            }
+            else
+            {
+                parsed = await ParseAsync(context, blobs, workspace, handoff, file, options, parser, cancellationToken).ConfigureAwait(false);
+                hash = await store.WriteAsync(location, ParsedDocumentSerializer.SerializeToUtf8Bytes(parsed), cancellationToken).ConfigureAwait(false);
+            }
+
+            await (handoff with
+            {
+                Parsed = location.ToString(),
+                ParsedHash = hash,
+                Counters = handoff.Counters with { Pages = parsed.Info.PageCount ?? 0, Blocks = parsed.Blocks.Count },
+                Warnings = [.. handoff.Warnings, .. parsed.Warnings],
+            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
+            return NodeResult.Default;
+        }
+
+        private async Task<ParsedDocument> ParseAsync(IWorkflowContext context, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, CancellationToken cancellationToken)
+        {
+            var temporary = Path.Combine(Path.GetTempPath(), $"prismrag-parse-{Guid.CreateVersion7():N}{Path.GetExtension(handoff.FileName)}");
+            try
+            {
+                var source = await blobs.OpenReadAsync(BlobKey.Parse(handoff.Source), null, cancellationToken).ConfigureAwait(false);
+                await using (source.ConfigureAwait(false))
+                {
+                    var copy = File.Create(temporary);
+                    await using (copy.ConfigureAwait(false))
+                    {
+                        await source.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                var reports = new List<StageProgress>();
+                var progress = new SynchronousProgress(reports.Add);
+                var content = File.OpenRead(temporary);
+                await using (content.ConfigureAwait(false))
+                {
+                    var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options }, progress, cancellationToken).ConfigureAwait(false);
+                    foreach (var report in reports)
+                    {
+                        await context.AddEventAsync(new StageProgressEvent(NodeId, "parse", report.Fraction, report.Message), cancellationToken).ConfigureAwait(false);
+                    }
+
+                    return parsed;
+                }
+            }
+            catch (Exception exception) when (exception is not (PortException or OperationCanceledException))
+            {
+                // A failure the parser did not classify is the file's: trying again would fail again.
+                throw new PermanentPortException($"The file could not be parsed: {exception.Message}", exception);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
+
+        private static ParserOptions ParseOptions(JsonElement config) => new()
+        {
+            Settings = config.ValueKind == JsonValueKind.Object ? config : null,
+            MaximumPages = config.ValueKind == JsonValueKind.Object && config.TryGetProperty("maximumPages", out var pages) && pages.ValueKind == JsonValueKind.Number ? pages.GetInt32() : null,
+            RemoveHeadersAndFooters = config.ValueKind != JsonValueKind.Object || !config.TryGetProperty("removeHeadersAndFooters", out var remove) || remove.ValueKind != JsonValueKind.False,
+        };
+    }
+
+    // The parsers report from their own thread of work; the reports are given on as events once the parse ends.
+    private sealed class SynchronousProgress(Action<StageProgress> report) : IProgress<StageProgress>
+    {
+        public void Report(StageProgress value) => report(value);
+    }
+}
+
+/// <summary>
+/// The chunker stage (design document 05, section 8): reads the parsed document, cuts it with the chunker its settings
+/// name, and stores the chunks as JSON lines; chunks of the same parsed document, chunker and settings are reused. The
+/// counts and the chunker's warnings go on in the hand-off.
+/// </summary>
+internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.TokenChunker, "Token chunker", NodeCategory.Ingestion, PipelineNodeSchemas.Chunker)
+{
+    /// <summary>The file name of the chunks' stage result.</summary>
+    public const string ResultName = "chunks.jsonl";
+
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+
+    public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(context);
+        return new ChunkerExecutor(context.ExecutorId, node, context.Services);
+    }
+
+    /// <summary>The chunks of a stage result.</summary>
+    public static IEnumerable<Chunk> ReadChunks(byte[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        foreach (var line in Encoding.UTF8.GetString(content).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            yield return JsonSerializer.Deserialize<Chunk>(line, _json)!;
+        }
+    }
+
+    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        {
+            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            if (handoff.Parsed is null)
+            {
+                throw new PermanentPortException("The chunker comes after the parser, which left no parsed document.");
+            }
+
+            var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
+            var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
+            var chunkerId = Text(node.Config, "chunker") ?? "token";
+            var chunker = services.GetServices<IChunker>().FirstOrDefault(candidate => candidate.Descriptor.Id == chunkerId)
+                ?? throw new PermanentPortException($"There is no chunker '{chunkerId}'.");
+            var settings = Settings(node.Config);
+            var key = StageResultStore.Key(handoff.ParsedHash, chunker.Descriptor.Id, chunker.GetType().Assembly.GetName().Version?.ToString(), settings.GetRawText());
+            var location = StageResultStore.Location(workspace, handoff.Document, "chunk", key, ResultName);
+
+            byte[] content;
+            string hash;
+            if (await store.ExistsAsync(location, cancellationToken).ConfigureAwait(false))
+            {
+                content = await store.ReadAsync(location, null, cancellationToken).ConfigureAwait(false);
+                hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content));
+            }
+            else
+            {
+                var parsed = ParsedDocumentSerializer.Deserialize(Encoding.UTF8.GetString(await store.ReadAsync(BlobKey.Parse(handoff.Parsed), handoff.ParsedHash, cancellationToken).ConfigureAwait(false)));
+                using var lines = new MemoryStream();
+                await foreach (var chunk in chunker.ChunkAsync(parsed, new ChunkerOptions(handoff.Document) { Settings = settings }, cancellationToken).ConfigureAwait(false))
+                {
+                    await JsonSerializer.SerializeAsync(lines, chunk, _json, cancellationToken).ConfigureAwait(false);
+                    lines.WriteByte((byte)'\n');
+                }
+
+                content = lines.ToArray();
+                hash = await store.WriteAsync(location, content, cancellationToken).ConfigureAwait(false);
+            }
+
+            var chunks = ReadChunks(content).ToList();
+            await (handoff with
+            {
+                Chunks = location.ToString(),
+                ChunksHash = hash,
+                Counters = handoff.Counters with { Chunks = chunks.Count, Tokens = chunks.Sum(chunk => (long)chunk.TokenCount) },
+                Warnings = [.. handoff.Warnings, .. Warnings(chunks)],
+            }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
+            return NodeResult.Default;
+        }
+
+        // One warning per code the chunker gave its chunks, with how many it gave it to.
+        private static IEnumerable<StageWarning> Warnings(List<Chunk> chunks) =>
+            chunks.SelectMany(Codes).GroupBy(code => code, StringComparer.Ordinal)
+                .Select(group => new StageWarning(group.Key, $"{group.Count()} chunk{(group.Count() == 1 ? string.Empty : "s")} warned of {group.Key}."));
+
+        private static IEnumerable<string> Codes(Chunk chunk) =>
+            chunk.Fields.TryGetValue("warnings", out var warnings) && warnings is JsonElement { ValueKind: JsonValueKind.Array } list
+                ? list.EnumerateArray().Select(code => code.GetString()).OfType<string>()
+                : [];
+
+        // The chunker's own settings: the node's, without the choice of chunker.
+        private static JsonElement Settings(JsonElement config)
+        {
+            var settings = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (config.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in config.EnumerateObject().Where(property => property.Name != "chunker"))
+                {
+                    settings[property.Name] = property.Value.Clone();
+                }
+            }
+
+            return JsonSerializer.SerializeToElement(settings);
+        }
+    }
+}
+
+/// <summary>
+/// The indexer node (design document 05, section 11). Its executor, which embeds the chunks, upserts the new generation
+/// and activates it, comes with WP-3.12; until then the node checks that the stages before it left their chunks.
+/// </summary>
+internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Indexer, "Indexer", NodeCategory.Ingestion, PipelineNodeSchemas.Indexer)
+{
+    public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(context);
+        return new IndexerExecutor(context.ExecutorId, node.Id, context.Services);
+    }
+
+    private sealed class IndexerExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>())
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        {
+            var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
+            return handoff.Chunks is null
+                ? throw new PermanentPortException("The indexer comes after a chunker, which left no chunks.")
+                : NodeResult.Default;
+        }
+    }
+}

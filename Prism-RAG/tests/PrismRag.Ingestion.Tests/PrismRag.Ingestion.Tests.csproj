@@ -15,9 +15,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="Golden/*.mmd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
     <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
   </ItemGroup>

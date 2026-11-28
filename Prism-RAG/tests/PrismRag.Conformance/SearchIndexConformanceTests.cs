@@ -520,9 +520,10 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
                     scope,
                     $"bulk-{number:D6}",
                     needles.Contains(number) ? $"record {number} holds the needle" : $"record {number} holds hay",
-                    // The hay leans a little, and unevenly, towards the needle: an approximate index finds its way only
-                    // where distances differ, and hay all at one distance from the query left the needle to chance.
-                    vector: number == 17 ? new float[] { 0, 0, 1, 0 } : new float[] { 1, (number % 97) + 1, ((number % 89) + 1) / 100f, 0 }))],
+                    // The hay leans towards the needle by different amounts, all short of it: an approximate index walks
+                    // its graph towards the query, and finds the needle only when each step can come closer. Hay at
+                    // nearly one distance from the query (nearly orthogonal to it) left the walk, and the needle, to chance.
+                    vector: number == 17 ? new float[] { 0, 0, 1, 0 } : new float[] { 1, (number % 7) / 10f, ((number % 89) + 1) / 100f, 0 }))],
                 Cancellation);
         }
 

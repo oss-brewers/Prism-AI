@@ -79,7 +79,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ING-012 | 3.12 | `IdempotentReingestTests`, `ChunkEmbedderTests` |
 | FR-ING-013 | 5.5 | `ImageAssetStoreTests` |
 | FR-ING-014 | 1.4, 3.10 | `FairShareLeaseTests`, `FairnessTests` |
-| FR-ING-020, 021 | 3.5, 3.11, 5.8 | `CanvasValidatorTests`, `BuiltInPipelinesGoldenTests`, `BuiltInPipelinesTests` |
+| FR-ING-020, 021 | 3.5, 3.11, 5.8 | `CanvasValidatorTests`, `BuiltInPipelinesGoldenTests`, `BuiltInPipelinesTests`, `ParserStageExecutorTests`, `ChunkerStageExecutorTests`, `ParserNodeConformance` |
 | FR-ING-030…033 | 6.13 | `PipelineTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests`, `CustomPipelineEndToEndTests` |
 | FR-PARSE-001, 002 | 3.7, 3.8, 5.4, 5.5 | `<Parser>Conformance` (per format), `CharsetTests` |
 | FR-PARSE-010 | 5.2, 5.3 | `PdfLayoutParserConformance`, `PdfLayoutQualityTests` |
@@ -92,7 +92,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-PARSE-040 | 5.1 | `ParserHostProcessTests`, `WorkerSurvivesParserCrashTests` |
 | FR-CHUNK-001…004 | 3.9 | `ChunkAssemblerTests`, `DelimiterSplitterTests`, `TokenChunkerProperties` |
 | FR-CHUNK-005…008 | 5.7 | `ChildSplitterTests`, `TitleChunkerHierarchyTests`, `TitleChunkerGroupTests`, `HeadingDetectorTests` |
-| FR-CHUNK-010, 011 | 3.9, 5.8 | `TokenChunkerGoldenTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests` |
+| FR-CHUNK-010, 011 | 3.9, 3.11, 5.8 | `TokenChunkerGoldenTests`, `BuiltInPipelineResolverTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests` |
 | FR-CHUNK-020, 021 | 3.9 | `ChunkIdFactoryTests`, `ChunkerConformanceTests` |
 | FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests` |
 | FR-ENR-003 | 7.10 | `TagEnricherTests` |

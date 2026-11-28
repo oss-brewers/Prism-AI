@@ -343,7 +343,8 @@ public enum DocumentIngestionStatus
 /// <param name="ActiveGeneration">The generation of its index records that search uses; zero before the first.</param>
 /// <param name="ParsingMode">Its dataset's parsing settings.</param>
 /// <param name="EmbeddingModel">Its dataset's embedding model.</param>
-public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel);
+/// <param name="StorageKey">The blob key of its content in the blob store.</param>
+public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
 
 /// <summary>
 /// The documents as ingestion sees them (WP-3.10): it reads them, mirrors the state of their latest run on them, and
@@ -359,6 +360,13 @@ public interface IDocumentLifecycle
 
     /// <summary>Moves the document to the state; true when it is in it afterwards, false when the change is not one the document may make.</summary>
     Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts building a generation of the document's index records (design document 02, section 5.3): its row is made
+    /// <c>building</c>, with the hashes of the configuration and the content, and the document names it as the one being
+    /// indexed. Starting one that exists changes nothing. False when the document does not exist.
+    /// </summary>
+    Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken);
 
     /// <summary>The datasets among those named that the caller may read.</summary>
     Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);

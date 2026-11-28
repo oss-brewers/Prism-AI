@@ -404,29 +404,31 @@ The service and the built-in workflow host are built as two things from the star
 
 **Requirements:** FR-ING-020, 021; FR-CHUNK-010 (General, One) · **Depends on:** 3.8, 3.9, 3.10 · **Size:** L
 
-**Code** — `PrismRag.Plugins.Nodes` (pipeline nodes) and module `Ingestion`
+**Code** — module `Ingestion`, folder `Pipeline`. The nodes live in the module, not in `PrismRag.Plugins.Nodes`: they select parsers through the infrastructure's `ParserSelector`, derive from `NodeExecutor` in `PrismRag.AI`, and call `IDocumentLifecycle` in `Knowledge.Contracts`, and a plugin references none of these (see the deviations log).
 
 | Type | Responsibility |
 |---|---|
-| `StageHandoff` | Message between stages (design 05 §3) |
-| `PipelineBeginNodeFactory` + executor | Creates the target generation (`building`), loads the source blob reference |
-| `ParserNodeFactory` + `ParserStageExecutor` | Selects parser; idempotency key (blob hash, parser id + version, options hash) → reuse `parsed.json.zst` when present; downloads source to a temporary path; runs the parser (in-process now); uploads result and images; progress events |
-| `TokenChunkerNodeFactory` + `ChunkerStageExecutor` | Streams chunks to `chunks.jsonl.zst`; idempotency key (parsed hash, chunker id + version, options hash) |
-| `IndexerNodeFactory` (executor delivered by WP-3.12) | — |
-| `StageResultStore` | Read and write of compressed stage results with content hashes; existence checks |
-| `BuiltInPipelines` (Ingestion) | Embedded canvas documents `general.json`, `one.json`; `BuiltInPipelineResolver` fills node config from `ParsingMode` settings |
-| `PipelineNodeSchemas` | JSON Schemas for each node's config with UI hints |
+| `StageHandoff` | Message between stages (design 05 §3), kept in the workflow state (`run/handoff`) so that it is in every checkpoint: handles to the source and to the stage results, their hashes, counters and warnings |
+| `BeginNodeFactory` + executor | Reads the run's input (`run/input`), creates the target generation (`building`) through `IDocumentLifecycle.BeginGenerationAsync`, and leaves the source blob reference in the hand-off |
+| `ParserNodeFactory` + executor | Selects the parser; idempotency key (content hash, parser id + version, settings) → reuses `parsed.json` when present; copies the source to a temporary file; runs the parser (in-process now); stores the result; one progress event per report of the parser; removes the temporary file on success and failure. Images stay where the parser put them: each `ImageAsset` already names its blob |
+| `ChunkerNodeFactory` + executor | Writes the chunks as JSON lines to `chunks.jsonl`; idempotency key (parsed hash, chunker id + version, settings); the chunker comes from the `chunker` setting (`token`, `one`) |
+| `IndexerNodeFactory` | Checks that the stages before it left chunks; its executor is delivered by WP-3.12 |
+| `StageResultStore` | Read and write of Brotli-compressed stage results under `artifact/stages/<stage>/<key>/`, each with the SHA-256 of its content, checked on read; existence checks |
+| `BuiltInPipelineResolver` | Fills the node settings of the built-in canvas documents `general.json` and `one.json` (in `PrismRag.AI`, `BuiltInPipelines`) from the dataset's `ParsingMode`; a template without a pipeline has none |
+| `PipelineDefinitionSource` | Names a pipeline run's definition by its ingestion run (`ingestion:{runId}`), so that any replica resolves it again from the database |
+| `PipelineNodeSchemas` | JSON Schemas for each node's settings with UI hints |
+| `NodeFactoryConformanceTests<TFixture>` (`PrismRag.Conformance`) | The kit `TCK-NODE` of design 03 §10, which the nodes of Phase 6 derive too |
 
-**Tests** — `PrismRag.Plugins.Nodes.Tests`, `PrismRag.Ingestion.Tests`
+**Tests** — `PrismRag.Ingestion.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ParserStageExecutorTests` | Component | parses and stores result and images · second run with the same key skips parsing (parser not invoked) · parser failure classified transient vs permanent · progress events emitted per page batch · temporary files removed on success and failure |
-| `ChunkerStageExecutorTests` | Component | writes chunk file with counts · idempotent on re-run · warnings propagated in the hand-off |
-| `StageResultStoreTests` | Unit | round-trip compressed · hash verified on read · missing result reported |
-| `BuiltInPipelineResolverTests` | Unit | dataset settings mapped into node config (chunk size, overlap, delimiters, parser options) · unknown template rejected |
-| `PipelineNodeFactoryConformance` | Conformance | each node factory passes `TCK-NODE` (schema valid, validation messages, handles declared messages, state round-trips through a checkpoint) |
-| `BuiltInPipelinesGoldenTests` | Unit | each built-in document validates and compiles; graph matches golden |
+| `ParserStageExecutorTests` | Component | parses and stores the result, with its counts and the target generation begun · second run with the same key skips parsing (parser not invoked) · parser failure classified transient (retried) vs permanent (run failed at `parse`) · a format no parser reads fails the run · progress events emitted per report · temporary files removed on success and failure |
+| `ChunkerStageExecutorTests` | Component | writes chunk file with counts · idempotent on re-run · warnings propagated in the hand-off · the `one` template uses the chunker `one` |
+| `StageResultStoreTests` | Unit | round-trip compressed · hash verified on read · a tampered result refused · missing result reported |
+| `BuiltInPipelineResolverTests` | Unit | dataset settings mapped into node config (chunk size, overlap, delimiters, page ranges, indexer settings) · unknown template rejected |
+| `BeginNodeConformance`, `ParserNodeConformance`, `ChunkerNodeConformance`, `IndexerNodeConformance` | Conformance | each node factory passes `TCK-NODE` (schema valid, validation messages, executor id, runs in a checkpointed workflow and a resume does not run it again) |
+| `BuiltInPipelinesGoldenTests` | Unit | each built-in document validates and compiles with the module's nodes; graph matches golden |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`
 
@@ -445,9 +447,9 @@ The service and the built-in workflow host are built as two things from the star
 | `PrismRag.Ingestion` | `EmbeddingCache` | Table-backed lookup and store by (model key, text hash); batch get/put; age eviction job |
 | | `ChunkEmbedder` | Design 05 §10: choose embedded text, cache lookup, request misses through the gateway generator, title-vector blend with filename weight, truncation warning |
 | | `IndexRecordMapper` | `Chunk` + vector + document/dataset context → `IndexRecord` (fields of design 02 §5.2) |
-| | `GenerationSwitcher` | The protocol of design 02 §5.3: mark indexing, guard delay, (upsert by caller), activate in one transaction with stats and outbox event, delete old generation, guard delay, clear marker; cancel/failure path deletes the partial generation |
+| | `GenerationSwitcher` | The protocol of design 02 §5.3: mark indexing, guard delay, (upsert by caller), activate in one transaction with stats and outbox event, delete old generation and the stage results no remaining generation refers to, guard delay, clear marker; cancel/failure path deletes the partial generation |
 | | `TransitionSetProvider` (contract in `Knowledge.Contracts`) | Cached (2 s) transition set per dataset list |
-| `PrismRag.Plugins.Nodes` | `IndexerStageExecutor` | Reads chunk file in batches (500), embeds, maps, upserts with generation *n*, then calls `GenerationSwitcher` |
+| `PrismRag.Ingestion` (`Pipeline`) | `IndexerStageExecutor` | Reads chunk file in batches (500), embeds, maps, upserts with generation *n*, then calls `GenerationSwitcher` |
 | `PrismRag.Knowledge` | `IChunkStore` (contract) | Read access to chunks through the search index for later phases (list by document in order, get by id) honouring the generation guard |
 
 **Tests**

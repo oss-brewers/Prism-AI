@@ -2930,12 +2930,11 @@ static PrismRag.Abstractions.Security.SecretScope.operator ==(PrismRag.Abstracti
 static PrismRag.Abstractions.Storage.BlobInfo.operator !=(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
 static PrismRag.Abstractions.Storage.BlobInfo.operator ==(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.Artifact(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! artifactId, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.Chunks(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, int generation) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.ContentAddressed(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.ContentHash hash) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.DocumentImage(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! hash, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.ModelPack(string! pack, string! file) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Parse(string! value) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.ParsedDocument(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, int generation) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.TryParse(string? value, out PrismRag.Abstractions.Storage.BlobKey key) -> bool

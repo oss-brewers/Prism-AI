@@ -4,6 +4,7 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
@@ -86,7 +87,7 @@ internal sealed class FakeDocuments : IDocumentLifecycle
 
     public IngestibleDocument Add(DatasetId dataset, string template, int activeGeneration = 0)
     {
-        var document = new IngestibleDocument(DocumentId.New(), dataset, "report.txt", "text/plain", 10, new string('a', 64), "pending", activeGeneration, Modes.General() with { Template = template }, "embed@main@scripted");
+        var document = new IngestibleDocument(DocumentId.New(), dataset, "report.txt", "text/plain", 10, new string('a', 64), "pending", activeGeneration, Modes.General() with { Template = template }, "embed@main@scripted", $"ws/{WorkspaceId.New()}/cas/aa/report");
         _documents[document.Id] = document;
         return document;
     }
@@ -107,6 +108,22 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     }
 
     public Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DatasetId>>([.. datasets]);
+
+    public ConcurrentQueue<(DocumentId Document, int Generation)> Generations { get; } = new();
+
+    /// <summary>Adds a document whose content is in the blob store, for the real stages.</summary>
+    public IngestibleDocument Add(DatasetId dataset, string template, string name, string mediaType, string sha256, long size, string storageKey)
+    {
+        var document = new IngestibleDocument(DocumentId.New(), dataset, name, mediaType, size, sha256, "pending", 0, Modes.General() with { Template = template }, "embed@main@scripted", storageKey);
+        _documents[document.Id] = document;
+        return document;
+    }
+
+    public Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken)
+    {
+        Generations.Enqueue((document, generation));
+        return Task.FromResult(_documents.ContainsKey(document));
+    }
 }
 
 /// <summary>What the stub stage nodes did, and the gates that hold them.</summary>
@@ -180,10 +197,14 @@ internal sealed class TestPipelines : IPipelineCatalog
         return "test:" + configuration.Mode.Template;
     }
 
-    public CanvasDocument? Find(string pipelineRef)
+    public CanvasDocument? Resolve(EffectiveConfiguration configuration)
     {
-        ArgumentNullException.ThrowIfNull(pipelineRef);
-        var template = pipelineRef["test:".Length..];
+        ArgumentNullException.ThrowIfNull(configuration);
+        return ForTemplate(configuration.Mode.Template);
+    }
+
+    public static CanvasDocument? ForTemplate(string template)
+    {
         var parser = template switch
         {
             "ok" => "{}",
@@ -226,7 +247,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
-    public static async Task<IngestionHarness> CreateAsync(IReadOnlyDictionary<string, string?>? settings = null)
+    public static async Task<IngestionHarness> CreateAsync(IReadOnlyDictionary<string, string?>? settings = null, bool realStages = false, Action<IServiceCollection>? configure = null)
     {
         var database = await IngestionServer.CreateDatabaseAsync(TestContext.Current.CancellationToken);
         var values = new Dictionary<string, string?>(InMemoryPlugin.Settings, StringComparer.Ordinal)
@@ -248,15 +269,25 @@ internal sealed class IngestionHarness : IAsyncDisposable
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<IDocumentLifecycle>(documents);
-        services.AddSingleton<IPipelineCatalog, TestPipelines>();
-        foreach (var factory in TestPipelines.Factories(log))
+        if (!realStages)
         {
-            services.AddSingleton(factory);
+            services.AddSingleton<IPipelineCatalog, TestPipelines>();
         }
 
         services.AddSingleton<PrismRag.Platform.Contracts.ISettings, DefaultSettings>();
         services.AddPrismRagJobs(configuration);
         services.AddIngestionModule(configuration);
+        if (!realStages)
+        {
+            // The stub stages stand in for the module's own.
+            services.RemoveAll<IWorkflowNodeFactory>();
+            foreach (var factory in TestPipelines.Factories(log))
+            {
+                services.AddSingleton(factory);
+            }
+        }
+
+        configure?.Invoke(services);
         services.AddPrismRagPlugins(configuration, new TestEnvironment(), PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
         return new IngestionHarness(database, services.BuildServiceProvider(), documents, log);
     }

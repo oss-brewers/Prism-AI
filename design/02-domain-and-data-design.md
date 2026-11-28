@@ -300,8 +300,7 @@ Keys are opaque to callers (`BlobKey` is built by helper factories). Layout:
 | Prefix | Content | Lifetime |
 |---|---|---|
 | `ws/{workspace}/cas/{sha256[0..2]}/{sha256}` | Uploaded originals, content-addressed | Until reference count reaches zero |
-| `ws/{workspace}/doc/{document}/gen/{n}/parsed.json.zst` | `ParsedDocument` | With the generation |
-| `ws/{workspace}/doc/{document}/gen/{n}/chunks.jsonl.zst` | Chunks with enrichment | With the generation |
+| `ws/{workspace}/doc/{document}/stage/{stage}/{key}/{file}` | Stage results (`parsed.json`, `chunks.jsonl`), Brotli-compressed with the SHA-256 of their content, under the idempotency key of the stage's work (document 05, section 1) | With the document; retiring a generation removes the results no remaining generation refers to |
 | `ws/{workspace}/doc/{document}/img/{hash}.{ext}` | Extracted images, chunk images, page thumbnails | With the document |
 | `ws/{workspace}/artifact/{artifact}/…` | Large artifact bodies | With the artifact |
 | `ws/{workspace}/run/{run}/…` | Run attachments, generated files, large state values | Run retention |

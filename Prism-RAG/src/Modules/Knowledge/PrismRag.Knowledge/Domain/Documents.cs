@@ -214,6 +214,16 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         return Result.Success();
     }
 
+    /// <summary>The document's generation being built is now this one; retrieval keeps reading the active one.</summary>
+    public void BeginIndexing(int generation, DateTimeOffset now)
+    {
+        if (IndexingGeneration != generation)
+        {
+            IndexingGeneration = generation;
+            UpdatedAt = Times.Stored(now);
+        }
+    }
+
     public void SetEnabled(bool enabled, DateTimeOffset now)
     {
         Enabled = enabled;

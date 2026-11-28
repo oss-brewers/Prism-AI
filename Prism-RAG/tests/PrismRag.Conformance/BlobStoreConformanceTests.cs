@@ -138,10 +138,10 @@ public abstract class BlobStoreConformanceTests<TFixture>(TFixture fixture) : Co
     {
         var other = WorkspaceId.New();
         var document = DocumentId.New();
-        var parsed = BlobKey.ParsedDocument(_workspace, document, 1);
-        var chunks = BlobKey.Chunks(_workspace, document, 1);
-        var elsewhere = BlobKey.ParsedDocument(_workspace, DocumentId.New(), 1);
-        var foreign = BlobKey.ParsedDocument(other, document, 1);
+        var parsed = BlobKey.StageResult(_workspace, document, "parse", "k1", "parsed.json");
+        var chunks = BlobKey.StageResult(_workspace, document, "chunk", "k1", "chunks.jsonl");
+        var elsewhere = BlobKey.StageResult(_workspace, DocumentId.New(), "parse", "k1", "parsed.json");
+        var foreign = BlobKey.StageResult(other, document, "parse", "k1", "parsed.json");
         foreach (var key in new[] { parsed, chunks, elsewhere, foreign })
         {
             await Store.PutAsync(key, Text(key.Value), null, Cancellation);

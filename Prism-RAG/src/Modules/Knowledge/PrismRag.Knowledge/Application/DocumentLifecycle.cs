@@ -54,6 +54,25 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         return true;
     }
 
+    public async Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return false;
+        }
+
+        if (!await context.DocumentGenerations.AnyAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false))
+        {
+            var content = await context.Blobs.Where(blob => blob.Id == found.BlobId).Select(blob => blob.Sha256).SingleAsync(cancellationToken).ConfigureAwait(false);
+            context.DocumentGenerations.Add(DocumentGeneration.Begin(new IdFactory(timeProvider).NewGuid(), found.WorkspaceId, document, generation, configHash, content));
+        }
+
+        found.BeginIndexing(generation, timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     public async Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(datasets);
@@ -62,13 +81,13 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
     }
 
     private static IngestibleDocument Ingestible(Row row) =>
-        new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode, row.EmbeddingModel);
+        new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode, row.EmbeddingModel, row.StorageKey);
 
     private IQueryable<Row> Rows(IQueryable<Document> documents) =>
         from document in documents
         join dataset in context.Datasets.Live() on document.DatasetId equals dataset.Id
         join blob in context.Blobs on document.BlobId equals blob.Id
-        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel);
+        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey);
 
-    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel);
+    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
 }

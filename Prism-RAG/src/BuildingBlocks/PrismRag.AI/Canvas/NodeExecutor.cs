@@ -1,15 +1,7 @@
 using Microsoft.Agents.AI.Workflows;
+using PrismRag.Abstractions.Agents;
 
 namespace PrismRag.AI.Canvas;
-
-/// <summary>
-/// What an edge carries (design document 04, section 5.1): which node finished, on which output port, and at which
-/// step of the run. Data does not travel along edges; it lives in workflow state.
-/// </summary>
-/// <param name="FromNodeId">The node that finished.</param>
-/// <param name="Port">The output port it chose.</param>
-/// <param name="Step">How many nodes have run before the one it activates.</param>
-public sealed record NodeActivation(string FromNodeId, string Port, int Step);
 
 /// <summary>A node began.</summary>
 /// <param name="NodeId">The node.</param>

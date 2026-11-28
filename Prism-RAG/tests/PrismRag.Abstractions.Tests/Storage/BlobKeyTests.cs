@@ -25,8 +25,8 @@ public sealed class BlobKeyTests
     [Fact]
     public void Document_factories__produce_the_documented_layout()
     {
-        BlobKey.ParsedDocument(_workspace, _document, 3).Value.Should().Be($"ws/{_workspace}/doc/{_document}/gen/3/parsed.json.zst");
-        BlobKey.Chunks(_workspace, _document, 0).Value.Should().Be($"ws/{_workspace}/doc/{_document}/gen/0/chunks.jsonl.zst");
+        BlobKey.StageResult(_workspace, _document, "parse", "k3", "parsed.json").Value.Should().Be($"ws/{_workspace}/doc/{_document}/stage/parse/k3/parsed.json");
+        BlobKey.StageResult(_workspace, _document, "chunk", "k0", "chunks.jsonl").Value.Should().Be($"ws/{_workspace}/doc/{_document}/stage/chunk/k0/chunks.jsonl");
         BlobKey.DocumentImage(_workspace, _document, "abc123", ".png").Value.Should().Be($"ws/{_workspace}/doc/{_document}/img/abc123.png");
         BlobKey.DocumentImage(_workspace, _document, "abc123", "jpg").Value.Should().EndWith("/img/abc123.jpg");
     }
@@ -46,8 +46,8 @@ public sealed class BlobKeyTests
         BlobKey[] keys =
         [
             BlobKey.ContentAddressed(_workspace, ContentHash.OfString("x")),
-            BlobKey.ParsedDocument(_workspace, _document, 1),
-            BlobKey.Chunks(_workspace, _document, 1),
+            BlobKey.StageResult(_workspace, _document, "parse", "k", "parsed.json"),
+            BlobKey.StageResult(_workspace, _document, "chunk", "k", "chunks.jsonl"),
             BlobKey.DocumentImage(_workspace, _document, "h", "png"),
             BlobKey.Artifact(_workspace, "a", "b"),
             BlobKey.Run(_workspace, _run, "f"),
@@ -96,16 +96,16 @@ public sealed class BlobKeyTests
     }
 
     [Fact]
-    public void Factories__an_empty_id_a_negative_generation_or_an_empty_hash__is_refused()
+    public void Factories__an_empty_id_a_key_that_climbs_or_an_empty_hash__is_refused()
     {
         var acts = new Func<BlobKey>[]
         {
             () => BlobKey.Temporary(default, "t"),
-            () => BlobKey.ParsedDocument(_workspace, default, 1),
+            () => BlobKey.StageResult(_workspace, default, "parse", "k", "parsed.json"),
             () => BlobKey.DocumentImage(_workspace, default, "h", "png"),
             () => BlobKey.Run(_workspace, default, "f"),
             () => BlobKey.ContentAddressed(_workspace, default),
-            () => BlobKey.Chunks(_workspace, _document, -1),
+            () => BlobKey.StageResult(_workspace, _document, "chunk", "../k", "chunks.jsonl"),
             () => BlobKey.Artifact(_workspace, "a", new string('x', 1100)),
         };
 

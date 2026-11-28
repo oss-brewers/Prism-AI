@@ -16,11 +16,9 @@ namespace PrismRag.Ingestion.Tests;
 /// <summary>Every pipeline is the test pipeline of one behaviour, whatever the dataset's template.</summary>
 internal sealed class FixedPipelines(string behaviour) : IPipelineCatalog
 {
-    private readonly TestPipelines _pipelines = new();
-
     public string RefFor(EffectiveConfiguration configuration) => "test:" + behaviour;
 
-    public CanvasDocument? Find(string pipelineRef) => _pipelines.Find(pipelineRef);
+    public CanvasDocument? Resolve(EffectiveConfiguration configuration) => TestPipelines.ForTemplate(behaviour);
 }
 
 /// <summary>
@@ -63,6 +61,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
             Configure = builder =>
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new FixedPipelines(behaviour)));
+                builder.Services.RemoveAll<PrismRag.Abstractions.Agents.IWorkflowNodeFactory>();
                 foreach (var factory in TestPipelines.Factories(log))
                 {
                     builder.Services.AddSingleton(factory);

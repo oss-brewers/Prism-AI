@@ -49,7 +49,7 @@
 | | `OutOfProcessParser : IDocumentParser` | Adapter that makes a `ParserHost`-isolated parser look like any other: downloads the source to a private temporary directory, sends paths, uploads results; maps faults (first occurrence transient, second permanent per input hash) |
 | | `PoisonInputTracker` | Remembers crashing input hashes for the retry decision |
 | | `ParserHostOptions` | Pool size, time limit, memory limit, recycle count, page and pixel limits |
-| `PrismRag.Plugins.Nodes` | `ParserStageExecutor` update | Chooses in-process, parser-host or remote execution from the descriptor's isolation mode |
+| `PrismRag.Ingestion` (`Pipeline`) | `ParserNodeFactory` executor update | Chooses in-process, parser-host or remote execution from the descriptor's isolation mode |
 
 **Tests** — `PrismRag.Infrastructure.Tests/ParserHosting`, `PrismRag.ParserHost.Tests`
 
@@ -333,7 +333,7 @@
 | | `EnrichmentPrompts` | Default prompt resources; per-dataset overrides |
 | `PrismRag.Ingestion` | `EnrichmentCache` | Per (content hash, enricher id, prompt hash, model) |
 | | `EnrichmentContextFactory` | Builds `EnrichmentContext` with resolved model, cache, progress sink, usage tag |
-| `PrismRag.Plugins.Nodes` | `TransformerNodeFactory` + `TransformerStageExecutor` | Batches (16 chunks or token budget), 4 concurrent batches, failure policy (warn and continue unless required), rewrites the chunk file |
+| `PrismRag.Ingestion` (`Pipeline`) | `TransformerNodeFactory` + `TransformerStageExecutor` | Batches (16 chunks or token budget), 4 concurrent batches, failure policy (warn and continue unless required), rewrites the chunk file |
 | `PrismRag.Ingestion` — `ChunkEmbedder` update | Embedded field selection: text, questions, summary or combinations |
 
 **Tests**

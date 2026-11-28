@@ -226,6 +226,7 @@ PrismRag.Knowledge.Contracts.DocumentsUploaded.Equals(PrismRag.Knowledge.Contrac
 PrismRag.Knowledge.Contracts.DocumentsUploaded.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Knowledge.Contracts.DocumentsUploaded.WorkspaceId.init -> void
 PrismRag.Knowledge.Contracts.IDocumentLifecycle
+PrismRag.Knowledge.Contracts.IDocumentLifecycle.BeginGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, string! configHash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.FindAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DocumentId>! documents, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.IngestibleDocument!>!>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.FindAsync(PrismRag.SharedKernel.Ids.DocumentId document, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.IngestibleDocument?>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ReadableDatasetsAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!>!
@@ -245,13 +246,13 @@ PrismRag.Knowledge.Contracts.IngestibleDocument.ActiveGeneration.get -> int
 PrismRag.Knowledge.Contracts.IngestibleDocument.ActiveGeneration.init -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Knowledge.Contracts.IngestibleDocument.Dataset.init -> void
-PrismRag.Knowledge.Contracts.IngestibleDocument.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Name, out string! MediaType, out long SizeBytes, out string! Sha256, out string! Status, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, out string! EmbeddingModel) -> void
+PrismRag.Knowledge.Contracts.IngestibleDocument.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out string! Name, out string! MediaType, out long SizeBytes, out string! Sha256, out string! Status, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, out string! EmbeddingModel, out string! StorageKey) -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.EmbeddingModel.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.EmbeddingModel.init -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.Equals(PrismRag.Knowledge.Contracts.IngestibleDocument? other) -> bool
 PrismRag.Knowledge.Contracts.IngestibleDocument.Id.get -> PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.Knowledge.Contracts.IngestibleDocument.Id.init -> void
-PrismRag.Knowledge.Contracts.IngestibleDocument.IngestibleDocument(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId Dataset, string! Name, string! MediaType, long SizeBytes, string! Sha256, string! Status, int ActiveGeneration, PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, string! EmbeddingModel) -> void
+PrismRag.Knowledge.Contracts.IngestibleDocument.IngestibleDocument(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId Dataset, string! Name, string! MediaType, long SizeBytes, string! Sha256, string! Status, int ActiveGeneration, PrismRag.Knowledge.Contracts.ParsingMode! ParsingMode, string! EmbeddingModel, string! StorageKey) -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.MediaType.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.MediaType.init -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.Name.get -> string!
@@ -264,6 +265,8 @@ PrismRag.Knowledge.Contracts.IngestibleDocument.SizeBytes.get -> long
 PrismRag.Knowledge.Contracts.IngestibleDocument.SizeBytes.init -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.Status.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.Status.init -> void
+PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.get -> string!
+PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.init -> void
 PrismRag.Knowledge.Contracts.KnowledgeErrors
 PrismRag.Knowledge.Contracts.KnowledgeResources
 PrismRag.Knowledge.Contracts.ParserSettings

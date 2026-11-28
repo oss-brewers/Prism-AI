@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.AI.Canvas;
@@ -47,17 +48,16 @@ internal sealed record IngestionJob(WorkspaceId Workspace, Guid Run) : IJobPaylo
 /// <summary>Where the pipeline of a configuration comes from: the built-in pipeline of its template.</summary>
 internal interface IPipelineCatalog
 {
-    /// <summary>The reference of the pipeline a configuration runs.</summary>
+    /// <summary>The reference of the pipeline a configuration runs, as the ingestion log shows it.</summary>
     string RefFor(EffectiveConfiguration configuration);
 
-    /// <summary>The canvas of a pipeline reference, or null when there is none.</summary>
-    CanvasDocument? Find(string pipelineRef);
+    /// <summary>The canvas of the configuration's pipeline, with its nodes' settings, or null when there is none.</summary>
+    CanvasDocument? Resolve(EffectiveConfiguration configuration);
 }
 
 /// <summary>
-/// The built-in pipelines, one per template (design document 05, section 3), as embedded canvas documents. Their node
-/// settings come from the dataset's parsing mode with the pipeline nodes of WP-3.11; pinned pipeline versions come with
-/// Phase 6.
+/// The built-in pipelines, one per template (design document 05, section 3), with their nodes' settings filled from the
+/// dataset's parsing mode by <see cref="Pipeline.BuiltInPipelineResolver"/>; pinned pipeline versions come with Phase 6.
 /// </summary>
 internal sealed class BuiltInPipelineCatalog : IPipelineCatalog
 {
@@ -69,38 +69,38 @@ internal sealed class BuiltInPipelineCatalog : IPipelineCatalog
         return Prefix + configuration.Mode.Template;
     }
 
-    public CanvasDocument? Find(string pipelineRef)
-    {
-        ArgumentNullException.ThrowIfNull(pipelineRef);
-        if (!pipelineRef.StartsWith(Prefix, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        try
-        {
-            return BuiltInPipelines.Get(pipelineRef[Prefix.Length..]);
-        }
-        catch (ArgumentException)
-        {
-            // A template without a built-in pipeline.
-            return null;
-        }
-    }
+    public CanvasDocument? Resolve(EffectiveConfiguration configuration) => Pipeline.BuiltInPipelineResolver.Resolve(configuration);
 }
 
-/// <summary>Gives the run service the canvas of a pipeline run's definition.</summary>
-internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog) : IRunDefinitionSource
+/// <summary>
+/// Gives the run service the canvas of a pipeline run: its definition is named by its ingestion run
+/// (<c>ingestion:&lt;run&gt;</c>), whose document's configuration gives the pipeline again on any replica, after a
+/// restart too.
+/// </summary>
+internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog, IServiceScopeFactory scopes) : IRunDefinitionSource
 {
+    public const string Prefix = "ingestion:";
+
     public RunKind Kind => RunKind.Pipeline;
 
-    public ValueTask<CanvasDocument?> FindAsync(WorkflowRef workflow, WorkspaceId workspace, CancellationToken cancellationToken)
+    /// <summary>The definition of an ingestion run's pipeline.</summary>
+    public static string DefinitionOf(Guid run) => Prefix + run.ToString("D");
+
+    public async ValueTask<CanvasDocument?> FindAsync(WorkflowRef workflow, WorkspaceId workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(workflow);
-        return new(catalog.Find(workflow.DefinitionId));
+        if (!workflow.DefinitionId.StartsWith(Prefix, StringComparison.Ordinal) || !Guid.TryParse(workflow.DefinitionId.AsSpan(Prefix.Length), out var id))
+        {
+            return null;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        var document = await scope.ServiceProvider.GetRequiredService<IngestionDbContext>().Runs.AsNoTracking()
+            .Where(run => run.Id == id).Select(run => (DocumentId?)run.DocumentId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var found = document is { } named ? await scope.ServiceProvider.GetRequiredService<IDocumentLifecycle>().FindAsync(named, cancellationToken).ConfigureAwait(false) : null;
+        return found is null ? null : catalog.Resolve(EffectiveConfiguration.From(found.ParsingMode));
     }
 }
-
 /// <summary>
 /// Turns the public events of a pipeline's workflow run into the run's stages, progress and messages (design document 05,
 /// section 2.3, step 5). A stage is named by the type of its node; the progress is the share of the pipeline's nodes that
@@ -154,7 +154,7 @@ internal static class IngestionEventProjector
         data.ValueKind == JsonValueKind.Object && data.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static long Number(JsonElement data, string property) =>
-        data.ValueKind == JsonValueKind.Object && data.TryGetProperty(property, out var value) && value.TryGetInt64(out var number) ? number : 0;
+        data.ValueKind == JsonValueKind.Object && data.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : 0;
 }
 
 /// <summary>
@@ -200,10 +200,10 @@ internal sealed class IngestionJobHandler(
 
         var configuration = EffectiveConfiguration.From(document.ParsingMode);
         var pipelineRef = pipelines.RefFor(configuration);
-        var canvas = pipelines.Find(pipelineRef);
+        var canvas = pipelines.Resolve(configuration);
         var totalStages = canvas?.Nodes.Count ?? 1;
         var stages = IngestionEventProjector.StagesOf(canvas);
-        var workflow = new WorkflowRef(pipelineRef, canvas is null ? "none" : CanvasSerializer.DefinitionHash(canvas), RunKind.Pipeline);
+        var workflow = new WorkflowRef(PipelineDefinitionSource.DefinitionOf(run.Id), canvas is null ? "none" : CanvasSerializer.DefinitionHash(canvas), RunKind.Pipeline);
 
         // A run that was running when its worker was lost goes on with its workflow run.
         var events = run is { Status: IngestionRunStatus.Running, WorkflowRunId: { } previous } ? runs.ObserveAsync(previous, 0, cancellationToken) : null;

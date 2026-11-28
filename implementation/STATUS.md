@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 8 | 0 | 0 | 4 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 9 | 0 | 0 | 3 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **30** | **0** | **0** | **89** |
+| **Total** |  | **131** | **12** | **31** | **0** | **0** | **88** |
 <!-- summary:end -->
 
 ## Work packages
@@ -105,7 +105,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.8 | PDF plain-text parser | M | 3.7 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden files for the review of P6 in todo.md. See the record |
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden chunk files for the review of P6 in todo.md. See the record |
 | 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | In review | 2026-11-28 |  | Complete; waits for WP-3.2 and WP-3.6. The run lifecycle runs end to end on stub stages; see the record |
-| 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | Not started |  |  |  |
+| 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | In review | 2026-11-28 |  | Complete; waits for WP-3.8, WP-3.9 and WP-3.10. A document flows Begin → Parser → Chunker on the run service with durable stage results; see the record |
 | 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | Not started |  |  |  |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | Not started |  |  |  |
 | 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | Not started |  |  |  |
@@ -1154,6 +1154,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-3.11 — Pipeline stage executors and built-in pipelines
+
+**State on 2026-11-28:** complete; in review until WP-3.8, WP-3.9 and WP-3.10, on which it depends, are done.
+
+| Delivered | Where |
+|---|---|
+| `StageHandoff`, `StageCounters`, `StageResultStore` (Brotli, with the SHA-256 of the content checked on read), `PipelineNodeSchemas`, `BuiltInPipelineResolver` | `PrismRag.Ingestion/Pipeline/StageResults.cs` |
+| `BeginNodeFactory`, `ParserNodeFactory`, `ChunkerNodeFactory`, and `IndexerNodeFactory` with the check that stands for its executor until WP-3.12; `StageProgressEvent` | `PrismRag.Ingestion/Pipeline/PipelineNodes.cs` |
+| The module registers the four nodes; the pipeline catalogue resolves the built-in pipelines; `IDocumentLifecycle.BeginGenerationAsync` begins a document's target generation, and `IngestibleDocument` names the document's blob | `PrismRag.Ingestion`, `PrismRag.Knowledge.Contracts`, `PrismRag.Knowledge` |
+| The built-in canvas document `one.json`; `NodeActivation` and `JsonSchemaChecker` move to the agent contracts | `PrismRag.AI/Canvas/Pipelines`, `PrismRag.Abstractions.Agents` |
+| `BlobKey.StageResult` in place of `BlobKey.ParsedDocument` and `BlobKey.Chunks` | `PrismRag.Abstractions/Storage/BlobKey.cs` |
+| `TCK-NODE`: `NodeFactoryConformanceTests<TFixture>` | `tests/PrismRag.Conformance` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `StageResultStoreTests` (2), `BuiltInPipelineResolverTests` (2), `BuiltInPipelinesGoldenTests` (2) (unit); `ParserStageExecutorTests` (3), `ChunkerStageExecutorTests` (2) (component); `BeginNodeConformance`, `ParserNodeConformance`, `ChunkerNodeConformance`, `IndexerNodeConformance` (4 each). All pass |
+| Added | `PipelineNodeEdgeTests` (unit): each node's failures, run alone after a start that leaves its state; `JsonSchemaCheckerTests` (unit) for the checker now in the agent contracts; two projector cases in `IngestionEventProjectorTests` and the definition source's refusals |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 1,983; component 417; conformance 928 (30 skipped by capability, as before); integration 115 (1 skipped, as before); end-to-end 6; security 12; architecture 272. Coverage: `PrismRag.Ingestion` 98.1 % line and 90.1 % branch, `PrismRag.Abstractions.Agents` 99.1 % and 92.5 %; 915 of the 964 changed lines covered (94.9 %) |
+
+**Found on the way.** The pipeline nodes cannot be a plugin: they select parsers through the infrastructure, derive from `NodeExecutor` in `PrismRag.AI` and begin generations through the Knowledge contracts, and a plugin references only the plugin SDK. A node that takes its input from the run needs the activation type and the schema checker outside `PrismRag.AI`, so both moved to the agent contracts. Stage results kept under the generation's folder would not be found by the next generation of unchanged content, so they are kept under the document by the idempotency key of their work. A missing blob is a permanent port failure, which the stage result store reports as a missing result. The kit's own first assertion read its reason as a second expected item. The schema checker threw on a `required` entry that is not a name, and refused every value for a `type` it could not read; it now ignores both, as it does any keyword outside its subset. The event projector threw on a duration that is not a number; it counts it as none. The bulk case of `TCK-SEARCH` failed again on the Linux runner (commit b15e3c0): the hay was nearly orthogonal to the query, so the approximate index's walk could stop short of the needle; the hay now leans towards it by different amounts.
 ### WP-3.10 — Ingestion runs and worker
 
 **State on 2026-11-28:** complete; in review until WP-3.2 and WP-3.6, on which it depends, are done.
@@ -1514,3 +1534,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.10 | The run tables | `ingestion_runs.error` jsonb | `error` text, and `cancel_requested` and `version`; `ingestion_stage_runs` keyed by run and position, with `duration_ms` and `error`; `ingestion_messages` with `sequence`. Design 02 §4.4 says so |
 | 2026-11-28 | 3.10 | The relational schema version | 1.10 | 1.11, for the migrations of WP-3.6 and WP-3.10 |
 | 2026-11-28 | 3.10 | A transient failure | Not stated | A node that throws a `TransientPortException` fails with `node.transient`, which the job retries by policy |
+| 2026-11-28 | 3.11 | Where the pipeline nodes live | `PrismRag.Plugins.Nodes` | The Ingestion module, folder `Pipeline`, with their tests in `PrismRag.Ingestion.Tests`: the nodes use the infrastructure's `ParserSelector`, `NodeExecutor` and the Knowledge contracts, which a plugin may not reference. The indexer of WP-3.12 and the parser and transformer stages of Phase 5 live there too; design 05 §3 says so |
+| 2026-11-28 | 3.11 | Names of the plan | `PipelineBeginNodeFactory`, `TokenChunkerNodeFactory`, `ParserStageExecutor`, `ChunkerStageExecutor`, `PipelineNodeFactoryConformance` | `BeginNodeFactory`, `ChunkerNodeFactory` (one node for the `token` and `one` chunkers, chosen by its `chunker` setting), executors private to their factories, and one conformance class per node; the plan says so |
+| 2026-11-28 | 3.11 | The hand-off | A message between the stages, with `BlobRef` handles | A record in the workflow state (`run/handoff`), so that each checkpoint holds it, with blob keys as text and their hashes; the nodes activate one another as any canvas does. Design 05 §3 says so |
+| 2026-11-28 | 3.11 | Stage results | Zstandard, `…/gen/{n}/parsed.json.zst` and `chunks.jsonl.zst` | Brotli (no Zstandard package is pinned), at `ws/{workspace}/doc/{document}/stage/{stage}/{key}/{file}` by `BlobKey.StageResult`, which replaces `BlobKey.ParsedDocument` and `BlobKey.Chunks`: a new generation of unchanged content finds them, and deleting the document removes them. Retiring a generation removes the results no remaining generation refers to (WP-3.12). Design 02 §6 and 05 §1 say so |
+| 2026-11-28 | 3.11 | Images of a parsed document | Uploaded by the parser stage | Left where the parser stored them: each `ImageAsset` already names its blob |
+| 2026-11-28 | 3.11 | Where `BuiltInPipelines` lives | The Ingestion module | `PrismRag.AI` keeps the canvas documents, which its tests compile; `BuiltInPipelineResolver` in the Ingestion module fills them from the dataset's settings. The built-in pipelines now are `general` and `one`; each other template's arrives with its chunker |
+| 2026-11-28 | 3.11 | A pipeline run's definition | Not stated | Named by its ingestion run, `ingestion:{runId}`, and resolved again from the run's configuration, so that any replica can resume it. Design 05 §3 says so |
+| 2026-11-28 | 3.11 | Progress events | Per page batch | One per report of the parser, in the workflow run's events; the run's own progress comes from the stage boundaries, as in WP-3.10 |
+| 2026-11-28 | 3.11 | Knowledge contracts | Not stated | `IDocumentLifecycle.BeginGenerationAsync` and `IngestibleDocument.StorageKey`, for Begin |
+| 2026-11-28 | 3.11 | The agent contracts | `NodeActivation` and `JsonSchemaChecker` in `PrismRag.AI` | In `PrismRag.Abstractions.Agents`, for nodes outside `PrismRag.AI` and for the kit |

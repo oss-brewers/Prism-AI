@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.Abstractions.Agents;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
@@ -10,6 +11,7 @@ using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Endpoints;
 using PrismRag.Ingestion.Infrastructure;
+using PrismRag.Ingestion.Pipeline;
 using PrismRag.Knowledge.Contracts;
 
 namespace PrismRag.Ingestion;
@@ -34,6 +36,12 @@ public static class IngestionModule
         services.AddPrismRagRuns(configuration);
         services.TryAddSingleton<IPipelineCatalog, BuiltInPipelineCatalog>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunDefinitionSource, PipelineDefinitionSource>());
+
+        // The pipeline nodes (WP-3.11): they touch documents, generations and stage results, so they are the module's.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, BeginNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ParserNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ChunkerNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());
         services.TryAddSingleton(configuration.GetSection(IngestionLogRetentionOptions.Section).Get<IngestionLogRetentionOptions>() ?? new IngestionLogRetentionOptions());
         services.TryAddSingleton<CancellationRegistry>();

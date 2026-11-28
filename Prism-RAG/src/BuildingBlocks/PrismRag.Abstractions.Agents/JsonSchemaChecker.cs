@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace PrismRag.AI.Canvas;
+namespace PrismRag.Abstractions.Agents;
 
 /// <summary>
 /// Checks a JSON value against the subset of JSON Schema that node configurations use: <c>type</c> (one or a list),
@@ -33,9 +33,10 @@ public static class JsonSchemaChecker
             return;
         }
 
-        if (schema.TryGetProperty("type", out var type) && !Types(type).Any(name => IsOfType(value, name)))
+        // A type that is neither a name nor a list of names is not one of the subset, and is ignored like any other.
+        if (schema.TryGetProperty("type", out var type) && Types(type).ToList() is { Count: > 0 } names && !names.Any(name => IsOfType(value, name)))
         {
-            faults.Add($"{Where(path)} must be {string.Join(" or ", Types(type))}.");
+            faults.Add($"{Where(path)} must be {string.Join(" or ", names)}.");
             return;
         }
 
@@ -86,7 +87,7 @@ public static class JsonSchemaChecker
         var properties = schema.TryGetProperty("properties", out var declared) && declared.ValueKind == JsonValueKind.Object ? declared : default;
         if (schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
         {
-            foreach (var name in required.EnumerateArray().Select(item => item.GetString()).OfType<string>())
+            foreach (var name in required.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!))
             {
                 if (!value.TryGetProperty(name, out _))
                 {
@@ -145,7 +146,7 @@ public static class JsonSchemaChecker
     private static IEnumerable<string> Types(JsonElement type) => type.ValueKind switch
     {
         JsonValueKind.String => [type.GetString()!],
-        JsonValueKind.Array => type.EnumerateArray().Select(item => item.GetString()).OfType<string>(),
+        JsonValueKind.Array => type.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!),
         _ => [],
     };
 

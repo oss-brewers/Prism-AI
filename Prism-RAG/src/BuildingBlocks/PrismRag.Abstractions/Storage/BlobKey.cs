@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PrismRag.SharedKernel;
@@ -55,13 +54,19 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, "cas", hex[..2], hex);
     }
 
-    /// <summary>The parsed form of one generation of a document: <c>ws/{workspace}/doc/{document}/gen/{n}/parsed.json.zst</c>.</summary>
-    public static BlobKey ParsedDocument(WorkspaceId workspace, DocumentId document, int generation) =>
-        ForGeneration(workspace, document, generation, "parsed.json.zst");
-
-    /// <summary>The chunks of one generation of a document: <c>ws/{workspace}/doc/{document}/gen/{n}/chunks.jsonl.zst</c>.</summary>
-    public static BlobKey Chunks(WorkspaceId workspace, DocumentId document, int generation) =>
-        ForGeneration(workspace, document, generation, "chunks.jsonl.zst");
+    /// <summary>
+    /// The result of an ingestion stage for a document, kept by the idempotency key of the stage's work so that a retry,
+    /// a resumed run or a new generation of unchanged content with unchanged settings finds it again:
+    /// <c>ws/{workspace}/doc/{document}/stage/{stage}/{key}/{file}</c>.
+    /// </summary>
+    public static BlobKey StageResult(WorkspaceId workspace, DocumentId document, string stage, string key, string fileName)
+    {
+        RequireNotEmpty(document.IsEmpty, nameof(document));
+        ArgumentException.ThrowIfNullOrWhiteSpace(stage);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        return ForWorkspace(workspace, "doc", document.ToString(), "stage", stage, key, fileName);
+    }
 
     /// <summary>An image extracted from a document: <c>ws/{workspace}/doc/{document}/img/{hash}.{extension}</c>.</summary>
     public static BlobKey DocumentImage(WorkspaceId workspace, DocumentId document, string hash, string extension)
@@ -159,13 +164,6 @@ public readonly record struct BlobKey
         }
 
         return true;
-    }
-
-    private static BlobKey ForGeneration(WorkspaceId workspace, DocumentId document, int generation, string file)
-    {
-        RequireNotEmpty(document.IsEmpty, nameof(document));
-        ArgumentOutOfRangeException.ThrowIfNegative(generation);
-        return ForWorkspace(workspace, "doc", document.ToString(), "gen", generation.ToString(CultureInfo.InvariantCulture), file);
     }
 
     private static BlobKey ForWorkspace(WorkspaceId workspace, params string[] segments)

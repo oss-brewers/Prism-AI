@@ -19,8 +19,8 @@ flowchart LR
 
 | Stage | Input → output | Idempotency key | Result location |
 |---|---|---|---|
-| Parse | blob → `ParsedDocument` | blob hash + parser id and version + options hash | `…/gen/{n}/parsed.json.zst`, images |
-| Chunk | `ParsedDocument` → chunks | parsed hash + chunker id and version + options hash | `…/gen/{n}/chunks.jsonl.zst` |
+| Parse | blob → `ParsedDocument` | blob hash + parser id and version + options hash | `…/doc/{document}/stage/parse/{key}/parsed.json`; images where the parser put them |
+| Chunk | `ParsedDocument` → chunks | parsed hash + chunker id and version + options hash | `…/doc/{document}/stage/chunk/{key}/chunks.jsonl` |
 | Enrich | chunks → chunks with fields | per chunk: content hash + enricher + prompt hash + model | Same file, rewritten; per-item cache |
 | Compile (document) | chunks → artifacts, extra chunks | chunks hash + template hash + model | `artifacts` rows, extra records |
 | Embed | chunks → vectors | per text: model key + text hash | `embedding_cache` |
@@ -88,13 +88,22 @@ The document's `status` mirrors its latest run. A failed or cancelled run leaves
 
 ## 3. Pipelines as workflows
 
-A pipeline is a canvas document of kind `pipeline` (document 04, section 4) compiled to a framework workflow. Stage executors exchange a single message type carrying handles, never content:
+A pipeline is a canvas document of kind `pipeline` (document 04, section 4) compiled to a framework workflow. The nodes activate one another as any canvas does; what the stages hand one another carries handles, never content, and is kept in the workflow state (`run/handoff`), so that every checkpoint holds it. The pipeline nodes are part of the Ingestion module (`PrismRag.Ingestion.Pipeline`), since they select parsers through the infrastructure, derive from `NodeExecutor` in `PrismRag.AI` and call the Knowledge contracts, none of which a plugin may reference.
 
 ```csharp
-public sealed record StageHandoff(
-    DocumentId Document, int Generation,
-    BlobRef? Parsed, BlobRef? Chunks,
-    StageCounters Counters, IReadOnlyList<StageWarning> Warnings);
+internal sealed record StageHandoff
+{
+    public required DocumentId Document { get; init; }
+    public required int Generation { get; init; }
+    public required string ConfigHash { get; init; }
+    public required string Source { get; init; }               // blob key of the content; with file name, media type, size and SHA-256
+    public string? Parsed { get; init; }                       // blob key of the parsed document's stage result
+    public string? ParsedHash { get; init; }
+    public string? Chunks { get; init; }                       // blob key of the chunks' stage result
+    public string? ChunksHash { get; init; }
+    public StageCounters Counters { get; init; } = new();      // pages, blocks, chunks, tokens
+    public IReadOnlyList<StageWarning> Warnings { get; init; } = [];
+}
 ```
 
 | Pipeline node | Executor | Plugin port used |
@@ -106,7 +115,7 @@ public sealed record StageHandoff(
 | Compiler | Runs document-scope compilers; enqueues dataset-scope work | `IKnowledgeCompiler` |
 | Indexer | Embeds, upserts the new generation, activates it, retires the old one | `IEmbeddingGenerator`, `ISearchIndex` |
 
-**Built-in pipelines.** One per template (`general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`), stored as embedded canvas documents whose node configuration is filled from the dataset's parsing settings. They are read-only and versioned with the product.
+**Built-in pipelines.** One per template (`general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`), stored as embedded canvas documents whose node configuration is filled from the dataset's parsing settings by `BuiltInPipelineResolver`. They are read-only and versioned with the product. `general` and `one` arrive first (WP-3.11); each of the others arrives with its chunker. A pipeline run's definition is named by its ingestion run (`ingestion:{runId}`), so that any replica resolves it again from the database.
 
 **Test runs.** A test run executes the same workflow with an `Indexer` replaced by a sink that writes stage outputs to temporary blobs and returns them to the caller; nothing touches the dataset (FR-ING-031).
 

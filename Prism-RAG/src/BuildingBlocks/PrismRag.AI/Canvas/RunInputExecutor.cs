@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
+using PrismRag.Abstractions.Agents;
 
 namespace PrismRag.AI.Canvas;
 

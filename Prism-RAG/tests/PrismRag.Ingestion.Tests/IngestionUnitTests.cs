@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Agents;
 using PrismRag.AI.Runs;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
@@ -240,5 +242,33 @@ public sealed class IngestionEventProjectorTests
         IngestionEventProjector.StageOf(Node(RunEventTypes.NodeFailed, "indexer:index", new { executorId = "indexer:index" }, 1)).Should().Be("index");
         IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement("text"))).Should().BeNull();
         JsonSerializer.Serialize(run.Stages).Should().NotContain(secret);
+    }
+
+    [Fact]
+    public void A_node__is_found_through_the_pipelines_canvas_first__and_an_executor_id_without_a_type__names_no_stage()
+    {
+        var run = Running();
+        var byNode = new Dictionary<string, string>(StringComparer.Ordinal) { ["parse"] = "parse" };
+
+        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeStarted, "parse", JsonSerializer.SerializeToElement(new { })), 4, null, byNode).Should().BeTrue("the canvas names the node's stage");
+        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 2, _now, RunEventTypes.NodeCompleted, "parse", JsonSerializer.SerializeToElement(new { durationMs = "soon" })), 4, null, byNode).Should().BeTrue();
+        IngestionEventProjector.Apply(run, new RunEvent(RunId.New(), 3, _now, RunEventTypes.NodeStarted, "other", JsonSerializer.SerializeToElement(new { executorId = "plain" })), 4, null, byNode).Should().BeFalse("neither the canvas nor the executor id names a stage");
+
+        run.Stages.Should().ContainSingle().Which.DurationMs.Should().Be(0, "a duration that is not a number counts as none");
+        IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement(new { executorId = ":node" }))).Should().BeNull();
+        IngestionEventProjector.StageOf(new RunEvent(RunId.New(), 1, _now, RunEventTypes.NodeFailed, null, JsonSerializer.SerializeToElement(new { executorId = 7 }))).Should().BeNull();
+        IngestionEventProjector.StagesOf(null).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("pipeline:0193")]
+    [InlineData("ingestion:not-a-run")]
+    public async Task A_definition_that_is_not_an_ingestion_runs__is_not_found(string definition)
+    {
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        var source = new PipelineDefinitionSource(new BuiltInPipelineCatalog(), services.GetRequiredService<IServiceScopeFactory>());
+
+        (await source.FindAsync(new WorkflowRef(definition, "hash", RunKind.Pipeline), WorkspaceId.New(), TestContext.Current.CancellationToken)).Should().BeNull();
+        source.Kind.Should().Be(RunKind.Pipeline);
     }
 }

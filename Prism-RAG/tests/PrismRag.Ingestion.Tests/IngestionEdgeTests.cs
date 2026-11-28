@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Tenancy;
@@ -25,19 +24,16 @@ public sealed class IngestionPartsTests
     private static readonly DateTimeOffset _now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task The_built_in_catalogue__names_and_finds_the_pipeline_of_a_template__and_nothing_for_an_unknown_one()
+    public void The_built_in_catalogue__names_and_resolves_the_pipeline_of_a_template__and_nothing_for_one_without()
     {
         var catalog = new BuiltInPipelineCatalog();
-        var source = new PipelineDefinitionSource(catalog);
+        var general = EffectiveConfiguration.From(Modes.General());
 
-        catalog.RefFor(EffectiveConfiguration.From(Modes.General())).Should().Be("builtin:general");
-        catalog.Find("builtin:general")!.Nodes.Should().Contain(node => node.Type == "parser");
-        catalog.Find("builtin:no-such-template").Should().BeNull();
-        catalog.Find("custom:general").Should().BeNull();
-        source.Kind.Should().Be(RunKind.Pipeline);
-        (await source.FindAsync(new WorkflowRef("builtin:general", "hash", RunKind.Pipeline), WorkspaceId.New(), TestContext.Current.CancellationToken)).Should().NotBeNull();
+        catalog.RefFor(general).Should().Be("builtin:general");
+        catalog.Resolve(general)!.Nodes.Should().Contain(node => node.Type == "parser");
+        catalog.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "qa" })).Should().BeNull();
+        PipelineDefinitionSource.DefinitionOf(Guid.Empty).Should().Be("ingestion:00000000-0000-0000-0000-000000000000");
     }
-
     [Fact]
     public void The_log_retention_setting__takes_between_one_and_3650_days()
     {
