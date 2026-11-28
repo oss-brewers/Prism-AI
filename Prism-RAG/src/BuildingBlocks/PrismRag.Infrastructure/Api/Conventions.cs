@@ -279,9 +279,23 @@ public static class EventStreams
     }
 }
 
+/// <summary>
+/// A second body a route answers with for the same status under another content type, such as JSON beside a stream of
+/// server-sent events; the API description lists both.
+/// </summary>
+/// <param name="Status">The status.</param>
+/// <param name="ContentType">The content type of this body.</param>
+/// <param name="Type">The type of this body.</param>
+public sealed record AlternateResponseMetadata(int Status, string ContentType, Type Type);
+
 /// <summary>Declares the conventions of a route.</summary>
 public static class ConventionExtensions
 {
+    /// <summary>The route also answers <typeparamref name="T"/> as <paramref name="contentType"/> for <paramref name="status"/>.</summary>
+    public static TBuilder ProducesAlternate<TBuilder, T>(this TBuilder builder, int status, string contentType)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(new AlternateResponseMetadata(status, contentType, typeof(T)));
+
     /// <summary>The body of type <typeparamref name="T"/> is validated by its registered validator before the handler.</summary>
     public static TBuilder WithValidation<TBuilder, T>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>

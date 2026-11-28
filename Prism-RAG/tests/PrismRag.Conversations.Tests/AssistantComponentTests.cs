@@ -24,7 +24,7 @@ public sealed class ConversationsDatabaseCollection : ICollectionFixture<Postgre
 /// The API host on a test server with a team workspace whose owner has two instances of the scripted provider, its chat
 /// and embedding models as the workspace's defaults, and members of every role.
 /// </summary>
-public sealed class ConversationsHost(PostgresFixture server) : IAsyncLifetime
+public class ConversationsHost(PostgresFixture server) : IAsyncLifetime
 {
     public const string Email = "assistants-owner@example.com";
 
@@ -43,7 +43,7 @@ public sealed class ConversationsHost(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(server, cancellationToken: TestContext.Current.CancellationToken);
+        _host = await ApiTestHost.StartAsync(server, Options, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {
             await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
@@ -61,12 +61,17 @@ public sealed class ConversationsHost(PostgresFixture server) : IAsyncLifetime
         await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel });
     }
 
+    /// <summary>How the host is started; the defaults here, and scripted services in a derived fixture.</summary>
+    protected virtual ApiTestHostOptions? Options => null;
+
     public async ValueTask DisposeAsync()
     {
         if (_host is not null)
         {
             await _host.DisposeAsync();
         }
+
+        GC.SuppressFinalize(this);
     }
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });

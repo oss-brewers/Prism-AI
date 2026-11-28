@@ -129,9 +129,11 @@ caller
 | `KnowledgeContextProvider` | Runs the retrieval pipeline for the current user message (with history for rewriting), fits passages into the token budget, and returns them as a delimited, numbered context message plus citation instructions | Records which passages were supplied on the run so that citations can be validated | Chat assistants (Naive mode), Agent nodes with attached datasets |
 | `MemoryContextProvider` | Searches the configured memories for the current message and returns matching items | Queues the exchange for raw storage and background extraction | Agent nodes with memory |
 | `AttachmentContextProvider` | Supplies parsed text of files attached to the conversation, within a budget | — | Chat and agent runs with uploads |
-| `VariableContextProvider` | Supplies resolved prompt variables | — | Assistants with prompt variables |
+| `VariableContextProvider` | Supplies the system prompt with its variables resolved and the knowledge at `{knowledge}`; a required variable left out is refused before the model is called | — | Assistants with prompt variables |
 
 Framework providers used unchanged: `CompactionProvider`, `TodoProvider`, `AgentSkillsProvider`.
+
+In Naive mode the completion service retrieves through `KnowledgeContextProvider.RetrieveAsync` before the run, so that an empty result can stop early (FR-CHAT-005) and the knowledge can take the place of `{knowledge}` in the system prompt. `VariableContextProvider` places it there, and `KnowledgeContextProvider` then adds it nowhere else. A run that was not prepared, such as an agent node's, retrieves when it is invoked and is given the knowledge after the instructions. Each provider has a state key of its own, which the framework requires.
 
 The framework's own `TextSearchProvider` covers the simple "search then inject" case. Prism-RAG implements `KnowledgeContextProvider` instead because it must carry positions and scores through to structured citations, apply per-assistant retrieval settings and token budgets, and emit retrieval events; its options mirror `TextSearchProviderOptions` where they overlap (search time *before invoke* or *on demand as a tool*).
 

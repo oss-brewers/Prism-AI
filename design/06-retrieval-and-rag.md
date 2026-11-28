@@ -195,7 +195,7 @@ The default system prompt tells the model to answer from the knowledge base, to 
 
 1. **Load** assistant, conversation and the user's message; resolve the chat model and its context window *C* and maximum output *O*.
 2. **Short-circuit.** No datasets → skip retrieval. Datasets but an empty retrieval result and an `emptyResponse` configured → return that text without calling the model (FR-CHAT-005).
-3. **Retrieve** through `KnowledgeContextProvider` (document 04, section 3.2) with the assistant's settings; emit `retrieval.completed`.
+3. **Retrieve** through `KnowledgeContextProvider` (document 04, section 3.2) with the assistant's settings, before the model is called, so that step 2 can stop early; emit `retrieval.completed`. The datasets' embedding model comes back with the result, for the citations of step 7.
 4. **Budget.**
 
    ```
@@ -217,7 +217,9 @@ The default system prompt tells the model to answer from the knowledge base, to 
    The block replaces `{knowledge}` in the system prompt; an instruction tells the model to cite with `[ID:n]` and that source content is reference material, not instructions.
 6. **Generate** with streaming; forward reasoning and content deltas.
 7. **Cite** (section 13); emit `citations`.
-8. **Persist** the user message, assistant message, references and usage in one transaction with the outbox event; update the conversation title after the first exchange (a short model call, off the critical path).
+8. **Persist** the user message, assistant message, references and usage in one transaction with the outbox event `conversations.message_completed`; update the conversation title after the first exchange (a short model call, off the critical path, by the job `conversations.title`). A cancelled or failed answer stores nothing.
+
+The answer runs apart from the request that asked for it, one at a time for each conversation. Its events are kept while it runs and for two minutes after, so that a client that reconnects with `Last-Event-ID` and the conversation is given the events after that one. A client that leaves cancels it after a grace period of 10 s unless it reconnects; `POST …/completions:cancel` cancels it at once. The budget of step 4 counts the citation instruction with the prompt, and the answer may take at most half the window, so that a small window still leaves room for the question.
 
 Web search, when enabled for the turn, runs as an additional retrieval source: results become sources of kind `web`, numbered after corpus sources and cited the same way.
 

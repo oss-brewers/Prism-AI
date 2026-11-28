@@ -6861,6 +6861,184 @@
         }
       }
     },
+    "/api/v1/assistants/{assistantId}/completions": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "CreateCompletion",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionResponse"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistants/{assistantId}/completions:cancel": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "CancelCompletion",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    },
     "/api/v1/assistants": {
       "get": {
         "tags": [
@@ -8654,6 +8832,20 @@
         "additionalProperties": false,
         "description": "A request to create the first platform administrator of a new installation."
       },
+      "CancelCompletionRequest": {
+        "required": [
+          "conversation"
+        ],
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "description": "The conversation."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cancels the answer a conversation is giving."
+      },
       "ChangeMemberRoleRequest": {
         "required": [
           "role"
@@ -8900,6 +9092,672 @@
         },
         "additionalProperties": false,
         "description": "Completes an upload: its parts, in order, become the file."
+      },
+      "CompletionEvent": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version of the events\u0027 data.",
+            "format": "int32"
+          },
+          "conversation": {
+            "type": "string",
+            "description": "The conversation (\u0060message.started\u0060)."
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The id the answer is stored under (\u0060message.started\u0060).",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "How the answer is made, \u0060naive\u0060 (\u0060message.started\u0060)."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text of a delta."
+          },
+          "query": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The query retrieval ran (\u0060retrieval.completed\u0060)."
+          },
+          "retrieved": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The passages retrieval ranked (\u0060retrieval.completed\u0060).",
+            "format": "int32"
+          },
+          "supplied": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The passages the model was given (\u0060retrieval.completed\u0060).",
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The passages that matched before paging (\u0060retrieval.completed\u0060).",
+            "format": "int32"
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "document",
+                "name",
+                "passages"
+              ],
+              "type": "object",
+              "properties": {
+                "document": {
+                  "type": "string",
+                  "description": "The document."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "passages": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "Its passages among the sources.",
+                  "format": "int32"
+                }
+              },
+              "additionalProperties": false,
+              "description": "A document the knowledge of an answer came from, with how many of its passages were given."
+            },
+            "description": "The documents of the passages given (\u0060retrieval.completed\u0060)."
+          },
+          "citations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "start",
+                "end",
+                "sources"
+              ],
+              "type": "object",
+              "properties": {
+                "start": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset of its first character in the text without markers.",
+                  "format": "int32"
+                },
+                "end": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset after its last character.",
+                  "format": "int32"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The numbers of its sources, in ascending order."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A span of an answer\u0027s text and the sources that support it."
+            },
+            "description": "The cited spans (\u0060citations\u0060)."
+          },
+          "references": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "id",
+                "kind",
+                "chunkId",
+                "document",
+                "documentName",
+                "dataset",
+                "pages",
+                "positions",
+                "score",
+                "sourceUrl"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "Its number.",
+                  "format": "int32"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Where it comes from: \u0060corpus\u0060 or the kind of a tool\u0027s result."
+                },
+                "chunkId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The chunk."
+                },
+                "document": {
+                  "type": "string",
+                  "description": "The chunk\u0027s document."
+                },
+                "documentName": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The document\u0027s name."
+                },
+                "dataset": {
+                  "type": "string",
+                  "description": "The chunk\u0027s dataset."
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The pages."
+                },
+                "positions": {
+                  "description": "Where on the pages (JSON)."
+                },
+                "score": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                  "type": [
+                    "null",
+                    "number",
+                    "string"
+                  ],
+                  "description": "Its relevance when it was retrieved.",
+                  "format": "double"
+                },
+                "sourceUrl": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "Where it came from.",
+                  "format": "uri"
+                }
+              },
+              "additionalProperties": false,
+              "description": "A source an answer cites."
+            },
+            "description": "The sources the spans cite (\u0060citations\u0060)."
+          },
+          "usage": {
+            "required": [
+              "inputTokens",
+              "outputTokens"
+            ],
+            "type": "object",
+            "properties": {
+              "inputTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The tokens sent to the model.",
+                "format": "int64"
+              },
+              "outputTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The tokens it answered with.",
+                "format": "int64"
+              },
+              "cachedTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The input tokens the provider read from its cache.",
+                "format": "int64",
+                "default": 0
+              },
+              "reasoningTokens": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "The output tokens it spent on reasoning.",
+                "format": "int64",
+                "default": 0
+              }
+            },
+            "additionalProperties": false,
+            "description": "The tokens an answer took."
+          },
+          "finishReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the model stopped (\u0060message.completed\u0060)."
+          },
+          "answer": {
+            "required": [
+              "id",
+              "seq",
+              "role",
+              "content",
+              "reasoning",
+              "mode",
+              "usage",
+              "finishReason",
+              "citations",
+              "references",
+              "feedback",
+              "createdAt"
+            ],
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Its id.",
+                "format": "uuid"
+              },
+              "seq": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "description": "Its place in the conversation, from 1; a deleted exchange leaves a gap.",
+                "format": "int32"
+              },
+              "role": {
+                "type": "string",
+                "description": "\u0060user\u0060 or \u0060assistant\u0060."
+              },
+              "content": {
+                "type": "string",
+                "description": "What was said, without citation markers."
+              },
+              "reasoning": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "The model\u0027s reasoning, for an answer that has some."
+              },
+              "mode": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "How the answer was made, such as \u0060naive\u0060 or \u0060agentic\u0060."
+              },
+              "usage": {
+                "required": [
+                  "inputTokens",
+                  "outputTokens"
+                ],
+                "type": "object",
+                "properties": {
+                  "inputTokens": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "The tokens sent to the model.",
+                    "format": "int64"
+                  },
+                  "outputTokens": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "The tokens it answered with.",
+                    "format": "int64"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The tokens a message took."
+              },
+              "finishReason": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "Why the model stopped."
+              },
+              "citations": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "start",
+                    "end",
+                    "sources"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The offset of its first character in the text without markers.",
+                      "format": "int32"
+                    },
+                    "end": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The offset after its last character.",
+                      "format": "int32"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "description": "The numbers of its sources, in ascending order."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "A span of an answer\u0027s text and the sources that support it."
+                },
+                "description": "The cited spans of an answer."
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "id",
+                    "kind",
+                    "chunkId",
+                    "document",
+                    "documentName",
+                    "dataset",
+                    "pages",
+                    "positions",
+                    "score",
+                    "sourceUrl"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "Its number.",
+                      "format": "int32"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "description": "Where it comes from: \u0060corpus\u0060 or the kind of a tool\u0027s result."
+                    },
+                    "chunkId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "The chunk."
+                    },
+                    "document": {
+                      "type": "string",
+                      "description": "The chunk\u0027s document."
+                    },
+                    "documentName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "The document\u0027s name."
+                    },
+                    "dataset": {
+                      "type": "string",
+                      "description": "The chunk\u0027s dataset."
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "description": "The pages."
+                    },
+                    "positions": {
+                      "description": "Where on the pages (JSON)."
+                    },
+                    "score": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                      "type": [
+                        "null",
+                        "number",
+                        "string"
+                      ],
+                      "description": "Its relevance when it was retrieved.",
+                      "format": "double"
+                    },
+                    "sourceUrl": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "Where it came from.",
+                      "format": "uri"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "A source an answer cites."
+                },
+                "description": "The sources the spans cite (the message\u0027s references)."
+              },
+              "feedback": {
+                "required": [
+                  "rating"
+                ],
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "1 for a good answer, \u22121 for a bad one.",
+                    "format": "int32"
+                  },
+                  "comment": {
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "description": "Why, at most 2,000 characters."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What a user thought of an answer."
+              },
+              "createdAt": {
+                "type": "string",
+                "description": "When it was added.",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false,
+            "description": "A message of a conversation (FR-CHAT-015)."
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The code of the problem (\u0060error\u0060)."
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What went wrong (\u0060error\u0060)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The data of one completion event. Every event carries int CompletionEvent.SchemaVersion; the other fields are those its\nname gives in CompletionEvents, and null otherwise."
+      },
+      "CompletionRequest": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The question; for a regeneration, none, which asks the last question again."
+          },
+          "conversation": {
+            "type": "string",
+            "description": "The conversation to continue; a new one when none is given."
+          },
+          "variables": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The values of the system prompt\u0027s variables."
+          },
+          "stream": {
+            "type": "boolean",
+            "description": "Whether the answer is streamed as server-sent events (the default) or answered as JSON when it is complete."
+          },
+          "replaceLast": {
+            "type": "boolean",
+            "description": "Whether the answer replaces the conversation\u0027s last exchange: without a question it asks the last question again\n(regenerate); with one it asks the new question in its place (edit and resend)."
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060naive\u0060, the only mode before Phase 5."
+          },
+          "attachments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Files attached to the question; refused until Phase 5."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A question to an assistant (FR-CHAT-005\u2026011, 014)."
+      },
+      "CompletionResponse": {
+        "required": [
+          "conversation",
+          "question",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "description": "The conversation.",
+            "$ref": "#/components/schemas/ConversationDto"
+          },
+          "question": {
+            "description": "The stored question.",
+            "$ref": "#/components/schemas/MessageDto"
+          },
+          "answer": {
+            "description": "The stored answer, with its citations and references.",
+            "$ref": "#/components/schemas/MessageDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A completed answer, when it was not streamed."
       },
       "ConfirmEmailRequest": {
         "required": [
@@ -11594,6 +12452,13 @@
                 "$ref": "#/components/schemas/RetrievalTrace"
               }
             ]
+          },
+          "embeddingModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The embedding model of the datasets searched, \u0060model@instance@provider\u0060, which citations embed answers with; null when none was resolved."
           }
         },
         "additionalProperties": false,

@@ -3,6 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.CompletionsCancel;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -18,6 +20,16 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAssistantItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The completions property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions.CompletionsRequestBuilder Completions
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions.CompletionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The completionsCancel property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.CompletionsCancel.CompletionsCancelRequestBuilder CompletionsCancel
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.CompletionsCancel.CompletionsCancelRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The conversations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.ConversationsRequestBuilder Conversations
         {

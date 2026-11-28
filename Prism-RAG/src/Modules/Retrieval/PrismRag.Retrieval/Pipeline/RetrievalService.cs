@@ -33,7 +33,7 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
             return error;
         }
 
-        var response = run.Response ?? new RetrievalResponse([], [], 0, null);
+        var response = (run.Response ?? new RetrievalResponse([], [], 0, null)) with { EmbeddingModel = run.EmbeddingModel is { Length: > 0 } model ? model : null };
         metrics.Returned(response.Chunks.Count);
         return request.IncludeTrace ? response with { Trace = new RetrievalTrace(run.Analysis?.Normalized ?? context.Query, trace) } : response;
     }

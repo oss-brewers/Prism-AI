@@ -26,8 +26,8 @@ jobs:
   ci-pr:
     name: ci-pr
     runs-on: ubuntu-latest
-    # ci-pr alone takes close to half an hour, and the cache is saved after it.
-    timeout-minutes: 60
+    # ci-pr took close to 55 minutes by WP-4.7, and the cache is saved after it.
+    timeout-minutes: 90
     defaults:
       run:
         shell: pwsh

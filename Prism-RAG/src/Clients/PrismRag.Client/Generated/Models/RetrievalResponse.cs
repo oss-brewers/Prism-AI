@@ -29,6 +29,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.DocumentAggregate> Documents { get; set; }
 #endif
+        /// <summary>The embedding model of the datasets searched, `model@instance@provider`, which citations embed answers with; null when none was resolved.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? EmbeddingModel { get; set; }
+#nullable restore
+#else
+        public string EmbeddingModel { get; set; }
+#endif
         /// <summary>How many results passed the threshold within the candidate window, over every page.</summary>
         public int? Total { get; set; }
         /// <summary>The trace property</summary>
@@ -59,6 +67,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "chunks", n => { Chunks = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RankedChunk>(global::PrismRag.Client.Generated.Models.RankedChunk.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "documents", n => { Documents = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DocumentAggregate>(global::PrismRag.Client.Generated.Models.DocumentAggregate.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
                 { "total", n => { Total = n.GetIntValue(); } },
                 { "trace", n => { Trace = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalTrace>(global::PrismRag.Client.Generated.Models.RetrievalTrace.CreateFromDiscriminatorValue); } },
             };
@@ -72,6 +81,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RankedChunk>("chunks", Chunks);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DocumentAggregate>("documents", Documents);
+            writer.WriteStringValue("embeddingModel", EmbeddingModel);
             writer.WriteIntValue("total", Total);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalTrace>("trace", Trace);
         }

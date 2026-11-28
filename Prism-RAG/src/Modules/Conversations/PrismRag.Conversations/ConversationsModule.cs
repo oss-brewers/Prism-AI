@@ -1,23 +1,26 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PrismRag.AI.Agents;
 using PrismRag.AI.Conversations;
 using PrismRag.Conversations.Application;
+using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Endpoints;
 using PrismRag.Conversations.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 
 namespace PrismRag.Conversations;
 
 /// <summary>
 /// The Conversations module as a host sees it: assistants (WP-4.6), their conversations and messages (WP-4.7), and with
-/// the later work packages of Phase 4 the answers. The API host registers its routes; the worker runs the title job.
+/// the answers (WP-4.8). The API host registers its routes; the worker runs the title job.
 /// </summary>
 public static class ConversationsModule
 {
-    /// <summary>Registers the module: its context, the handlers, the resolver of an assistant for the permission filter, the history reader, the title job, and the routes.</summary>
+    /// <summary>Registers the module: its context, the handlers, the resolver of an assistant for the permission filter, the history reader, the title job, the mapping of its events, the completions, and the routes.</summary>
     public static IServiceCollection AddConversationsModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -29,6 +32,16 @@ public static class ConversationsModule
         services.AddScoped<IResourceRefResolver, AssistantRefResolver>();
         services.AddScoped<IConversationHistoryReader, ConversationHistoryReader>();
         services.AddJobHandler<ConversationTitleJob, ConversationTitleJobHandler>();
+        services.AddSingleton<IIntegrationEventMapper, ConversationsEventMapper>();
+
+        // The completions (WP-4.8): the agent factory, the answers being given, and their routes.
+        services.TryAddSingleton<AgentFactory>();
+        services.AddOptions<CompletionOptions>().BindConfiguration(CompletionOptions.Section)
+            .Validate(options => options.Heartbeat > TimeSpan.Zero && options.DisconnectGrace >= TimeSpan.Zero && options.Retention >= TimeSpan.Zero && options.DefaultContextWindow > 0, $"{CompletionOptions.Section}: the heartbeat and the context window are more than zero, the grace period and the retention not negative.")
+            .ValidateOnStart();
+        services.TryAddSingleton<CompletionRuns>();
+        services.AddScoped<CompletionService>();
+        services.AddEndpointModule<CompletionEndpointModule>();
         services.AddEndpointModule<ConversationsEndpointModule>();
         return services;
     }

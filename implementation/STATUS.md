@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 4 | 0 | 0 | 5 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 5 | 0 | 0 | 4 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **38** | **0** | **0** | **78** |
+| **Total** |  | **131** | **15** | **39** | **0** | **0** | **77** |
 <!-- summary:end -->
 
 ## Work packages
@@ -122,7 +122,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.5 | Citation service | M | 4.2 | Done | 2026-11-28 | 2026-11-28 | The WP-4.5 commit on master. Markers validated and similarity attribution with every threshold a pinned option; mutation 90 %; see the record |
 | 4.6 | Assistants | M | 3.1, 2.1 | In review | 2026-11-28 |  | Complete; waits for WP-3.1 and WP-2.1. Assistants pass the authorization matrix as private resources; see the record |
 | 4.7 | Conversations and history | M | 4.6 | In review | 2026-11-28 |  | Complete; waits for WP-4.6. The WP-4.7 commit on master; history is read from the platform's store on every run; see the record |
-| 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | Not started |  |  |  |
+| 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | In review | 2026-11-28 |  | Complete; waits for WP-4.3 and WP-4.7. The WP-4.8 commit on master; a chat turn is one trace and the event stream is `CompletionEvent` in the description; see the record |
 | 4.9 | OpenAI-compatible API | M | 4.8 | Not started |  |  |  |
 | 4.10 | Chat UI | L | 4.8 | Not started |  |  |  |
 | 4.11 | Evaluation harness and quality gates | L | 4.8 | Not started |  |  |  |
@@ -1171,6 +1171,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.8 — Agent factory, knowledge context provider and completion service
+
+**State on 2026-11-28:** complete; waits for WP-4.3 and WP-4.7.
+
+| Delivered | Where |
+|---|---|
+| `AgentSpec`, `AgentGeneration`, `AgentFactory` (the iteration cap on the function-invocation client; traces under `PrismRag.Agents`) | `PrismRag.AI/Agents` |
+| `KnowledgeFormatter` with the citation instruction as a resource, `KnowledgeContextProvider`, `KnowledgeSettings`, `KnowledgeContext`, `KnowledgeRetrievalException`, `VariableContextProvider`, `PromptVariableSpec` | `PrismRag.AI/Context` |
+| `CompletionRequest`, `CompletionEvent` and the event names with `schemaVersion` 1, `CompletionResponse`, `CancelCompletionRequest`, `CompletionErrors`, the integration event `MessageCompleted` | `PrismRag.Conversations.Contracts` |
+| `CompletionService` and `CompletionTurn` (design 06 §12), `CompletionRuns`, `CompletionEventProjector`, `OutputSanitizer`, `RegenerateCommand`, `EditAndResendCommand`, `CompletionOptions` (`PrismRag:Conversations:Completions`), `ConversationsEventMapper` | `PrismRag.Conversations/Completions` |
+| `POST /assistants/{id}/completions` (`CreateCompletion`) and `…/completions:cancel` (`CancelCompletion`), scope `chat:use` | `PrismRag.Conversations/Endpoints/CompletionEndpoints.cs` |
+| `RetrievalResponse.EmbeddingModel`; `AlternateResponseMetadata` and the operation transformer that describes the event stream beside the JSON answer | `PrismRag.Retrieval`, `PrismRag.Infrastructure/Api`, `PrismRag.Api` |
+| The routes in the description and both clients | `openapi/v1.json`, `PrismRag.Client`, `prismrag-client-ts` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AgentFactoryTests` (6), `KnowledgeContextProviderTests` (10), `KnowledgeFormatterTests` (15 with the theories), `VariableContextProviderTests` (7), `CompletionServiceTests` (12), `CompletionEventProjectorTests` (9, with the run and its registry), `CompletionCitationTests` (4), `CompletionEndpointTests` (6), `PromptInjectionBaselineTests` (1, tier Security). All pass. `ChatOverheadBench` waits for the `bench` target (WP-9.9) |
+| Done when | A chat turn is one trace: `chat.completion` of `PrismRag.Conversations` with the agent's run of `PrismRag.Agents` inside it (`CompletionServiceTests`); the event stream is `CompletionEvent` in the description, every event with `schemaVersion` |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Conversations` 95.15 % of lines and 92.71 % of branches, `PrismRag.AI` 96.86 % and 92.13 %, `PrismRag.Retrieval` 98.09 % and 92.23 %; changed lines 440 of 446 (98.65 %) |
+
+**Found on the way.** The citation service needs a text analyser, so the test host of the completions enables `analysis.standard`. The framework refuses two context providers with the same state key. The scripted chat client reports the tokens it counted as its usage. The citation instruction was not counted in the prompt's budget, which let a request pass the window by its length; it is now. A cancellation before the first event was answered as a failure of the model; it is a cancellation.
 ### WP-4.7 — Conversations and history
 
 **State on 2026-11-28:** complete; waits for WP-4.6.
@@ -1775,3 +1796,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.7 | The bulk deletion | `DELETE` on the list | `DELETE` with a body of at most 500 ids; ids that are not the caller's, or of another assistant, are left alone and not counted |
 | 2026-11-28 | 4.7 | Who schedules the title job | Not stated | The completion service of WP-4.8, after it stores the first exchange, through `ConversationTitleJob.ScheduleAfterFirstExchange`; the job runs in the queue `conversations`, which the worker serves |
 | 2026-11-28 | 4.7 | The worker's modules | Not stated | The worker adds the Retrieval and Conversations modules, to run the title job: the Conversations handlers need the retrieval service to be registered |
+| 2026-11-28 | 4.8 | `PrismRag.AI`'s references | Abstractions, Abstractions.Agents, Infrastructure, Models.Contracts | And Retrieval.Contracts: the knowledge context provider calls the retrieval service. The solution structure §3.1 and `BuildingBlockReferenceTests` say so |
+| 2026-11-28 | 4.8 | Where the knowledge goes | Returned by `KnowledgeContextProvider` as context | In Naive mode the completion service retrieves first and the knowledge takes the place of `{knowledge}`, placed by `VariableContextProvider`; an unprepared run is given it after the instructions. Design 04 §3.2 and design 06 §12 say so |
+| 2026-11-28 | 4.8 | `AgentSpec` | Framework-free; with compaction | Names the framework's provider types; compaction arrives with the agent nodes (Phase 6) |
+| 2026-11-28 | 4.8 | The history of retrieval | The question with the history | The question alone; the history rewrites it with multi-turn (WP-5.10) |
+| 2026-11-28 | 4.8 | Reconnecting | `Last-Event-ID` | The answer runs apart from its request in `CompletionRuns`; a client that sends the same request with `Last-Event-ID` and the conversation is given the kept events after that one. A client that leaves cancels the answer after a grace period of 10 s |
+| 2026-11-28 | 4.8 | `ChatOverheadBench` | With the package | With the `bench` target and the benchmarks project of WP-9.9 |
+| 2026-11-28 | 4.8 | The citations' embedding model | Not stated | `RetrievalResponse.EmbeddingModel`, the datasets' model, which the citations embed the answer with |
+| 2026-11-28 | 4.8 | The CI job's limit | 60 minutes | 90 minutes: the run of the WP-4.7 commit passed every stage up to the security tests and was cancelled at 60 minutes; `ci-pr` takes about 55 minutes now |

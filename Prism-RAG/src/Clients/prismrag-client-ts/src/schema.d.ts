@@ -1027,6 +1027,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistants/{assistantId}/completions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistants/{assistantId}/completions:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistants": {
         parameters: {
             query?: never;
@@ -1379,6 +1411,11 @@ export interface components {
             /** @description The administrator's name. */
             displayName: string;
         };
+        /** @description Cancels the answer a conversation is giving. */
+        CancelCompletionRequest: {
+            /** @description The conversation. */
+            conversation: string;
+        };
         /** @description A request to change a member's role. */
         ChangeMemberRoleRequest: {
             /** @description The new role: `admin`, `editor` or `viewer`. */
@@ -1473,6 +1510,264 @@ export interface components {
              * @default false
              */
             autoParse: boolean;
+        };
+        /**
+         * @description The data of one completion event. Every event carries int CompletionEvent.SchemaVersion; the other fields are those its
+         *     name gives in CompletionEvents, and null otherwise.
+         */
+        CompletionEvent: {
+            /**
+             * Format: int32
+             * @description The version of the events' data.
+             */
+            schemaVersion?: number | string;
+            /** @description The conversation (`message.started`). */
+            conversation?: string;
+            /**
+             * Format: uuid
+             * @description The id the answer is stored under (`message.started`).
+             */
+            message?: null | string;
+            /** @description How the answer is made, `naive` (`message.started`). */
+            mode?: null | string;
+            /** @description The text of a delta. */
+            text?: null | string;
+            /** @description The query retrieval ran (`retrieval.completed`). */
+            query?: null | string;
+            /**
+             * Format: int32
+             * @description The passages retrieval ranked (`retrieval.completed`).
+             */
+            retrieved?: null | number | string;
+            /**
+             * Format: int32
+             * @description The passages the model was given (`retrieval.completed`).
+             */
+            supplied?: null | number | string;
+            /**
+             * Format: int32
+             * @description The passages that matched before paging (`retrieval.completed`).
+             */
+            total?: null | number | string;
+            /** @description The documents of the passages given (`retrieval.completed`). */
+            documents?: null | {
+                /** @description The document. */
+                document: string;
+                /** @description Its name. */
+                name: string;
+                /**
+                 * Format: int32
+                 * @description Its passages among the sources.
+                 */
+                passages: number | string;
+            }[];
+            /** @description The cited spans (`citations`). */
+            citations?: null | {
+                /**
+                 * Format: int32
+                 * @description The offset of its first character in the text without markers.
+                 */
+                start: number | string;
+                /**
+                 * Format: int32
+                 * @description The offset after its last character.
+                 */
+                end: number | string;
+                /** @description The numbers of its sources, in ascending order. */
+                sources: (number | string)[];
+            }[];
+            /** @description The sources the spans cite (`citations`). */
+            references?: null | {
+                /**
+                 * Format: int32
+                 * @description Its number.
+                 */
+                id: number | string;
+                /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+                kind: string;
+                /** @description The chunk. */
+                chunkId: null | string;
+                /** @description The chunk's document. */
+                document: string;
+                /** @description The document's name. */
+                documentName: null | string;
+                /** @description The chunk's dataset. */
+                dataset: string;
+                /** @description The pages. */
+                pages: (number | string)[];
+                /** @description Where on the pages (JSON). */
+                positions: unknown;
+                /**
+                 * Format: double
+                 * @description Its relevance when it was retrieved.
+                 */
+                score: null | number | string;
+                /**
+                 * Format: uri
+                 * @description Where it came from.
+                 */
+                sourceUrl: null | string;
+            }[];
+            /** @description The tokens an answer took. */
+            usage?: {
+                /**
+                 * Format: int64
+                 * @description The tokens sent to the model.
+                 */
+                inputTokens: number | string;
+                /**
+                 * Format: int64
+                 * @description The tokens it answered with.
+                 */
+                outputTokens: number | string;
+                /**
+                 * Format: int64
+                 * @description The input tokens the provider read from its cache.
+                 * @default 0
+                 */
+                cachedTokens: number | string;
+                /**
+                 * Format: int64
+                 * @description The output tokens it spent on reasoning.
+                 * @default 0
+                 */
+                reasoningTokens: number | string;
+            };
+            /** @description Why the model stopped (`message.completed`). */
+            finishReason?: null | string;
+            /** @description A message of a conversation (FR-CHAT-015). */
+            answer?: {
+                /**
+                 * Format: uuid
+                 * @description Its id.
+                 */
+                id: string;
+                /**
+                 * Format: int32
+                 * @description Its place in the conversation, from 1; a deleted exchange leaves a gap.
+                 */
+                seq: number | string;
+                /** @description `user` or `assistant`. */
+                role: string;
+                /** @description What was said, without citation markers. */
+                content: string;
+                /** @description The model's reasoning, for an answer that has some. */
+                reasoning: null | string;
+                /** @description How the answer was made, such as `naive` or `agentic`. */
+                mode: null | string;
+                /** @description The tokens a message took. */
+                usage: {
+                    /**
+                     * Format: int64
+                     * @description The tokens sent to the model.
+                     */
+                    inputTokens: number | string;
+                    /**
+                     * Format: int64
+                     * @description The tokens it answered with.
+                     */
+                    outputTokens: number | string;
+                };
+                /** @description Why the model stopped. */
+                finishReason: null | string;
+                /** @description The cited spans of an answer. */
+                citations: {
+                    /**
+                     * Format: int32
+                     * @description The offset of its first character in the text without markers.
+                     */
+                    start: number | string;
+                    /**
+                     * Format: int32
+                     * @description The offset after its last character.
+                     */
+                    end: number | string;
+                    /** @description The numbers of its sources, in ascending order. */
+                    sources: (number | string)[];
+                }[];
+                /** @description The sources the spans cite (the message's references). */
+                references: {
+                    /**
+                     * Format: int32
+                     * @description Its number.
+                     */
+                    id: number | string;
+                    /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+                    kind: string;
+                    /** @description The chunk. */
+                    chunkId: null | string;
+                    /** @description The chunk's document. */
+                    document: string;
+                    /** @description The document's name. */
+                    documentName: null | string;
+                    /** @description The chunk's dataset. */
+                    dataset: string;
+                    /** @description The pages. */
+                    pages: (number | string)[];
+                    /** @description Where on the pages (JSON). */
+                    positions: unknown;
+                    /**
+                     * Format: double
+                     * @description Its relevance when it was retrieved.
+                     */
+                    score: null | number | string;
+                    /**
+                     * Format: uri
+                     * @description Where it came from.
+                     */
+                    sourceUrl: null | string;
+                }[];
+                /** @description What a user thought of an answer. */
+                feedback: {
+                    /**
+                     * Format: int32
+                     * @description 1 for a good answer, −1 for a bad one.
+                     */
+                    rating: number | string;
+                    /** @description Why, at most 2,000 characters. */
+                    comment?: null | string;
+                };
+                /**
+                 * Format: date-time
+                 * @description When it was added.
+                 */
+                createdAt: string;
+            };
+            /** @description The code of the problem (`error`). */
+            code?: null | string;
+            /** @description What went wrong (`error`). */
+            detail?: null | string;
+        };
+        /** @description A question to an assistant (FR-CHAT-005…011, 014). */
+        CompletionRequest: {
+            /** @description The question; for a regeneration, none, which asks the last question again. */
+            question?: null | string;
+            /** @description The conversation to continue; a new one when none is given. */
+            conversation?: string;
+            /** @description The values of the system prompt's variables. */
+            variables?: null | {
+                [key: string]: string;
+            };
+            /** @description Whether the answer is streamed as server-sent events (the default) or answered as JSON when it is complete. */
+            stream?: boolean;
+            /**
+             * @description Whether the answer replaces the conversation's last exchange: without a question it asks the last question again
+             *     (regenerate); with one it asks the new question in its place (edit and resend).
+             */
+            replaceLast?: boolean;
+            /** @description `naive`, the only mode before Phase 5. */
+            mode?: null | string;
+            /** @description Files attached to the question; refused until Phase 5. */
+            attachments?: null | string[];
+        };
+        /** @description A completed answer, when it was not streamed. */
+        CompletionResponse: {
+            /** @description The conversation. */
+            conversation: components["schemas"]["ConversationDto"];
+            /** @description The stored question. */
+            question: components["schemas"]["MessageDto"];
+            /** @description The stored answer, with its citations and references. */
+            answer: components["schemas"]["MessageDto"];
         };
         /** @description A request to confirm an email address with the token of a confirmation email. */
         ConfirmEmailRequest: {
@@ -2539,6 +2834,8 @@ export interface components {
              */
             total: number | string;
             trace: null | components["schemas"]["RetrievalTrace"];
+            /** @description The embedding model of the datasets searched, `model@instance@provider`, which citations embed answers with; null when none was resolved. */
+            embeddingModel?: null | string;
         };
         /**
          * @description The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting
@@ -8548,6 +8845,147 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RetrievalResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionResponse"];
+                    "text/event-stream": components["schemas"]["CompletionEvent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CancelCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelCompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

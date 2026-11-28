@@ -7,6 +7,9 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Domain;
 
+/// <summary>An answer of a conversation was stored.</summary>
+internal sealed record ExchangeCompleted(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, MessageUsage? Usage, string? FinishReason, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>
 /// A message of a conversation (design document 02, section 4.6): a user's question or an assistant's answer, numbered
 /// in the order it was added. A message is never changed, only deleted with the rest of its exchange; an answer's
@@ -216,6 +219,13 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
         Title = trimmed.Length > MaximumTitleLength ? trimmed[..MaximumTitleLength] : trimmed;
         TitledAutomatically = true;
         return true;
+    }
+
+    /// <summary>Records that an answer was stored, for the event <c>conversations.message_completed</c>.</summary>
+    public void Completed(Message answer, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        AddDomainEvent(new ExchangeCompleted(WorkspaceId, AssistantId, Id, answer.Id, OwnerUserId, answer.Usage, answer.FinishReason, now));
     }
 
     /// <summary>Records what the user thought of an answer; null takes it back.</summary>

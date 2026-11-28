@@ -130,17 +130,17 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `ListAssistantsTests`, `CompletionServiceTests` |
+| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `ListAssistantsTests`, `CompletionServiceTests`, `VariableContextProviderTests`, `KnowledgeContextProviderTests` |
 | FR-CHAT-006 | 5.10 | `MultiTurnRewriteStepTests` |
 | FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests` |
-| FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `MessageFitterTests` |
+| FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `CompletionEndpointTests`, `KnowledgeFormatterTests`, `AgentFactoryTests`, `MessageFitterTests` |
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
 | FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
 | FR-CHAT-013, 019 | 6.14 | `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `WidgetScriptTests` |
-| FR-CHAT-014 | 4.7, 4.8 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate) |
+| FR-CHAT-014 | 4.7, 4.8 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate, edit and resend) |
 | FR-CHAT-015 | 4.7, 6.14 | `ConversationTests`, `ConversationCommandsTests`, `ConversationHistoryProviderTests`, `FeedbackExportTests` |
 | FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
-| FR-CHAT-021 | 4.8, 4.10 | `MarkdownViewTests`, `ChatStoreTests` |
+| FR-CHAT-021 | 4.8, 4.10 | `CompletionEventProjectorTests` (the output sanitizer), `PromptInjectionBaselineTests`, `MarkdownViewTests`, `ChatStoreTests` |
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
 | FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests` |
 | FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `TemplateRegressionTests` |
@@ -203,7 +203,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | Requirement | WP | Proving tests or evidence |
 |---|---|---|
 | NFR-PERF-001 | 4.3, 9.9 | `RetrievalLatencyBench`, load scenario *Retrieval* |
-| NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench`, load scenario *Chat* |
+| NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench` (with the `bench` target, WP-9.9), load scenario *Chat* |
 | NFR-PERF-005 | 9.9 | Load scenario *Management API* |
 | NFR-PERF-010 | 3.8, 3.12, 9.9 | `PdfTextThroughputBench`, `IngestionThroughputBench` (run with the benchmark project of WP-9.9) |
 | NFR-PERF-011 | 5.3 | `PdfLayoutThroughputBench` |

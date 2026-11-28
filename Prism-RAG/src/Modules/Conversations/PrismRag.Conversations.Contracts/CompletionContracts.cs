@@ -1,0 +1,179 @@
+using PrismRag.Abstractions.Messaging;
+using PrismRag.Retrieval.Contracts;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Conversations.Contracts;
+
+/// <summary>The stable codes of the completion errors.</summary>
+public static class CompletionErrors
+{
+    /// <summary>A field of the request is wrong; <c>errors</c> names it.</summary>
+    public const string Invalid = "completion.invalid";
+
+    /// <summary>The conversation is answering a question already; wait for it, or cancel it.</summary>
+    public const string InProgress = "completion.in_progress";
+
+    /// <summary>No answer of the conversation is running, or its events are no longer kept, to resume or cancel.</summary>
+    public const string NotRunning = "completion.not_running";
+
+    /// <summary>The answer was cancelled; nothing of it was stored.</summary>
+    public const string Cancelled = "completion.cancelled";
+
+    /// <summary>The model failed while it answered.</summary>
+    public const string ModelFailed = "completion.model_failed";
+
+    /// <summary>Attachments arrive with Phase 5.</summary>
+    public const string AttachmentsUnsupported = "completion.attachments_unsupported";
+}
+
+/// <summary>The names of the chat completion events (product document 05, section 4.1).</summary>
+public static class CompletionEvents
+{
+    /// <summary>The version of the events' data, which every event carries as <c>schemaVersion</c>.</summary>
+    public const int SchemaVersion = 1;
+
+    /// <summary>The answer started: the conversation, the message id and the mode.</summary>
+    public const string Started = "message.started";
+
+    /// <summary>Retrieval finished: the query, the counts and the documents.</summary>
+    public const string RetrievalCompleted = "retrieval.completed";
+
+    /// <summary>Reasoning text of the model.</summary>
+    public const string ReasoningDelta = "reasoning.delta";
+
+    /// <summary>Answer text.</summary>
+    public const string ContentDelta = "content.delta";
+
+    /// <summary>The answer's cited spans and the sources they cite.</summary>
+    public const string Citations = "citations";
+
+    /// <summary>The tokens the answer took.</summary>
+    public const string Usage = "usage";
+
+    /// <summary>The answer is stored: the finish reason and the full message.</summary>
+    public const string Completed = "message.completed";
+
+    /// <summary>The answer failed: the problem.</summary>
+    public const string Error = "error";
+}
+
+/// <summary>A question to an assistant (FR-CHAT-005…011, 014).</summary>
+/// <param name="Question">The question; for a regeneration, none, which asks the last question again.</param>
+public sealed record CompletionRequest(string? Question = null)
+{
+    /// <summary>The conversation to continue; a new one when none is given.</summary>
+    public ConversationId? Conversation { get; init; }
+
+    /// <summary>The values of the system prompt's variables.</summary>
+    public IReadOnlyDictionary<string, string>? Variables { get; init; }
+
+    /// <summary>Whether the answer is streamed as server-sent events (the default) or answered as JSON when it is complete.</summary>
+    public bool Stream { get; init; } = true;
+
+    /// <summary>
+    /// Whether the answer replaces the conversation's last exchange: without a question it asks the last question again
+    /// (regenerate); with one it asks the new question in its place (edit and resend).
+    /// </summary>
+    public bool ReplaceLast { get; init; }
+
+    /// <summary><c>naive</c>, the only mode before Phase 5.</summary>
+    public string? Mode { get; init; }
+
+    /// <summary>Files attached to the question; refused until Phase 5.</summary>
+    public IReadOnlyList<string>? Attachments { get; init; }
+}
+
+/// <summary>Cancels the answer a conversation is giving.</summary>
+/// <param name="Conversation">The conversation.</param>
+public sealed record CancelCompletionRequest(ConversationId Conversation);
+
+/// <summary>The tokens an answer took.</summary>
+/// <param name="InputTokens">The tokens sent to the model.</param>
+/// <param name="OutputTokens">The tokens it answered with.</param>
+/// <param name="CachedTokens">The input tokens the provider read from its cache.</param>
+/// <param name="ReasoningTokens">The output tokens it spent on reasoning.</param>
+public sealed record CompletionUsage(long InputTokens, long OutputTokens, long CachedTokens = 0, long ReasoningTokens = 0);
+
+/// <summary>A document the knowledge of an answer came from, with how many of its passages were given.</summary>
+/// <param name="Document">The document.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Passages">Its passages among the sources.</param>
+public sealed record CompletionDocument(DocumentId Document, string Name, int Passages);
+
+/// <summary>
+/// The data of one completion event. Every event carries <see cref="SchemaVersion"/>; the other fields are those its
+/// name gives in <see cref="CompletionEvents"/>, and null otherwise.
+/// </summary>
+public sealed record CompletionEvent
+{
+    /// <summary>The version of the events' data.</summary>
+    public int SchemaVersion { get; init; } = CompletionEvents.SchemaVersion;
+
+    /// <summary>The conversation (<c>message.started</c>).</summary>
+    public ConversationId? Conversation { get; init; }
+
+    /// <summary>The id the answer is stored under (<c>message.started</c>).</summary>
+    public Guid? Message { get; init; }
+
+    /// <summary>How the answer is made, <c>naive</c> (<c>message.started</c>).</summary>
+    public string? Mode { get; init; }
+
+    /// <summary>The text of a delta.</summary>
+    public string? Text { get; init; }
+
+    /// <summary>The query retrieval ran (<c>retrieval.completed</c>).</summary>
+    public string? Query { get; init; }
+
+    /// <summary>The passages retrieval ranked (<c>retrieval.completed</c>).</summary>
+    public int? Retrieved { get; init; }
+
+    /// <summary>The passages the model was given (<c>retrieval.completed</c>).</summary>
+    public int? Supplied { get; init; }
+
+    /// <summary>The passages that matched before paging (<c>retrieval.completed</c>).</summary>
+    public int? Total { get; init; }
+
+    /// <summary>The documents of the passages given (<c>retrieval.completed</c>).</summary>
+    public IReadOnlyList<CompletionDocument>? Documents { get; init; }
+
+    /// <summary>The cited spans (<c>citations</c>).</summary>
+    public IReadOnlyList<CitationSpan>? Citations { get; init; }
+
+    /// <summary>The sources the spans cite (<c>citations</c>).</summary>
+    public IReadOnlyList<SourceRef>? References { get; init; }
+
+    /// <summary>The tokens the answer took (<c>usage</c>).</summary>
+    public CompletionUsage? Usage { get; init; }
+
+    /// <summary>Why the model stopped (<c>message.completed</c>).</summary>
+    public string? FinishReason { get; init; }
+
+    /// <summary>The stored answer (<c>message.completed</c>).</summary>
+    public MessageDto? Answer { get; init; }
+
+    /// <summary>The code of the problem (<c>error</c>).</summary>
+    public string? Code { get; init; }
+
+    /// <summary>What went wrong (<c>error</c>).</summary>
+    public string? Detail { get; init; }
+}
+
+/// <summary>A completed answer, when it was not streamed.</summary>
+/// <param name="Conversation">The conversation.</param>
+/// <param name="Question">The stored question.</param>
+/// <param name="Answer">The stored answer, with its citations and references.</param>
+public sealed record CompletionResponse(ConversationDto Conversation, MessageDto Question, MessageDto Answer);
+
+/// <summary>An answer was stored (integration event <c>conversations.message_completed</c>), for usage, analytics and webhooks.</summary>
+/// <param name="Workspace">The workspace.</param>
+/// <param name="Assistant">The assistant.</param>
+/// <param name="Conversation">The conversation.</param>
+/// <param name="Message">The answer.</param>
+/// <param name="User">Who asked.</param>
+/// <param name="Usage">The tokens it took.</param>
+/// <param name="FinishReason">Why the model stopped.</param>
+public sealed record MessageCompleted(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, MessageUsage? Usage, string? FinishReason) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "conversations.message_completed";
+}

@@ -75,7 +75,7 @@ All projects target `net10.0` unless noted. "Refs" lists project references only
 | `PrismRag.Abstractions.Agents` | Tool provider, node factory and context-provider factory contracts | Abstractions |
 | `PrismRag.Infrastructure` | EF Core base context, interceptors, tenancy, outbox and inbox, unit of work, hybrid cache setup, plugin loader, SSRF-guarded HTTP, resilience registration, options validation helpers, token counters and budgets (`Text`) | Abstractions, Identity.Contracts (the workspace context its tenancy implements), Platform.Contracts (the audit log and the runtime settings its API conventions use), Models.Contracts (the token counter contracts its `Text` counters implement) |
 | `PrismRag.Infrastructure.Migrations.Postgres` | EF Core migrations and row-level-security helpers | Infrastructure, all modules |
-| `PrismRag.AI` | Agent factory, canvas model, validator and compiler, node executor base, workflow run service, checkpoint store, run event projector, context providers | Abstractions, Abstractions.Agents, Infrastructure, Models.Contracts |
+| `PrismRag.AI` | Agent factory, canvas model, validator and compiler, node executor base, workflow run service, checkpoint store, run event projector, context providers | Abstractions, Abstractions.Agents, Infrastructure, Models.Contracts, Retrieval.Contracts (the knowledge context provider calls the retrieval service; WP-4.8) |
 | `PrismRag.Plugins.Sdk` | Base classes and registration helpers for plugin authors; project template | Abstractions, Abstractions.Agents |
 | `PrismRag.ServiceDefaults` | OpenTelemetry, health checks, service discovery, default resilience | — |
 

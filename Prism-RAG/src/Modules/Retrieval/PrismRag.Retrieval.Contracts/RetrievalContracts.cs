@@ -141,7 +141,11 @@ public sealed record RetrievalTrace(string Query, IReadOnlyList<RetrievalTraceSt
 /// <param name="Documents">The documents of every ranked result, by best score.</param>
 /// <param name="Total">How many results passed the threshold within the candidate window, over every page.</param>
 /// <param name="Trace">What every step did, when it was asked for.</param>
-public sealed record RetrievalResponse(IReadOnlyList<RankedChunk> Chunks, IReadOnlyList<DocumentAggregate> Documents, int Total, RetrievalTrace? Trace);
+public sealed record RetrievalResponse(IReadOnlyList<RankedChunk> Chunks, IReadOnlyList<DocumentAggregate> Documents, int Total, RetrievalTrace? Trace)
+{
+    /// <summary>The embedding model of the datasets searched, <c>model@instance@provider</c>, which citations embed answers with; null when none was resolved.</summary>
+    public string? EmbeddingModel { get; init; }
+}
 
 /// <summary>
 /// Retrieval (design document 06, section 1): the only way to search the datasets. Chat, agent nodes, tools, the MCP

@@ -158,6 +158,8 @@ PrismRag.Retrieval.Contracts.RetrievalResponse.Chunks.init -> void
 PrismRag.Retrieval.Contracts.RetrievalResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, out int Total, out PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
 PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>!
 PrismRag.Retrieval.Contracts.RetrievalResponse.Documents.init -> void
+PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.get -> string?
+PrismRag.Retrieval.Contracts.RetrievalResponse.EmbeddingModel.init -> void
 PrismRag.Retrieval.Contracts.RetrievalResponse.Equals(PrismRag.Retrieval.Contracts.RetrievalResponse? other) -> bool
 PrismRag.Retrieval.Contracts.RetrievalResponse.RetrievalResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Chunks, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentAggregate!>! Documents, int Total, PrismRag.Retrieval.Contracts.RetrievalTrace? Trace) -> void
 PrismRag.Retrieval.Contracts.RetrievalResponse.Total.get -> int

@@ -303,7 +303,8 @@
         "dependencies": {
           "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.Abstractions.Agents": "[0.1.0, )",
-          "PrismRag.Infrastructure": "[0.1.0, )"
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
       "prismrag.identity.contracts": {
@@ -357,6 +358,12 @@
         }
       },
       "prismrag.platform.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "prismrag.retrieval.contracts": {
         "type": "Project",
         "dependencies": {
           "PrismRag.SharedKernel": "[0.1.0, )"

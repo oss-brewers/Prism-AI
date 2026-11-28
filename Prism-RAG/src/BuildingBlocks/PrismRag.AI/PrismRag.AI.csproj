@@ -9,12 +9,14 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Canvas/Pipelines/*.json" LogicalName="PrismRag.AI.Canvas.Pipelines.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="Context/*.txt" LogicalName="PrismRag.AI.Context.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
     <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
