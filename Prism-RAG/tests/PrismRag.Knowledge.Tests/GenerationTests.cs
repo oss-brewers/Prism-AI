@@ -1,0 +1,191 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Search;
+using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Knowledge.Contracts;
+using PrismRag.Knowledge.Domain;
+using PrismRag.SharedKernel.Ids;
+using static PrismRag.Knowledge.Tests.KnowledgeHost;
+
+namespace PrismRag.Knowledge.Tests;
+
+/// <summary>
+/// The generations of a document as ingestion moves them (design document 02, section 5.3): begun, activated with the
+/// document's and the dataset's counts in one save, completed with the stage results only the old ones used, or
+/// abandoned; the transition set that hides the other generation of a document in transition; and the chunks of the
+/// active generation read through the search index.
+/// </summary>
+[Trait("Category", "Component")]
+[Collection(KnowledgeDatabaseCollection.Name)]
+public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<KnowledgeHost>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private WorkspaceId Workspace => WorkspaceId.Parse(fixture.Team);
+
+    private async Task<(DatasetId Dataset, DocumentId Document)> DocumentAsync(string stem)
+    {
+        using var owner = await fixture.OwnerAsync();
+        var dataset = await Uploads.DatasetAsync(fixture, stem);
+        using var response = await UploadAsync(owner, dataset, [($"{stem}.txt", Uploads.Text($"{stem} {IdFactory.System.NewGuid():N}"))]);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var document = (await Uploads.JsonAsync(response)).EnumerateArray().Single().GetProperty("id").GetString()!;
+        return (DatasetId.Parse(dataset), DocumentId.Parse(document));
+    }
+
+    private async Task<T> InWorkspaceAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        await using var scope = fixture.Host.App.Services.CreateAsyncScope();
+        using var acting = WorkspaceScope.Begin(Workspace);
+        return await work(scope.ServiceProvider);
+    }
+
+    private Task<T> LifecycleAsync<T>(Func<IDocumentLifecycle, Task<T>> work) => InWorkspaceAsync(services => work(services.GetRequiredService<IDocumentLifecycle>()));
+
+    [Fact]
+    public async Task Activating__switches_the_document_to_the_generation__retires_the_one_before__and_moves_the_counts_of_the_dataset()
+    {
+        var (dataset, document) = await DocumentAsync("Activate");
+
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash-1", Cancellation));
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(2, 10, 300), ["ws/a/parsed", "ws/a/chunks"], Cancellation))).Should().BeTrue();
+        (await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation))).Should().BeEmpty();
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 2, "hash-2", Cancellation));
+        var inTransition = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["ws/a/parsed", "ws/b/chunks"], Cancellation))).Should().BeTrue();
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 2, new DocumentStats(2, 4, 100), ["ws/a/parsed", "ws/b/chunks"], Cancellation))).Should().BeTrue("activating the active generation again changes nothing");
+        var switching = await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AsNoTracking().SingleAsync(row => row.Id == document, Cancellation));
+        var released = await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation));
+        var (row, generations, stats) = await Uploads.InWorkspaceAsync(fixture, async context => (
+            await context.Documents.AsNoTracking().SingleAsync(found => found.Id == document, Cancellation),
+            await context.DocumentGenerations.AsNoTracking().Where(found => found.DocumentId == document).OrderBy(found => found.Generation).ToListAsync(Cancellation),
+            (await context.Datasets.AsNoTracking().SingleAsync(found => found.Id == dataset, Cancellation)).Stats));
+
+        inTransition.IndexingGeneration.Should().Be(2);
+        inTransition.ActiveGeneration.Should().Be(1);
+        switching.ActiveGeneration.Should().Be(2);
+        switching.IndexingGeneration.Should().Be(1, "the document stays in the transition set until the old records are gone");
+        released.Should().Equal(["ws/a/chunks"], "the parsed document is still used by the active generation");
+        row.IndexingGeneration.Should().BeNull();
+        row.Stats.Should().Be(new DocumentStats(2, 4, 100));
+        generations.Select(found => (found.Generation, found.State, found.ChunkCount)).Should().Equal((1, GenerationState.Removed, 10), (2, GenerationState.Active, 4));
+        generations[1].StageResults.Should().Equal("ws/a/parsed", "ws/b/chunks");
+        (stats.Chunks, stats.Tokens).Should().Be((4L, 100L), "the dataset counts the chunks of its documents' active generations");
+    }
+
+    [Fact]
+    public async Task An_abandoned_generation__is_removed_and_can_be_built_again__and_activating_one_that_was_never_begun__fails()
+    {
+        var (_, document) = await DocumentAsync("Abandon");
+
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash-1", Cancellation));
+        await LifecycleAsync(async documents => { await documents.AbandonGenerationAsync(document, 1, Cancellation); return 0; });
+        var abandoned = await Uploads.InWorkspaceAsync(fixture, async context => (
+            await context.Documents.AsNoTracking().SingleAsync(found => found.Id == document, Cancellation),
+            await context.DocumentGenerations.AsNoTracking().SingleAsync(found => found.DocumentId == document, Cancellation)));
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, DocumentStats.Empty, [], Cancellation))).Should().BeFalse("a removed generation cannot become active");
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash-retry", Cancellation));
+        var activated = await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 1, 5), [], Cancellation));
+        await LifecycleAsync(async documents => { await documents.AbandonGenerationAsync(document, 1, Cancellation); return 0; });
+        var kept = await Uploads.InWorkspaceAsync(fixture, context => context.DocumentGenerations.AsNoTracking().SingleAsync(found => found.DocumentId == document, Cancellation));
+
+        abandoned.Item1.IndexingGeneration.Should().BeNull();
+        abandoned.Item1.ActiveGeneration.Should().Be(0);
+        abandoned.Item2.State.Should().Be(GenerationState.Removed);
+        activated.Should().BeTrue("a retry builds the removed generation again");
+        kept.State.Should().Be(GenerationState.Active, "abandoning the active generation changes nothing");
+        kept.ConfigHash.Should().Be("hash-retry");
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 9, DocumentStats.Empty, [], Cancellation))).Should().BeFalse();
+        (await LifecycleAsync(documents => documents.ActivateGenerationAsync(DocumentId.New(), 1, DocumentStats.Empty, [], Cancellation))).Should().BeFalse();
+        (await LifecycleAsync(documents => documents.CompleteGenerationAsync(DocumentId.New(), Cancellation))).Should().BeEmpty();
+        await LifecycleAsync(async documents => { await documents.AbandonGenerationAsync(DocumentId.New(), 1, Cancellation); return 0; });
+    }
+
+    [Fact]
+    public async Task The_index_context__names_the_datasets_model_width_and_priority__and_a_missing_document__has_none()
+    {
+        var (dataset, document) = await DocumentAsync("Context");
+
+        var context = await LifecycleAsync(documents => documents.IndexContextAsync(document, Cancellation));
+        var missing = await LifecycleAsync(documents => documents.IndexContextAsync(DocumentId.New(), Cancellation));
+
+        context.Should().BeEquivalentTo(new { Document = document, Workspace, Dataset = dataset, Name = "Context.txt", Enabled = true, Priority = 0, EmbeddingModel, EmbeddingDimensions = 64, ActiveGeneration = 0 });
+        missing.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_transition_set__holds_the_documents_being_indexed_with_their_active_generation__and_is_kept_for_a_while()
+    {
+        var (dataset, document) = await DocumentAsync("Transition");
+        var (otherDataset, _) = await DocumentAsync("Quiet");
+        var provider = fixture.Host.App.Services.GetRequiredService<ITransitionSetProvider>();
+
+        var before = await InWorkspaceAsync(_ => provider.GetAsync([dataset, otherDataset], Cancellation));
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash", Cancellation));
+        var cached = await InWorkspaceAsync(_ => provider.GetAsync([otherDataset, dataset, dataset], Cancellation));
+        var fresh = await InWorkspaceAsync(_ => provider.GetAsync([dataset], Cancellation));
+
+        before.Active.Should().BeEmpty();
+        cached.Active.Should().BeEmpty("the set of the same datasets is kept for its lifetime");
+        fresh.Active.Should().Equal(new Dictionary<DocumentId, int> { [document] = 0 });
+        fresh.IsVisible(document, 1).Should().BeFalse("nothing of a document being indexed for the first time is shown");
+        fresh.IsVisible(document, 0).Should().BeTrue();
+        fresh.IsVisible(DocumentId.New(), 5).Should().BeTrue();
+        fresh.IsVisible(null, 5).Should().BeTrue();
+        (await provider.GetAsync([], Cancellation)).Should().BeSameAs(TransitionSet.Empty);
+    }
+
+    [Fact]
+    public async Task The_chunk_store__reads_the_active_generation_in_reading_order__by_page__and_one_by_one()
+    {
+        var (dataset, document) = await DocumentAsync("Chunks");
+        var search = fixture.Host.App.Services.GetRequiredService<ISearchIndexProvider>();
+        await search.EnsureCollectionAsync(ChunkCollection.Spec(64), Cancellation);
+        var index = search.GetIndex(CollectionName.Chunks(64));
+        IndexRecord Record(string id, int generation, int ordinal) => new()
+        {
+            Id = id,
+            Workspace = Workspace,
+            Dataset = dataset,
+            Document = document,
+            Generation = generation,
+            Fields = new Dictionary<string, object?>
+            {
+                [IndexFields.DocumentId] = document.ToString(),
+                [IndexFields.Generation] = generation,
+                [IndexFields.Ordinal] = ordinal,
+                [IndexFields.Kind] = "text",
+                [IndexFields.Text] = $"chunk {ordinal} of {generation}",
+                [IndexFields.TokenCount] = 3,
+                [IndexFields.Pages] = new[] { ordinal + 1 },
+                [IndexFields.HeadingPath] = new[] { "Intro" },
+                [IndexFields.Available] = ordinal != 1,
+            },
+            Vector = new float[64],
+        };
+        var none = await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().ListAsync(document, 0, 10, Cancellation));
+        await index.UpsertAsync([Record("g1-c2", 1, 2), Record("g1-c0", 1, 0), Record("g1-c1", 1, 1), Record("g2-c0", 2, 0)], Cancellation);
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash", Cancellation));
+        await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 3, 9), [], Cancellation));
+        var (all, page, one, other) = await InWorkspaceAsync(async services =>
+        {
+            var chunks = services.GetRequiredService<IChunkStore>();
+            return (
+                await chunks.ListAsync(document, 0, 10, Cancellation),
+                await chunks.ListAsync(document, 1, 1, Cancellation),
+                await chunks.GetAsync(document, "g1-c1", Cancellation),
+                await chunks.GetAsync(document, "g2-c0", Cancellation));
+        });
+
+        none.Should().BeEmpty("a document with no active generation has no chunks to show");
+        all.Select(chunk => chunk.Id).Should().Equal("g1-c0", "g1-c1", "g1-c2");
+        all[0].Should().BeEquivalentTo(new { Ordinal = 0, Kind = "text", Text = "chunk 0 of 1", TokenCount = 3, Available = true });
+        all[0].Pages.Should().Equal(1);
+        all[0].HeadingPath.Should().Equal("Intro");
+        page.Select(chunk => chunk.Id).Should().Equal("g1-c1");
+        one!.Available.Should().BeFalse();
+        other.Should().BeNull("a record of another generation is not the document's chunk");
+        (await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().GetAsync(DocumentId.New(), "g1-c0", Cancellation))).Should().BeNull();
+    }
+}

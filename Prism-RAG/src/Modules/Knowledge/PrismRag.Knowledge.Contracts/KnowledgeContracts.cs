@@ -370,4 +370,86 @@ public interface IDocumentLifecycle
 
     /// <summary>The datasets among those named that the caller may read.</summary>
     Task<IReadOnlyList<DatasetId>> ReadableDatasetsAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
+
+    /// <summary>What the indexer needs to know of the document and its dataset, or null when the document does not exist.</summary>
+    Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a generation the one search reads (design document 02, section 5.3, step 4), in one transaction: the document's
+    /// active generation becomes it and the one it replaces is kept as being indexed until the switch completes; the
+    /// generation becomes <c>active</c> with its counts and stage results and the one before it <c>retiring</c>; and the document's
+    /// and the dataset's counts change. Activating the active generation again changes nothing. False when the document or the generation does not exist.
+    /// </summary>
+    Task<bool> ActivateGenerationAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Completes the switch to the active generation: the others become <c>removed</c> and the document leaves the transition
+    /// set. Answers the stage results that only the removed generations referred to, which the caller deletes.
+    /// </summary>
+    Task<IReadOnlyList<string>> CompleteGenerationAsync(DocumentId document, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives up a generation that was never activated, after a failure or a cancel: it becomes <c>removed</c> and the
+    /// document leaves the transition set, still reading its active generation. Abandoning the active generation changes nothing.
+    /// </summary>
+    Task AbandonGenerationAsync(DocumentId document, int generation, CancellationToken cancellationToken);
+}
+
+/// <summary>What the indexer needs to know of a document and its dataset.</summary>
+/// <param name="Document">The document.</param>
+/// <param name="Workspace">Its workspace.</param>
+/// <param name="Dataset">Its dataset.</param>
+/// <param name="Name">Its name, which a title vector is made from.</param>
+/// <param name="Enabled">Whether retrieval uses it.</param>
+/// <param name="Priority">Its dataset's priority, a rank feature of its records.</param>
+/// <param name="Language">Its dataset's language.</param>
+/// <param name="EmbeddingModel">Its dataset's embedding model, as <c>model@instance@provider</c>.</param>
+/// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
+/// <param name="ActiveGeneration">The generation search reads; zero before the first.</param>
+public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration);
+
+/// <summary>
+/// The transition set of some datasets (design document 02, section 5.3): the documents a new generation is being built
+/// for, each with the generation search reads. A hit of such a document from another generation is not shown.
+/// </summary>
+/// <param name="Active">The active generation of each document in transition.</param>
+public sealed record TransitionSet(IReadOnlyDictionary<DocumentId, int> Active)
+{
+    /// <summary>A set with no document in transition.</summary>
+    public static TransitionSet Empty { get; } = new(new Dictionary<DocumentId, int>());
+
+    /// <summary>Whether a record of a document's generation may be shown: always, unless the document is in transition and the generation is not its active one.</summary>
+    public bool IsVisible(DocumentId? document, int generation) =>
+        document is not { } id || !Active.TryGetValue(id, out var active) || active == generation;
+}
+
+/// <summary>The transition set of datasets of the current workspace, kept for a short while (two seconds by default).</summary>
+public interface ITransitionSetProvider
+{
+    /// <summary>The documents of the datasets that are in transition.</summary>
+    Task<TransitionSet> GetAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
+}
+
+/// <summary>A chunk of a document's active generation, as its index record holds it.</summary>
+/// <param name="Id">The chunk's id.</param>
+/// <param name="Ordinal">Its place in the document's reading order.</param>
+/// <param name="Kind">Its kind, as the index names it.</param>
+/// <param name="Text">Its text.</param>
+/// <param name="TokenCount">Its tokens.</param>
+/// <param name="Pages">The pages it comes from.</param>
+/// <param name="HeadingPath">The headings above it.</param>
+/// <param name="Available">Whether retrieval uses it.</param>
+public sealed record ChunkView(string Id, int Ordinal, string Kind, string Text, int TokenCount, IReadOnlyList<int> Pages, IReadOnlyList<string> HeadingPath, bool Available);
+
+/// <summary>
+/// Reads the chunks of documents through the search index (WP-3.12), of their active generation only, so that a document
+/// being re-parsed shows its chunks of before until the new ones are active.
+/// </summary>
+public interface IChunkStore
+{
+    /// <summary>A page of a document's chunks in reading order; empty when the document does not exist or has none yet.</summary>
+    Task<IReadOnlyList<ChunkView>> ListAsync(DocumentId document, int offset, int limit, CancellationToken cancellationToken);
+
+    /// <summary>One chunk of a document's active generation, or null.</summary>
+    Task<ChunkView?> GetAsync(DocumentId document, string chunkId, CancellationToken cancellationToken);
 }

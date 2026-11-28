@@ -319,8 +319,10 @@ internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 }
 
 /// <summary>
-/// The indexer node (design document 05, section 11). Its executor, which embeds the chunks, upserts the new generation
-/// and activates it, comes with WP-3.12; until then the node checks that the stages before it left their chunks.
+/// The indexer node (design document 05, section 11): reads the chunks in batches, embeds them, upserts them as the
+/// records of the target generation, makes that generation the one search reads, and retires the one before it, following
+/// the generation protocol of design document 02, section 5.3. A failure or a cancel before the activation removes the
+/// partial generation and leaves the active one as it was. Run again after its activation, it changes nothing.
 /// </summary>
 internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Indexer, "Indexer", NodeCategory.Ingestion, PipelineNodeSchemas.Indexer)
 {
@@ -328,17 +330,73 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new IndexerExecutor(context.ExecutorId, node.Id, context.Services);
+        return new IndexerExecutor(context.ExecutorId, node, context.Services);
     }
 
-    private sealed class IndexerExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>())
+    /// <summary>The indexer settings of a node's configuration, with the defaults of a dataset for what it does not set.</summary>
+    public static IndexerSettings SettingsOf(JsonElement config)
+    {
+        var weight = config.ValueKind == JsonValueKind.Object && config.TryGetProperty("filenameWeight", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetDouble() : 0.1;
+        IReadOnlyList<string> fields = config.ValueKind == JsonValueKind.Object && config.TryGetProperty("embeddedFields", out var f) && f.ValueKind == JsonValueKind.Array
+            ? [.. f.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)]
+            : ["text"];
+        return new IndexerSettings(weight, fields);
+    }
+
+    private sealed class IndexerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
         {
             var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
-            return handoff.Chunks is null
-                ? throw new PermanentPortException("The indexer comes after a chunker, which left no chunks.")
-                : NodeResult.Default;
+            if (handoff.Chunks is null)
+            {
+                throw new PermanentPortException("The indexer comes after a chunker, which left no chunks.");
+            }
+
+            await using var scope = services.CreateAsyncScope();
+            var provider = scope.ServiceProvider;
+            var document = await provider.GetRequiredService<IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
+                ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
+            var options = provider.GetRequiredService<Indexing.IndexingOptions>();
+            var switcher = provider.GetRequiredService<Indexing.GenerationSwitcher>();
+            var clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
+            var chunks = ChunkerNodeFactory.ReadChunks(await new StageResultStore(provider.GetRequiredService<IBlobStore>()).ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
+            var index = await switcher.IndexAsync(document, cancellationToken).ConfigureAwait(false);
+            var truncated = 0;
+            var activated = false;
+            try
+            {
+                // The document joined the transition set when Begin started the generation; no record is written before the guard delay.
+                await switcher.GuardAsync(cancellationToken).ConfigureAwait(false);
+                var embedding = await provider.GetRequiredService<Indexing.ChunkEmbedder>().BeginAsync(document, SettingsOf(node.Config), options.EmbeddingBatchSize, cancellationToken).ConfigureAwait(false);
+                foreach (var batch in chunks.Chunk(options.UpsertBatchSize))
+                {
+                    var embedded = await embedding.EmbedAsync(batch, cancellationToken).ConfigureAwait(false);
+                    truncated += embedded.Truncated;
+                    var now = clock.GetUtcNow();
+                    await index.UpsertAsync([.. batch.Select((chunk, i) => Indexing.IndexRecordMapper.Map(chunk, embedded.Vectors[i], document, handoff.Generation, now))], cancellationToken).ConfigureAwait(false);
+                }
+
+                var stats = new DocumentStats(handoff.Counters.Pages, chunks.Count, chunks.Sum(chunk => (long)chunk.TokenCount));
+                IReadOnlyList<string> results = [.. new[] { handoff.Parsed, handoff.Chunks }.OfType<string>()];
+                activated = await switcher.ActivateAsync(document, handoff.Generation, stats, results, cancellationToken).ConfigureAwait(false);
+                if (!activated)
+                {
+                    throw new PermanentPortException($"The generation {handoff.Generation} of the document {handoff.Document} cannot be activated: the document or the generation is gone.");
+                }
+            }
+            catch (Exception) when (!activated)
+            {
+                await switcher.AbandonAsync(index, document, handoff.Generation, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
+            await switcher.RetireAsync(index, document, handoff.Generation, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<StageWarning> warnings = truncated == 0
+                ? handoff.Warnings
+                : [.. handoff.Warnings, new StageWarning(Indexing.ChunkEmbedder.TruncatedWarning, $"{truncated} chunk{(truncated == 1 ? string.Empty : "s")} longer than the embedding model reads were cut to its limit.")];
+            await (handoff with { Warnings = warnings }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
+            return NodeResult.Default;
         }
     }
 }

@@ -414,11 +414,27 @@ internal sealed class IngestionMessageSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A vector of the embedding cache of the workspace; its model key is the secret.</summary>
+internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Indexing.EmbeddingCacheEntry, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"embedding-cache-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at) VALUES (@workspace, @secret, 'hash', '\\x00000000'::bytea, now())",
+            ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

@@ -444,31 +444,34 @@ The service and the built-in workflow host are built as two things from the star
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Ingestion` | `EmbeddingCache` | Table-backed lookup and store by (model key, text hash); batch get/put; age eviction job |
-| | `ChunkEmbedder` | Design 05 §10: choose embedded text, cache lookup, request misses through the gateway generator, title-vector blend with filename weight, truncation warning |
-| | `IndexRecordMapper` | `Chunk` + vector + document/dataset context → `IndexRecord` (fields of design 02 §5.2) |
-| | `GenerationSwitcher` | The protocol of design 02 §5.3: mark indexing, guard delay, (upsert by caller), activate in one transaction with stats and outbox event, delete old generation and the stage results no remaining generation refers to, guard delay, clear marker; cancel/failure path deletes the partial generation |
-| | `TransitionSetProvider` (contract in `Knowledge.Contracts`) | Cached (2 s) transition set per dataset list |
-| `PrismRag.Ingestion` (`Pipeline`) | `IndexerStageExecutor` | Reads chunk file in batches (500), embeds, maps, upserts with generation *n*, then calls `GenerationSwitcher` |
-| `PrismRag.Knowledge` | `IChunkStore` (contract) | Read access to chunks through the search index for later phases (list by document in order, get by id) honouring the generation guard |
+| `PrismRag.Ingestion` (`Indexing`) | `IEmbeddingCache`, `EmbeddingCache`, `EmbeddingCacheEvictionJob` | Table `embedding_cache` of the workspace, keyed by (model and width, text hash), vectors as `bytea`; batch get and put, a put of a stored vector keeping it; age eviction on the `scheduler` role |
+| | `ChunkEmbedder`, `EmbeddingSession` | Design 05 §10: embedded text from the indexer settings (`text`, `questions`, `summary`), cache lookup, misses requested in order in batches through the gateway's generator (feature `ingestion.embed`, background lane), the title vector blended with the file-name weight, text over the model's context window truncated with a warning |
+| | `IndexRecordMapper` | `Chunk` + vector + `DocumentIndexContext` → `IndexRecord` (fields of design 02 §5.2); the record id hashes the chunk id and the generation, so that a generation being built never replaces a record of the active one |
+| | `GenerationSwitcher` | The protocol of design 02 §5.3 around the upsert: guard delay, activation through `IDocumentLifecycle`, guard delay, removal of the other generations' records, guard delay, completion with removal of the stage results no generation uses; on a failure or a cancel before the activation, removal of the partial generation |
+| `PrismRag.Ingestion` (`Pipeline`) | `IndexerNodeFactory` executor | Reads the chunk file, embeds and upserts in batches (500) as generation *n*, then the switch; run again after its activation it changes nothing |
+| `PrismRag.Knowledge.Contracts` | `IDocumentLifecycle.IndexContextAsync`, `ActivateGenerationAsync`, `CompleteGenerationAsync`, `AbandonGenerationAsync`; `DocumentIndexContext`; `ITransitionSetProvider`, `TransitionSet`; `IChunkStore`, `ChunkView` | The generation switch on the documents' side, the transition set retrieval applies, and the chunks of active generations |
+| `PrismRag.Knowledge` | `DocumentLifecycle` (generations), `TransitionSetProvider`, `ChunkStore` | Activation of a generation with the document's and the dataset's counts in one save; a removed generation built again by a retry; each change read afresh and made again on a concurrency conflict; the transition set cached (2 s) per workspace and datasets; chunks of the active generation read through the search index, in order |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Ingestion.Tests` | `ChunkEmbedderTests` | Unit | cache hit makes no model call · misses requested in order and stored · blend formula with weights 0, 0.1 and 1 · result is unit length · over-length text truncated with warning · embedded field selection (text only at this phase) |
-| | `EmbeddingCacheTests` | Component | batch get returns hits and misses · put is idempotent · eviction by age |
-| | `IndexRecordMapperTests` | Unit | every field mapped · positions and pages preserved · availability reflects document enabled flag · priority from dataset |
-| | `GenerationSwitcherTests` | Integration | first index: nothing visible until activation · re-index: old generation visible until activation, new after · activation, stats and event commit atomically · failure before activation deletes partial generation and leaves old active · cancel path same |
-| `PrismRag.IntegrationTests` | `ReparseUnderLoadTests` | Integration | 20 query loops run while a document is re-parsed 10 times: every response contains exactly one complete generation of the document, never zero and never a mix |
+| `PrismRag.Ingestion.Tests` | `ChunkEmbedderTests` | Unit | cache hit makes no model call · misses requested in order and stored · blend formula with weights 0, 0.1 and 1 · result is unit length · over-length text truncated with warning · embedded field selection · a model that cannot be used, or answers the wrong width, fails for good |
+| | `EmbeddingCacheTests` | Component | batch get returns hits and misses · put is idempotent, also for concurrent writers · eviction by age |
+| | `IndexRecordMapperTests` | Unit | every field mapped · positions and pages preserved · availability reflects document enabled flag · priority from dataset · ids differ between generations |
+| | `IndexerStageTests` | Component | a document indexed as its generation and activated with its counts · a re-ingest retires the old records · unchanged content and configuration make zero embedding calls · a failure before activation removes the partial generation and leaves the old one active |
+| | `IngestionResumeAfterStageTests` | Component | a run stopped in the chunker, then in the indexer, is tried again: it completes, parser and chunker are not run again, no duplicate records |
+| | `BeginNodeConformance` … `IndexerNodeConformance` | Conformance | `TCK-NODE` for each node, the Indexer included |
+| | `ReparseUnderLoadTests` | Integration | 20 query loops run while a document is re-parsed 10 times: every response that applies the transition set contains exactly one complete generation of the document, never zero and never a mix |
 | | `IngestionEndToEndTests` | Integration | upload fixture set (PDF, DOCX, XLSX, CSV, TXT, MD, HTML) → all Succeeded → record counts equal chunk counts → lexical and vector queries find known passages |
-| | `IngestionResumeTests` | Integration | kill the worker after each stage in turn → restart → run completes; parser and chunker are not invoked twice; no duplicate records |
-| | `IdempotentReingestTests` | Integration | re-running unchanged content and configuration makes zero embedding calls |
-| `PrismRag.Benchmarks` | `IngestionThroughputBench` | Perf | text PDF end to end ≥ 60 pages/min excluding simulated embedding latency |
+| `PrismRag.Knowledge.Tests` | `GenerationTests` | Component | activation, counts and retirement in one save · completion releases only the stage results no generation uses · an abandoned generation is removed and can be built again · the index context · the transition set and its cache · the chunk store reads the active generation in order, by page and by id |
+| `PrismRag.Security.Tests` | isolation suite | Security | the embedding cache is the workspace's |
 
-**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`, `bench`
+The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pages/min for a text PDF excluding simulated embedding latency) is run with the benchmark project of WP-9.9, which brings the `bench` target; until then the throughput half of exit criterion 5 stays open (see the deviations log).
 
-**Done when:** exit criteria 1–3 and 5 of this phase hold.
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
+
+**Done when:** exit criteria 1–3 of this phase hold; the throughput half of criterion 5 waits for WP-9.9 as said above.
 
 ---
 

@@ -30,7 +30,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 0 — Foundations | R1 | 10 | 7 | 3 | 0 | 0 | 0 |
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
-| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 9 | 0 | 0 | 3 |
+| 3 — Knowledge and Ingestion | R1 | 15 | 3 | 10 | 0 | 0 | 2 |
 | 4 — Retrieval and Chat | R1 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
@@ -38,7 +38,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **12** | **31** | **0** | **0** | **88** |
+| **Total** |  | **131** | **12** | **32** | **0** | **0** | **87** |
 <!-- summary:end -->
 
 ## Work packages
@@ -106,7 +106,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3.9 | Token chunker and One chunker | M | 3.7, 2.4 | In review | 2026-11-27 |  | Complete; waits for WP-3.7, and its golden chunk files for the review of P6 in todo.md. See the record |
 | 3.10 | Ingestion runs and worker | L | 3.2, 3.6 | In review | 2026-11-28 |  | Complete; waits for WP-3.2 and WP-3.6. The run lifecycle runs end to end on stub stages; see the record |
 | 3.11 | Pipeline stage executors and built-in pipelines | L | 3.8, 3.9, 3.10 | In review | 2026-11-28 |  | Complete; waits for WP-3.8, WP-3.9 and WP-3.10. A document flows Begin → Parser → Chunker on the run service with durable stage results; see the record |
-| 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | Not started |  |  |  |
+| 3.12 | Embedding and index stages with generations | L | 3.3, 3.11 | In review | 2026-11-28 |  | Complete; waits for WP-3.3 and WP-3.11, and the throughput benchmark for WP-9.9. Documents of seven formats are searchable; a re-parse under query load never shows a partial document; see the record |
 | 3.13 | Dataset and document UI, progress stream, CLI | L | 3.12, 1.12 | Not started |  |  |  |
 | 3.14 | Probe — Prism Flowline as a workflow host | S | 0.6 | Not started |  |  |  |
 | 3.15 | Workflow host port, in-memory host and conformance kit | M | 0.4, 0.7, 3.5 | Done | 2026-11-27 | 2026-11-27 | The WP-3.15 commit on master; the kit passes on the in-memory host with no case skipped; see the record |
@@ -1154,6 +1154,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-3.12 — Embedding and index stages with generations
+
+**State on 2026-11-28:** complete; in review until WP-3.3 and WP-3.11, on which it depends, are done. The throughput benchmark of NFR-PERF-010 waits for the benchmark project of WP-9.9.
+
+| Delivered | Where |
+|---|---|
+| `IEmbeddingCache`, `EmbeddingCache` (table `embedding_cache`, under the workspace policy), `EmbeddingCacheEvictionJob`, `ChunkEmbedder`, `EmbeddingSession`, `IndexRecordMapper`, `GenerationSwitcher`, `IndexingOptions`, `EmbeddingCacheOptions`; the migration `EmbeddingCache` | `PrismRag.Ingestion/Indexing`, `Migrations/Ingestion` |
+| The Indexer's executor: embeds and upserts the chunks as the target generation, activates it and retires the one before it | `PrismRag.Ingestion/Pipeline/PipelineNodes.cs` |
+| `IDocumentLifecycle.IndexContextAsync`, `ActivateGenerationAsync`, `CompleteGenerationAsync`, `AbandonGenerationAsync`; `DocumentIndexContext`; `ITransitionSetProvider`, `TransitionSet`; `IChunkStore`, `ChunkView` | `PrismRag.Knowledge.Contracts` |
+| The generations in `DocumentLifecycle`, with `Document.Activate` and `FinishIndexing`, `DocumentGeneration.Activate`, `Rebuild` and `StageResults` (migration `GenerationStageResults`); `TransitionSetProvider`; `ChunkStore` | `PrismRag.Knowledge` |
+| The relational schema at 1.12 | `PrismRag.Infrastructure/Persistence/SchemaVersion.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ChunkEmbedderTests` (8), `IndexRecordMapperTests` (1), `GenerationSwitcherTests` (1) (unit); `EmbeddingCacheTests` (2), `IndexerStageTests` (3), `IngestionResumeAfterStageTests` (2), `IndexerEdgeTests` (2), `GenerationTests` (5) (component); `IndexerNodeConformance` (4) on the real Indexer; `ReparseUnderLoadTests` (1), `IngestionEndToEndTests` (1) (integration); the isolation suite with the embedding cache. All pass; the re-parse under load in three runs in a row |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 1,993; component 431; conformance 928 (30 skipped by capability, as before); integration 117 (1 skipped, as before); end-to-end 6; security 12; architecture 272. Coverage: `PrismRag.Ingestion` 98.2 % line and 91.8 % branch, `PrismRag.Knowledge` 96.1 % and 90.5 %; 654 of the 670 changed lines covered (97.6 %) |
+
+**Found on the way.** The re-parse under load found a gap in the protocol of design 02 §5.3: a query whose cached transition set was read just before the activation still takes the old generation for the active one, and the old records were deleted at once, so for that query the document had no records. The switch now waits the guard delay between the activation and the deletion. A record id made from the chunk id alone would let a generation being built replace the active generation's record of an unchanged chunk; the id hashes the chunk id with the generation, as design 02 §5.2 says. The job's scope kept a tracked copy of the document while the nodes changed it in scopes of their own, so the job's last save failed on the row version; each change of the lifecycle reads its rows afresh, and is made again when another scope changed them first. Two writers of the same vector are one statement each, `INSERT … ON CONFLICT DO NOTHING`, rather than a save that catches the conflict. The Ingestion contracts already publish `DocumentIngested` when a run succeeds, so the activation does not publish one of its own. The transition set ordered dataset ids, which do not compare; it orders their text.
 ### WP-3.11 — Pipeline stage executors and built-in pipelines
 
 **State on 2026-11-28:** complete; in review until WP-3.8, WP-3.9 and WP-3.10, on which it depends, are done.
@@ -1544,3 +1562,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.11 | Progress events | Per page batch | One per report of the parser, in the workflow run's events; the run's own progress comes from the stage boundaries, as in WP-3.10 |
 | 2026-11-28 | 3.11 | Knowledge contracts | Not stated | `IDocumentLifecycle.BeginGenerationAsync` and `IngestibleDocument.StorageKey`, for Begin |
 | 2026-11-28 | 3.11 | The agent contracts | `NodeActivation` and `JsonSchemaChecker` in `PrismRag.AI` | In `PrismRag.Abstractions.Agents`, for nodes outside `PrismRag.AI` and for the kit |
+| 2026-11-28 | 3.12 | The generation protocol | Activate, then delete the old records at once | A guard delay between the activation and the deletion, found by `ReparseUnderLoadTests`: a transition set cached just before the activation still names the old generation active. Design 02 §5.3 and 05 §11 say so |
+| 2026-11-28 | 3.12 | `DocumentIngested` | Written in the activation's transaction | Published by the Ingestion module when the run succeeds (WP-3.10), just after the activation; design 05 §11 says so |
+| 2026-11-28 | 3.12 | Where the transition set and the chunk store live | `TransitionSetProvider` in Ingestion, `IChunkStore` in Knowledge | Both in Knowledge, which owns the documents table they read; their contracts are in `PrismRag.Knowledge.Contracts`. `IChunkStore` lists and reads by id; search in a document's chunks comes with the route of WP-3.13 |
+| 2026-11-28 | 3.12 | The embedding cache | A lookup by (model key, text hash) | The workspace's, keyed by (workspace, model and width, text hash) under the workspace policy, vectors as `bytea`, behind `IEmbeddingCache`; batches by count (64 texts), not by token budget, until the gateway reports a provider's request limits |
+| 2026-11-28 | 3.12 | Removing a retired generation's stage results | After a grace period | When the switch completes, for the results no remaining generation refers to; the generation keeps its results in `document_generations.stage_results` (migration `GenerationStageResults`) |
+| 2026-11-28 | 3.12 | Test projects | `PrismRag.IntegrationTests` for `ReparseUnderLoadTests`, `IngestionEndToEndTests`, `IngestionResumeTests`, `IdempotentReingestTests`; `GenerationSwitcherTests` (integration); `PrismRag.Benchmarks` for `IngestionThroughputBench` | The first two in `PrismRag.Ingestion.Tests` (integration), on the API host with the shipped parsers; the resume cases as `IngestionResumeAfterStageTests` and the idempotent re-ingest as a case of `IndexerStageTests` (component), retries finding finished stages by their results as WP-3.10 decided; the switch's cases in `GenerationTests` (Knowledge), `IndexerStageTests` and `ReparseUnderLoadTests`; the benchmark with the benchmark project of WP-9.9, so the throughput half of exit criterion 5 stays open until then |
+| 2026-11-28 | 3.12 | The relational schema version | 1.11 | 1.12, for the migrations `GenerationStageResults` and `EmbeddingCache` |
+| 2026-11-28 | 3.12 | References of `PrismRag.Ingestion` | Not stated | `PrismRag.Models.Contracts`, for `IModelResolver` and the token counters |

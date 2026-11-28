@@ -224,6 +224,29 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         }
     }
 
+    /// <summary>
+    /// The generation built becomes the one retrieval reads, with its counts (design document 02, section 5.3, step 4); the
+    /// one it replaces stays named as being indexed, so the document stays in the transition set until the switch completes.
+    /// </summary>
+    public void Activate(int generation, DocumentStats stats, DateTimeOffset now)
+    {
+        var replaced = ActiveGeneration;
+        ActiveGeneration = generation;
+        IndexingGeneration = replaced;
+        Stats = stats;
+        UpdatedAt = Times.Stored(now);
+    }
+
+    /// <summary>The document leaves the transition set: no generation of it is being built or retired any more.</summary>
+    public void FinishIndexing(DateTimeOffset now)
+    {
+        if (IndexingGeneration is not null)
+        {
+            IndexingGeneration = null;
+            UpdatedAt = Times.Stored(now);
+        }
+    }
+
     public void SetEnabled(bool enabled, DateTimeOffset now)
     {
         Enabled = enabled;
@@ -279,6 +302,9 @@ internal sealed class DocumentGeneration : IWorkspaceOwned
 
     public int ChunkCount { get; private set; }
 
+    /// <summary>The blob keys of the stage results the generation was made from, which a rebuild reads again (design document 02, section 5.4).</summary>
+    public IReadOnlyList<string> StageResults { get; private set; } = [];
+
     public static DocumentGeneration Begin(Guid id, WorkspaceId workspace, DocumentId document, int generation, string configHash, string contentHash) => new()
     {
         Id = id,
@@ -289,6 +315,35 @@ internal sealed class DocumentGeneration : IWorkspaceOwned
         ConfigHash = configHash,
         ContentHash = contentHash,
     };
+
+    /// <summary>
+    /// A generation that was given up is built again, as a retry of a failed run does with the same number, from the
+    /// configuration and content given. Any other is left as it is.
+    /// </summary>
+    public void Rebuild(string configHash, string contentHash)
+    {
+        if (State == GenerationState.Removed)
+        {
+            State = GenerationState.Building;
+            ConfigHash = configHash;
+            ContentHash = contentHash;
+            ChunkCount = 0;
+            StageResults = [];
+        }
+    }
+
+    /// <summary>The generation becomes the one retrieval reads, with its chunk count and stage results.</summary>
+    public Result Activate(int chunks, IReadOnlyList<string> stageResults)
+    {
+        var moved = MoveTo(GenerationState.Active);
+        if (moved.IsSuccess)
+        {
+            ChunkCount = chunks;
+            StageResults = [.. stageResults];
+        }
+
+        return moved;
+    }
 
     public Result MoveTo(GenerationState target)
     {

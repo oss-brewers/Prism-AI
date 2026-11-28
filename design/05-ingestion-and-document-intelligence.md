@@ -344,9 +344,9 @@ The Indexer stage follows the generation protocol in document 02, section 5.3:
 1. Mark the document as indexing generation *n* (joins the transition set); wait the guard delay.
 2. Apply `chunk_overrides` of kind *add* that belong to the document (manual chunks survive index rebuilds; all overrides are cleared on re-parse).
 3. Upsert records in batches (default 500).
-4. In one transaction: set `active_generation = n`, mark generation *n* `active` and *n − 1* `retiring`, update document and dataset statistics, write the outbox event `DocumentIngested`.
-5. Delete records of generation *n − 1*; delete its stage-result blobs after the grace period.
-6. Wait the guard delay; clear the indexing marker.
+4. In one transaction: set `active_generation = n`, mark generation *n* `active` (with its chunk count and the stage results it was made from) and *n − 1* `retiring`, update document and dataset statistics. The Ingestion module publishes `DocumentIngested` when the run succeeds, just after.
+5. Wait the guard delay, so that every cached transition set knows *n* is active; delete the records of every other generation of the document.
+6. Wait the guard delay; clear the indexing marker, mark *n − 1* `removed`, and delete the stage-result blobs that no remaining generation refers to.
 
 A cancellation or failure before step 4 deletes the partial generation and leaves the active one untouched.
 

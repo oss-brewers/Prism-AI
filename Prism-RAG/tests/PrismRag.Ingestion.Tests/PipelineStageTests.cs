@@ -70,12 +70,22 @@ internal sealed class CountingChunker(string id = "token") : IChunker
 
     public int Runs => _runs;
 
+    private int _failuresLeft;
+
     public ChunkerDescriptor Descriptor { get; } = new() { Id = id, DisplayName = id };
+
+    /// <summary>Fails the next runs for a reason that may pass, as a worker lost in the middle would.</summary>
+    public void FailNext(int runs = 1) => _failuresLeft = runs;
 
     public async IAsyncEnumerable<Chunk> ChunkAsync(ParsedDocument document, ChunkerOptions options, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _runs);
         await Task.Yield();
+        if (Interlocked.Decrement(ref _failuresLeft) >= 0)
+        {
+            throw new TransientPortException("The chunker was stopped.");
+        }
+
         foreach (var (block, index) in document.Blocks.OfType<ParagraphBlock>().Select((block, index) => (block, index)))
         {
             var chunk = new Chunk { Id = $"c{index}", Kind = ChunkKind.Text, Ordinal = index, Text = block.Text, TokenCount = block.Text.Length };
@@ -135,21 +145,50 @@ internal sealed class StageHarness : IAsyncDisposable
 
     public IBlobStore Blobs => Harness.Provider.GetRequiredService<IBlobStore>();
 
-    public static async Task<StageHarness> CreateAsync()
+    /// <summary>The harness; with <paramref name="realIndexer"/> the module's Indexer runs on the in-memory search index instead of the probe.</summary>
+    public static async Task<StageHarness> CreateAsync(bool realIndexer = false, IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null)
     {
         var parser = new CountingParser();
         var chunker = new CountingChunker();
         var seen = new ConcurrentQueue<StageHandoff>();
-        var harness = await IngestionHarness.CreateAsync(realStages: true, configure: services =>
+        var harness = await IngestionHarness.CreateAsync(settings, realStages: true, configure: services =>
         {
             services.AddSingleton<IDocumentParser>(parser);
             services.AddSingleton<IChunker>(chunker);
             services.AddSingleton<IChunker>(new CountingChunker("one"));
-            var indexer = services.Single(descriptor => descriptor.ImplementationType == typeof(IndexerNodeFactory));
-            services.Remove(indexer);
-            services.AddSingleton<IWorkflowNodeFactory>(new ProbeIndexerFactory(seen));
+            if (!realIndexer)
+            {
+                var indexer = services.Single(descriptor => descriptor.ImplementationType == typeof(IndexerNodeFactory));
+                services.Remove(indexer);
+                services.AddSingleton<IWorkflowNodeFactory>(new ProbeIndexerFactory(seen));
+            }
+
+            configure?.Invoke(services);
         });
         return new StageHarness(harness, parser, chunker, seen);
+    }
+
+    /// <summary>The records of a document in the search index, of every generation.</summary>
+    public async Task<List<PrismRag.Abstractions.Search.IndexRecord>> RecordsAsync(DocumentId document)
+    {
+        var search = Harness.Provider.GetRequiredService<PrismRag.Abstractions.Search.ISearchIndexProvider>();
+        var index = search.GetIndex(PrismRag.Abstractions.Search.CollectionName.Chunks(Harness.Documents.EmbeddingDimensions));
+        var records = new List<PrismRag.Abstractions.Search.IndexRecord>();
+        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(Harness.Workspace, Harness.Dataset))
+        {
+            Filter = PrismRag.Abstractions.Search.Filter.Eq(PrismRag.Abstractions.Search.IndexFields.DocumentId, document.ToString()),
+            Fields = PrismRag.Abstractions.Search.FieldSelection.All,
+            IncludeUnavailable = true,
+        };
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(Harness.Workspace))
+        {
+            await foreach (var record in index.ScanAsync(request, TestContext.Current.CancellationToken))
+            {
+                records.Add(record);
+            }
+        }
+
+        return records;
     }
 
     /// <summary>Stores content as a document's and answers the document.</summary>
@@ -420,6 +459,8 @@ public abstract class PipelineNodeFixture : NodeFactoryFixture
             .AddSingleton<IDocumentParser>(new CountingParser())
             .AddSingleton<IChunker>(new CountingChunker())
             .AddSingleton<IDocumentLifecycle>(Documents)
+            .AddSingleton<PrismRag.Abstractions.Search.ISearchIndexProvider>(new PrismRag.Testing.Plugins.InMemorySearchIndexProvider())
+            .AddIndexing(new FakeModels())
             .BuildServiceProvider();
         Document = Documents.Add(DatasetId.New(), "general", "node.txt", "text/plain", new string('b', 64), 9, BlobKey.ContentAddressed(Workspace, PrismRag.SharedKernel.ContentHash.OfString("node text")).ToString());
     }
@@ -514,12 +555,22 @@ public sealed class ChunkerNodeFixture : PipelineNodeFixture
 
 public sealed class IndexerNodeFixture : PipelineNodeFixture
 {
+    private readonly StageHandoff _handoff;
+
+    public IndexerNodeFixture()
+    {
+        var chunk = new Chunk { Id = "c0", Kind = ChunkKind.Text, Ordinal = 0, Text = "node text", TokenCount = 2 };
+        var key = StageResultStore.Location(Workspace, Document.Id, "chunk", "fixture", ChunkerNodeFactory.ResultName);
+        var hash = new StageResultStore(Blobs).WriteAsync(key, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(chunk, JsonSerializerOptions.Web) + "\n"), CancellationToken.None).GetAwaiter().GetResult();
+        _handoff = Handoff() with { Chunks = key.ToString(), ChunksHash = hash };
+    }
+
     public override IWorkflowNodeFactory Factory { get; } = new IndexerNodeFactory();
 
     public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { filenameWeight = 0.1 });
 
     public override IReadOnlyDictionary<(string Scope, string Key), JsonElement> InitialState =>
-        new Dictionary<(string Scope, string Key), JsonElement> { [HandoffKey] = JsonSerializer.SerializeToElement(Handoff() with { Chunks = "ws/x/chunks", ChunksHash = "h" }, JsonSerializerOptions.Web) };
+        new Dictionary<(string Scope, string Key), JsonElement> { [HandoffKey] = JsonSerializer.SerializeToElement(_handoff, JsonSerializerOptions.Web) };
 }
 
 [Trait("Category", "Conformance")]

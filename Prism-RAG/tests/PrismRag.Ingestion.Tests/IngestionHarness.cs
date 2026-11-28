@@ -97,9 +97,12 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     public DocumentIngestionStatus? StatusOf(DocumentId document) => Changes.Where(change => change.Document == document).Select(change => (DocumentIngestionStatus?)change.Status).LastOrDefault();
 
     public Task<IReadOnlyList<IngestibleDocument>> FindAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<IngestibleDocument>>([.. documents.Where(_documents.ContainsKey).Select(id => _documents[id]).Where(document => document.Dataset == dataset)]);
+        Task.FromResult<IReadOnlyList<IngestibleDocument>>([.. documents.Where(_documents.ContainsKey).Select(id => Current(_documents[id])).Where(document => document.Dataset == dataset)]);
 
-    public Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) => Task.FromResult(_documents.GetValueOrDefault(document));
+    public Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) => Task.FromResult(_documents.GetValueOrDefault(document) is { } found ? Current(found) : null);
+
+    // A document with the generation the indexer activated, if it activated one.
+    private IngestibleDocument Current(IngestibleDocument document) => Active.TryGetValue(document.Id, out var active) ? document with { ActiveGeneration = active } : document;
 
     public Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
     {
@@ -123,6 +126,64 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     {
         Generations.Enqueue((document, generation));
         return Task.FromResult(_documents.ContainsKey(document));
+    }
+
+    /// <summary>The width of the vectors of every document's dataset.</summary>
+    public int EmbeddingDimensions { get; set; } = 16;
+
+    /// <summary>The workspace of documents read outside a workspace scope.</summary>
+    public WorkspaceId Workspace { get; set; } = WorkspaceId.New();
+
+    /// <summary>The active generation of each document, with the stage results of each generation activated.</summary>
+    public ConcurrentDictionary<DocumentId, int> Active { get; } = new();
+
+    public ConcurrentDictionary<(DocumentId Document, int Generation), IReadOnlyList<string>> StageResults { get; } = new();
+
+    public ConcurrentQueue<(DocumentId Document, int Generation, DocumentStats Stats)> Activations { get; } = new();
+
+    public ConcurrentQueue<(DocumentId Document, int Generation)> Abandoned { get; } = new();
+
+    public ConcurrentQueue<DocumentId> Completed { get; } = new();
+
+    public Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken) =>
+        Task.FromResult(_documents.GetValueOrDefault(document) is { } found
+            ? new DocumentIndexContext(found.Id, PrismRag.Infrastructure.Tenancy.WorkspaceScope.CurrentWorkspace ?? Workspace, found.Dataset, found.Name, true, 0, "en", found.EmbeddingModel, EmbeddingDimensions, Active.GetValueOrDefault(document))
+            : null);
+
+    /// <summary>When set, no generation can be activated, as when its row was removed meanwhile.</summary>
+    public bool RefusesActivation { get; set; }
+
+    public Task<bool> ActivateGenerationAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken)
+    {
+        if (RefusesActivation || !_documents.ContainsKey(document))
+        {
+            return Task.FromResult(false);
+        }
+
+        Activations.Enqueue((document, generation, stats));
+        Active[document] = generation;
+        StageResults[(document, generation)] = stageResults;
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<string>> CompleteGenerationAsync(DocumentId document, CancellationToken cancellationToken)
+    {
+        Completed.Enqueue(document);
+        var active = Active.GetValueOrDefault(document);
+        var kept = StageResults.GetValueOrDefault((document, active)) ?? [];
+        var released = StageResults.Where(entry => entry.Key.Document == document && entry.Key.Generation != active).SelectMany(entry => entry.Value).Where(result => !kept.Contains(result)).Distinct().ToList();
+        foreach (var key in StageResults.Keys.Where(key => key.Document == document && key.Generation != active).ToList())
+        {
+            StageResults.TryRemove(key, out _);
+        }
+
+        return Task.FromResult<IReadOnlyList<string>>(released);
+    }
+
+    public Task AbandonGenerationAsync(DocumentId document, int generation, CancellationToken cancellationToken)
+    {
+        Abandoned.Enqueue((document, generation));
+        return Task.CompletedTask;
     }
 }
 
@@ -243,6 +304,9 @@ internal sealed class IngestionHarness : IAsyncDisposable
 
     public StageLog Log { get; }
 
+    /// <summary>The embedding model of every dataset.</summary>
+    public FakeModels Models { get; private init; } = new();
+
     public WorkspaceId Workspace { get; } = WorkspaceId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
@@ -254,6 +318,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
         {
             ["ConnectionStrings:prismrag"] = database,
             ["PrismRag:Ingestion:Cancellation:CheckInterval"] = "00:00:00.200",
+            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00",
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
@@ -269,6 +334,8 @@ internal sealed class IngestionHarness : IAsyncDisposable
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<IDocumentLifecycle>(documents);
+        var models = new FakeModels(documents.EmbeddingDimensions);
+        services.AddSingleton<PrismRag.Models.Contracts.IModelResolver>(models);
         if (!realStages)
         {
             services.AddSingleton<IPipelineCatalog, TestPipelines>();
@@ -289,7 +356,7 @@ internal sealed class IngestionHarness : IAsyncDisposable
 
         configure?.Invoke(services);
         services.AddPrismRagPlugins(configuration, new TestEnvironment(), PluginCatalog.FromAssemblies(typeof(InMemoryPlugin).Assembly));
-        return new IngestionHarness(database, services.BuildServiceProvider(), documents, log);
+        return new IngestionHarness(database, services.BuildServiceProvider(), documents, log) { Models = models };
     }
 
     /// <summary>Runs work in the harness's workspace, in a scope of its own.</summary>

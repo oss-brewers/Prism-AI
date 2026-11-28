@@ -24,7 +24,10 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
     public async Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) =>
         await Rows(context.Documents.Where(candidate => candidate.Id == document)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } row ? Ingestible(row) : null;
 
-    public async Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
+    public Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken) =>
+        FreshAsync(() => SetIngestionStatusOnceAsync(document, status, cancellationToken), cancellationToken);
+
+    private async Task<bool> SetIngestionStatusOnceAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
     {
         var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
         if (found is null)
@@ -54,7 +57,10 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         return true;
     }
 
-    public async Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken)
+    public Task<bool> BeginGenerationAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken) =>
+        FreshAsync(() => BeginGenerationOnceAsync(document, generation, configHash, cancellationToken), cancellationToken);
+
+    private async Task<bool> BeginGenerationOnceAsync(DocumentId document, int generation, string configHash, CancellationToken cancellationToken)
     {
         var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
         if (found is null)
@@ -62,10 +68,15 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
             return false;
         }
 
-        if (!await context.DocumentGenerations.AnyAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false))
+        var content = await context.Blobs.Where(blob => blob.Id == found.BlobId).Select(blob => blob.Sha256).SingleAsync(cancellationToken).ConfigureAwait(false);
+        var existing = await context.DocumentGenerations.FirstOrDefaultAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false);
+        if (existing is null)
         {
-            var content = await context.Blobs.Where(blob => blob.Id == found.BlobId).Select(blob => blob.Sha256).SingleAsync(cancellationToken).ConfigureAwait(false);
             context.DocumentGenerations.Add(DocumentGeneration.Begin(new IdFactory(timeProvider).NewGuid(), found.WorkspaceId, document, generation, configHash, content));
+        }
+        else
+        {
+            existing.Rebuild(configHash, content);
         }
 
         found.BeginIndexing(generation, timeProvider.GetUtcNow());
@@ -79,6 +90,118 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         var ids = datasets.Distinct().ToList();
         return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id))).Select(dataset => dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken) =>
+        await (from found in context.Documents.Where(candidate => candidate.Id == document)
+               join dataset in context.Datasets.Live() on found.DatasetId equals dataset.Id
+               select new DocumentIndexContext(found.Id, found.WorkspaceId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration))
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> ActivateGenerationAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken) =>
+        FreshAsync(() => ActivateGenerationOnceAsync(document, generation, stats, stageResults, cancellationToken), cancellationToken);
+
+    private async Task<bool> ActivateGenerationOnceAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stats);
+        ArgumentNullException.ThrowIfNull(stageResults);
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        var built = await context.DocumentGenerations.FirstOrDefaultAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false);
+        var dataset = found is null ? null : await context.Datasets.FirstOrDefaultAsync(candidate => candidate.Id == found.DatasetId, cancellationToken).ConfigureAwait(false);
+        if (found is null || built is null || dataset is null)
+        {
+            return false;
+        }
+
+        if (found.ActiveGeneration == generation && built.State == GenerationState.Active)
+        {
+            return true;
+        }
+
+        if (built.Activate(stats.Chunks, stageResults).IsFailure)
+        {
+            return false;
+        }
+
+        var replaced = await context.DocumentGenerations.FirstOrDefaultAsync(row => row.DocumentId == document && row.Generation == found.ActiveGeneration && row.State == GenerationState.Active, cancellationToken).ConfigureAwait(false);
+        replaced?.MoveTo(GenerationState.Retiring);
+        var before = found.Stats;
+        dataset.RecordStats(dataset.Stats with
+        {
+            Chunks = Math.Max(0, dataset.Stats.Chunks - before.Chunks + stats.Chunks),
+            Tokens = Math.Max(0, dataset.Stats.Tokens - before.Tokens + stats.Tokens),
+        });
+        found.Activate(generation, stats, timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    public Task<IReadOnlyList<string>> CompleteGenerationAsync(DocumentId document, CancellationToken cancellationToken) =>
+        FreshAsync(() => CompleteGenerationOnceAsync(document, cancellationToken), cancellationToken);
+
+    private async Task<IReadOnlyList<string>> CompleteGenerationOnceAsync(DocumentId document, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return [];
+        }
+
+        var generations = await context.DocumentGenerations.Where(row => row.DocumentId == document).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var kept = generations.Where(row => row.State == GenerationState.Active).SelectMany(row => row.StageResults).ToHashSet(StringComparer.Ordinal);
+        var released = new List<string>();
+        foreach (var retired in generations.Where(row => row.State == GenerationState.Retiring))
+        {
+            retired.MoveTo(GenerationState.Removed);
+            released.AddRange(retired.StageResults.Where(result => !kept.Contains(result)));
+        }
+
+        found.FinishIndexing(timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return [.. released.Distinct(StringComparer.Ordinal)];
+    }
+
+    public Task AbandonGenerationAsync(DocumentId document, int generation, CancellationToken cancellationToken) =>
+        FreshAsync(() => AbandonGenerationOnceAsync(document, generation, cancellationToken), cancellationToken);
+
+    private async Task<bool> AbandonGenerationOnceAsync(DocumentId document, int generation, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null || found.ActiveGeneration == generation)
+        {
+            return false;
+        }
+
+        var built = await context.DocumentGenerations.FirstOrDefaultAsync(row => row.DocumentId == document && row.Generation == generation, cancellationToken).ConfigureAwait(false);
+        if (built is { State: GenerationState.Building })
+        {
+            built.MoveTo(GenerationState.Removed);
+        }
+
+        found.FinishIndexing(timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    // Each change reads its rows afresh and is made again when another scope changed them first: a run's job, its nodes
+    // and people's requests each change a document, and documents of one dataset change its counts, each in a scope of its own.
+    private async Task<T> FreshAsync<T>(Func<Task<T>> change, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            context.ChangeTracker.Clear();
+            try
+            {
+                return await change().ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < MaximumAttempts)
+            {
+                // Read again and make the change on what is there now.
+            }
+        }
+    }
+
+    private const int MaximumAttempts = 5;
 
     private static IngestibleDocument Ingestible(Row row) =>
         new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode, row.EmbeddingModel, row.StorageKey);

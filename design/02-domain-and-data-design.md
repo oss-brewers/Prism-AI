@@ -280,6 +280,7 @@ sequenceDiagram
     I->>I: wait guard delay (cache TTL + margin)
     I->>S: upsert all records with generation g+1
     I->>DB: set active_generation = g+1, indexing_generation = g (retiring)  [one transaction]
+    I->>I: wait guard delay
     I->>S: delete records with generation g
     I->>I: wait guard delay
     I->>DB: set indexing_generation = null (document leaves the transition set)
@@ -287,7 +288,7 @@ sequenceDiagram
 
 **Query-time rule.** For the datasets in scope, retrieval loads the *transition set* — documents with `indexing_generation is not null` and their `active_generation` — from a short-lived cache (default 2 s) and discards any hit that belongs to a transition-set document but has `generation ≠ active_generation`. The set is tiny (documents being indexed right now), so the check is cheap, and the candidate window is enlarged by the number of discarded hits.
 
-**Why this is safe.** A document is in the transition set for longer than the cache lifetime before the first new record is written and after the last old record is deleted, so every query that can see two generations also knows which one is active. The same rule covers first-time indexing (`active_generation` is null until activation, so nothing is visible early). The guard is store-independent and is exercised by `TCK-SEARCH` and by a concurrency test under continuous query load.
+**Why this is safe.** A document is in the transition set for longer than the cache lifetime before the first new record is written and after the last old record is deleted, so every query that can see two generations also knows which one is active. The guard delay between the activation and the deletion of the old records lets every cached set learn of the activation first: a set read just before it still names generation *g* as active, and without the wait it would hide the new records after the old ones were gone, leaving the document empty for that query. The same rule covers first-time indexing (`active_generation` is null until activation, so nothing is visible early). The guard is store-independent and is exercised by `TCK-SEARCH` and by a concurrency test under continuous query load.
 
 ### 5.4 Rebuild and migration
 

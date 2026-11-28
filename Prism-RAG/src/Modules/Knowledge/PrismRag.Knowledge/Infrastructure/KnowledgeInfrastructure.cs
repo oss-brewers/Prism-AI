@@ -132,6 +132,7 @@ internal sealed class DocumentGenerationConfiguration : IEntityTypeConfiguration
         builder.Property(generation => generation.State).HasConversion<string>().HasMaxLength(20);
         builder.Property(generation => generation.ConfigHash).HasMaxLength(64);
         builder.Property(generation => generation.ContentHash).HasMaxLength(64);
+        builder.Property(generation => generation.StageResults).AsJson();
         builder.HasOne<Document>().WithMany().HasForeignKey(generation => generation.DocumentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(generation => new { generation.DocumentId, generation.Generation }).IsUnique();
     }

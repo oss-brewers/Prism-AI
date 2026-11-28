@@ -361,6 +361,7 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion.Contracts": "[0.1.0, )",
           "PrismRag.Knowledge.Contracts": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )",
           "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },

@@ -55,7 +55,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-DS-005 | 4.2 | `RankFeatureScorerTests`, `HybridRankerTests` |
 | FR-DS-006 | 3.1, 6.13 | `CreateDatasetTests`, `DatasetPipelinePinningTests` |
 | FR-DS-007 | 3.10, 5.12 | `StartIngestionTests`, `DatasetSettingsPageTests` |
-| FR-DS-008 | 3.1, 3.12 | `GenerationSwitcherTests` (stats), `DatasetTests` |
+| FR-DS-008 | 3.1, 3.12 | `GenerationTests` (stats), `DatasetTests` |
 | FR-DS-009 | 3.1 | `DatasetPurgeTests` |
 | FR-DS-010 | 7.10 | `TagSetServiceTests` |
 | FR-DS-011, 012 | 5.11, 5.9 | `MetadataFieldCatalogTests`, `MetadataEnricherTests` |
@@ -72,11 +72,11 @@ Every requirement in `../product/` is traced to the work package that delivers i
 |---|---|---|
 | FR-ING-001 | 3.2, 5.12, 8.1 | `UploadDocumentsTests`, `ImportFromUrlTests`, `SyncJobHandlerTests` |
 | FR-ING-002…004, 006 | 3.10, 3.6 | `IngestionRunTests`, `IngestionJobHandlerTests`, `IngestionResumeTests` |
-| FR-ING-005 | 3.12 | `GenerationSwitcherTests`, `ReparseUnderLoadTests` |
+| FR-ING-005 | 3.12 | `GenerationTests`, `IndexerStageTests`, `ReparseUnderLoadTests` |
 | FR-ING-007, 009 | 3.2 | `DocumentStateMachineTests`, `DeleteDocumentTests`, `DownloadTests` |
 | FR-ING-008 | 5.11 | `UpdateChunkTests` (override cases), `DatasetSettingsPageTests` |
 | FR-ING-010, 011 | 3.10 | `ProgressStreamTests`, `IngestionEventProjectorTests` |
-| FR-ING-012 | 3.12 | `IdempotentReingestTests`, `ChunkEmbedderTests` |
+| FR-ING-012 | 3.11, 3.12 | `IndexerStageTests`, `ChunkEmbedderTests`, `ParserStageExecutorTests`, `IngestionResumeAfterStageTests` |
 | FR-ING-013 | 5.5 | `ImageAssetStoreTests` |
 | FR-ING-014 | 1.4, 3.10 | `FairShareLeaseTests`, `FairnessTests` |
 | FR-ING-020, 021 | 3.5, 3.11, 5.8 | `CanvasValidatorTests`, `BuiltInPipelinesGoldenTests`, `BuiltInPipelinesTests`, `ParserStageExecutorTests`, `ChunkerStageExecutorTests`, `ParserNodeConformance` |
@@ -96,7 +96,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHUNK-020, 021 | 3.9 | `ChunkIdFactoryTests`, `ChunkerConformanceTests` |
 | FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests` |
 | FR-ENR-003 | 7.10 | `TagEnricherTests` |
-| FR-IDX-001, 005 | 3.3, 3.12 | `PostgresSearchIndexConformance`, `IndexRecordMapperTests` |
+| FR-IDX-001, 005 | 3.3, 3.12 | `PostgresSearchIndexConformance`, `IndexRecordMapperTests`, `IngestionEndToEndTests` |
 | FR-IDX-002 | 5.9 | `EmbeddedFieldTests` |
 | FR-IDX-003, 004 | 3.12, 2.3 | `ChunkEmbedderTests`, `BatchingEmbeddingGeneratorTests` |
 | FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkRetrievalTests` |
@@ -205,7 +205,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PERF-001 | 4.3, 9.9 | `RetrievalLatencyBench`, load scenario *Retrieval* |
 | NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench`, load scenario *Chat* |
 | NFR-PERF-005 | 9.9 | Load scenario *Management API* |
-| NFR-PERF-010 | 3.8, 3.12 | `PdfTextThroughputBench`, `IngestionThroughputBench` |
+| NFR-PERF-010 | 3.8, 3.12, 9.9 | `PdfTextThroughputBench`, `IngestionThroughputBench` (run with the benchmark project of WP-9.9) |
 | NFR-PERF-011 | 5.3 | `PdfLayoutThroughputBench` |
 | NFR-PERF-012 | 3.2 | `StreamingUploadMemoryTests` |
 | NFR-PERF-013 | 2.3, 9.9 | `RateLimitingChatClientTests`, load scenario *Ingestion backlog* |

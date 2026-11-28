@@ -313,6 +313,46 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                     b.ToTable("ingestion_stage_runs", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Ingestion.Indexing.EmbeddingCacheEntry", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<string>("ModelKey")
+                        .HasMaxLength(520)
+                        .HasColumnType("character varying(520)")
+                        .HasColumnName("model_key");
+
+                    b.Property<string>("TextHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Vector")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("vector");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("WorkspaceId", "ModelKey", "TextHash")
+                        .HasName("pk_embedding_cache");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_embedding_cache_created_at");
+
+                    b.ToTable("embedding_cache", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Ingestion.Infrastructure.IngestionMessage", b =>
                 {
                     b.Property<Guid>("RunId")

@@ -40,6 +40,10 @@ public static class KnowledgeModule
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
+        services.AddOptions<TransitionSetOptions>().Bind(configuration.GetSection(TransitionSetOptions.Section))
+            .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();
+        services.AddSingleton<ITransitionSetProvider, TransitionSetProvider>();
+        services.AddScoped<IChunkStore, ChunkStore>();
         services.AddScoped<ResumableUploadService>();
         services.AddSingleton<BlobCollector>();
         services.AddHostedService<BlobCollectorService>();

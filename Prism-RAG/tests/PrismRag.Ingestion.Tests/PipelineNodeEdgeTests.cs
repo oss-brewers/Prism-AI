@@ -201,6 +201,10 @@ public sealed class PipelineNodeEdgeTests
         var (failure, _) = await node.RunAsync(new IndexerNodeFactory(), new { }, SingleNode.State(node.Handoff()));
 
         failure.Should().Be("The indexer comes after a chunker, which left no chunks.");
+        var (gone, _) = await node.RunAsync(new IndexerNodeFactory(), new { }, SingleNode.State(node.Handoff() with { Document = DocumentId.New(), Chunks = "ws/x/chunks" }));
+        gone.Should().EndWith("does not exist any more.");
+        IndexerNodeFactory.SettingsOf(JsonSerializer.SerializeToElement(new { filenameWeight = 0.3, embeddedFields = new object[] { "summary", 1 } })).Should().BeEquivalentTo(new IndexerSettings(0.3, ["summary"]));
+        IndexerNodeFactory.SettingsOf(default).Should().BeEquivalentTo(new IndexerSettings(0.1, ["text"]));
     }
 
     [Fact]

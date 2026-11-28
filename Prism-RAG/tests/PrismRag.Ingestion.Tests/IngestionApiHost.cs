@@ -44,7 +44,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public string Dataset { get; private set; } = string.Empty;
 
-    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok")
+    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null)
     {
         var log = new StageLog();
         var settings = new Dictionary<string, string?>();
@@ -54,11 +54,38 @@ internal sealed class IngestionApiHost : IAsyncDisposable
             settings["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2";
         }
 
+        if (realPipeline)
+        {
+            // The parsers and chunkers the hosts ship, and a short guard: longer than the transition set is kept.
+            settings["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
+            settings["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web";
+            settings["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office";
+            settings["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf";
+            settings["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin";
+            settings["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
+            settings["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
+        }
+
+        foreach (var (key, value) in extra ?? new Dictionary<string, string?>())
+        {
+            settings[key] = value;
+        }
+
         var server = await IngestionServer.ServerAsync();
         var host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
             Settings = settings,
-            Configure = builder =>
+            Plugins = realPipeline
+                ?
+                [
+                    typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Web.ParsingWebPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Office.ParsingOfficePlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
+                ]
+                : [],
+            Configure = realPipeline ? null : builder =>
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new FixedPipelines(behaviour)));
                 builder.Services.RemoveAll<PrismRag.Abstractions.Agents.IWorkflowNodeFactory>();
@@ -107,6 +134,66 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+    }
+
+    /// <summary>Uploads named files to the dataset and answers their document ids by name.</summary>
+    public async Task<Dictionary<string, string>> UploadFilesAsync(PrismRagClient client, IEnumerable<(string Name, byte[] Content)> files, bool autoParse = true)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        using var body = new MultipartFormDataContent();
+        foreach (var (name, content) in files)
+        {
+            body.Add(new ByteArrayContent(content), "files", name);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"api/v1/datasets/{Dataset}/documents{(autoParse ? "?autoParse=true" : string.Empty)}", UriKind.Relative)) { Content = body };
+        using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.Created, text);
+        return JsonDocument.Parse(text).RootElement.EnumerateArray().ToDictionary(document => document.GetProperty("name").GetString()!, document => document.GetProperty("id").GetString()!, StringComparer.Ordinal);
+    }
+
+    /// <summary>Waits until no document of the dataset is queued or running, and answers each document as the API shows it, by id.</summary>
+    public async Task<Dictionary<string, JsonElement>> SettledAsync(PrismRagClient client, TimeSpan? within = null)
+    {
+        var until = TimeProvider.System.GetUtcNow() + (within ?? TimeSpan.FromMinutes(2));
+        while (true)
+        {
+            var (status, body) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{Dataset}/documents?limit=100");
+            status.Should().Be(HttpStatusCode.OK, body.ToString());
+            var items = (body.ValueKind == JsonValueKind.Array ? body : body.GetProperty("items")).EnumerateArray().ToList();
+            if (items.Count > 0 && items.All(item => item.GetProperty("status").GetString() is not ("queued" or "running" or "pending")))
+            {
+                return items.ToDictionary(item => item.GetProperty("id").GetString()!, item => item.Clone(), StringComparer.Ordinal);
+            }
+
+            if (TimeProvider.System.GetUtcNow() > until)
+            {
+                throw new TimeoutException($"The documents did not settle: {string.Join(", ", items.Select(item => item.GetProperty("status").GetString()))}");
+            }
+
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>The records of a document in the dataset's collection, of every generation.</summary>
+    public async Task<List<PrismRag.Abstractions.Search.IndexRecord>> RecordsAsync(string document, int dimensions = 64)
+    {
+        var search = Host.App.Services.GetRequiredService<PrismRag.Abstractions.Search.ISearchIndexProvider>();
+        var index = search.GetIndex(PrismRag.Abstractions.Search.CollectionName.Chunks(dimensions));
+        var records = new List<PrismRag.Abstractions.Search.IndexRecord>();
+        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(SharedKernel.Ids.WorkspaceId.Parse(Team), SharedKernel.Ids.DatasetId.Parse(Dataset)))
+        {
+            Filter = PrismRag.Abstractions.Search.Filter.Eq(PrismRag.Abstractions.Search.IndexFields.DocumentId, document),
+            Fields = PrismRag.Abstractions.Search.FieldSelection.All,
+            IncludeUnavailable = true,
+        };
+        await foreach (var record in index.ScanAsync(request, TestContext.Current.CancellationToken))
+        {
+            records.Add(record);
+        }
+
+        return records;
     }
 
     public ValueTask DisposeAsync() => Host.DisposeAsync();

@@ -44,6 +44,14 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());
         services.TryAddSingleton(configuration.GetSection(IngestionLogRetentionOptions.Section).Get<IngestionLogRetentionOptions>() ?? new IngestionLogRetentionOptions());
+        // The Indexer stage (WP-3.12): the embedding cache, the embedder, the generation switch.
+        services.TryAddSingleton(configuration.GetSection(Indexing.IndexingOptions.Section).Get<Indexing.IndexingOptions>() ?? new Indexing.IndexingOptions());
+        services.TryAddSingleton(configuration.GetSection(Indexing.EmbeddingCacheOptions.Section).Get<Indexing.EmbeddingCacheOptions>() ?? new Indexing.EmbeddingCacheOptions());
+        services.AddScoped<Indexing.IEmbeddingCache, Indexing.EmbeddingCache>();
+        services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<PrismRag.Models.Contracts.ITokenCounterProvider>()));
+        services.AddScoped<Indexing.GenerationSwitcher>();
+        services.AddSingleton<Indexing.EmbeddingCacheEvictionJob>();
+        services.AddHostedService(provider => provider.GetRequiredService<Indexing.EmbeddingCacheEvictionJob>());
         services.TryAddSingleton<CancellationRegistry>();
         services.TryAddSingleton<IngestionProgressPublisher>();
         services.TryAddSingleton<IngestionProgressHub>();

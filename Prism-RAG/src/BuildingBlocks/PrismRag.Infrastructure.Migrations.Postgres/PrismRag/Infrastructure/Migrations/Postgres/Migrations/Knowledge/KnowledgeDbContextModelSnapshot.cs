@@ -460,6 +460,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasColumnType("integer")
                         .HasColumnName("generation");
 
+                    b.Property<string>("StageResults")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("stage_results");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(20)
