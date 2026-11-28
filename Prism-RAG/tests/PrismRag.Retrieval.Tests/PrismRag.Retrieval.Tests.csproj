@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Tests of the Retrieval module: query analysis (WP-4.1) with the standard text analyser, as the hosts load it.
+    Tests of the Retrieval module: query analysis (WP-4.1) with the standard text analyser, as the hosts load it, and fusion and ranking (WP-4.2), against the reference computations of TCK-SEARCH.
   -->
 
   <ItemGroup>
@@ -15,6 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <!-- The reference computations of TCK-SEARCH, which the fusions must agree with. -->
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
   </ItemGroup>
 
 </Project>

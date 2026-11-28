@@ -9,8 +9,11 @@ internal sealed class RetrievalOptions
     /// <summary>Query analysis, step 500 (design document 06, section 5).</summary>
     public QueryAnalysisOptions Analysis { get; set; } = new();
 
+    /// <summary>Fusion and ranking, steps 600 and 800 (design document 06, sections 6.1 and 8).</summary>
+    public Ranking.RankingOptions Ranking { get; set; } = new();
+
     /// <summary>The first problem of the settings, or null when they are valid.</summary>
-    public string? Problem() => Analysis.Problem();
+    public string? Problem() => Analysis.Problem() ?? Ranking.Problem();
 }
 
 /// <summary>The numbers of query analysis (design document 06, section 5), each with the default the design gives.</summary>

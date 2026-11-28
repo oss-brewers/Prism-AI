@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 1 | 0 | 0 | 0 | 11 |
+| 4 — Retrieval and Chat | R1 | 12 | 2 | 0 | 0 | 0 | 10 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **13** | **34** | **0** | **0** | **84** |
+| **Total** |  | **131** | **14** | **34** | **0** | **0** | **83** |
 <!-- summary:end -->
 
 ## Work packages
@@ -116,7 +116,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 4.1 | Query analysis | L | 3.4 | Done | 2026-11-28 | 2026-11-28 | The WP-4.1 commit on master. Every default of design 06 §5 is a validated option with a test pinning it; mutation score 82 %; see the record |
-| 4.2 | Fusion and ranking | M | 4.1 | Not started |  |  |  |
+| 4.2 | Fusion and ranking | M | 4.1 | Done | 2026-11-28 | 2026-11-28 | The WP-4.2 commit on master. Both fusions agree with the reference computations of `TCK-SEARCH`; mutation score 92 %; see the record |
 | 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | Not started |  |  |  |
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | Not started |  |  |  |
 | 4.5 | Citation service | M | 4.2 | Not started |  |  |  |
@@ -1171,6 +1171,23 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.2 — Fusion and ranking
+
+**State on 2026-11-28:** complete.
+
+| Delivered | Where |
+|---|---|
+| `WeightedSumFusion` and `ReciprocalRankFusion` (`IFusionStrategy`), `KeywordSimilarity`, `SemanticSimilarity`, `RankFeatureScorer`, `HybridRanker` with `RankingRequest`, `RankingCandidate` and `RankedRecord`, `CandidateTokenCache`, `RerankInvoker`, `ThresholdFilter`, `RankingOptions` | `PrismRag.Retrieval/Ranking` |
+| The module registers both fusions, the cache, the ranker and the invoker; the options sit under `PrismRag:Retrieval:Ranking` | `PrismRag.Retrieval/RetrievalModule.cs`, `RetrievalOptions.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `WeightedSumFusionTests` (2), `ReciprocalRankFusionTests` (1), `KeywordSimilarityTests` (3), `RankFeatureScorerTests` (1), `HybridRankerTests` (4), `RerankInvokerTests` (2), `RankingProperties` (2, CsCheck); and `FusionAgreesWithTheKitTests` (4), `SemanticSimilarityTests`, `RankingOptionsTests`, and the edge, guard, bound and module tests added for mutation (`RankingEdgeTests`, `RerankInvokerEdgeTests`, `RankingGuardTests`, `OptionBoundaryTests`, `RetrievalModuleTests`). The project's 98 tests pass |
+| Done when | The fusions agree with `SearchKit.Fuse`, the reference computation of `TCK-SEARCH`, in order and score, for weighted sums of 0.7/0.3 and 0.2/0.8 and reciprocal ranks with k of 60 and 10 |
+| Mutation | `PrismRag.Retrieval` 92.25 % (472 killed, 38 survived, 2 without coverage), up from 74.5 % before the edge and bound tests; two guards that the code after them made redundant were removed instead of tested |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Retrieval` 98.89 % of lines and 95.72 % of branches; changed lines 32 of 34 (94.1 %) |
+
+**Found on the way.** The keyword similarity of design 06 §8 counts a term by membership alone, so the field multipliers of the chunk's token multiset could not change it, while the plan asks a match in `keywords` to count more than one in the body. A term now counts `min(1, c(t)/6)` of its weight, `c(t)` its weighted count, which keeps a full match at 1; design 06 §8 says so.
 ### WP-4.1 — Query analysis
 
 **State on 2026-11-28:** complete.
@@ -1634,4 +1651,5 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.1 | `idf_general` | From a bundled frequency table per language | One table, English, the module's own copy of the standard analyser's (a module may not reference a plugin); a stop word of another language counts among the commonest words, any other unknown term as rare |
 | 2026-11-28 | 4.1 | Bundled language resources | A lexical resource per language | Seed tables of question words and synonyms for `en`, `de`, `fr` and `es`; a workspace adds its synonyms through `retrieval.synonyms` |
 | 2026-11-28 | 3.13 | The language a new dataset proposes | Not stated | `en`, a language tag, where the dialog proposed `English` |
+| 2026-11-28 | 4.2 | Keyword similarity | `Σ_{t ∈ T_q ∩ T_c} w(t) / Σ w(t)` | `Σ w(t) · min(1, c(t)/6) / Σ w(t)`, with `c(t)` the weighted count in the chunk, so that the field multipliers count; the saturation is a setting. Design 06 §8 says so |
 | 2026-11-28 | 3.2 | A document batch (enable, disable, delete) that races ingestion | Saved once; a change of the document by ingestion between the read and the save failed it with a server error (seen in CI as a failed `document delete --yes` right after a cancel) | Reads the rows again and repeats, up to five times, since the caller named no version of them; then answers `persistence.stale` (412). `DocumentBatchRaceTests` proves both |

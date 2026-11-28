@@ -78,12 +78,13 @@
 |---|---|
 | `WeightedSumFusion : IFusionStrategy` | Min-max normalise each leg; weighted sum |
 | `ReciprocalRankFusion : IFusionStrategy` | `Σ w / (k + rank)`, `k = 60` |
-| `KeywordSimilarity` | Weighted token overlap with chunk token multiset: text ×1, title ×2, keywords ×5, questions ×6 |
+| `KeywordSimilarity` | Weighted token overlap with chunk token multiset: text ×1, title ×2, keywords ×5, questions ×6, a term counting `min(1, c(t)/6)` of its weight (design 06 §8) |
 | `SemanticSimilarity` | Cosine over stored vectors; or normalised rerank scores |
 | `RankFeatureScorer` | `10 × tagScore + priority`; tag score as normalised dot product; zero when either side is empty |
 | `HybridRanker` | `relevance = kw·keywordSim + (1 − kw)·semanticSim + features`; returns all component scores |
 | `CandidateTokenCache` | Per-record token multisets keyed by id and generation |
-| `RerankInvoker` | Batches candidates within the rerank model's token limit using `IndexText`; timeout with fallback to hybrid ranking and a trace note |
+| `RerankInvoker` | Batches candidates within the rerank model's token limit using the indexed text; timeout or failure with fallback to hybrid ranking and a trace note |
+| `RankingOptions`, `ThresholdFilter` | Every number above as a validated option under `PrismRag:Retrieval:Ranking`; the threshold of step 900 for the ranking properties |
 
 **Tests** — `PrismRag.Retrieval.Tests`
 
@@ -95,7 +96,10 @@
 | `RankFeatureScorerTests` | Unit | priority added · tag score computed · empty query tags → priority only · formula `10 × tag + priority` |
 | `HybridRankerTests` | Unit | formula with weight 0.7 and 0.3 on fixtures · weight 1.0 orders by keyword only · rerank score replaces cosine · component scores returned · ties broken by priority then document and ordinal |
 | `RerankInvokerTests` | Unit | batches by token limit · order preserved · timeout falls back and records a trace note · empty candidates |
-| `RankingProperties` (CsCheck) | Unit | relevance monotonic in each component · raising the threshold never adds results (with `ThresholdFilter`) |
+| `RankingProperties` (CsCheck) | Unit | relevance monotonic in each component · raising the threshold never adds results (with `ThresholdFilter`) · keyword similarity stays from 0 to 1 |
+| `FusionAgreesWithTheKitTests` | Unit | weighted sum (0.7/0.3, 0.2/0.8) and reciprocal rank (k 60, 10) agree with `SearchKit.Fuse` of `TCK-SEARCH` on a shared fixture |
+| `SemanticSimilarityTests`, `RankingOptionsTests` | Unit | cosine and normalisation edge cases · defaults pinned and ranges checked |
+| `RankingEdgeTests`, `RerankInvokerEdgeTests`, `RankingGuardTests`, `OptionBoundaryTests`, `RetrievalModuleTests` | Unit | empty legs, cache capacity, query tags, every tie-break, the threshold bound · batch bounds, the document limit, out-of-range indexes, a cancellation that is not the timeout · missing arguments · each setting at its bound · the module's registrations and refused settings |
 
 **Coverage:** core thresholds; mutation target ≥ 80 % · **Verify:** `test-unit`, `mutation`
 

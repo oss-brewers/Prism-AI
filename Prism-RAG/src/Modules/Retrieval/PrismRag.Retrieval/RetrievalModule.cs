@@ -8,12 +8,12 @@ using PrismRag.Retrieval.Analysis;
 namespace PrismRag.Retrieval;
 
 /// <summary>
-/// The Retrieval module as a host sees it: query analysis (WP-4.1), with ranking and the retrieval service to follow in
-/// WP-4.2 and WP-4.3.
+/// The Retrieval module as a host sees it: query analysis (WP-4.1) and fusion and ranking (WP-4.2), with the retrieval
+/// service to follow in WP-4.3.
 /// </summary>
 public static class RetrievalModule
 {
-    /// <summary>Registers the module: its validated settings, the query analyser with its term weighting, synonyms and statistics.</summary>
+    /// <summary>Registers the module: its validated settings, the query analyser with its term weighting, synonyms and statistics, the fusion strategies and the ranker.</summary>
     public static IServiceCollection AddRetrievalModule(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -27,6 +27,14 @@ public static class RetrievalModule
         services.TryAddScoped<WorkspaceSynonymProvider>();
         services.TryAddScoped<ISynonymProvider, CompositeSynonymProvider>();
         services.TryAddScoped<IQueryAnalyzer, QueryAnalyzer>();
+
+        // Fusion and ranking (WP-4.2).
+        services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Ranking);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Retrieval.IFusionStrategy, Ranking.WeightedSumFusion>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Retrieval.IFusionStrategy, Ranking.ReciprocalRankFusion>());
+        services.TryAddSingleton<Ranking.CandidateTokenCache>();
+        services.TryAddSingleton<Ranking.HybridRanker>();
+        services.TryAddSingleton<Ranking.RerankInvoker>();
         services.AddSetting(RetrievalSettings.Synonyms);
         return services;
     }

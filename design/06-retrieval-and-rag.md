@@ -131,8 +131,10 @@ For each candidate chunk *c* and query *q*:
 **Keyword similarity.** Let `T_q` be the query's weighted tokens and `T_c` the chunk's token multiset built from `text` tokens ×1, `title` tokens ×2, `keywords` ×5, `questions` tokens ×6:
 
 ```
-keywordSim(q, c) = Σ_{t ∈ T_q ∩ T_c} w_q(t) / Σ_{t ∈ T_q} w_q(t)
+keywordSim(q, c) = Σ_{t ∈ T_q} w_q(t) · min(1, c(t) / 6) / Σ_{t ∈ T_q} w_q(t)
 ```
+
+where `c(t)` is the weighted count of `t` in `T_c`. A term matches in proportion to its count up to the saturation count of 6 (a setting), so that the field multipliers count: one match in `questions` counts in full, one in `keywords` five sixths, one in the body a sixth, and a term repeated in the body counts more than one mentioned once. A record that matches every term to saturation scores 1. Without the saturation the multipliers would not change the score, since membership alone decides it.
 
 **Semantic similarity.** `cosine(v_q, v_c)` from the stored vector (returned with candidates or fetched by id). With a rerank model, `semanticSim` is the model's score normalised to 0–1 for the candidate set; documents are sent in batches within the model's token limit, using `IndexText` truncated to the limit.
 
