@@ -89,6 +89,15 @@ public sealed class HtmlParserTests
     }
 
     [Fact]
+    public async Task A_rooted_path__stays_relative_on_every_platform__and_a_file_address_stays_absolute()
+    {
+        // On Unix a rooted path also reads as an absolute file URI; a web page never means one.
+        var text = AllText(await ParseAsync("<html><head><base href=\"/root/\"></head><body><p><a href=\"/guide\">guide</a> <a href=\"file:///share/a.txt\">file</a></p></body></html>"));
+
+        text.Should().Contain("guide (/guide)").And.Contain("file (file:///share/a.txt)");
+    }
+
+    [Fact]
     public async Task A_table_with_colspan_and_rowspan__keeps_its_merged_cells()
     {
         var document = await ParseAsync("<table><tr><th colspan=\"2\">A</th></tr><tr><td rowspan=\"2\">B</td><td>C</td></tr><tr><td>D</td></tr></table>");

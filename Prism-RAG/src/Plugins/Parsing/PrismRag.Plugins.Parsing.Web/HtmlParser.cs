@@ -41,6 +41,11 @@ public sealed class HtmlParser : TextParserBase
         OptionsSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"removeBoilerplate":{"type":"boolean","default":true},"baseUrl":{"type":"string"}},"additionalProperties":false}"""),
     };
 
+    // An address with a scheme of its own. On Unix a rooted path such as "/guide" also reads as an absolute file URI,
+    // which a link on a web page never means unless it says "file:".
+    private static bool TryAbsolute(string? text, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? uri) =>
+        Uri.TryCreate(text, UriKind.Absolute, out uri) && (!uri.IsFile || text!.StartsWith("file:", StringComparison.OrdinalIgnoreCase));
+
     /// <inheritdoc />
     protected override DocumentInfo Parse(string text, ParseRequest request, DocumentBuilder builder, CancellationToken cancellationToken)
     {
@@ -49,9 +54,9 @@ public sealed class HtmlParser : TextParserBase
         var settings = request.Options.Settings is { ValueKind: JsonValueKind.Object } given ? given : default;
         var removeBoilerplate = settings.ValueKind != JsonValueKind.Object || !settings.TryGetProperty("removeBoilerplate", out var remove) || remove.ValueKind != JsonValueKind.False;
         var document = new AngleSharpParser().ParseDocument(text);
-        var baseUrl = settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("baseUrl", out var configured) && Uri.TryCreate(configured.GetString(), UriKind.Absolute, out var absolute)
+        var baseUrl = settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("baseUrl", out var configured) && TryAbsolute(configured.GetString(), out var absolute)
             ? absolute
-            : Uri.TryCreate(document.QuerySelector("base[href]")?.GetAttribute("href"), UriKind.Absolute, out var declared) ? declared : null;
+            : TryAbsolute(document.QuerySelector("base[href]")?.GetAttribute("href"), out var declared) ? declared : null;
 
         var title = (document.Title ?? string.Empty).Trim();
         var language = document.DocumentElement.GetAttribute("lang");
@@ -295,7 +300,7 @@ public sealed class HtmlParser : TextParserBase
             }
 
             var target = baseUrl is not null && Uri.TryCreate(baseUrl, href, out var resolved) ? resolved.ToString()
-                : Uri.TryCreate(href, UriKind.Absolute, out var absolute) ? absolute.ToString() : href;
+                : TryAbsolute(href, out var absolute) ? absolute.ToString() : href;
             return text.Length == 0 ? target : text == target ? text : $"{text} ({target})";
         }
 
