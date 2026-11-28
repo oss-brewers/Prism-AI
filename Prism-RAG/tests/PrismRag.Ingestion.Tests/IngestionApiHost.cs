@@ -56,12 +56,13 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
         if (realPipeline)
         {
-            // The parsers and chunkers the hosts ship, and a short guard: longer than the transition set is kept.
+            // The parsers, chunkers and text analyser the hosts ship, and a short guard: longer than the transition set is kept.
             settings["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
             settings["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web";
             settings["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office";
             settings["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf";
             settings["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin";
+            settings["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard";
             settings["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
             settings["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
         }
@@ -83,6 +84,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Parsing.Office.ParsingOfficePlugin).Assembly,
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
                 ]
                 : [],
             Configure = realPipeline ? null : builder =>

@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 2 | 0 | 0 | 0 | 10 |
+| 4 — Retrieval and Chat | R1 | 12 | 2 | 1 | 0 | 0 | 9 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **14** | **34** | **0** | **0** | **83** |
+| **Total** |  | **131** | **14** | **35** | **0** | **0** | **82** |
 <!-- summary:end -->
 
 ## Work packages
@@ -117,7 +117,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 4.1 | Query analysis | L | 3.4 | Done | 2026-11-28 | 2026-11-28 | The WP-4.1 commit on master. Every default of design 06 §5 is a validated option with a test pinning it; mutation score 82 %; see the record |
 | 4.2 | Fusion and ranking | M | 4.1 | Done | 2026-11-28 | 2026-11-28 | The WP-4.2 commit on master. Both fusions agree with the reference computations of `TCK-SEARCH`; mutation score 92 %; see the record |
-| 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | Not started |  |  |  |
+| 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12. Every consumer retrieves through `IRetrievalService`, and an architecture test holds it; see the record |
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | Not started |  |  |  |
 | 4.5 | Citation service | M | 4.2 | Not started |  |  |  |
 | 4.6 | Assistants | M | 3.1, 2.1 | Not started |  |  |  |
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.3 — Retrieval pipeline and service
+
+**State on 2026-11-28:** complete; waits for WP-3.12.
+
+| Delivered | Where |
+|---|---|
+| `IRetrievalService`, `RetrievalRequest`, `RetrievalSettings`, `RetrievalResponse`, `RankedChunk`, `DocumentAggregate`, `RetrievalTrace`, `RetrievalTraceStep`, `RetrievalErrors` | `PrismRag.Retrieval.Contracts` (new project) |
+| `IDatasetCatalog` and `SearchableDataset`, implemented by `DatasetCatalog` with the read rule of the dataset routes | `PrismRag.Knowledge.Contracts`, `PrismRag.Knowledge/Application/DatasetCatalog.cs` |
+| `RetrievalPipeline`, `RetrievalRun`, the eleven built-in steps (scope, query analysis, recall, generation guard, ranking, threshold and page, shaping, and the four placeholders of Phase 5), `QueryEmbeddingCache`, `Highlighter`, `RetrievalMetrics`, `PipelineOptions`, `RetrievalService` | `PrismRag.Retrieval/Pipeline` |
+| The rule that only the Retrieval module calls `ISearchIndex.SearchAsync`, read from the IL with Mono.Cecil, with its seeded violation | `PrismRag.ArchitectureTests`, `PrismRag.Fixtures.Violations` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `RetrievalPipelineTests` (6), `ScopeStepTests` (6), `RecallStepTests` (9), `GenerationGuardStepTests` (3), `ThresholdAndPageStepTests` (4), `HighlighterTests` (4), `QueryEmbeddingCacheTests` (3), `PipelineOptionsTests` (1), `RetrievalServiceTests` (17) in memory; `DatasetCatalogTests` on PostgreSQL; `RetrievalOnPostgresTests` over documents the real pipeline ingested on the API host; the architecture rule and its seeded violation. All pass |
+| Done when | Every consumer obtains results only through `IRetrievalService`: the architecture test finds no call of `ISearchIndex.SearchAsync` in any product assembly but the Retrieval module, and finds the seeded one |
+| `RetrievalLatencyBench` | With the benchmark harness of WP-9.9, as the throughput benchmark of WP-3.12 |
+| Mutation | `PrismRag.Retrieval` 80.91 % (709 killed, 153 survived, 15 without coverage) |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Retrieval` 97.74 % of lines and 91.26 % of branches, `PrismRag.Retrieval.Contracts` 100 % |
+
+**Found on the way.** Design 06 §6 raises the dense floor of the relaxed pass from 0.1 to 0.17 while it lowers the term match, which the reference implementation does as well; FR-RET-008 said both floors were lowered, and now says what the design does. A query matched in the body alone scores a sixth of its keyword weight under the saturating keyword similarity of WP-4.2, so the default threshold of 0.2 keeps such a chunk only with a vector match; the tests that search by terms alone set the threshold to 0.
 ### WP-4.2 — Fusion and ranking
 
 **State on 2026-11-28:** complete.
@@ -1653,3 +1673,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 3.13 | The language a new dataset proposes | Not stated | `en`, a language tag, where the dialog proposed `English` |
 | 2026-11-28 | 4.2 | Keyword similarity | `Σ_{t ∈ T_q ∩ T_c} w(t) / Σ w(t)` | `Σ w(t) · min(1, c(t)/6) / Σ w(t)`, with `c(t)` the weighted count in the chunk, so that the field multipliers count; the saturation is a setting. Design 06 §8 says so |
 | 2026-11-28 | 3.2 | A document batch (enable, disable, delete) that races ingestion | Saved once; a change of the document by ingestion between the read and the save failed it with a server error (seen in CI as a failed `document delete --yes` right after a cancel) | Reads the rows again and repeats, up to five times, since the caller named no version of them; then answers `persistence.stale` (412). `DocumentBatchRaceTests` proves both |
+| 2026-11-28 | 4.3 | The request settings | Every setting of design 06 §1.1 | Those the steps of WP-4.3 read; rewriting, expansion, metadata filters and the rerank model add theirs with their packages. `kinds` defaults to every kind: the index names a plain chunk `text`, not `chunk` |
+| 2026-11-28 | 4.3 | How retrieval learns of datasets | Not stated | Through `IDatasetCatalog`, a new contract of Knowledge: no other module could look a dataset up. Design 01 and 06 §2 say so |
+| 2026-11-28 | 4.3 | FR-RET-008 | Both floors lower on the relaxed pass | The term match lower and the dense floor higher (0.17 from 0.1), as design 06 §6 and the reference implementation have it; the requirement is reworded |
+| 2026-11-28 | 4.3 | Highlighting | The store's or the managed highlighter | The managed highlighter only: a store's fragments are cut short and come from its own analysis. Design 06 §11 says so |
+| 2026-11-28 | 4.3 | Test tiers and places | Component tests in `PrismRag.Retrieval.Tests`, integration tests in `PrismRag.IntegrationTests` | The in-memory tests are unit tests, having no input or output; `RetrievalOnPostgresTests` is in `PrismRag.Ingestion.Tests`, whose API host ingests the documents it retrieves (there is no `PrismRag.IntegrationTests`); `DatasetCatalogTests` is in `PrismRag.Knowledge.Tests` |
+| 2026-11-28 | 4.3 | `RetrievalLatencyBench` | With the package | With the benchmark harness of WP-9.9 |

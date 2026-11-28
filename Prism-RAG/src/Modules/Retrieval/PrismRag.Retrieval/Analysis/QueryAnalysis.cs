@@ -182,7 +182,7 @@ internal sealed class BundledSynonymProvider : ISynonymProvider
 }
 
 /// <summary>The settings of retrieval that a workspace sets.</summary>
-internal static class RetrievalSettings
+internal static class RetrievalSettingKeys
 {
     /// <summary>A workspace's own synonyms, by term: they replace the bundled ones of the same term (FR-RET-007).</summary>
     public static readonly SettingKey<Dictionary<string, string[]>> Synonyms = new(
@@ -206,7 +206,7 @@ internal sealed class WorkspaceSynonymProvider(ISettings settings) : ISynonymPro
             return [];
         }
 
-        var own = await settings.GetAsync(RetrievalSettings.Synonyms, workspace, cancellationToken).ConfigureAwait(false);
+        var own = await settings.GetAsync(RetrievalSettingKeys.Synonyms, workspace, cancellationToken).ConfigureAwait(false);
         if (own.Count == 0)
         {
             return [];

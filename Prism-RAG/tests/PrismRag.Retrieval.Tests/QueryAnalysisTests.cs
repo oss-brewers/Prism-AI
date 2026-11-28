@@ -219,7 +219,7 @@ public sealed class SynonymProviderTests
     {
         var settings = new FakeSettings();
         var workspace = WorkspaceId.New();
-        settings.Values[(RetrievalSettings.Synonyms.Name, workspace)] = new Dictionary<string, string[]> { ["car"] = ["motor", "jalopy"], ["two words"] = ["skipped"] };
+        settings.Values[(RetrievalSettingKeys.Synonyms.Name, workspace)] = new Dictionary<string, string[]> { ["car"] = ["motor", "jalopy"], ["two words"] = ["skipped"] };
         var composite = new CompositeSynonymProvider(new WorkspaceSynonymProvider(settings), new BundledSynonymProvider());
 
         var own = await composite.FindAsync("car", _english, "en", workspace, Cancellation);
@@ -231,8 +231,8 @@ public sealed class SynonymProviderTests
         bundled.Should().NotBeEmpty();
         elsewhere.Should().Contain("automobile");
         personal.Should().BeEmpty();
-        RetrievalSettings.Synonyms.Check(new Dictionary<string, string[]> { [" "] = ["x"] }).Should().NotBeNull();
-        RetrievalSettings.Synonyms.Check(new Dictionary<string, string[]> { ["car"] = ["auto"] }).Should().BeNull();
+        RetrievalSettingKeys.Synonyms.Check(new Dictionary<string, string[]> { [" "] = ["x"] }).Should().NotBeNull();
+        RetrievalSettingKeys.Synonyms.Check(new Dictionary<string, string[]> { ["car"] = ["auto"] }).Should().BeNull();
     }
 
     [Fact]

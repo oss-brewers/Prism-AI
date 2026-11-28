@@ -111,40 +111,45 @@
 
 **Requirements:** FR-RET-001, 003, 004, 008, 011, 016, 017; design 06 §1–2, §6–7, §9, §11 · **Depends on:** 4.2, 3.12 · **Size:** L
 
-**Code** — module `Retrieval`
+**Code** — module `Retrieval` (folder `Pipeline`), project `PrismRag.Retrieval.Contracts`, and `PrismRag.Knowledge.Contracts`
 
 | Type | Responsibility |
 |---|---|
-| `IRetrievalService` (contract), `RetrievalRequest`, `RetrievalSettings`, `RetrievalResponse`, `RankedChunk`, `DocumentAggregate`, `RetrievalTrace` | Public contract |
-| `RetrievalPipeline` | Orders `IRetrievalStep`s (built-in slots + plugin steps), builds the delegate chain |
-| `ScopeStep` (100) | Dataset resolution with permission checks (not-found semantics); single-embedding-model check; base filter; loads priorities and transition set |
-| `QueryAnalysisStep` (500) | Calls `IQueryAnalyzer`; embeds the query through a cached generator |
-| `RecallStep` (600) | Builds the `SearchRequest` (lexical top 1,024, dense k 1,024 min similarity 0.1, fusion spec, candidate limit); server-side fusion or client-side legs in parallel + `IFusionStrategy`; relaxed pass (min-should-match 10 %, similarity 0.17) when empty; dense-only path |
-| `GenerationGuardStep` (700) | Drops non-active generations for transition-set documents; one refill fetch |
-| `RankingStep` (800) | `HybridRanker` (rerank in Phase 5) |
+| `IRetrievalService` (contract), `RetrievalRequest`, `RetrievalSettings`, `RetrievalResponse`, `RankedChunk`, `DocumentAggregate`, `RetrievalTrace`, `RetrievalTraceStep`, `RetrievalErrors` | Public contract, in `PrismRag.Retrieval.Contracts`. `RetrievalSettings` holds the settings of design 06 §1.1 that the steps of this package read (threshold, keyword weight, rerank candidates, top N, fusion, kinds, highlight); a later step's setting arrives with its package. `Kinds` null means every kind |
+| `IDatasetCatalog`, `SearchableDataset` (Knowledge contract) | The datasets the caller may read, with workspace, language, embedding model and width, and priority; the names of documents. Implemented by `DatasetCatalog` in Knowledge |
+| `RetrievalPipeline` | Orders the built-in steps (`IBuiltInRetrievalStep`, scoped) and the plugins' `IRetrievalStep`s by slot, a plugin's after a built-in step of its slot, and builds the delegate chain; times each step up to the moment it hands on and records it in the trace |
+| `RetrievalRun` | The module's state of one retrieval, kept in `RetrievalContext.Items` beside the stable context a plugin step sees |
+| `ScopeStep` (100) | Dataset resolution through `IDatasetCatalog` with not-found semantics; single-embedding-model check; scope and base filter (documents, kinds); loads the datasets (with their priorities) and the transition set |
+| `QueryAnalysisStep` (500) | Calls `IQueryAnalyzer`; embeds the query through `QueryEmbeddingCache` and `IModelResolver`; a query that cannot be embedded searches by its terms, with a trace note |
+| `RecallStep` (600) | Builds the `SearchRequest` (lexical top 1,024, dense k 1,024 min similarity 0.1, fusion spec, candidate limit); server-side fusion or client-side legs in parallel + `IFusionStrategy`; relaxed pass (min-should-match 10 %, dense floor 0.17) when empty; dense-only path; keeps a fetch of the next page for the guard |
+| `GenerationGuardStep` (700) | Drops non-active generations for transition-set documents; one refill fetch when a full window is left short |
+| `RankingStep` (800) | `HybridRanker`, with each record's priority taken from its dataset (rerank in Phase 5) |
 | `ThresholdAndPageStep` (900) | Threshold, stable sort, offset and top-N |
-| `ShapeResultsStep` (1100) | Highlights (store or managed `Highlighter`), document aggregates, score fields |
-| `QueryEmbeddingCache` | 10-minute cache by (model key, normalised query) |
+| `ShapeResultsStep` (1100) | Highlights (managed `Highlighter`), document names and aggregates, score fields |
+| `RewriteStep`, `ExpansionStep`, `MetadataFilterStep` (200–400), `ExpandStep` (1000) | Placeholders that pass through until Phase 5 |
+| `QueryEmbeddingCache` | 10-minute cache by (model key, normalised query), bounded |
 | `Highlighter` | Managed highlighting over analysed tokens with safe markup markers |
-| `RetrievalMetrics` | Duration per step, candidates, results, empty-result counter |
+| `RetrievalMetrics` | Duration per step, candidates, results, empty-result counter (meter `PrismRag.Retrieval`) |
+| `PipelineOptions` | The numbers above under `PrismRag:Retrieval:Pipeline` |
 
-Steps 200–400 and 1000 are placeholders that pass through until Phase 5.
-
-**Tests** — `PrismRag.Retrieval.Tests`, `PrismRag.IntegrationTests`
+**Tests** — `PrismRag.Retrieval.Tests` (in memory, unit tier), `PrismRag.Knowledge.Tests`, `PrismRag.Ingestion.Tests`, `PrismRag.ArchitectureTests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `RetrievalPipelineTests` | Unit | steps run in slot order · plugin step inserted between slots · a step can short-circuit · trace records each step |
-| `ScopeStepTests` | Component | unknown dataset → not found · inaccessible private dataset → not found · mixed embedding models → validation error naming both · document filter applied · disabled documents excluded |
-| `RecallStepTests` | Component (in-memory search with capability masks) | server-side fusion path issues one request · client-side path issues two and fuses · relaxed pass runs only when the first is empty and uses the relaxed parameters · dense-only store path · candidate limit includes transition-set size |
+| `RetrievalPipelineTests` | Unit | steps run in slot order · plugin step inserted between slots · a step can short-circuit · trace records each step · the eleven built-in slots |
+| `ScopeStepTests` | Unit (in-memory search) | unknown dataset → not found · inaccessible private dataset → not found · mixed embedding models → validation error naming both · document filter applied · disabled documents excluded · kinds narrow the search |
+| `RecallStepTests` | Unit (in-memory search with capability masks) | server-side fusion path issues one request · client-side path issues two and fuses · a plugin fusion is fused here · relaxed pass runs only when the first is empty and uses the relaxed parameters · dense-only store path · a query that cannot be embedded · candidate limit includes transition-set size |
 | `GenerationGuardStepTests` | Unit | hit of non-active generation dropped · document not in transition set untouched · refill requested once |
 | `ThresholdAndPageStepTests` | Unit | threshold filters · top-N ≤ candidates enforced · page 2 never repeats page 1 · stable under equal scores |
 | `HighlighterTests` | Unit | marks matched tokens including stemmed forms · escapes markup in source text · CJK without spaces |
-| `RetrievalServiceTests` | Component | end-to-end over seeded in-memory index: keyword-only match and semantic-only match both returned · threshold 1.0 returns nothing · weight 1.0 orders by keyword similarity · response carries three scores and aggregates · trace included on request only |
-| `RetrievalOnPostgresTests` | Integration | same scenarios on `search.postgres` with the fixture corpus |
-| `RetrievalLatencyBench` | Perf | 100,000 chunks: p50 ≤ 150 ms, p95 ≤ 400 ms without rerank |
+| `QueryEmbeddingCacheTests`, `PipelineOptionsTests` | Unit | a query embedded once while kept · a full cache drops its oldest · defaults pinned and ranges checked |
+| `RetrievalServiceTests` | Unit (in-memory search) | end-to-end over seeded in-memory index: keyword-only match and semantic-only match both returned · threshold 1.0 returns nothing · weight 1.0 orders by keyword similarity · response carries three scores and aggregates · trace included on request only · every field out of range refused |
+| `DatasetCatalogTests` | Component | a member reads their own and shared datasets with model, width and priority, not another member's private one · document names |
+| `RetrievalOnPostgresTests` | Integration | same scenarios on `search.postgres`, over documents the real pipeline ingested on the API host |
+| `ArchitectureTests` | Unit | no product assembly but the Retrieval module calls `ISearchIndex.SearchAsync` · the seeded violation is found |
+| `RetrievalLatencyBench` | Perf | 100,000 chunks: p50 ≤ 150 ms, p95 ≤ 400 ms without rerank — with the benchmark harness of WP-9.9 |
 
-**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`, `bench`
+**Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`, `arch`
 
 **Done when:** every consumer obtains results only through `IRetrievalService` (architecture test: no other module calls `ISearchIndex.SearchAsync`).
 

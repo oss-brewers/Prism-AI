@@ -343,7 +343,7 @@ public sealed class RetrievalModuleTests
 
         Type[] registered = [typeof(ITermWeighter), typeof(ICorpusStatistics), typeof(BundledSynonymProvider), typeof(WorkspaceSynonymProvider), typeof(ISynonymProvider), typeof(IQueryAnalyzer), typeof(CandidateTokenCache), typeof(HybridRanker), typeof(RerankInvoker)];
         services.Select(descriptor => descriptor.ServiceType).Should().Contain(registered);
-        services.Should().Contain(descriptor => descriptor.ServiceType == typeof(ISettingKey) && ReferenceEquals(descriptor.ImplementationInstance, RetrievalSettings.Synonyms));
+        services.Should().Contain(descriptor => descriptor.ServiceType == typeof(ISettingKey) && ReferenceEquals(descriptor.ImplementationInstance, RetrievalSettingKeys.Synonyms));
 
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<QueryAnalysisOptions>().MaximumTerms.Should().Be(8);

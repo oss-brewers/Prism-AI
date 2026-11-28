@@ -35,6 +35,7 @@
   </Folder>
   <Folder Name="/src/Modules/Retrieval/">
     <Project Path="src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <Project Path="src/Modules/Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
     <Project Path="tests/PrismRag.Retrieval.Tests/PrismRag.Retrieval.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Ingestion/">

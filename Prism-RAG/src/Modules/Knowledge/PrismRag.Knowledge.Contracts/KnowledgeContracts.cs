@@ -430,6 +430,29 @@ public interface ITransitionSetProvider
     Task<TransitionSet> GetAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
 }
 
+/// <summary>A dataset as retrieval needs to know it.</summary>
+/// <param name="Id">The dataset.</param>
+/// <param name="Workspace">Its workspace.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Language">The primary language of its documents, which its queries are analysed in.</param>
+/// <param name="EmbeddingModel">Its embedding model, as <c>model@instance@provider</c>, which its queries are embedded with.</param>
+/// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
+/// <param name="Priority">Its retrieval priority, a rank feature of its records.</param>
+public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority);
+
+/// <summary>
+/// The datasets and documents of the current workspace as retrieval needs them (WP-4.3): the datasets the caller may
+/// read, by the rule the dataset routes use, and the names of documents.
+/// </summary>
+public interface IDatasetCatalog
+{
+    /// <summary>The datasets among those named that exist and that the caller may read; one the caller cannot see is left out like one that does not exist.</summary>
+    Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
+
+    /// <summary>The names of the documents among those named that exist.</summary>
+    Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+}
+
 /// <summary>A chunk of a document's active generation, as its index record holds it.</summary>
 /// <param name="Id">The chunk's id.</param>
 /// <param name="Ordinal">Its place in the document's reading order.</param>

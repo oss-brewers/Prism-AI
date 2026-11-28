@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Retrieval module: the retrieval service every consumer searches the datasets through, its
+    request with the settings of design document 06, section 1.1, the ranked chunks and document aggregates it returns,
+    the trace of its steps, and the error codes.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

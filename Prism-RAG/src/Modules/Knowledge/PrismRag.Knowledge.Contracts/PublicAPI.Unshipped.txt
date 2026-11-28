@@ -1,4 +1,7 @@
 #nullable enable
+override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
 PrismRag.Knowledge.Contracts.ChunkView
 PrismRag.Knowledge.Contracts.ChunkView.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkView!
 PrismRag.Knowledge.Contracts.ChunkView.Available.get -> bool
@@ -274,6 +277,9 @@ PrismRag.Knowledge.Contracts.DocumentsUploaded.WorkspaceId.init -> void
 PrismRag.Knowledge.Contracts.IChunkStore
 PrismRag.Knowledge.Contracts.IChunkStore.GetAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string! chunkId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.ChunkView?>!
 PrismRag.Knowledge.Contracts.IChunkStore.ListAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, string? search, int offset, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkView!>?>!
+PrismRag.Knowledge.Contracts.IDatasetCatalog
+PrismRag.Knowledge.Contracts.IDatasetCatalog.DocumentNamesAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DocumentId>! documents, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<PrismRag.SharedKernel.Ids.DocumentId, string!>!>!
+PrismRag.Knowledge.Contracts.IDatasetCatalog.ReadableAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.SearchableDataset!>!>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.AbandonGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ActivateGenerationAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, PrismRag.Knowledge.Contracts.DocumentStats! stats, System.Collections.Generic.IReadOnlyList<string!>! stageResults, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
@@ -346,6 +352,25 @@ PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.get -> System.Guid?
 PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.init -> void
 PrismRag.Knowledge.Contracts.ParsingMode.Template.get -> string!
 PrismRag.Knowledge.Contracts.ParsingMode.Template.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset
+PrismRag.Knowledge.Contracts.SearchableDataset.<Clone>$() -> PrismRag.Knowledge.Contracts.SearchableDataset!
+PrismRag.Knowledge.Contracts.SearchableDataset.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Name, out string! Language, out string! EmbeddingModel, out int EmbeddingDimensions, out int Priority) -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.EmbeddingDimensions.get -> int
+PrismRag.Knowledge.Contracts.SearchableDataset.EmbeddingDimensions.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.EmbeddingModel.get -> string!
+PrismRag.Knowledge.Contracts.SearchableDataset.EmbeddingModel.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Equals(PrismRag.Knowledge.Contracts.SearchableDataset? other) -> bool
+PrismRag.Knowledge.Contracts.SearchableDataset.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.SearchableDataset.Id.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Language.get -> string!
+PrismRag.Knowledge.Contracts.SearchableDataset.Language.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Name.get -> string!
+PrismRag.Knowledge.Contracts.SearchableDataset.Name.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Priority.get -> int
+PrismRag.Knowledge.Contracts.SearchableDataset.Priority.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.SearchableDataset(PrismRag.SharedKernel.Ids.DatasetId Id, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Name, string! Language, string! EmbeddingModel, int EmbeddingDimensions, int Priority) -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.init -> void
 PrismRag.Knowledge.Contracts.TransitionSet
 PrismRag.Knowledge.Contracts.TransitionSet.<Clone>$() -> PrismRag.Knowledge.Contracts.TransitionSet!
 PrismRag.Knowledge.Contracts.TransitionSet.Active.get -> System.Collections.Generic.IReadOnlyDictionary<PrismRag.SharedKernel.Ids.DocumentId, int>!
@@ -559,6 +584,8 @@ static PrismRag.Knowledge.Contracts.ParserSettings.operator !=(PrismRag.Knowledg
 static PrismRag.Knowledge.Contracts.ParserSettings.operator ==(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsingMode.operator !=(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsingMode.operator ==(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
+static PrismRag.Knowledge.Contracts.SearchableDataset.operator !=(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
+static PrismRag.Knowledge.Contracts.SearchableDataset.operator ==(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
 static PrismRag.Knowledge.Contracts.TransitionSet.Empty.get -> PrismRag.Knowledge.Contracts.TransitionSet!
 static PrismRag.Knowledge.Contracts.TransitionSet.operator !=(PrismRag.Knowledge.Contracts.TransitionSet? left, PrismRag.Knowledge.Contracts.TransitionSet? right) -> bool
 static PrismRag.Knowledge.Contracts.TransitionSet.operator ==(PrismRag.Knowledge.Contracts.TransitionSet? left, PrismRag.Knowledge.Contracts.TransitionSet? right) -> bool

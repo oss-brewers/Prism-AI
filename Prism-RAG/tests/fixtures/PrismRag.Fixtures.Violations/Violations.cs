@@ -156,6 +156,32 @@ namespace PrismRag.Fixtures.Violations.Features
     }
 }
 
+namespace PrismRag.Abstractions.Search
+{
+    /// <summary>Stands for the search index of the port contracts.</summary>
+    public interface ISearchIndex
+    {
+        /// <summary>Searches.</summary>
+        Task<object> SearchAsync(object request, CancellationToken cancellationToken);
+    }
+}
+
+namespace PrismRag.Fixtures.Violations.Search
+{
+    /// <summary>Breaks: a feature searches the index instead of going through the retrieval service.</summary>
+    public sealed class DirectSearcher(PrismRag.Abstractions.Search.ISearchIndex index)
+    {
+        /// <summary>The search.</summary>
+        public Task<object> FindAsync(CancellationToken cancellationToken) => index.SearchAsync("query", cancellationToken);
+    }
+
+    /// <summary>Breaks nothing: a store implements the search.</summary>
+    public sealed class FixtureStore : PrismRag.Abstractions.Search.ISearchIndex
+    {
+        /// <summary>Answers nothing.</summary>
+        public Task<object> SearchAsync(object request, CancellationToken cancellationToken) => Task.FromResult(request);
+    }
+}
 namespace PrismRag.Fixtures.Violations.Runs.InProcess
 {
     /// <summary>Stands for a type of the built-in workflow host, which only its own folder may use.</summary>

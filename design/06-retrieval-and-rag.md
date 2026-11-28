@@ -38,7 +38,9 @@ public sealed class RetrievalContext
 }
 ```
 
-`IRetrievalService.RetrieveAsync(request)` is the only entry point; chat, agent nodes, tools, the MCP server, the external retrieval API and retrieval testing all call it.
+`IRetrievalService.RetrieveAsync(request)` is the only entry point; chat, agent nodes, tools, the MCP server, the external retrieval API and retrieval testing all call it. An architecture test holds it: no product assembly but the Retrieval module calls `ISearchIndex.SearchAsync`.
+
+The sketch is the module's view. A plugin step sees the stable `RetrievalContext` of `PrismRag.Abstractions.Retrieval` (workspace, question, scope, working query, filter, query vector, candidates and items); the module keeps the rest of the state of one retrieval (the request, the analysed query, the ranked results and the page) in a `RetrievalRun` under one key of the items. The built-in steps are scoped services of the module, a plugin's steps are its `IRetrievalStep` singletons, and a plugin step in the same slot as a built-in step runs after it.
 
 ### 1.1 Request settings
 
@@ -54,7 +56,7 @@ public sealed class RetrievalContext
 | `crossLanguages` | none | language list |
 | `metadataFilter` | none | manual, auto, semi-auto |
 | `expandParents` | on | — |
-| `kinds` | `chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim` | subset |
+| `kinds` | every kind | a subset of the kinds the index names (`text`, `child`, `table`, `figure`, …) |
 | `highlight` | on | — |
 
 ## 2. Scope and permissions (step 100)
@@ -63,6 +65,8 @@ public sealed class RetrievalContext
 2. Require a single embedding model across the selected datasets (FR-IDX-007); otherwise fail with a validation error naming the mismatch.
 3. Build `IndexScope(workspace, datasets)` and the base filter: `available = true`, optional `document_id in (…)`, optional `kind in (…)`.
 4. Load dataset priorities and the transition set for the datasets (document 02, section 5.3).
+
+The datasets come from the Knowledge module's `IDatasetCatalog`, which applies the read rule of the dataset routes; a dataset it does not return is not found, whether it does not exist or the caller cannot see it. Ranking uses each dataset's priority as it is now, not as its records were indexed with.
 
 ## 3. Query rewriting and expansion (steps 200–300)
 
@@ -108,7 +112,7 @@ The search port's `LexicalQuery` carries one weight per term and one boost per f
 ## 6. Recall (step 600)
 
 1. **First pass.** One `SearchRequest` with `Lexical` (top 1,024), `Dense` (k = 1,024, minimum similarity 0.1), the filter, and `Fusion`. With `ServerSideFusion` the store fuses; otherwise the two legs run in parallel and are fused by `IFusionStrategy`. The candidate limit is `max(rerankCandidates, offset + topN)` plus the size of the transition set.
-2. **Relaxed pass.** If the first pass returns nothing, repeat with minimum-should-match 10 % and dense minimum similarity 0.17 (FR-RET-008).
+2. **Relaxed pass.** If the first pass returns nothing, repeat with minimum-should-match 10 % (from 30 %) and a dense minimum similarity of 0.17 (from 0.1): the term match is loosened, and the vector floor is raised so that the looser keyword leg is not joined by weak neighbours (FR-RET-008).
 3. **Dense-only stores.** Without `Lexical`, only the dense leg runs; keyword similarity is still computed in ranking over the candidates.
 
 ### 6.1 Fusion strategies
@@ -171,6 +175,8 @@ Query tag weights are obtained by retrieving the nearest tagged examples for the
 ## 11. Result shaping (step 1100)
 
 Each result carries: chunk id, kind, text, highlighted text, document id and name, dataset id, pages, positions, image reference, heading path, metadata, source URL, and the three scores (`relevance`, `keywordSimilarity`, `semanticSimilarity`) plus `featureBoost`. The response also carries per-document aggregates (document id, name, hit count, best score) and, on request, the full `RetrievalTrace`.
+
+Highlighting is the module's own: the text is analysed as it was for the index, each token that is a term or a fine token of the query is marked with `<em>`, adjacent marks are joined, and every other markup character of the text is escaped. A store's fragments are cut to a fragment size and come from its own analysis, so they are not used.
 
 ## 12. Chat completion (Naive mode)
 

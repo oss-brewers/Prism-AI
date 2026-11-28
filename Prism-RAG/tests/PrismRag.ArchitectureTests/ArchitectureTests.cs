@@ -202,6 +202,12 @@ public sealed class ConventionTests
 
     [Theory]
     [MemberData(nameof(ProductAssemblies))]
+    public void Search__only_the_retrieval_module_searches_the_index(string assemblyName)
+    {
+        ArchitectureRules.IndexSearchCallers(Product.Named(assemblyName)).Should().BeEmpty();
+    }
+    [Theory]
+    [MemberData(nameof(ProductAssemblies))]
     public void Repositories__take_no_workspace_context_parameter(string assemblyName)
     {
         ArchitectureRules.RepositoryContextParameters(Product.Named(assemblyName)).Should().BeEmpty();
@@ -339,6 +345,13 @@ public sealed class SeededViolationTests
         violations.Should().ContainSingle().Which.Should().Contain("DirectModelCaller");
     }
 
+    [Fact]
+    public void Search__a_feature_that_searches_the_index__is_found_and_a_store_is_not()
+    {
+        var violations = ArchitectureRules.IndexSearchCallers(_violations);
+
+        violations.Should().ContainSingle().Which.Should().Contain("DirectSearcher");
+    }
     [Fact]
     public void Layering__a_domain_type_with_a_framework_dependency__is_found()
     {

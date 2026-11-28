@@ -2,24 +2,31 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Retrieval.Analysis;
+using PrismRag.Retrieval.Contracts;
+using PrismRag.Retrieval.Pipeline;
+using PrismRag.Retrieval.Ranking;
 
 namespace PrismRag.Retrieval;
 
 /// <summary>
-/// The Retrieval module as a host sees it: query analysis (WP-4.1) and fusion and ranking (WP-4.2), with the retrieval
-/// service to follow in WP-4.3.
+/// The Retrieval module as a host sees it: query analysis (WP-4.1), fusion and ranking (WP-4.2), and the retrieval
+/// pipeline behind <see cref="IRetrievalService"/> (WP-4.3).
 /// </summary>
 public static class RetrievalModule
 {
-    /// <summary>Registers the module: its validated settings, the query analyser with its term weighting, synonyms and statistics, the fusion strategies and the ranker.</summary>
+    /// <summary>
+    /// Registers the module: its validated settings, the query analyser with its term weighting, synonyms and statistics,
+    /// the fusion strategies and the ranker, the built-in steps of the pipeline and the retrieval service.
+    /// </summary>
     public static IServiceCollection AddRetrievalModule(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddOptions<RetrievalOptions>().Bind(configuration.GetSection(RetrievalOptions.Section))
-            .Validate(options => options.Problem() is null, $"{RetrievalOptions.Section}: the settings of query analysis are not valid.").ValidateOnStart();
+            .Validate(options => options.Problem() is null, $"{RetrievalOptions.Section}: the settings of retrieval are not valid.").ValidateOnStart();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Analysis);
         services.TryAddSingleton<ITermWeighter, TermWeighter>();
         services.TryAddSingleton<ICorpusStatistics, NoCorpusStatistics>();
@@ -27,15 +34,37 @@ public static class RetrievalModule
         services.TryAddScoped<WorkspaceSynonymProvider>();
         services.TryAddScoped<ISynonymProvider, CompositeSynonymProvider>();
         services.TryAddScoped<IQueryAnalyzer, QueryAnalyzer>();
+        services.AddSetting(RetrievalSettingKeys.Synonyms);
 
         // Fusion and ranking (WP-4.2).
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Ranking);
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Retrieval.IFusionStrategy, Ranking.WeightedSumFusion>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Retrieval.IFusionStrategy, Ranking.ReciprocalRankFusion>());
-        services.TryAddSingleton<Ranking.CandidateTokenCache>();
-        services.TryAddSingleton<Ranking.HybridRanker>();
-        services.TryAddSingleton<Ranking.RerankInvoker>();
-        services.AddSetting(RetrievalSettings.Synonyms);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFusionStrategy, WeightedSumFusion>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFusionStrategy, ReciprocalRankFusion>());
+        services.TryAddSingleton<CandidateTokenCache>();
+        services.TryAddSingleton<HybridRanker>();
+        services.TryAddSingleton<RerankInvoker>();
+
+        // The pipeline and the service (WP-4.3). A plugin's steps are its IRetrievalStep singletons.
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Pipeline);
+        services.TryAddSingleton<QueryEmbeddingCache>();
+        services.TryAddSingleton<RetrievalMetrics>();
+        services.TryAddEnumerable(
+        [
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ScopeStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RewriteStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpansionStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MetadataFilterStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, QueryAnalysisStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RecallStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, GenerationGuardStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RankingStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ThresholdAndPageStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpandStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ShapeResultsStep>(),
+        ]);
+        services.TryAddScoped<RetrievalPipeline>();
+        services.TryAddScoped<IRetrievalService, RetrievalService>();
         return services;
     }
 }

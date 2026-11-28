@@ -200,7 +200,7 @@ flowchart TB
 |---|---|---|
 | **Identity** | Users, workspaces, memberships, invitations, roles, API keys, embed tokens, sessions | `IWorkspaceContext`, `IPermissionService`, user and workspace queries, membership events |
 | **Models** | Provider catalogue, provider instances, model registry, default models, model groups, usage metering, rate limits | `IModelResolver` (returns `IChatClient`, `IEmbeddingGenerator`, `IReranker`, …), usage events |
-| **Knowledge** | Datasets, file manager, documents, document generations, chunk management, metadata, tags | Dataset and document commands and queries, `IChunkStore` (chunk read/write over the search index), document events |
+| **Knowledge** | Datasets, file manager, documents, document generations, chunk management, metadata, tags | Dataset and document commands and queries, `IChunkStore` (chunk read/write over the search index), `IDatasetCatalog` (the readable datasets and the document names retrieval needs), document events |
 | **Ingestion** | Pipeline definitions and versions, ingestion runs and stages, parse cache, embedding cache | `IIngestionService` (start, cancel, retry), run events |
 | **Compilation** | Compilation templates and groups, artifacts, compilation backlog and scheduler | Artifact queries, navigation and claim queries, compile commands |
 | **Retrieval** | Query analysis, retrieval pipeline, ranking, citation attribution, evaluation sets | `IRetrievalService`, `ICitationService` |

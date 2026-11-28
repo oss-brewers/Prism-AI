@@ -253,6 +253,30 @@ internal static class ArchitectureRules
             .Select(type => $"{type.FullName} uses a model provider's client factory. Obtain model clients from IModelResolver.")];
     }
 
+    /// <summary>The search of the port contracts, which only the Retrieval module calls.</summary>
+    public const string SearchIndexType = "PrismRag.Abstractions.Search.ISearchIndex";
+
+    /// <summary>
+    /// The methods outside the Retrieval module that search the index (WP-4.3), read from their IL: every consumer
+    /// obtains results through IRetrievalService, so that scope, permissions, the generation guard and ranking apply to
+    /// every search. A store implements the search, which is not a call of it.
+    /// </summary>
+    public static IReadOnlyList<string> IndexSearchCallers(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        if (assembly.GetName().Name == "PrismRag.Retrieval")
+        {
+            return [];
+        }
+
+        using var module = Mono.Cecil.ModuleDefinition.ReadModule(assembly.Location);
+        return [.. module.GetTypes()
+            .SelectMany(type => type.Methods.Where(method => method.HasBody).Select(method => (Type: type, Method: method)))
+            .Where(entry => entry.Method.Body.Instructions.Any(instruction =>
+                instruction.Operand is Mono.Cecil.MethodReference { Name: "SearchAsync" } called && called.DeclaringType.FullName == SearchIndexType))
+            .Select(entry => $"{entry.Type.FullName}.{entry.Method.Name} searches the index. Obtain results through IRetrievalService.")
+            .Distinct(StringComparer.Ordinal)];
+    }
     /// <summary>The public types of a contracts assembly that expose a type of the persistence, web or agent framework.</summary>
     public static IReadOnlyList<string> ContractFrameworkDependencies(Assembly assembly)
     {

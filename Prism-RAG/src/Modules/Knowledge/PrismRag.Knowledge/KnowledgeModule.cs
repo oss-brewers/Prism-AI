@@ -44,6 +44,7 @@ public static class KnowledgeModule
             .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();
         services.AddSingleton<ITransitionSetProvider, TransitionSetProvider>();
         services.AddScoped<IChunkStore, ChunkStore>();
+        services.AddScoped<IDatasetCatalog, DatasetCatalog>();
         services.AddScoped<ResumableUploadService>();
         services.AddSingleton<BlobCollector>();
         services.AddHostedService<BlobCollectorService>();
