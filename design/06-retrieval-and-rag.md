@@ -240,6 +240,8 @@ Clients that need inline markers (the OpenAI-compatible API by default) receive 
 
 Stage B runs only when citations are enabled and can be turned off per assistant to save an embedding call.
 
+A bare `[n]` is a marker only after text on its line and not before `:` or `(`, and not when the answer defines a footnote `[n]:`: a list index, a footnote or a link stays text, as does a marker in code. A marker is removed with the space before it, and markers side by side merge. Stage B embeds the uncited sentences and the sources that came without a vector in one call; a source supplied with its retrieval vector is not embedded again, and a model that cannot be reached leaves the citations of the markers. Inline markers go at the end of a span, before its closing stop: `Leave is 25 days [1][3].`
+
 ## 14. Agentic retrieval
 
 A tool-using retrieval agent (composition in document 04, section 11).

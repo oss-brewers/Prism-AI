@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 2 | 2 | 0 | 0 | 8 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 2 | 0 | 0 | 7 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **14** | **36** | **0** | **0** | **81** |
+| **Total** |  | **131** | **15** | **36** | **0** | **0** | **80** |
 <!-- summary:end -->
 
 ## Work packages
@@ -119,7 +119,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.2 | Fusion and ranking | M | 4.1 | Done | 2026-11-28 | 2026-11-28 | The WP-4.2 commit on master. Both fusions agree with the reference computations of `TCK-SEARCH`; mutation score 92 %; see the record |
 | 4.3 | Retrieval pipeline and service | L | 4.2, 3.12 | In review | 2026-11-28 |  | Complete; waits for WP-3.12. Every consumer retrieves through `IRetrievalService`, and an architecture test holds it; see the record |
 | 4.4 | Retrieval API and retrieval-test UI | M | 4.3 | In review | 2026-11-28 |  | Complete; waits for WP-4.3. A knowledge engineer tunes retrieval in the browser and sees every score and step; see the record |
-| 4.5 | Citation service | M | 4.2 | Not started |  |  |  |
+| 4.5 | Citation service | M | 4.2 | Done | 2026-11-28 | 2026-11-28 | The WP-4.5 commit on master. Markers validated and similarity attribution with every threshold a pinned option; mutation 90 %; see the record |
 | 4.6 | Assistants | M | 3.1, 2.1 | Not started |  |  |  |
 | 4.7 | Conversations and history | M | 4.6 | Not started |  |  |  |
 | 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | Not started |  |  |  |
@@ -1171,6 +1171,23 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.5 — Citation service
+
+**State on 2026-11-28:** complete.
+
+| Delivered | Where |
+|---|---|
+| `ICitationService` with `AttributeAsync` and `RenderInline`, `SuppliedSource`, `CitationOptions`, `CitedAnswer`, `CitationSpan`, `SourceRef` | `PrismRag.Retrieval.Contracts` |
+| `CitationRegistry`, `MarkerParser`, `SentenceSegmenter`, `SimilarityAttributor`, `InlineMarkerRenderer`, `CitationService`, `AttributionOptions` (`PrismRag:Retrieval:Citations`) | `PrismRag.Retrieval/Citations/Citations.cs` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `MarkerParserTests` (5), `SentenceSegmenterTests` (4), `SimilarityAttributorTests` (4, hash embeddings), `CitationServiceTests` (5), `InlineMarkerRendererTests` (3), `CitationProperties` (CsCheck, 200 answers); and `AttributionOptionsTests` and `CitationEdgeTests` (every abbreviation, closing quotes, numbered items, markers at line starts and at the start of a sentence, the similarity formula, the cap, the guards). The project's 212 unit tests pass |
+| Done when | The thresholds 0.63, 0.8, 0.3, 0.99 and the cap 4 are options of `AttributionOptions`, with the vector weight 0.9 and the minimum of 5 tokens, pinned by `AttributionOptionsTests` |
+| Mutation | `PrismRag.Retrieval` 90.13 %; `Citations.cs` 84.1 % (297 of 353), up from 70 % after the edge tests and a simpler segmenter |
+| `verify`, every tier, the coverage gate | All green. `PrismRag.Retrieval` 97.99 % of lines and 92.5 % of branches |
+
+**Found on the way.** The full stop of a numbered item (`1. one item`) ended a sentence; a stop after a number that leads its line now ends none. A source may come with its retrieval vector, so that stage B embeds only the uncited sentences and the sources without one, in one call; a model that cannot be reached leaves the citations of the markers.
 ### WP-4.4 — Retrieval API and retrieval-test UI
 
 **State on 2026-11-28:** complete; waits for WP-4.3.
@@ -1704,3 +1721,6 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.4 | The CLI | Not stated | `RetrieveCommandTests`, against a host that ingests the file it then retrieves |
 | 2026-11-28 | 3.13 | The documents page and the progress stream | The last event of a document's run decides its row | The newer event decides, a list read later and finished wins over a stale event, and the list is read again every 3 s while a document has not finished; found by the browser journey of WP-4.4 |
 | 2026-11-28 | 4.4 | The browser journeys that ingest | Run side by side | One collection, one after the other: two hosts ingesting at once on a small machine missed the time limit |
+| 2026-11-28 | 4.5 | `ICitationService` | `AttributeAsync` | `AttributeAsync` and `RenderInline`, so that a client of another module renders inline markers through the contract; `SuppliedSource` may carry its vector, which stage B does not embed again |
+| 2026-11-28 | 4.5 | The numbers of stage B | The five of the plan | Also the vector weight (0.9) and the minimum of tokens (5), all in `AttributionOptions` under `PrismRag:Retrieval:Citations`, checked at start |
+| 2026-11-28 | 3.13 | The CLI tests after a login | A command follows the login at once | `CliRunner` waits, after a login, until the user's personal workspace is listed: it follows from an event the outbox delivers (FR-ID-010), and under load a command came first and was refused with `workspace.required` |

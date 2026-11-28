@@ -132,7 +132,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 |---|---|---|
 | FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `CompletionServiceTests` |
 | FR-CHAT-006 | 5.10 | `MultiTurnRewriteStepTests` |
-| FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CompletionCitationTests` |
+| FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests` |
 | FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `MessageFitterTests` |
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
 | FR-CHAT-012 | 7.11 | `WebSearchChatTests` |

@@ -142,3 +142,98 @@ public interface IRetrievalService
     /// </summary>
     Task<Result<RetrievalResponse>> RetrieveAsync(RetrievalRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>A passage supplied to a model for an answer, by the number it was shown under (design document 06, section 13).</summary>
+/// <param name="Id">The number the model was told to cite it by, as <c>[ID:n]</c>; unique among the sources of one answer.</param>
+/// <param name="Text">The passage's text, which an uncited sentence is compared with.</param>
+public sealed record SuppliedSource(int Id, string Text)
+{
+    /// <summary>Where it comes from: <c>corpus</c> for a chunk of a dataset, or the kind of a tool's result.</summary>
+    public string Kind { get; init; } = "corpus";
+
+    /// <summary>The chunk, for a passage of a dataset.</summary>
+    public string? ChunkId { get; init; }
+
+    /// <summary>The chunk's document.</summary>
+    public DocumentId? Document { get; init; }
+
+    /// <summary>The document's name.</summary>
+    public string? DocumentName { get; init; }
+
+    /// <summary>The chunk's dataset.</summary>
+    public DatasetId? Dataset { get; init; }
+
+    /// <summary>The pages the passage comes from.</summary>
+    public IReadOnlyList<int> Pages { get; init; } = [];
+
+    /// <summary>Where on those pages, as the parser gave them (JSON).</summary>
+    public object? Positions { get; init; }
+
+    /// <summary>The passage's relevance when it was retrieved.</summary>
+    public double? Score { get; init; }
+
+    /// <summary>Where the passage came from, for a web result or a document a connector brought in.</summary>
+    public Uri? SourceUrl { get; init; }
+
+    /// <summary>The passage's vector, of the model the answer's sentences are embedded with; embedded when not given.</summary>
+    public ReadOnlyMemory<float> Vector { get; init; }
+}
+
+/// <summary>How an answer is attributed to its sources.</summary>
+public sealed record CitationOptions
+{
+    /// <summary>The options that cite, by markers and by similarity, with the default embedding model.</summary>
+    public static CitationOptions Default { get; } = new();
+
+    /// <summary>Whether the answer is cited at all; without, its markers are only removed.</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Whether a sentence the model left uncited is attributed by similarity (stage B), which costs one embedding call.</summary>
+    public bool Similarity { get; init; } = true;
+
+    /// <summary>The embedding model of stage B, as <c>model@instance@provider</c>; the workspace's default when not given.</summary>
+    public string? EmbeddingModel { get; init; }
+
+    /// <summary>The language of the answer, for its sentences and terms; <c>en</c> when not given.</summary>
+    public string? Language { get; init; }
+}
+
+/// <summary>A span of an answer's text and the sources that support it.</summary>
+/// <param name="Start">The offset of its first character in the text without markers.</param>
+/// <param name="End">The offset after its last character.</param>
+/// <param name="Sources">The numbers of its sources, in ascending order.</param>
+public sealed record CitationSpan(int Start, int End, IReadOnlyList<int> Sources);
+
+/// <summary>A source an answer cites.</summary>
+/// <param name="Id">Its number.</param>
+/// <param name="Kind">Where it comes from: <c>corpus</c> or the kind of a tool's result.</param>
+/// <param name="ChunkId">The chunk.</param>
+/// <param name="Document">The chunk's document.</param>
+/// <param name="DocumentName">The document's name.</param>
+/// <param name="Dataset">The chunk's dataset.</param>
+/// <param name="Pages">The pages.</param>
+/// <param name="Positions">Where on the pages (JSON).</param>
+/// <param name="Score">Its relevance when it was retrieved.</param>
+/// <param name="SourceUrl">Where it came from.</param>
+public sealed record SourceRef(int Id, string Kind, string? ChunkId, DocumentId? Document, string? DocumentName, DatasetId? Dataset, IReadOnlyList<int> Pages, object? Positions, double? Score, Uri? SourceUrl);
+
+/// <summary>An answer with its citations as a structure beside its text, which carries no markers (design document 06, section 13).</summary>
+/// <param name="Text">The answer without its markers.</param>
+/// <param name="Citations">The cited spans, in the order of the text.</param>
+/// <param name="Sources">The sources the spans cite, by number.</param>
+public sealed record CitedAnswer(string Text, IReadOnlyList<CitationSpan> Citations, IReadOnlyList<SourceRef> Sources);
+
+/// <summary>
+/// Citations (design document 06, section 13, FR-CHAT-007, 008): the markers a model wrote are kept when they name a
+/// source it was given and attached to their sentence; a factual sentence left uncited is attributed by its similarity to
+/// the sources; and the text is returned without markers, with the citations beside it.
+/// </summary>
+public interface ICitationService
+{
+    /// <summary>Attributes an answer to the sources it was written from.</summary>
+    /// <exception cref="ArgumentException">Two sources have the same number.</exception>
+    Task<CitedAnswer> AttributeAsync(string answer, IReadOnlyList<SuppliedSource> sources, CitationOptions options, CancellationToken cancellationToken);
+
+    /// <summary>The answer's text with <c>[n]</c> markers at the ends of its cited spans, for a client that shows citations inline.</summary>
+    string RenderInline(CitedAnswer answer);
+}

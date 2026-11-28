@@ -42,8 +42,34 @@ internal sealed class CliRunner : IDisposable
         };
 
         var exitCode = await CommandTree.RunAsync(Split(commandLine), environment, TestContext.Current.CancellationToken);
-        return new CliResult(exitCode, output.ToString(), error.ToString());
+        var result = new CliResult(exitCode, output.ToString(), error.ToString());
+        if (exitCode == 0 && _transport is not null && commandLine.StartsWith("auth login", StringComparison.Ordinal))
+        {
+            await PersonalWorkspaceAsync();
+        }
+
+        return result;
     }
+
+    // A new user's personal workspace follows from an event the outbox delivers (FR-ID-010), a moment after the user
+    // exists; a command run before it arrives finds no workspace to act in. The runner waits for it after a login, as a
+    // person at a terminal would never notice the moment.
+    private Task PersonalWorkspaceAsync() =>
+        PrismRag.Testing.Infrastructure.Eventually.BecomesTrueAsync(
+            async () =>
+            {
+                var listed = await RunAsync("workspace list -o json");
+                if (listed.ExitCode != 0)
+                {
+                    return false;
+                }
+
+                using var workspaces = System.Text.Json.JsonDocument.Parse(listed.Output);
+                return workspaces.RootElement.EnumerateArray().Any(workspace => workspace.GetProperty("personal").GetBoolean());
+            },
+            "the personal workspace of the user who signed in is provisioned",
+            TimeSpan.FromSeconds(30),
+            TestContext.Current.CancellationToken);
 
     public void Dispose() => Directory.Delete(ConfigurationDirectory, recursive: true);
 

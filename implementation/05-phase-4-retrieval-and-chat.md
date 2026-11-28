@@ -192,13 +192,14 @@
 
 | Type | Responsibility |
 |---|---|
-| `ICitationService` (contract) | `Task<CitedAnswer> AttributeAsync(string answer, IReadOnlyList<SuppliedSource> sources, CitationOptions options, CancellationToken ct)` |
+| `ICitationService` (contract), `SuppliedSource`, `CitationOptions` | `Task<CitedAnswer> AttributeAsync(string answer, IReadOnlyList<SuppliedSource> sources, CitationOptions options, CancellationToken ct)` and `string RenderInline(CitedAnswer answer)`; a source carries what a `SourceRef` shows and, optionally, its vector, so that stage B embeds only what it lacks; the options turn citing and stage B off and name the embedding model and the language |
 | `CitationRegistry` | Per-run registry of supplied sources (id → chunk reference); used for validation and by tools in later phases |
 | `MarkerParser` | Finds `[ID:n]` (and unambiguous `[n]`), maps to sentence spans, returns text with markers removed and offsets adjusted |
 | `SentenceSegmenter` | Language-aware sentence boundaries; skips code blocks and tables; minimum 5 tokens |
 | `SimilarityAttributor` | Stage B: embed uncited sentences, hybrid similarity `0.9·cosine + 0.1·keywordSim`, threshold descent 0.63 × 0.8 → floor 0.3, keep sources ≥ τ and ≥ 0.99 × best, max 4 per sentence |
 | `CitedAnswer`, `CitationSpan`, `SourceRef` | Output structure of design 06 §13 |
-| `InlineMarkerRenderer` | Re-inserts `[n]` markers at span ends for clients that want inline citations |
+| `InlineMarkerRenderer` | Re-inserts `[n]` markers at span ends, before the closing stop, for clients that want inline citations |
+| `AttributionOptions` | The numbers of stage B under `PrismRag:Retrieval:Citations`: 0.63, 0.8, 0.3, 0.99, the cap of 4, the vector weight 0.9 and the minimum of 5 tokens |
 
 **Tests** — `PrismRag.Retrieval.Tests`
 
@@ -210,6 +211,7 @@
 | `CitationServiceTests` | Unit | stage A only when all sentences cited (no embedding call) · stage B fills uncited sentences · citations off → text returned untouched with markers stripped · empty sources → no citations |
 | `InlineMarkerRendererTests` | Unit | markers at span ends · overlapping spans ordered · round-trip with `MarkerParser` |
 | `CitationProperties` (CsCheck) | Unit | spans always within text bounds and non-overlapping per sentence · every cited source id exists in the supplied list |
+| `AttributionOptionsTests` | Unit | the thresholds and the cap pinned · ranges checked |
 
 **Coverage:** core thresholds; mutation target ≥ 80 % · **Verify:** `test-unit`, `mutation`
 
