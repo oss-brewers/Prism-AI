@@ -403,10 +403,10 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | PDF rendering | PDFium via `PDFtoImage` 5.4.0 (PDFium build 152.0.7961 in the `bblanchon.PDFium` packages) | Apache-2.0 packages of a BSD-3 library / MIT |
 | Layout, OCR, table models | ONNX models in a replaceable **model pack** (default: permissively licensed detection, recognition, layout and table-structure models) | Apache-2.0 models |
 | DOCX, XLSX, PPTX | `DocumentFormat.OpenXml` 3.5.1 | MIT |
-| DOC, XLS, PPT | `NPOI` 2.8.1; optional converter plugin for difficult legacy files | Apache-2.0 |
+| DOC, XLS, PPT | DOC and PPT through readers of the platform's own on its compound-file reader; XLS through `ExcelDataReader` 3.9.0; optional converter sidecar for difficult legacy files | MIT |
 | HTML | `AngleSharp` 1.10.5 | MIT |
 | Markdown | `Markdig` 1.6.0 | BSD-2 |
-| Email | `MimeKit` 5.0.0, `MsgReader` 6.2.1 | MIT |
+| Email | `MimeKit` 5.0.0 (EML); MSG through the platform's own reader on the same compound-file reader | MIT |
 | EPUB | `VersOne.Epub` 3.3.6 | Unlicense |
 | CSV | `CsvHelper` 34.1.0 | MS-PL / Apache-2.0 |
 | Images | `SkiaSharp` 4.157.0, with `SkiaSharp.NativeAssets.Linux.NoDependencies` pinned at the same version: `PDFtoImage` 5.4.0 asks for 4.150.1 of it, and SkiaSharp 4.157.0 refuses to load that native library (found by WP-0.9) | MIT |

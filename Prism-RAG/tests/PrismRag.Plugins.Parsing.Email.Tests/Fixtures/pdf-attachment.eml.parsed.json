@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "eml",
+    "parserId": "email.eml",
+    "parserVersion": "1.0",
+    "title": "Trajectory report",
+    "author": "\"Katherine Johnson\" <katherine@example.org>"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Trajectory report",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: \"Katherine Johnson\" <katherine@example.org>\nTo: \"Dorothy Vaughan\" <dorothy@example.org>\nDate: 2026-11-05 08:00:00 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The report is attached.",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: report.pdf",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Annual report",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Revenue grew by twelve percent in 2026.",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: data.bin",
+      "order": 6
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": [
+    {
+      "code": "parse.attachment-skipped",
+      "message": "No parser reads the attachment data.bin; it was not read."
+    }
+  ]
+}

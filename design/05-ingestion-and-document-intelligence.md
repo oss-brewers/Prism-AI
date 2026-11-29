@@ -242,14 +242,14 @@ The analyser takes a page image and returns its regions (step 3), the text lines
 | Format | Parser | Notes |
 |---|---|---|
 | DOCX | OpenXML: paragraphs with style-derived heading levels, numbering, tables to HTML with merged cells, images, footnotes; headers/footers optional | Positions are not available; `Order` only |
-| DOC, PPT | NPOI where it succeeds; otherwise the optional converter plugin (headless office suite in a sidecar) converts to OpenXML first | Runs in the parser host |
+| DOC, XLS, PPT | Readers of the platform's own on its compound-file reader (DOC: piece table, paragraphs, tables, footnotes; PPT: slide list, placeholders, text boxes, notes); XLS through ExcelDataReader as XLSX is read; where a reader fails, the optional converter (headless office suite in a sidecar) converts to OpenXML first; a file protected by a password is refused | Runs in the parser host |
 | XLSX, XLS, CSV, TSV | Sheets as `TableBlock` or as `RecordBlock` rows (row mode for the Table and Q&A templates); header detection; merged-cell expansion; formula cached values; type inference per column | Streaming reader for large sheets |
-| PPTX | Per slide: title, body text by z-order then position, tables, notes, images; optional slide rendering for vision description | One heading per slide |
+| PPTX | Per slide: title, body text by position (top to bottom, then left to right, the order on the slide breaking ties), group text, tables, notes, images; optional slide rendering for vision description (not built yet) | One heading per slide |
 | HTML | AngleSharp DOM; main-content extraction by text-density scoring; boilerplate tags removed; headings, lists, tables, code preserved; relative links resolved | Sanitised; scripts never executed |
 | Markdown, text | Markdig AST → blocks; plain text split into paragraphs; optional heading detection by pattern | Charset detected |
 | JSON, XML | Arrays of objects → `RecordBlock`s; otherwise pretty-printed text with path headings | |
-| EPUB | Spine order; each content document through the HTML parser | |
-| EML, MSG | Headers as a metadata paragraph; body HTML → text; attachments parsed recursively and appended under a heading per attachment | Depth limit 3 |
+| EPUB | Spine order; each content document through the HTML parser; the table of contents (navigation document or NCX) → outline | |
+| EML, MSG | EML through MimeKit, MSG through the platform's own reader on its compound-file reader. Headers as a metadata paragraph; body HTML → text; inline images as images; attachments parsed recursively by the first in-process parser of their format and appended under a heading per attachment; an attachment whose parser needs isolation is skipped with a warning | Depth limit 3 |
 | Images | OCR through the layout analyser and/or vision description | At least one must be enabled |
 | Audio | Speech-to-text model; segments with timestamps → `MediaSegmentBlock` | Long files are split on silence |
 | Video | Audio track transcribed; optional key-frame sampling described by a vision model | P2 |

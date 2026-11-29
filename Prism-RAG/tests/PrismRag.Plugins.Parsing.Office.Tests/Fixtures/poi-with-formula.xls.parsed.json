@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xls",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sheet1",
+      "order": 0
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><td>replaceme</td></tr><tr><td>replaceme</td></tr><tr><td>replacemereplaceme</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "replaceme",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "replaceme",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "replacemereplaceme",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sheet2",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sheet3",
+      "order": 3
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

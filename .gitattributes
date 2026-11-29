@@ -23,6 +23,11 @@
 *.docx binary
 *.xlsx binary
 *.pptx binary
+*.doc binary
+*.xls binary
+*.ppt binary
+*.msg binary
+*.epub binary
 *.snk binary
 
 # Generated files are collapsed in diffs and left out of language statistics.

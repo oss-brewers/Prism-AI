@@ -427,6 +427,21 @@
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
       },
+      "MimeKit.Core": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "0RLaVyex/BjUGqiw9xtGwzyCMaBcsu33Rth61bDCeVeQaaQK7tjcy4TA+nHKTqwUdp4OGd+gnhuq2fuR+c20qA=="
+      },
+      "MimeKit.Cryptography": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "tN4EhO/djS9GO+ccFJgHTJUixIZqemHEd7VMZNgUfY5DsBL2N9I7ej+nM+yV5OCyEFKMyHBi0onzhUP3C7EcqA==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "MimeKit.Core": "5.0.0",
+          "System.Security.Cryptography.Pkcs": "10.0.13"
+        }
+      },
       "Mono.Cecil": {
         "type": "Transitive",
         "resolved": "0.11.6",
@@ -504,6 +519,11 @@
         "type": "Transitive",
         "resolved": "6.0.1",
         "contentHash": "IQ4NXP/B3Ayzvw0rDQzVTYsCKyy0Jp9KI6aYcK7UnGVlR9+Awz++TIPCQtPYfLJfOpm8ajowMR09V7quD3sEHw=="
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "10.0.13",
+        "contentHash": "a+EovgC1fBnwdlQ6cn3j4JFBfKqiFaFvoAhjisOoSvazLAcIznaBzPQP0oYnvccmeXfqUH1KebVZOxSeH6rMaw=="
       },
       "System.Threading.RateLimiting": {
         "type": "Transitive",
@@ -614,6 +634,7 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
@@ -626,6 +647,13 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.parsing.email": {
+        "type": "Project",
+        "dependencies": {
+          "MimeKit": "[5.0.0, )",
+          "PrismRag.Plugins.Parsing.Web": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.layout.onnx": {
@@ -641,6 +669,8 @@
         "type": "Project",
         "dependencies": {
           "DocumentFormat.OpenXml": "[3.5.1, )",
+          "ExcelDataReader": "[3.9.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
         }
       },
@@ -667,7 +697,8 @@
         "type": "Project",
         "dependencies": {
           "AngleSharp": "[1.10.5, )",
-          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "VersOne.Epub": "[3.3.6, )"
         }
       },
       "prismrag.plugins.sdk": {
@@ -720,6 +751,12 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.1, 11.0.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.1"
         }
+      },
+      "ExcelDataReader": {
+        "type": "CentralTransitive",
+        "requested": "[3.9.0, )",
+        "resolved": "3.9.0",
+        "contentHash": "3lEkUzG67UWPYj/xlX5Hua3MeQQktnK0B7WGzDjLpdJpBtct7szX0E4WB3Kl6C/8bNnbkyT2eO0FSPV+9CCemw=="
       },
       "FluentValidation": {
         "type": "CentralTransitive",
@@ -971,6 +1008,16 @@
           "Microsoft.ML.Tokenizers": "3.0.0"
         }
       },
+      "MimeKit": {
+        "type": "CentralTransitive",
+        "requested": "[5.0.0, )",
+        "resolved": "5.0.0",
+        "contentHash": "QCtyzzs+0+8sEvEgzOYzCFvWgirNkDjBDiN8+Mjk2bvIzqR2XxUME2qyaRrlG14/s9G2n6+jjokA+MkPip6n1A==",
+        "dependencies": {
+          "MimeKit.Core": "5.0.0",
+          "MimeKit.Cryptography": "5.0.0"
+        }
+      },
       "Npgsql": {
         "type": "CentralTransitive",
         "requested": "[10.0.4, )",
@@ -1055,6 +1102,12 @@
         "requested": "[2.8.0, )",
         "resolved": "2.8.0",
         "contentHash": "bpDbg9Hjuenm/vMhxavOb/cLivRBQxhU4Dc6iRPPoEUM80qlAnRQ7c2niLQJPxLV/XBEGGhda5cNLkcQuHxULA=="
+      },
+      "VersOne.Epub": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.6, )",
+        "resolved": "3.3.6",
+        "contentHash": "X7b7Zvw5lLCRYDdDjqWldkZMZ/+rIvSWHAZjRxdq0fCL8+vv4W/OBiSIL0x8fTv2mlPNWGJcL48BIyIfpw2GBg=="
       },
       "xunit.v3.assert": {
         "type": "CentralTransitive",

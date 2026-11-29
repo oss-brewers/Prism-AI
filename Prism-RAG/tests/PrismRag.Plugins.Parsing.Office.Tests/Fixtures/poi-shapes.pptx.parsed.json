@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pptx",
+    "parserId": "office.pptx",
+    "parserVersion": "1.0",
+    "title": "PowerPoint Presentation",
+    "author": "yegor",
+    "pageCount": 6
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Learning PPTX",
+      "order": 1
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Cloud",
+      "order": 3
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Column1</th><th>Column2</th><th>Column3</th></tr><tr><td>data1</td><td>data2</td><td>data3</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Column1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Column2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "Column3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "data1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "data2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "data3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 4
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 2: PPTX Title",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Subtitle",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "And second line",
+      "order": 7
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 3",
+      "order": 8
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 4",
+      "order": 9
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>header1</th><th>header2</th><th>header3</th></tr><tr><td>A1</td><td>B1</td><td>C1</td></tr><tr><td>A2</td><td></td><td></td></tr><tr><td>A3</td><td>B3 and C3 are merged</td><td></td></tr><tr><td>A4</td><td></td><td></td></tr><tr><td>A5</td><td></td><td></td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "header1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "header2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "header3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "A1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "B1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "C1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "A2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "A3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "B3 and C3 are merged",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "A4",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "A5",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 10
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 5: Hyperlinks",
+      "order": 11
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Link Type</th><th>Target URI</th></tr><tr><td>Web Page</td><td>http://poi.apache.org/</td></tr><tr><td>Place in this document</td><td>/ppt/slides/slide2.xml</td></tr><tr><td>Email</td><td>mailto:dev@poi.apache.org?subject=Hi%20There</td></tr><tr><td></td><td></td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Link Type",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Target URI",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Web Page",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "http://poi.apache.org/",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Place in this document",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "/ppt/slides/slide2.xml",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "Email",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "mailto:dev@poi.apache.org?subject=Hi%20There",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 12
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 6",
+      "order": 13
+    }
+  ],
+  "outline": [],
+  "images": [
+    {
+      "id": "img-1",
+      "key": "<scrubbed>",
+      "mediaType": "image/jpeg",
+      "width": 192,
+      "height": 176
+    }
+  ],
+  "warnings": []
+}

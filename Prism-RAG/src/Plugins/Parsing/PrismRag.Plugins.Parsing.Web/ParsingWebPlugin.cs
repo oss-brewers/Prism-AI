@@ -6,8 +6,8 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Parsing.Web;
 
-/// <summary>The HTML parser.</summary>
-public sealed class ParsingWebPlugin() : PrismRagPluginBase(PluginId, "Web page parser", PortId.DocumentParser)
+/// <summary>The HTML and EPUB parsers.</summary>
+public sealed class ParsingWebPlugin() : PrismRagPluginBase(PluginId, "Web page and e-book parsers", PortId.DocumentParser)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "parsing.web";
@@ -19,6 +19,6 @@ public sealed class ParsingWebPlugin() : PrismRagPluginBase(PluginId, "Web page 
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.AddDocumentParser<HtmlParser>();
+        builder.AddDocumentParser<HtmlParser>().AddDocumentParser<EpubParser>();
     }
 }

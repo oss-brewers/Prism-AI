@@ -59,13 +59,13 @@ A dataset can instead use a published version of a **custom pipeline** built on 
 | PDF (layout-aware, the designed default) | See [Layout-aware PDF](#layout-aware-pdf) | R2 |
 | DOCX | Heading levels from styles, lists, tables as HTML with merged cells, images, footnotes; headers and footers removable; comments excluded by default | R1 |
 | XLSX, CSV, TSV | Each sheet as a table, or one record per row; header detection; merged cells resolved; formulas as their cached values | R1 |
-| XLS, DOC, PPT | Legacy Office, through a converter where needed | R2 |
-| PPTX | Per slide: title, text, tables, notes, images; optional slide rendering for a vision description | R2 |
+| XLS, DOC, PPT | Legacy Office, read in the parser host: DOC as paragraphs, tables and footnotes (heading levels are not read); XLS as XLSX is; PPT as one section per slide with its title, text and notes. A file the readers cannot read (Word 6, for example) goes to the [office converter](#the-office-converter) when one is configured; a file protected by a password is refused | R2 |
+| PPTX | One section per slide, headed `Slide n: title`; the text of its shapes read by their places (top to bottom, then left to right), tables, pictures as images, and the notes unless `notes` is `false`. Rendering whole slides for a vision description is not built yet | R2 |
 | HTML | Main content extracted; boilerplate (navigation, footer) removed when the option is on; headings, lists, tables, code and links kept as text; scripts and styles removed | R1 |
 | Markdown, text | Structure kept (headings, code fences, tables); fenced code is never split mid-fence; character set detected | R1 |
 | JSON, XML | Arrays of objects as rows; otherwise structured text | R1 |
-| EPUB | Chapters in reading order through the HTML parser | R2 |
-| EML, MSG | Headers (from, to, cc, subject, date), body, and attachments parsed by their own parsers (up to three levels deep) | R2 |
+| EPUB | Chapters in spine order through the HTML parser; the table of contents (EPUB 3 navigation or EPUB 2 NCX) becomes the outline | R2 |
+| EML, MSG | The subject as a heading; from, to, cc and date as one paragraph; the HTML body (else the plain one); inline images as images; each attachment under its own heading, parsed by the first in-process parser of its format, up to three messages deep. An attachment whose parser runs in the parser host (a DOC, a layout-aware PDF) or that no parser reads is skipped with a warning | R2 |
 | PNG, JPEG, TIFF, BMP, WEBP, GIF, SVG | OCR (on by default) and/or a vision description; at least one must be on | R2 |
 | WAV, MP3, AAC, FLAC, OGG, M4A | Transcribed by a speech-to-text model, with timestamps when the model gives them | R2 |
 | MP4, MOV | Audio transcribed; optional key frames described by a vision model (P2) | R4 |
@@ -74,6 +74,10 @@ A dataset can instead use a published version of a **custom pipeline** built on 
 FR-PARSE-024 gives EPUB priority P0 (release R1), but the plan delivers the EPUB parser with the e-book parsers of WP-5.4 (R2).
 
 Text formats are decoded with character-set detection, so a Windows-1252 file does not come out garbled; malformed input degrades gracefully with a warning (FR-PARSE-002).
+
+### The office converter
+
+A legacy file the readers cannot read can be converted to its OpenXML form by a converter sidecar (a headless office suite behind a small HTTP front) and then read as DOCX, XLSX or PPTX. Set `PrismRag:Plugins:Catalogue:parsing.office:ConverterEndpoint` to its address; `ConverterTimeout` bounds a conversion (two minutes by default). The sidecar takes a `POST` of the file as `multipart/form-data` (the part `file`) with the query `?to=docx` (or `xlsx`, `pptx`) and answers with the converted file. A document read this way carries the warning `parse.converted`.
 
 ### PDF options
 

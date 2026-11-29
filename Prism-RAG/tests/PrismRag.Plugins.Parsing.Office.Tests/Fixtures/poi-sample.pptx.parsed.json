@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pptx",
+    "parserId": "office.pptx",
+    "parserVersion": "1.0",
+    "pageCount": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1: Lorem ipsum dolor sit amet",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Nunc at risus vel erat tempus posuere. Aenean non ante.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 2: Lorem ipsum dolor sit amet",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Lorem",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "ipsum",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "dolor",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "sit",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "amet",
+      "order": 7
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

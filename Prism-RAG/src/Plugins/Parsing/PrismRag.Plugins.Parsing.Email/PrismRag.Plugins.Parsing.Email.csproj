@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The email parsers (plugin parsing.email, design document 05, section 7): EML through MimeKit and MSG through
+    the compound-file reader of the text parsers, in process. The HTML body goes through the web page parser; each attachment through the first in-process
+    parser of its format.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="MimeKit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
+  </ItemGroup>
+
+</Project>

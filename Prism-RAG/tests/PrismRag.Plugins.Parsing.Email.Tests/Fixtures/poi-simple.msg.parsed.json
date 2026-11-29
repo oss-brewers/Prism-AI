@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "msg",
+    "parserId": "email.msg",
+    "parserVersion": "1.0",
+    "title": "test message",
+    "author": "\"Travis Ferguson\" <travis@overwrittenstack.com>"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "test message",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: \"Travis Ferguson\" <travis@overwrittenstack.com>\nTo: travis@overwrittenstack.com\nDate: 2007-07-06 05:27:17 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "This is a test message.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

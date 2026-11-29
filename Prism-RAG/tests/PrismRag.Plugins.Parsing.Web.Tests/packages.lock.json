@@ -1118,7 +1118,8 @@
         "type": "Project",
         "dependencies": {
           "AngleSharp": "[1.10.5, )",
-          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "VersOne.Epub": "[3.3.6, )"
         }
       },
       "prismrag.plugins.sdk": {
@@ -1322,6 +1323,12 @@
         "requested": "[2.8.0, )",
         "resolved": "2.8.0",
         "contentHash": "bpDbg9Hjuenm/vMhxavOb/cLivRBQxhU4Dc6iRPPoEUM80qlAnRQ7c2niLQJPxLV/XBEGGhda5cNLkcQuHxULA=="
+      },
+      "VersOne.Epub": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.6, )",
+        "resolved": "3.3.6",
+        "contentHash": "X7b7Zvw5lLCRYDdDjqWldkZMZ/+rIvSWHAZjRxdq0fCL8+vv4W/OBiSIL0x8fTv2mlPNWGJcL48BIyIfpw2GBg=="
       },
       "WireMock.Net.Minimal": {
         "type": "CentralTransitive",

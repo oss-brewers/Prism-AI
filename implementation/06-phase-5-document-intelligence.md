@@ -178,10 +178,11 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Parsing.Office` | `PptxParser` | Per slide: title, body by z-order then position, tables, notes, images; slide number as heading; optional slide rendering request for vision description |
-| | `LegacyOfficeParser` (`IsolationMode.ParserHost`) | DOC, XLS, PPT through NPOI; on failure delegates to `IOfficeConverter` when configured |
-| | `IOfficeConverter`, `RemoteOfficeConverter` | Converts legacy files to OpenXML through a converter sidecar (optional) |
-| `PrismRag.Plugins.Parsing.Email` | `EmlParser`, `MsgParser` | Headers as metadata paragraph; HTML body through the HTML parser; attachments parsed recursively through `ParserSelector` (depth ≤ 3) under an attachment heading |
+| `PrismRag.Plugins.Parsing.Office` | `PptxParser` | Per slide: title, body by position (top to bottom, then left to right, the order on the slide breaking ties), group text, tables, notes (setting `notes`), images; slide number as heading |
+| | `LegacyOfficeParser` (`IsolationMode.ParserHost`) | DOC and PPT through `WordBinaryReader` and `PowerPointBinaryReader`, XLS through `ExcelBinaryReader` (ExcelDataReader); on failure delegates to `IOfficeConverter` when configured, else a permanent error with guidance |
+| | `IOfficeConverter`, `RemoteOfficeConverter`, `OfficeParsingOptions` | Converts legacy files to OpenXML through a converter sidecar (optional; `ConverterEndpoint`, `ConverterTimeout`) |
+| `PrismRag.Plugins.Parsing.Text` | `CompoundFile`, `CompoundStorage` | Reads compound files (MS-CFB), the container of DOC, XLS, PPT and MSG |
+| `PrismRag.Plugins.Parsing.Email` | `EmailParserBase`, `EmlParser` (MimeKit), `MsgParser` (MS-OXMSG on `CompoundFile`) | Headers as metadata paragraph; HTML body through the HTML parser; inline images; attachments parsed recursively by the first in-process parser of their format (depth ≤ 3) under an attachment heading; those of isolated parsers skipped with a warning |
 | `PrismRag.Plugins.Parsing.Web` | `EpubParser` | Spine order; content documents through `HtmlParser`; table of contents → outline |
 
 **Tests** — respective `*.Tests` projects
@@ -189,6 +190,7 @@
 | Test class | Tier | Cases |
 |---|---|---|
 | `PptxParserConformance`, `PptxParserTests` | Conformance, Unit | one section per slide with number · notes included when option on · table on a slide · reading order by position · images extracted |
+| `WordBinaryReaderTests`, `RemoteOfficeConverterTests` | Unit | paragraphs, cells and rows, field results without codes · 8- and 16-bit pieces · converter request and its transient and permanent failures |
 | `LegacyOfficeParserConformance`, `LegacyOfficeParserTests` | Conformance, Unit | DOC paragraphs and tables · XLS sheets · PPT slide text · unsupported legacy feature falls back to the converter when configured, otherwise a permanent error with guidance |
 | `EmlParserConformance`, `MsgParserConformance`, `EmailParserTests` | Conformance, Unit | headers extracted · HTML and plain alternative bodies (HTML preferred) · PDF attachment parsed and nested · attachment depth limit · inline images extracted · malformed MIME tolerated |
 | `EpubParserConformance` | Conformance | chapters in spine order with outline |

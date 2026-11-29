@@ -1,13 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The web page parser (plugin parsing.web, design document 05, section 7): HTML read into a DOM by AngleSharp,
-    never run, with the main content kept and the boilerplate dropped. It builds on the text parsers' reading of
+    The web page and e-book parsers (plugin parsing.web, design document 05, section 7): HTML read into a DOM by AngleSharp,
+    never run, with the main content kept and the boilerplate dropped; EPUB books through VersOne.Epub, chapter by chapter through the same parser. It builds on the text parsers' reading of
     files and charsets.
   -->
 
   <ItemGroup>
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="VersOne.Epub" />
   </ItemGroup>
 
   <ItemGroup>

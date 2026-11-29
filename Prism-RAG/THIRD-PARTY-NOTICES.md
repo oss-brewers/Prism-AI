@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (203)
+### NuGet packages (215)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -18,6 +18,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Aspire.Hosting.PostgreSQL | 17.0.0 | MIT |
 | AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
+| bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
+| bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
+| bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT |
 | CsvHelper | 34.1.0 | MS-PL OR Apache-2.0 |
 | Docker.DotNet.Enhanced | 4.3.3 | MIT |
@@ -30,6 +33,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | DocumentFormat.OpenXml | 3.5.1 | MIT |
 | DocumentFormat.OpenXml.Framework | 3.5.1 | MIT |
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
+| ExcelDataReader | 3.9.0 | MIT |
 | FluentValidation | 12.2.0 | Apache-2.0 |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
@@ -83,8 +87,10 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Compliance.Abstractions | 10.10.0 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Redaction | 11.0.1 | MIT |
+| Microsoft.Extensions.Configuration | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.Abstractions | 11.0.0 | MIT |
+| Microsoft.Extensions.Configuration.Binder | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Binder | 11.0.0 | MIT |
 | Microsoft.Extensions.Configuration.CommandLine | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.0 | MIT |
@@ -150,6 +156,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |
 | Microsoft.Win32.SystemEvents | 6.0.0 | MIT |
+| MimeKit | 5.0.0 | MIT |
+| MimeKit.Core | 5.0.0 | MIT |
+| MimeKit.Cryptography | 5.0.0 | MIT |
 | ModelContextProtocol | 1.4.1 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.4.1 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
@@ -170,6 +179,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
 | PdfPig | 0.1.16 | Apache-2.0 |
+| PDFtoImage | 5.4.0 | MIT |
 | Polly.Core | 8.4.2 | BSD-3-Clause |
 | Polly.Core | 8.7.0 | BSD-3-Clause |
 | Polly.Extensions | 8.4.2 | BSD-3-Clause |
@@ -204,12 +214,14 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Memory.Data | 10.0.10 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
+| System.Security.Cryptography.Pkcs | 10.0.13 | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
 | System.Security.Cryptography.Xml | 10.0.15 | MIT |
 | System.Threading.RateLimiting | 8.0.0 | MIT |
 | Testcontainers | 4.17.0 | MIT |
 | Testcontainers.PostgreSql | 4.17.0 | MIT |
 | UTF.Unknown | 2.8.0 | MPL-1.1 |
+| VersOne.Epub | 3.3.6 | Unlicense |
 | xunit.v3.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |
@@ -454,16 +466,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (140)
+### NuGet packages (136)
 
 | Package | Version | Licence |
 |---|---|---|
 | AnyOf | 0.5.0.1 | MIT |
 | Aspire.Hosting.Testing | 17.0.0 | MIT |
 | AwesomeAssertions | 9.6.0 | Apache-2.0 |
-| bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
-| bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
-| bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | Castle.Core | 5.1.1 | Apache-2.0 |
 | CsCheck | 5.0.1 | Apache-2.0 |
 | Deque.AxeCore.Commons | 4.14.0 | MPL-2.0 |
@@ -570,7 +579,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | NSwag.Core | 13.16.1 | MIT |
 | OssBrewers.Prism.Flowline | 1.0.0 | MIT |
-| PDFtoImage | 5.4.0 | MIT |
 | Polly.Extensions | 8.7.0 | BSD-3-Clause |
 | RamlToOpenApiConverter.SourceOnly | 0.50.0 | MIT |
 | RandomDataGenerator.Net | 1.0.19.1 | MIT |

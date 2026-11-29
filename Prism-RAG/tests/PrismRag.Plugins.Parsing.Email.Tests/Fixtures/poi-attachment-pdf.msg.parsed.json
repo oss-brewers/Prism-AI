@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "msg",
+    "parserId": "email.msg",
+    "parserVersion": "1.0",
+    "title": "test email",
+    "author": "Nick Booth"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "test email",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Nick Booth\nTo: \"Nick Booth\" <nick.booth@pof.com.au>\nDate: 2010-06-17 23:54:19 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Test email with 1 msg attachment, 1 pdf",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: Test Attachment.msg",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Test Attachment",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Nick Booth\nTo: \"Nick Booth\" <nick.booth@pof.com.au>\nDate: 2010-06-17 23:52:19 +00:00",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Blah blah blah",
+      "order": 6
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attachment: smbprn.00009008.KdcPjl.pdf",
+      "order": 7
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Nick Booth",
+      "order": 8
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Nick Booth Sent: Friday, 18 June 2010 9:52 AM To: Nick Booth Subject: Test Attachment",
+      "order": 9
+    },
+    {
+      "type": "paragraph",
+      "text": "Blah blah blah",
+      "order": 10
+    },
+    {
+      "type": "paragraph",
+      "text": "1",
+      "order": 11
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

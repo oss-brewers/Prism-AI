@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 3 | 1 | 0 | 10 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 4 | 0 | 0 | 10 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **46** | **1** | **0** | **69** |
+| **Total** |  | **131** | **15** | **47** | **0** | **0** | **69** |
 <!-- summary:end -->
 
 ## Work packages
@@ -135,7 +135,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.1 | Parser host | L | 3.11 | In review | 2026-11-29 |  | Complete; waits for WP-3.11. The WP-5.1 commit on master; a parser host crash fails one document and the worker carries on (exit criterion 4); see the record |
 | 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | In review | 2026-11-29 |  | Complete; waits for WP-5.1, WP-0.9, and P11 and P12 in `todo.md`. The WP-5.2 commit on master; the default pack installs with one command and meets the thresholds on the generated page set; see the record |
 | 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | In review | 2026-11-29 |  | Complete; waits for WP-5.2, WP-3.8, and P11 and P13 in `todo.md`. The WP-5.3 commit on master; reading order 1.000 and table cell F1 0.951 on the generated set; see the record |
-| 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In progress | 2026-11-29 |  | The parsers and their fixtures under way |
+| 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.4 commit on master; DOC, XLS, PPT, PPTX, EML, MSG and EPUB have three fixtures each with reviewed golden files; see the record |
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | Not started |  |  |  |
 | 5.6 | Alternative parser plugins | L | 5.1 | Not started |  |  |  |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | Not started |  |  |  |
@@ -1171,6 +1171,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.4 — Remaining office, email and e-book parsers
+
+**State on 2026-11-29:** complete; waits for WP-5.1. Rendering whole slides for a vision description is not built (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `PptxParser` (`office.pptx`); `LegacyOfficeParser` (`office.legacy`, in the parser host) with `WordBinaryReader`, `PowerPointBinaryReader` and `ExcelBinaryReader`; `IOfficeConverter`, `RemoteOfficeConverter` and `OfficeParsingOptions` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office` |
+| `CompoundFile` and `CompoundStorage`, the reader of compound files that DOC, PPT and MSG are read through | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text` |
+| The plugin `parsing.email`: `EmailParserBase`, `EmlParser` (MimeKit), `MsgParser` (MS-OXMSG) | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email` |
+| `EpubParser` (`web.epub`) in the plugin `parsing.web` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web` |
+| Three fixtures for each of DOC, XLS, PPT, PPTX and MSG from the test data of Apache POI (Apache-2.0, with their sources in the fixtures' `README.md`), and for EML and EPUB written for the project, each with its reviewed golden file | `tests/PrismRag.Plugins.Parsing.{Office,Email,Web}.Tests/Fixtures` |
+| The user guide's formats and the office converter; design 01 section 10, design 05 section 7 and the pinned versions of plan 00 section 4 | `docs/guide/parsing-and-chunking.md`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PptxParserConformance` and `PptxParserTests`, `LegacyOfficeParserConformance` and `LegacyOfficeParserTests`, `EmlParserConformance`, `MsgParserConformance` and `EmailParserTests`, `EpubParserConformance`, with `WordBinaryReaderTests` and `RemoteOfficeConverterTests`: all pass |
+| Done when | Every P1 format of FR-PARSE-001 this package delivers (DOC, XLS, PPT, PPTX, EPUB, EML, MSG) has three fixtures with reviewed golden files; the images, audio and video formats are WP-5.5's |
+| `verify`, `scan`, every tier, the coverage gate | All pass: `verify`, `scan` (nothing that blocks), unit 2,662, component 554, conformance 937 (30 skipped), integration 131 (one skipped), E2E 14, security 14, UI 6, eval, the release check and the architecture tests; the office plugin at 88.17 % of lines and 74.5 % of branches, email 91.18 % and 80.2 %, web 100 % and 93.55 %, text 94.35 % and 87.32 %; changed lines 2,057 of 2,251 covered (91.38 %) |
+
+**Found on the way.** NPOI 2.8.1, the pinned reader of the legacy formats, will not build until a project accepts its OSMF EULA, which asks revenue-generating users above US$10,000 a year to pay a maintenance fee for the binaries; and MsgReader brings OpenMcdf, which is MPL-2.0, outside the permissive licences the product ships. Neither was accepted: DOC, PPT and MSG are read by readers of the platform's own on a compound-file reader of about 300 lines, and XLS by ExcelDataReader (MIT). The owner may decide otherwise. An empty table in one of Apache POI's presentations made a useless fixture and was replaced. An Exchange (X.500) address is not shown as the sender's address.
+
 ### WP-5.3 — Layout-aware PDF parser
 
 **State on 2026-11-29:** complete but for what needs a person or a machine this project does not have; waits for WP-5.2 and WP-3.8, for the hand-labelled real pages (P11) and for a run on the reference worker (P13).
@@ -1987,3 +2008,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.3 | Pages analysed in parallel | One page at a time | The analyser's sessions already share the CPU budget among themselves; pages in parallel would only compete for it and add memory |
 | 2026-11-29 | 5.3 | `PdfLayoutQualityTests` on the hand-labelled real pages | On the 60 generated pages as PDFs | The real pages wait for P11 |
 | 2026-11-29 | 5.3 | `PdfLayoutThroughputBench` run by `bench` | A test of the Perf tier that writes its figures to `artifacts/eval/pdf-layout-throughput.json` | The `bench` target arrives with WP-9.9 |
+| 2026-11-29 | 5.4 | DOC, XLS, PPT through NPOI 2.8.1 | DOC and PPT through `WordBinaryReader` and `PowerPointBinaryReader` on `CompoundFile`; XLS through ExcelDataReader 3.9.0 (MIT) | NPOI 2.8 builds only once the project accepts its OSMF EULA, a maintenance fee for revenue-generating users above US$10,000 a year; accepting it is the owner's decision, so it was not. The pinned versions are corrected in design 01 and plan 00 |
+| 2026-11-29 | 5.4 | MSG through MsgReader 6.2.1 | `MsgParser` reads MS-OXMSG itself on `CompoundFile`; MsgReader is not used | MsgReader brings OpenMcdf, which is MPL-2.0, outside the permissive licences of `build/permitted-licences.txt` |
+| 2026-11-29 | 5.4 | Attachments parsed through `ParserSelector` | Through the first in-process parser of the attachment's format among the registered parsers; an attachment whose parser asks for isolation is skipped with a warning | A plugin reaches only the plugin SDK, not the selector in the infrastructure; and a parser running in the worker cannot hand a nested file to the parser host |
+| 2026-11-29 | 5.4 | PPTX body by z-order then position | By position, top to bottom then left to right, the order on the slide breaking ties; group shapes give their text | The plan's test is "reading order by position"; z-order is a total order, so position would never apply after it. Design 05 is corrected |
+| 2026-11-29 | 5.4 | An optional slide rendering request for a vision description (PPTX) | Not built; a slide's pictures go to vision enhancement as figures (WP-5.5) | Rendering a slide needs an office suite; the converter sidecar is the place for it once one is chosen |

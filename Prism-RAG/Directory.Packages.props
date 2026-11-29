@@ -133,11 +133,10 @@
     <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="PDFtoImage" Version="5.4.0" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
-    <PackageVersion Include="NPOI" Version="2.8.1" />
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="AngleSharp" Version="1.10.5" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="MimeKit" Version="5.0.0" />
-    <PackageVersion Include="MsgReader" Version="6.2.1" />
     <PackageVersion Include="VersOne.Epub" Version="3.3.6" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
     <!-- Must equal the SkiaSharp version: PDFtoImage brings an older one, which SkiaSharp refuses to load on Linux (WP-0.9). -->

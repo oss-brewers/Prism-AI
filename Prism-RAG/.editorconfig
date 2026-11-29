@@ -237,3 +237,7 @@ dotnet_diagnostic.CA2100.severity = none
 # RS0030: the tests of the guard drive its primary handler directly, with a client of their own, to see what it refuses before any connection.
 [tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
 dotnet_diagnostic.RS0030.severity = none
+
+# RS0030: the converter's tests hand it, through a substituted factory, a client over a scripted handler, as the factory would.
+[tests/PrismRag.Plugins.Parsing.Office.Tests/LegacyOfficeTests.cs]
+dotnet_diagnostic.RS0030.severity = none

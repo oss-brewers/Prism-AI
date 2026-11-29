@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "ppt",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0",
+    "pageCount": 1
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Slide 1",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Hello, World!!!",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "I am just a poor boy",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "This is Times New Roman",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Plain Text",
+      "order": 4
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

@@ -126,7 +126,7 @@ public sealed class XlsxParser : IDocumentParser
         return column - 1;
     }
 
-    private static void Emit(List<List<string>> rows, bool records, DocumentBuilder builder)
+    internal static void Emit(List<List<string>> rows, bool records, DocumentBuilder builder)
     {
         if (rows.Count == 0)
         {

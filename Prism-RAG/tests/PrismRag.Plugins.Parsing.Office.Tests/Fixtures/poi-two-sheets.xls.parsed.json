@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "xls",
+    "parserId": "office.legacy",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sheet1",
+      "order": 0
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><td>Sheet1A1</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Sheet1A1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Sheet2",
+      "order": 2
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><td>Sheet2A1</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Sheet2A1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 3
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

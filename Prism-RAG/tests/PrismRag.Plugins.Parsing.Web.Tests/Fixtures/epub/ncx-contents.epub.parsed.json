@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "epub",
+    "parserId": "web.epub",
+    "parserVersion": "1.0",
+    "title": "Bread at Home",
+    "author": "Morwenna Hale"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Making the dough",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Mix the flour, water, salt and yeast.",
+      "order": 1
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Knead for ten minutes",
+      "order": 2
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": true,
+      "text": "Leave to rise for an hour",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Baking",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Bake at 220 degrees for thirty minutes.",
+      "order": 5
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Loaf</th><th>Minutes</th></tr><tr><td>Tin</td><td>30</td></tr><tr><td>Rolls</td><td>15</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Loaf",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Minutes",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Tin",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "30",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Rolls",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "15",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 6
+    }
+  ],
+  "outline": [
+    {
+      "level": 1,
+      "title": "Making the dough",
+      "blockOrder": 0
+    },
+    {
+      "level": 1,
+      "title": "Baking",
+      "blockOrder": 4
+    }
+  ],
+  "images": [],
+  "warnings": []
+}

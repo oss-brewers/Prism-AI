@@ -23,6 +23,8 @@
   <ItemGroup Label="R2 parsing">
     <!-- The layout analyser on ONNX models (WP-5.2); it runs in the parser host. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <!-- The email parsers (WP-5.4). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="R1" Condition="'$(PrismRagParserHost)' != 'true'">

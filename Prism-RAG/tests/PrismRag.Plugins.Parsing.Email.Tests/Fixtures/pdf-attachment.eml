@@ -1,0 +1,40 @@
+From: Katherine Johnson <katherine@example.org>
+To: Dorothy Vaughan <dorothy@example.org>
+Subject: Trajectory report
+Date: Thu, 05 Nov 2026 08:00:00 +0000
+Message-ID: <attach-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain; charset=utf-8
+
+The report is attached.
+
+--mix
+Content-Type: application/pdf; name="report.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="report.pdf"
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIg
+NzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g
+Pj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxMDggPj4Kc3RyZWFtCkJUIC9GMSAxOCBU
+ZiA3MiA3MjAgVGQgKEFubnVhbCByZXBvcnQpIFRqIDAgLTI4IFRkIC9GMSAxMiBUZiAoUmV2ZW51
+ZSBncmV3IGJ5IHR3ZWx2ZSBwZXJjZW50IGluIDIwMjYuKSBUaiBFVAplbmRzdHJlYW0KZW5kb2Jq
+CjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0
+aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAw
+MDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEg
+MDAwMDAgbiAKMDAwMDAwMDQwMCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAw
+IFIgL0luZm8gPDwgL1RpdGxlIChBbm51YWwgcmVwb3J0KSAvQXV0aG9yIChGaW5hbmNlKSA+PiA+
+PgpzdGFydHhyZWYKNDcwCiUlRU9GCg==
+
+--mix
+Content-Type: application/x-unknown; name="data.bin"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="data.bin"
+
+AAECAwQ=
+
+--mix--

@@ -1,12 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The office parsers (plugin parsing.office, design document 05, section 7): Word and Excel files through OpenXML,
-    in process. Images go to the blob store. They build on the text parsers' document builder.
+    The office parsers (plugin parsing.office, design document 05, section 7): Word, Excel and PowerPoint through
+    OpenXML, in process; their 97-2003 formats through the legacy readers here (on the compound-file reader of the text
+    parsers) and ExcelDataReader, in the parser host; and the optional office converter over HTTP. Images go to the blob store. They build on the text
+    parsers' document builder.
   -->
 
   <ItemGroup>
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="ExcelDataReader" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
 
   <ItemGroup>
