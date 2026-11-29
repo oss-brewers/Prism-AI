@@ -59,7 +59,8 @@ internal static class ParserHostApplication
             new ParseRequestHandler(services.GetServices<IDocumentParser>(), services.GetRequiredService<RequestBlobStore>(), services.GetRequiredService<ParserHostOptions>()),
             new AnalyzePageRequestHandler(services.GetServices<ILayoutAnalyzer>(), services.GetRequiredService<ParserHostOptions>()),
             services.GetRequiredService<ILogger<HostLoop>>(),
-            new ThumbnailRequestHandler(services.GetServices<IThumbnailRenderer>()));
+            new ThumbnailRequestHandler(services.GetServices<IThumbnailRenderer>()),
+            new RenderPagesRequestHandler(services.GetServices<IPageRenderer>(), services.GetRequiredService<ParserHostOptions>()));
         return await loop.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 

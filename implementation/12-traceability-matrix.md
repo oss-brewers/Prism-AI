@@ -85,7 +85,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-PARSE-010 | 5.2, 5.3 | `PdfLayoutParserConformance`, `PdfLayoutQualityTests` |
 | FR-PARSE-011 | 3.8 | `PdfTextParserConformance`, `PdfTextThroughputBench` |
 | FR-PARSE-012 | 3.8, 5.3 | `PdfPageRangeTests`, `HeaderFooterRemoverTests`, `ContentsPageRemoverTests`, `ReadingOrderResolverTests` |
-| FR-PARSE-013, 014 | 5.6 | `VisionPdfParserConformance`, `DocumentIntelligenceParserConformance`, `RemoteParserConformance`, `ParserCatalogTests` |
+| FR-PARSE-013, 014 | 5.6 | `VisionPdfParserConformance`, `DocumentIntelligenceParserConformance`, `RemoteParserConformance`, `DoclingServeParserConformance`, `IngestionReaderAdapterTests`, `ParserCatalogTests`, `AlternativeParserEndToEndTests` |
 | FR-PARSE-020, 021, 023, 024 | 3.7 | `DocxParserTests`, `XlsxParserTests`, `HtmlParserTests`, `MarkdownParserTests` |
 | FR-PARSE-022, 025 | 5.4 | `PptxParserTests`, `LegacyOfficeParserTests`, `EmailParserTests`, `EpubParserConformance` |
 | FR-PARSE-026, 027, 030…032 | 5.5 | `ImageParserTests`, `AudioParserTests`, `VisionEnhancementStepTests`, `ThumbnailGeneratorTests`, `ImageEndpointsTests`, `FigureDescriptionEndToEndTests` |

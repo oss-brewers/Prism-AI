@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "docling.remote",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Tariffs",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "The new price applies from next month.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Every bill shows the old and the new price.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

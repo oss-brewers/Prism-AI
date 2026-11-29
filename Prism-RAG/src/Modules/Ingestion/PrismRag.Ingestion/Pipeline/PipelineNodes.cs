@@ -196,7 +196,9 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                 await using (content.ConfigureAwait(false))
                 {
                     var models = resolver is null ? null : new IngestionParserModels(resolver, handoff.Document);
-                    var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options, Models = models }, progress, cancellationToken).ConfigureAwait(false);
+                    var renderer = services.GetServices<IPageRenderer>().FirstOrDefault(candidate => candidate.Descriptor.Formats.Contains(file.Extension, StringComparer.OrdinalIgnoreCase));
+                    var pages = renderer is null ? null : new IngestionPageImages(services.GetService<ParserExecution>()?.For(renderer) ?? renderer, file, temporary);
+                    var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options, Models = models, Pages = pages }, progress, cancellationToken).ConfigureAwait(false);
                     foreach (var report in reports)
                     {
                         await context.AddEventAsync(new StageProgressEvent(NodeId, "parse", report.Fraction, report.Message), cancellationToken).ConfigureAwait(false);

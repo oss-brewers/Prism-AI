@@ -79,6 +79,9 @@ public abstract class DocumentParserFixture : ConformanceFixture
     /// <summary>The files with golden outputs. Each format the parser reads should have at least three.</summary>
     public abstract IReadOnlyList<ParserFixtureFile> Files { get; }
 
+    /// <summary>The request the kit sends, with what the parser stage would add, such as models or rendered pages.</summary>
+    public virtual ParseRequest Prepare(ParseRequest request) => request;
+
     /// <summary>Bytes the parser must refuse as malformed with <see cref="PermanentPortException"/>, with the extension they claim; none when every input is acceptable to it.</summary>
     public virtual IReadOnlyList<(string Extension, byte[] Content)> MalformedInputs => [];
 }
@@ -162,7 +165,7 @@ public abstract class DocumentParserConformanceTests<TFixture>(TFixture fixture)
         foreach (var (extension, content) in Fixture.MalformedInputs)
         {
             using var stream = new MemoryStream(content);
-            var request = Request($"malformed.{extension}", extension, stream, new ParserOptions());
+            var request = Fixture.Prepare(Request($"malformed.{extension}", extension, stream, new ParserOptions()));
 
             var act = () => Fixture.Parser.ParseAsync(request, new SynchronousProgress(_ => { }), Cancellation);
 
@@ -199,7 +202,7 @@ public abstract class DocumentParserConformanceTests<TFixture>(TFixture fixture)
     private async Task<ParsedDocument> ParseAsync(ParserFixtureFile file, IProgress<StageProgress>? progress = null, CancellationToken? cancellationToken = null)
     {
         await using var content = File.OpenRead(file.Path);
-        return await Fixture.Parser.ParseAsync(Request(file.Name, Extension(file.Path), content, file.Options), progress ?? new SynchronousProgress(_ => { }), cancellationToken ?? Cancellation);
+        return await Fixture.Parser.ParseAsync(Fixture.Prepare(Request(file.Name, Extension(file.Path), content, file.Options)), progress ?? new SynchronousProgress(_ => { }), cancellationToken ?? Cancellation);
     }
 
     /// <summary>Progress reported on the caller's thread, in order, unlike <see cref="Progress{T}"/>.</summary>

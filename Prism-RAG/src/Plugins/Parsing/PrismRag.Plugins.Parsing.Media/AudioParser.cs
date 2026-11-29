@@ -49,6 +49,7 @@ public sealed class AudioParser : IDocumentParser
         DisplayName = "Audio",
         Version = "1.0",
         Formats = ["wav", "mp3", "aac", "flac", "ogg", "m4a"],
+        RequiredModels = ModelCapabilities.SpeechToText,
         OptionsSchema = JsonSchemaDocument.Parse("""
             {"type":"object","properties":{
               "speechModel":{"type":"string","description":"The speech-to-text model, as model@instance@provider; the workspace's default when not set"},

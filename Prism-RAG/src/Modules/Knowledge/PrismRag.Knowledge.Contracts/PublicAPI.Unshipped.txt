@@ -330,15 +330,42 @@ PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.init -> void
 PrismRag.Knowledge.Contracts.KnowledgeErrors
 PrismRag.Knowledge.Contracts.KnowledgeResources
+PrismRag.Knowledge.Contracts.ParserCatalogItem
+PrismRag.Knowledge.Contracts.ParserCatalogItem.<Clone>$() -> PrismRag.Knowledge.Contracts.ParserCatalogItem!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Available.get -> bool
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Available.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Deconstruct(out string! Id, out string! DisplayName, out string! Version, out System.Collections.Generic.IReadOnlyList<string!>! Formats, out string! Isolation, out bool ProducesPositions, out System.Collections.Generic.IReadOnlyList<string!>! RequiredModels, out bool Available, out string? Reason, out System.Text.Json.JsonElement OptionsSchema) -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.DisplayName.get -> string!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.DisplayName.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Equals(PrismRag.Knowledge.Contracts.ParserCatalogItem? other) -> bool
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Formats.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Id.get -> string!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Id.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Isolation.get -> string!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Isolation.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.OptionsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Knowledge.Contracts.ParserCatalogItem.OptionsSchema.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.ParserCatalogItem(string! Id, string! DisplayName, string! Version, System.Collections.Generic.IReadOnlyList<string!>! Formats, string! Isolation, bool ProducesPositions, System.Collections.Generic.IReadOnlyList<string!>! RequiredModels, bool Available, string? Reason, System.Text.Json.JsonElement OptionsSchema) -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.ProducesPositions.get -> bool
+PrismRag.Knowledge.Contracts.ParserCatalogItem.ProducesPositions.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Reason.get -> string?
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Reason.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.RequiredModels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.RequiredModels.init -> void
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Version.get -> string!
+PrismRag.Knowledge.Contracts.ParserCatalogItem.Version.init -> void
 PrismRag.Knowledge.Contracts.ParserSettings
 PrismRag.Knowledge.Contracts.ParserSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.ParserSettings!
-PrismRag.Knowledge.Contracts.ParserSettings.Deconstruct(out string? PageRanges, out bool? Ocr, out PrismRag.Knowledge.Contracts.VisionSettings? Vision, out string? SpeechModel) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.Deconstruct(out string? PageRanges, out bool? Ocr, out PrismRag.Knowledge.Contracts.VisionSettings? Vision, out string? SpeechModel, out string? ParserId) -> void
 PrismRag.Knowledge.Contracts.ParserSettings.Equals(PrismRag.Knowledge.Contracts.ParserSettings? other) -> bool
 PrismRag.Knowledge.Contracts.ParserSettings.Ocr.get -> bool?
 PrismRag.Knowledge.Contracts.ParserSettings.Ocr.init -> void
 PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.get -> string?
 PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.init -> void
-PrismRag.Knowledge.Contracts.ParserSettings.ParserSettings(string? PageRanges = null, bool? Ocr = null, PrismRag.Knowledge.Contracts.VisionSettings? Vision = null, string? SpeechModel = null) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.ParserId.get -> string?
+PrismRag.Knowledge.Contracts.ParserSettings.ParserId.init -> void
+PrismRag.Knowledge.Contracts.ParserSettings.ParserSettings(string? PageRanges = null, bool? Ocr = null, PrismRag.Knowledge.Contracts.VisionSettings? Vision = null, string? SpeechModel = null, string? ParserId = null) -> void
 PrismRag.Knowledge.Contracts.ParserSettings.SpeechModel.get -> string?
 PrismRag.Knowledge.Contracts.ParserSettings.SpeechModel.init -> void
 PrismRag.Knowledge.Contracts.ParserSettings.Vision.get -> PrismRag.Knowledge.Contracts.VisionSettings?
@@ -533,6 +560,9 @@ override PrismRag.Knowledge.Contracts.IndexerSettings.ToString() -> string!
 override PrismRag.Knowledge.Contracts.IngestibleDocument.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.IngestibleDocument.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.IngestibleDocument.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ParserCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ParserCatalogItem.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ParserCatalogItem.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ParserSettings.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ParserSettings.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ParserSettings.ToString() -> string!
@@ -605,6 +635,8 @@ static PrismRag.Knowledge.Contracts.IndexerSettings.operator !=(PrismRag.Knowled
 static PrismRag.Knowledge.Contracts.IndexerSettings.operator ==(PrismRag.Knowledge.Contracts.IndexerSettings? left, PrismRag.Knowledge.Contracts.IndexerSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.IngestibleDocument.operator !=(PrismRag.Knowledge.Contracts.IngestibleDocument? left, PrismRag.Knowledge.Contracts.IngestibleDocument? right) -> bool
 static PrismRag.Knowledge.Contracts.IngestibleDocument.operator ==(PrismRag.Knowledge.Contracts.IngestibleDocument? left, PrismRag.Knowledge.Contracts.IngestibleDocument? right) -> bool
+static PrismRag.Knowledge.Contracts.ParserCatalogItem.operator !=(PrismRag.Knowledge.Contracts.ParserCatalogItem? left, PrismRag.Knowledge.Contracts.ParserCatalogItem? right) -> bool
+static PrismRag.Knowledge.Contracts.ParserCatalogItem.operator ==(PrismRag.Knowledge.Contracts.ParserCatalogItem? left, PrismRag.Knowledge.Contracts.ParserCatalogItem? right) -> bool
 static PrismRag.Knowledge.Contracts.ParserSettings.operator !=(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.ParserSettings.operator ==(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsingMode.operator !=(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool

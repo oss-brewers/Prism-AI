@@ -317,6 +317,7 @@ public sealed class BuiltInPipelineResolverTests
         var vision = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(bare))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.GetProperty("vision");
 
         parser.GetProperty("ocr").GetBoolean().Should().BeFalse();
+        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings(ParserId: "vision.pdf") }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.GetProperty("parserId").GetString().Should().Be("vision.pdf");
         parser.GetProperty("speechModel").GetString().Should().Be("whisper@main@openai");
         parser.GetProperty("vision").GetProperty("model").GetString().Should().Be("gpt-4o@main@openai");
         parser.GetProperty("vision").GetProperty("prompt").GetString().Should().Be("Describe it.");

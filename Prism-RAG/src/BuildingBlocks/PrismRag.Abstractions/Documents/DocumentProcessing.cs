@@ -41,6 +41,9 @@ public sealed record ParserDescriptor
     /// <summary>Where it runs.</summary>
     public IsolationMode Isolation { get; init; } = IsolationMode.InProcess;
 
+    /// <summary>The models it calls through <see cref="ParseRequest.Models"/>, such as vision or speech-to-text; none for most parsers.</summary>
+    public ModelCapabilities RequiredModels { get; init; }
+
     /// <summary>True when its blocks carry positions.</summary>
     public bool ProducesPositions { get; init; }
 
@@ -98,6 +101,70 @@ public sealed record ParseRequest
 
     /// <summary>The models the parser may call, given by the parser stage in the worker; null in the parser host, which reaches no model.</summary>
     public IParserModels? Models { get; init; }
+
+    /// <summary>
+    /// The pages of the file as images, rendered where native code may run, given by the parser stage in the worker for a
+    /// format a page renderer reads; null otherwise.
+    /// </summary>
+    public IPageImages? Pages { get; init; }
+}
+
+/// <summary>The pages of the file being parsed, as images: rendered in the parser host when the renderer asks for it.</summary>
+public interface IPageImages
+{
+    /// <summary>Renders pages, counted from zero, at a resolution; pages past the end are left out.</summary>
+    /// <exception cref="Errors.PermanentPortException">The file cannot be rendered.</exception>
+    Task<IReadOnlyList<PageImage>> RenderAsync(IReadOnlyList<int> pageIndexes, int dpi, CancellationToken cancellationToken);
+}
+
+/// <summary>What a page renderer is and which files it renders.</summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record PageRendererDescriptor
+{
+    /// <summary>The id of the renderer, for example <c>pdf.pages</c>.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>The formats it renders, as lower-case file extensions without the dot.</summary>
+    public required IReadOnlyList<string> Formats { get; init; }
+
+    /// <summary>Where it runs; one that loads native code asks for the parser host.</summary>
+    public IsolationMode Isolation { get; init; } = IsolationMode.InProcess;
+}
+
+/// <summary>Pages of a file to render.</summary>
+/// <param name="File">What is known about the file.</param>
+/// <param name="Content">The content. The caller disposes it.</param>
+/// <param name="PageIndexes">The pages, counted from zero.</param>
+/// <param name="Dpi">The resolution.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record PageRenderRequest(SourceFileInfo File, Stream Content, IReadOnlyList<int> PageIndexes, int Dpi);
+
+/// <summary>Renders pages of a document as PNG images, for the parsers that read pages as pictures (WP-5.6). A plugin registers one as a service.</summary>
+public interface IPageRenderer
+{
+    /// <summary>What the renderer is.</summary>
+    PageRendererDescriptor Descriptor { get; }
+
+    /// <summary>Renders the pages asked for; pages past the end are left out.</summary>
+    /// <exception cref="Errors.PermanentPortException">The file cannot be rendered.</exception>
+    Task<IReadOnlyList<PageImage>> RenderAsync(PageRenderRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>Whether a parser can be used now, and why not when it cannot (FR-PARSE-014).</summary>
+/// <param name="IsAvailable">True when it can.</param>
+/// <param name="Reason">Why it cannot, for the catalogue.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ParserAvailability(bool IsAvailable, string? Reason = null)
+{
+    /// <summary>Available.</summary>
+    public static ParserAvailability Available { get; } = new(true);
+}
+
+/// <summary>A parser that can tell whether it can be used, such as one whose service must be configured first.</summary>
+public interface IParserAvailability
+{
+    /// <summary>Whether it can be used now.</summary>
+    ParserAvailability Availability { get; }
 }
 
 /// <summary>
@@ -109,6 +176,10 @@ public interface IParserModels
     /// <summary>A transcriber for the speech-to-text model named (<c>model@instance@provider</c>), or for the workspace's default when none is.</summary>
     /// <exception cref="Errors.PermanentPortException">The model cannot be resolved or cannot transcribe.</exception>
     Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken cancellationToken);
+
+    /// <summary>A chat client for the vision model named (<c>model@instance@provider</c>), or for the workspace's default vision model when none is.</summary>
+    /// <exception cref="Errors.PermanentPortException">The model cannot be resolved or cannot see images.</exception>
+    Task<IChatClient> GetVisionChatClientAsync(string? model, CancellationToken cancellationToken);
 }
 
 /// <summary>What a thumbnail renderer is and which files it renders.</summary>

@@ -246,11 +246,13 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Parsing.Vision` | `VisionPdfParser` | Renders pages (parser host), sends each to a vision chat model with a transcription prompt, maps returned Markdown to blocks with page-level positions; page concurrency bounded by the model's rate limit |
+| `PrismRag.Abstractions` | `IPageImages` (on `ParseRequest.Pages`), `IPageRenderer`, `IParserModels.GetVisionChatClientAsync`, `IParserAvailability`, `ParserDescriptor.RequiredModels` | Pages rendered for a parser in the worker; the vision model; availability with a reason |
+| `PrismRag.Plugins.Parsing.Pdf`, `PrismRag.Infrastructure`, `PrismRag.ParserHost` | `PdfPageImageRenderer`; `RenderPagesMessage`, `OutOfProcessPageRenderer`, `ParserHostCalls`; `RenderPagesRequestHandler` | The parser host operation `render-pages` |
+| `PrismRag.Plugins.Parsing.Vision` | `VisionPdfParser` | Renders pages (parser host, through `ParseRequest.Pages`), sends each to a vision chat model with a transcription prompt, maps returned Markdown to blocks with page-level positions; at most `concurrency` pages with the model at once, the gateway's background lane waiting out its rate limit |
 | `PrismRag.Plugins.Parsing.DocumentIntelligence` | `DocumentIntelligenceParser` | Calls the cloud document-analysis service; maps paragraphs, roles, tables, figures and bounding polygons to the common model; polling with resilience |
-| `PrismRag.Plugins.Parsing.Docling` | `RemoteParser` + **remote parser protocol** | `POST /parse` (multipart file + options) → job id; `GET /jobs/{id}` → status; result as the `ParsedDocument` JSON or a mapped vendor format; adapters for one open-source parsing service |
-| `PrismRag.Plugins.Parsing.MarkItDown` | `IngestionReaderAdapter` | Adapts an ecosystem document reader to `IDocumentParser` (preview dependency confined to this project; listed in `PreviewAdapters.txt`) |
-| `PrismRag.Knowledge` | `GET /catalog/parsers` | Descriptors with availability (plugin loaded, configuration valid, model available) |
+| `PrismRag.Plugins.Parsing.Docling` | `RemoteParser` + **remote parser protocol** | `POST /parse` (multipart file + options) → job id; `GET /jobs/{id}` → status; result as the `ParsedDocument` JSON; or docling-serve (`/v1/convert/file/async`, `/v1/status/poll`, `/v1/result`), its Markdown mapped as the Markdown parser maps a file |
+| `PrismRag.Plugins.Parsing.MarkItDown` | `IngestionReaderAdapter`, `MarkItDownPlugin` | Adapts an ecosystem document reader to `IDocumentParser` (preview dependency confined to this project; listed in `PreviewAdapters.txt`); registered only when the `markitdown` program or an MCP server is configured; not compiled into the hosts (a dynamic plugin), so that no host resolves the preview library |
+| `PrismRag.Knowledge` | `GET /catalog/parsers` (`ListParsersHandler`, `ParserCatalogItem`); `ParserSettings.ParserId` | Descriptors with availability and a reason (configuration valid, parser host up, a default model of the kind needed); a dataset names the parser it uses |
 
 **Tests**
 
@@ -260,6 +262,7 @@
 | `DocumentIntelligenceParserConformance` | Conformance (recorded HTTP) | roles mapped to block kinds · table cells with spans · polygons converted to boxes · throttling surfaced as `ThrottledPortException` |
 | `RemoteParserConformance` | Conformance (fake remote service) | job polling · timeout · service error mapping · result mapping |
 | `ParserCatalogTests` | Component | unavailable back-end reported as unavailable with reason and not selectable |
+| `DoclingServeParserConformance`, `IngestionReaderAdapterTests`, `RenderPagesOperationTests`, `OutOfProcessPageRendererTests`, `PdfPageImageRendererTests`, `AlternativeParserEndToEndTests` | Conformance, Unit, Component, Integration | the docling-serve adapter · the reader's elements mapped · the parser host operation and its failures · a dataset that names the remote parser has its files read by it |
 
 **Coverage:** ≥ 80 % line · **Verify:** `test-conformance`
 

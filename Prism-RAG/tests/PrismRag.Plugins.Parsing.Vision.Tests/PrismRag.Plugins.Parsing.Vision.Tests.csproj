@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The vision-model PDF parser: the parser kit with a scripted vision model and pages rendered in this process, and its own tests. -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the kit (Conformance) and the parser's own behaviour (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Vision/PrismRag.Plugins.Parsing.Vision.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

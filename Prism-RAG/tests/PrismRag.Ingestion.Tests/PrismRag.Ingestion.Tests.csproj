@@ -34,6 +34,9 @@
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.DocumentIntelligence/PrismRag.Plugins.Parsing.DocumentIntelligence.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Vision/PrismRag.Plugins.Parsing.Vision.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Docling/PrismRag.Plugins.Parsing.Docling.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />

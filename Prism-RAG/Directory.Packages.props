@@ -138,6 +138,8 @@
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="MimeKit" Version="5.0.0" />
     <PackageVersion Include="VersOne.Epub" Version="3.3.6" />
+    <!-- A preview package, confined to the MarkItDown adapter (build/PreviewAdapters.txt; ADR-019). -->
+    <PackageVersion Include="Microsoft.Extensions.DataIngestion.MarkItDown" Version="11.0.0-preview.1.26560.3" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
     <!-- Must equal the SkiaSharp version: PDFtoImage brings an older one, which SkiaSharp refuses to load on Linux (WP-0.9). -->
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />

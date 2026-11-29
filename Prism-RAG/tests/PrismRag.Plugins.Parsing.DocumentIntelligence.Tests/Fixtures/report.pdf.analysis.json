@@ -1,0 +1,112 @@
+{
+  "status": "succeeded",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-layout",
+    "content": "Energy report 2026\nAnnual energy report\n1 Introduction\nThe report covers the energy sources of the region.\nTable 1: Output by source\nSource Share Solar 31 % Wind 24 %\nFigure 1: The grid of the region\n2 Sources\nSolar and wind produced more than half of the electricity.",
+    "languages": [{ "locale": "en", "confidence": 0.98, "spans": [{ "offset": 0, "length": 300 }] }],
+    "pages": [
+      { "pageNumber": 1, "width": 8.2639, "height": 11.6944, "unit": "inch" },
+      { "pageNumber": 2, "width": 8.2639, "height": 11.6944, "unit": "inch" }
+    ],
+    "paragraphs": [
+      {
+        "role": "pageHeader",
+        "content": "Energy report 2026",
+        "spans": [{ "offset": 0, "length": 18 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 0.5, 2.4, 0.5, 2.4, 0.62, 1.0, 0.62] }]
+      },
+      {
+        "role": "title",
+        "content": "Annual energy report",
+        "spans": [{ "offset": 19, "length": 20 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 1.18, 4.37, 1.18, 4.37, 1.42, 1.0, 1.42] }]
+      },
+      {
+        "role": "sectionHeading",
+        "content": "1 Introduction",
+        "spans": [{ "offset": 40, "length": 14 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 1.73, 2.48, 1.73, 2.48, 1.89, 1.0, 1.89] }]
+      },
+      {
+        "content": "The report covers the energy sources of the region.",
+        "spans": [{ "offset": 55, "length": 51 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 2.08, 5.89, 2.08, 5.89, 2.57, 1.0, 2.57] }]
+      },
+      {
+        "content": "Table 1: Output by source",
+        "spans": [{ "offset": 107, "length": 25 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 2.8, 3.0, 2.8, 3.0, 2.95, 1.0, 2.95] }]
+      },
+      {
+        "content": "Source",
+        "spans": [{ "offset": 133, "length": 6 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 3.0, 2.0, 3.0, 2.0, 3.2, 1.0, 3.2] }]
+      },
+      {
+        "content": "Share",
+        "spans": [{ "offset": 140, "length": 5 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [2.0, 3.0, 3.0, 3.0, 3.0, 3.2, 2.0, 3.2] }]
+      },
+      {
+        "content": "Figure 1: The grid of the region",
+        "spans": [{ "offset": 166, "length": 32 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 6.1, 3.6, 6.1, 3.6, 6.25, 1.0, 6.25] }]
+      },
+      {
+        "role": "sectionHeading",
+        "content": "2 Sources",
+        "spans": [{ "offset": 199, "length": 9 }],
+        "boundingRegions": [{ "pageNumber": 2, "polygon": [1.0, 1.11, 2.06, 1.11, 2.06, 1.28, 1.0, 1.28] }]
+      },
+      {
+        "content": "Solar and wind produced more than half of the electricity.",
+        "spans": [{ "offset": 209, "length": 58 }],
+        "boundingRegions": [{ "pageNumber": 2, "polygon": [1.0, 1.47, 5.42, 1.47, 5.42, 1.77, 1.0, 1.77] }]
+      },
+      {
+        "role": "pageFooter",
+        "content": "Page 2",
+        "spans": [{ "offset": 268, "length": 6 }],
+        "boundingRegions": [{ "pageNumber": 2, "polygon": [3.9, 11.0, 4.4, 11.0, 4.4, 11.12, 3.9, 11.12] }]
+      }
+    ],
+    "tables": [
+      {
+        "rowCount": 3,
+        "columnCount": 2,
+        "spans": [{ "offset": 133, "length": 32 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 3.0, 3.0, 3.0, 3.0, 3.8, 1.0, 3.8] }],
+        "caption": { "content": "Table 1: Output by source", "elements": ["/paragraphs/4"] },
+        "cells": [
+          {
+            "kind": "columnHeader",
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": "Source",
+            "elements": ["/paragraphs/5"]
+          },
+          {
+            "kind": "columnHeader",
+            "rowIndex": 0,
+            "columnIndex": 1,
+            "content": "Share",
+            "elements": ["/paragraphs/6"]
+          },
+          { "rowIndex": 1, "columnIndex": 0, "content": "Solar" },
+          { "rowIndex": 1, "columnIndex": 1, "content": "31 %" },
+          { "rowIndex": 2, "columnIndex": 0, "content": "Wind" },
+          { "rowIndex": 2, "columnIndex": 1, "content": "24 %" }
+        ]
+      }
+    ],
+    "figures": [
+      {
+        "id": "1.1",
+        "spans": [{ "offset": 166, "length": 32 }],
+        "boundingRegions": [{ "pageNumber": 1, "polygon": [1.0, 4.0, 6.0, 4.0, 6.0, 6.0, 1.0, 6.0] }],
+        "caption": { "content": "Figure 1: The grid of the region", "elements": ["/paragraphs/7"] }
+      }
+    ]
+  }
+}

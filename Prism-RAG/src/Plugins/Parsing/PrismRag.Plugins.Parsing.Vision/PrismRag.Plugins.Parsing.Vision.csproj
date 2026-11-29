@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    PDF through a vision model (plugin parsing.vision, design document 05, section 6.1): the pages are rendered in the
+    parser host, transcribed as Markdown by the vision model the parser stage hands over, and read as the Markdown parser
+    reads a file. Its own code is managed; PdfPig counts and measures the pages.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

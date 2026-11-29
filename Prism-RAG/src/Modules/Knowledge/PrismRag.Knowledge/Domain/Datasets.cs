@@ -111,6 +111,11 @@ internal static class ParsingModeDefaults
             failures.Add(new("parser.vision.prompt", "The prompt is at most 4,000 characters."));
         }
 
+        if (mode.Parser.ParserId is { } parserId && !ParserIds.IsValid(parserId))
+        {
+            failures.Add(new("parser.parserId", "Name the parser by its id in the catalogue, such as vision.pdf."));
+        }
+
         if (mode.Parser.SpeechModel is { } speech && !ModelRef.TryParse(speech, out _))
         {
             failures.Add(new("parser.speechModel", "Name the speech-to-text model as model@instance@provider."));
@@ -118,6 +123,15 @@ internal static class ParsingModeDefaults
 
         return failures.Count > 0 ? new ValidationError(failures, KnowledgeErrors.DatasetInvalid) : mode;
     }
+}
+
+/// <summary>The id of a parser, as the catalogue gives it: lower-case words joined by dots or hyphens, such as <c>document-intelligence.layout</c>.</summary>
+internal static partial class ParserIds
+{
+    public static bool IsValid(string text) => text.Length <= 100 && Pattern().IsMatch(text);
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[a-z0-9]+([.-][a-z0-9]+)*$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex Pattern();
 }
 
 /// <summary>Page ranges such as <c>1-10,15</c>: positive numbers, each range from a lower to a higher page.</summary>

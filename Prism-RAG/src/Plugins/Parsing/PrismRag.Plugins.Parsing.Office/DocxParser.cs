@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -259,34 +258,7 @@ public sealed class DocxParser(IBlobStore blobs) : IDocumentParser
             Builder.Add(order => new TableBlock(Html(cells), cells) { Order = order });
         }
 
-        private static string Html(List<Abstractions.Documents.TableCell> cells)
-        {
-            var html = new StringBuilder("<table>");
-            foreach (var row in cells.GroupBy(cell => cell.Row).OrderBy(group => group.Key))
-            {
-                html.Append("<tr>");
-                foreach (var cell in row.OrderBy(cell => cell.Column))
-                {
-                    var tag = cell.IsHeader ? "th" : "td";
-                    html.Append('<').Append(tag);
-                    if (cell.RowSpan > 1)
-                    {
-                        html.Append(CultureInfo.InvariantCulture, $" rowspan=\"{cell.RowSpan}\"");
-                    }
-
-                    if (cell.ColumnSpan > 1)
-                    {
-                        html.Append(CultureInfo.InvariantCulture, $" colspan=\"{cell.ColumnSpan}\"");
-                    }
-
-                    html.Append('>').Append(WebUtility.HtmlEncode(cell.Text)).Append("</").Append(tag).Append('>');
-                }
-
-                html.Append("</tr>");
-            }
-
-            return html.Append("</table>").ToString();
-        }
+        private static string Html(List<Abstractions.Documents.TableCell> cells) => TableHtml.Of(cells);
 
         private int? HeadingLevel(Paragraph paragraph, string? styleId)
         {

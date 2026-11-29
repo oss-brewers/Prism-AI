@@ -77,6 +77,8 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}/thumbnail", ThumbnailAsync).WithName("GetDocumentThumbnail").Produces(StatusCodes.Status200OK, contentType: "image/png")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
+        catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         var embedded = endpoints.MapApiGroup("public", "Knowledge").Protected();
         embedded.MapGet("/documents/{documentId}/images/{imageId}", EmbeddedImageAsync).WithName("GetEmbeddedDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
             .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");
@@ -180,6 +182,12 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         }
 
         return Results.Stream(stream, content.Value.MediaType, content.Value.FileName);
+    }
+
+    private static async Task<IResult> ParsersAsync(IDispatcher dispatcher, HttpContext context)
+    {
+        var parsers = await dispatcher.QueryAsync(new ListParsersQuery(), context.RequestAborted).ConfigureAwait(false);
+        return parsers.IsFailure ? parsers.Error.ToProblem() : Results.Ok(parsers.Value);
     }
 
     private static async Task<IResult> ImageAsync(string datasetId, string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)

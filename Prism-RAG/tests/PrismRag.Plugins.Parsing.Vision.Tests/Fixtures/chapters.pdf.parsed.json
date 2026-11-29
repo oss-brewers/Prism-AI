@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "vision.pdf",
+    "parserVersion": "1.0",
+    "pageCount": 5
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Page 1",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The text of page 1.",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Page 2",
+      "order": 2,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The text of page 2.",
+      "order": 3,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Page 3",
+      "order": 4,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The text of page 3.",
+      "order": 5,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Page 4",
+      "order": 6,
+      "position": {
+        "pageIndex": 3,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The text of page 4.",
+      "order": 7,
+      "position": {
+        "pageIndex": 3,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Page 5",
+      "order": 8,
+      "position": {
+        "pageIndex": 4,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The text of page 5.",
+      "order": 9,
+      "position": {
+        "pageIndex": 4,
+        "box": {
+          "left": 0,
+          "top": 0,
+          "right": 595,
+          "bottom": 842
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

@@ -70,12 +70,16 @@
     <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Parsing/">
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Docling/PrismRag.Plugins.Parsing.Docling.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.DocumentIntelligence/PrismRag.Plugins.Parsing.DocumentIntelligence.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Vision/PrismRag.Plugins.Parsing.Vision.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Processing/">
@@ -128,6 +132,10 @@
     <Project Path="tests/PrismRag.Plugins.Parsing.Office.Tests/PrismRag.Plugins.Parsing.Office.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Email.Tests/PrismRag.Plugins.Parsing.Email.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Media.Tests/PrismRag.Plugins.Parsing.Media.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Vision.Tests/PrismRag.Plugins.Parsing.Vision.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.DocumentIntelligence.Tests/PrismRag.Plugins.Parsing.DocumentIntelligence.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Docling.Tests/PrismRag.Plugins.Parsing.Docling.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/PrismRag.Plugins.Parsing.MarkItDown.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Pdf.Tests/PrismRag.Plugins.Parsing.Pdf.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Chunking.Tests/PrismRag.Plugins.Chunking.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />

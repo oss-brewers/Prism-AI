@@ -12,7 +12,7 @@ namespace PrismRag.ParserHost;
 /// kind, except one after which the process cannot carry on, such as running out of memory: then the loop ends with
 /// <see cref="ParserHostExitCodes.Fatal"/> and the worker sees the process exit.
 /// </summary>
-internal sealed partial class HostLoop(Stream input, Stream output, ParseRequestHandler parse, AnalyzePageRequestHandler analyze, ILogger<HostLoop> logger, ThumbnailRequestHandler? thumbnails = null)
+internal sealed partial class HostLoop(Stream input, Stream output, ParseRequestHandler parse, AnalyzePageRequestHandler analyze, ILogger<HostLoop> logger, ThumbnailRequestHandler? thumbnails = null, RenderPagesRequestHandler? pages = null)
 {
     private static readonly TimeSpan _stopWait = TimeSpan.FromSeconds(5);
 
@@ -59,13 +59,13 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
                     case PingMessage ping:
                         await writer.WriteAsync(PingHandler.Answer(ping), cancellationToken).ConfigureAwait(false);
                         break;
-                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage when message.Id is null:
+                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage when message.Id is null:
                         LogProtocolError(logger, "An operation came without an id.");
                         return ParserHostExitCodes.ProtocolError;
-                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage when running is { IsCompleted: false }:
+                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage when running is { IsCompleted: false }:
                         await writer.WriteAsync(new ErrorMessage(ParserHostErrorKind.Permanent, "The parser host runs one operation at a time.") { Id = message.Id }, cancellationToken).ConfigureAwait(false);
                         break;
-                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage:
+                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage:
                         running?.Dispose();
 #pragma warning disable CA2000 // The operation is disposed when the next one starts or the loop ends.
                         running = Start(message, writer, fatal, cancellationToken);
@@ -110,6 +110,7 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
                 ParseMessage request => await parse.RunAsync(request, progress, cancellationToken).ConfigureAwait(false),
                 AnalyzePageMessage request => await analyze.RunAsync(request, cancellationToken).ConfigureAwait(false),
                 ThumbnailMessage request => await (thumbnails ?? new ThumbnailRequestHandler([])).RunAsync(request, cancellationToken).ConfigureAwait(false),
+                RenderPagesMessage request => await (pages ?? new RenderPagesRequestHandler([], new ParserHostOptions())).RunAsync(request, cancellationToken).ConfigureAwait(false),
                 _ => throw new InvalidOperationException("Only operations are started."),
             };
         }

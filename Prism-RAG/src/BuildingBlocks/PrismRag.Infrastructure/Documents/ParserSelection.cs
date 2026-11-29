@@ -3,10 +3,11 @@ using PrismRag.Abstractions.Documents;
 
 namespace PrismRag.Infrastructure.Documents;
 
-/// <summary>A parser as the catalogue lists it: what it is and whether it can be used now.</summary>
+/// <summary>A parser as the catalogue lists it: what it is, whether it can be used now, and why not.</summary>
 /// <param name="Descriptor">What the parser is.</param>
-/// <param name="IsAvailable">False while the parser cannot run, for example while the parser host is down.</param>
-public sealed record ParserCatalogEntry(ParserDescriptor Descriptor, bool IsAvailable);
+/// <param name="IsAvailable">False while the parser cannot run, for example while the parser host is down or its service is not configured.</param>
+/// <param name="Reason">Why it cannot, when it cannot.</param>
+public sealed record ParserCatalogEntry(ParserDescriptor Descriptor, bool IsAvailable, string? Reason = null);
 
 /// <summary>
 /// The parsers the plugins registered, by id, in the order they were registered, with whether each can run now. It
@@ -41,11 +42,14 @@ public sealed class ParserRegistry
     /// <summary>The parser with the id, or null.</summary>
     public IDocumentParser? Find(string id) => _byId.GetValueOrDefault(id);
 
-    /// <summary>True when the parser can run now.</summary>
-    public bool IsAvailable(string id) => _byId.ContainsKey(id) && _isAvailable(id);
+    /// <summary>True when the parser can run now: the host says so, and so does the parser when it can tell.</summary>
+    public bool IsAvailable(string id) => _byId.TryGetValue(id, out var parser) && _isAvailable(id) && (parser as IParserAvailability)?.Availability.IsAvailable != false;
 
-    /// <summary>The catalogue: every parser with its availability.</summary>
-    public IReadOnlyList<ParserCatalogEntry> Catalog() => [.. _parsers.Select(parser => new ParserCatalogEntry(parser.Descriptor, IsAvailable(parser.Descriptor.Id)))];
+    /// <summary>The catalogue: every parser with its availability and, when it cannot be used, why.</summary>
+    public IReadOnlyList<ParserCatalogEntry> Catalog() =>
+        [.. _parsers.Select(parser => (parser as IParserAvailability)?.Availability is { IsAvailable: false } own
+            ? new ParserCatalogEntry(parser.Descriptor, false, own.Reason)
+            : new ParserCatalogEntry(parser.Descriptor, _isAvailable(parser.Descriptor.Id), _isAvailable(parser.Descriptor.Id) ? null : "It cannot run on this deployment now."))];
 }
 
 /// <summary>What the parser stage knows when it picks a parser for a file.</summary>

@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 5 | 0 | 0 | 9 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 6 | 0 | 0 | 8 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **48** | **0** | **0** | **68** |
+| **Total** |  | **131** | **15** | **49** | **0** | **0** | **67** |
 <!-- summary:end -->
 
 ## Work packages
@@ -137,7 +137,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | In review | 2026-11-29 |  | Complete; waits for WP-5.2, WP-3.8, and P11 and P13 in `todo.md`. The WP-5.3 commit on master; reading order 1.000 and table cell F1 0.951 on the generated set; see the record |
 | 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.4 commit on master; DOC, XLS, PPT, PPTX, EML, MSG and EPUB have three fixtures each with reviewed golden files; see the record |
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | In review | 2026-11-29 |  | Complete; waits for WP-5.2. The WP-5.5 commit on master; a figure is chunked with its image and its description, and the image served by the API; see the record |
-| 5.6 | Alternative parser plugins | L | 5.1 | Not started |  |  |  |
+| 5.6 | Alternative parser plugins | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.6 commit on master; a dataset that names an alternative parser has its files read by it; see the record |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | Not started |  |  |  |
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | Not started |  |  |  |
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | Not started |  |  |  |
@@ -1171,6 +1171,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.6 — Alternative parser plugins
+
+**State on 2026-11-29:** complete; waits for WP-5.1. Choosing a parser per document waits for a route that sets a document's overrides (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `IPageImages` on `ParseRequest.Pages`, `IPageRenderer`, `IParserModels.GetVisionChatClientAsync`, `IParserAvailability` and `ParserAvailability`, `ParserDescriptor.RequiredModels` | `src/BuildingBlocks/PrismRag.Abstractions/Documents` |
+| The parser host operation `render-pages`: `RenderPagesMessage`, `RenderedPage`, `OutOfProcessPageRenderer`, `ParserHostCalls`, `ParserExecution.For(IPageRenderer)`, the child's `RenderPagesRequestHandler`; `PdfPageImageRenderer` | `src/BuildingBlocks/PrismRag.Infrastructure/ParserHosting`, `src/Hosts/PrismRag.ParserHost`, `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf` |
+| The plugins `parsing.vision` (`VisionPdfParser`), `parsing.document-intelligence` (`DocumentIntelligenceParser`), `parsing.docling` (`RemoteParser`, the remote parser protocol and docling-serve) and `parsing.markitdown` (`IngestionReaderAdapter`) | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.{Vision,DocumentIntelligence,Docling,MarkItDown}` |
+| `IngestionPageImages` and the vision client of `IngestionParserModels`, in the parser stage; `ParserRegistry` and the selection honour a parser's availability | `src/Modules/Ingestion`, `src/BuildingBlocks/PrismRag.Infrastructure/Documents` |
+| `GET /catalog/parsers` (`ListParsersHandler`, `ParserCatalogItem`); `ParserSettings.ParserId` | `src/Modules/Knowledge` |
+| `TableHtml` in the text parsers, used by the DOCX parser and the document-analysis parser | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text` |
+| Design 03 section 7.4, design 05 sections 5.3 and 6.1, the pinned packages of design 01 and plan 00, the user guide's alternative parsers; the API description and both clients | `design/`, `implementation/`, `docs/guide/parsing-and-chunking.md`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `VisionPdfParserConformance` (scripted vision model, pages rendered in the test), `DocumentIntelligenceParserConformance` (recorded answers), `RemoteParserConformance` and `DoclingServeParserConformance` (a service in the test), `ParserCatalogTests`; with the parsers' unit tests, `IngestionReaderAdapterTests`, `RenderPagesOperationTests`, `OutOfProcessPageRendererTests` and `PdfPageImageRendererTests`: all pass |
+| Done when | `AlternativeParserEndToEndTests` (Integration): a dataset whose parser settings name `docling.remote` has a PDF read by the service and chunked from its Markdown; the other parsers are chosen the same way, through `parserId` |
+| `verify`, every tier, the coverage gate | All pass: `verify` (the architecture tests 370); unit 2,770, component 597, conformance 996, integration 134, E2E 14, security 14, UI 6, eval, the release check; the adapter's branch tests added for coverage rerun with their project; the vision plugin at 96.85 % of lines and 91.67 % of branches, document analysis 95.94 % and 81.51 %, the remote parser 96.67 % and 77.78 %, MarkItDown 80.73 % and 75.93 %; changed lines 1,653 of 1,715 covered (96.38 %) |
+
+**Found on the way.** The vision parser must call a model, which only the worker reaches, and render pages, which only the parser host may do; so it runs in the worker and has its pages rendered for it through `ParseRequest.Pages`, a new parser host operation. The datasets could not name a parser at all, so `parserId` joined their parser settings. A first page loop could send pages to the model out of order under parallelism; groups of pages are now rendered and sent in turn. The answers the document-analysis tests replay are written by hand in the service's format, not recorded from the service. Compiled into the hosts, the MarkItDown adapter brought its preview library into every host, which `deps-check` refuses; it is now a dynamic plugin, which the architecture tests reference directly so that their rules still see it.
+
 ### WP-5.5 — Media parsing, image assets and vision enhancement
 
 **State on 2026-11-29:** complete; waits for WP-5.2. Rendering whole slides as thumbnails or for vision is not built (see the deviations).
@@ -2042,3 +2064,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.5 | Image routes "embed-token readable" | A route of its own under `/api/v1/public`, for embed tokens alone, which asks `IEmbedResourceDatasets` (Identity contracts) for the datasets of the resource the token opens; Conversations implements it for assistants | The module graph lets Knowledge depend on neither Conversations nor Agents; a session is refused on the public routes, as on every public route |
 | 2026-11-29 | 5.5 | (not in the plan) | Dataset parser settings `ocr`, `vision` and `speechModel`, the parser node's schema with them, `ChunkView.ImageId` and `TableBlock.Description` | Without them the features could not be configured, a chunk could not show its image, and a table could not keep its description |
 | 2026-11-29 | 5.5 | Vision calls cached by (image hash, prompt hash, model) | Cached so, under the document as a stage result (`stage/vision`) | The cache goes with the document when it is deleted |
+| 2026-11-29 | 5.6 | `VisionPdfParser` renders pages in the parser host | It runs in the worker and has its pages rendered in the parser host through `ParseRequest.Pages` (`IPageRenderer`, the protocol operation `render-pages`); the model through `IParserModels.GetVisionChatClientAsync` | The parser host reaches no model, and the worker runs no native code |
+| 2026-11-29 | 5.6 | `DocumentIntelligenceParser`: figures mapped to the common model | A figure gives its caption as a paragraph; its picture is not fetched | The layout result carries no image bytes; fetching each figure is a call of its own, left for when a deployment asks for it |
+| 2026-11-29 | 5.6 | `DocumentIntelligenceParserConformance` on recorded HTTP | On answers written by hand in the service's result format | No account of the service was available to record from |
+| 2026-11-29 | 5.6 | Docling: "a mapped vendor format" | docling-serve's Markdown result, read as the Markdown parser reads a file | The Markdown keeps headings, lists and tables, which is what the common model takes; its JSON document model would add only positions |
+| 2026-11-29 | 5.6 | `IngestionReaderAdapter` for an ecosystem reader | For the readers of `Microsoft.Extensions.DataIngestion`, with the MarkItDown reader (program or MCP server) registered only when configured; `Microsoft.Extensions.DataIngestion.MarkItDown` 11.0.0-preview.1.26560.3 pinned and listed in `PreviewAdapters.txt` with its tests; the plugin is not compiled into the hosts but added by a deployment as a dynamic plugin | The reader runs the MarkItDown tool, which a deployment installs itself; a preview library may not reach a host (`deps-check`) |
+| 2026-11-29 | 5.6 | Each alternative selected per dataset or document | Per dataset, through `ParserSettings.ParserId`; a document's overrides already carry parser settings, but no route sets them yet | The route of a document's overrides belongs with the chunk and document management of WP-5.11 |
+| 2026-11-29 | 5.6 | (not in the plan) | `IParserAvailability`, `ParserDescriptor.RequiredModels`, and a reason on each catalogue entry; the selection passes over an unavailable parser | The catalogue must say why a parser cannot be used, and the selection must not choose one that would fail |

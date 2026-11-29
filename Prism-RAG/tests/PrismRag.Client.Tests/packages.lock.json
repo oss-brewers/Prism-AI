@@ -895,12 +895,15 @@
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Media": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Vision": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
@@ -1037,12 +1040,15 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Media": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Vision": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
@@ -1099,6 +1105,20 @@
           "PrismRag.Plugins.Models.OpenAI.Common": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.parsing.docling": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.parsing.documentintelligence": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.parsing.email": {
         "type": "Project",
         "dependencies": {
@@ -1149,6 +1169,13 @@
           "Markdig": "[1.6.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )",
           "UTF.Unknown": "[2.8.0, )"
+        }
+      },
+      "prismrag.plugins.parsing.vision": {
+        "type": "Project",
+        "dependencies": {
+          "PdfPig": "[0.1.16, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.web": {

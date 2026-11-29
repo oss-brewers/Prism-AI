@@ -27,5 +27,6 @@ public sealed class ParsingPdfPlugin() : PrismRagPluginBase(PluginId, "PDF parse
         builder.AddDocumentParser<PdfTextParser>();
         builder.AddDocumentParser<PdfLayoutParser>();
         builder.Services.AddSingleton<IThumbnailRenderer, PdfThumbnailRenderer>();
+        builder.Services.AddSingleton<IPageRenderer, PdfPageImageRenderer>();
     }
 }

@@ -508,8 +508,16 @@ PrismRag.Abstractions.Documents.IKnowledgeCompiler.Descriptor.get -> PrismRag.Ab
 PrismRag.Abstractions.Documents.ILayoutAnalyzer
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.AnalyzeAsync(PrismRag.Abstractions.Documents.PageImage! page, PrismRag.Abstractions.Documents.LayoutOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.PageLayout!>!
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor!
+PrismRag.Abstractions.Documents.IPageImages
+PrismRag.Abstractions.Documents.IPageImages.RenderAsync(System.Collections.Generic.IReadOnlyList<int>! pageIndexes, int dpi, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.PageImage!>!>!
+PrismRag.Abstractions.Documents.IPageRenderer
+PrismRag.Abstractions.Documents.IPageRenderer.Descriptor.get -> PrismRag.Abstractions.Documents.PageRendererDescriptor!
+PrismRag.Abstractions.Documents.IPageRenderer.RenderAsync(PrismRag.Abstractions.Documents.PageRenderRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.PageImage!>!>!
+PrismRag.Abstractions.Documents.IParserAvailability
+PrismRag.Abstractions.Documents.IParserAvailability.Availability.get -> PrismRag.Abstractions.Documents.ParserAvailability!
 PrismRag.Abstractions.Documents.IParserModels
 PrismRag.Abstractions.Documents.IParserModels.GetSpeechToTextAsync(string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ISpeechToText!>!
+PrismRag.Abstractions.Documents.IParserModels.GetVisionChatClientAsync(string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.Extensions.AI.IChatClient!>!
 PrismRag.Abstractions.Documents.ITextAnalyzer
 PrismRag.Abstractions.Documents.ITextAnalyzer.Analyze(System.ReadOnlySpan<char> text, PrismRag.Abstractions.Documents.AnalysisMode mode) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.AnalyzedToken>!
 PrismRag.Abstractions.Documents.ITextAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.AnalyzerDescriptor!
@@ -660,6 +668,29 @@ PrismRag.Abstractions.Documents.PageLayout.PageIndex.init -> void
 PrismRag.Abstractions.Documents.PageLayout.PageLayout(int PageIndex, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutRegion!>! Regions) -> void
 PrismRag.Abstractions.Documents.PageLayout.Regions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutRegion!>!
 PrismRag.Abstractions.Documents.PageLayout.Regions.init -> void
+PrismRag.Abstractions.Documents.PageRenderRequest
+PrismRag.Abstractions.Documents.PageRenderRequest.<Clone>$() -> PrismRag.Abstractions.Documents.PageRenderRequest!
+PrismRag.Abstractions.Documents.PageRenderRequest.Content.get -> System.IO.Stream!
+PrismRag.Abstractions.Documents.PageRenderRequest.Content.init -> void
+PrismRag.Abstractions.Documents.PageRenderRequest.Deconstruct(out PrismRag.Abstractions.Documents.SourceFileInfo! File, out System.IO.Stream! Content, out System.Collections.Generic.IReadOnlyList<int>! PageIndexes, out int Dpi) -> void
+PrismRag.Abstractions.Documents.PageRenderRequest.Dpi.get -> int
+PrismRag.Abstractions.Documents.PageRenderRequest.Dpi.init -> void
+PrismRag.Abstractions.Documents.PageRenderRequest.Equals(PrismRag.Abstractions.Documents.PageRenderRequest? other) -> bool
+PrismRag.Abstractions.Documents.PageRenderRequest.File.get -> PrismRag.Abstractions.Documents.SourceFileInfo!
+PrismRag.Abstractions.Documents.PageRenderRequest.File.init -> void
+PrismRag.Abstractions.Documents.PageRenderRequest.PageIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Abstractions.Documents.PageRenderRequest.PageIndexes.init -> void
+PrismRag.Abstractions.Documents.PageRenderRequest.PageRenderRequest(PrismRag.Abstractions.Documents.SourceFileInfo! File, System.IO.Stream! Content, System.Collections.Generic.IReadOnlyList<int>! PageIndexes, int Dpi) -> void
+PrismRag.Abstractions.Documents.PageRendererDescriptor
+PrismRag.Abstractions.Documents.PageRendererDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.PageRendererDescriptor!
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Equals(PrismRag.Abstractions.Documents.PageRendererDescriptor? other) -> bool
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Formats.init -> void
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Id.get -> string!
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Id.init -> void
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Isolation.get -> PrismRag.Abstractions.Documents.IsolationMode
+PrismRag.Abstractions.Documents.PageRendererDescriptor.Isolation.init -> void
+PrismRag.Abstractions.Documents.PageRendererDescriptor.PageRendererDescriptor() -> void
 PrismRag.Abstractions.Documents.ParagraphBlock
 PrismRag.Abstractions.Documents.ParagraphBlock.Deconstruct(out string! Text) -> void
 PrismRag.Abstractions.Documents.ParagraphBlock.Equals(PrismRag.Abstractions.Documents.ParagraphBlock? other) -> bool
@@ -679,6 +710,8 @@ PrismRag.Abstractions.Documents.ParseRequest.Models.get -> PrismRag.Abstractions
 PrismRag.Abstractions.Documents.ParseRequest.Models.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.Options.get -> PrismRag.Abstractions.Documents.ParserOptions!
 PrismRag.Abstractions.Documents.ParseRequest.Options.init -> void
+PrismRag.Abstractions.Documents.ParseRequest.Pages.get -> PrismRag.Abstractions.Documents.IPageImages?
+PrismRag.Abstractions.Documents.ParseRequest.Pages.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.ParseRequest() -> void
 PrismRag.Abstractions.Documents.ParseRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Abstractions.Documents.ParseRequest.Workspace.init -> void
@@ -699,6 +732,15 @@ PrismRag.Abstractions.Documents.ParsedDocument.SchemaVersion.init -> void
 PrismRag.Abstractions.Documents.ParsedDocument.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>!
 PrismRag.Abstractions.Documents.ParsedDocument.Warnings.init -> void
 PrismRag.Abstractions.Documents.ParsedDocumentSerializer
+PrismRag.Abstractions.Documents.ParserAvailability
+PrismRag.Abstractions.Documents.ParserAvailability.<Clone>$() -> PrismRag.Abstractions.Documents.ParserAvailability!
+PrismRag.Abstractions.Documents.ParserAvailability.Deconstruct(out bool IsAvailable, out string? Reason) -> void
+PrismRag.Abstractions.Documents.ParserAvailability.Equals(PrismRag.Abstractions.Documents.ParserAvailability? other) -> bool
+PrismRag.Abstractions.Documents.ParserAvailability.IsAvailable.get -> bool
+PrismRag.Abstractions.Documents.ParserAvailability.IsAvailable.init -> void
+PrismRag.Abstractions.Documents.ParserAvailability.ParserAvailability(bool IsAvailable, string? Reason = null) -> void
+PrismRag.Abstractions.Documents.ParserAvailability.Reason.get -> string?
+PrismRag.Abstractions.Documents.ParserAvailability.Reason.init -> void
 PrismRag.Abstractions.Documents.ParserDescriptor
 PrismRag.Abstractions.Documents.ParserDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.ParserDescriptor!
 PrismRag.Abstractions.Documents.ParserDescriptor.DisplayName.get -> string!
@@ -715,6 +757,8 @@ PrismRag.Abstractions.Documents.ParserDescriptor.OptionsSchema.init -> void
 PrismRag.Abstractions.Documents.ParserDescriptor.ParserDescriptor() -> void
 PrismRag.Abstractions.Documents.ParserDescriptor.ProducesPositions.get -> bool
 PrismRag.Abstractions.Documents.ParserDescriptor.ProducesPositions.init -> void
+PrismRag.Abstractions.Documents.ParserDescriptor.RequiredModels.get -> PrismRag.Abstractions.Models.ModelCapabilities
+PrismRag.Abstractions.Documents.ParserDescriptor.RequiredModels.init -> void
 PrismRag.Abstractions.Documents.ParserDescriptor.Version.get -> string!
 PrismRag.Abstractions.Documents.ParserDescriptor.Version.init -> void
 PrismRag.Abstractions.Documents.ParserOptions
@@ -2297,6 +2341,12 @@ override PrismRag.Abstractions.Documents.PageImage.ToString() -> string!
 override PrismRag.Abstractions.Documents.PageLayout.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.PageLayout.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.PageLayout.ToString() -> string!
+override PrismRag.Abstractions.Documents.PageRenderRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.PageRenderRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.PageRenderRequest.ToString() -> string!
+override PrismRag.Abstractions.Documents.PageRendererDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.PageRendererDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.PageRendererDescriptor.ToString() -> string!
 override PrismRag.Abstractions.Documents.ParagraphBlock.<Clone>$() -> PrismRag.Abstractions.Documents.ParagraphBlock!
 override PrismRag.Abstractions.Documents.ParagraphBlock.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ParagraphBlock.GetHashCode() -> int
@@ -2307,6 +2357,9 @@ override PrismRag.Abstractions.Documents.ParseRequest.ToString() -> string!
 override PrismRag.Abstractions.Documents.ParsedDocument.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ParsedDocument.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.ParsedDocument.ToString() -> string!
+override PrismRag.Abstractions.Documents.ParserAvailability.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.ParserAvailability.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.ParserAvailability.ToString() -> string!
 override PrismRag.Abstractions.Documents.ParserDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.ParserDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.ParserDescriptor.ToString() -> string!
@@ -2734,6 +2787,10 @@ static PrismRag.Abstractions.Documents.PageImage.operator !=(PrismRag.Abstractio
 static PrismRag.Abstractions.Documents.PageImage.operator ==(PrismRag.Abstractions.Documents.PageImage? left, PrismRag.Abstractions.Documents.PageImage? right) -> bool
 static PrismRag.Abstractions.Documents.PageLayout.operator !=(PrismRag.Abstractions.Documents.PageLayout? left, PrismRag.Abstractions.Documents.PageLayout? right) -> bool
 static PrismRag.Abstractions.Documents.PageLayout.operator ==(PrismRag.Abstractions.Documents.PageLayout? left, PrismRag.Abstractions.Documents.PageLayout? right) -> bool
+static PrismRag.Abstractions.Documents.PageRenderRequest.operator !=(PrismRag.Abstractions.Documents.PageRenderRequest? left, PrismRag.Abstractions.Documents.PageRenderRequest? right) -> bool
+static PrismRag.Abstractions.Documents.PageRenderRequest.operator ==(PrismRag.Abstractions.Documents.PageRenderRequest? left, PrismRag.Abstractions.Documents.PageRenderRequest? right) -> bool
+static PrismRag.Abstractions.Documents.PageRendererDescriptor.operator !=(PrismRag.Abstractions.Documents.PageRendererDescriptor? left, PrismRag.Abstractions.Documents.PageRendererDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.PageRendererDescriptor.operator ==(PrismRag.Abstractions.Documents.PageRendererDescriptor? left, PrismRag.Abstractions.Documents.PageRendererDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.ParagraphBlock.operator !=(PrismRag.Abstractions.Documents.ParagraphBlock? left, PrismRag.Abstractions.Documents.ParagraphBlock? right) -> bool
 static PrismRag.Abstractions.Documents.ParagraphBlock.operator ==(PrismRag.Abstractions.Documents.ParagraphBlock? left, PrismRag.Abstractions.Documents.ParagraphBlock? right) -> bool
 static PrismRag.Abstractions.Documents.ParseRequest.operator !=(PrismRag.Abstractions.Documents.ParseRequest? left, PrismRag.Abstractions.Documents.ParseRequest? right) -> bool
@@ -2744,6 +2801,9 @@ static PrismRag.Abstractions.Documents.ParsedDocumentSerializer.Deserialize(Syst
 static PrismRag.Abstractions.Documents.ParsedDocumentSerializer.Deserialize(string! json) -> PrismRag.Abstractions.Documents.ParsedDocument!
 static PrismRag.Abstractions.Documents.ParsedDocumentSerializer.Serialize(PrismRag.Abstractions.Documents.ParsedDocument! document) -> string!
 static PrismRag.Abstractions.Documents.ParsedDocumentSerializer.SerializeToUtf8Bytes(PrismRag.Abstractions.Documents.ParsedDocument! document) -> byte[]!
+static PrismRag.Abstractions.Documents.ParserAvailability.Available.get -> PrismRag.Abstractions.Documents.ParserAvailability!
+static PrismRag.Abstractions.Documents.ParserAvailability.operator !=(PrismRag.Abstractions.Documents.ParserAvailability? left, PrismRag.Abstractions.Documents.ParserAvailability? right) -> bool
+static PrismRag.Abstractions.Documents.ParserAvailability.operator ==(PrismRag.Abstractions.Documents.ParserAvailability? left, PrismRag.Abstractions.Documents.ParserAvailability? right) -> bool
 static PrismRag.Abstractions.Documents.ParserDescriptor.operator !=(PrismRag.Abstractions.Documents.ParserDescriptor? left, PrismRag.Abstractions.Documents.ParserDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.ParserDescriptor.operator ==(PrismRag.Abstractions.Documents.ParserDescriptor? left, PrismRag.Abstractions.Documents.ParserDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.ParserOptions.operator !=(PrismRag.Abstractions.Documents.ParserOptions? left, PrismRag.Abstractions.Documents.ParserOptions? right) -> bool

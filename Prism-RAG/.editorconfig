@@ -241,3 +241,11 @@ dotnet_diagnostic.RS0030.severity = none
 # RS0030: the converter's tests hand it, through a substituted factory, a client over a scripted handler, as the factory would.
 [tests/PrismRag.Plugins.Parsing.Office.Tests/LegacyOfficeTests.cs]
 dotnet_diagnostic.RS0030.severity = none
+
+# CA1814: the reader library gives a table as a two-dimensional array of cells, which the test builds as it does.
+[tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/IngestionReaderAdapterTests.cs]
+dotnet_diagnostic.CA1814.severity = none
+
+# RS0030: the tests of the remote parsers hand them, through a substituted factory, clients over a service in the test, as the factory would.
+[tests/PrismRag.Plugins.Parsing.{DocumentIntelligence,Docling}.Tests/*.cs]
+dotnet_diagnostic.RS0030.severity = none

@@ -408,6 +408,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Markdown | `Markdig` 1.6.0 | BSD-2 |
 | Email | `MimeKit` 5.0.0 (EML); MSG through the platform's own reader on the same compound-file reader | MIT |
 | EPUB | `VersOne.Epub` 3.3.6 | Unlicense |
+| Ecosystem reader (optional adapter) | `Microsoft.Extensions.DataIngestion.MarkItDown` 11.0.0-preview.1.26560.3, confined to `PrismRag.Plugins.Parsing.MarkItDown` | MIT |
 | CSV | `CsvHelper` 34.1.0 | MS-PL / Apache-2.0 |
 | Images | `SkiaSharp` 4.157.0, with `SkiaSharp.NativeAssets.Linux.NoDependencies` pinned at the same version: `PDFtoImage` 5.4.0 asks for 4.150.1 of it, and SkiaSharp 4.157.0 refuses to load that native library (found by WP-0.9) | MIT |
 | Charset detection | `UTF.Unknown` 2.8.0 | MPL-1.1 / GPL-2 / LGPL-2.1 tri-licence (used under MPL) |

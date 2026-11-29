@@ -23,6 +23,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string PageRanges { get; set; }
 #endif
+        /// <summary>A parser of the catalogue to read every file with, such as `vision.pdf` (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ParserId { get; set; }
+#nullable restore
+#else
+        public string ParserId { get; set; }
+#endif
         /// <summary>The speech-to-text model of audio (`model@instance@provider`, FR-PARSE-027); the workspace&apos;s default when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -59,6 +67,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "ocr", n => { Ocr = n.GetBoolValue(); } },
                 { "pageRanges", n => { PageRanges = n.GetStringValue(); } },
+                { "parserId", n => { ParserId = n.GetStringValue(); } },
                 { "speechModel", n => { SpeechModel = n.GetStringValue(); } },
                 { "vision", n => { Vision = n.GetObjectValue<global::PrismRag.Client.Generated.Models.VisionSettings>(global::PrismRag.Client.Generated.Models.VisionSettings.CreateFromDiscriminatorValue); } },
             };
@@ -72,6 +81,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteBoolValue("ocr", Ocr);
             writer.WriteStringValue("pageRanges", PageRanges);
+            writer.WriteStringValue("parserId", ParserId);
             writer.WriteStringValue("speechModel", SpeechModel);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.VisionSettings>("vision", Vision);
         }

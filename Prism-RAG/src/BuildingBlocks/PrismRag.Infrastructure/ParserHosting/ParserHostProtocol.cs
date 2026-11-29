@@ -153,6 +153,7 @@ public sealed class ParserHostFrameWriter(Stream stream) : IDisposable
 [JsonDerivedType(typeof(ParseMessage), "parse")]
 [JsonDerivedType(typeof(AnalyzePageMessage), "analyze-page")]
 [JsonDerivedType(typeof(ThumbnailMessage), "thumbnail")]
+[JsonDerivedType(typeof(RenderPagesMessage), "render-pages")]
 [JsonDerivedType(typeof(PingMessage), "ping")]
 [JsonDerivedType(typeof(CancelMessage), "cancel")]
 [JsonDerivedType(typeof(ShutdownMessage), "shutdown")]
@@ -288,6 +289,42 @@ public sealed record ThumbnailMessage : ParserHostMessage
 /// <param name="Height">Its height in pixels.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ThumbnailResult(string File, string MediaType, int Width, int Height);
+
+/// <summary>
+/// Render pages of a file as images (WP-5.6). The child writes each page's PNG and the list of <see cref="RenderedPage"/>s
+/// into the output folder.
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record RenderPagesMessage : ParserHostMessage
+{
+    /// <summary>The page renderer to use.</summary>
+    public required string RendererId { get; init; }
+
+    /// <summary>What is known about the file.</summary>
+    public required ParserHostFile File { get; init; }
+
+    /// <summary>The full path of the source.</summary>
+    public required string SourcePath { get; init; }
+
+    /// <summary>The full path of the folder the result goes to.</summary>
+    public required string OutputDirectory { get; init; }
+
+    /// <summary>The pages, counted from zero.</summary>
+    public IReadOnlyList<int> PageIndexes { get; init; } = [];
+
+    /// <summary>The resolution.</summary>
+    public int Dpi { get; init; } = 150;
+}
+
+/// <summary>A page a render operation wrote: its image file, relative to the output folder, and its size.</summary>
+/// <param name="PageIndex">The page, counted from zero.</param>
+/// <param name="File">The image file.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="Width">Its width in pixels.</param>
+/// <param name="Height">Its height in pixels.</param>
+/// <param name="Dpi">The resolution it was rendered at.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record RenderedPage(int PageIndex, string File, string MediaType, int Width, int Height, int Dpi);
 
 /// <summary>Is the child responsive? Answered by an empty <see cref="ResultMessage"/>.</summary>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]

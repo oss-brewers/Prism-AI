@@ -6473,6 +6473,79 @@
         }
       }
     },
+    "/api/v1/catalog/parsers": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListParsers",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParserCatalogItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/documents/{documentId}/images/{imageId}": {
       "get": {
         "tags": [
@@ -12599,6 +12672,74 @@
         "additionalProperties": false,
         "description": "A page of a list, with the cursor of the next page when there is one."
       },
+      "ParserCatalogItem": {
+        "required": [
+          "id",
+          "displayName",
+          "version",
+          "formats",
+          "isolation",
+          "producesPositions",
+          "requiredModels",
+          "available",
+          "reason",
+          "optionsSchema"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id, as a dataset or document names it."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Its name for people."
+          },
+          "version": {
+            "type": "string",
+            "description": "Its version."
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The formats it reads."
+          },
+          "isolation": {
+            "type": "string",
+            "description": "Where it runs: \u0060inProcess\u0060, \u0060parserHost\u0060 or \u0060remote\u0060."
+          },
+          "producesPositions": {
+            "type": "boolean",
+            "description": "Whether its blocks carry positions."
+          },
+          "requiredModels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The kinds of model it calls, such as \u0060vision\u0060; none for most."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether it can be used now: its plugin is loaded, its configuration valid, and the models it calls have a default."
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it cannot, when it cannot."
+          },
+          "optionsSchema": {
+            "description": "The JSON Schema of its settings.",
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A parser as the catalogue lists it (FR-PARSE-014): what it is, and whether it can be used in the workspace now."
+      },
       "ParserSettings": {
         "type": "object",
         "properties": {
@@ -12633,6 +12774,13 @@
               "string"
             ],
             "description": "The speech-to-text model of audio (\u0060model@instance@provider\u0060, FR-PARSE-027); the workspace\u0027s default when not given."
+          },
+          "parserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A parser of the catalogue to read every file with, such as \u0060vision.pdf\u0060 (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file."
           }
         },
         "additionalProperties": false,

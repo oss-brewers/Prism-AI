@@ -6,6 +6,7 @@ using PrismRag.Client.Generated.Api.V1.Admin;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Assistants;
 using PrismRag.Client.Generated.Api.V1.Auth;
+using PrismRag.Client.Generated.Api.V1.Catalog;
 using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
 using PrismRag.Client.Generated.Api.V1.IngestionRuns;
@@ -50,6 +51,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder Auth
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.AuthRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The catalog property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder Catalog
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The datasets property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.DatasetsRequestBuilder Datasets

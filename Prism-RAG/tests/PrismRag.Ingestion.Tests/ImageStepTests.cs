@@ -254,6 +254,38 @@ public sealed class IngestionParserModelsTests
         models.Uses.Single().Should().Be(new ModelUse(IngestionParserModels.TranscriptionFeature, document.ToString()) { Lane = ModelLane.Background });
     }
 
+    [Fact]
+    public async Task A_vision_model__is_resolved_as_needing_vision_on_the_background_lane()
+    {
+        var models = new FakeModels { Chat = new ScriptedChatClient() };
+        var document = DocumentId.New();
+
+        var chat = await new IngestionParserModels(models, document).GetVisionChatClientAsync(null, TestContext.Current.CancellationToken);
+        var failing = () => new IngestionParserModels(new FakeModels(), document).GetVisionChatClientAsync("gpt-4o@main@openai", TestContext.Current.CancellationToken);
+
+        chat.Should().BeSameAs(models.Chat);
+        models.Uses.Single().Should().Be(new ModelUse(IngestionParserModels.VisionParsingFeature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background });
+        await failing.Should().ThrowAsync<PermanentPortException>();
+    }
+
+    [Fact]
+    public async Task The_pages_of_the_file__are_rendered_from_its_temporary_copy_each_time()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "prismrag-pages-" + Guid.CreateVersion7().ToString("N") + ".pdf");
+        await File.WriteAllBytesAsync(path, await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "report.pdf"), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        try
+        {
+            var pages = new IngestionPageImages(new PdfPageImageRenderer(), new SourceFileInfo("report.pdf", "pdf", new FileInfo(path).Length), path);
+
+            (await pages.RenderAsync([0], 72, TestContext.Current.CancellationToken)).Single().PageIndex.Should().Be(0);
+            (await pages.RenderAsync([1], 72, TestContext.Current.CancellationToken)).Single().PageIndex.Should().Be(1);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData("whisper")]
     [InlineData(null)]

@@ -71,6 +71,8 @@ public sealed class DatasetTests
         bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Select(error => error.Key).Should().BeEquivalentTo(["parser.vision.model", "parser.vision.prompt", "parser.speechModel"]);
         good.IsSuccess.Should().BeTrue();
         good.Value.Parser.Ocr.Should().BeFalse();
+        ParsingModeDefaults.Resolve(null, new ParserSettings(ParserId: "Vision PDF"), null, null).Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().Equal("parser.parserId");
+        ParsingModeDefaults.Resolve(null, new ParserSettings(ParserId: "document-intelligence.layout"), null, null).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

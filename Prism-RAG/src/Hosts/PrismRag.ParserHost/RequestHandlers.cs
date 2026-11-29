@@ -151,6 +151,56 @@ internal sealed class ThumbnailRequestHandler(IEnumerable<IThumbnailRenderer> re
     }
 }
 
+/// <summary>
+/// The operation <c>render-pages</c>: runs the named page renderer on the source, within the page and pixel limits of the
+/// host, and writes each page's image and the list of <see cref="RenderedPage"/>s (<see cref="ResultFile"/>) into the output
+/// folder.
+/// </summary>
+internal sealed class RenderPagesRequestHandler(IEnumerable<IPageRenderer> renderers, ParserHostOptions limits)
+{
+    /// <summary>The file of the list of pages in the output folder.</summary>
+    public const string ResultFile = "pages.json";
+
+    private readonly FrozenDictionary<string, IPageRenderer> _renderers = renderers.ToFrozenDictionary(renderer => renderer.Descriptor.Id, StringComparer.Ordinal);
+
+    public async Task<ParserHostMessage> RunAsync(RenderPagesMessage message, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var renderer = _renderers.GetValueOrDefault(message.RendererId)
+            ?? throw new PermanentPortException($"The parser host has no page renderer '{message.RendererId}'.");
+        if (!File.Exists(message.SourcePath))
+        {
+            throw new PermanentPortException("The parser host was given a source that does not exist.");
+        }
+
+        IReadOnlyList<PageImage> images;
+        var content = File.OpenRead(message.SourcePath);
+        await using (content.ConfigureAwait(false))
+        {
+            images = await renderer.RenderAsync(
+                new PageRenderRequest(new SourceFileInfo(message.File.FileName, message.File.Extension, message.File.Length, message.File.MediaType), content, [.. message.PageIndexes.Where(index => index < limits.MaximumPages)], message.Dpi),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        Directory.CreateDirectory(message.OutputDirectory);
+        var pages = new List<RenderedPage>();
+        foreach (var image in images)
+        {
+            if ((long)image.Width * image.Height > limits.MaximumPixelsPerPage)
+            {
+                throw new PermanentPortException($"Page {image.PageIndex + 1} has {(long)image.Width * image.Height} pixels, more than the limit of {limits.MaximumPixelsPerPage}; render it at a lower resolution.");
+            }
+
+            var file = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"page-{image.PageIndex:D5}.png");
+            await File.WriteAllBytesAsync(Path.Combine(message.OutputDirectory, file), image.Data.ToArray(), cancellationToken).ConfigureAwait(false);
+            pages.Add(new RenderedPage(image.PageIndex, file, image.MediaType, image.Width, image.Height, image.Dpi));
+        }
+
+        await File.WriteAllBytesAsync(Path.Combine(message.OutputDirectory, ResultFile), JsonSerializer.SerializeToUtf8Bytes(pages, ParserHostProtocol.SerializerOptions), cancellationToken).ConfigureAwait(false);
+        return new ResultMessage { ResultFile = ResultFile };
+    }
+}
+
 /// <summary>The operation <c>ping</c>: an empty result, from a process that reads its input.</summary>
 internal static class PingHandler
 {

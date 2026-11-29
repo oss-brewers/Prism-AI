@@ -28,7 +28,21 @@ public static class KnowledgeErrors
 /// <param name="Ocr">Whether the text of images is recognised (FR-PARSE-026); on when not given.</param>
 /// <param name="Vision">Whether, and how, a vision model describes figures and tables (FR-PARSE-030); off when not given.</param>
 /// <param name="SpeechModel">The speech-to-text model of audio (<c>model@instance@provider</c>, FR-PARSE-027); the workspace's default when not given.</param>
-public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null, VisionSettings? Vision = null, string? SpeechModel = null);
+/// <param name="ParserId">A parser of the catalogue to read every file with, such as <c>vision.pdf</c> (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file.</param>
+public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null, VisionSettings? Vision = null, string? SpeechModel = null, string? ParserId = null);
+
+/// <summary>A parser as the catalogue lists it (FR-PARSE-014): what it is, and whether it can be used in the workspace now.</summary>
+/// <param name="Id">Its id, as a dataset or document names it.</param>
+/// <param name="DisplayName">Its name for people.</param>
+/// <param name="Version">Its version.</param>
+/// <param name="Formats">The formats it reads.</param>
+/// <param name="Isolation">Where it runs: <c>inProcess</c>, <c>parserHost</c> or <c>remote</c>.</param>
+/// <param name="ProducesPositions">Whether its blocks carry positions.</param>
+/// <param name="RequiredModels">The kinds of model it calls, such as <c>vision</c>; none for most.</param>
+/// <param name="Available">Whether it can be used now: its plugin is loaded, its configuration valid, and the models it calls have a default.</param>
+/// <param name="Reason">Why it cannot, when it cannot.</param>
+/// <param name="OptionsSchema">The JSON Schema of its settings.</param>
+public sealed record ParserCatalogItem(string Id, string DisplayName, string Version, IReadOnlyList<string> Formats, string Isolation, bool ProducesPositions, IReadOnlyList<string> RequiredModels, bool Available, string? Reason, System.Text.Json.JsonElement OptionsSchema);
 
 /// <summary>Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text.</summary>
 /// <param name="Enabled">Whether it runs.</param>

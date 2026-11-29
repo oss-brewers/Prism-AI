@@ -23,6 +23,23 @@ internal sealed class IngestionParserModels(IModelResolver resolver, DocumentId 
 {
     public const string TranscriptionFeature = "ingestion.transcription";
 
+    public const string VisionParsingFeature = "ingestion.vision-parsing";
+
+    public async Task<IChatClient> GetVisionChatClientAsync(string? model, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await resolver.GetChatClientAsync(Reference(model), new ModelUse(VisionParsingFeature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException exception)
+        {
+            throw new PermanentPortException($"The vision model cannot be used: {exception.Message}", exception);
+        }
+    }
+
+    private static ModelRef? Reference(string? model) =>
+        string.IsNullOrWhiteSpace(model) ? null : ModelRef.TryParse(model, out var parsed) ? parsed : throw new PermanentPortException($"'{model}' is not a model reference. Write it as model@instance@provider.");
+
     public async Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken cancellationToken)
     {
         ModelRef? reference = null;
@@ -38,6 +55,25 @@ internal sealed class IngestionParserModels(IModelResolver resolver, DocumentId 
         catch (ModelResolutionException exception)
         {
             throw new PermanentPortException($"The speech-to-text model cannot be used: {exception.Message}", exception);
+        }
+    }
+}
+
+/// <summary>
+/// The pages of the file being parsed, rendered by the first page renderer of its format, in the parser host when the
+/// renderer asks for it (WP-5.6); the file is read again from its temporary copy for each call.
+/// </summary>
+/// <param name="renderer">The renderer, as the parser stage runs it.</param>
+/// <param name="file">What is known about the file.</param>
+/// <param name="path">The temporary copy of the file.</param>
+internal sealed class IngestionPageImages(IPageRenderer renderer, SourceFileInfo file, string path) : IPageImages
+{
+    public async Task<IReadOnlyList<PageImage>> RenderAsync(IReadOnlyList<int> pageIndexes, int dpi, CancellationToken cancellationToken)
+    {
+        var content = File.OpenRead(path);
+        await using (content.ConfigureAwait(false))
+        {
+            return await renderer.RenderAsync(new PageRenderRequest(file, content, pageIndexes, dpi), cancellationToken).ConfigureAwait(false);
         }
     }
 }

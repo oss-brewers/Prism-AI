@@ -176,6 +176,8 @@ internal sealed class ScriptedSpeech(Func<int, byte[], Transcript> answer) : ISp
         return Task.FromResult<ISpeechToText>(this);
     }
 
+    public Task<Microsoft.Extensions.AI.IChatClient> GetVisionChatClientAsync(string? model, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public async Task<Transcript> TranscribeAsync(Stream audio, TranscriptionOptions? options = null, CancellationToken cancellationToken = default)
     {
         using var copy = new MemoryStream();

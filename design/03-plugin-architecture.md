@@ -389,6 +389,23 @@ public interface ILayoutAnalyzer            // the "model pack" seam for layout-
 public interface IParserModels              // handed to a parser on ParseRequest.Models by the parser stage; null in the parser host
 {
     Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken ct);    // model@instance@provider, or the workspace default
+    Task<IChatClient> GetVisionChatClientAsync(string? model, CancellationToken ct);  // the workspace default vision model when none is named
+}
+
+public interface IPageImages                // handed to a parser on ParseRequest.Pages: the file's pages, rendered in the parser host when the renderer asks for it
+{
+    Task<IReadOnlyList<PageImage>> RenderAsync(IReadOnlyList<int> pageIndexes, int dpi, CancellationToken ct);
+}
+
+public interface IPageRenderer              // registered by a parser plugin as a service, like IThumbnailRenderer
+{
+    PageRendererDescriptor Descriptor { get; }
+    Task<IReadOnlyList<PageImage>> RenderAsync(PageRenderRequest request, CancellationToken ct);
+}
+
+public interface IParserAvailability        // a parser that can say it cannot run now, and why (FR-PARSE-014); ParserDescriptor.RequiredModels names the models it calls
+{
+    ParserAvailability Availability { get; }
 }
 
 public interface IThumbnailRenderer         // registered by a parser plugin as a service; one that asks for ParserHost runs there

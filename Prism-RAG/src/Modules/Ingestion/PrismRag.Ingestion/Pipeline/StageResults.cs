@@ -285,6 +285,11 @@ internal static class BuiltInPipelineResolver
             settings["speechModel"] = speech;
         }
 
+        if (parser.ParserId is { Length: > 0 } parserId)
+        {
+            settings["parserId"] = parserId;
+        }
+
         return settings;
     }
 

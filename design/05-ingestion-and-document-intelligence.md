@@ -178,7 +178,7 @@ For a file, the parser stage picks the first applicable rule:
 
 | Aspect | Design |
 |---|---|
-| Protocol | JSON messages over the child's standard input and output, each preceded by its length as a four-byte big-endian integer, at most 4 MiB. The child first announces itself with `ready`, carrying the protocol version, which the worker checks. Requests: `parse`, `analyze-page`, `thumbnail` (a document's thumbnail by a renderer that asks for isolation), `ping`, `cancel` (of the running operation) and `shutdown`. Replies: `progress`, `result`, `error` (transient, permanent or cancelled). One operation runs at a time; `ping` and `cancel` are answered while it runs. Standard output carries the protocol alone: what a library writes to the console goes to standard error, which is captured as diagnostics and logged. |
+| Protocol | JSON messages over the child's standard input and output, each preceded by its length as a four-byte big-endian integer, at most 4 MiB. The child first announces itself with `ready`, carrying the protocol version, which the worker checks. Requests: `parse`, `analyze-page`, `thumbnail` (a document's thumbnail by a renderer that asks for isolation), `render-pages` (pages as images for a parser in the worker, WP-5.6), `ping`, `cancel` (of the running operation) and `shutdown`. Replies: `progress`, `result`, `error` (transient, permanent or cancelled). One operation runs at a time; `ping` and `cancel` are answered while it runs. Standard output carries the protocol alone: what a library writes to the console goes to standard error, which is captured as diagnostics and logged. |
 | Data exchange | The worker copies the source to a private temporary directory (readable by its user alone) and passes paths. Results are written to the same directory: the parsed document, and every blob the parser stores, because the child's blob store writes to files there and names them in the result. The worker uploads them under the same keys, refusing a key outside the document. No large payload crosses the pipe. |
 | Settings | The child is given only what it needs: its limits, the plugins to load (those of the isolated parsers and the layout analysers, with the plugins they require) and their settings, the dynamic plugin folder and allow-list, and the log levels. The platform's settings and connection strings in the worker's environment are withheld; the child reaches no database or store. |
 | Limits | Per-request time limit; process memory limit (runtime hard heap limit plus a resident-set watchdog); maximum pages and pixels per page. |
@@ -195,8 +195,8 @@ For a file, the parser stage picks the first applicable rule:
 |---|---|---|
 | **Plain text** | PdfPig text extraction with glyph positions; paragraph and heading heuristics; outline from bookmarks | Digital PDFs with simple layout; fastest; no native code |
 | **Layout-aware** | Pipeline in 6.2 | Complex layouts, scans, tables, figures |
-| **Vision model** | Each page image is sent to a vision chat model with a transcription prompt; Markdown is mapped to blocks, positions are page-level | When a strong vision model is available and cost is acceptable |
-| **Remote service** | A document-intelligence plugin returns its layout, mapped to the common model | When an external service is preferred |
+| **Vision model** | Each page is rendered in the parser host (`ParseRequest.Pages`, an `IPageRenderer`), sent to a vision chat model (`ParseRequest.Models`) with a transcription prompt; Markdown is mapped to blocks, positions are page-level | When a strong vision model is available and cost is acceptable |
+| **Remote service** | A document-intelligence plugin returns its layout, or a parsing service its result through the remote parser protocol (or docling-serve's), mapped to the common model | When an external service is preferred |
 
 ### 6.2 Layout-aware pipeline
 

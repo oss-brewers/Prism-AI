@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "docling.remote",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Annual leave",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Staff have twenty-five days a year.",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Unused days carry over to March.",
+      "order": 2
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

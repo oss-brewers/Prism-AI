@@ -44,7 +44,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public string Dataset { get; private set; } = string.Empty;
 
-    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null, Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? configure = null)
+    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null, Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? configure = null, IReadOnlyList<System.Reflection.Assembly>? plugins = null)
     {
         var log = new StageLog();
         var settings = new Dictionary<string, string?>();
@@ -85,6 +85,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
+                    .. plugins ?? [],
                 ]
                 : [],
             Configure = realPipeline ? configure : builder =>

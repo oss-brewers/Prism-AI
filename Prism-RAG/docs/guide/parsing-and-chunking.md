@@ -106,7 +106,18 @@ The models come as a **model pack**, installed with `prismrag admin models insta
 
 ### Alternative parsers
 
-*Designed — WP-5.6 (R2).* When their plugins are configured, a dataset or document can use instead (FR-PARSE-013): a **vision-language model** (each page image → Markdown), a cloud document-intelligence service, or a remote parsing service through the **remote parser protocol**. The platform lists only the parsers usable in the deployment (`GET /catalog/parsers`), so the UI never offers one that would fail (FR-PARSE-014).
+*Built — WP-5.6 (R2).* A dataset names a parser of the catalogue in its parser settings (`"parser": {"parserId": "vision.pdf"}`) to read its files with it instead of the one each format selects (FR-PARSE-013); a format the parser does not read keeps its own.
+
+| Parser | Plugin | Settings (`PrismRag:Plugins:Catalogue:{plugin}`) | Reads |
+|---|---|---|---|
+| `vision.pdf` | `parsing.vision` | Dataset settings `model`, `prompt`, `dpi` (150), `concurrency` (2) | Each PDF page, rendered in the parser host, transcribed as Markdown by the vision model (the workspace's default vision model unless `model` names one); a page the model refuses is skipped with the warning `parse.page-skipped` |
+| `document-intelligence.layout` | `parsing.document-intelligence` | `Endpoint`, `ApiKey`, `Model` (`prebuilt-layout`), `ApiVersion`, `Timeout` | The cloud document-analysis service: paragraphs by role, tables with spans, figure captions, positions in points |
+| `docling.remote` | `parsing.docling` | `Endpoint`, `Protocol` (`docling-serve`, or `prismrag` for the remote parser protocol), `ApiKey`, `Formats`, `Timeout` | A parsing service over HTTP: docling-serve's Markdown, or the common model as the remote parser protocol returns it |
+| `markitdown.reader` | `parsing.markitdown` | `ExecutablePath` or `McpEndpoint`, `Formats`, `ExtractImages` | The MarkItDown reader of `Microsoft.Extensions.DataIngestion` (a preview library, so the plugin is not compiled into the hosts: a deployment adds it to the dynamic plugin folder) |
+
+The **remote parser protocol**: `POST {endpoint}/parse` with the file (part `file`) and its options as JSON (part `options`) answers `{"jobId": "…"}`; `GET {endpoint}/jobs/{id}` answers `{"status": "queued" | "running" | "succeeded" | "failed", "error": "…", "result": {…}}`, the result being the parsed document as the common model's JSON.
+
+`GET /api/v1/catalog/parsers` lists every parser with its formats, settings schema and whether it can be used now, and why not: a service not configured, no parser host process, or no default model of the kind it needs (FR-PARSE-014). The selection passes over a parser that is unavailable.
 
 ### Vision enhancement and images
 

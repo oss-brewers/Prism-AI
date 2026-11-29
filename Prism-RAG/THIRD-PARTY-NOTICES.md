@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (215)
+### NuGet packages (219)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -50,6 +50,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Humanizer.Core | 2.14.1 | MIT |
 | KubernetesClient | 19.0.2 | Apache-2.0 |
 | Markdig | 1.6.0 | BSD-2-Clause |
+| Markdig.Signed | 0.43.0 | BSD-2-Clause |
 | MessagePack | 2.5.307 | MIT |
 | MessagePack.Annotations | 2.5.307 | MIT |
 | Microsoft.Agents.AI | 1.28.0 | MIT |
@@ -98,6 +99,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Configuration.FileExtensions | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.Json | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration.UserSecrets | 10.0.15 | MIT |
+| Microsoft.Extensions.DataIngestion.Abstractions | 11.0.0-preview.1.26560.3 | MIT |
+| Microsoft.Extensions.DataIngestion.MarkItDown | 11.0.0-preview.1.26560.3 | MIT |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
@@ -160,6 +163,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
 | ModelContextProtocol | 1.4.1 | Apache-2.0 |
+| ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.4.1 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
 | Nerdbank.MessagePack | 1.2.4 | MIT |

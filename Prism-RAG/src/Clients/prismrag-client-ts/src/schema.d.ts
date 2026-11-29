@@ -931,6 +931,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/parsers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListParsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/documents/{documentId}/images/{imageId}": {
         parameters: {
             query?: never;
@@ -2628,6 +2644,29 @@ export interface components {
              */
             total: null | number | string;
         };
+        /** @description A parser as the catalogue lists it (FR-PARSE-014): what it is, and whether it can be used in the workspace now. */
+        ParserCatalogItem: {
+            /** @description Its id, as a dataset or document names it. */
+            id: string;
+            /** @description Its name for people. */
+            displayName: string;
+            /** @description Its version. */
+            version: string;
+            /** @description The formats it reads. */
+            formats: string[];
+            /** @description Where it runs: `inProcess`, `parserHost` or `remote`. */
+            isolation: string;
+            /** @description Whether its blocks carry positions. */
+            producesPositions: boolean;
+            /** @description The kinds of model it calls, such as `vision`; none for most. */
+            requiredModels: string[];
+            /** @description Whether it can be used now: its plugin is loaded, its configuration valid, and the models it calls have a default. */
+            available: boolean;
+            /** @description Why it cannot, when it cannot. */
+            reason: null | string;
+            /** @description The JSON Schema of its settings. */
+            optionsSchema: components["schemas"]["JsonElement"];
+        };
         /** @description How a parser reads the documents of a dataset. */
         ParserSettings: {
             /** @description The pages to read, such as `1-10,15`; every page when not given. */
@@ -2637,6 +2676,8 @@ export interface components {
             vision?: null | components["schemas"]["VisionSettings"];
             /** @description The speech-to-text model of audio (`model@instance@provider`, FR-PARSE-027); the workspace's default when not given. */
             speechModel?: null | string;
+            /** @description A parser of the catalogue to read every file with, such as `vision.pdf` (FR-PARSE-013); the one each format selects when not given, or when it cannot read the file. */
+            parserId?: null | string;
         };
         /**
          * @description How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published
@@ -8596,6 +8637,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListParsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParserCatalogItem"][];
+                };
             };
             /** @description Bad Request */
             400: {
