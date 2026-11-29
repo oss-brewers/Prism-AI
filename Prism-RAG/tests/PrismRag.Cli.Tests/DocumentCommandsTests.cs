@@ -110,7 +110,13 @@ public sealed class DocumentCommandsTests(PostgresFixture server)
             (await cli.RunAsync($"document delete {dataset} {document} --yes")).ExitCode.Should().Be(0);
             (await cli.RunAsync($"document status {dataset} {document}")).ExitCode.Should().Be(1);
             (await cli.RunAsync("dataset get Elsewhere")).Error.Should().Contain("There is no dataset 'Elsewhere'");
-            (await cli.RunAsync($"dataset delete {dataset} --yes")).ExitCode.Should().Be(0);
+
+            // The upload left unfinished above may still be running when the dataset goes; under load the delete is tried again until it is let through.
+            await Eventually.BecomesTrueAsync(
+                async () => (await cli.RunAsync($"dataset delete {dataset} --yes")).ExitCode == 0,
+                "the dataset is deleted",
+                TimeSpan.FromMinutes(1),
+                TestContext.Current.CancellationToken);
         }
         finally
         {

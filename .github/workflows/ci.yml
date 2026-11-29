@@ -61,6 +61,17 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('Prism-RAG/**/packages.lock.json', 'Prism-RAG/.config/dotnet-tools.json') }}
           restore-keys: nuget-${{ runner.os }}-
 
+      # The layout model pack and the fonts of the page set (WP-5.2, WP-5.3): the layout parser's conformance tests make
+      # their PDFs from the fonts, and the analyser's tests run on the pack. Both are checked against their checksums.
+      - name: Cache the layout assets
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/Prism-RAG/.layout
+          key: layout-${{ hashFiles('Prism-RAG/src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/packs/*.json', 'Prism-RAG/tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json') }}
+
+      - name: Layout assets
+        run: ./build.ps1 layout-assets
+
       - name: ci-pr
         run: ./build.ps1 ci-pr -Configuration Release
         env:

@@ -1,0 +1,2162 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.layout",
+    "parserVersion": "1.0",
+    "pageCount": 3
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "3. 管网维护",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 88.21,
+          "right": 122.84600067138672,
+          "bottom": 101.47
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "更多细节见报告末尾的表格。图书馆借给儿童的图书比以往任何一年都多。这次调查覆盖了十六个村庄的大约两千人。",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 110.685,
+          "right": 539.0000241500004,
+          "bottom": 136.30500399999997
+        }
+      }
+    },
+    {
+      "type": "table",
+      "html": "<table><thead><tr><th>地区</th><th>站点</th><th>水量</th><th>费用</th></tr></thead><tbody><tr><td>河岸</td><td>3,308</td><td>26 %</td><td>21.6</td></tr><tr><td>老城</td><td>3,020</td><td>2 %</td><td>39.2</td></tr><tr><td>高地</td><td>5,744</td><td>-20 %</td><td>19.1</td></tr><tr><td>湖畔</td><td>6,710</td><td>4 %</td><td>81.4</td></tr><tr><td>南区</td><td>9,096</td><td>9 %</td><td></td></tr><tr><td>北区</td><td>8,663</td><td>12 %</td><td>78.6</td></tr><tr><td>东区</td><td>7,059</td><td></td><td>6.5</td></tr></tbody></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "地区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 125.5,
+            "top": 170.545,
+            "right": 214.94,
+            "bottom": 191.545
+          }
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "站点",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 214.94,
+            "top": 170.545,
+            "right": 299.79333333333335,
+            "bottom": 191.545
+          }
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "水量",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 170.545,
+            "right": 384.6466666666667,
+            "bottom": 191.545
+          }
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "text": "费用",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 170.545,
+            "right": 469.5,
+            "bottom": 191.545
+          }
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "河岸",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 191.545,
+            "right": 214.94,
+            "bottom": 212.545
+          }
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "3,308",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 191.545,
+            "right": 299.79333333333335,
+            "bottom": 212.545
+          }
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "26 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 191.545,
+            "right": 384.6466666666667,
+            "bottom": 212.545
+          }
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "text": "21.6",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 191.545,
+            "right": 469.5,
+            "bottom": 212.545
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "老城",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 212.545,
+            "right": 214.94,
+            "bottom": 233.545
+          }
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "3,020",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 212.545,
+            "right": 299.79333333333335,
+            "bottom": 233.545
+          }
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "2 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 212.545,
+            "right": 384.6466666666667,
+            "bottom": 233.545
+          }
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "text": "39.2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 212.545,
+            "right": 469.5,
+            "bottom": 233.545
+          }
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "高地",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 233.545,
+            "right": 214.94,
+            "bottom": 254.545
+          }
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "5,744",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 233.545,
+            "right": 299.79333333333335,
+            "bottom": 254.545
+          }
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "-20 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 233.545,
+            "right": 384.6466666666667,
+            "bottom": 254.545
+          }
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "text": "19.1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 233.545,
+            "right": 469.5,
+            "bottom": 254.545
+          }
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "湖畔",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 254.545,
+            "right": 214.94,
+            "bottom": 275.54499999999996
+          }
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "6,710",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 254.545,
+            "right": 299.79333333333335,
+            "bottom": 275.54499999999996
+          }
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "text": "4 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 254.545,
+            "right": 384.6466666666667,
+            "bottom": 275.54499999999996
+          }
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "text": "81.4",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 254.545,
+            "right": 469.5,
+            "bottom": 275.54499999999996
+          }
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "南区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 275.54499999999996,
+            "right": 214.94,
+            "bottom": 296.54499999999996
+          }
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "9,096",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 275.54499999999996,
+            "right": 299.79333333333335,
+            "bottom": 296.54499999999996
+          }
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "text": "9 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 275.54499999999996,
+            "right": 384.6466666666667,
+            "bottom": 296.54499999999996
+          }
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 275.54499999999996,
+            "right": 469.5,
+            "bottom": 296.54499999999996
+          }
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "text": "北区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 296.54499999999996,
+            "right": 214.94,
+            "bottom": 317.54499999999996
+          }
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "text": "8,663",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 296.54499999999996,
+            "right": 299.79333333333335,
+            "bottom": 317.54499999999996
+          }
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "text": "12 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 296.54499999999996,
+            "right": 384.6466666666667,
+            "bottom": 317.54499999999996
+          }
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "text": "78.6",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 296.54499999999996,
+            "right": 469.5,
+            "bottom": 317.54499999999996
+          }
+        },
+        {
+          "row": 7,
+          "column": 0,
+          "text": "东区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 125.5,
+            "top": 317.54499999999996,
+            "right": 214.94,
+            "bottom": 338.54499999999996
+          }
+        },
+        {
+          "row": 7,
+          "column": 1,
+          "text": "7,059",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 214.94,
+            "top": 317.54499999999996,
+            "right": 299.79333333333335,
+            "bottom": 338.54499999999996
+          }
+        },
+        {
+          "row": 7,
+          "column": 2,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 299.79333333333335,
+            "top": 317.54499999999996,
+            "right": 384.6466666666667,
+            "bottom": 338.54499999999996
+          }
+        },
+        {
+          "row": 7,
+          "column": 3,
+          "text": "6.5",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 384.64666666666665,
+            "top": 317.54499999999996,
+            "right": 469.5,
+            "bottom": 338.54499999999996
+          }
+        }
+      ],
+      "caption": "表 1：二楼的阅览室重新粉刷并安装了新书架。",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 125.5,
+          "top": 170.545,
+          "right": 469.5,
+          "bottom": 338.54499999999996
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "这次调查覆盖了十六个村庄的大约两千人。管网中最旧的管道是九十多年前铺设的。市议会将在明年春季决定是否扩大这项服务。两座桥梁经过加固，可以通行更重的车辆。二楼的阅览室重新粉刷并安装了新书架。",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 354.32999000000035,
+          "right": 539.0000241500004,
+          "bottom": 394.85999999999996
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "未来展望",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 412.48500000000007,
+          "right": 108,
+          "bottom": 425.74500000000006
+        }
+      }
+    },
+    {
+      "type": "table",
+      "html": "<table><thead><tr><th>地区</th><th>站点</th><th>水量</th><th>费用</th><th>人员</th></tr></thead><tbody><tr><td>东区</td><td>3,183</td><td>28 %</td><td>95.6</td><td></td></tr><tr><td>南区</td><td>4,628</td><td>20 %</td><td>27.2</td><td>1,606</td></tr><tr><td>高地</td><td>2,137</td><td>42 %</td><td>27.5</td><td></td></tr><tr><td>北区</td><td>1,627</td><td>27 %</td><td>22.0</td><td>4,356</td></tr><tr><td>湖畔</td><td>6,367</td><td>19 %</td><td>35.0</td><td>9,587</td></tr><tr><td>中心</td><td>4,739</td><td>5 %</td><td></td><td>8,147</td></tr></tbody></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "地区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 86.5,
+            "top": 456,
+            "right": 196.22,
+            "bottom": 477
+          }
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "站点",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 196.22,
+            "top": 456,
+            "right": 274.28999999999996,
+            "bottom": 477
+          }
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "水量",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 456,
+            "right": 352.35999999999996,
+            "bottom": 477
+          }
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "text": "费用",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 352.36,
+            "top": 456,
+            "right": 430.43,
+            "bottom": 477
+          }
+        },
+        {
+          "row": 0,
+          "column": 4,
+          "text": "人员",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 456,
+            "right": 508.49999999999994,
+            "bottom": 477
+          }
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "东区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 477,
+            "right": 196.22,
+            "bottom": 498
+          }
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "3,183",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 477,
+            "right": 274.28999999999996,
+            "bottom": 498
+          }
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "28 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 477,
+            "right": 352.35999999999996,
+            "bottom": 498
+          }
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "text": "95.6",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 477,
+            "right": 430.43,
+            "bottom": 498
+          }
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 477,
+            "right": 508.49999999999994,
+            "bottom": 498
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "南区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 498,
+            "right": 196.22,
+            "bottom": 519
+          }
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "4,628",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 498,
+            "right": 274.28999999999996,
+            "bottom": 519
+          }
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "20 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 498,
+            "right": 352.35999999999996,
+            "bottom": 519
+          }
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "text": "27.2",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 498,
+            "right": 430.43,
+            "bottom": 519
+          }
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "text": "1,606",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 498,
+            "right": 508.49999999999994,
+            "bottom": 519
+          }
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "高地",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 519,
+            "right": 196.22,
+            "bottom": 540
+          }
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "2,137",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 519,
+            "right": 274.28999999999996,
+            "bottom": 540
+          }
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "42 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 519,
+            "right": 352.35999999999996,
+            "bottom": 540
+          }
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "text": "27.5",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 519,
+            "right": 430.43,
+            "bottom": 540
+          }
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 519,
+            "right": 508.49999999999994,
+            "bottom": 540
+          }
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "北区",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 540,
+            "right": 196.22,
+            "bottom": 561
+          }
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "1,627",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 540,
+            "right": 274.28999999999996,
+            "bottom": 561
+          }
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "text": "27 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 540,
+            "right": 352.35999999999996,
+            "bottom": 561
+          }
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "text": "22.0",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 540,
+            "right": 430.43,
+            "bottom": 561
+          }
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "text": "4,356",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 540,
+            "right": 508.49999999999994,
+            "bottom": 561
+          }
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "湖畔",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 561,
+            "right": 196.22,
+            "bottom": 582
+          }
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "6,367",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 561,
+            "right": 274.28999999999996,
+            "bottom": 582
+          }
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "text": "19 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 561,
+            "right": 352.35999999999996,
+            "bottom": 582
+          }
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "text": "35.0",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 561,
+            "right": 430.43,
+            "bottom": 582
+          }
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "text": "9,587",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 561,
+            "right": 508.49999999999994,
+            "bottom": 582
+          }
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "text": "中心",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 582,
+            "right": 196.22,
+            "bottom": 603
+          }
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "text": "4,739",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 582,
+            "right": 274.28999999999996,
+            "bottom": 603
+          }
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "text": "5 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 582,
+            "right": 352.35999999999996,
+            "bottom": 603
+          }
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 582,
+            "right": 430.43,
+            "bottom": 603
+          }
+        },
+        {
+          "row": 6,
+          "column": 4,
+          "text": "8,147",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 582,
+            "right": 508.49999999999994,
+            "bottom": 603
+          }
+        }
+      ],
+      "caption": "表 2：现在一张车票可以同时乘坐公交车、电车和渡轮。",
+      "order": 5,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 86.5,
+          "top": 456,
+          "right": 508.5,
+          "bottom": 603
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "4. 费用与资金",
+      "order": 6,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 623.21,
+          "right": 135.84600067138672,
+          "bottom": 636.47
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "虽然有四名工程师退休，员工总数保持不变。技术人员在夜间街道安静时通过听音查找漏水点。管网中最旧的管道是九十多年前铺设的。技术人员在夜间街道安静时通过听音查找漏水点。",
+      "order": 7,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 645.685,
+          "right": 539.0000241500004,
+          "bottom": 671.3049699999999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "由于推迟了仓库的施工，费用控制在预算之内。实验室检测了一万一千份样品，没有发现严重问题。",
+      "order": 8,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 684.5050100000001,
+          "right": 518.0000231000004,
+          "bottom": 695.2150100000001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "这次调查覆盖了十六个村庄的大约两千人。每个监测站在一年中接受两次检查，一次在春季，一次在秋季。档案馆使用规则不作任何修改。",
+      "order": 9,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 56,
+          "top": 708.41498,
+          "right": 549.5000246750004,
+          "bottom": 734.0350099999999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Ergebnisse der Umfrage",
+      "order": 10,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 88.295,
+          "right": 218.09449768066406,
+          "bottom": 102.065
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Der Fahrplan wurde im Juni geändert, damit die Busse die Abendzüge erreichen. Die meisten Beschwerden betrafen den Geschmack des Wassers nach starkem Regen. Die Umfrage erreichte etwa zweitausend Menschen in sechzehn Dörfern.",
+      "order": 11,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 111.42,
+          "right": 503.13890640000017,
+          "bottom": 153.88000499999998
+        }
+      }
+    },
+    {
+      "type": "table",
+      "html": "<table><thead><tr><th rowspan=\"2\">Bezirk</th><th colspan=\"2\">Erstes Halbjahr</th><th colspan=\"2\">Zweites Halbjahr</th></tr><tr><th>Stationen</th><th>Menge</th><th>Stationen</th><th>Menge</th></tr></thead><tbody><tr><td>West</td><td>8,111</td><td>6 %</td><td>50.3</td><td>5,361</td></tr><tr><td>Nord</td><td>9,447</td><td>39 %</td><td>63.6</td><td>968</td></tr><tr><td>Flussufer</td><td>5,437</td><td>33 %</td><td>93.0</td><td>405</td></tr><tr><td>Hochland</td><td>6,760</td><td>11 %</td><td>43.1</td><td>7,698</td></tr><tr><td>Mitte</td><td></td><td>2 %</td><td>41.9</td><td></td></tr><tr><td>Ost</td><td>7,073</td><td>17 %</td><td>4.9</td><td>2,550</td></tr></tbody></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Bezirk",
+          "rowSpan": 2,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 86.5,
+            "top": 188.91,
+            "right": 196.22,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Erstes Halbjahr",
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "isHeader": true,
+          "box": {
+            "left": 196.22,
+            "top": 188.91,
+            "right": 352.35999999999996,
+            "bottom": 210.96
+          }
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "text": "Zweites Halbjahr",
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "isHeader": true,
+          "box": {
+            "left": 352.36,
+            "top": 188.91,
+            "right": 508.49999999999994,
+            "bottom": 210.96
+          }
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "Stationen",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 196.22,
+            "top": 210.96,
+            "right": 274.28999999999996,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "Menge",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 210.96,
+            "right": 352.35999999999996,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "text": "Stationen",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 352.36,
+            "top": 210.96,
+            "right": 430.43,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "text": "Menge",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 210.96,
+            "right": 508.49999999999994,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "West",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 233.01,
+            "right": 196.22,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "8,111",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 233.01,
+            "right": 274.28999999999996,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "6 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 233.01,
+            "right": 352.35999999999996,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "text": "50.3",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 233.01,
+            "right": 430.43,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "text": "5,361",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 233.01,
+            "right": 508.49999999999994,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "Nord",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 255.06,
+            "right": 196.22,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "9,447",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 255.06,
+            "right": 274.28999999999996,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "39 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 255.06,
+            "right": 352.35999999999996,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "text": "63.6",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 255.06,
+            "right": 430.43,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "text": "968",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 255.06,
+            "right": 508.49999999999994,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "Flussufer",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 277.11,
+            "right": 196.22,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "5,437",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 277.11,
+            "right": 274.28999999999996,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "text": "33 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 277.11,
+            "right": 352.35999999999996,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "text": "93.0",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 277.11,
+            "right": 430.43,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "text": "405",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 277.11,
+            "right": 508.49999999999994,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "Hochland",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 299.15999999999997,
+            "right": 196.22,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "6,760",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 299.15999999999997,
+            "right": 274.28999999999996,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "text": "11 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 299.15999999999997,
+            "right": 352.35999999999996,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "text": "43.1",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 299.15999999999997,
+            "right": 430.43,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "text": "7,698",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 299.15999999999997,
+            "right": 508.49999999999994,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "text": "Mitte",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 321.21000000000004,
+            "right": 196.22,
+            "bottom": 343.26
+          }
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 321.21000000000004,
+            "right": 274.28999999999996,
+            "bottom": 343.26
+          }
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "text": "2 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 321.21000000000004,
+            "right": 352.35999999999996,
+            "bottom": 343.26
+          }
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "text": "41.9",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 321.21000000000004,
+            "right": 430.43,
+            "bottom": 343.26
+          }
+        },
+        {
+          "row": 6,
+          "column": 4,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 321.21000000000004,
+            "right": 508.49999999999994,
+            "bottom": 343.26
+          }
+        },
+        {
+          "row": 7,
+          "column": 0,
+          "text": "Ost",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 86.5,
+            "top": 343.26,
+            "right": 196.22,
+            "bottom": 365.31
+          }
+        },
+        {
+          "row": 7,
+          "column": 1,
+          "text": "7,073",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 196.22,
+            "top": 343.26,
+            "right": 274.28999999999996,
+            "bottom": 365.31
+          }
+        },
+        {
+          "row": 7,
+          "column": 2,
+          "text": "17 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 274.28999999999996,
+            "top": 343.26,
+            "right": 352.35999999999996,
+            "bottom": 365.31
+          }
+        },
+        {
+          "row": 7,
+          "column": 3,
+          "text": "4.9",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 352.36,
+            "top": 343.26,
+            "right": 430.43,
+            "bottom": 365.31
+          }
+        },
+        {
+          "row": 7,
+          "column": 4,
+          "text": "2,550",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 430.42999999999995,
+            "top": 343.26,
+            "right": 508.49999999999994,
+            "bottom": 365.31
+          }
+        }
+      ],
+      "caption": "Tabelle 1: Die neuen Zähler übermitteln ihre Werte stündlich per Funk.",
+      "order": 12,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 86.5,
+          "top": 188.91,
+          "right": 508.5,
+          "bottom": 365.31
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Der Lesesaal im zweiten Stock wurde gestrichen und erhielt neue Regale. Die Zahl der Beschäftigten blieb gleich, obwohl vier Ingenieure in den Ruhestand gingen. Der Rat entscheidet im nächsten Frühjahr, ob das Angebot erweitert wird. Der Fahrplan wurde im Juni geändert, damit die Busse die Abendzüge erreichen. Fahrgäste in den Dörfern warten länger als jene, die in der Stadt wohnen.",
+      "order": 13,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 381.18001000000004,
+          "right": 528.5598867000001,
+          "bottom": 454.87998999999996
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "6. Ergebnisse der Umfrage",
+      "order": 14,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 472.70500000000004,
+          "right": 233.12001037597656,
+          "bottom": 486.475
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Die meisten Beschwerden betrafen den Geschmack des Wassers nach starkem Regen. Die ältesten Rohre des Netzes wurden vor über neunzig Jahren verlegt.",
+      "order": 15,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 495.83,
+          "right": 523.4008698000002,
+          "bottom": 522.67003
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Die Leser wünschten sich mehr ruhige Räume und besseres Licht an den Tischen. Viele der Befragten sagten, der letzte Bus fahre zu früh ab. Der Rat entscheidet im nächsten Frühjahr, ob das Angebot erweitert wird. Der Verbrauch stieg um drei Prozent, vor allem wegen des trockenen Sommers. Weitere Einzelheiten stehen in den Tabellen am Ende des Berichts.",
+      "order": 16,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 536.07002,
+          "right": 537.2498176000005,
+          "bottom": 594.15001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Ein einziger Fahrschein gilt nun für Bus, Straßenbahn und Fähre. Die Züge der nördlichen Strecke fuhren an neun von zehn Tagen pünktlich. Die neuen Zähler übermitteln ihre Werte stündlich per Funk. Der Verband versorgt zweiundvierzig Städte und Dörfer im Tal mit Trinkwasser. Ein einziger Fahrschein gilt nun für Bus, Straßenbahn und Fähre.",
+      "order": 17,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 607.55,
+          "right": 528.8678275000003,
+          "bottom": 665.62999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Die Kosten blieben unter dem Budget, weil Arbeiten am Depot verschoben wurden. Undichte Stellen findet man, indem man nachts an den Rohren horcht. Die Bibliothek verlieh mehr Bücher an Kinder als in jedem früheren Jahr. An den Regeln für die Nutzung des Archivs soll sich nichts ändern. Die Bibliothek verlieh mehr Bücher an Kinder als in jedem früheren Jahr.",
+      "order": 18,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 56,
+          "top": 679.02999,
+          "right": 528.5820000000003,
+          "bottom": 752.7300299999999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Methods of measurement",
+      "order": 19,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 88.295,
+          "right": 230.66297912597656,
+          "bottom": 102.065
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Many of those who answered said that the last bus leaves too early. Further detail is given in the tables at the end of the report. Leaks are found by listening to the pipes at night, when the streets are quiet. Opening hours were extended on weekdays and reduced on Saturdays.",
+      "order": 20,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 111.42,
+          "right": 535.4020000000003,
+          "bottom": 153.88000499999998
+        }
+      }
+    },
+    {
+      "type": "table",
+      "html": "<table><thead><tr><th>District</th><th>Stations</th><th>Volume</th></tr></thead><tbody><tr><td>Uplands</td><td></td><td>36 %</td></tr><tr><td>South</td><td>6,019</td><td>34 %</td></tr><tr><td>North</td><td>4,776</td><td>-3 %</td></tr><tr><td>West</td><td></td><td>19 %</td></tr><tr><td>Riverside</td><td>3,561</td><td>-15 %</td></tr></tbody></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "District",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 164.5,
+            "top": 188.91,
+            "right": 233.66,
+            "bottom": 210.96
+          }
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Stations",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 233.66,
+            "top": 188.91,
+            "right": 332.08,
+            "bottom": 210.96
+          }
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "Volume",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true,
+          "box": {
+            "left": 332.08,
+            "top": 188.91,
+            "right": 430.5,
+            "bottom": 210.96
+          }
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Uplands",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 164.5,
+            "top": 210.96,
+            "right": 233.66,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 233.66,
+            "top": 210.96,
+            "right": 332.08,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "36 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 332.08,
+            "top": 210.96,
+            "right": 430.5,
+            "bottom": 233.01
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "South",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 164.5,
+            "top": 233.01,
+            "right": 233.66,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "6,019",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 233.66,
+            "top": 233.01,
+            "right": 332.08,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "34 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 332.08,
+            "top": 233.01,
+            "right": 430.5,
+            "bottom": 255.06
+          }
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "North",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 164.5,
+            "top": 255.06,
+            "right": 233.66,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "4,776",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 233.66,
+            "top": 255.06,
+            "right": 332.08,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "-3 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 332.08,
+            "top": 255.06,
+            "right": 430.5,
+            "bottom": 277.11
+          }
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "text": "West",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 164.5,
+            "top": 277.11,
+            "right": 233.66,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "text": "",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 233.66,
+            "top": 277.11,
+            "right": 332.08,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "text": "19 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 332.08,
+            "top": 277.11,
+            "right": 430.5,
+            "bottom": 299.15999999999997
+          }
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "text": "Riverside",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 164.5,
+            "top": 299.15999999999997,
+            "right": 233.66,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "text": "3,561",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 233.66,
+            "top": 299.15999999999997,
+            "right": 332.08,
+            "bottom": 321.21000000000004
+          }
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "text": "-15 %",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false,
+          "box": {
+            "left": 332.08,
+            "top": 299.15999999999997,
+            "right": 430.5,
+            "bottom": 321.21000000000004
+          }
+        }
+      ],
+      "caption": "Table 1: Staff numbers stayed the same, although four engineers retired.",
+      "order": 21,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 164.5,
+          "top": 188.91,
+          "right": 430.5,
+          "bottom": 321.21000000000004
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Rainfall in the hills was the lowest since records began. Costs were kept below the budget by delaying work on the depot. Further detail is given in the tables at the end of the report. Every station was inspected twice during the year, once in spring and once in autumn. The reading room on the second floor was repainted and given new shelves.",
+      "order": 22,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 337.08,
+          "right": 533.4220000000001,
+          "bottom": 395.15999
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "1. Summary of the review",
+      "order": 23,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 412.985,
+          "right": 227.73350524902344,
+          "bottom": 426.75500000000005
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Staff numbers stayed the same, although four engineers retired. Many of those who answered said that the last bus leaves too early. Further detail is given in the tables at the end of the report.",
+      "order": 24,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 436.11,
+          "right": 517.6920000000003,
+          "bottom": 478.56999
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "The new meters send their readings by radio once every hour. Demand rose by three per cent, mostly because of the dry summer.",
+      "order": 25,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 491.96999,
+          "right": 515.5910000000001,
+          "bottom": 518.8099800000001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Costs were kept below the budget by delaying work on the depot. Demand rose by three per cent, mostly because of the dry summer. The committee met eight times and published the minutes of every meeting. The pumping station at the harbour was closed for six weeks for repairs. Households paid slightly less than in the year before, while farms paid more.",
+      "order": 26,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 532.20998,
+          "right": 533.9830000000001,
+          "bottom": 590.29002
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Outlook",
+      "order": 27,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 608.1150000000001,
+          "right": 110.58049774169922,
+          "bottom": 621.8850000000001
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Passengers in the villages wait longer than those who live in the town. Many of those who answered said that the last bus leaves too early.",
+      "order": 28,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 631.24001,
+          "right": 519.2759414999998,
+          "bottom": 658.08
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Many of those who answered said that the last bus leaves too early. Passengers in the villages wait longer than those who live in the town. Most complaints concerned the taste of the water after heavy rain.",
+      "order": 29,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 56,
+          "top": 671.4799999999999,
+          "right": 530.936,
+          "bottom": 713.93999
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

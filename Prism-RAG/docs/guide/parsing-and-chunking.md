@@ -88,9 +88,17 @@ Text formats are decoded with character-set detection, so a Windows-1252 file do
 
 ### Layout-aware PDF
 
-*Designed — WP-5.2, WP-5.3 (R2).* For complex layouts, scans, tables and figures. Per page: classify the page as digital or scanned, render it, detect layout regions, read text lines (OCR where there is no embedded text), recognise table structure into HTML tables, rebuild the reading order (columns found automatically when multi-column recognition is on), merge lines into paragraphs, and attach captions to figures and tables. Across pages: merge paragraphs and tables that continue on the next page, and remove headers, footers and contents pages when those options are on. Quality targets on the fixture set: reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 (FR-PARSE-010).
+*Available from WP-5.2 and WP-5.3 (R2).* For complex layouts, scans, tables and figures. Per page: classify the page as digital or scanned, render it, detect layout regions, read text lines (OCR where there is no embedded text), recognise table structure into HTML tables, rebuild the reading order (columns found automatically when multi-column recognition is on), merge lines into paragraphs, and attach captions to figures and tables. Across pages: merge paragraphs and tables that continue on the next page, and remove headers, footers and contents pages when those options are on. Quality targets on the fixture set: reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 (FR-PARSE-010); they are met on the generated page set, and real pages are still to be labelled.
 
-The models come as a **model pack**, installed with `prismrag admin models install` and verified by checksum; it is replaceable without code changes. See [Ingestion pipeline](../architecture/ingestion-pipeline.md) for the steps and thresholds.
+To use it, a deployment enables the plugin `layout.onnx` beside `parsing.pdf`, installs the model pack, and a dataset or document sets the PDF parser's settings:
+
+```json
+{ "mode": "layout", "dpi": 200, "multiColumn": true, "removeContents": true }
+```
+
+`dpi` is from 150 to 300. Without a layout analyser the mode is not offered, and the plain-text mode reads the file. The layout-aware parser runs in the parser host.
+
+The models come as a **model pack**, installed with `prismrag admin models install [pack] --dir <models folder>` (or `--bundle <folder>` from an offline copy) and verified by checksum; `admin models list` and `admin models verify` report on them. The pack is replaceable without code changes, and lies in the folder `PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory` names. See [Ingestion pipeline](../architecture/ingestion-pipeline.md) for the steps and thresholds.
 
 ### Alternative parsers
 

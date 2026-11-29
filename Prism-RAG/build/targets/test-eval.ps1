@@ -5,8 +5,9 @@
 #   ./build.ps1 test-eval                 the MVP suite, offline (hash embeddings, extractive answers, lexical judge)
 #   ./build.ps1 test-eval -Project full   the full suite
 #   ./build.ps1 test-eval -Update         makes the run's scores the suite's baseline, for a reviewed change
-#   ./build.ps1 test-eval -Project layout the layout analyser on the generated page set (WP-5.2), with the assets that
-#                                         ./build.ps1 layout-assets installs; it writes artifacts/eval/layout.json
+#   ./build.ps1 test-eval -Project layout the layout analyser (WP-5.2) and the layout-aware PDF parser (WP-5.3) on the
+#                                         generated page set, with the assets that ./build.ps1 layout-assets installs; they
+#                                         write artifacts/eval/layout.json and pdf-layout.json
 #
 # A recording in tests/eval/recordings is replayed when it exists, so that the pull-request job scores the models the
 # scheduled Live job recorded (PRISMRAG_EVAL_BASE_URL and the models, with --mode record) without reaching them.
@@ -14,9 +15,12 @@ param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 if ($Context.Project -eq 'layout') {
-    $layout = $Context.Clone()
-    $layout.Project = 'PrismRag.Plugins.Parsing.Layout.Onnx.Tests'
-    Invoke-TestTier -Context $layout -Tier 'Eval'
+    # The layout analyser on the page set (WP-5.2), then the layout-aware PDF parser on it (WP-5.3).
+    foreach ($name in 'PrismRag.Plugins.Parsing.Layout.Onnx.Tests', 'PrismRag.Plugins.Parsing.Pdf.Tests') {
+        $layout = $Context.Clone()
+        $layout.Project = $name
+        Invoke-TestTier -Context $layout -Tier 'Eval'
+    }
     return
 }
 

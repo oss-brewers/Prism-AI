@@ -89,7 +89,18 @@ public sealed record RegionTruth(string Class, Box Box, int Order)
 public sealed record PageTruth(string Id, string Category, string Language, bool Scanned, double Width, double Height, IReadOnlyList<RegionTruth> Regions);
 
 /// <summary>A generated page: its truth and its image at the resolution of the set.</summary>
-public sealed record GoldenPage(PageTruth Truth, ReadOnlyMemory<byte> Image, string MediaType, int PixelWidth, int PixelHeight, int Dpi);
+public sealed record GoldenPage(PageTruth Truth, ReadOnlyMemory<byte> Image, string MediaType, int PixelWidth, int PixelHeight, int Dpi)
+{
+    /// <summary>How a digital page was drawn, so that it can be drawn again onto a PDF page; null for a scan.</summary>
+    public PageRecipe? Recipe { get; init; }
+}
+
+/// <summary>How a digital page is drawn: its kind, its place in its kind, its number in the set and its language, or the points of a slide.</summary>
+public sealed record PageRecipe(string Category, int Index, int Number, string Language)
+{
+    /// <summary>The title and points of a slide, for a slide.</summary>
+    public IReadOnlyList<string>? Slide { get; init; }
+}
 
 /// <summary>
 /// The generated page set of WP-0.9 (section 2.2 of its report), drawn by this code so that every region, its order, the
@@ -136,7 +147,7 @@ public static class GoldenPageSet
 
                 using var encoded = bitmap.Encode(SKEncodedImageFormat.Png, 100);
                 var truth = new PageTruth($"d{number:00}-{concrete}-{language}", concrete, language, false, PageWidth, PageHeight, composer.Regions);
-                pages.Add(new GoldenPage(truth, encoded.ToArray(), "image/png", bitmap.Width, bitmap.Height, Dpi));
+                pages.Add(new GoldenPage(truth, encoded.ToArray(), "image/png", bitmap.Width, bitmap.Height, Dpi) { Recipe = new PageRecipe(concrete, i, number, language) });
             }
         }
 
@@ -152,6 +163,25 @@ public static class GoldenPageSet
 
         pages.AddRange(scans);
         return pages;
+    }
+
+    /// <summary>Draws a digital page again, as it was drawn, onto a canvas in points, such as a page of a PDF.</summary>
+    public static void Redraw(string fontsDirectory, PageRecipe recipe, SKCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (recipe.Slide is { } slide)
+        {
+            using var regular = SKTypeface.FromFile(Path.Combine(fontsDirectory, "NotoSans-Regular.ttf"));
+            using var bold = SKTypeface.FromFile(Path.Combine(fontsDirectory, "NotoSans-Bold.ttf"));
+            using var ink = new SKPaint { Color = new SKColor(20, 20, 20), IsAntialias = true };
+            GoldenPdf.DrawSlide(canvas, slide, regular, bold, ink);
+            return;
+        }
+
+        using var fonts = new FontSet(fontsDirectory);
+        using var composer = new PageComposer(fonts, recipe.Language, new Random(1000 + recipe.Number), recipe.Number);
+        composer.Compose(canvas, recipe.Category, recipe.Index);
     }
 
     private static SKBitmap Canvas(out SKCanvas canvas)

@@ -6,8 +6,8 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Parsing.Pdf;
 
-/// <summary>The PDF plain-text parser.</summary>
-public sealed class ParsingPdfPlugin() : PrismRagPluginBase(PluginId, "PDF plain-text parser", PortId.DocumentParser)
+/// <summary>The PDF parsers: the plain-text mode, in process, and the layout-aware mode, in the parser host (WP-5.3).</summary>
+public sealed class ParsingPdfPlugin() : PrismRagPluginBase(PluginId, "PDF parsers", PortId.DocumentParser)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "parsing.pdf";
@@ -16,9 +16,13 @@ public sealed class ParsingPdfPlugin() : PrismRagPluginBase(PluginId, "PDF plain
     protected override string? License => "Apache-2.0";
 
     /// <inheritdoc />
+    protected override bool HasNativeDependencies => true;
+
+    /// <inheritdoc />
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddDocumentParser<PdfTextParser>();
+        builder.AddDocumentParser<PdfLayoutParser>();
     }
 }

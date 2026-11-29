@@ -204,15 +204,15 @@ Per page unless noted; pages are processed in parallel up to the page-concurrenc
 
 | # | Step | Detail |
 |---|---|---|
-| 1 | Open and classify | PdfPig for embedded text, PDFium for rendering. A page is *digital* when embedded text covers ≥ 70 % of the text area found by layout detection, otherwise *scanned*; mixed pages are handled per region. |
+| 1 | Open and classify | PdfPig for embedded text, PDFium for rendering. Embedded text is normalised on reading: radical code points become their unified ideographs. A page is *digital* when the text regions found by layout detection that hold an embedded word cover ≥ 70 % of the area of its text regions, otherwise *scanned*, and is then read from its image. |
 | 2 | Render | Rasterise at 200 DPI (configurable 150–300), capped at 4,000 px on the long side. |
-| 3 | Layout detection | The model pack's layout model returns regions with class and confidence: title, text, list, table, figure, caption, header, footer, formula, reference. Regions below 0.4 confidence are dropped; overlapping regions are resolved by non-maximum suppression (IoU 0.5), preferring the more specific class. |
-| 4 | Text lines | Digital regions: words from embedded text grouped into lines by baseline. Scanned regions or regions with no embedded text: text detection then recognition (batched), with rotation correction. |
-| 5 | Region assignment | A line belongs to the region containing ≥ 50 % of its area. Unassigned lines form paragraph regions by proximity. |
+| 3 | Layout detection | The model pack's layout model returns regions with class and confidence: title, text, list, table, figure, caption, header, footer, formula, code. Regions below 0.4 confidence are dropped; overlapping regions are resolved by non-maximum suppression (IoU 0.5, or a region lying 90 % inside a kept one), preferring the more specific class by 0.05; a model's list items within 14 pt of each other are merged into lists; a manifest may ask for the paper to be made white before detection. |
+| 4 | Text lines | Digital pages: words from embedded text, their boxes built from baselines and point sizes (not glyph boxes), grouped into lines by baseline. Scanned pages: text detection then recognition (batched), with rotation correction. |
+| 5 | Region assignment | A recognised line belongs to the region containing ≥ 50 % of its area; an embedded word to the region that holds its centre, or else to a region it is level with and within 1.5 line heights of. Unassigned lines form paragraph regions by proximity. |
 | 6 | Tables | For each table region the structure model returns rows, columns, header rows and spanning cells; lines are placed into cells by overlap; the result is an HTML table plus a cell list. Without a structure result the region degrades to row-wise text. |
-| 7 | Reading order | With multi-column recognition on, columns are found by clustering region x-extents; regions are ordered top-to-bottom within a column and columns left-to-right, with full-width regions acting as separators. With it off, simple top-to-bottom, left-to-right order is used. |
+| 7 | Reading order | With multi-column recognition on, the order keeps two rules for every pair of regions (finding 4 of WP-0.9): a region comes before one below it when the two share width; a region comes before one to its right, when the two stand in columns, unless a region between them in height lies across both, as a full-width region does. Among the regions the rules allow next, the topmost goes. With it off, simple top-to-bottom, left-to-right order is used. |
 | 8 | Paragraphs | Consecutive lines in a text region merge into paragraphs by vertical gap (≤ 1.5 × line height), indentation and font size. |
-| 9 | Figures and captions | Figure regions are cropped and stored as images. A caption region is attached to the nearest figure or table within 1.5 × caption height, preferring below for figures and above for tables. |
+| 9 | Figures and captions | Figure regions are cropped and stored as images; text inside a figure stays with it as its recognised text, unless it covers a quarter or more of the region, which is then not a figure. A caption region is attached to the nearest figure or table within 1.5 × caption height, preferring below for figures and above for tables. |
 | 10 | Cross-page merging (document level) | A paragraph that ends without terminal punctuation and is followed, at the top of the next page, by a paragraph starting in lower case or continuing a hyphenated word is merged. A table at the bottom of a page and one at the top of the next with the same column count and no new header are merged. |
 | 11 | Header and footer removal (document level) | Regions classed header or footer, plus text that recurs at the same normalised position on ≥ 50 % of pages (ignoring digits), are removed when the option is on. |
 | 12 | Table-of-contents removal (document level) | Leading pages where ≥ 60 % of lines match a contents pattern (text, leader, page number) are dropped when the option is on. |
@@ -221,7 +221,7 @@ Per page unless noted; pages are processed in parallel up to the page-concurrenc
 
 Thresholds above are defaults in `PdfLayoutOptions`; each is covered by a golden test so that a change is deliberate.
 
-The pipeline was prototyped and measured in WP-0.9. [Its report](../Prism-RAG/spikes/layout/REPORT.md) gives the parameters of every model, the results per candidate pack, and, in its section 7.5, amendments proposed to steps 1, 3, 4, 5 and 7 and to section 6.3. They are not made here until the report has been reviewed.
+The pipeline was prototyped and measured in WP-0.9. [Its report](../Prism-RAG/spikes/layout/REPORT.md) gives the parameters of every model, the results per candidate pack, and, in its section 7.5, amendments to steps 1, 3, 4, 5, 7 and 9 and to section 6.3; WP-5.2 and WP-5.3 made them, as written above. The table model per kind of page (finding 13) is not made: it waits for the hand-labelled pages.
 
 ### 6.3 Model pack
 

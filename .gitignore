@@ -42,6 +42,8 @@ node_modules/
 /Prism-RAG/spikes/layout/.work/
 # The layout model pack and the fonts of the generated page set, installed by ./build.ps1 layout-assets (WP-5.2).
 /Prism-RAG/.layout/
+# The PDFs of the layout parser's tests, made from the page set when the tests start: they embed whole fonts (WP-5.3).
+/Prism-RAG/tests/PrismRag.Plugins.Parsing.Pdf.Tests/Fixtures/layout/*.pdf
 # The run log the client generator writes beside the code it generates.
 /Prism-RAG/src/Clients/*/Generated/.kiota.log
 *.tsbuildinfo

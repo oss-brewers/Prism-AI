@@ -124,45 +124,47 @@
 
 **Requirements:** FR-PARSE-010, 012; NFR-QUAL-007; NFR-PERF-011; design 05 §6.2 · **Size:** XL
 
-**Code** — `PrismRag.Plugins.Parsing.Pdf`
+**Code** — `PrismRag.Plugins.Parsing.Pdf` (the rules in `Layout/`)
 
 | Type | Responsibility (design 05 §6.2 step) |
 |---|---|
-| `PdfLayoutParser : IDocumentParser` (`IsolationMode.ParserHost`) | Orchestrates steps 1–14 with page-level parallelism and progress per page |
+| `PdfLayoutParser : IDocumentParser` (`pdf.layout`, `IsolationMode.ParserHost`) | Chosen with `"mode": "layout"` when the deployment has a layout analyser; orchestrates steps 1–14 with progress per page; a page with embedded words is analysed without reading text, and again with it when it turns out scanned |
 | `PdfPageRenderer` | PDFium rasterisation at the configured DPI with pixel cap (2) |
 | `PageClassifier` | Digital vs scanned by embedded-text coverage ≥ 70 % (1) |
-| `EmbeddedTextExtractor` | PdfPig words → lines by baseline (4) |
-| `RegionAssigner` | Line-to-region assignment by ≥ 50 % area; orphan lines → paragraph regions (5) |
-| `TableAssembler` | Structure + lines → HTML table and cell list; degraded row-wise fallback (6) |
-| `ReadingOrderResolver` | Column clustering on x-extents; full-width separators; simple order when multi-column is off (7) |
-| `ParagraphMerger` | Line merging by gap ≤ 1.5 × line height, indentation, font size (8) |
+| `EmbeddedTextExtractor`, `Radicals` | PdfPig words with boxes from baselines and point sizes, radicals read as ideographs (1, 4) |
+| `RegionAssigner` | Words and lines to regions (≥ 50 % area; words by centre or level and near); lines by baseline; figure text kept or the figure dropped; orphan lines → paragraph regions (4, 5, 9) |
+| `TableAssembler` | Structure + words → HTML table and cell list; degraded row-wise fallback with a warning (6) |
+| `ReadingOrderResolver` | The two ordering rules of finding 4 of WP-0.9; simple order when multi-column is off (7) |
+| `ParagraphMerger` | Line merging by gap ≤ 1.5 × line height, indentation, font size; hyphenated words joined (8) |
 | `CaptionLinker` | Caption-to-figure/table association within 1.5 × caption height with direction preference (9) |
 | `CrossPageMerger` | Paragraph and table continuation rules (10) |
 | `HeaderFooterRemover` | Class-based and recurrence-based (≥ 50 % of pages, digits ignored) (11) |
 | `ContentsPageRemover` | ≥ 60 % contents-pattern lines on leading pages (12) |
-| `HeadingLevelAssigner` | Outline mapping, else font-size ranking and numbering patterns (13) |
+| `HeadingLevelAssigner` | Outline mapping, else numbering patterns, else font-size ranking (13) |
 | `FigureExtractor` | Crop and store figure images |
-| `PdfLayoutOptions` | Every threshold above with defaults; validated |
+| `PdfLayoutOptions` | Every threshold above with defaults; `dpi`, `multiColumn` and `removeContents` settable and checked |
+| `tests/fixtures/PrismRag.Fixtures.LayoutGolden` | `GoldenPdf` (the page set as PDFs, and slides), `TruthAnalyzer` (the truth standing for a perfect model), `DocumentScore` (reading order and table cells of a parsed document) |
 
 **Tests** — `PrismRag.Plugins.Parsing.Pdf.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `PageClassifierTests` | Unit | digital page · scanned page · mixed page handled per region · boundary at 70 % |
-| `RegionAssignerTests` | Unit | line inside region assigned · line straddling two regions goes to the larger overlap · orphan lines grouped |
-| `ReadingOrderResolverTests` | Unit (synthetic layouts) | single column · two columns · three columns · full-width heading splits column groups · sidebar · multi-column off gives simple order |
+| `PageClassifierTests` | Unit | digital page · scanned page · mixed page read from its image · boundary at 70 % |
+| `RegionAssignerTests` | Unit | line inside region assigned · line straddling two regions goes to the larger overlap · orphan lines grouped · words snapped · figure text kept or the figure dropped |
+| `ReadingOrderResolverTests` | Unit (synthetic layouts) | single column · two columns · three columns · full-width heading splits column groups · sidebar · centred title above a left heading · multi-column off gives simple order |
 | `ParagraphMergerTests` | Unit | lines within gap merged · larger gap splits · indentation starts a paragraph · font-size change splits |
-| `TableAssemblerTests` | Unit | cells filled from lines · spans rendered in HTML · empty cells kept · missing structure → row-wise text with a warning |
+| `TableAssemblerTests` | Unit | cells filled from words · spans rendered in HTML · empty cells kept · missing structure → no table |
 | `CaptionLinkerTests` | Unit | caption below figure linked · caption above table linked · distant caption not linked · two figures, nearest wins |
 | `CrossPageMergerTests` | Unit | sentence continues across pages merged · new paragraph not merged · table continuation merged when column counts match and no new header · different column count not merged |
 | `HeaderFooterRemoverTests` | Unit | recurring header with changing page number removed · text on fewer than 50 % of pages kept · option off keeps all |
 | `ContentsPageRemoverTests` | Unit | contents page detected and removed · ordinary numbered list not removed |
 | `HeadingLevelAssignerTests` | Unit | outline levels applied · font-size ranking fallback · numbering pattern `1.2.3` depth |
-| `PdfLayoutParserConformance` | Conformance | derives `TCK-PARSER` with golden files for six PDFs (two-column paper, scanned letter, report with tables, manual with figures, slide export, mixed-language) |
-| `PdfLayoutQualityTests` | Eval | reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 on the golden set |
+| `PdfLayoutParserTests` | Component (`TruthAnalyzer`) | true order kept on every page · digital pages analysed without reading text, scanned ones with it · tables into cells with captions · figures stored · headers and footers removed or kept · page ranges and limits · a table without structure warned |
+| `PdfLayoutParserConformance` | Conformance | derives `TCK-PARSER` with golden files for six PDFs (two-column paper, scanned letter, report with tables, manual with figures, slide export, mixed-language), made from the generated page set when the tests start, with `TruthAnalyzer` standing for the models |
+| `PdfLayoutQualityTests` | Eval | reading-order accuracy ≥ 0.95 and table cell F1 ≥ 0.90 on the golden set, with the default pack |
 | `PdfLayoutThroughputBench` | Perf | ≥ 6 pages/min scanned, ≥ 20 pages/min digital on the reference worker |
 
-**Coverage:** rule classes ≥ 95 % line, ≥ 90 % branch; plugin overall ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `test-eval -Suite layout`, `bench`
+**Coverage:** rule classes ≥ 95 % line, ≥ 90 % branch; plugin overall ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `layout-assets` then `test-eval -Project layout`, `bench`
 
 **Done when:** exit criterion 2 holds and every threshold is an option pinned by a test.
 

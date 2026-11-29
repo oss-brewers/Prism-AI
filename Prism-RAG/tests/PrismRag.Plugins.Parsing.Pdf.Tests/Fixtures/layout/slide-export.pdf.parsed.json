@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.layout",
+    "parserVersion": "1.0",
+    "pageCount": 3
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Quarterly results",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 70,
+          "top": 66.6,
+          "right": 325.72003173828125,
+          "bottom": 97.2
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Revenue rose by twelve per cent",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 90,
+          "top": 155.96,
+          "right": 375.04798779999993,
+          "bottom": 174.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Costs fell in every region",
+      "order": 2,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 90,
+          "top": 199.96,
+          "right": 308.95200349999993,
+          "bottom": 218.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Two new markets opened",
+      "order": 3,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 90,
+          "top": 243.96,
+          "right": 319.66198030000004,
+          "bottom": 262.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Staff numbers stayed level",
+      "order": 4,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 90,
+          "top": 287.96,
+          "right": 325.06196740000007,
+          "bottom": 306.32
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Next steps",
+      "order": 5,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 70,
+          "top": 66.6,
+          "right": 230.47000122070312,
+          "bottom": 97.2
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Open the northern office",
+      "order": 6,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 90,
+          "top": 155.96,
+          "right": 312.1559677999999,
+          "bottom": 174.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Hire three engineers",
+      "order": 7,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 90,
+          "top": 199.96,
+          "right": 276.2099979999999,
+          "bottom": 218.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Renew the supplier contracts",
+      "order": 8,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 90,
+          "top": 243.96,
+          "right": 347.2380283,
+          "bottom": 262.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Report again in March",
+      "order": 9,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 90,
+          "top": 287.96,
+          "right": 289.1519855,
+          "bottom": 306.32
+        }
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Risks",
+      "order": 10,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 70,
+          "top": 66.6,
+          "right": 147.3699951171875,
+          "bottom": 97.2
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Prices of raw materials",
+      "order": 11,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 90,
+          "top": 155.96,
+          "right": 293.6519836,
+          "bottom": 174.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Delays at the port",
+      "order": 12,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 90,
+          "top": 199.96,
+          "right": 251.58601409999994,
+          "bottom": 218.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "A shortage of skilled staff",
+      "order": 13,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 90,
+          "top": 243.96,
+          "right": 315.62997240000004,
+          "bottom": 262.32
+        }
+      }
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Changes in the exchange rate",
+      "order": 14,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 90,
+          "top": 287.96,
+          "right": 353.3400344999999,
+          "bottom": 306.32
+        }
+      }
+    }
+  ],
+  "outline": [],
+  "images": [],
+  "warnings": []
+}

@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 2 | 0 | 0 | 12 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 3 | 1 | 0 | 10 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **45** | **0** | **0** | **71** |
+| **Total** |  | **131** | **15** | **46** | **1** | **0** | **69** |
 <!-- summary:end -->
 
 ## Work packages
@@ -134,8 +134,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 5.1 | Parser host | L | 3.11 | In review | 2026-11-29 |  | Complete; waits for WP-3.11. The WP-5.1 commit on master; a parser host crash fails one document and the worker carries on (exit criterion 4); see the record |
 | 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | In review | 2026-11-29 |  | Complete; waits for WP-5.1, WP-0.9, and P11 and P12 in `todo.md`. The WP-5.2 commit on master; the default pack installs with one command and meets the thresholds on the generated page set; see the record |
-| 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | Not started |  |  |  |
-| 5.4 | Remaining office, email and e-book parsers | L | 5.1 | Not started |  |  |  |
+| 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | In review | 2026-11-29 |  | Complete; waits for WP-5.2, WP-3.8, and P11 and P13 in `todo.md`. The WP-5.3 commit on master; reading order 1.000 and table cell F1 0.951 on the generated set; see the record |
+| 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In progress | 2026-11-29 |  | The parsers and their fixtures under way |
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | Not started |  |  |  |
 | 5.6 | Alternative parser plugins | L | 5.1 | Not started |  |  |  |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | Not started |  |  |  |
@@ -1171,6 +1171,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.3 — Layout-aware PDF parser
+
+**State on 2026-11-29:** complete but for what needs a person or a machine this project does not have; waits for WP-5.2 and WP-3.8, for the hand-labelled real pages (P11) and for a run on the reference worker (P13).
+
+| Delivered | Where |
+|---|---|
+| `PdfLayoutParser` (`pdf.layout`, in the parser host), chosen with `"mode": "layout"` when the deployment has a layout analyser; registered by the plugin `parsing.pdf` beside the plain-text parser | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf` |
+| The rules of steps 1 to 14: `PageClassifier`, `EmbeddedTextExtractor` with `Radicals`, `RegionAssigner`, `TableAssembler`, `ReadingOrderResolver`, `ParagraphMerger`, `CaptionLinker`, `CrossPageMerger`, `HeaderFooterRemover`, `ContentsPageRemover`, `HeadingLevelAssigner`, `PdfPageRenderer`, `FigureExtractor`, `PdfLayoutOptions` | `…/Layout` |
+| `GoldenPdf`, `TruthAnalyzer` and `DocumentScore` in the fixture of the page set | `tests/fixtures/PrismRag.Fixtures.LayoutGolden` |
+| The amendments of WP-0.9 to steps 1, 3, 4, 5, 7 and 9 made in design 05; the user guide's layout-aware section; the layout assets in CI | `design/05-…`, `docs/guide/parsing-and-chunking.md`, `.github/workflows/ci.yml` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | The ten rule test classes (Unit), `PdfLayoutParserTests` with the truth standing for a perfect model (Component), `PdfLayoutParserConformance` on six PDFs (Conformance): all pass. The six PDFs are made from the page set when the tests start, from the fonts `./build.ps1 layout-assets` installs |
+| `PdfLayoutQualityTests` (Eval), the default pack on the 60 generated pages as PDFs | Reading-order accuracy 1.000 (789 of 789 successor pairs) and table cell F1 0.951: NFR-QUAL-007 (0.95, 0.90) met on the generated set |
+| `PdfLayoutThroughputBench` (Perf) | On this laptop with eight threads: 83 digital and 14.7 scanned pages a minute (NFR-PERF-011: 20 and 6); the reference worker is P13 |
+| Done when | NFR-QUAL-007 holds on the generated set; on real pages it waits for P11, and NFR-PERF-011 for the reference worker (P13) |
+| `verify`, every tier, the coverage gate | All pass: unit 2,610, component 554 (rerun after a Docker cleanup error and a dataset delete that needed retrying), conformance 904 (30 skipped), integration 131 (one skipped), E2E 14, security 14, UI 6, eval, the release check and the architecture tests; the PDF plugin at 97.73 % of lines and 93.06 % of branches; changed lines 2,409 of 2,511 covered (95.94 %) |
+
+**Found on the way.** With the true regions given, the reading order of every page is perfect; what first looked otherwise was the measure, which counted the figures and the captions travelling inside their figures as places of their own; it now scores the regions with text, captions left out. The merger first compared a page's first paragraph with the running header just before it. SkiaSharp cannot subset fonts in a PDF, so a generated PDF is up to 2 MB; the fixtures are made when the tests start and only their golden files are committed. Figure ids are their places (`fig-p1-1`), so that a golden file does not depend on the renderer's pixels. The radicals table of WP-0.9 never applied its CJK stroke entries, which the spike's quick check left out.
+
 ### WP-5.2 — Layout analyser and model pack
 
 **State on 2026-11-29:** complete but for what needs a person or a machine this project does not have; waits for WP-5.1 and WP-0.9, for the hand-labelled real pages (P11 in `todo.md`) and for a run on Linux arm64 (P12).
@@ -1960,3 +1981,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.2 | The options class `LayoutOptions` | `OnnxLayoutOptions` | `LayoutOptions` is the contract's options of a page |
 | 2026-11-29 | 5.2 | "The thresholds recorded by WP-0.9" | Region F1 0.97, character accuracy on scans 0.98, table cell F1 0.90, on the generated page set | WP-0.9 recorded measurements, not thresholds; these sit below what it measured, and the cell threshold is that of NFR-QUAL-007. The real pages wait for P11 |
 | 2026-11-29 | 5.2 | `LayoutThroughputBench` run by `bench` | A test of the Perf tier that writes its figures to `artifacts/eval/layout-throughput.json` | The `bench` target arrives with WP-9.9 |
+| 2026-11-29 | 5.3 | Reading order by clustering the regions into columns (step 7) | The reading-order rules of finding 4 of WP-0.9: full-width regions split the page into bands, and each band is read column by column | Finding 4 measured these rules on the page set and recommended them; with the true regions they give a perfect order on it |
+| 2026-11-29 | 5.3 | Committed fixture PDFs for the conformance kit | The six PDFs are made from the page set when the tests start and are git-ignored; only their golden files are committed. `TruthAnalyzer` gives the true regions in the kit | SkiaSharp cannot subset fonts, so a generated PDF is up to 2 MB; with the truth the kit tests the parser, not the models |
+| 2026-11-29 | 5.3 | A mixed page reads its embedded words and recognises the rest | A page with too few embedded words for its regions is read from its image as a whole | One source per page keeps the lines whole; the thresholds hold on the mixed pages of the set |
+| 2026-11-29 | 5.3 | Pages analysed in parallel | One page at a time | The analyser's sessions already share the CPU budget among themselves; pages in parallel would only compete for it and add memory |
+| 2026-11-29 | 5.3 | `PdfLayoutQualityTests` on the hand-labelled real pages | On the 60 generated pages as PDFs | The real pages wait for P11 |
+| 2026-11-29 | 5.3 | `PdfLayoutThroughputBench` run by `bench` | A test of the Perf tier that writes its figures to `artifacts/eval/pdf-layout-throughput.json` | The `bench` target arrives with WP-9.9 |
