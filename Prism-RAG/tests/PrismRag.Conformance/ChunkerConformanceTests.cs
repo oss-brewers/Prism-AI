@@ -19,6 +19,9 @@ public abstract class ChunkerFixture : ConformanceFixture
     /// <summary>The share of a chunk that may repeat the end of the one before it, from 0 to 1.</summary>
     public virtual double Overlap => 0;
 
+    /// <summary>True for a chunker that starts a chunk's text with its heading path, as the title chunker does; the kit leaves that line out of what it counts.</summary>
+    public virtual bool PrefixesHeadingPath => false;
+
     /// <summary>How tokens are counted: whitespace-separated words unless the fixture says otherwise.</summary>
     public virtual Func<string, int> CountTokens { get; } = text => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
@@ -75,7 +78,7 @@ public abstract class ChunkerConformanceTests<TFixture>(TFixture fixture) : Conf
             var largest = document.Blocks.Max(block => Fixture.CountTokens(Text(block)));
             foreach (var chunk in await ChunkAsync(document))
             {
-                Fixture.CountTokens(chunk.Text).Should().BeLessThanOrEqualTo(Math.Max(Fixture.TokenBudget, largest), "a chunk keeps to the budget, or holds one block that is larger alone");
+                Fixture.CountTokens(Body(chunk)).Should().BeLessThanOrEqualTo(Math.Max(Fixture.TokenBudget, largest), "a chunk keeps to the budget, or holds one block that is larger alone");
                 chunk.Text.Should().NotBeNullOrWhiteSpace();
             }
         }
@@ -86,11 +89,19 @@ public abstract class ChunkerConformanceTests<TFixture>(TFixture fixture) : Conf
     {
         foreach (var document in Fixture.Documents)
         {
-            var chunks = await ChunkAsync(document);
-            var source = document.Blocks.SelectMany(block => Words(Text(block))).ToList();
-            var chunked = chunks.SelectMany(chunk => Words(chunk.Text)).ToList();
+            var all = await ChunkAsync(document);
 
-            chunked.Should().Contain(source.Distinct(), "every word of the document is in a chunk");
+            // A child chunk repeats a part of its parent, which is what it is for: it is checked against its parent instead.
+            var chunks = all.Where(chunk => chunk.Kind != ChunkKind.Child).ToList();
+            foreach (var child in all.Where(chunk => chunk.Kind == ChunkKind.Child))
+            {
+                chunks.Should().Contain(parent => parent.Id == child.ParentId && parent.Text.Contains(child.Text, StringComparison.Ordinal), "a child is a part of its parent");
+            }
+
+            var source = document.Blocks.SelectMany(block => Words(Text(block))).ToList();
+            var chunked = chunks.SelectMany(chunk => Words(Body(chunk))).ToList();
+
+            chunks.SelectMany(chunk => Words(chunk.Text)).Should().Contain(source.Distinct(), "every word of the document is in a chunk");
             chunked.Count.Should().BeLessThanOrEqualTo((int)Math.Ceiling(source.Count * (1 + Fixture.Overlap)) + chunks.Count, "words repeat only by the overlap");
         }
     }
@@ -143,6 +154,13 @@ public abstract class ChunkerConformanceTests<TFixture>(TFixture fixture) : Conf
     };
 
     private static IEnumerable<string> Words(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+    // The text of a chunk without the heading path a chunker of that kind starts it with.
+    private string Body(Chunk chunk)
+    {
+        var path = string.Join(" > ", chunk.HeadingPath);
+        return Fixture.PrefixesHeadingPath && path.Length > 0 && chunk.Text.StartsWith(path + "\n", StringComparison.Ordinal) ? chunk.Text[(path.Length + 1)..] : chunk.Text;
+    }
 
     private async Task<List<Chunk>> ChunkAsync(ParsedDocument document)
     {

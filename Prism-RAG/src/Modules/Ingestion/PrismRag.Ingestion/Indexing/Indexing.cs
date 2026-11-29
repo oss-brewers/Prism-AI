@@ -383,7 +383,9 @@ internal static class IndexRecordMapper
             [IndexFields.Text] = chunk.Text,
             [IndexFields.Title] = ChunkEmbedder.TitleOf(document.Name),
             [IndexFields.Priority] = (double)document.Priority,
-            [IndexFields.Available] = document.Enabled,
+            // A parent of child chunks is kept for display and not searched (design document 05, section 8.1, step 7).
+            // The field arrives as a JSON value when the chunk was read back from the chunker's stage result.
+            [IndexFields.Available] = document.Enabled && chunk.Fields.GetValueOrDefault("searchable") is not (false or System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.False }),
             [IndexFields.Pages] = chunk.Pages.ToArray(),
             [IndexFields.HeadingPath] = chunk.HeadingPath.ToArray(),
             [IndexFields.TokenCount] = chunk.TokenCount,

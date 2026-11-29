@@ -1,0 +1,51 @@
+[
+  {
+    "id": "pcreozuiqlqwm4kkzwzh2vnyng",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Configuration\n{ \"mode\": \"fast\" }",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["code"]
+    }
+  },
+  {
+    "id": "f76jrp27iqnayidexuz3jtyvtw",
+    "kind": "Table",
+    "ordinal": 1,
+    "text": "Setting\tDefault\nmode\tfast\nretries\t3",
+    "indexText": "Configuration\n{ \"mode\": \"fast\" }\nSetting\tDefault\nmode\tfast\nretries\t3",
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 12,
+    "fields": {
+      "blockTypes": ["table"],
+      "html": "<table><tr><th>Setting</th><th>Default</th></tr><tr><td>mode</td><td>fast</td></tr><tr><td>retries</td><td>3</td></tr></table>"
+    }
+  },
+  {
+    "id": "hpyy6p4e6o2umrd3kbtezgiozb",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Configuration\nindented code block",
+    "indexText": "Configuration\n{ \"mode\": \"fast\" }\nConfiguration\nindented code block",
+    "parentId": null,
+    "headingPath": ["Configuration"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["code"]
+    }
+  }
+]

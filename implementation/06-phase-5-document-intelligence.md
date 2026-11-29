@@ -282,9 +282,9 @@
 | `HeadingRuleSets` | Built-in sets: Markdown, decimal numbering, Roman numerals, "Part/Chapter/Section/Article" in supported languages; user-defined sets from options |
 | `SectionTreeBuilder` | Section tree from heading levels |
 | `TitleChunker : IChunker` | Hierarchy mode (target level, heading path prefix joined by ` > `, separate parent content, first chunk as global context into `IndexText`) and Group mode (given or automatic level; merge adjacent sections within the token limit; path in `HeadingPath` only) |
-| `AutoLevelSelector` | Deepest level whose median section size ≤ limit |
+| `AutoLevelSelector` | Coarsest level whose median section size ≤ limit; the finest level when none is |
 | `ChildSplitter` | Splits text chunks by child delimiters into `Child` chunks with `ParentId`; marks parents non-searchable |
-| `PrismRag.Ingestion` — `IndexRecordMapper` update | Parent/child fields; `kind` values |
+| `PrismRag.Ingestion` — `IndexRecordMapper` update | Parent/child fields; `kind` values; a parent's record not available to search |
 
 **Tests** — `PrismRag.Plugins.Chunking.Tests`
 
@@ -295,8 +295,9 @@
 | `TitleChunkerHierarchyTests` | Unit | chunk per section at target level · path prefix in text · oversize section split by token chunker keeping the path on each part · separate parent content option · global context added to `IndexText` only |
 | `TitleChunkerGroupTests` | Unit | adjacent small sections merged within limit · merge does not cross parents · automatic level selection · path not prefixed |
 | `ChildSplitterTests` | Unit | children carry parent id · parent marked non-searchable · no child delimiter match → single child equals parent |
-| `TitleChunkerConformance` | Conformance | derives `TCK-CHUNKER` |
+| `TitleChunkerConformance`, `GroupedTitleChunkerConformance` | Conformance | derive `TCK-CHUNKER` (hierarchy mode with the path prefixed; group mode with children) |
 | `TitleChunkerGoldenTests` | Unit | three fixtures per mode |
+| `IndexRecordMapperTests`, `IndexerStageTests` (`PrismRag.Ingestion.Tests`) | Unit, Component | a parent's record not available, as read back from the stage result · a parent and its children indexed through the pipeline |
 | `TitleChunkerProperties` (CsCheck) | Unit | no content lost · token limit respected except indivisible blocks |
 
 **Coverage:** core thresholds; mutation target ≥ 80 % · **Verify:** `test-unit`, `test-conformance`, `mutation`

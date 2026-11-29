@@ -44,7 +44,8 @@ public sealed record TokenChunkerOptions(int ChunkSize, int OverlapPercent, stri
           "overlapPercent":{"type":"integer","minimum":0,"maximum":50,"default":0},
           "delimiters":{"type":"string","default":"\n!?;。！？；","description":"Single characters, or a longer string between back-quotes such as `##`"},
           "tableContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
-          "imageContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0}
+          "imageContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
+          "childDelimiters":{"type":"string","description":"Splits each chunk into child chunks for search, the chunk itself shown"}
         },"additionalProperties":false}
         """);
 

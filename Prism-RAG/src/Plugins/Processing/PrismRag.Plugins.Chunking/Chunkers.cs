@@ -84,9 +84,9 @@ public static class ChunkText
 }
 
 /// <summary>
-/// The token chunker of the General template (design document 05, section 8.1, steps 1 to 6 and 8; parent and child
-/// chunks come in Phase 5): segments split at the delimiters, pieces too large for the embedding model cut further,
-/// then merged into chunks of about the target size with the overlap, tables and figures alone.
+/// The token chunker of the General template (design document 05, section 8.1): segments split at the delimiters, pieces
+/// too large for the embedding model cut further, then merged into chunks of about the target size with the overlap,
+/// tables and figures alone; with <c>childDelimiters</c>, every text chunk split into child chunks for search (step 7).
 /// </summary>
 public sealed class TokenChunker : IChunker
 {
@@ -99,7 +99,8 @@ public sealed class TokenChunker : IChunker
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
         var settings = TokenChunkerOptions.From(options.Settings);
-        return Chunks(document, options, settings, cancellationToken).ToAsyncEnumerable();
+        var children = ChildSplitter.From(options.Settings);
+        return Chunks(document, options, settings, children, cancellationToken).ToAsyncEnumerable();
     }
 
     /// <summary>The pieces of the segments: text split at the delimiters, every piece cut further when it is larger than the limit.</summary>
@@ -139,7 +140,7 @@ public sealed class TokenChunker : IChunker
         return pieces;
     }
 
-    private static IEnumerable<Chunk> Chunks(ParsedDocument document, ChunkerOptions options, TokenChunkerOptions settings, CancellationToken cancellationToken)
+    private static IEnumerable<Chunk> Chunks(ParsedDocument document, ChunkerOptions options, TokenChunkerOptions settings, ChildSplitter? children, CancellationToken cancellationToken)
     {
         var count = options.CountTokens ?? ChunkText.Estimate;
         var limit = options.EmbeddingInputLimit ?? ChunkText.DefaultEmbeddingInputLimit;
@@ -167,6 +168,13 @@ public sealed class TokenChunker : IChunker
             }
 
             yield return chunk;
+            if (children is not null && chunk.Kind == ChunkKind.Text)
+            {
+                foreach (var child in children.Split(chunk, options.Document, () => ordinal++, count))
+                {
+                    yield return child;
+                }
+            }
         }
     }
 }

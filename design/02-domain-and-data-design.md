@@ -250,7 +250,7 @@ Large workspaces may be given a dedicated collection by an operator setting; thi
 | `tags` | Keyword[] | Tags |
 | `tag_features` | Json (map tag → weight) | Rank feature |
 | `priority` | Float | Dataset retrieval priority; rank feature |
-| `available` | Boolean | Chunk enabled and document enabled |
+| `available` | Boolean | Chunk enabled and document enabled; false for the parent of child chunks, which is read by id and never searched (design 05, section 8.1, step 7) |
 | `pages` | Integer[] | Page numbers |
 | `positions` | Json | Bounding boxes per page |
 | `heading_path` | Keyword[] | Section path |

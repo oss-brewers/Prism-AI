@@ -652,7 +652,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | `TCK-MODEL-EMBED` | `IEmbeddingModelFactory` | Batch order preserved; dimensions as declared; over-length input behaviour; usage reporting |
 | `TCK-MODEL-RERANK` | `IRerankModelFactory` | One score per document; order independence; empty input |
 | `TCK-PARSER` | `IDocumentParser` | Golden `ParsedDocument` per fixture file; reading order monotonic; positions inside page bounds; progress reported; cancellation honoured; malformed input yields `PermanentPortException`, never a crash |
-| `TCK-CHUNKER` | `IChunker` | Token budget respected except for indivisible blocks; no content lost or duplicated beyond overlap; deterministic ids; positions preserved |
+| `TCK-CHUNKER` | `IChunker` | Token budget respected except for indivisible blocks; no content lost or duplicated beyond overlap (a heading path a chunker prefixes, and child chunks, which repeat their parent, are not counted twice); deterministic ids; positions preserved |
 | `TCK-CONNECTOR` | `IDataSourceConnector` | Full load; incremental window returns only changes; resume from every checkpoint; snapshot completeness; throttling surfaced as `ThrottledPortException` — against the kit's in-memory fake source protocol or recorded HTTP |
 | `TCK-CHANNEL` | `IChatChannel` | Signature verification; inbound mapping to the common message; outbound splitting at platform limits; retry on rate limit |
 | `TCK-SANDBOX` | `ICodeSandbox` | Result and output capture; time, memory and output limits enforced; network and filesystem denied; file in/out |

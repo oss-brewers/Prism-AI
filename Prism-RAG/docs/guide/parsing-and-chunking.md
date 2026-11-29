@@ -158,16 +158,16 @@ Token counts use the embedding model's tokenizer when known, otherwise the fallb
 
 ### The title chunker (Manual, Paper, Book, Laws)
 
-*Designed — WP-5.7 (R2).* It builds a tree of sections from headings — the parser's headings, or headings found by **rule sets** of regular expressions for levels H1 to H5 (built-in sets for Markdown, decimal numbering, Roman numerals and "Part / Chapter / Section / Article" in supported languages, plus your own). With several rule sets, the one with the most matches is chosen per document (FR-CHUNK-008).
+*Built — WP-5.7 (R2): the chunker `title` of a custom pipeline's chunker node; the Manual, Paper, Book and Laws templates that use it arrive with WP-5.8.* It builds a tree of sections from headings — the parser's headings, or headings found by **rule sets** of regular expressions for levels H1 to H5 (built-in sets `markdown`, `decimal`, `roman` and `structure`, the last for "Part / Chapter / Section / Article" in English, German, French, Spanish, Italian and Chinese, plus your own under `customRuleSets`, one to five expressions each). With several rule sets, the one with the most matches is chosen per document, provided it has at least `minimumMatches` (3); `forceRules` applies them even when the parser found headings (FR-CHUNK-008).
 
 | Mode | Behaviour | Options |
 |---|---|---|
-| **Hierarchy** (FR-CHUNK-006) | Each section at the chosen level becomes a chunk (split further if over the token limit); its text starts with the full heading path joined by ` > ` | Target level, chunk token limit, separate parent-heading content, first chunk as global context |
-| **Group** (FR-CHUNK-007) | Sections at the chosen or automatic level are emitted in order, and adjacent small sections under the same parent are merged up to the token limit; the path is recorded but not prefixed | Level (or automatic: the deepest level whose median section fits the limit), token limit |
+| **Hierarchy** (FR-CHUNK-006) | Each section at the chosen level becomes a chunk (split further if over the token limit, the path starting every part); its text starts with the full heading path joined by ` > ` | `level` (2), `chunkSize`, `separateParentContent`, `globalContext` and `globalContextTokens` (256) |
+| **Group** (FR-CHUNK-007) | Sections at the chosen or automatic level are emitted in order, and adjacent small sections under the same parent are merged up to the token limit; the path is recorded but not prefixed | `level` (or `auto`: the coarsest level whose median section fits the limit), `chunkSize` |
 
 ### Parent-child chunks
 
-*Designed — WP-5.7 (R2).* An optional second split of each chunk into smaller **children** by a child delimiter. Children are embedded and matched; the parent is returned as context, once, however many of its children matched (FR-CHUNK-005, FR-RET-014). Use it when you want precise matching but fuller context in answers.
+*Built — WP-5.7 (R2), the setting `childDelimiters` of the token and title chunkers; the parent returned for its children with WP-5.10.* An optional second split of each chunk into smaller **children** by a child delimiter. Children are embedded and matched; the parent is kept for display, not searched itself, and is returned as context, once, however many of its children matched (FR-CHUNK-005, FR-RET-014). Use it when you want precise matching but fuller context in answers.
 
 ### Table template column roles
 

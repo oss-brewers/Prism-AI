@@ -148,6 +148,9 @@ public sealed class ChunkEmbedderTests
 [Trait("Category", "Unit")]
 public sealed class IndexRecordMapperTests
 {
+    // As the pipeline writes and reads the chunker's stage result.
+    private static readonly System.Text.Json.JsonSerializerOptions _web = new(System.Text.Json.JsonSerializerDefaults.Web);
+
     [Fact]
     public void Every_field__is_mapped__with_the_documents_availability_and_its_datasets_priority()
     {
@@ -197,6 +200,20 @@ public sealed class IndexRecordMapperTests
         {
             IndexRecordMapper.Map(chunk with { Kind = kind, ParentId = null, Positions = [], ImageId = null }, [0f, 0f, 0f, 1f], document, 1, now).Fields["kind"].Should().Be(name);
         }
+    }
+
+    [Theory]
+    [InlineData("""{"searchable":false}""", false)]
+    [InlineData("""{"searchable":true}""", true)]
+    [InlineData("""{}""", true)]
+    public void A_parent_of_child_chunks__is_not_available_to_search__as_read_back_from_its_stage_result(string fields, bool available)
+    {
+        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "guide.docx", true, 1, "en", "m@i@p", 4, 1);
+        var chunk = System.Text.Json.JsonSerializer.Deserialize<Chunk>($$"""{"id":"chunk-1","kind":0,"ordinal":0,"text":"Parent.","fields":{{fields}}}""", _web)!;
+
+        IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch).Fields["available"].Should().Be(available);
+        chunk.Fields["searchable"] = false;
+        IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch).Fields["available"].Should().Be(false);
     }
 }
 
@@ -277,6 +294,41 @@ public sealed class IndexerStageTests
         (await stages.Harness.RunAsync(second)).TargetGeneration.Should().Be(2);
         after.Should().HaveCount(3).And.OnlyContain(record => record.Generation == 2, "the records of generation 1 are removed once 2 is active");
         stages.Harness.Documents.Active[document.Id].Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_parent_and_its_children__are_indexed__the_children_searched_and_the_parent_kept_for_display()
+    {
+        await using var stages = await StageHarness.CreateAsync(realIndexer: true, configure: services => services.Insert(0, ServiceDescriptor.Singleton<IChunker>(new ParentChildChunker())));
+        var document = await stages.DocumentAsync("alpha\nbeta\n");
+
+        var (_, outcome) = await stages.IngestAsync(document);
+        var records = (await stages.RecordsAsync(document.Id)).ToDictionary(record => (string)record.Fields["text"]!);
+
+        outcome.Should().Be(JobOutcome.Completed);
+        records.Keys.Should().BeEquivalentTo(["alpha\nbeta", "alpha", "beta"]);
+        records["alpha\nbeta"].Fields["available"].Should().Be(false, "a parent is read by id when a child is found, never searched itself");
+        records["alpha\nbeta"].Fields["kind"].Should().Be("text");
+        foreach (var child in new[] { records["alpha"], records["beta"] })
+        {
+            child.Fields["available"].Should().Be(true);
+            child.Fields["kind"].Should().Be("child");
+            child.Fields["parent_id"].Should().Be(records["alpha\nbeta"].Id);
+        }
+    }
+
+    // A chunker in place of the token chunker that makes one parent of the paragraphs and a child of each, as the child splitter does.
+    private sealed class ParentChildChunker : IChunker
+    {
+        public ChunkerDescriptor Descriptor { get; } = new() { Id = "token", DisplayName = "Parent and children" };
+
+        public IAsyncEnumerable<Chunk> ChunkAsync(ParsedDocument document, ChunkerOptions options, CancellationToken cancellationToken)
+        {
+            var texts = document.Blocks.OfType<ParagraphBlock>().Select(block => block.Text).ToList();
+            var parent = new Chunk { Id = "parent", Kind = ChunkKind.Text, Ordinal = 0, Text = string.Join('\n', texts), TokenCount = 2 };
+            parent.Fields["searchable"] = false;
+            return new[] { parent }.Concat(texts.Select((text, index) => new Chunk { Id = $"child-{index}", Kind = ChunkKind.Child, Ordinal = index + 1, Text = text, ParentId = "parent", TokenCount = 1 })).ToAsyncEnumerable();
+        }
     }
 
     [Fact]

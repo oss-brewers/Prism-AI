@@ -50,7 +50,8 @@ public sealed record AssembledChunk(ChunkKind Kind, IReadOnlyList<Piece> Pieces,
 /// tokens, and with at least one when the overlap is not zero and that piece is no larger than half the target; the
 /// repeat is left out when the next piece would not fit beside it. A table or figure ends the current chunk and is a
 /// chunk of its own, with no overlap on either side; with a context window, up to that many tokens of the text before
-/// it and after it are added to what is searched for it, never to what is shown.
+/// it and after it are added to what is searched for it, never to what is shown. Headings that would end a chunk start
+/// the next one instead, beside the text they head, when they and the next piece fit together.
 /// </summary>
 public sealed class ChunkAssembler(TokenChunkerOptions options, Func<string, int> countTokens)
 {
@@ -90,17 +91,24 @@ public sealed class ChunkAssembler(TokenChunkerOptions options, Func<string, int
 
             if (tokens + piece.Tokens > options.ChunkSize)
             {
+                var held = TrailingHeadings(segments, current, overlap, piece.Tokens);
+                var heldTokens = held.Sum(heading => heading.Tokens);
+                current.RemoveRange(current.Count - held.Count, held.Count);
+                tokens -= heldTokens;
                 if (current.Count > overlap)
                 {
                     Flush(carry: true);
                 }
 
-                if (tokens + piece.Tokens > options.ChunkSize)
+                if (tokens + heldTokens + piece.Tokens > options.ChunkSize)
                 {
                     current.Clear();
                     overlap = 0;
                     tokens = 0;
                 }
+
+                current.AddRange(held);
+                tokens += heldTokens;
             }
 
             current.Add(piece);
@@ -109,6 +117,20 @@ public sealed class ChunkAssembler(TokenChunkerOptions options, Func<string, int
 
         Flush(carry: false);
         return chunks;
+    }
+
+    // The headings at the end of a chunk's own pieces that move to the next chunk: none when they are all it holds, or
+    // when they would not fit beside the piece that follows.
+    private List<Piece> TrailingHeadings(IReadOnlyList<Segment> segments, List<Piece> current, int overlap, int next)
+    {
+        var start = current.Count;
+        while (start > overlap && segments[current[start - 1].Segment].BlockType == "heading")
+        {
+            start--;
+        }
+
+        var held = current.GetRange(start, current.Count - start);
+        return start == overlap || held.Sum(heading => heading.Tokens) + next > options.ChunkSize ? [] : held;
     }
 
     // The trailing whole pieces of a chunk that start the next one.

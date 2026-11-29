@@ -1,0 +1,116 @@
+[
+  {
+    "id": "b45aw4cti7bxv67dtyawv64pto",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Annual energy report > 1 Introduction\nThe report covers the energy sources of the region and the way they are used in homes and in industry. It compares the production of each source with that of the year before.\nFigures are given in gigawatt hours unless a table says otherwise.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 93,
+    "fields": {
+      "blockTypes": ["paragraph"]
+    }
+  },
+  {
+    "id": "z55hpkegrtwxjw7vmxoke766ss",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Annual energy report > 1 Introduction\n1.1 Scope\nThe scope is the electricity grid of the region and the heat networks of its three largest towns.",
+    "indexText": "Annual energy report > 1 Introduction\nThe report covers the energy sources of the region and the\nAnnual energy report > 1 Introduction\n1.1 Scope\nThe scope is the electricity grid of the region and the heat networks of its three largest towns.",
+    "parentId": null,
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 49,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "wqd3ekzodfw4l46hvq6j2ijuqf",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Annual energy report > 2 Sources\nSolar and wind together produced more than half of the electricity for the first time.\n2.1 Solar\nRooftop panels added four hundred megawatts of capacity.",
+    "indexText": "Annual energy report > 1 Introduction\nThe report covers the energy sources of the region and the\nAnnual energy report > 2 Sources\nSolar and wind together produced more than half of the electricity for the first time.\n2.1 Solar\nRooftop panels added four hundred megawatts of capacity.",
+    "parentId": null,
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 62,
+    "fields": {
+      "blockTypes": ["paragraph", "heading"]
+    }
+  }
+]

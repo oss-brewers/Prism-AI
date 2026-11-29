@@ -206,12 +206,22 @@ internal static class PipelineNodeSchemas
 
     public static JsonSchemaDocument Chunker { get; } = JsonSchemaDocument.Parse("""
         {"type":"object","properties":{
-          "chunker":{"type":"string","enum":["token","one"],"default":"token","title":"Chunker"},
+          "chunker":{"type":"string","enum":["token","one","title"],"default":"token","title":"Chunker"},
           "chunkSize":{"type":"integer","minimum":64,"maximum":8192,"default":512,"title":"Chunk size (tokens)"},
           "overlapPercent":{"type":"integer","minimum":0,"maximum":50,"default":0,"title":"Overlap (%)"},
           "delimiters":{"type":"string","title":"Delimiters"},
           "tableContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
-          "imageContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0}
+          "imageContextWindow":{"type":"integer","minimum":0,"maximum":2048,"default":0},
+          "childDelimiters":{"type":"string","title":"Child delimiters"},
+          "mode":{"type":"string","enum":["hierarchy","group"],"title":"Title chunker mode"},
+          "level":{"type":["integer","string"],"title":"Title chunker level"},
+          "separateParentContent":{"type":"boolean"},
+          "globalContext":{"type":"boolean"},
+          "globalContextTokens":{"type":"integer","minimum":16,"maximum":2048},
+          "ruleSets":{"type":"array","items":{"type":"string"}},
+          "customRuleSets":{"type":"object"},
+          "minimumMatches":{"type":"integer","minimum":1},
+          "forceRules":{"type":"boolean"}
         },"additionalProperties":false}
         """);
 

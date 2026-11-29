@@ -109,4 +109,26 @@ public sealed class ChunkAssemblerTests
 
         AssembledChunk.Join(pieces).Should().Be("Hello! World.\nNext");
     }
+
+    [Fact]
+    public void A_heading_that_would_end_a_chunk__starts_the_next_one_beside_its_text()
+    {
+        var (paragraphs, pieces) = Samples.Pieces(40, 5, 30, 5, 50);
+        var segments = paragraphs.Select((segment, index) => index % 2 == 1 ? segment with { BlockType = "heading" } : segment).ToList();
+
+        var chunks = new ChunkAssembler(Samples.Settings(size: 64), Samples.Words).Assemble(segments, pieces);
+
+        chunks.Select(chunk => Sizes(chunk).ToList()).Should().BeEquivalentTo(new[] { new[] { 40 }, new[] { 5, 30 }, new[] { 5, 50 } }, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public void Headings_alone_in_a_chunk__stay_where_they_are()
+    {
+        var (paragraphs, pieces) = Samples.Pieces(5, 5, 60);
+        var segments = paragraphs.Select((segment, index) => index < 2 ? segment with { BlockType = "heading" } : segment).ToList();
+
+        var chunks = new ChunkAssembler(Samples.Settings(size: 64), Samples.Words).Assemble(segments, pieces);
+
+        chunks.Select(chunk => Sizes(chunk).ToList()).Should().BeEquivalentTo(new[] { new[] { 5, 5 }, new[] { 60 } }, options => options.WithStrictOrdering());
+    }
 }

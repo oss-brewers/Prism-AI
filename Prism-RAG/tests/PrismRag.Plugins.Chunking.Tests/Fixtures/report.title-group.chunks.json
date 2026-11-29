@@ -1,0 +1,694 @@
+[
+  {
+    "id": "3zg5isaed7yyk4nfusetmby3mk",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Annual energy report",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Annual energy report"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 84.77,
+          "right": 314.71,
+          "bottom": 102
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["heading"],
+      "searchable": false
+    }
+  },
+  {
+    "id": "kmre3iexbwvhfeztmstm6puio6",
+    "kind": "Child",
+    "ordinal": 1,
+    "text": "Annual energy report",
+    "indexText": null,
+    "parentId": "3zg5isaed7yyk4nfusetmby3mk",
+    "headingPath": ["Annual energy report"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 84.77,
+          "right": 314.71,
+          "bottom": 102
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  },
+  {
+    "id": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "1 Introduction\nThe report covers the energy sources of the region and the way they are used in homes and in industry. It compares the production of each source with that of the year before.\nFigures are given in gigawatt hours unless a table says otherwise.\n1.1 Scope\nThe scope is the electricity grid of the region and the heat networks of its three largest towns.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 122,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "searchable": false
+    }
+  },
+  {
+    "id": "osgfj44nynqhyhnl7tswngticb",
+    "kind": "Child",
+    "ordinal": 3,
+    "text": "1 Introduction",
+    "indexText": null,
+    "parentId": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 5,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "boam5f6vzzrtktmrwo7nvlyzym",
+    "kind": "Child",
+    "ordinal": 4,
+    "text": "The report covers the energy sources of the region and the way they are used in homes and in industry. It compares the production of each source with that of the year before.",
+    "indexText": null,
+    "parentId": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 58,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "wwo77l6ifmzojevzqmzdbdr4kh",
+    "kind": "Child",
+    "ordinal": 5,
+    "text": "Figures are given in gigawatt hours unless a table says otherwise.",
+    "indexText": null,
+    "parentId": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 22,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "lwlyascdydtdrnatoogzsfnd2x",
+    "kind": "Child",
+    "ordinal": 6,
+    "text": "1.1 Scope",
+    "indexText": null,
+    "parentId": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 3,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "aqydutb6jazsyk5tzrjfwgg5hn",
+    "kind": "Child",
+    "ordinal": 7,
+    "text": "The scope is the electricity grid of the region and the heat networks of its three largest towns.",
+    "indexText": null,
+    "parentId": "wlch5ms2rmmfnj6iblzcvn64jx",
+    "headingPath": ["Annual energy report", "1 Introduction"],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 149.74,
+          "right": 424.18,
+          "bottom": 185.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 199.1,
+          "right": 392.97,
+          "bottom": 207
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 225.67,
+          "right": 132.7,
+          "bottom": 235.25
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 248.99,
+          "right": 398.49,
+          "bottom": 270.75
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "dyz3bjrwrzpzxbdallnsbngvvz",
+    "kind": "Text",
+    "ordinal": 8,
+    "text": "2 Sources\nSolar and wind together produced more than half of the electricity for the first time.\n2.1 Solar\nRooftop panels added four hundred megawatts of capacity.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 55,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "searchable": false
+    }
+  },
+  {
+    "id": "irml3hwxbvmcerinc527jnd7i6",
+    "kind": "Child",
+    "ordinal": 9,
+    "text": "2 Sources",
+    "indexText": null,
+    "parentId": "dyz3bjrwrzpzxbdallnsbngvvz",
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 3,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "2ri6omg6hmq6b4em7dwh2jathm",
+    "kind": "Child",
+    "ordinal": 10,
+    "text": "Solar and wind together produced more than half of the electricity for the first time.",
+    "indexText": null,
+    "parentId": "dyz3bjrwrzpzxbdallnsbngvvz",
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 29,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "ohkszp3fd45xu66aegllngvfeb",
+    "kind": "Child",
+    "ordinal": 11,
+    "text": "2.1 Solar",
+    "indexText": null,
+    "parentId": "dyz3bjrwrzpzxbdallnsbngvvz",
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 3,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "ecc2ibtntibfc7yk4h2ts3r2qy",
+    "kind": "Child",
+    "ordinal": 12,
+    "text": "Rooftop panels added four hundred megawatts of capacity.",
+    "indexText": null,
+    "parentId": "dyz3bjrwrzpzxbdallnsbngvvz",
+    "headingPath": ["Annual energy report", "2 Sources"],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 105.64,
+          "right": 389.93,
+          "bottom": 127.5
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 146.17,
+          "right": 126.2,
+          "bottom": 155.75
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 169.49,
+          "right": 359.99,
+          "bottom": 177.5
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 19,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

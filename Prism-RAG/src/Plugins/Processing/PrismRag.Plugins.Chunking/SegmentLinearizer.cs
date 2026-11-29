@@ -61,6 +61,9 @@ public static class SegmentLinearizer
         return segments;
     }
 
+    /// <summary>The segment of one block with the headings above it, or null for a block the chunkers do not read.</summary>
+    public static Segment? SegmentOf(Block block, IReadOnlyList<string> path) => Segment(block, path);
+
     private static Segment? Segment(Block block, IReadOnlyList<string> path) => block switch
     {
         HeadingBlock heading => Text(block, "heading", heading.Text, path),

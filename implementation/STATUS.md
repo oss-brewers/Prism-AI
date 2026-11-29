@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 6 | 0 | 0 | 8 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 7 | 0 | 0 | 7 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **49** | **0** | **0** | **67** |
+| **Total** |  | **131** | **15** | **50** | **0** | **0** | **66** |
 <!-- summary:end -->
 
 ## Work packages
@@ -138,7 +138,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.4 commit on master; DOC, XLS, PPT, PPTX, EML, MSG and EPUB have three fixtures each with reviewed golden files; see the record |
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | In review | 2026-11-29 |  | Complete; waits for WP-5.2. The WP-5.5 commit on master; a figure is chunked with its image and its description, and the image served by the API; see the record |
 | 5.6 | Alternative parser plugins | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.6 commit on master; a dataset that names an alternative parser has its files read by it; see the record |
-| 5.7 | Title chunker and parent-child chunks | L | 3.9 | Not started |  |  |  |
+| 5.7 | Title chunker and parent-child chunks | L | 3.9 | In review | 2026-11-29 |  | Complete; waits for WP-3.9 and the review of its golden chunk files (P14 in todo.md). The WP-5.7 commit on master; see the record |
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | Not started |  |  |  |
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | Not started |  |  |  |
 | 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | Not started |  |  |  |
@@ -1171,6 +1171,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.7 — Title chunker and parent-child chunks
+
+**State on 2026-11-29:** complete; waits for WP-3.9 and for the review of the title chunker's golden chunk files (P14 in `todo.md`). A child hit returning its parent comes with WP-5.10.
+
+| Delivered | Where |
+|---|---|
+| `HeadingDetector`, `HeadingRuleSet`, `HeadingRuleSets` (`markdown`, `decimal`, `roman`, `structure`, and user-defined sets) | `src/Plugins/Processing/PrismRag.Plugins.Chunking/HeadingDetection.cs` |
+| `TitleChunker` (`title`) with `TitleChunkerOptions`, and the internal `SectionTreeBuilder` and `AutoLevelSelector`; hierarchy and group modes | `src/Plugins/Processing/PrismRag.Plugins.Chunking/TitleChunker.cs` |
+| `ChildSplitter`: the setting `childDelimiters` of the token and title chunkers; `SegmentLinearizer.SegmentOf` | `src/Plugins/Processing/PrismRag.Plugins.Chunking` |
+| `ChunkAssembler`: a heading that would end a chunk starts the next one | `src/Plugins/Processing/PrismRag.Plugins.Chunking/ChunkAssembler.cs` |
+| The chunker node's schema names `title` and its settings; `IndexRecordMapper` keeps a parent's record out of search | `src/Modules/Ingestion` |
+| `TCK-CHUNKER`: a prefixed heading path and child chunks are not counted as repeated content | `tests/PrismRag.Conformance/ChunkerConformanceTests.cs` |
+| Design 02 section 5.2, design 03 section 10, design 05 sections 8.1 and 8.2, the user guide's title chunker and parent-child chunks | `design/`, `docs/guide/parsing-and-chunking.md` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `HeadingDetectorTests`, `SectionTreeBuilderTests`, `TitleChunkerHierarchyTests`, `TitleChunkerGroupTests`, `ChildSplitterTests`, `TitleChunkerProperties` (CsCheck), `TitleChunkerGoldenTests` (the three documents of the token chunker's golden tests, in each mode), `TitleChunkerConformance` and `GroupedTitleChunkerConformance`: all pass |
+| Done when | `IndexerStageTests.A_parent_and_its_children__are_indexed__the_children_searched_and_the_parent_kept_for_display` (Component): the records of a parent and its children are written through the pipeline, the children searchable with the parent's record id, the parent not; retrieval with WP-5.10 |
+| Mutation of `PrismRag.Plugins.Chunking` | 84.94 % (515 killed, 93 survived, 10 not covered), above the target of 80 % |
+| `verify`, every tier, the coverage gate | All pass: 2,808 unit, 610 component, 1,004 conformance, 134 integration, 14 end-to-end, 14 security and 6 browser tests, the release check and the architecture tests; the coverage gate holds. A file-store test of the unit tier and 13 component tests of three projects failed once under load and passed when their projects were run again on their own |
+
+**Found on the way.** A parent's `searchable` field arrives at the indexer as a JSON value, read back from the chunker's stage result, so a check for the Boolean alone would have left every parent searchable; the mapper reads both, and a test reads the chunk back as the pipeline does. The kit counted a prefixed heading path, and the text of child chunks, as repeated content. The token chunker could end a chunk on a heading whose text started the next one; the assembler now carries the heading over, which changed no golden chunk file of the token chunker. "The deepest level whose median section size is within the limit" picks the finest level of almost any document, whose small sections are always within it; the coarsest such level is what group mode means.
+
 ### WP-5.6 — Alternative parser plugins
 
 **State on 2026-11-29:** complete; waits for WP-5.1. Choosing a parser per document waits for a route that sets a document's overrides (see the deviations).
@@ -2071,3 +2094,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.6 | `IngestionReaderAdapter` for an ecosystem reader | For the readers of `Microsoft.Extensions.DataIngestion`, with the MarkItDown reader (program or MCP server) registered only when configured; `Microsoft.Extensions.DataIngestion.MarkItDown` 11.0.0-preview.1.26560.3 pinned and listed in `PreviewAdapters.txt` with its tests; the plugin is not compiled into the hosts but added by a deployment as a dynamic plugin | The reader runs the MarkItDown tool, which a deployment installs itself; a preview library may not reach a host (`deps-check`) |
 | 2026-11-29 | 5.6 | Each alternative selected per dataset or document | Per dataset, through `ParserSettings.ParserId`; a document's overrides already carry parser settings, but no route sets them yet | The route of a document's overrides belongs with the chunk and document management of WP-5.11 |
 | 2026-11-29 | 5.6 | (not in the plan) | `IParserAvailability`, `ParserDescriptor.RequiredModels`, and a reason on each catalogue entry; the selection passes over an unavailable parser | The catalogue must say why a parser cannot be used, and the selection must not choose one that would fail |
+| 2026-11-29 | 5.7 | `AutoLevelSelector`: the deepest level whose median section size ≤ limit | The coarsest such level; the finest level of the document when none is | The deepest level almost always qualifies, which would make group mode merge the smallest sections instead of choosing the level the limit allows |
+| 2026-11-29 | 5.7 | `ChildSplitter` marks parents non-searchable | `Fields.searchable` false on the parent; `IndexRecordMapper` writes its record with `available` false, which design 02 section 5.2 now says. Enabling a chunk (WP-5.11) must leave a parent unavailable | The portable record schema has no field for it, and `available` is the one every search store already filters on |
+| 2026-11-29 | 5.7 | Hierarchy mode: `Text` starts with the heading path | The headings of the path are left out of the text below it | Otherwise every chunk would repeat its own headings right under the path |
+| 2026-11-29 | 5.7 | (not in the plan) | `ChunkAssembler` keeps a heading with the text after it, for the token chunker as well | A section split by size could leave its sub-heading at the end of one chunk and its text in the next |
+| 2026-11-29 | 5.7 | `TCK-CHUNKER` unchanged | The kit takes a fixture's `PrefixesHeadingPath` and leaves child chunks out of the content count, checking that each lies within its parent; design 03 section 10 says so | The title chunker prefixes the path, and children repeat their parent by design |
+| 2026-11-29 | 5.7 | `IndexRecordMapper` tests in the plan's list: none | `IndexRecordMapperTests` and `IndexerStageTests` added to WP-5.7's tests | The done-when names the records, which only the indexer writes |
