@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <!-- The model packs, their manifests and their installer, for admin models (WP-5.2). -->
+    <ProjectReference Include="../../Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
   </ItemGroup>
 
 </Project>

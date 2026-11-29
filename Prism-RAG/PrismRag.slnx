@@ -70,6 +70,7 @@
     <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Parsing/">
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
@@ -121,6 +122,7 @@
     <Project Path="tests/PrismRag.AI.Tests/PrismRag.AI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Text.Tests/PrismRag.Plugins.Parsing.Text.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Web.Tests/PrismRag.Plugins.Parsing.Web.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Office.Tests/PrismRag.Plugins.Parsing.Office.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Pdf.Tests/PrismRag.Plugins.Parsing.Pdf.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Chunking.Tests/PrismRag.Plugins.Chunking.Tests.csproj" />
@@ -138,6 +140,7 @@
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.LayoutGolden/PrismRag.Fixtures.LayoutGolden.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
   </Folder>
 </Solution>

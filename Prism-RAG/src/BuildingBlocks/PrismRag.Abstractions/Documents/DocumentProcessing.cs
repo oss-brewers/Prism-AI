@@ -202,11 +202,22 @@ public sealed record LayoutRegion(LayoutRegionKind Kind, BoundingBox Box, double
     public IReadOnlyList<TableCell> Cells { get; init; } = [];
 }
 
+/// <summary>A line of text an analyser read on a page.</summary>
+/// <param name="Box">Where it is, in page points.</param>
+/// <param name="Text">What it says.</param>
+/// <param name="Confidence">How sure the recogniser is, from 0 to 1.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record LayoutLine(BoundingBox Box, string Text, double Confidence);
+
 /// <summary>What a layout analyser found on one page.</summary>
 /// <param name="PageIndex">The page, counted from zero.</param>
 /// <param name="Regions">The regions.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record PageLayout(int PageIndex, IReadOnlyList<LayoutRegion> Regions);
+public sealed record PageLayout(int PageIndex, IReadOnlyList<LayoutRegion> Regions)
+{
+    /// <summary>The text lines it read, top to bottom, when it was asked to read text; empty otherwise.</summary>
+    public IReadOnlyList<LayoutLine> Lines { get; init; } = [];
+}
 
 /// <summary>Finds regions, text lines and table structure on a page image. This is where a layout model pack plugs in.</summary>
 public interface ILayoutAnalyzer

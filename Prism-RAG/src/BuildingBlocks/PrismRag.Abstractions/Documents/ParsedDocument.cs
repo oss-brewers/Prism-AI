@@ -62,7 +62,15 @@ public sealed record DocumentInfo
 /// <param name="ColumnSpan">How many columns it covers.</param>
 /// <param name="IsHeader">True for a header cell.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record TableCell(int Row, int Column, string Text, int RowSpan = 1, int ColumnSpan = 1, bool IsHeader = false);
+public sealed record TableCell(int Row, int Column, string Text, int RowSpan = 1, int ColumnSpan = 1, bool IsHeader = false)
+{
+    /// <summary>
+    /// Where the cell is, in page points, when the table's structure was recognised from an image; a parser places the
+    /// page's words in cells by it (design document 05, section 6.2, step 6). Null for a table read from its format.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BoundingBox? Box { get; init; }
+}
 
 /// <summary>
 /// One piece of a parsed document. Blocks are in reading order. In JSON a block carries a <c>type</c>

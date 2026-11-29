@@ -79,36 +79,42 @@
 
 **Starting point:** [the report of WP-0.9](../Prism-RAG/spikes/layout/REPORT.md): the default pack and its manifest, the pre- and post-processing parameters every model needs, and fourteen findings, among them the Linux native-library pin, the reading of embedded text and the reading-order rules.
 
-**Code** — `PrismRag.Plugins.Parsing.Layout.Onnx`
+**Code** — `PrismRag.Plugins.Parsing.Layout.Onnx` (plugin `layout.onnx`)
 
 | Type | Responsibility |
 |---|---|
-| `ModelPackManifest`, `ModelPackLoader` | Manifest schema (models, input sizes, normalisation, class map, dictionary, licences, SHA-256); verification; load from `platform/models/{pack}` or a local path |
-| `InferenceSessionPool` | Bounded sessions per model; intra-op threads = CPU budget ÷ pool size; lazy load; idle unload |
-| `LayoutDetector` | Preprocess (resize, pad, normalise) → run → decode boxes, classes, scores → threshold 0.4 → class-aware non-maximum suppression (IoU 0.5) |
-| `TextDetector` | Probability map → binarise → contours → rotated boxes → unclip → order |
-| `TextRecognizer` | Crop, rotate, height-normalise, batch by width → CTC decode with the pack dictionary → confidence |
-| `TableStructureRecognizer` | Cell boxes with row/column spans, header rows → logical grid |
-| `OnnxLayoutAnalyzer : ILayoutAnalyzer` | Orchestrates per page: layout regions, text lines (when requested), table structures; returns `PageLayout` |
-| `ImageOps` | Span-based tensor conversion and geometric helpers over SkiaSharp bitmaps |
-| `LayoutOptions` | Thresholds, batch sizes, execution provider selection |
+| `ModelPackManifest`, `ModelPackLoader` | Manifest schema in the form of WP-0.9 (models with their kinds, input sizes, labels and class map, recognisers by language, dictionaries, sources, licences, SHA-256); checks; built-in manifests (`packs/c-balanced.json`); load from `{models}/{pack}` with every checksum verified |
+| `ModelPackInstaller` | Download from each file's source or copy from an offline bundle, each file checked before it takes its place; the manifest written last |
+| `InferenceSessionPool<TSession>`, `InferenceSessions` | Bounded sessions per model; intra-op threads = CPU budget ÷ sessions per model; lazy load; idle unload |
+| `LayoutDetector`, `RegionPostProcessing` | Preprocess (resize, normalise; the paper made white when the pack asks) → run → decode (`detr`, `gfl`) → threshold 0.4 → suppression at IoU 0.5 or 90 % containment, a specific class 0.05 ahead of text → list items merged |
+| `TextDetector`, `DbPostProcessor` | Probability map → binarise → connected cores → rotated boxes along the principal axis → unclip |
+| `TextRecognizer`, `CtcDecoder`, `RecognitionDictionary` | Line cut level, height-normalised, batched by width → CTC decode with the pack dictionary → confidence |
+| `TableStructureRecognizer`, `TableGridBuilder` | Rows, columns, header and spanning cells (`objects`), or HTML tokens with cell boxes (`sequence`) → logical grid |
+| `OnnxLayoutAnalyzer : ILayoutAnalyzer`, `LayoutAssembly` | Orchestrates per page: layout regions, text lines (when requested) given to the region that holds half of each, table structures with the lines placed in cells; returns `PageLayout` with its `Lines`, boxes in page points |
+| `ImageOps`, `PixelBox` | Span-based tensor conversion and geometric helpers over SkiaSharp bitmaps |
+| `OnnxLayoutOptions` | `PrismRag:Plugins:Catalogue:layout.onnx`: models folder and pack, CPU budget, sessions per model, idle unload, memory arena, thresholds |
+| `PrismRag.Abstractions` | `LayoutLine` and `PageLayout.Lines`; `TableCell.Box` |
 | `PrismRag.Cli` — `admin models install|list|verify` | Download or import a pack; checksum verification; offline bundle import |
+| `tests/fixtures/PrismRag.Fixtures.LayoutGolden` | The generated page set of WP-0.9, drawn onto 200 DPI images, with the measures it is scored with |
+| `build/targets/layout-assets.ps1` | Installs the default pack and the fonts of the page set in `.layout/` |
 
-**Tests** — `PrismRag.Plugins.Parsing.Layout.Onnx.Tests`
+**Tests** — `PrismRag.Plugins.Parsing.Layout.Onnx.Tests`, `PrismRag.Cli.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `ModelPackLoaderTests` | Unit | valid manifest loads · checksum mismatch rejected · missing file rejected · licence fields required |
+| `ModelPackInstallerTests`, `ModelPackCommandTests` | Unit | download verified · a file of another checksum leaves nothing behind · existing files kept · offline bundle · `list` and `verify` |
 | `NonMaximumSuppressionTests` | Unit | overlapping same-class boxes reduced to the best · different classes resolved by specificity rule · threshold boundary |
 | `TextDetectorPostProcessTests` | Unit (synthetic probability maps) | single line → one box · two lines separated · rotated line box · unclip expands by the configured ratio |
 | `CtcDecoderTests` | Unit | collapses repeats and blanks · dictionary mapping · confidence averaged |
 | `TableGridBuilderTests` | Unit | simple grid · row span · column span · header rows flagged |
-| `ImageOpsTests` | Unit | resize with padding preserves aspect · normalisation values · coordinate mapping back to page space |
+| `ImageOpsTests`, `LayoutAssemblyTests` | Unit | resize with padding preserves aspect · normalisation values · coordinate mapping back to page space · lines to regions and cells |
 | `InferenceSessionPoolTests` | Component (tiny test model) | lazy load · bounded concurrency · idle unload and reload |
-| `LayoutAnalyzerGoldenTests` | Eval | on `tests/fixtures/layout-golden`: region F1, OCR character accuracy and table cell F1 meet the thresholds recorded by WP-0.9. The fixture has two parts: the generated page set of WP-0.9, rebuilt by its generator, and a hand-labelled set of 60 real pages, which WP-0.9 did not make and which a person must label before this test can stand for NFR-QUAL-007 |
+| `OnnxLayoutAnalyzerTests` | Component (the default pack) | a page's regions, lines and cells in page points · a missing pack named with the command that installs it |
+| `LayoutAnalyzerGoldenTests` | Eval | on `tests/fixtures/layout-golden`: region F1, OCR character accuracy and table cell F1 meet the thresholds recorded by WP-0.9. The fixture has two parts: the generated page set of WP-0.9, drawn by its generator (`PrismRag.Fixtures.LayoutGolden`), and a hand-labelled set of 60 real pages, which WP-0.9 did not make and which a person must label before this test can stand for NFR-QUAL-007 |
 | `LayoutThroughputBench` | Perf | pages per minute and peak memory per platform |
 
-**Coverage:** ≥ 80 % line overall; post-processing classes ≥ 95 % · **Verify:** `test-unit`, `test-component`, `test-eval -Suite layout`, `bench`
+**Coverage:** ≥ 80 % line overall; post-processing classes ≥ 95 % · **Verify:** `test-unit`, `test-component`, `layout-assets` then `test-eval -Project layout`, `bench`
 
 **Done when:** the default pack installs with one command, verifies its checksums, and meets the golden-set thresholds on Linux x64 and arm64.
 

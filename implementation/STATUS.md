@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 1 | 0 | 0 | 13 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 2 | 0 | 0 | 12 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **44** | **0** | **0** | **72** |
+| **Total** |  | **131** | **15** | **45** | **0** | **0** | **71** |
 <!-- summary:end -->
 
 ## Work packages
@@ -133,7 +133,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 5.1 | Parser host | L | 3.11 | In review | 2026-11-29 |  | Complete; waits for WP-3.11. The WP-5.1 commit on master; a parser host crash fails one document and the worker carries on (exit criterion 4); see the record |
-| 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | Not started |  |  |  |
+| 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | In review | 2026-11-29 |  | Complete; waits for WP-5.1, WP-0.9, and P11 and P12 in `todo.md`. The WP-5.2 commit on master; the default pack installs with one command and meets the thresholds on the generated page set; see the record |
 | 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | Not started |  |  |  |
 | 5.4 | Remaining office, email and e-book parsers | L | 5.1 | Not started |  |  |  |
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | Not started |  |  |  |
@@ -1171,6 +1171,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.2 — Layout analyser and model pack
+
+**State on 2026-11-29:** complete but for what needs a person or a machine this project does not have; waits for WP-5.1 and WP-0.9, for the hand-labelled real pages (P11 in `todo.md`) and for a run on Linux arm64 (P12).
+
+| Delivered | Where |
+|---|---|
+| The plugin `layout.onnx`: `ModelPackManifest` (the form of WP-0.9, with the default pack `c-balanced` built in), `ModelPackLoader`, `ModelPackInstaller`, `InferenceSessionPool<TSession>`, `LayoutDetector` with `RegionPostProcessing`, `TextDetector` with `DbPostProcessor`, `TextRecognizer` with `CtcDecoder` and `RecognitionDictionary`, `TableStructureRecognizer` with `TableGridBuilder`, `OnnxLayoutAnalyzer` with `LayoutAssembly`, `ImageOps`, `OnnxLayoutOptions` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx` |
+| The layout contract: `LayoutLine` and `PageLayout.Lines`, `TableCell.Box` (left out of the JSON when null, so no parsed document changes) | `PrismRag.Abstractions/Documents` |
+| `prismrag admin models install|list|verify`, a pack from its sources or an offline bundle, every file checked against its SHA-256 | `PrismRag.Cli/ModelPackCommands.cs` |
+| The generated page set of WP-0.9, drawn onto 200 DPI images, with its measures | `tests/fixtures/PrismRag.Fixtures.LayoutGolden` |
+| `./build.ps1 layout-assets` (the pack and the fonts in `.layout/`), `./build.ps1 test-eval -Project layout` | `build/targets` |
+| The plugin is compiled into the hosts and the parser host (`build/Plugins.props`, R2 parsing); the settings are in `docs/operate/configuration.md` | |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ModelPackLoaderTests`, `ModelPackInstallerTests`, `NonMaximumSuppressionTests`, `TextDetectorPostProcessTests`, `CtcDecoderTests`, `TableGridBuilderTests`, `ImageOpsTests`, `LayoutAssemblyTests` (Unit), `InferenceSessionPoolTests` with a hand-written ONNX model of one node, `OnnxLayoutAnalyzerTests` on the default pack (Component), `ModelPackCommandTests` (4): all pass. The tests that need the pack or the fonts skip where `./build.ps1 layout-assets` has not run |
+| `LayoutAnalyzerGoldenTests` (Eval) on the 60 generated pages | Region F1 0.991 (threshold 0.97), character accuracy on scans 0.989 (0.98) and on digital pages 0.999, table cell F1 0.946 (0.90): pass. WP-0.9 measured 0.992, 0.993 and 0.953 with its pipeline, which read the embedded text of digital pages; the analyser reads every page from its image. Real pages are not measured: P11 |
+| `LayoutThroughputBench` (Perf) on this laptop, eight threads | 4.9 pages a minute with recognition and 21.2 without, peak 1,893 MiB. On the same day the spike's own harness took 2.7 s for the layout model of a page that it measured at 0.8 s on 2026-11-25, so the machine, not the code, is three times slower than then; NFR-PERF-011 is judged on the whole PDF pipeline on the reference worker (WP-5.3) |
+| Done when | The default pack installs with one command (`admin models install`, from its sources or a bundle), verifies its checksums, and meets the golden-set thresholds on Windows x64 (measured) and Linux x64 (the native libraries of WP-0.9, which computed the same on both); Linux arm64 is not measured (P12) |
+| `verify`, every tier, the coverage gate | All green: unit 2,573 and the web tests, component 542, conformance 928, integration 132, end-to-end 14, security 14, browser journeys 6, architecture; `test-eval` and `release-check` pass. `PrismRag.Plugins.Parsing.Layout.Onnx` 95.14 % of lines and 90.19 % of branches, with the pack installed; `PrismRag.Abstractions` 99.17 % and 98.24 %; changed lines 2,581 of 2,723 (94.79 %) |
+
+**Found on the way.** The contract had no place for the lines an analyser reads or for the boxes of table cells, which the PDF parser needs to put embedded words in cells: they are added. A pack cannot live in the blob store, as the design said, because the analyser runs in the parser host, which reaches no store; it is installed in a models folder of the parser host's machine. The options class is `OnnxLayoutOptions`, as `LayoutOptions` is the contract's. SkiaSharp 4 has made `DrawBitmap` obsolete as well as the path methods of finding 10. The tests that need the models are skipped on a machine without them, CI among them, so the plugin's coverage there leaves out the model runs. `./build.ps1 format -Fix` ran Prettier over `.layout/` and rewrote the two configuration files of the pack, whose checksums the analyser then refused, as it should: `.layout/` is in `.prettierignore`. Under the load of the whole integration tier a child of the crash test was slow to exit and the run waited out the ten-minute limit; the test now sets a limit of 20 seconds.
+
 ### WP-5.1 — Parser host
 
 **State on 2026-11-29:** complete; waits for WP-3.11.
@@ -1932,3 +1955,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.1 | `PrismRag.ParserHost` references the plugin SDK and the parsing plugins | Also `PrismRag.Infrastructure` | The protocol and the plugin host are there; the parsing plugins come from a group of `build/Plugins.props` of their own |
 | 2026-11-29 | 5.1 | A pool of one process per parallel page slot | `PrismRag:ParserHost:PoolSize`, 2 by default | Page concurrency is a setting of WP-5.14; until then the pool has its own |
 | 2026-11-29 | 5.1 | (not in the plan) | The API host and the worker install the parser host next to them, and the build publishes its dependency file | Without them no deployment could start a parser host |
+| 2026-11-29 | 5.2 | A pack downloaded into `platform/models/{pack}/` | Into `{models}/{pack}/`, a folder of the machine that runs the parser host (`PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory`, a volume in containers) | The analyser runs in the parser host, which reaches no store |
+| 2026-11-29 | 5.2 | `PageLayout` with regions, and cells without boxes | `PageLayout.Lines` and `TableCell.Box` added | The parser of WP-5.3 places a page's lines and its embedded words in regions and cells by their boxes; the design's contract names "text lines" already |
+| 2026-11-29 | 5.2 | The options class `LayoutOptions` | `OnnxLayoutOptions` | `LayoutOptions` is the contract's options of a page |
+| 2026-11-29 | 5.2 | "The thresholds recorded by WP-0.9" | Region F1 0.97, character accuracy on scans 0.98, table cell F1 0.90, on the generated page set | WP-0.9 recorded measurements, not thresholds; these sit below what it measured, and the cell threshold is that of NFR-QUAL-007. The real pages wait for P11 |
+| 2026-11-29 | 5.2 | `LayoutThroughputBench` run by `bench` | A test of the Perf tier that writes its figures to `artifacts/eval/layout-throughput.json` | The `bench` target arrives with WP-9.9 |

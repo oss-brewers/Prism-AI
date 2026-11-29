@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (198)
+### NuGet packages (203)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -95,7 +95,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection | 11.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 11.0.0 | MIT |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.AutoActivation | 11.0.1 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.15 | MIT |
 | Microsoft.Extensions.Diagnostics | 10.0.15 | MIT |
@@ -139,6 +138,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Kiota.Serialization.Json | 2.2.0 | MIT |
 | Microsoft.Kiota.Serialization.Multipart | 2.2.0 | MIT |
 | Microsoft.Kiota.Serialization.Text | 2.2.0 | MIT |
+| Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
+| Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | see LICENSE.txt in the package |
 | Microsoft.ML.Tokenizers | 2.0.0 | MIT |
 | Microsoft.ML.Tokenizers | 3.0.0 | MIT |
 | Microsoft.ML.Tokenizers.Data.Cl100kBase | 3.0.0 | MIT |
@@ -177,6 +178,10 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | QRCoder | 1.8.0 | MIT |
 | Semver | 3.0.0 | MIT |
 | SharpZipLib | 1.4.2 | MIT |
+| SkiaSharp | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.macOS | 4.157.0 | MIT |
+| SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
 | Spectre.Console | 0.57.2 | MIT |
 | Spectre.Console.Ansi | 0.57.2 | MIT |
 | SSH.NET | 2026.0.0 | MIT |
@@ -449,7 +454,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (146)
+### NuGet packages (140)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -545,8 +550,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.IdentityModel.Protocols | 6.34.0 | MIT |
 | Microsoft.IdentityModel.Protocols.OpenIdConnect | 6.34.0 | MIT |
 | Microsoft.IdentityModel.Tokens | 6.34.0 | MIT |
-| Microsoft.ML.OnnxRuntime | 1.32.0 | see LICENSE in the package |
-| Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | see LICENSE.txt in the package |
 | Microsoft.Playwright | 1.65.1 | MIT |
 | Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | see License.txt in the package |
 | Microsoft.Testing.Extensions.Telemetry | 2.5.2 | MIT |
@@ -574,10 +577,6 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Scriban.Signed | 7.5.3 | BSD-2-Clause |
 | SharpYaml | 2.1.5 | MIT |
 | SimMetrics.Net | 1.0.5 | https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE |
-| SkiaSharp | 4.157.0 | MIT |
-| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.157.0 | MIT |
-| SkiaSharp.NativeAssets.macOS | 4.157.0 | MIT |
-| SkiaSharp.NativeAssets.Win32 | 4.157.0 | MIT |
 | Stef.Validation | 0.3.0 | MIT |
 | System.ComponentModel.Annotations | 5.0.0 | MIT |
 | System.Diagnostics.EventLog | 6.0.0 | MIT |

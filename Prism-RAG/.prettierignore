@@ -10,6 +10,8 @@ artifacts/
 spikes/*/.assets/
 spikes/*/.work/
 spikes/*/results/
+# The layout model pack and fonts that ./build.ps1 layout-assets installs: their checksums must not change
+.layout/
 
 # Generated files
 package-lock.json

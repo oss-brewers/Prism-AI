@@ -20,6 +20,11 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="R2 parsing">
+    <!-- The layout analyser on ONNX models (WP-5.2); it runs in the parser host. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+  </ItemGroup>
+
   <ItemGroup Label="R1" Condition="'$(PrismRagParserHost)' != 'true'">
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />

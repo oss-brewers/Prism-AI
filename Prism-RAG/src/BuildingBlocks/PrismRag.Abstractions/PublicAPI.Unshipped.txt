@@ -543,6 +543,17 @@ PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.ModelPack.get -> string
 PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.ModelPack.init -> void
 PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.RegionKinds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutRegionKind>!
 PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.RegionKinds.init -> void
+PrismRag.Abstractions.Documents.LayoutLine
+PrismRag.Abstractions.Documents.LayoutLine.<Clone>$() -> PrismRag.Abstractions.Documents.LayoutLine!
+PrismRag.Abstractions.Documents.LayoutLine.Box.get -> PrismRag.Abstractions.Documents.BoundingBox
+PrismRag.Abstractions.Documents.LayoutLine.Box.init -> void
+PrismRag.Abstractions.Documents.LayoutLine.Confidence.get -> double
+PrismRag.Abstractions.Documents.LayoutLine.Confidence.init -> void
+PrismRag.Abstractions.Documents.LayoutLine.Deconstruct(out PrismRag.Abstractions.Documents.BoundingBox Box, out string! Text, out double Confidence) -> void
+PrismRag.Abstractions.Documents.LayoutLine.Equals(PrismRag.Abstractions.Documents.LayoutLine? other) -> bool
+PrismRag.Abstractions.Documents.LayoutLine.LayoutLine(PrismRag.Abstractions.Documents.BoundingBox Box, string! Text, double Confidence) -> void
+PrismRag.Abstractions.Documents.LayoutLine.Text.get -> string!
+PrismRag.Abstractions.Documents.LayoutLine.Text.init -> void
 PrismRag.Abstractions.Documents.LayoutOptions
 PrismRag.Abstractions.Documents.LayoutOptions.<Clone>$() -> PrismRag.Abstractions.Documents.LayoutOptions!
 PrismRag.Abstractions.Documents.LayoutOptions.Equals(PrismRag.Abstractions.Documents.LayoutOptions? other) -> bool
@@ -637,6 +648,8 @@ PrismRag.Abstractions.Documents.PageLayout
 PrismRag.Abstractions.Documents.PageLayout.<Clone>$() -> PrismRag.Abstractions.Documents.PageLayout!
 PrismRag.Abstractions.Documents.PageLayout.Deconstruct(out int PageIndex, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutRegion!>! Regions) -> void
 PrismRag.Abstractions.Documents.PageLayout.Equals(PrismRag.Abstractions.Documents.PageLayout? other) -> bool
+PrismRag.Abstractions.Documents.PageLayout.Lines.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutLine!>!
+PrismRag.Abstractions.Documents.PageLayout.Lines.init -> void
 PrismRag.Abstractions.Documents.PageLayout.PageIndex.get -> int
 PrismRag.Abstractions.Documents.PageLayout.PageIndex.init -> void
 PrismRag.Abstractions.Documents.PageLayout.PageLayout(int PageIndex, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.LayoutRegion!>! Regions) -> void
@@ -775,6 +788,8 @@ PrismRag.Abstractions.Documents.TableBlock.Html.init -> void
 PrismRag.Abstractions.Documents.TableBlock.TableBlock(string! Html, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TableCell!>! Cells, string? Caption = null) -> void
 PrismRag.Abstractions.Documents.TableCell
 PrismRag.Abstractions.Documents.TableCell.<Clone>$() -> PrismRag.Abstractions.Documents.TableCell!
+PrismRag.Abstractions.Documents.TableCell.Box.get -> PrismRag.Abstractions.Documents.BoundingBox?
+PrismRag.Abstractions.Documents.TableCell.Box.init -> void
 PrismRag.Abstractions.Documents.TableCell.Column.get -> int
 PrismRag.Abstractions.Documents.TableCell.Column.init -> void
 PrismRag.Abstractions.Documents.TableCell.ColumnSpan.get -> int
@@ -2213,6 +2228,9 @@ override PrismRag.Abstractions.Documents.ImageAsset.ToString() -> string!
 override PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Documents.LayoutLine.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.LayoutLine.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.LayoutLine.ToString() -> string!
 override PrismRag.Abstractions.Documents.LayoutOptions.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.LayoutOptions.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.LayoutOptions.ToString() -> string!
@@ -2648,6 +2666,8 @@ static PrismRag.Abstractions.Documents.ImageAsset.operator !=(PrismRag.Abstracti
 static PrismRag.Abstractions.Documents.ImageAsset.operator ==(PrismRag.Abstractions.Documents.ImageAsset? left, PrismRag.Abstractions.Documents.ImageAsset? right) -> bool
 static PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.operator !=(PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor? left, PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor? right) -> bool
 static PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor.operator ==(PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor? left, PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.LayoutLine.operator !=(PrismRag.Abstractions.Documents.LayoutLine? left, PrismRag.Abstractions.Documents.LayoutLine? right) -> bool
+static PrismRag.Abstractions.Documents.LayoutLine.operator ==(PrismRag.Abstractions.Documents.LayoutLine? left, PrismRag.Abstractions.Documents.LayoutLine? right) -> bool
 static PrismRag.Abstractions.Documents.LayoutOptions.operator !=(PrismRag.Abstractions.Documents.LayoutOptions? left, PrismRag.Abstractions.Documents.LayoutOptions? right) -> bool
 static PrismRag.Abstractions.Documents.LayoutOptions.operator ==(PrismRag.Abstractions.Documents.LayoutOptions? left, PrismRag.Abstractions.Documents.LayoutOptions? right) -> bool
 static PrismRag.Abstractions.Documents.LayoutRegion.operator !=(PrismRag.Abstractions.Documents.LayoutRegion? left, PrismRag.Abstractions.Documents.LayoutRegion? right) -> bool
@@ -2930,12 +2950,13 @@ static PrismRag.Abstractions.Security.SecretScope.operator ==(PrismRag.Abstracti
 static PrismRag.Abstractions.Storage.BlobInfo.operator !=(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
 static PrismRag.Abstractions.Storage.BlobInfo.operator ==(PrismRag.Abstractions.Storage.BlobInfo? left, PrismRag.Abstractions.Storage.BlobInfo? right) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.Artifact(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! artifactId, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.Avatar(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! kind, string! resource, string! version) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.ContentAddressed(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.ContentHash hash) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.DocumentImage(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! hash, string! extension) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.ModelPack(string! pack, string! file) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Parse(string! value) -> PrismRag.Abstractions.Storage.BlobKey
-static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Run(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.RunId run, string! relativePath) -> PrismRag.Abstractions.Storage.BlobKey
+static PrismRag.Abstractions.Storage.BlobKey.StageResult(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.SharedKernel.Ids.DocumentId document, string! stage, string! key, string! fileName) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.Temporary(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! id) -> PrismRag.Abstractions.Storage.BlobKey
 static PrismRag.Abstractions.Storage.BlobKey.TryParse(string? value, out PrismRag.Abstractions.Storage.BlobKey key) -> bool
 static PrismRag.Abstractions.Storage.BlobKey.operator !=(PrismRag.Abstractions.Storage.BlobKey left, PrismRag.Abstractions.Storage.BlobKey right) -> bool
@@ -2973,4 +2994,3 @@ virtual PrismRag.Abstractions.Search.Filter.PrintMembers(System.Text.StringBuild
 ~override PrismRag.Abstractions.Storage.BlobPrefix.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.ToString() -> string
-static PrismRag.Abstractions.Storage.BlobKey.Avatar(PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! kind, string! resource, string! version) -> PrismRag.Abstractions.Storage.BlobKey

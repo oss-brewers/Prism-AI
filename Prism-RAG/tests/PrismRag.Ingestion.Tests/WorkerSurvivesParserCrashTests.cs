@@ -19,6 +19,9 @@ public sealed class WorkerSurvivesParserCrashTests
         {
             ["PrismRag:Jobs:Retry:BaseDelay"] = "00:00:00.200",
             ["PrismRag:ParserHost:PoolSize"] = "1",
+
+            // A process that does not even manage to exit under load is killed, as one that crashed would be.
+            ["PrismRag:ParserHost:TimeLimit"] = "00:00:20",
         };
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, extra: settings);
         using var owner = await host.OwnerAsync();
@@ -31,7 +34,7 @@ public sealed class WorkerSurvivesParserCrashTests
             ("good.eml", Encoding.UTF8.GetBytes("ok\nThe quokka smiles at visitors on Rottnest Island.")),
             ("notes.txt", Encoding.UTF8.GetBytes("The lighthouse keeper writes his log every evening.")),
         ]);
-        var settled = await host.SettledAsync(owner);
+        var settled = await host.SettledAsync(owner, TimeSpan.FromMinutes(3));
         var (status, failed) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{host.Dataset}/ingestion-runs?status=failed");
 
         settled[uploaded["crash.eml"]].GetProperty("status").GetString().Should().Be("failed");

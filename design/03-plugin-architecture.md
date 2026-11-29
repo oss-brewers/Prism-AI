@@ -383,7 +383,7 @@ public interface IDocumentParser
 public interface ILayoutAnalyzer            // the "model pack" seam for layout-aware PDF and image parsing
 {
     LayoutAnalyzerDescriptor Descriptor { get; }
-    Task<PageLayout> AnalyzeAsync(PageImage page, LayoutOptions options, CancellationToken ct);    // regions, text lines, table structures
+    Task<PageLayout> AnalyzeAsync(PageImage page, LayoutOptions options, CancellationToken ct);    // regions, text lines (PageLayout.Lines), table structures (cells with their boxes)
 }
 
 public interface IChunker

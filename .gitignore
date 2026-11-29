@@ -40,6 +40,8 @@ node_modules/
 # Downloaded models and fonts, the generated page set and the run output of the layout spike.
 /Prism-RAG/spikes/layout/.assets/
 /Prism-RAG/spikes/layout/.work/
+# The layout model pack and the fonts of the generated page set, installed by ./build.ps1 layout-assets (WP-5.2).
+/Prism-RAG/.layout/
 # The run log the client generator writes beside the code it generates.
 /Prism-RAG/src/Clients/*/Generated/.kiota.log
 *.tsbuildinfo

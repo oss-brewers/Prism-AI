@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The layout analyser layout.onnx (WP-5.2, design document 05, section 6.3): a model pack of ONNX models for layout
+    detection, text detection, text recognition and table structure, run by ONNX Runtime on the processor, with the pre-
+    and post-processing in managed code over SkiaSharp bitmaps. It loads native code, so it runs in the parser host. The
+    default pack's manifest is packs/c-balanced.json, chosen by the spike WP-0.9; the models are not in the repository:
+    the command "prismrag admin models install" downloads them.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <PackageReference Include="SkiaSharp" />
+    <!-- SkiaSharp needs its native library of the same version on Linux (finding 1 of WP-0.9). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="packs/*.json" LogicalName="PrismRag.Plugins.Parsing.Layout.Onnx.packs.%(Filename).json" />
+  </ItemGroup>
+
+</Project>

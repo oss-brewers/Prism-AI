@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The layout analyser: its manifests, installer and post-processing (Unit), its session pool and the analyser on the
+    default pack (Component), the generated page set against the quality thresholds (Eval) and its throughput (Perf). The
+    tests that need the models or the fonts are skipped until ./build.ps1 layout-assets has installed them in .layout/.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.LayoutGolden/PrismRag.Fixtures.LayoutGolden.csproj" />
+  </ItemGroup>
+
+</Project>

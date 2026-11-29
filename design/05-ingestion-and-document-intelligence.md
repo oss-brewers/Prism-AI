@@ -225,14 +225,16 @@ The pipeline was prototyped and measured in WP-0.9. [Its report](../Prism-RAG/sp
 
 ### 6.3 Model pack
 
-`ILayoutAnalyzer` is implemented by `layout.onnx`, which loads a **model pack**: a directory with a manifest naming four ONNX models (layout detection, text detection, text recognition with its character dictionary, table structure), their input sizes, normalisation, class maps and licences, plus SHA-256 checksums.
+`ILayoutAnalyzer` is implemented by `layout.onnx`, which loads a **model pack**: a directory with a manifest naming its ONNX models (layout detection, text detection, one or more text recognisers, table structure) and, for each, its kind (which fixes its input layout, normalisation and decoding), its input size, its labels with a map to the region kinds of section 6.2, its dictionary (a file, the model's configuration file, or inside the model), its source, its licence and its SHA-256. This is the form the spike WP-0.9 proposed (section 7.2 of [its report](../Prism-RAG/spikes/layout/REPORT.md)): a pack needs several recognisers because no small model reads every script, each naming the languages it serves and one serving `*`.
+
+The analyser takes a page image and returns its regions (step 3), the text lines it read when asked (step 4), each line's text in the region that holds it (step 5) and the cells of every table with their text and boxes (step 6), all in page points; the regions come in the order of their tops, and reading order (step 7) is the parser's.
 
 | Aspect | Design |
 |---|---|
-| Distribution | Not in the repository. `prismrag admin models install` downloads a pack from a configured source or an offline bundle into `platform/models/{pack}/` and verifies checksums. |
-| Default pack | Permissively licensed, CPU-friendly models. The pack is replaceable without code change; quality targets (NFR-QUAL-007) are verified per pack. |
-| Execution | ONNX Runtime CPU provider by default; GPU providers selectable by configuration where the runtime package supports them. |
-| Session management | A bounded pool of inference sessions per model; intra-op threads = CPU budget ÷ pool size. |
+| Distribution | Not in the repository. `prismrag admin models install [pack]` downloads a pack from the sources of its manifest, or copies it from an offline bundle (`--bundle`), into `{models}/{pack}/`, checking every file against its SHA-256 before it takes its place; `list` and `verify` report on what is installed. The models folder is a folder of the machine that runs the parser host, `PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory` (a volume in containers), because the parser host reaches no store. |
+| Default pack | `c-balanced` (WP-0.9): docling-layout-heron, the PP-OCRv5 mobile text models, the Table Transformer; all permissively licensed. The pack is replaceable without code change; quality targets (NFR-QUAL-007) are verified per pack. |
+| Execution | ONNX Runtime CPU provider by default; GPU providers selectable by configuration where the runtime package supports them. The pack is loaded, and its checksums verified, on the first page. |
+| Session management | A bounded pool of inference sessions per model, opened on first use and released after an idle period; intra-op threads = CPU budget ÷ sessions per model. The runtime's memory arena is a setting (finding 7 of WP-0.9). |
 | Pre- and post-processing | Implemented in managed code with SkiaSharp and span-based tensor code; no image-processing native dependency beyond the renderer. |
 
 ## 7. Other parsers
