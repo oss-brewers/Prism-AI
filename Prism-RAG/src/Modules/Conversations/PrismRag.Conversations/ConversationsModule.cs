@@ -31,6 +31,7 @@ public static class ConversationsModule
         services.AddRequestHandlersFrom(typeof(ConversationsModule).Assembly);
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, AssistantRefResolver>();
+        services.AddScoped<PrismRag.Identity.Contracts.IEmbedResourceDatasets, AssistantEmbedDatasets>();
         services.AddScoped<IConversationHistoryReader, ConversationHistoryReader>();
         services.AddJobHandler<ConversationTitleJob, ConversationTitleJobHandler>();
         services.AddSingleton<IIntegrationEventMapper, ConversationsEventMapper>();

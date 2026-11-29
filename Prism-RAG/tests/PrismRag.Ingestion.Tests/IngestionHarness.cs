@@ -92,7 +92,27 @@ internal sealed class FakeDocuments : IDocumentLifecycle
         return document;
     }
 
+    public IngestibleDocument Add(IngestibleDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        _documents[document.Id] = document;
+        return document;
+    }
+
     public void Remove(DocumentId document) => _documents.TryRemove(document, out _);
+
+    public ConcurrentDictionary<DocumentId, string> Thumbnails { get; } = new();
+
+    public Task<bool> SetThumbnailAsync(DocumentId document, string blobKey, CancellationToken cancellationToken)
+    {
+        if (!_documents.ContainsKey(document))
+        {
+            return Task.FromResult(false);
+        }
+
+        Thumbnails[document] = blobKey;
+        return Task.FromResult(true);
+    }
 
     public DocumentIngestionStatus? StatusOf(DocumentId document) => Changes.Where(change => change.Document == document).Select(change => (DocumentIngestionStatus?)change.Status).LastOrDefault();
 

@@ -49,6 +49,7 @@ public static class IngestionModule
         services.TryAddSingleton(configuration.GetSection(IngestionLogRetentionOptions.Section).Get<IngestionLogRetentionOptions>() ?? new IngestionLogRetentionOptions());
         // The Indexer stage (WP-3.12): the embedding cache, the embedder, the generation switch.
         services.TryAddSingleton(configuration.GetSection(Indexing.IndexingOptions.Section).Get<Indexing.IndexingOptions>() ?? new Indexing.IndexingOptions());
+        services.TryAddSingleton(configuration.GetSection(Pipeline.ImageLimits.Section).Get<Pipeline.ImageLimits>() ?? new Pipeline.ImageLimits());
         services.TryAddSingleton(configuration.GetSection(Indexing.EmbeddingCacheOptions.Section).Get<Indexing.EmbeddingCacheOptions>() ?? new Indexing.EmbeddingCacheOptions());
         services.AddScoped<Indexing.IEmbeddingCache, Indexing.EmbeddingCache>();
         services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<PrismRag.Models.Contracts.ITokenCounterProvider>()));
@@ -65,8 +66,10 @@ public static class IngestionModule
         services.AddScoped<IIngestionService, IngestionService>();
         services.AddScoped<IngestionQueries>();
         services.AddJobHandler<IngestionJob, IngestionJobHandler>();
+        services.AddJobHandler<ThumbnailJob, ThumbnailGenerator>();
         services.AddSingleton<IIntegrationEventMapper, IngestionEventMapper>();
         services.AddIntegrationEventHandler<DocumentsUploaded, AutoParseOnUpload, IngestionDbContext>(AutoParseOnUpload.Consumer);
+        services.AddIntegrationEventHandler<DocumentsUploaded, ThumbnailOnUpload, IngestionDbContext>(ThumbnailOnUpload.Consumer);
         services.AddIntegrationEventHandler<DocumentsDeleted, CancelOnDelete, IngestionDbContext>(CancelOnDelete.Consumer);
         services.AddSetting(IngestionSettings.LogRetentionDays);
         services.AddPrismRagEndpointSecurity();

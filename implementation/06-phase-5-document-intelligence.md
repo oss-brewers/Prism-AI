@@ -209,12 +209,16 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Parsing.Media` | `ImageParser` | OCR through `ILayoutAnalyzer` and/or vision description; at least one required (validated) |
-| | `AudioParser` | `ISpeechToText` from the gateway; silence-based splitting for long files; `MediaSegmentBlock`s with timestamps |
-| `PrismRag.Ingestion` | `VisionEnhancementStep` | Post-parse: for each figure (and optionally table) call the vision chat model with the configured prompt; cache by (image hash, prompt hash, model); write `Description` |
-| | `ImageAssetStore` | Stores extracted images and thumbnails under the document prefix; de-duplicates by hash; enforces per-image (32 MiB) and per-run (1,024 images, 1 GiB) budgets with skip-and-warn |
-| | `ThumbnailGenerator` | First page or slide thumbnail at upload (queued job); image thumbnails |
-| `PrismRag.Knowledge` | Endpoints `…/documents/{id}/images/{imageId}`, `…/thumbnail` | Streamed with cache headers; embed-token readable (for shared chats) |
+| `PrismRag.Abstractions` | `IParserModels` (on `ParseRequest.Models`), `IThumbnailRenderer`, `TableBlock.Description` | The models a parser may call, handed over by the parser stage; the thumbnail port; a table's vision description |
+| `PrismRag.Plugins.Parsing.Media` | `ImageParser` (`IsolationMode.ParserHost`) | OCR through `ILayoutAnalyzer`; the image kept as a figure for vision enhancement; at least one of the two required (validated) |
+| | `AudioParser` | `ISpeechToText` through `ParseRequest.Models`; WAV split at the quietest moment before each limit, other formats sent whole; `MediaSegmentBlock`s with timestamps |
+| | `ImageThumbnailRenderer`; `PdfThumbnailRenderer` in `PrismRag.Plugins.Parsing.Pdf` | The thumbnail of an image and of a PDF's first page, in the parser host |
+| `PrismRag.Infrastructure` | `ThumbnailMessage`, `OutOfProcessThumbnailRenderer`, `ParserExecution.For(IThumbnailRenderer)`; the child's `ThumbnailRequestHandler` | The parser host operation `thumbnail` |
+| `PrismRag.Ingestion` | `VisionEnhancementStep`, `VisionSettings` | Post-parse, in the parser stage: for each figure (and optionally table) call the vision chat model with the configured prompt; cache by (image hash, prompt hash, model); write `Description` |
+| | `IngestionParserModels` | `IParserModels` over the model gateway, on the background lane |
+| | `ImageAssetStore`, `ImageLimits` | Applied to the images the parser stored under the document prefix: de-duplicates by key; enforces per-image (32 MiB) and per-run (1,024 images, 1 GiB) budgets with skip-and-warn (`PrismRag:Ingestion:Images`) |
+| | `ThumbnailGenerator`, `ThumbnailJob`, `ThumbnailOnUpload` | First page thumbnail at upload (queued job); image thumbnails; stored and recorded on the document (`documents.thumbnail_blob`, migration `DocumentThumbnails`) |
+| `PrismRag.Knowledge` | Endpoints `…/documents/{id}/images/{imageId}`, `…/thumbnail`, and `public/documents/{id}/images/{imageId}` for embed tokens | Streamed with cache headers; a placeholder thumbnail for a document without one; an embed token reads the images of the datasets of its resource, through `IEmbedResourceDatasets` (Identity contracts), which Conversations implements for assistants |
 
 **Tests**
 
@@ -226,6 +230,7 @@
 | `ImageAssetStoreTests` | Component | identical images stored once · image over 32 MiB skipped with warning · run exceeding 1,024 images skips the excess with a warning listing counts · budgets configurable |
 | `ThumbnailGeneratorTests` | Component | PDF first page · image · unsupported type gets a placeholder |
 | `ImageEndpointsTests` | Component | owner can read · foreign workspace 404 · embed token for an assistant can read images of its datasets only |
+| `ImageThumbnailRendererTests`, `PdfThumbnailRendererTests`, `ThumbnailOperationTests`, `OutOfProcessThumbnailRendererTests`, `IngestionParserModelsTests` | Unit, Component | thumbnails fit the longest edge · the parser host operation and its failures · an isolated renderer runs in the parser host · the parser's model resolved on the background lane |
 
 **Coverage:** core thresholds for Ingestion types; plugins ≥ 80 % · **Verify:** `test-unit`, `test-component`
 

@@ -152,6 +152,7 @@ public sealed class ParserHostFrameWriter(Stream stream) : IDisposable
 [JsonDerivedType(typeof(ReadyMessage), "ready")]
 [JsonDerivedType(typeof(ParseMessage), "parse")]
 [JsonDerivedType(typeof(AnalyzePageMessage), "analyze-page")]
+[JsonDerivedType(typeof(ThumbnailMessage), "thumbnail")]
 [JsonDerivedType(typeof(PingMessage), "ping")]
 [JsonDerivedType(typeof(CancelMessage), "cancel")]
 [JsonDerivedType(typeof(ShutdownMessage), "shutdown")]
@@ -256,6 +257,37 @@ public sealed record AnalyzePageMessage : ParserHostMessage
     /// <summary>False to skip text recognition.</summary>
     public bool RecogniseText { get; init; } = true;
 }
+
+/// <summary>
+/// Render the thumbnail of a file (WP-5.5). The child writes a <see cref="ThumbnailResult"/> and the image into the output
+/// folder, or answers with no result file when the file has nothing to show.
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ThumbnailMessage : ParserHostMessage
+{
+    /// <summary>The thumbnail renderer to use.</summary>
+    public required string RendererId { get; init; }
+
+    /// <summary>What is known about the file.</summary>
+    public required ParserHostFile File { get; init; }
+
+    /// <summary>The full path of the source.</summary>
+    public required string SourcePath { get; init; }
+
+    /// <summary>The full path of the folder the result goes to.</summary>
+    public required string OutputDirectory { get; init; }
+
+    /// <summary>The longest side of the thumbnail, in pixels.</summary>
+    public int MaximumEdge { get; init; } = 256;
+}
+
+/// <summary>What a thumbnail operation wrote: the image file, relative to the output folder, its media type and its size.</summary>
+/// <param name="File">The image file.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="Width">Its width in pixels.</param>
+/// <param name="Height">Its height in pixels.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ThumbnailResult(string File, string MediaType, int Width, int Height);
 
 /// <summary>Is the child responsive? Answered by an empty <see cref="ResultMessage"/>.</summary>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]

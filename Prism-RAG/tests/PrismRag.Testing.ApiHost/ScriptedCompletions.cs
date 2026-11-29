@@ -24,6 +24,9 @@ public sealed class ScriptedCompletions
 
     private int _chatRequests;
 
+    /// <summary>The features whose chat clients are scripted: completions, and any other a test adds, such as vision enhancement.</summary>
+    public ISet<string> Features { get; } = new HashSet<string>(StringComparer.Ordinal) { CompletionFeature };
+
     /// <summary>The chat clients the next completions take, in order; usually <see cref="ScriptedChatClient"/>s.</summary>
     public ConcurrentQueue<IChatClient> Chats { get; } = new();
 
@@ -93,7 +96,7 @@ public sealed class ScriptedCompletions
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(use);
-            if (use.Feature != CompletionFeature)
+            if (!script.Features.Contains(use.Feature))
             {
                 return inner.GetChatClientAsync(model, use, cancellationToken);
             }

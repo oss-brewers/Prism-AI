@@ -166,6 +166,20 @@ public static class ParserHostLaunchSettings
 public sealed class ParserExecution(IServiceProvider services)
 {
     private readonly ConcurrentDictionary<string, IDocumentParser> _isolated = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, IThumbnailRenderer> _isolatedRenderers = new(StringComparer.Ordinal);
+
+    /// <summary>The renderer to call for this one: one that asks for the parser host runs there.</summary>
+    public IThumbnailRenderer For(IThumbnailRenderer renderer)
+    {
+        ArgumentNullException.ThrowIfNull(renderer);
+        return renderer.Descriptor.Isolation == IsolationMode.ParserHost
+            ? _isolatedRenderers.GetOrAdd(renderer.Descriptor.Id, _ => new OutOfProcessThumbnailRenderer(
+                renderer,
+                services.GetRequiredService<ParserHostPool>(),
+                services.GetRequiredService<PoisonInputTracker>(),
+                services.GetRequiredService<ParserHostOptions>()))
+            : renderer;
+    }
 
     /// <summary>The parser to call for this one.</summary>
     public IDocumentParser For(IDocumentParser parser)

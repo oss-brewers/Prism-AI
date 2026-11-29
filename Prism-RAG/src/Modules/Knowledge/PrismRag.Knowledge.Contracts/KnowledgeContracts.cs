@@ -25,7 +25,17 @@ public static class KnowledgeErrors
 
 /// <summary>How a parser reads the documents of a dataset.</summary>
 /// <param name="PageRanges">The pages to read, such as <c>1-10,15</c>; every page when not given.</param>
-public sealed record ParserSettings(string? PageRanges = null);
+/// <param name="Ocr">Whether the text of images is recognised (FR-PARSE-026); on when not given.</param>
+/// <param name="Vision">Whether, and how, a vision model describes figures and tables (FR-PARSE-030); off when not given.</param>
+/// <param name="SpeechModel">The speech-to-text model of audio (<c>model@instance@provider</c>, FR-PARSE-027); the workspace's default when not given.</param>
+public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null, VisionSettings? Vision = null, string? SpeechModel = null);
+
+/// <summary>Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text.</summary>
+/// <param name="Enabled">Whether it runs.</param>
+/// <param name="Model">The vision model (<c>model@instance@provider</c>); the workspace's default vision model when not given.</param>
+/// <param name="Prompt">What the model is asked; the platform's prompt when not given.</param>
+/// <param name="Tables">Whether tables are described too.</param>
+public sealed record VisionSettings(bool Enabled, string? Model = null, string? Prompt = null, bool Tables = false);
 
 /// <summary>How the token chunker splits a document (FR-CHUNK-001…003).</summary>
 /// <param name="ChunkSize">The recommended chunk size in tokens, 64 to 8,192.</param>
@@ -358,6 +368,9 @@ public interface IDocumentLifecycle
     /// <summary>The document, or null when it does not exist.</summary>
     Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken);
 
+    /// <summary>Records the thumbnail of a document (FR-PARSE-032); false when the document does not exist.</summary>
+    Task<bool> SetThumbnailAsync(DocumentId document, string blobKey, CancellationToken cancellationToken);
+
     /// <summary>Moves the document to the state; true when it is in it afterwards, false when the change is not one the document may make.</summary>
     Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken);
 
@@ -462,7 +475,8 @@ public interface IDatasetCatalog
 /// <param name="Pages">The pages it comes from.</param>
 /// <param name="HeadingPath">The headings above it.</param>
 /// <param name="Available">Whether retrieval uses it.</param>
-public sealed record ChunkView(string Id, int Ordinal, string Kind, string Text, int TokenCount, IReadOnlyList<int> Pages, IReadOnlyList<string> HeadingPath, bool Available);
+/// <param name="ImageId">The image of a figure chunk, served at <c>…/documents/{document}/images/{imageId}</c> (FR-PARSE-031); null for other chunks.</param>
+public sealed record ChunkView(string Id, int Ordinal, string Kind, string Text, int TokenCount, IReadOnlyList<int> Pages, IReadOnlyList<string> HeadingPath, bool Available, string? ImageId = null);
 
 /// <summary>
 /// Reads the chunks of documents through the search index (WP-3.12), of their active generation only, so that a document

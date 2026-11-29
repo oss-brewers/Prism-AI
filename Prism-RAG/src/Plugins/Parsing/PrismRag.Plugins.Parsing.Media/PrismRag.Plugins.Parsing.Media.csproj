@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The media parsers (plugin parsing.media, design document 05, section 7): images, read by the layout analyser of the
+    deployment for their text and kept as figures for vision enhancement, in the parser host; and audio, transcribed by
+    the speech-to-text model the parser stage hands over, in process. Images are decoded with SkiaSharp.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+  </ItemGroup>
+
+</Project>

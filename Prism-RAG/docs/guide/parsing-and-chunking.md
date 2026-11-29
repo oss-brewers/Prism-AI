@@ -110,11 +110,13 @@ The models come as a **model pack**, installed with `prismrag admin models insta
 
 ### Vision enhancement and images
 
-*Designed — WP-5.5 (R2).*
+*Built — WP-5.5 (R2).*
 
-- **Vision enhancement**: a vision model describes figures and, optionally, tables; the description is attached to the block and used for retrieval. Model and prompt are configurable (FR-PARSE-030). Calls are cached by image, prompt and model.
-- Embedded images are extracted, stored and referenced from their blocks and chunks, with thumbnails (FR-PARSE-031).
-- A document thumbnail (first page or slide) is generated at upload (FR-PARSE-032).
+- **Vision enhancement**: with the dataset's parser setting `vision` (`{"enabled": true, "model": "…", "prompt": "…", "tables": false}`), a vision model describes each figure and, with `tables`, each table; the description is attached to the block and joins the chunk's text for retrieval (FR-PARSE-030). Without `model`, the workspace's default vision model is used; without `prompt`, the platform's. Descriptions are cached by image, prompt and model, so a re-parse asks nothing; a model that fails leaves the block as it was, with the warning `parse.vision-failed`.
+- **Images**: the images a parser extracts are stored under the document and referenced from their blocks and chunks; a figure chunk carries `imageId`, served at `GET …/datasets/{dataset}/documents/{document}/images/{imageId}` with cache headers (FR-PARSE-031). An embed token reads the images of the datasets of its assistant at `GET /api/v1/public/documents/{document}/images/{imageId}`.
+- **Limits** (FR-ING-013, `PrismRag:Ingestion:Images`): at most 1,024 images a run (`MaximumImages`), 32 MiB an image (`MaximumImageBytes`) and 1 GiB in all (`MaximumRunBytes`). The excess is skipped, its figures kept as their captions and text, with one warning `parse.images-skipped` giving the counts.
+- **Thumbnails**: a document's thumbnail (the first page of a PDF, or the image itself, at most 256 pixels on its longest side) is made at upload, before parsing ends, and served at `GET …/documents/{document}/thumbnail`; other formats show a placeholder naming their type (FR-PARSE-032). Rendering whole slides is not built yet.
+- **Image files** are one figure each: their text is recognised by the layout analyser (`ocr`, on by default) and the figure described by vision enhancement when it is on; at least one of the two must be. **Audio** is transcribed by the speech-to-text model (`speechModel`, or the workspace's default), each timed part a segment with its start and end; a long WAV is cut at its quietest moment before each ten minutes.
 
 ### Crash isolation
 

@@ -54,11 +54,11 @@ internal sealed class LoopSession : IAsyncDisposable
     private readonly Pipe _fromChild = new();
     private readonly ParserHostFrameWriter _writer;
 
-    private LoopSession(RequestBlobStore blobs, IEnumerable<IDocumentParser> parsers, IEnumerable<ILayoutAnalyzer> analyzers, ParserHostOptions limits)
+    private LoopSession(RequestBlobStore blobs, IEnumerable<IDocumentParser> parsers, IEnumerable<ILayoutAnalyzer> analyzers, ParserHostOptions limits, IEnumerable<IThumbnailRenderer> renderers)
     {
         _writer = new ParserHostFrameWriter(_toChild.Writer.AsStream());
         Reader = new ParserHostFrameReader(_fromChild.Reader.AsStream());
-        var loop = new HostLoop(_toChild.Reader.AsStream(), _fromChild.Writer.AsStream(), new ParseRequestHandler(parsers, blobs, limits), new AnalyzePageRequestHandler(analyzers, limits), NullLogger<HostLoop>.Instance);
+        var loop = new HostLoop(_toChild.Reader.AsStream(), _fromChild.Writer.AsStream(), new ParseRequestHandler(parsers, blobs, limits), new AnalyzePageRequestHandler(analyzers, limits), NullLogger<HostLoop>.Instance, new ThumbnailRequestHandler(renderers));
         Run = loop.RunAsync(TestContext.Current.CancellationToken);
     }
 
@@ -68,9 +68,9 @@ internal sealed class LoopSession : IAsyncDisposable
 
     public ReadyMessage Ready { get; private set; } = null!;
 
-    public static async Task<LoopSession> StartAsync(IEnumerable<IDocumentParser>? parsers = null, IEnumerable<ILayoutAnalyzer>? analyzers = null, ParserHostOptions? limits = null, RequestBlobStore? blobs = null)
+    public static async Task<LoopSession> StartAsync(IEnumerable<IDocumentParser>? parsers = null, IEnumerable<ILayoutAnalyzer>? analyzers = null, ParserHostOptions? limits = null, RequestBlobStore? blobs = null, IEnumerable<IThumbnailRenderer>? renderers = null)
     {
-        var session = new LoopSession(blobs ?? new RequestBlobStore(TimeProvider.System), parsers ?? [], analyzers ?? [], limits ?? new ParserHostOptions());
+        var session = new LoopSession(blobs ?? new RequestBlobStore(TimeProvider.System), parsers ?? [], analyzers ?? [], limits ?? new ParserHostOptions(), renderers ?? []);
         session.Ready = (ReadyMessage)(await session.NextAsync())!;
         return session;
     }

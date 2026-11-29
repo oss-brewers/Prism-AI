@@ -12,6 +12,7 @@ using PrismRag.Infrastructure.Documents;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Pipeline;
@@ -124,6 +125,10 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var blobs = services.GetRequiredService<IBlobStore>();
             var store = new StageResultStore(blobs);
+
+            // The model gateway is scoped: the node opens a scope of its own for the parse and the steps after it.
+            await using var scope = services.CreateAsyncScope();
+            var resolver = scope.ServiceProvider.GetService<IModelResolver>();
 #pragma warning disable CA1308 // File extensions are compared in lower case, as the parsers declare their formats.
             var extension = Path.GetExtension(handoff.FileName).TrimStart('.').ToLowerInvariant();
 #pragma warning restore CA1308
@@ -147,7 +152,16 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
             }
             else
             {
-                parsed = await ParseAsync(context, blobs, workspace, handoff, file, options, parser, cancellationToken).ConfigureAwait(false);
+                parsed = await ParseAsync(context, blobs, workspace, handoff, file, options, parser, resolver, cancellationToken).ConfigureAwait(false);
+
+                // The images within the run's limits, then their descriptions (WP-5.5); the stored result holds both.
+                parsed = await new ImageAssetStore(blobs, services.GetService<ImageLimits>() ?? new ImageLimits()).ApplyAsync(parsed, cancellationToken).ConfigureAwait(false);
+                var vision = VisionOptions.From(node.Config);
+                if (vision.Enabled)
+                {
+                    parsed = await new VisionEnhancementStep(resolver ?? throw new PermanentPortException("Vision enhancement needs the model gateway, which this host does not have."), blobs).EnhanceAsync(parsed, vision, workspace, handoff.Document, cancellationToken).ConfigureAwait(false);
+                }
+
                 hash = await store.WriteAsync(location, ParsedDocumentSerializer.SerializeToUtf8Bytes(parsed), cancellationToken).ConfigureAwait(false);
             }
 
@@ -161,7 +175,7 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
             return NodeResult.Default;
         }
 
-        private async Task<ParsedDocument> ParseAsync(IWorkflowContext context, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, CancellationToken cancellationToken)
+        private async Task<ParsedDocument> ParseAsync(IWorkflowContext context, IBlobStore blobs, WorkspaceId workspace, StageHandoff handoff, SourceFileInfo file, ParserOptions options, IDocumentParser parser, IModelResolver? resolver, CancellationToken cancellationToken)
         {
             var temporary = Path.Combine(Path.GetTempPath(), $"prismrag-parse-{Guid.CreateVersion7():N}{Path.GetExtension(handoff.FileName)}");
             try
@@ -181,7 +195,8 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                 var content = File.OpenRead(temporary);
                 await using (content.ConfigureAwait(false))
                 {
-                    var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options }, progress, cancellationToken).ConfigureAwait(false);
+                    var models = resolver is null ? null : new IngestionParserModels(resolver, handoff.Document);
+                    var parsed = await parser.ParseAsync(new ParseRequest { Workspace = workspace, Document = handoff.Document, File = file, Content = content, Options = options, Models = models }, progress, cancellationToken).ConfigureAwait(false);
                     foreach (var report in reports)
                     {
                         await context.AddEventAsync(new StageProgressEvent(NodeId, "parse", report.Fraction, report.Message), cancellationToken).ConfigureAwait(false);

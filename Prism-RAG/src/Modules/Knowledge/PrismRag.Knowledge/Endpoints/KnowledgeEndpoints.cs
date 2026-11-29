@@ -71,6 +71,15 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapDelete("/{datasetId}/uploads/{uploadId:guid}", AbortUploadAsync).WithName("AbortUpload").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+        // The images of a document's chunks and its thumbnail (FR-PARSE-031, 032), with cache headers; an embed token reads the
+        // images of the documents of the resource it opens, and nothing else.
+        datasets.MapGet("/{datasetId}/documents/{documentId}/images/{imageId}", ImageAsync).WithName("GetDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapGet("/{datasetId}/documents/{documentId}/thumbnail", ThumbnailAsync).WithName("GetDocumentThumbnail").Produces(StatusCodes.Status200OK, contentType: "image/png")
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        var embedded = endpoints.MapApiGroup("public", "Knowledge").Protected();
+        embedded.MapGet("/documents/{documentId}/images/{imageId}", EmbeddedImageAsync).WithName("GetEmbeddedDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
+            .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
     }
@@ -171,6 +180,69 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         }
 
         return Results.Stream(stream, content.Value.MediaType, content.Value.FileName);
+    }
+
+    private static async Task<IResult> ImageAsync(string datasetId, string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)
+    {
+        var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(Dataset(datasetId), Document(documentId), imageId), context.RequestAborted).ConfigureAwait(false);
+        return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> EmbeddedImageAsync(string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, IEnumerable<IEmbedResourceDatasets> resources, HttpContext context)
+    {
+        // Only an embed token reads here, and only the images of the documents its resource answers from.
+        if (EmbedGrant.Of(context.User) is not { } grant || !DocumentId.TryParse(documentId, out var document))
+        {
+            return Documents.NotFound.ToProblem();
+        }
+
+        var datasets = new List<DatasetId>();
+        foreach (var resource in resources.Where(resource => string.Equals(resource.ResourceKind, grant.ResourceKind, StringComparison.Ordinal)))
+        {
+            datasets.AddRange(await resource.DatasetsAsync(grant.ResourceId, context.RequestAborted).ConfigureAwait(false));
+        }
+
+        if (datasets.Count == 0)
+        {
+            return Documents.NotFound.ToProblem();
+        }
+
+        var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(null, document, imageId, datasets), context.RequestAborted).ConfigureAwait(false);
+        return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> ThumbnailAsync(string datasetId, string documentId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)
+    {
+        var thumbnail = await dispatcher.QueryAsync(new GetDocumentThumbnailQuery(Dataset(datasetId), Document(documentId)), context.RequestAborted).ConfigureAwait(false);
+        if (thumbnail.IsFailure)
+        {
+            return thumbnail.Error.ToProblem();
+        }
+
+        if (thumbnail.Value.Key is { } key)
+        {
+            return await StreamImageAsync(new DocumentImageContent(key, "image/png", '"' + Path.GetFileNameWithoutExtension(key.ToString()) + '"'), blobs, context).ConfigureAwait(false);
+        }
+
+        // No thumbnail yet, or none for the format: a placeholder naming the file's type, which a later request may replace.
+        context.Response.Headers.CacheControl = "private, no-cache";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.Text(ThumbnailPlaceholder.Svg(thumbnail.Value.FileName), "image/svg+xml");
+    }
+
+    // An image's blob is named by its content, so it never changes: it may be kept, and a request that has it is answered 304.
+    private static async Task<IResult> StreamImageAsync(DocumentImageContent image, IBlobStore blobs, HttpContext context)
+    {
+        context.Response.Headers.CacheControl = "private, max-age=86400, immutable";
+        context.Response.Headers.ETag = image.ETag;
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        if (context.Request.Headers.IfNoneMatch.Contains(image.ETag))
+        {
+            return Results.StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        var stream = await blobs.OpenReadAsync(image.Key, null, context.RequestAborted).ConfigureAwait(false);
+        return Results.Stream(stream, image.MediaType);
     }
 
     // The one satisfiable range a request asks for, or null for the whole file; several ranges are served as the whole.

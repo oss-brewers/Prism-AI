@@ -30,7 +30,7 @@ internal sealed class SingleNode
             services.AddSingleton(chunker);
         }
 
-        _services = services.BuildServiceProvider();
+        _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Document = Documents.Add(DatasetId.New(), "general", "edge.txt", "text/plain", new string('c', 64), 9, BlobKey.ContentAddressed(Workspace, PrismRag.SharedKernel.ContentHash.OfString("edge text")).ToString());
     }
 

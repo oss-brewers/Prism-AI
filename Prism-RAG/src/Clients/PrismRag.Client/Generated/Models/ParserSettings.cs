@@ -13,6 +13,8 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ParserSettings : IParsable
     {
+        /// <summary>Whether the text of images is recognised (FR-PARSE-026); on when not given.</summary>
+        public bool? Ocr { get; set; }
         /// <summary>The pages to read, such as `1-10,15`; every page when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -20,6 +22,22 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string PageRanges { get; set; }
+#endif
+        /// <summary>The speech-to-text model of audio (`model@instance@provider`, FR-PARSE-027); the workspace&apos;s default when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? SpeechModel { get; set; }
+#nullable restore
+#else
+        public string SpeechModel { get; set; }
+#endif
+        /// <summary>The vision property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.VisionSettings? Vision { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.VisionSettings Vision { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -39,7 +57,10 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "ocr", n => { Ocr = n.GetBoolValue(); } },
                 { "pageRanges", n => { PageRanges = n.GetStringValue(); } },
+                { "speechModel", n => { SpeechModel = n.GetStringValue(); } },
+                { "vision", n => { Vision = n.GetObjectValue<global::PrismRag.Client.Generated.Models.VisionSettings>(global::PrismRag.Client.Generated.Models.VisionSettings.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -49,7 +70,10 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("ocr", Ocr);
             writer.WriteStringValue("pageRanges", PageRanges);
+            writer.WriteStringValue("speechModel", SpeechModel);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.VisionSettings>("vision", Vision);
         }
     }
 }

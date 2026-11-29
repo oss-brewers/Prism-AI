@@ -883,6 +883,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDocumentImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDocumentThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{datasetId}/documents/{documentId}/content": {
         parameters: {
             query?: never;
@@ -891,6 +923,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["DownloadDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/documents/{documentId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEmbeddedDocumentImage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1503,6 +1551,8 @@ export interface components {
             headingPath: string[];
             /** @description Whether retrieval uses it. */
             available: boolean;
+            /** @description The image of a figure chunk, served at `…/documents/{document}/images/{imageId}` (FR-PARSE-031); null for other chunks. */
+            imageId?: null | string;
         };
         /** @description A span of an answer's text and the sources that support it. */
         CitationSpan: {
@@ -2582,6 +2632,11 @@ export interface components {
         ParserSettings: {
             /** @description The pages to read, such as `1-10,15`; every page when not given. */
             pageRanges?: null | string;
+            /** @description Whether the text of images is recognised (FR-PARSE-026); on when not given. */
+            ocr?: null | boolean;
+            vision?: null | components["schemas"]["VisionSettings"];
+            /** @description The speech-to-text model of audio (`model@instance@provider`, FR-PARSE-027); the workspace's default when not given. */
+            speechModel?: null | string;
         };
         /**
          * @description How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published
@@ -3285,6 +3340,20 @@ export interface components {
              * @description The time the calls took together.
              */
             durationMilliseconds: number | string;
+        };
+        /** @description Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text. */
+        VisionSettings: {
+            /** @description Whether it runs. */
+            enabled: boolean;
+            /** @description The vision model (`model@instance@provider`); the workspace's default vision model when not given. */
+            model?: null | string;
+            /** @description What the model is asked; the platform's prompt when not given. */
+            prompt?: null | string;
+            /**
+             * @description Whether tables are described too.
+             * @default false
+             */
+            tables: boolean;
         };
         /** @description A workspace as one of its members sees it. */
         WorkspaceResponse: {
@@ -8376,6 +8445,139 @@ export interface operations {
             };
         };
     };
+    GetDocumentImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetDocumentThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     DownloadDocument: {
         parameters: {
             query?: never;
@@ -8383,6 +8585,72 @@ export interface operations {
             path: {
                 datasetId: string;
                 documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetEmbeddedDocumentImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+                imageId: string;
             };
             cookie?: never;
         };

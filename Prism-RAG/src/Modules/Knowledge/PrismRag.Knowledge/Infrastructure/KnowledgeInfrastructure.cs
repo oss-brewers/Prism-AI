@@ -112,6 +112,7 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.MediaType).HasMaxLength(200);
         builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(document => document.Stats).AsJson();
+        builder.Property(document => document.ThumbnailBlob).HasMaxLength(512);
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });

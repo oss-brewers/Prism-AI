@@ -123,6 +123,23 @@ internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
     }
 }
 /// <summary>Finds the assistant a route names in <c>{assistantId}</c>, in the workspace the request acts in, for the permission filter: private to its creator.</summary>
+/// <summary>The datasets of an assistant an embed token opens (WP-5.5): its own, none when it is deleted or does not exist.</summary>
+internal sealed class AssistantEmbedDatasets(ConversationsDbContext context) : IEmbedResourceDatasets
+{
+    public string ResourceKind => ConversationsResources.Assistant;
+
+    public async Task<IReadOnlyList<DatasetId>> DatasetsAsync(string resourceId, CancellationToken cancellationToken)
+    {
+        if (!AssistantId.TryParse(resourceId, out var id))
+        {
+            return [];
+        }
+
+        var datasets = await context.Assistants.Live().Where(assistant => assistant.Id == id).Select(assistant => assistant.Datasets).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return datasets ?? [];
+    }
+}
+
 internal sealed class AssistantRefResolver(ConversationsDbContext context) : IResourceRefResolver
 {
     string IResourceRefResolver.Kind => ConversationsResources.Assistant;

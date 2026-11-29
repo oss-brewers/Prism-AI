@@ -25,6 +25,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
     <!-- The email parsers (WP-5.4). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
+    <!-- The image and audio parsers (WP-5.5). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="R1" Condition="'$(PrismRagParserHost)' != 'true'">

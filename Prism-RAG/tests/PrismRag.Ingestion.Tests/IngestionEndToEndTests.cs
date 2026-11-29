@@ -61,6 +61,46 @@ public sealed class IngestionEndToEndTests
 }
 
 /// <summary>
+/// The done-when of WP-5.5: a document with a figure, ingested with vision enhancement on, has a chunk that names the
+/// figure's image and carries the vision model's description, and the image is served by the API.
+/// </summary>
+[Trait("Category", "Integration")]
+public sealed class FigureDescriptionEndToEndTests
+{
+    [Fact]
+    public async Task A_figure__is_chunked_with_its_image_and_its_description_and_the_image_is_served()
+    {
+        var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
+        completions.Features.Add(PrismRag.Ingestion.Pipeline.VisionEnhancementStep.Feature);
+        completions.Chats.Enqueue(new ScriptedChatClient().Reply("A diagram of the cooling loop of the plant."));
+        await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure);
+        using var owner = await host.OwnerAsync();
+        using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
+        {
+            using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative)) { Content = System.Net.Http.Json.JsonContent.Create(new { parser = new { vision = new { enabled = true } } }) };
+            patch.Headers.IfMatch.Add(read.Headers.ETag!);
+            using var patched = await owner.Http.SendAsync(patch, TestContext.Current.CancellationToken);
+            patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        var uploaded = await host.UploadFilesAsync(owner, [("plant.docx", await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "image-header-footer.docx"), TestContext.Current.CancellationToken))]);
+        var settled = await host.SettledAsync(owner);
+        var document = uploaded["plant.docx"];
+
+        settled[document].GetProperty("status").GetString().Should().Be("succeeded", settled[document].ToString());
+        var (status, chunks) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{host.Dataset}/documents/{document}/chunks");
+        status.Should().Be(HttpStatusCode.OK, chunks.ToString());
+        var figure = (chunks.ValueKind == System.Text.Json.JsonValueKind.Array ? chunks : chunks.GetProperty("items")).EnumerateArray()
+            .Single(chunk => chunk.TryGetProperty("imageId", out var image) && image.ValueKind == System.Text.Json.JsonValueKind.String);
+        figure.GetProperty("text").GetString().Should().Contain("A diagram of the cooling loop of the plant.");
+        using var served = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}/documents/{document}/images/{figure.GetProperty("imageId").GetString()}", UriKind.Relative), TestContext.Current.CancellationToken);
+        served.StatusCode.Should().Be(HttpStatusCode.OK);
+        served.Content.Headers.ContentType!.MediaType.Should().StartWith("image/");
+        completions.ChatRequests.Should().Be(1, "one figure was described");
+    }
+}
+
+/// <summary>
 /// Re-parsing under continuous query load (exit criterion 3 of Phase 3, FR-ING-005): while a document is parsed again and
 /// again, every query that applies the transition set sees exactly one complete generation of it, never none and never a mix.
 /// </summary>

@@ -20,6 +20,7 @@
     <None Include="../PrismRag.Plugins.Parsing.Pdf.Tests/Fixtures/report.pdf" Link="Fixtures/report.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../PrismRag.Plugins.Parsing.Office.Tests/Fixtures/headings-and-lists.docx" Link="Fixtures/headings-and-lists.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../PrismRag.Plugins.Parsing.Office.Tests/Fixtures/people.xlsx" Link="Fixtures/people.xlsx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../PrismRag.Plugins.Parsing.Office.Tests/Fixtures/image-header-footer.docx" Link="Fixtures/image-header-footer.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../PrismRag.Plugins.Parsing.Web.Tests/Fixtures/article.html" Link="Fixtures/article.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -32,6 +33,7 @@
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />

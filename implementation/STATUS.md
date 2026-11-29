@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 4 | 0 | 0 | 10 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 5 | 0 | 0 | 9 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **47** | **0** | **0** | **69** |
+| **Total** |  | **131** | **15** | **48** | **0** | **0** | **68** |
 <!-- summary:end -->
 
 ## Work packages
@@ -136,7 +136,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | In review | 2026-11-29 |  | Complete; waits for WP-5.1, WP-0.9, and P11 and P12 in `todo.md`. The WP-5.2 commit on master; the default pack installs with one command and meets the thresholds on the generated page set; see the record |
 | 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | In review | 2026-11-29 |  | Complete; waits for WP-5.2, WP-3.8, and P11 and P13 in `todo.md`. The WP-5.3 commit on master; reading order 1.000 and table cell F1 0.951 on the generated set; see the record |
 | 5.4 | Remaining office, email and e-book parsers | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.4 commit on master; DOC, XLS, PPT, PPTX, EML, MSG and EPUB have three fixtures each with reviewed golden files; see the record |
-| 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | Not started |  |  |  |
+| 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | In review | 2026-11-29 |  | Complete; waits for WP-5.2. The WP-5.5 commit on master; a figure is chunked with its image and its description, and the image served by the API; see the record |
 | 5.6 | Alternative parser plugins | L | 5.1 | Not started |  |  |  |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | Not started |  |  |  |
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | Not started |  |  |  |
@@ -1171,6 +1171,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.5 — Media parsing, image assets and vision enhancement
+
+**State on 2026-11-29:** complete; waits for WP-5.2. Rendering whole slides as thumbnails or for vision is not built (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `IParserModels` on `ParseRequest.Models`; `IThumbnailRenderer` with its descriptor, request and result; `TableBlock.Description` | `src/BuildingBlocks/PrismRag.Abstractions/Documents` |
+| The plugin `parsing.media`: `ImageParser` (`media.image`, in the parser host), `AudioParser` (`media.audio`) with `WaveAudio`, `ImageThumbnailRenderer`; `PdfThumbnailRenderer` in `parsing.pdf` | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media`, `…/PrismRag.Plugins.Parsing.Pdf` |
+| The parser host operation `thumbnail`: `ThumbnailMessage`, `ThumbnailResult`, `OutOfProcessThumbnailRenderer`, `ParserExecution.For(IThumbnailRenderer)`, the child's `ThumbnailRequestHandler` | `src/BuildingBlocks/PrismRag.Infrastructure/ParserHosting`, `src/Hosts/PrismRag.ParserHost` |
+| `ImageAssetStore` with `ImageLimits` (`PrismRag:Ingestion:Images`), `VisionEnhancementStep` with `VisionOptions`, `IngestionParserModels`, in the parser stage; `ThumbnailGenerator`, `ThumbnailJob`, `ThumbnailOnUpload` | `src/Modules/Ingestion/PrismRag.Ingestion` |
+| The routes `…/documents/{document}/images/{imageId}`, `…/thumbnail` and `public/documents/{document}/images/{imageId}`; `ChunkView.ImageId`; `documents.thumbnail_blob` (migration `DocumentThumbnails`); the dataset parser settings `ocr`, `vision`, `speechModel` | `src/Modules/Knowledge`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `IEmbedResourceDatasets` (Identity contracts) and its assistant implementation | `src/Modules/Identity/PrismRag.Identity.Contracts`, `src/Modules/Conversations` |
+| Design 03 section 7.4 and design 05 sections 5.3 and 7; the user guide's images section; the API description and both clients | `design/`, `docs/guide/parsing-and-chunking.md`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ImageParserTests`, `AudioParserTests` (Unit); `VisionEnhancementStepTests`, `ImageAssetStoreTests`, `ThumbnailGeneratorTests`, `ImageEndpointsTests` (Component); with `ImageThumbnailRendererTests`, `PdfThumbnailRendererTests`, `ThumbnailOperationTests`, `OutOfProcessThumbnailRendererTests` and `IngestionParserModelsTests`: all pass |
+| Done when | `FigureDescriptionEndToEndTests` (Integration): a DOCX with a figure, ingested with `vision.enabled`, has a figure chunk with its `imageId` and the vision model's description, and the image route serves the image |
+| `verify`, every tier, the coverage gate | All pass: `verify`; unit 2,701, component 591 (the client tests rerun after a Docker clean-up error), conformance 967, integration 133, E2E 14, security 14, UI 6, eval, the release check and the architecture tests; the tests added for coverage rerun with their projects; the media plugin at 94.36 % of lines and 92.17 % of branches, Knowledge 96.73 % and 91.22 %; changed lines 2,061 of 2,248 covered (91.68 %) |
+
+**Found on the way.** A parser plugin reaches neither the model gateway nor the module contracts, so the audio parser's model is handed to it on the request; a parser in the parser host gets none, which is why images are recognised there and described in the worker. The dataset's parser settings could hold page ranges alone, so nothing could have turned vision on; they gained `ocr`, `vision` and `speechModel`, and the parser node's schema with them. The chunk view did not show a chunk's image although the index kept it. Knowledge reads the parser stage's compressed result to find an image's blob. SkiaSharp's decoder throws on bytes it does not know rather than answering null, so the bounds are read first. A PDF thumbnail came out a few pixels short until the resolution was rounded up. The handler that queues thumbnails at upload asked for an id factory the container does not hold; the component hosts do not validate the container at start and the E2E host does, so a test now resolves it from the host. The parser stage first read the model gateway, which is scoped, from the root provider; a host that validates scopes failed every parse. The node now opens a scope, and the node fixtures validate scopes with the gateway scoped, as a host has it. Two tests that counted every job in the outbox now count the jobs of runs, since an upload queues a thumbnail job too; one that counted the temporary files of the whole machine now waits for a parse of another test to clean up after itself.
+
 ### WP-5.4 — Remaining office, email and e-book parsers
 
 **State on 2026-11-29:** complete; waits for WP-5.1. Rendering whole slides for a vision description is not built (see the deviations).
@@ -2013,3 +2035,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.4 | Attachments parsed through `ParserSelector` | Through the first in-process parser of the attachment's format among the registered parsers; an attachment whose parser asks for isolation is skipped with a warning | A plugin reaches only the plugin SDK, not the selector in the infrastructure; and a parser running in the worker cannot hand a nested file to the parser host |
 | 2026-11-29 | 5.4 | PPTX body by z-order then position | By position, top to bottom then left to right, the order on the slide breaking ties; group shapes give their text | The plan's test is "reading order by position"; z-order is a total order, so position would never apply after it. Design 05 is corrected |
 | 2026-11-29 | 5.4 | An optional slide rendering request for a vision description (PPTX) | Not built; a slide's pictures go to vision enhancement as figures (WP-5.5) | Rendering a slide needs an office suite; the converter sidecar is the place for it once one is chosen |
+| 2026-11-29 | 5.5 | `AudioParser` takes `ISpeechToText` from the gateway | The parser stage hands it over on `ParseRequest.Models` (`IParserModels`, new in Abstractions), over the gateway on the background lane | A plugin may reference only the plugin SDK, not the Models contracts |
+| 2026-11-29 | 5.5 | `ImageParser`: OCR and/or a vision description | The parser recognises the text in the parser host and keeps the image as a figure; vision enhancement describes it in the worker | The parser host reaches no model; describing figures is the shared post-parse step anyway |
+| 2026-11-29 | 5.5 | `ThumbnailGenerator` renders first pages and slides | An `IThumbnailRenderer` port, with renderers for PDF and images, run in the parser host through a new protocol operation `thumbnail`; slides are not rendered, other formats get a placeholder | Rendering a PDF page loads native code, which the worker never runs; rendering slides needs an office suite (as in WP-5.4) |
+| 2026-11-29 | 5.5 | Silence-based splitting of long audio files | WAV recordings are cut at the quietest moment before each limit; other formats are sent whole, up to 25 MiB | Decoding compressed audio needs a decoder the platform does not ship |
+| 2026-11-29 | 5.5 | Image routes "embed-token readable" | A route of its own under `/api/v1/public`, for embed tokens alone, which asks `IEmbedResourceDatasets` (Identity contracts) for the datasets of the resource the token opens; Conversations implements it for assistants | The module graph lets Knowledge depend on neither Conversations nor Agents; a session is refused on the public routes, as on every public route |
+| 2026-11-29 | 5.5 | (not in the plan) | Dataset parser settings `ocr`, `vision` and `speechModel`, the parser node's schema with them, `ChunkView.ImageId` and `TableBlock.Description` | Without them the features could not be configured, a chunk could not show its image, and a table could not keep its description |
+| 2026-11-29 | 5.5 | Vision calls cached by (image hash, prompt hash, model) | Cached so, under the document as a stage result (`stage/vision`) | The cache goes with the document when it is deleted |

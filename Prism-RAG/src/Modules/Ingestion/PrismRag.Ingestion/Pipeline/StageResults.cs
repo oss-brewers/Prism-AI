@@ -195,7 +195,12 @@ internal static class PipelineNodeSchemas
           "parserId":{"type":"string","title":"Parser","description":"A parser to use instead of the one the file's format selects"},
           "pageRanges":{"type":"string","title":"Pages","description":"Pages to read, such as 1-3,7; every page when empty"},
           "removeHeadersAndFooters":{"type":"boolean","title":"Remove headers and footers","default":true},
-          "maximumPages":{"type":"integer","minimum":1,"title":"Most pages"}
+          "maximumPages":{"type":"integer","minimum":1,"title":"Most pages"},
+          "ocr":{"type":"boolean","title":"Recognise the text of images","default":true},
+          "vision":{"type":"object","title":"Vision enhancement","properties":{
+            "enabled":{"type":"boolean","default":false},"model":{"type":"string"},"prompt":{"type":"string"},"tables":{"type":"boolean","default":false}
+          },"additionalProperties":false},
+          "speechModel":{"type":"string","title":"Speech-to-text model"}
         },"additionalProperties":false}
         """);
 
@@ -245,11 +250,49 @@ internal static class BuiltInPipelineResolver
         };
     }
 
+    // The parser node's settings: those the dataset sets, and nothing for those it leaves to the defaults.
+    private static JsonObject ParserSettings(Knowledge.Contracts.ParserSettings parser)
+    {
+        var settings = new JsonObject();
+        if (parser.PageRanges is { Length: > 0 } pages)
+        {
+            settings["pageRanges"] = pages;
+        }
+
+        if (parser.Ocr is { } ocr)
+        {
+            settings["ocr"] = ocr;
+        }
+
+        if (parser.Vision is { } vision)
+        {
+            var node = new JsonObject { ["enabled"] = vision.Enabled, ["tables"] = vision.Tables };
+            if (vision.Model is { Length: > 0 } model)
+            {
+                node["model"] = model;
+            }
+
+            if (vision.Prompt is { Length: > 0 } prompt)
+            {
+                node["prompt"] = prompt;
+            }
+
+            settings["vision"] = node;
+        }
+
+        if (parser.SpeechModel is { Length: > 0 } speech)
+        {
+            settings["speechModel"] = speech;
+        }
+
+        return settings;
+    }
+
     private static JsonElement? Settings(string nodeType, ParsingMode mode)
     {
         JsonObject? settings = nodeType switch
         {
-            PipelineNodeTypes.Parser => mode.Parser.PageRanges is { Length: > 0 } pages ? new JsonObject { ["pageRanges"] = pages } : new JsonObject(),
+            PipelineNodeTypes.Parser => ParserSettings(mode.Parser),
             PipelineNodeTypes.TokenChunker => mode.Template == "one"
                 ? new JsonObject { ["chunker"] = "one" }
                 : new JsonObject

@@ -508,10 +508,15 @@ PrismRag.Abstractions.Documents.IKnowledgeCompiler.Descriptor.get -> PrismRag.Ab
 PrismRag.Abstractions.Documents.ILayoutAnalyzer
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.AnalyzeAsync(PrismRag.Abstractions.Documents.PageImage! page, PrismRag.Abstractions.Documents.LayoutOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.PageLayout!>!
 PrismRag.Abstractions.Documents.ILayoutAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.LayoutAnalyzerDescriptor!
+PrismRag.Abstractions.Documents.IParserModels
+PrismRag.Abstractions.Documents.IParserModels.GetSpeechToTextAsync(string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Models.ISpeechToText!>!
 PrismRag.Abstractions.Documents.ITextAnalyzer
 PrismRag.Abstractions.Documents.ITextAnalyzer.Analyze(System.ReadOnlySpan<char> text, PrismRag.Abstractions.Documents.AnalysisMode mode) -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.AnalyzedToken>!
 PrismRag.Abstractions.Documents.ITextAnalyzer.Descriptor.get -> PrismRag.Abstractions.Documents.AnalyzerDescriptor!
 PrismRag.Abstractions.Documents.ITextAnalyzer.ForLanguage(string? language) -> PrismRag.Abstractions.Documents.ITextAnalyzer!
+PrismRag.Abstractions.Documents.IThumbnailRenderer
+PrismRag.Abstractions.Documents.IThumbnailRenderer.Descriptor.get -> PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor!
+PrismRag.Abstractions.Documents.IThumbnailRenderer.RenderAsync(PrismRag.Abstractions.Documents.ThumbnailRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.Thumbnail?>!
 PrismRag.Abstractions.Documents.ImageAsset
 PrismRag.Abstractions.Documents.ImageAsset.<Clone>$() -> PrismRag.Abstractions.Documents.ImageAsset!
 PrismRag.Abstractions.Documents.ImageAsset.Deconstruct(out string! Id, out PrismRag.Abstractions.Storage.BlobKey Key, out string! MediaType, out int Width, out int Height) -> void
@@ -670,6 +675,8 @@ PrismRag.Abstractions.Documents.ParseRequest.Document.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.Equals(PrismRag.Abstractions.Documents.ParseRequest? other) -> bool
 PrismRag.Abstractions.Documents.ParseRequest.File.get -> PrismRag.Abstractions.Documents.SourceFileInfo!
 PrismRag.Abstractions.Documents.ParseRequest.File.init -> void
+PrismRag.Abstractions.Documents.ParseRequest.Models.get -> PrismRag.Abstractions.Documents.IParserModels?
+PrismRag.Abstractions.Documents.ParseRequest.Models.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.Options.get -> PrismRag.Abstractions.Documents.ParserOptions!
 PrismRag.Abstractions.Documents.ParseRequest.Options.init -> void
 PrismRag.Abstractions.Documents.ParseRequest.ParseRequest() -> void
@@ -782,6 +789,8 @@ PrismRag.Abstractions.Documents.TableBlock.Caption.init -> void
 PrismRag.Abstractions.Documents.TableBlock.Cells.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TableCell!>!
 PrismRag.Abstractions.Documents.TableBlock.Cells.init -> void
 PrismRag.Abstractions.Documents.TableBlock.Deconstruct(out string! Html, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TableCell!>! Cells, out string? Caption) -> void
+PrismRag.Abstractions.Documents.TableBlock.Description.get -> string?
+PrismRag.Abstractions.Documents.TableBlock.Description.init -> void
 PrismRag.Abstractions.Documents.TableBlock.Equals(PrismRag.Abstractions.Documents.TableBlock? other) -> bool
 PrismRag.Abstractions.Documents.TableBlock.Html.get -> string!
 PrismRag.Abstractions.Documents.TableBlock.Html.init -> void
@@ -805,6 +814,40 @@ PrismRag.Abstractions.Documents.TableCell.RowSpan.init -> void
 PrismRag.Abstractions.Documents.TableCell.TableCell(int Row, int Column, string! Text, int RowSpan = 1, int ColumnSpan = 1, bool IsHeader = false) -> void
 PrismRag.Abstractions.Documents.TableCell.Text.get -> string!
 PrismRag.Abstractions.Documents.TableCell.Text.init -> void
+PrismRag.Abstractions.Documents.Thumbnail
+PrismRag.Abstractions.Documents.Thumbnail.<Clone>$() -> PrismRag.Abstractions.Documents.Thumbnail!
+PrismRag.Abstractions.Documents.Thumbnail.Data.get -> System.ReadOnlyMemory<byte>
+PrismRag.Abstractions.Documents.Thumbnail.Data.init -> void
+PrismRag.Abstractions.Documents.Thumbnail.Deconstruct(out System.ReadOnlyMemory<byte> Data, out string! MediaType, out int Width, out int Height) -> void
+PrismRag.Abstractions.Documents.Thumbnail.Equals(PrismRag.Abstractions.Documents.Thumbnail? other) -> bool
+PrismRag.Abstractions.Documents.Thumbnail.Height.get -> int
+PrismRag.Abstractions.Documents.Thumbnail.Height.init -> void
+PrismRag.Abstractions.Documents.Thumbnail.MediaType.get -> string!
+PrismRag.Abstractions.Documents.Thumbnail.MediaType.init -> void
+PrismRag.Abstractions.Documents.Thumbnail.Thumbnail(System.ReadOnlyMemory<byte> Data, string! MediaType, int Width, int Height) -> void
+PrismRag.Abstractions.Documents.Thumbnail.Width.get -> int
+PrismRag.Abstractions.Documents.Thumbnail.Width.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.<Clone>$() -> PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor!
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Equals(PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? other) -> bool
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Formats.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Id.get -> string!
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Id.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Isolation.get -> PrismRag.Abstractions.Documents.IsolationMode
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Isolation.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.ThumbnailRendererDescriptor() -> void
+PrismRag.Abstractions.Documents.ThumbnailRequest
+PrismRag.Abstractions.Documents.ThumbnailRequest.<Clone>$() -> PrismRag.Abstractions.Documents.ThumbnailRequest!
+PrismRag.Abstractions.Documents.ThumbnailRequest.Content.get -> System.IO.Stream!
+PrismRag.Abstractions.Documents.ThumbnailRequest.Content.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRequest.Deconstruct(out PrismRag.Abstractions.Documents.SourceFileInfo! File, out System.IO.Stream! Content, out int MaximumEdge) -> void
+PrismRag.Abstractions.Documents.ThumbnailRequest.Equals(PrismRag.Abstractions.Documents.ThumbnailRequest? other) -> bool
+PrismRag.Abstractions.Documents.ThumbnailRequest.File.get -> PrismRag.Abstractions.Documents.SourceFileInfo!
+PrismRag.Abstractions.Documents.ThumbnailRequest.File.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRequest.MaximumEdge.get -> int
+PrismRag.Abstractions.Documents.ThumbnailRequest.MaximumEdge.init -> void
+PrismRag.Abstractions.Documents.ThumbnailRequest.ThumbnailRequest(PrismRag.Abstractions.Documents.SourceFileInfo! File, System.IO.Stream! Content, int MaximumEdge = 256) -> void
 PrismRag.Abstractions.Errors.AuthenticationPortException
 PrismRag.Abstractions.Errors.AuthenticationPortException.AuthenticationPortException() -> void
 PrismRag.Abstractions.Errors.AuthenticationPortException.AuthenticationPortException(string! message) -> void
@@ -2293,6 +2336,15 @@ override PrismRag.Abstractions.Documents.TableBlock.ToString() -> string!
 override PrismRag.Abstractions.Documents.TableCell.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Documents.TableCell.GetHashCode() -> int
 override PrismRag.Abstractions.Documents.TableCell.ToString() -> string!
+override PrismRag.Abstractions.Documents.Thumbnail.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.Thumbnail.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.Thumbnail.ToString() -> string!
+override PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.ToString() -> string!
+override PrismRag.Abstractions.Documents.ThumbnailRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.ThumbnailRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.ThumbnailRequest.ToString() -> string!
 override PrismRag.Abstractions.Messaging.EnqueueOptions.Equals(object? obj) -> bool
 override PrismRag.Abstractions.Messaging.EnqueueOptions.GetHashCode() -> int
 override PrismRag.Abstractions.Messaging.EnqueueOptions.ToString() -> string!
@@ -2710,6 +2762,12 @@ static PrismRag.Abstractions.Documents.TableBlock.operator !=(PrismRag.Abstracti
 static PrismRag.Abstractions.Documents.TableBlock.operator ==(PrismRag.Abstractions.Documents.TableBlock? left, PrismRag.Abstractions.Documents.TableBlock? right) -> bool
 static PrismRag.Abstractions.Documents.TableCell.operator !=(PrismRag.Abstractions.Documents.TableCell? left, PrismRag.Abstractions.Documents.TableCell? right) -> bool
 static PrismRag.Abstractions.Documents.TableCell.operator ==(PrismRag.Abstractions.Documents.TableCell? left, PrismRag.Abstractions.Documents.TableCell? right) -> bool
+static PrismRag.Abstractions.Documents.Thumbnail.operator !=(PrismRag.Abstractions.Documents.Thumbnail? left, PrismRag.Abstractions.Documents.Thumbnail? right) -> bool
+static PrismRag.Abstractions.Documents.Thumbnail.operator ==(PrismRag.Abstractions.Documents.Thumbnail? left, PrismRag.Abstractions.Documents.Thumbnail? right) -> bool
+static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator !=(PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? left, PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor.operator ==(PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? left, PrismRag.Abstractions.Documents.ThumbnailRendererDescriptor? right) -> bool
+static PrismRag.Abstractions.Documents.ThumbnailRequest.operator !=(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
+static PrismRag.Abstractions.Documents.ThumbnailRequest.operator ==(PrismRag.Abstractions.Documents.ThumbnailRequest? left, PrismRag.Abstractions.Documents.ThumbnailRequest? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator !=(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.EnqueueOptions.operator ==(PrismRag.Abstractions.Messaging.EnqueueOptions? left, PrismRag.Abstractions.Messaging.EnqueueOptions? right) -> bool
 static PrismRag.Abstractions.Messaging.IntegrationEvent.operator !=(PrismRag.Abstractions.Messaging.IntegrationEvent? left, PrismRag.Abstractions.Messaging.IntegrationEvent? right) -> bool

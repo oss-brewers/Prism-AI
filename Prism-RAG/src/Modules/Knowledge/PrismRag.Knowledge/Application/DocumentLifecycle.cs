@@ -24,8 +24,24 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
     public async Task<IngestibleDocument?> FindAsync(DocumentId document, CancellationToken cancellationToken) =>
         await Rows(context.Documents.Where(candidate => candidate.Id == document)).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is { } row ? Ingestible(row) : null;
 
+    public Task<bool> SetThumbnailAsync(DocumentId document, string blobKey, CancellationToken cancellationToken) =>
+        FreshAsync(() => SetThumbnailOnceAsync(document, blobKey, cancellationToken), cancellationToken);
+
     public Task<bool> SetIngestionStatusAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken) =>
         FreshAsync(() => SetIngestionStatusOnceAsync(document, status, cancellationToken), cancellationToken);
+
+    private async Task<bool> SetThumbnailOnceAsync(DocumentId document, string blobKey, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return false;
+        }
+
+        found.SetThumbnail(blobKey, timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 
     private async Task<bool> SetIngestionStatusOnceAsync(DocumentId document, DocumentIngestionStatus status, CancellationToken cancellationToken)
     {

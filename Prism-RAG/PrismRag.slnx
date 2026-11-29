@@ -72,6 +72,7 @@
   <Folder Name="/src/Plugins/Parsing/">
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
+    <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
     <Project Path="src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
@@ -126,6 +127,7 @@
     <Project Path="tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests/PrismRag.Plugins.Parsing.Layout.Onnx.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Office.Tests/PrismRag.Plugins.Parsing.Office.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Email.Tests/PrismRag.Plugins.Parsing.Email.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Parsing.Media.Tests/PrismRag.Plugins.Parsing.Media.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Pdf.Tests/PrismRag.Plugins.Parsing.Pdf.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Chunking.Tests/PrismRag.Plugins.Chunking.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />

@@ -95,6 +95,63 @@ public sealed record ParseRequest
 
     /// <summary>How to parse it.</summary>
     public ParserOptions Options { get; init; } = new();
+
+    /// <summary>The models the parser may call, given by the parser stage in the worker; null in the parser host, which reaches no model.</summary>
+    public IParserModels? Models { get; init; }
+}
+
+/// <summary>
+/// The models a parser may call (design document 05, section 7), resolved in the workspace of the document by the model
+/// gateway: a plugin cannot reach the gateway itself, so the parser stage hands it this.
+/// </summary>
+public interface IParserModels
+{
+    /// <summary>A transcriber for the speech-to-text model named (<c>model@instance@provider</c>), or for the workspace's default when none is.</summary>
+    /// <exception cref="Errors.PermanentPortException">The model cannot be resolved or cannot transcribe.</exception>
+    Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken cancellationToken);
+}
+
+/// <summary>What a thumbnail renderer is and which files it renders.</summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ThumbnailRendererDescriptor
+{
+    /// <summary>The id of the renderer, for example <c>pdf.thumbnail</c>.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>The formats it renders, as lower-case file extensions without the dot.</summary>
+    public required IReadOnlyList<string> Formats { get; init; }
+
+    /// <summary>Where it runs; one that loads native code asks for the parser host.</summary>
+    public IsolationMode Isolation { get; init; } = IsolationMode.InProcess;
+}
+
+/// <summary>A file to make a thumbnail of.</summary>
+/// <param name="File">What is known about the file.</param>
+/// <param name="Content">The content. The caller disposes it.</param>
+/// <param name="MaximumEdge">The longest side of the thumbnail, in pixels.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ThumbnailRequest(SourceFileInfo File, Stream Content, int MaximumEdge = 256);
+
+/// <summary>A thumbnail: an encoded image and its size.</summary>
+/// <param name="Data">The encoded image.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="Width">Its width in pixels.</param>
+/// <param name="Height">Its height in pixels.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record Thumbnail(ReadOnlyMemory<byte> Data, string MediaType, int Width, int Height);
+
+/// <summary>
+/// Makes the thumbnail of a document: its first page or slide, or the image itself made small (FR-PARSE-032). A plugin
+/// registers one as a service beside its parsers; a format no renderer reads gets a placeholder.
+/// </summary>
+public interface IThumbnailRenderer
+{
+    /// <summary>What the renderer is.</summary>
+    ThumbnailRendererDescriptor Descriptor { get; }
+
+    /// <summary>Renders the thumbnail, or returns null when the file has nothing to show.</summary>
+    /// <exception cref="Errors.PermanentPortException">The file cannot be read.</exception>
+    Task<Thumbnail?> RenderAsync(ThumbnailRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>Reads files of some formats into the parsed document model.</summary>

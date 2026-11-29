@@ -63,6 +63,19 @@ public sealed record EmbedGrant(WorkspaceId Workspace, string ResourceKind, stri
         string.Equals(ResourceKind, resourceKind, StringComparison.Ordinal) && string.Equals(ResourceId, resourceId, StringComparison.Ordinal);
 }
 
+/// <summary>
+/// The datasets a published resource answers from, for the routes an embed token opens on them, such as the images of their
+/// documents (WP-5.5). The module that owns a kind of resource implements it for that kind.
+/// </summary>
+public interface IEmbedResourceDatasets
+{
+    /// <summary>The kind of resource, as an embed token names it: <c>assistant</c>, <c>agent</c> or <c>search_app</c>.</summary>
+    string ResourceKind { get; }
+
+    /// <summary>The datasets of the resource, in the current workspace; none when it does not exist.</summary>
+    Task<IReadOnlyList<DatasetId>> DatasetsAsync(string resourceId, CancellationToken cancellationToken);
+}
+
 /// <summary>The stable codes of the credential errors.</summary>
 public static class CredentialErrorCodes
 {

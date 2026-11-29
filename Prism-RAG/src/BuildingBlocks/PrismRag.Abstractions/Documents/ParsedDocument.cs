@@ -127,7 +127,12 @@ public sealed record ListItemBlock(int Depth, bool Ordered, string Text) : Block
 /// <param name="Cells">The cells.</param>
 /// <param name="Caption">The caption.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record TableBlock(string Html, IReadOnlyList<TableCell> Cells, string? Caption = null) : Block;
+public sealed record TableBlock(string Html, IReadOnlyList<TableCell> Cells, string? Caption = null) : Block
+{
+    /// <summary>A description a vision model wrote, when vision enhancement covers tables; left out of the JSON when there is none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+}
 
 /// <summary>A figure.</summary>
 /// <param name="ImageId">The id of the image among the images of the document.</param>

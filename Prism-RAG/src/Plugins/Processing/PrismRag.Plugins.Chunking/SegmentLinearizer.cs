@@ -1,4 +1,3 @@
-using System.Globalization;
 using PrismRag.Abstractions.Documents;
 
 namespace PrismRag.Plugins.Chunking;
@@ -83,6 +82,6 @@ public static class SegmentLinearizer
     {
         var rows = table.Cells.GroupBy(cell => cell.Row).OrderBy(row => row.Key).Select(row => string.Join('\t', row.OrderBy(cell => cell.Column).Select(cell => cell.Text)));
         var cells = string.Join('\n', rows);
-        return string.IsNullOrWhiteSpace(table.Caption) ? cells : string.Create(CultureInfo.InvariantCulture, $"{table.Caption}\n{cells}");
+        return string.Join('\n', new[] { table.Caption, table.Description, cells }.Where(part => !string.IsNullOrWhiteSpace(part)));
     }
 }

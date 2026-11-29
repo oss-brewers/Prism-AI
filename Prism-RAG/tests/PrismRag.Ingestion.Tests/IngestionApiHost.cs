@@ -44,7 +44,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public string Dataset { get; private set; } = string.Empty;
 
-    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null)
+    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null, Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? configure = null)
     {
         var log = new StageLog();
         var settings = new Dictionary<string, string?>();
@@ -87,7 +87,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
                 ]
                 : [],
-            Configure = realPipeline ? null : builder =>
+            Configure = realPipeline ? configure : builder =>
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new FixedPipelines(behaviour)));
                 builder.Services.RemoveAll<PrismRag.Abstractions.Agents.IWorkflowNodeFactory>();

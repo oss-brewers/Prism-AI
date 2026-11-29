@@ -897,6 +897,7 @@
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Media": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
@@ -1055,6 +1056,7 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Media": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
@@ -1126,6 +1128,14 @@
         "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.32.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )",
+          "SkiaSharp": "[4.157.0, )",
+          "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )"
+        }
+      },
+      "prismrag.plugins.parsing.media": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "SkiaSharp": "[4.157.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )"
         }

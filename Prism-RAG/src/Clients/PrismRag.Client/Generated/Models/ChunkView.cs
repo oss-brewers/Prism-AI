@@ -31,6 +31,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Id { get; set; }
 #endif
+        /// <summary>The image of a figure chunk, served at `…/documents/{document}/images/{imageId}` (FR-PARSE-031); null for other chunks.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ImageId { get; set; }
+#nullable restore
+#else
+        public string ImageId { get; set; }
+#endif
         /// <summary>Its kind, as the index names it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -80,6 +88,7 @@ namespace PrismRag.Client.Generated.Models
                 { "available", n => { Available = n.GetBoolValue(); } },
                 { "headingPath", n => { HeadingPath = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
+                { "imageId", n => { ImageId = n.GetStringValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "ordinal", n => { Ordinal = n.GetIntValue(); } },
                 { "pages", n => { Pages = n.GetCollectionOfPrimitiveValues<int?>()?.AsList(); } },
@@ -97,6 +106,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("available", Available);
             writer.WriteCollectionOfPrimitiveValues<string>("headingPath", HeadingPath);
             writer.WriteStringValue("id", Id);
+            writer.WriteStringValue("imageId", ImageId);
             writer.WriteStringValue("kind", Kind);
             writer.WriteIntValue("ordinal", Ordinal);
             writer.WriteCollectionOfPrimitiveValues<int?>("pages", Pages);

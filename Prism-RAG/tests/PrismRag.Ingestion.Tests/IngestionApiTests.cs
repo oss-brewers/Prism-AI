@@ -20,7 +20,7 @@ public sealed class StartIngestionTests
 
         var (status, runs) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{api.Dataset}/documents:parse", new { documentIds = documents });
         var listed = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{api.Dataset}/documents");
-        var jobs = await IngestionServer.CountAsync(api.Host.Database, $"SELECT count(*) FROM {PlatformTables.OutboxTable} WHERE kind = 'job'");
+        var jobs = await IngestionServer.CountAsync(api.Host.Database, $"SELECT count(*) FROM {PlatformTables.OutboxTable} WHERE kind = 'job' AND payload::text LIKE '%ingestion.run%'");
         var rows = await IngestionServer.CountAsync(api.Host.Database, "SELECT count(*) FROM ingestion_runs");
 
         status.Should().Be(HttpStatusCode.Accepted, runs.ToString());
@@ -46,7 +46,7 @@ public sealed class StartIngestionTests
         status.Should().Be(HttpStatusCode.Conflict);
         problem.GetProperty("code").GetString().Should().Be(IngestionErrorCodes.RunInProgress);
         (await IngestionServer.CountAsync(api.Host.Database, "SELECT count(*) FROM ingestion_runs")).Should().Be(1);
-        (await IngestionServer.CountAsync(api.Host.Database, $"SELECT count(*) FROM {PlatformTables.OutboxTable} WHERE kind = 'job'")).Should().Be(1);
+        (await IngestionServer.CountAsync(api.Host.Database, $"SELECT count(*) FROM {PlatformTables.OutboxTable} WHERE kind = 'job' AND payload::text LIKE '%ingestion.run%'")).Should().Be(1);
         unknown.Status.Should().Be(HttpStatusCode.NotFound);
         empty.Status.Should().Be(HttpStatusCode.BadRequest);
     }

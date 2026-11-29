@@ -6222,6 +6222,176 @@
         }
       }
     },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/images/{imageId}": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "GetDocumentImage",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/thumbnail": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "GetDocumentThumbnail",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/datasets/{datasetId}/documents/{documentId}/content": {
       "get": {
         "tags": [
@@ -6239,6 +6409,87 @@
           },
           {
             "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/public/documents/{documentId}/images/{imageId}": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "GetEmbeddedDocumentImage",
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
             "in": "path",
             "required": true,
             "schema": {
@@ -9625,6 +9876,13 @@
           "available": {
             "type": "boolean",
             "description": "Whether retrieval uses it."
+          },
+          "imageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The image of a figure chunk, served at \u0060\u2026/documents/{document}/images/{imageId}\u0060 (FR-PARSE-031); null for other chunks."
           }
         },
         "additionalProperties": false,
@@ -12350,6 +12608,31 @@
               "string"
             ],
             "description": "The pages to read, such as \u00601-10,15\u0060; every page when not given."
+          },
+          "ocr": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the text of images is recognised (FR-PARSE-026); on when not given."
+          },
+          "vision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether, and how, a vision model describes figures and tables (FR-PARSE-030); off when not given.",
+                "$ref": "#/components/schemas/VisionSettings"
+              }
+            ]
+          },
+          "speechModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The speech-to-text model of audio (\u0060model@instance@provider\u0060, FR-PARSE-027); the workspace\u0027s default when not given."
           }
         },
         "additionalProperties": false,
@@ -14142,6 +14425,39 @@
         },
         "additionalProperties": false,
         "description": "The sums of a usage report."
+      },
+      "VisionSettings": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether it runs."
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The vision model (\u0060model@instance@provider\u0060); the workspace\u0027s default vision model when not given."
+          },
+          "prompt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the model is asked; the platform\u0027s prompt when not given."
+          },
+          "tables": {
+            "type": "boolean",
+            "description": "Whether tables are described too.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk\u0027s text."
       },
       "WorkspaceResponse": {
         "required": [

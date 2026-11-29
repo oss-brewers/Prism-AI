@@ -104,6 +104,53 @@ internal sealed class AnalyzePageRequestHandler(IEnumerable<ILayoutAnalyzer> ana
     }
 }
 
+/// <summary>
+/// The operation <c>thumbnail</c>: runs the named thumbnail renderer on the source and writes the image and its
+/// <see cref="ThumbnailResult"/> (<see cref="ResultFile"/>) into the output folder; a file with nothing to show gives a
+/// result without a file.
+/// </summary>
+internal sealed class ThumbnailRequestHandler(IEnumerable<IThumbnailRenderer> renderers)
+{
+    /// <summary>The file of the thumbnail's description in the output folder.</summary>
+    public const string ResultFile = "thumbnail.json";
+
+    private readonly FrozenDictionary<string, IThumbnailRenderer> _renderers = renderers.ToFrozenDictionary(renderer => renderer.Descriptor.Id, StringComparer.Ordinal);
+
+    public async Task<ParserHostMessage> RunAsync(ThumbnailMessage message, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var renderer = _renderers.GetValueOrDefault(message.RendererId)
+            ?? throw new PermanentPortException($"The parser host has no thumbnail renderer '{message.RendererId}'.");
+        if (!File.Exists(message.SourcePath))
+        {
+            throw new PermanentPortException("The parser host was given a source that does not exist.");
+        }
+
+        Thumbnail? thumbnail;
+        var content = File.OpenRead(message.SourcePath);
+        await using (content.ConfigureAwait(false))
+        {
+            thumbnail = await renderer.RenderAsync(
+                new ThumbnailRequest(new SourceFileInfo(message.File.FileName, message.File.Extension, message.File.Length, message.File.MediaType), content, message.MaximumEdge),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        if (thumbnail is null)
+        {
+            return new ResultMessage();
+        }
+
+        Directory.CreateDirectory(message.OutputDirectory);
+        const string image = "thumbnail.bin";
+        await File.WriteAllBytesAsync(Path.Combine(message.OutputDirectory, image), thumbnail.Data.ToArray(), cancellationToken).ConfigureAwait(false);
+        await File.WriteAllBytesAsync(
+            Path.Combine(message.OutputDirectory, ResultFile),
+            JsonSerializer.SerializeToUtf8Bytes(new ThumbnailResult(image, thumbnail.MediaType, thumbnail.Width, thumbnail.Height), ParserHostProtocol.SerializerOptions),
+            cancellationToken).ConfigureAwait(false);
+        return new ResultMessage { ResultFile = ResultFile };
+    }
+}
+
 /// <summary>The operation <c>ping</c>: an empty result, from a process that reads its input.</summary>
 internal static class PingHandler
 {

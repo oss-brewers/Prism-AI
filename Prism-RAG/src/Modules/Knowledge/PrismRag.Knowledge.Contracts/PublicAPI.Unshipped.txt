@@ -1,18 +1,17 @@
 #nullable enable
-override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
-override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
-override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
 PrismRag.Knowledge.Contracts.ChunkView
 PrismRag.Knowledge.Contracts.ChunkView.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkView!
 PrismRag.Knowledge.Contracts.ChunkView.Available.get -> bool
 PrismRag.Knowledge.Contracts.ChunkView.Available.init -> void
-PrismRag.Knowledge.Contracts.ChunkView.ChunkView(string! Id, int Ordinal, string! Kind, string! Text, int TokenCount, System.Collections.Generic.IReadOnlyList<int>! Pages, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, bool Available) -> void
-PrismRag.Knowledge.Contracts.ChunkView.Deconstruct(out string! Id, out int Ordinal, out string! Kind, out string! Text, out int TokenCount, out System.Collections.Generic.IReadOnlyList<int>! Pages, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out bool Available) -> void
+PrismRag.Knowledge.Contracts.ChunkView.ChunkView(string! Id, int Ordinal, string! Kind, string! Text, int TokenCount, System.Collections.Generic.IReadOnlyList<int>! Pages, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, bool Available, string? ImageId = null) -> void
+PrismRag.Knowledge.Contracts.ChunkView.Deconstruct(out string! Id, out int Ordinal, out string! Kind, out string! Text, out int TokenCount, out System.Collections.Generic.IReadOnlyList<int>! Pages, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out bool Available, out string? ImageId) -> void
 PrismRag.Knowledge.Contracts.ChunkView.Equals(PrismRag.Knowledge.Contracts.ChunkView? other) -> bool
 PrismRag.Knowledge.Contracts.ChunkView.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Knowledge.Contracts.ChunkView.HeadingPath.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Id.get -> string!
 PrismRag.Knowledge.Contracts.ChunkView.Id.init -> void
+PrismRag.Knowledge.Contracts.ChunkView.ImageId.get -> string?
+PrismRag.Knowledge.Contracts.ChunkView.ImageId.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Kind.get -> string!
 PrismRag.Knowledge.Contracts.ChunkView.Kind.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Ordinal.get -> int
@@ -290,6 +289,7 @@ PrismRag.Knowledge.Contracts.IDocumentLifecycle.FindAsync(PrismRag.SharedKernel.
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.IndexContextAsync(PrismRag.SharedKernel.Ids.DocumentId document, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.DocumentIndexContext?>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ReadableDatasetsAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.SetIngestionStatusAsync(PrismRag.SharedKernel.Ids.DocumentId document, PrismRag.Knowledge.Contracts.DocumentIngestionStatus status, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Knowledge.Contracts.IDocumentLifecycle.SetThumbnailAsync(PrismRag.SharedKernel.Ids.DocumentId document, string! blobKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Knowledge.Contracts.ITransitionSetProvider
 PrismRag.Knowledge.Contracts.ITransitionSetProvider.GetAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.TransitionSet!>!
 PrismRag.Knowledge.Contracts.IndexerSettings
@@ -332,11 +332,17 @@ PrismRag.Knowledge.Contracts.KnowledgeErrors
 PrismRag.Knowledge.Contracts.KnowledgeResources
 PrismRag.Knowledge.Contracts.ParserSettings
 PrismRag.Knowledge.Contracts.ParserSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.ParserSettings!
-PrismRag.Knowledge.Contracts.ParserSettings.Deconstruct(out string? PageRanges) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.Deconstruct(out string? PageRanges, out bool? Ocr, out PrismRag.Knowledge.Contracts.VisionSettings? Vision, out string? SpeechModel) -> void
 PrismRag.Knowledge.Contracts.ParserSettings.Equals(PrismRag.Knowledge.Contracts.ParserSettings? other) -> bool
+PrismRag.Knowledge.Contracts.ParserSettings.Ocr.get -> bool?
+PrismRag.Knowledge.Contracts.ParserSettings.Ocr.init -> void
 PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.get -> string?
 PrismRag.Knowledge.Contracts.ParserSettings.PageRanges.init -> void
-PrismRag.Knowledge.Contracts.ParserSettings.ParserSettings(string? PageRanges = null) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.ParserSettings(string? PageRanges = null, bool? Ocr = null, PrismRag.Knowledge.Contracts.VisionSettings? Vision = null, string? SpeechModel = null) -> void
+PrismRag.Knowledge.Contracts.ParserSettings.SpeechModel.get -> string?
+PrismRag.Knowledge.Contracts.ParserSettings.SpeechModel.init -> void
+PrismRag.Knowledge.Contracts.ParserSettings.Vision.get -> PrismRag.Knowledge.Contracts.VisionSettings?
+PrismRag.Knowledge.Contracts.ParserSettings.Vision.init -> void
 PrismRag.Knowledge.Contracts.ParsingMode
 PrismRag.Knowledge.Contracts.ParsingMode.<Clone>$() -> PrismRag.Knowledge.Contracts.ParsingMode!
 PrismRag.Knowledge.Contracts.ParsingMode.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings!
@@ -440,6 +446,19 @@ PrismRag.Knowledge.Contracts.UploadSessionDto.MaxPartBytes.init -> void
 PrismRag.Knowledge.Contracts.UploadSessionDto.Parts.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.UploadPart!>!
 PrismRag.Knowledge.Contracts.UploadSessionDto.Parts.init -> void
 PrismRag.Knowledge.Contracts.UploadSessionDto.UploadSessionDto(System.Guid Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! FileName, long MaxPartBytes, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.UploadPart!>! Parts, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Knowledge.Contracts.VisionSettings
+PrismRag.Knowledge.Contracts.VisionSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.VisionSettings!
+PrismRag.Knowledge.Contracts.VisionSettings.Deconstruct(out bool Enabled, out string? Model, out string? Prompt, out bool Tables) -> void
+PrismRag.Knowledge.Contracts.VisionSettings.Enabled.get -> bool
+PrismRag.Knowledge.Contracts.VisionSettings.Enabled.init -> void
+PrismRag.Knowledge.Contracts.VisionSettings.Equals(PrismRag.Knowledge.Contracts.VisionSettings? other) -> bool
+PrismRag.Knowledge.Contracts.VisionSettings.Model.get -> string?
+PrismRag.Knowledge.Contracts.VisionSettings.Model.init -> void
+PrismRag.Knowledge.Contracts.VisionSettings.Prompt.get -> string?
+PrismRag.Knowledge.Contracts.VisionSettings.Prompt.init -> void
+PrismRag.Knowledge.Contracts.VisionSettings.Tables.get -> bool
+PrismRag.Knowledge.Contracts.VisionSettings.Tables.init -> void
+PrismRag.Knowledge.Contracts.VisionSettings.VisionSettings(bool Enabled, string? Model = null, string? Prompt = null, bool Tables = false) -> void
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.Invalid = "document.invalid" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.NoFiles = "upload.no_files" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.NotFound = "document.not_found" -> string!
@@ -520,6 +539,9 @@ override PrismRag.Knowledge.Contracts.ParserSettings.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ParsingMode.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ParsingMode.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ParsingMode.ToString() -> string!
+override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
 override PrismRag.Knowledge.Contracts.TransitionSet.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.TransitionSet.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.TransitionSet.ToString() -> string!
@@ -535,6 +557,9 @@ override PrismRag.Knowledge.Contracts.UploadPart.ToString() -> string!
 override PrismRag.Knowledge.Contracts.UploadSessionDto.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.UploadSessionDto.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.UploadSessionDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.VisionSettings.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.VisionSettings.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.VisionSettings.ToString() -> string!
 static PrismRag.Knowledge.Contracts.ChunkView.operator !=(PrismRag.Knowledge.Contracts.ChunkView? left, PrismRag.Knowledge.Contracts.ChunkView? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkView.operator ==(PrismRag.Knowledge.Contracts.ChunkView? left, PrismRag.Knowledge.Contracts.ChunkView? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkerSettings.operator !=(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
@@ -597,3 +622,5 @@ static PrismRag.Knowledge.Contracts.UploadPart.operator !=(PrismRag.Knowledge.Co
 static PrismRag.Knowledge.Contracts.UploadPart.operator ==(PrismRag.Knowledge.Contracts.UploadPart? left, PrismRag.Knowledge.Contracts.UploadPart? right) -> bool
 static PrismRag.Knowledge.Contracts.UploadSessionDto.operator !=(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
 static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
+static PrismRag.Knowledge.Contracts.VisionSettings.operator !=(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.VisionSettings.operator ==(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool

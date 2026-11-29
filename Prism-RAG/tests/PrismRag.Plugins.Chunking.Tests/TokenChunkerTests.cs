@@ -138,6 +138,16 @@ public sealed class TokenChunkerTests
     }
 
     [Fact]
+    public async Task A_table_described_by_the_vision_model__carries_its_description_after_the_caption()
+    {
+        var table = new TableBlock("<table><tr><td>A</td></tr></table>", [new TableCell(0, 0, "A")], "Prices") { Order = 0, Description = "One price." };
+
+        var chunks = await Samples.ChunkAsync(new TokenChunker(), Samples.Document(table), Samples.Options("""{"chunkSize":64}"""));
+
+        chunks.Single().Text.Should().Be("Prices\nOne price.\nA");
+    }
+
+    [Fact]
     public async Task Other_blocks__are_read_as_text__and_an_empty_document_has_no_chunks()
     {
         var document = Samples.Document(

@@ -166,7 +166,8 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
         (int)IndexValues.Number(record.Fields.GetValueOrDefault(IndexFields.TokenCount)),
         [.. IndexValues.List(record.Fields.GetValueOrDefault(IndexFields.Pages)).Select(page => (int)IndexValues.Number(page))],
         [.. IndexValues.List(record.Fields.GetValueOrDefault(IndexFields.HeadingPath)).Select(IndexValues.Text).OfType<string>()],
-        record.Fields.GetValueOrDefault(IndexFields.Available) is not (false or JsonElement { ValueKind: JsonValueKind.False }));
+        record.Fields.GetValueOrDefault(IndexFields.Available) is not (false or JsonElement { ValueKind: JsonValueKind.False }),
+        IndexValues.Text(record.Fields.GetValueOrDefault(IndexFields.ImageRef)) is { Length: > 0 } image ? image : null);
 }
 
 /// <summary>Reads the values of an index record's fields, which a store gives back as CLR values or as JSON.</summary>

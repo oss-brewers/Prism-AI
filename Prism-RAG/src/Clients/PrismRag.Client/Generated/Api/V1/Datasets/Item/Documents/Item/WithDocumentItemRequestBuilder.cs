@@ -5,6 +5,8 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Images;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Thumbnail;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -28,6 +30,16 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content.ContentRequestBuilder Content
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content.ContentRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The images property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Images.ImagesRequestBuilder Images
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Images.ImagesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The thumbnail property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Thumbnail.ThumbnailRequestBuilder Thumbnail
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Thumbnail.ThumbnailRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.WithDocumentItemRequestBuilder"/> and sets the default values.

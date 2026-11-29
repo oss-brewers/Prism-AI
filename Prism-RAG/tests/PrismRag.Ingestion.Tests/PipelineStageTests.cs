@@ -18,6 +18,7 @@ using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Pipeline;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
 
 namespace PrismRag.Ingestion.Tests;
@@ -307,6 +308,25 @@ public sealed class BuiltInPipelineResolverTests
     }
 
     [Fact]
+    public void The_image_vision_and_speech_settings__reach_the_parser_node_and_unset_ones_stay_out()
+    {
+        var mode = Modes.General() with { Parser = new ParserSettings(Ocr: false, Vision: new VisionSettings(true, "gpt-4o@main@openai", "Describe it.", Tables: true), SpeechModel: "whisper@main@openai") };
+        var bare = Modes.General() with { Parser = new ParserSettings(Vision: new VisionSettings(true)) };
+
+        var parser = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config;
+        var vision = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(bare))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.GetProperty("vision");
+
+        parser.GetProperty("ocr").GetBoolean().Should().BeFalse();
+        parser.GetProperty("speechModel").GetString().Should().Be("whisper@main@openai");
+        parser.GetProperty("vision").GetProperty("model").GetString().Should().Be("gpt-4o@main@openai");
+        parser.GetProperty("vision").GetProperty("prompt").GetString().Should().Be("Describe it.");
+        parser.GetProperty("vision").GetProperty("tables").GetBoolean().Should().BeTrue();
+        vision.GetProperty("enabled").GetBoolean().Should().BeTrue();
+        vision.TryGetProperty("model", out _).Should().BeFalse();
+        vision.TryGetProperty("prompt", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void The_one_template__keeps_each_document_whole__and_a_template_without_a_pipeline__has_none()
     {
         var one = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "one" }))!;
@@ -371,7 +391,8 @@ public sealed class ParserStageExecutorTests
         handoff.Generation.Should().Be(1);
         stages.Harness.Documents.Generations.Should().ContainSingle().Which.Should().Be((document.Id, 1));
         events.Where(hostEvent => hostEvent.Kind == HostEventKinds.Custom && hostEvent.Payload.GetProperty("type").GetString()!.EndsWith(nameof(StageProgressEvent), StringComparison.Ordinal)).Should().HaveCount(2);
-        TemporaryFiles().Should().Be(before);
+        // The folder is the machine's: a parse of another test may hold a file of its own there for a moment.
+        await Eventually.BecomesTrueAsync(() => TemporaryFiles() <= before, "the temporary copy of the source is removed", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -410,7 +431,8 @@ public sealed class ParserStageExecutorTests
         run.Stage.Should().Be("parse");
         run.Error.Should().Contain("The file is damaged.");
         (await stages.Harness.RunAsync(unknownRun)).Error.Should().Contain("No parser reads files of the format 'bmp'");
-        TemporaryFiles().Should().Be(before);
+        // The folder is the machine's: a parse of another test may hold a file of its own there for a moment.
+        await Eventually.BecomesTrueAsync(() => TemporaryFiles() <= before, "the temporary copy of the source is removed", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 }
 
@@ -461,7 +483,7 @@ public abstract class PipelineNodeFixture : NodeFactoryFixture
             .AddSingleton<IDocumentLifecycle>(Documents)
             .AddSingleton<PrismRag.Abstractions.Search.ISearchIndexProvider>(new PrismRag.Testing.Plugins.InMemorySearchIndexProvider())
             .AddIndexing(new FakeModels())
-            .BuildServiceProvider();
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Document = Documents.Add(DatasetId.New(), "general", "node.txt", "text/plain", new string('b', 64), 9, BlobKey.ContentAddressed(Workspace, PrismRag.SharedKernel.ContentHash.OfString("node text")).ToString());
     }
 

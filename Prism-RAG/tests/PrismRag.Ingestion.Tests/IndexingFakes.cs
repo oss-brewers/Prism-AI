@@ -46,11 +46,25 @@ internal sealed class FakeModels(int dimensions = 16, int? contextWindow = null)
     public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) =>
         ValueTask.FromResult(new ModelDescriptor(model.Model, ModelCapabilities.Embedding, ContextWindow: ContextWindow, EmbeddingDimensions: dimensions));
 
-    public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>The chat model, for vision enhancement; none unless the test sets one.</summary>
+    public IChatClient? Chat { get; set; }
+
+    /// <summary>The speech-to-text model; none unless the test sets one.</summary>
+    public ISpeechToText? Speech { get; set; }
+
+    public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        Uses.Enqueue(use);
+        return Chat is { } chat ? ValueTask.FromResult(chat) : throw new ModelResolutionException("No chat model is configured.");
+    }
 
     public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        Uses.Enqueue(use);
+        return Speech is { } speech ? ValueTask.FromResult(speech) : throw new ModelResolutionException("No speech-to-text model is configured.");
+    }
 
     public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
@@ -108,7 +122,8 @@ internal static class IndexingServices
     /// <summary>What the Indexer needs besides the documents, the blob store and the search index: the models, a cache and the switch, with no guard delay.</summary>
     public static IServiceCollection AddIndexing(this IServiceCollection services, IModelResolver models, IEmbeddingCache? cache = null)
     {
-        services.AddSingleton(models);
+        // Scoped, as the Models module registers the gateway, so that a node that reads it from the root provider fails here as it does in a host.
+        services.AddScoped(_ => models);
         services.AddSingleton(cache ?? new MemoryEmbeddingCache());
         services.AddSingleton(new IndexingOptions { GuardDelay = TimeSpan.Zero });
         services.AddScoped(provider => new ChunkEmbedder(provider.GetRequiredService<IModelResolver>(), provider.GetRequiredService<IEmbeddingCache>()));

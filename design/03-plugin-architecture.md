@@ -386,6 +386,17 @@ public interface ILayoutAnalyzer            // the "model pack" seam for layout-
     Task<PageLayout> AnalyzeAsync(PageImage page, LayoutOptions options, CancellationToken ct);    // regions, text lines (PageLayout.Lines), table structures (cells with their boxes)
 }
 
+public interface IParserModels              // handed to a parser on ParseRequest.Models by the parser stage; null in the parser host
+{
+    Task<ISpeechToText> GetSpeechToTextAsync(string? model, CancellationToken ct);    // model@instance@provider, or the workspace default
+}
+
+public interface IThumbnailRenderer         // registered by a parser plugin as a service; one that asks for ParserHost runs there
+{
+    ThumbnailRendererDescriptor Descriptor { get; }   // id, formats, IsolationMode
+    Task<Thumbnail?> RenderAsync(ThumbnailRequest request, CancellationToken ct);    // first page or slide, or the image made small; null for nothing to show
+}
+
 public interface IChunker
 {
     ChunkerDescriptor Descriptor { get; }     // id, options schema, accepted block kinds

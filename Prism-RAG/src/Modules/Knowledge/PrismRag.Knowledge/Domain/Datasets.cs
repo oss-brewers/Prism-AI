@@ -1,6 +1,7 @@
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
@@ -98,6 +99,21 @@ internal static class ParsingModeDefaults
         if (mode.Parser.PageRanges is { } ranges && !PageRanges.IsValid(ranges))
         {
             failures.Add(new("parser.pageRanges", "Write the pages as ranges such as 1-10,15."));
+        }
+
+        if (mode.Parser.Vision?.Model is { } vision && !ModelRef.TryParse(vision, out _))
+        {
+            failures.Add(new("parser.vision.model", "Name the vision model as model@instance@provider."));
+        }
+
+        if (mode.Parser.Vision?.Prompt is { Length: > 4000 })
+        {
+            failures.Add(new("parser.vision.prompt", "The prompt is at most 4,000 characters."));
+        }
+
+        if (mode.Parser.SpeechModel is { } speech && !ModelRef.TryParse(speech, out _))
+        {
+            failures.Add(new("parser.speechModel", "Name the speech-to-text model as model@instance@provider."));
         }
 
         return failures.Count > 0 ? new ValidationError(failures, KnowledgeErrors.DatasetInvalid) : mode;

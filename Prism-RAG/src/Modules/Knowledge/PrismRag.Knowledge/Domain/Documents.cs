@@ -161,6 +161,16 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>The blob of the document's thumbnail (FR-PARSE-032), once one is made; null before, and for a format without one.</summary>
+    public string? ThumbnailBlob { get; private set; }
+
+    /// <summary>Records the document's thumbnail.</summary>
+    public void SetThumbnail(string blobKey, DateTimeOffset now)
+    {
+        ThumbnailBlob = blobKey;
+        UpdatedAt = Times.Stored(now);
+    }
+
     public static Result<Document> Create(DocumentId id, WorkspaceId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now)
     {
         var checkedName = CheckName(name);

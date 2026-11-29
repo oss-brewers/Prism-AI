@@ -63,6 +63,17 @@ public sealed class DatasetTests
     }
 
     [Fact]
+    public void The_vision_and_speech_models__must_be_references_and_the_prompt_short()
+    {
+        var bad = ParsingModeDefaults.Resolve(null, new ParserSettings(Vision: new VisionSettings(true, "gpt-4o", new string('x', 4001)), SpeechModel: "whisper"), null, null);
+        var good = ParsingModeDefaults.Resolve(null, new ParserSettings(Ocr: false, Vision: new VisionSettings(true, "gpt-4o@main@openai", "Describe it."), SpeechModel: "whisper@main@openai"), null, null);
+
+        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Select(error => error.Key).Should().BeEquivalentTo(["parser.vision.model", "parser.vision.prompt", "parser.speechModel"]);
+        good.IsSuccess.Should().BeTrue();
+        good.Value.Parser.Ocr.Should().BeFalse();
+    }
+
+    [Fact]
     public void Defaults__are_applied_per_template()
     {
         var general = ParsingModeDefaults.Resolve(null, null, null, null).Value;
