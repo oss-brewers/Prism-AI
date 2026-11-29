@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "pipeline",
+  "nodes": [
+    { "id": "begin", "type": "begin" },
+    { "id": "parse", "type": "parser" },
+    { "id": "chunk", "type": "chunker.token" },
+    { "id": "index", "type": "indexer" }
+  ],
+  "edges": [
+    { "from": "begin", "to": "parse" },
+    { "from": "parse", "to": "chunk" },
+    { "from": "chunk", "to": "index" }
+  ]
+}

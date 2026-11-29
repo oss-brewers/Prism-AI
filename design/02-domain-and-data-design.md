@@ -249,7 +249,7 @@ Large workspaces may be given a dedicated collection by an operator setting; thi
 | `summary` | Text(lang) | Contextual summary |
 | `tags` | Keyword[] | Tags |
 | `tag_features` | Json (map tag → weight) | Rank feature |
-| `priority` | Float | Dataset retrieval priority; rank feature |
+| `priority` | Float | Dataset retrieval priority, times the chunk's own share where it gives one (the references of a paper, design 05, section 8.3); rank feature |
 | `available` | Boolean | Chunk enabled and document enabled; false for the parent of child chunks, which is read by id and never searched (design 05, section 8.1, step 7) |
 | `pages` | Integer[] | Page numbers |
 | `positions` | Json | Bounding boxes per page |

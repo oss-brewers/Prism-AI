@@ -1,0 +1,18 @@
+[
+  {
+    "id": "rj656qnzqinvu7ynbs4mvdbuvm",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Energy guide\nAn introduction with emphasis, code and a link.\nSources\nSolar\nRooftop panels\nSolar farms\nWind\nFirst step\nSecond step\nStorage\nA quoted remark over two lines.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Energy guide"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 57,
+    "fields": {
+      "blockTypes": ["heading", "paragraph", "listItem"]
+    }
+  }
+]

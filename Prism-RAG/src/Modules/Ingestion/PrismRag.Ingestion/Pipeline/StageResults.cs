@@ -206,7 +206,7 @@ internal static class PipelineNodeSchemas
 
     public static JsonSchemaDocument Chunker { get; } = JsonSchemaDocument.Parse("""
         {"type":"object","properties":{
-          "chunker":{"type":"string","enum":["token","one","title"],"default":"token","title":"Chunker"},
+          "chunker":{"type":"string","enum":["token","one","title","qa","table","manual","paper","book","laws","presentation","picture","audio","email"],"default":"token","title":"Chunker"},
           "chunkSize":{"type":"integer","minimum":64,"maximum":8192,"default":512,"title":"Chunk size (tokens)"},
           "overlapPercent":{"type":"integer","minimum":0,"maximum":50,"default":0,"title":"Overlap (%)"},
           "delimiters":{"type":"string","title":"Delimiters"},
@@ -221,7 +221,9 @@ internal static class PipelineNodeSchemas
           "ruleSets":{"type":"array","items":{"type":"string"}},
           "customRuleSets":{"type":"object"},
           "minimumMatches":{"type":"integer","minimum":1},
-          "forceRules":{"type":"boolean"}
+          "forceRules":{"type":"boolean"},
+          "qaDelimiter":{"type":"string","minLength":1,"title":"Between a question and its answer"},
+          "columnRoles":{"type":"object","additionalProperties":{"type":"string","enum":["auto","indexing","metadata","both"]},"title":"Column roles"}
         },"additionalProperties":false}
         """);
 
@@ -234,14 +236,17 @@ internal static class PipelineNodeSchemas
 }
 
 /// <summary>
-/// The built-in pipeline of a dataset's template (design document 05, section 3), with its nodes' settings filled from
-/// the dataset's parsing mode: the parser's from the parser settings, the chunker's from the chunker settings, the
-/// indexer's from the indexer settings. The <c>one</c> template keeps each document whole.
+/// The built-in pipeline of a dataset's template (design document 05, sections 3 and 8.3), with its nodes' settings filled
+/// from the dataset's parsing mode: the parser's from the parser settings, the chunker's (the template's own chunker) from
+/// the chunker settings, the indexer's from the indexer settings. The <c>one</c> template keeps each document whole.
 /// </summary>
 internal static class BuiltInPipelineResolver
 {
-    /// <summary>The templates that have a built-in pipeline now; the others arrive with their chunkers.</summary>
-    public static IReadOnlyList<string> Templates { get; } = ["general", "one"];
+    /// <summary>The templates, each with its built-in pipeline.</summary>
+    public static IReadOnlyList<string> Templates { get; } = ["general", "qa", "manual", "table", "paper", "book", "laws", "presentation", "picture", "one", "audio", "email"];
+
+    /// <summary>The chunker of a template: the token chunker for <c>general</c>, the template's own otherwise.</summary>
+    public static string ChunkerOf(string template) => template == "general" ? "token" : template;
 
     /// <summary>The pipeline of a configuration, or null when its template has none.</summary>
     public static CanvasDocument? Resolve(EffectiveConfiguration configuration)
@@ -303,20 +308,36 @@ internal static class BuiltInPipelineResolver
         return settings;
     }
 
+    // The chunker node's settings: the template's chunker with the dataset's size, overlap and delimiters, and its child
+    // delimiters and column roles when it sets them.
+    private static JsonObject ChunkerSettings(ParsingMode mode)
+    {
+        var settings = new JsonObject
+        {
+            ["chunker"] = ChunkerOf(mode.Template),
+            ["chunkSize"] = mode.Chunker.ChunkSize,
+            ["overlapPercent"] = mode.Chunker.OverlapPercent,
+            ["delimiters"] = string.Concat(mode.Chunker.Delimiters.Select(delimiter => delimiter.Length == 1 ? delimiter : $"`{delimiter}`")),
+        };
+        if (mode.Chunker.ChildDelimiters is { Length: > 0 } child)
+        {
+            settings["childDelimiters"] = child;
+        }
+
+        if (mode.Chunker.ColumnRoles is { Count: > 0 } roles)
+        {
+            settings["columnRoles"] = new JsonObject([.. roles.Select(role => KeyValuePair.Create(role.Key, (JsonNode?)JsonValue.Create(role.Value)))]);
+        }
+
+        return settings;
+    }
+
     private static JsonElement? Settings(string nodeType, ParsingMode mode)
     {
         JsonObject? settings = nodeType switch
         {
             PipelineNodeTypes.Parser => ParserSettings(mode.Parser),
-            PipelineNodeTypes.TokenChunker => mode.Template == "one"
-                ? new JsonObject { ["chunker"] = "one" }
-                : new JsonObject
-                {
-                    ["chunker"] = "token",
-                    ["chunkSize"] = mode.Chunker.ChunkSize,
-                    ["overlapPercent"] = mode.Chunker.OverlapPercent,
-                    ["delimiters"] = string.Concat(mode.Chunker.Delimiters.Select(delimiter => delimiter.Length == 1 ? delimiter : $"`{delimiter}`")),
-                },
+            PipelineNodeTypes.TokenChunker => mode.Template == "one" ? new JsonObject { ["chunker"] = "one" } : ChunkerSettings(mode),
             PipelineNodeTypes.Indexer => new JsonObject
             {
                 ["filenameWeight"] = mode.Indexer.FilenameWeight,

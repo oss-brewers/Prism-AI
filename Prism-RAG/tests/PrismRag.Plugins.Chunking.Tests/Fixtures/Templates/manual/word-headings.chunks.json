@@ -1,0 +1,67 @@
+[
+  {
+    "id": "ogeaaznslqfa3qelcmamy7dn4t",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Printer manual\nThis manual covers the setup and care of the printer.\nSetup\nUnpack the printer and remove the orange tape.\nPaper\nLoad plain paper into the lower tray.\nInk\nInsert the four cartridges in the order of their colours.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Printer manual"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 76,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "xycwzzeq5rgrhl6bob32cpi2at",
+    "kind": "Table",
+    "ordinal": 1,
+    "text": "Status lights\nLight\tMeaning\nGreen\tReady\nAmber\tOut of paper",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Printer manual"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 20,
+    "fields": {
+      "blockTypes": ["table"],
+      "html": "<table><tr><th>Light</th><th>Meaning</th></tr><tr><td>Green</td><td>Ready</td></tr><tr><td>Amber</td><td>Out of paper</td></tr></table>"
+    }
+  },
+  {
+    "id": "e34oyhp42fw4ce7a5fhzi7tdcq",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Care\nClean the print head once a month.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Printer manual"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 13,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "vl2z3tz77ldwngk5pmotsximy4",
+    "kind": "Figure",
+    "ordinal": 3,
+    "text": "The print head\nA close view of the print head and its nozzles.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Printer manual"],
+    "positions": [],
+    "pages": [],
+    "imageId": "img-1",
+    "tokenCount": 21,
+    "fields": {
+      "blockTypes": ["figure"]
+    }
+  }
+]

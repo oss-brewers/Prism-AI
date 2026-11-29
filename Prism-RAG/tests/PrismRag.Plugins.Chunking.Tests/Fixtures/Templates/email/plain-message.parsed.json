@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "eml",
+    "parserId": "email.eml",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Team lunch on Friday",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "From: Ada <ada@example.org>\nTo: team@example.org\nDate: 2026-11-20 09:15:00 +00:00",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Hello all,",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Lunch is at one o'clock in the canteen.",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Ada",
+      "order": 4
+    }
+  ]
+}

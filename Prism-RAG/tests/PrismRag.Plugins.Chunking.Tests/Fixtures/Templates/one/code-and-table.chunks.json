@@ -1,0 +1,18 @@
+[
+  {
+    "id": "xri3ukocnyp3mlcx7wng7fh67w",
+    "kind": "Whole",
+    "ordinal": 0,
+    "text": "Configuration\n{ \"mode\": \"fast\" }\nSetting\tDefault\nmode\tfast\nretries\t3\nindented code block",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 30,
+    "fields": {
+      "blockTypes": ["heading", "code", "table"]
+    }
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "okimbznt2elzjz7o4qovsqzgez",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "The lecture begins with the history of the printing press.\nGutenberg combined movable type with an oil-based ink.\nPrinting spread to every major city within fifty years.\nBooks became cheaper and literacy rose.\nThe second part turns to newspapers.\nDaily papers appeared in the seventeenth century.\nThey carried news of trade and of war.\nThe lecture ends with the telegraph.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 124,
+    "fields": {
+      "blockTypes": ["mediaSegment"],
+      "start": 0,
+      "end": 238
+    }
+  }
+]

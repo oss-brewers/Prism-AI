@@ -320,8 +320,10 @@
 | `PresentationChunker` | One `Slide` chunk per slide or page with image reference |
 | `PictureChunker`, `AudioChunker`, `EmailChunker` | As specified |
 | `ColumnRoleSettings`, `ColumnTypeInference` | Table template configuration and inference |
-| `BuiltInPipelines` | Embedded documents for all twelve templates; resolver maps dataset settings into node configuration |
-| `PrismRag.Knowledge` — `dataset_rows` projection writer | Rows of Table-template datasets written to the relational projection for SQL question answering (used in Phase 7) |
+| `BuiltInPipelines` | Embedded documents for all twelve templates; resolver maps dataset settings into node configuration, naming the template's chunker |
+| `ChunkSequence`, `TemplateSettings` | Chunks of parts numbered in one sequence; a template's settings merged under the dataset's |
+| `PrismRag.Knowledge` — `dataset_rows` projection writer | Rows of Table-template datasets written to the relational projection for SQL question answering (used in Phase 7), through `IDocumentLifecycle.WriteRowsAsync`, kept for the active generation only |
+| `ChunkerSettings.ChildDelimiters`, `ChunkerSettings.ColumnRoles` | A dataset's child delimiters and the Table template's column roles |
 | `GET /catalog/templates` | Template descriptors: supported formats, description, example |
 
 **Tests** — `PrismRag.Plugins.Chunking.Tests`, `PrismRag.Ingestion.Tests`
@@ -337,6 +339,7 @@
 | `TemplateGoldenTests` | Unit | three fixtures per template (36 golden files) |
 | `BuiltInPipelinesTests` | Unit | all twelve documents validate and compile; settings mapping per template |
 | `TemplateEndToEndTests` | Integration | one fixture per template ingests to Succeeded with expected chunk counts |
+| `BuiltInPipelinesTests`, `IndexRecordMapperTests`, `IndexerStageTests`, `TemplateCatalogTests` (`PrismRag.Ingestion.Tests`); `GenerationTests` (`PrismRag.Knowledge.Tests`) | Unit, Component | each template's chunker with the dataset's settings · metadata and a chunk's priority in its record · the rows of record chunks written · the catalogue · rows kept for the active generation only |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-conformance`, `test-integration`
 

@@ -202,6 +202,41 @@ public sealed class IndexRecordMapperTests
         }
     }
 
+    [Fact]
+    public void A_records_metadata__is_a_field_of_its_record__and_a_chunks_priority__is_a_share_of_the_datasets()
+    {
+        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "prices.csv", true, 4, "en", "m@i@p", 4, 1);
+        var chunk = System.Text.Json.JsonSerializer.Deserialize<Chunk>("""{"id":"r1","kind":5,"ordinal":0,"text":"Name: Lamp","fields":{"metadata":{"Price":24.5},"priority":0.25}}""", _web)!;
+
+        var record = IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch);
+        chunk.Fields["priority"] = 0.5;
+        var given = IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch);
+        chunk.Fields["priority"] = 7.0;
+        var ignored = IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch);
+
+        ((System.Text.Json.JsonElement)record.Fields["metadata"]!).GetProperty("Price").GetDouble().Should().Be(24.5);
+        record.Fields["priority"].Should().Be(1.0);
+        given.Fields["priority"].Should().Be(2.0);
+        ignored.Fields["priority"].Should().Be(4.0, "a share outside 0 to 1 is not one");
+    }
+
+    [Fact]
+    public void The_rows__are_the_record_fields_of_the_record_chunks__by_their_row_index()
+    {
+        var read = System.Text.Json.JsonSerializer.Deserialize<Chunk>("""{"id":"r1","kind":5,"ordinal":3,"text":"Name: Lamp","fields":{"record":{"Name":"Lamp","Price":24.5},"rowIndex":7}}""", _web)!;
+        var made = new Chunk { Id = "r2", Kind = ChunkKind.Record, Ordinal = 4, Text = "Name: Desk" };
+        made.Fields["record"] = new Dictionary<string, object?> { ["Name"] = "Desk", ["Price"] = null };
+        var text = new Chunk { Id = "t", Kind = ChunkKind.Text, Ordinal = 5, Text = "Not a row." };
+        var bare = new Chunk { Id = "r3", Kind = ChunkKind.Record, Ordinal = 6, Text = "No record." };
+
+        var rows = IndexRecordMapper.Rows([read, made, text, bare]);
+
+        rows.Select(row => row.RowIndex).Should().Equal(7, 4);
+        rows[0].Fields["Price"].GetDouble().Should().Be(24.5);
+        rows[1].Fields["Name"].GetString().Should().Be("Desk");
+        rows[1].Fields["Price"].ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+    }
+
     [Theory]
     [InlineData("""{"searchable":false}""", false)]
     [InlineData("""{"searchable":true}""", true)]
@@ -315,6 +350,34 @@ public sealed class IndexerStageTests
             child.Fields["kind"].Should().Be("child");
             child.Fields["parent_id"].Should().Be(records["alpha\nbeta"].Id);
         }
+    }
+
+    [Fact]
+    public async Task The_rows_of_a_table_document__go_to_its_datasets_relational_projection()
+    {
+        await using var stages = await StageHarness.CreateAsync(realIndexer: true, configure: services => services.Insert(0, ServiceDescriptor.Singleton<IChunker>(new RowChunker())));
+        var document = await stages.DocumentAsync("Lamp\nDesk\n");
+
+        var (_, outcome) = await stages.IngestAsync(document);
+
+        outcome.Should().Be(JobOutcome.Completed);
+        var rows = stages.Harness.Documents.Rows[(document.Id, 1)];
+        rows.Select(row => (row.RowIndex, row.Fields["Name"].GetString())).Should().Equal((0, "Lamp"), (1, "Desk"));
+    }
+
+    // A chunker in place of the token chunker that makes a record of each paragraph, as the Table template does.
+    private sealed class RowChunker : IChunker
+    {
+        public ChunkerDescriptor Descriptor { get; } = new() { Id = "token", DisplayName = "Rows" };
+
+        public IAsyncEnumerable<Chunk> ChunkAsync(ParsedDocument document, ChunkerOptions options, CancellationToken cancellationToken) =>
+            document.Blocks.OfType<ParagraphBlock>().Select((block, index) =>
+            {
+                var chunk = new Chunk { Id = $"row-{index}", Kind = ChunkKind.Record, Ordinal = index, Text = $"Name: {block.Text}", TokenCount = 2 };
+                chunk.Fields["record"] = new Dictionary<string, object?> { ["Name"] = block.Text };
+                chunk.Fields["rowIndex"] = index;
+                return chunk;
+            }).ToAsyncEnumerable();
     }
 
     // A chunker in place of the token chunker that makes one parent of the paragraphs and a child of each, as the child splitter does.

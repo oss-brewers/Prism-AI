@@ -92,7 +92,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-PARSE-040 | 5.1 | `ParserHostProcessTests`, `WorkerSurvivesParserCrashTests` |
 | FR-CHUNK-001…004 | 3.9 | `ChunkAssemblerTests`, `DelimiterSplitterTests`, `TokenChunkerProperties` |
 | FR-CHUNK-005…008 | 5.7 | `ChildSplitterTests`, `TitleChunkerHierarchyTests`, `TitleChunkerGroupTests`, `HeadingDetectorTests`, `TitleChunkerGoldenTests`, `IndexerStageTests` |
-| FR-CHUNK-010, 011 | 3.9, 3.11, 5.8 | `TokenChunkerGoldenTests`, `BuiltInPipelineResolverTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests` |
+| FR-CHUNK-010, 011 | 3.9, 3.11, 5.8 | `TokenChunkerGoldenTests`, `BuiltInPipelineResolverTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests`, `BuiltInPipelinesTests`, `TemplateEndToEndTests`, `TemplateCatalogTests` |
 | FR-CHUNK-020, 021 | 3.9 | `ChunkIdFactoryTests`, `ChunkerConformanceTests` |
 | FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests` |
 | FR-ENR-003 | 7.10 | `TagEnricherTests` |

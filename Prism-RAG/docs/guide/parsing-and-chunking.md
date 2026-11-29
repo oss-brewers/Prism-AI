@@ -42,10 +42,12 @@ Pick the template from the dataset's **parsing mode**. A help panel beside the s
 | **Paper** | Scientific papers | Title, authors and abstract as one chunk; sections by heading; references as low-priority chunks | R2 |
 | **Book** | Books | Contents pages removed; chapters and sections by heading, Group mode | R2 |
 | **Laws** | Legislation, contracts, regulations | Part / chapter / section / article numbering kept; every chunk keeps its full path | R2 |
-| **Presentation** | Slide decks, slide-like PDFs | One chunk per slide or page, with the slide image | R2 |
+| **Presentation** | Slide decks, slide-like PDFs | One chunk per slide or page, with the slide's first picture | R2 |
 | **Picture** | Images | One chunk per image, from OCR and/or a vision description | R2 |
 | **Audio** | Recordings | Token chunker over the transcript; chunks keep start and end times | R2 |
-| **Email** | EML and MSG mail | A header summary chunk; the body by the token chunker; each attachment by its own format, with the subject as context | R2 |
+| **Email** | EML and MSG mail | A chunk of the headers; the body by the token chunker; each attachment, as its own format's parser read it, by the token chunker under the subject | R2 |
+
+*Built — WP-5.8 (R2):* every template has its built-in pipeline and its own chunker, and `GET /api/v1/catalog/templates` describes each one, with the formats it suits and an example. The dataset's chunk size, overlap and delimiters reach every template; `chunker.childDelimiters` adds child chunks (below) and `chunker.columnRoles` sets the Table template's column roles.
 
 A dataset can instead use a published version of a **custom pipeline** built on the canvas (WP-6.13, R3); see [Agents and workflows](agents-and-workflows.md#ingestion-pipelines).
 
@@ -158,7 +160,7 @@ Token counts use the embedding model's tokenizer when known, otherwise the fallb
 
 ### The title chunker (Manual, Paper, Book, Laws)
 
-*Built — WP-5.7 (R2): the chunker `title` of a custom pipeline's chunker node; the Manual, Paper, Book and Laws templates that use it arrive with WP-5.8.* It builds a tree of sections from headings — the parser's headings, or headings found by **rule sets** of regular expressions for levels H1 to H5 (built-in sets `markdown`, `decimal`, `roman` and `structure`, the last for "Part / Chapter / Section / Article" in English, German, French, Spanish, Italian and Chinese, plus your own under `customRuleSets`, one to five expressions each). With several rule sets, the one with the most matches is chosen per document, provided it has at least `minimumMatches` (3); `forceRules` applies them even when the parser found headings (FR-CHUNK-008).
+*Built — WP-5.7 (R2), the chunker `title` of a custom pipeline's chunker node; the Manual, Paper, Book and Laws templates that use it, WP-5.8.* It builds a tree of sections from headings — the parser's headings, or headings found by **rule sets** of regular expressions for levels H1 to H5 (built-in sets `markdown`, `decimal`, `roman` and `structure`, the last for "Part / Chapter / Section / Article" in English, German, French, Spanish, Italian and Chinese, plus your own under `customRuleSets`, one to five expressions each). With several rule sets, the one with the most matches is chosen per document, provided it has at least `minimumMatches` (3); `forceRules` applies them even when the parser found headings (FR-CHUNK-008).
 
 | Mode | Behaviour | Options |
 |---|---|---|
@@ -167,11 +169,11 @@ Token counts use the embedding model's tokenizer when known, otherwise the fallb
 
 ### Parent-child chunks
 
-*Built — WP-5.7 (R2), the setting `childDelimiters` of the token and title chunkers; the parent returned for its children with WP-5.10.* An optional second split of each chunk into smaller **children** by a child delimiter. Children are embedded and matched; the parent is kept for display, not searched itself, and is returned as context, once, however many of its children matched (FR-CHUNK-005, FR-RET-014). Use it when you want precise matching but fuller context in answers.
+*Built — WP-5.7 (R2), the setting `childDelimiters` of the token and title chunkers, and a dataset's `chunker.childDelimiters` (WP-5.8); the parent returned for its children with WP-5.10.* An optional second split of each chunk into smaller **children** by a child delimiter. Children are embedded and matched; the parent is kept for display, not searched itself, and is returned as context, once, however many of its children matched (FR-CHUNK-005, FR-RET-014). Use it when you want precise matching but fuller context in answers.
 
 ### Table template column roles
 
-*Designed — WP-5.8 (R2).* For each column (FR-CHUNK-010):
+*Built — WP-5.8 (R2).* For each column, named in the dataset's `chunker.columnRoles` (FR-CHUNK-010):
 
 | Role | The column's value is |
 |---|---|
@@ -180,7 +182,7 @@ Token counts use the embedding model's tokenizer when known, otherwise the fallb
 | *Both* | Both |
 | *Auto* (default) | Both, for every column |
 
-Column types are inferred so that filters and [SQL question answering](retrieval-and-search.md#structured-and-web-retrieval) can compare numbers and dates.
+Column types are inferred per document (whole numbers, decimals, dates, true or false, otherwise text: the first type every value of the column reads as), so that filters and [SQL question answering](retrieval-and-search.md#structured-and-web-retrieval) can compare numbers and dates. Every row, all its columns typed, is also kept in the dataset's relational projection, for SQL question answering (WP-7.10). A sheet or CSV gives its rows; a document of tables gives the rows below each table's header row.
 
 ## Inspecting and editing chunks
 

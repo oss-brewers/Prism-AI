@@ -302,20 +302,24 @@ Token counts use the embedding model's tokenizer when known, otherwise the fallb
 
 ### 8.3 Template chunkers
 
-| Template | Chunking logic |
-|---|---|
-| General | Token chunker |
-| One | All text blocks concatenated into one `Whole` chunk; warning when it exceeds the embedding input limit (the embedding uses a truncated prefix) |
-| Q&A | Row mode for two-column sheets and delimited text (question, answer); heading mode for Markdown and Word (heading = question, body = answer). `Text` = "Question: … Answer: …"; the question is also written to `questions` |
-| Table | One `Record` chunk per row. `Text` = `column: value` pairs for columns with role *Indexing* or *Both*; columns with role *Metadata* or *Both* go to `Fields.metadata`. Column types are inferred for typed filters and SQL question answering |
-| Manual | Title chunker, Group mode, automatic level; tables and figures kept with their section |
-| Paper | Title, authors and abstract as one chunk; sections by Title chunker in Hierarchy mode; references section as low-priority chunks |
-| Book | Contents removal on; Title chunker in Group mode with chapter-level rules |
-| Laws | Title chunker in Hierarchy mode with rule sets for part / chapter / section / article numbering in supported languages; each chunk keeps its full path |
-| Presentation | One `Slide` chunk per slide or page with the rendered page image |
-| Picture | One `Figure` chunk per image from OCR text and vision description |
-| Audio | Token chunker over transcript segments; chunk keeps start and end time |
-| Email | Header summary chunk; body through the token chunker; each attachment through its own format's chunking with the email subject as heading context |
+Each template has its built-in pipeline (parser, the template's chunker, indexer), and its chunker is a plugin of `chunking.builtin` named after it (`token` for General). The dataset's chunker settings reach every template's chunker: the chunk size, the overlap and the delimiters, the child delimiters (section 8.1, step 7) and, for Table, the column roles.
+
+| Template | Chunker | Chunking logic |
+|---|---|---|
+| General | `token` | Token chunker |
+| One | `one` | All text blocks concatenated into one `Whole` chunk; warning when it exceeds the embedding input limit (the embedding uses a truncated prefix) |
+| Q&A | `qa` | Row mode for records, or for the rows of the tables of a document without headings below their header row, as sheets and delimited files give them (first column the question, second the answer); heading mode for documents with headings, such as Markdown and Word (heading = question, what follows until the next heading = answer); otherwise lines of plain text split at `qaDelimiter` (a tab by default), a line without it continuing the answer before it. `Text` = "Question: … Answer: …"; the question is also written to `questions`. A question without an answer is left out, and the next chunk carries the warning `chunk.qa-empty-answer` |
+| Table | `table` | One `Record` chunk per row, of the records, or else of the rows of the tables below their header row (marked, or detected: a first row of distinct text cells). `Text` = `column: value` lines for columns with role *Indexing*, *Both* or *Auto*; columns with role *Metadata*, *Both* or *Auto* go to `Fields.metadata`, typed, which the index record's `metadata` takes. Column types are inferred per document (integer, decimal, date, Boolean, text: the first every value reads as); every column, typed, goes to `Fields.record`, which the indexer writes to the dataset's relational projection (design 06, section 15) |
+| Manual | `manual` | Title chunker, Group mode, automatic level; tables and figures are chunks of their own under the heading path of their section, in its order |
+| Paper | `paper` | Title, authors and abstract as one chunk (through the abstract, a heading or a paragraph that starts with the word; without one, up to the second heading); the sections by the Title chunker in Hierarchy mode at the level of the first section heading; the chunks under a references heading carry `Fields.priority` 0.2, which the index record's `priority` is multiplied by |
+| Book | `book` | Contents removal on (a Contents heading or paragraph and the entries after it whose lines end with page numbers); Title chunker in Group mode at the automatic level, whose rule sets find "Chapter n" and numbered chapters |
+| Laws | `laws` | Headings found by the rule sets `structure`, `decimal` and `roman` (two matches suffice), then the Title chunker in Hierarchy mode at the deepest level found, so that each article is a chunk whose text starts with its full path; an article of one line is its path |
+| Presentation | `presentation` | One `Slide` chunk per slide (from one level-1 heading to the next, as the presentation parsers write them) or per page of a paged document, its text all of the slide's, its image the slide's first picture and its page the slide's number |
+| Picture | `picture` | One `Figure` chunk per image from its caption, vision description and OCR text, with the document's other text after the image it follows; an image without text is no chunk |
+| Audio | `audio` | Token chunker over transcript segments; each chunk keeps the start and end time of the segments it covers, in seconds, as `Fields.start` and `Fields.end` |
+| Email | `email` | A chunk of the headers (the subject and the lines of sender, recipients and date); the body through the token chunker; each attachment, under its "Attachment: name" heading, through the token chunker, its chunks under the subject in `HeadingPath` and searched with the subject before their text |
+
+`GET /catalog/templates` describes each template for the help panel beside the template selector (FR-CHUNK-011): its name, what it does, the formats it suits and an example.
 
 ## 9. Enrichment
 

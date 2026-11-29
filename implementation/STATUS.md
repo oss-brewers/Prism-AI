@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 7 | 0 | 0 | 7 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 8 | 0 | 0 | 6 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **50** | **0** | **0** | **66** |
+| **Total** |  | **131** | **15** | **51** | **0** | **0** | **65** |
 <!-- summary:end -->
 
 ## Work packages
@@ -139,7 +139,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.5 | Media parsing, image assets and vision enhancement | L | 5.2 | In review | 2026-11-29 |  | Complete; waits for WP-5.2. The WP-5.5 commit on master; a figure is chunked with its image and its description, and the image served by the API; see the record |
 | 5.6 | Alternative parser plugins | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.6 commit on master; a dataset that names an alternative parser has its files read by it; see the record |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | In review | 2026-11-29 |  | Complete; waits for WP-3.9 and the review of its golden chunk files (P14 in todo.md). The WP-5.7 commit on master; see the record |
-| 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | Not started |  |  |  |
+| 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | In review | 2026-11-29 |  | Complete; waits for WP-5.7 and the review of its golden chunk files (P14 in todo.md). The WP-5.8 commit on master; see the record |
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | Not started |  |  |  |
 | 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | Not started |  |  |  |
 | 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | Not started |  |  |  |
@@ -1171,6 +1171,30 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.8 — Template chunkers and built-in pipelines
+
+**State on 2026-11-29:** complete; waits for WP-5.7 (and through it WP-3.9) and for the review of the templates' golden chunk files (P14 in `todo.md`). The help panel beside the template selector is the web client's, with WP-5.12; the catalogue it reads is here.
+
+| Delivered | Where |
+|---|---|
+| `QaChunker`, `TableRowChunker` with `ColumnRoleSettings`, `ColumnTypeInference` and `TableHeader` | `src/Plugins/Processing/PrismRag.Plugins.Chunking/StructuredChunkers.cs` |
+| `ManualChunker`, `PaperChunker`, `BookChunker`, `LawsChunker` (presets over `TitleChunker`), `PresentationChunker`, `PictureChunker`, `AudioChunker`, `EmailChunker` | `src/Plugins/Processing/PrismRag.Plugins.Chunking/DocumentChunkers.cs` |
+| `ChunkSequence` and `TemplateSettings`; `ChunkText.Warn` adds to a chunk's warnings | `src/Plugins/Processing/PrismRag.Plugins.Chunking` |
+| A built-in pipeline for each of the twelve templates; `BuiltInPipelineResolver` names the template's chunker and passes the dataset's chunk size, overlap, delimiters, child delimiters and column roles | `src/BuildingBlocks/PrismRag.AI/Canvas`, `src/Modules/Ingestion/PrismRag.Ingestion/Pipeline/StageResults.cs` |
+| `IndexRecordMapper`: a chunk's `metadata` in its record and its share of the priority; the rows of record chunks, which the indexer writes before the activation | `src/Modules/Ingestion` |
+| `GET /catalog/templates` (`TemplateCatalogItem`, `ParsingModeDefaults.Catalog`); `ChunkerSettings.ChildDelimiters` and `ChunkerSettings.ColumnRoles`, checked | `src/Modules/Knowledge` |
+| The relational projection: `dataset_rows` (`DatasetRowRecord`, migration `DatasetRows` with row-level security), `IDocumentLifecycle.WriteRowsAsync`, the rows of the active generation kept | `src/Modules/Knowledge`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| Uploads of WAV, MP3, M4A, AAC, OGG, FLAC, MSG, EPUB, BMP and XLSM files, which the parsers read and the upload check refused | `src/Modules/Knowledge/PrismRag.Knowledge/Domain/MediaTypes.cs` |
+| Design 02 sections 5.2, design 03 section 10, design 05 section 8.3, design 06 section 15; the user guide's templates and column roles; the API description and both clients | `design/`, `docs/guide/parsing-and-chunking.md`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `QaChunkerTests`, `TableRowChunkerTests`, `PaperChunkerTests`, `BookChunkerTests`, `LawsChunkerTests`, `ManualChunkerTests`, `PresentationChunkerTests`, `PictureChunkerTests`, `AudioChunkerTests`, `EmailChunkerTests`, a `TCK-CHUNKER` class per template chunker, `TemplateGoldenTests` (36 golden files), `BuiltInPipelinesTests`; with `ChunkSequenceTests`, `TemplateCatalogTests`, `GenerationTests` (the rows) and `MediaTypeSnifferTests`: all pass |
+| Done when (exit criterion 3) | `TemplateEndToEndTests` (Integration): a document of each of the twelve templates, uploaded to a dataset of that template, ends `succeeded` with the chunks of its chunker |
+| `verify`, every tier, the coverage gate | All pass: 2,926 unit, 601 component, 1,044 conformance, 135 integration, 14 end-to-end, 14 security and 6 browser tests, the release check and the architecture tests; the coverage gate holds. A test of an OpenAI-compatible provider failed once on a socket error and passed on its own; the run of the security tier was repeated after its build hung on a compiler server left from earlier builds |
+
+**Found on the way.** The upload check refused audio, Outlook messages and e-books, which the parsers of WP-5.4 and WP-5.5 read, so no dataset could hold them; it accepts them now, the signatures that are letters only when the name agrees. The CSV and sheet parsers give tables, not records, so the Q&A and Table chunkers read the rows of tables below their header row too. Group mode merges small adjacent sections, so a book of short chapters becomes one chunk. A heading the title chunker leaves out of the text, because the path names it, lost its position; it now gives it to the first chunk of its section, which changed the title chunker's golden files of WP-5.7. Adding the chunker settings changes every dataset's configuration hash, so each document is parsed and chunked afresh once on its next run.
+
 ### WP-5.7 — Title chunker and parent-child chunks
 
 **State on 2026-11-29:** complete; waits for WP-3.9 and for the review of the title chunker's golden chunk files (P14 in `todo.md`). A child hit returning its parent comes with WP-5.10.
@@ -2100,3 +2124,15 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.7 | (not in the plan) | `ChunkAssembler` keeps a heading with the text after it, for the token chunker as well | A section split by size could leave its sub-heading at the end of one chunk and its text in the next |
 | 2026-11-29 | 5.7 | `TCK-CHUNKER` unchanged | The kit takes a fixture's `PrefixesHeadingPath` and leaves child chunks out of the content count, checking that each lies within its parent; design 03 section 10 says so | The title chunker prefixes the path, and children repeat their parent by design |
 | 2026-11-29 | 5.7 | `IndexRecordMapper` tests in the plan's list: none | `IndexRecordMapperTests` and `IndexerStageTests` added to WP-5.7's tests | The done-when names the records, which only the indexer writes |
+| 2026-11-29 | 5.8 | `ColumnRoleSettings`: the Table template's configuration | `ChunkerSettings.ColumnRoles` on the dataset, and `ChunkerSettings.ChildDelimiters`, both passed to the chunker node by the resolver | A built-in template takes its settings from the dataset; neither had a place in its settings |
+| 2026-11-29 | 5.8 | Presentation: one chunk per slide with the rendered page image | The slide's first picture, and its number as the page | A chunker cannot render pages; a page image per slide waits for a page-rendering stage of the pipeline |
+| 2026-11-29 | 5.8 | Q&A row mode for two-column sheets and delimited text | Records, or the rows of the tables of a document without headings; plain text split at `qaDelimiter` (a tab by default); a question without an answer warns on the next chunk | The sheet and CSV parsers give tables; a chunker can warn only on a chunk |
+| 2026-11-29 | 5.8 | Paper: references as low-priority chunks | `Fields.priority` 0.2 on them, by which the index record's `priority` is multiplied | The record's priority is the rank feature the search stores already use |
+| 2026-11-29 | 5.8 | Manual: tables and figures kept with their section | Chunks of their own under the heading path of their section, in its order | As the token chunker makes them; their text and HTML stay whole |
+| 2026-11-29 | 5.8 | Book: Group mode with chapter-level rules | The default rule sets and the automatic level; small chapters merge as group mode merges sections | The structure rule set finds chapters; group mode is the design's |
+| 2026-11-29 | 5.8 | Laws: each chunk keeps its full path | At the deepest level found, two matches sufficing; an article of one line is its path | Each article is then a chunk; a one-line article has no text below its heading |
+| 2026-11-29 | 5.8 | `dataset_rows` (document id, row index, `fields`) | Also the workspace, the dataset and the generation; a generation's rows replaced on a retry, those of the other generations removed at the switch, those of an abandoned one with it; the typed view is WP-7.10's | Rows follow the index generations, as the records do |
+| 2026-11-29 | 5.8 | `TemplateEndToEndTests` with expected chunk counts | Exact counts where the fixture decides them; for a fixture of another package (an article, a sheet, a manual, a deck, a message) the kind and at least one chunk; the Picture template on a Word document whose figure a scripted vision model describes, the Audio template on a WAV a scripted speech model transcribes | The test host has no OCR model pack and no speech model |
+| 2026-11-29 | 5.8 | `TemplateConformance` (one per chunker) on the kit's documents | On each template's own three documents, less those whose words the template drops by design (a question without an answer, the contents pages); the kit counts a label's colon and a Markdown heading's hashes as no word, and takes the words a chunker adds per chunk (`WordsAddedPerChunk`) | A template chunker reads documents of its own shape and writes labels such as Question: and column names |
+| 2026-11-29 | 5.8 | (not in the plan) | The title chunker gives the positions of the headings it leaves out of the text to the first chunk of their section | A chunk must carry the positions of the blocks it stands for, for the chunk viewer |
+| 2026-11-29 | 5.8 | (not in the plan) | The upload check accepts WAV, MP3, M4A, AAC, OGG, FLAC, MSG, EPUB, BMP and XLSM | Their parsers existed and no dataset could hold such files |

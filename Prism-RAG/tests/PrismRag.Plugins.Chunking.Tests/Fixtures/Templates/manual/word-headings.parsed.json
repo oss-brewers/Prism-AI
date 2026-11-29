@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0",
+    "title": "Printer manual"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Printer manual",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "This manual covers the setup and care of the printer.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Setup",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Unpack the printer and remove the orange tape.",
+      "order": 3
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Paper",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Load plain paper into the lower tray.",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "Ink",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "Insert the four cartridges in the order of their colours.",
+      "order": 7
+    },
+    {
+      "type": "table",
+      "html": "<table><tr><th>Light</th><th>Meaning</th></tr><tr><td>Green</td><td>Ready</td></tr><tr><td>Amber</td><td>Out of paper</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Light",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Meaning",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "Green",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "Ready",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Amber",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "Out of paper",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "caption": "Status lights",
+      "order": 8
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Care",
+      "order": 9
+    },
+    {
+      "type": "paragraph",
+      "text": "Clean the print head once a month.",
+      "order": 10
+    },
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "The print head",
+      "description": "A close view of the print head and its nozzles.",
+      "order": 11
+    }
+  ]
+}

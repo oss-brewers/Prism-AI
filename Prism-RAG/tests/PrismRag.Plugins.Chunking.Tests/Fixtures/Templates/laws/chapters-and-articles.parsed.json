@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Chapter 1 General provisions",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Article 1 Subject matter",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "This regulation lays down rules on the protection of personal data.",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Article 2 Scope",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "It applies to processing by automated means.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 2 Principles",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Article 3 Lawfulness",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "Processing is lawful only with a legal basis.",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "Article 4 Purpose limitation",
+      "order": 8
+    },
+    {
+      "type": "paragraph",
+      "text": "Data are collected for specified purposes only.",
+      "order": 9
+    }
+  ]
+}

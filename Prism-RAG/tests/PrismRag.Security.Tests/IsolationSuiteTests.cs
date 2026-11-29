@@ -250,6 +250,31 @@ internal sealed class DocumentGenerationSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A row of a Table-template document in the relational projection (Knowledge), which ingestion writes; written here as the table's owner, its value the secret.</summary>
+internal sealed class DatasetRowSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.DatasetRowRecord, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (dataset, document, _) = await DocumentSeeds.UploadAsync(owner, workspace);
+        var secret = $"row-{IdFactory.System.NewGuid():N}";
+        await using var connection = new Npgsql.NpgsqlConnection(host.Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var insert = new Npgsql.NpgsqlCommand(
+            "INSERT INTO dataset_rows (id, workspace_id, dataset_id, document_id, generation, row_index, fields) "
+            + "VALUES (@id, @workspace, @dataset, @document, 1, 0, @fields::jsonb)",
+            connection);
+        insert.Parameters.AddWithValue("id", IdFactory.System.NewGuid());
+        insert.Parameters.AddWithValue("workspace", workspace.Value);
+        insert.Parameters.AddWithValue("dataset", DatasetId.Parse(dataset).Value);
+        insert.Parameters.AddWithValue("document", DocumentId.Parse(document).Value);
+        insert.Parameters.AddWithValue("fields", System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = secret }));
+        await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>A provider instance of the workspace (Models), reached at <c>/api/v1/provider-instances/{instanceId}</c>.</summary>
 internal sealed class ProviderInstanceSeeder : IIsolationSeeder
 {
@@ -501,7 +526,7 @@ internal sealed class EmbeddingCacheEntrySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

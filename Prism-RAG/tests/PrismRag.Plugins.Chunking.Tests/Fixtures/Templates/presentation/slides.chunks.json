@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ykglhpqwrp4rcvwjmehbpnhkjc",
+    "kind": "Slide",
+    "ordinal": 0,
+    "text": "Slide 1: Quarterly results\nRevenue grew by twelve per cent.\nNotes: Mention the new region.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Slide 1: Quarterly results"],
+    "positions": [],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 30,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "quruyylt2kd4ktcvih5fsexgki",
+    "kind": "Slide",
+    "ordinal": 1,
+    "text": "Slide 2: Customers\nThree hundred new customers joined.\nCustomers by region",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Slide 2: Customers"],
+    "positions": [],
+    "pages": [2],
+    "imageId": "img-1",
+    "tokenCount": 25,
+    "fields": {
+      "blockTypes": ["heading", "paragraph", "figure"]
+    }
+  },
+  {
+    "id": "uj67psslxuqcpeypdmy3b4uodd",
+    "kind": "Slide",
+    "ordinal": 2,
+    "text": "Slide 3: Next steps\nOpen the Lisbon office\nHire four engineers",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Slide 3: Next steps"],
+    "positions": [],
+    "pages": [3],
+    "imageId": null,
+    "tokenCount": 21,
+    "fields": {
+      "blockTypes": ["heading", "listItem"]
+    }
+  }
+]

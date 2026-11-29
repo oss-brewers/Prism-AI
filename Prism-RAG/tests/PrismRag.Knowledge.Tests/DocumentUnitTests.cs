@@ -136,6 +136,18 @@ public sealed class MediaTypeSnifferTests
         { "anim.gif", Encoding.ASCII.GetBytes("GIF89a......"), "image/gif" },
         { "scan.tif", Bytes(0x49, 0x49, 0x2A, 0x00, 0x08), "image/tiff" },
         { "pic.webp", Encoding.ASCII.GetBytes("RIFF....WEBPVP8 "), "image/webp" },
+        { "pic.bmp", Encoding.ASCII.GetBytes("BM6......"), "image/bmp" },
+        { "mail.msg", Bytes(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0x00), "application/vnd.ms-outlook" },
+        { "book.epub", Bytes(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00), "application/epub+zip" },
+        { "macro.xlsm", Bytes(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00), "application/vnd.ms-excel.sheet.macroEnabled.12" },
+        { "talk.wav", Encoding.ASCII.GetBytes("RIFF....WAVEfmt "), "audio/wav" },
+        { "talk.mp3", Encoding.ASCII.GetBytes("ID3\u0004..."), "audio/mpeg" },
+        { "frame.mp3", Bytes(0xFF, 0xFB, 0x90, 0x00), "audio/mpeg" },
+        { "talk.aac", Bytes(0xFF, 0xF1, 0x50, 0x80), "audio/aac" },
+        { "talk.ogg", Encoding.ASCII.GetBytes("OggS\u0000..."), "audio/ogg" },
+        { "talk.flac", Encoding.ASCII.GetBytes("fLaC\u0000..."), "audio/flac" },
+        { "talk.m4a", Encoding.ASCII.GetBytes("....ftypM4A "), "audio/mp4" },
+        { "bmw.txt", Encoding.ASCII.GetBytes("BMW cars are made in Munich."), "text/plain" },
     };
 
     [Theory]
@@ -158,6 +170,7 @@ public sealed class MediaTypeSnifferTests
     [InlineData("archive.pdf", new byte[] { 0x50, 0x4B, 0x03, 0x04 })]
     [InlineData("legacy.pdf", new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 })]
     [InlineData("binary.bin", new byte[] { 0x00, 0x01, 0x02, 0x03 })]
+    [InlineData("film.mp4", new byte[] { 0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6F, 0x6D })]
     [InlineData("broken.txt", new byte[] { 0xC3, 0x28, 0x41, 0x42, 0x43, 0x44 })]
     public void An_executable_a_mislabelled_container_or_unknown_bytes__are_refused(string fileName, byte[] header) =>
         MediaTypeSniffer.Sniff(header, fileName).Should().BeNull();

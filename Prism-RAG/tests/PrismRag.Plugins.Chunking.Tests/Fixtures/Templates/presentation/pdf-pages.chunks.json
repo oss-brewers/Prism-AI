@@ -1,0 +1,107 @@
+[
+  {
+    "id": "bvwai7opkqvlulxpj3sydtulzr",
+    "kind": "Slide",
+    "ordinal": 0,
+    "text": "Roadmap 2027\nWhat we will build next year",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    ],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 14,
+    "fields": {
+      "blockTypes": ["paragraph"]
+    }
+  },
+  {
+    "id": "z2iu3hstvcluouj2p5htr7qlu6",
+    "kind": "Slide",
+    "ordinal": 1,
+    "text": "Search\nHybrid retrieval with citations",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    ],
+    "pages": [2],
+    "imageId": null,
+    "tokenCount": 13,
+    "fields": {
+      "blockTypes": ["paragraph"]
+    }
+  },
+  {
+    "id": "wfy5dbd4qgwjoavrwdjcuxdhdt",
+    "kind": "Slide",
+    "ordinal": 2,
+    "text": "Agents\nWorkflows that call tools",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [
+      {
+        "pageIndex": 2,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      },
+      {
+        "pageIndex": 2,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    ],
+    "pages": [3],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["paragraph"]
+    }
+  }
+]

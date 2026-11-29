@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "m4a",
+    "parserId": "media.audio",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "mediaSegment",
+      "start": "00:00:00",
+      "end": "00:00:28",
+      "speaker": null,
+      "text": "The lecture begins with the history of the printing press.",
+      "order": 0
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:00:30",
+      "end": "00:00:58",
+      "speaker": null,
+      "text": "Gutenberg combined movable type with an oil-based ink.",
+      "order": 1
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:01:00",
+      "end": "00:01:28",
+      "speaker": null,
+      "text": "Printing spread to every major city within fifty years.",
+      "order": 2
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:01:30",
+      "end": "00:01:58",
+      "speaker": null,
+      "text": "Books became cheaper and literacy rose.",
+      "order": 3
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:02:00",
+      "end": "00:02:28",
+      "speaker": null,
+      "text": "The second part turns to newspapers.",
+      "order": 4
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:02:30",
+      "end": "00:02:58",
+      "speaker": null,
+      "text": "Daily papers appeared in the seventeenth century.",
+      "order": 5
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:03:00",
+      "end": "00:03:28",
+      "speaker": null,
+      "text": "They carried news of trade and of war.",
+      "order": 6
+    },
+    {
+      "type": "mediaSegment",
+      "start": "00:03:30",
+      "end": "00:03:58",
+      "speaker": null,
+      "text": "The lecture ends with the telegraph.",
+      "order": 7
+    }
+  ]
+}

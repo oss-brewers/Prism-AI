@@ -12,7 +12,7 @@
     "imageId": null,
     "tokenCount": 57,
     "fields": {
-      "blockTypes": ["paragraph", "listItem", "heading"]
+      "blockTypes": ["heading", "paragraph", "listItem"]
     }
   }
 ]

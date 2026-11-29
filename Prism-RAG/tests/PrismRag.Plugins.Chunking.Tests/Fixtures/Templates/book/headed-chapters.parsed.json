@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "docx",
+    "parserId": "office.docx",
+    "parserVersion": "1.0",
+    "title": "The long voyage"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "The long voyage",
+      "order": 0
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Contents",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 1 The harbour ........ 3\nChapter 2 The storm ........ 9",
+      "order": 2
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Chapter 1 The harbour",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "The ship left the harbour at dawn.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Gulls followed it out to sea.",
+      "order": 5
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Chapter 2 The storm",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "On the third day the wind rose.",
+      "order": 7
+    },
+    {
+      "type": "paragraph",
+      "text": "By night the waves broke over the deck.",
+      "order": 8
+    }
+  ]
+}

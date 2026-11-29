@@ -30,6 +30,9 @@ public sealed class ScriptedCompletions
     /// <summary>The chat clients the next completions take, in order; usually <see cref="ScriptedChatClient"/>s.</summary>
     public ConcurrentQueue<IChatClient> Chats { get; } = new();
 
+    /// <summary>The speech-to-text model every request for one is given; the deployment's own when not set.</summary>
+    public ISpeechToText? Speech { get; set; }
+
     /// <summary>How many completions asked for a chat client.</summary>
     public int ChatRequests => Volatile.Read(ref _chatRequests);
 
@@ -119,7 +122,8 @@ public sealed class ScriptedCompletions
 
         public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetRerankerAsync(model, use, cancellationToken);
 
-        public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetSpeechToTextAsync(model, use, cancellationToken);
+        public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+            script.Speech is { } speech ? ValueTask.FromResult(speech) : inner.GetSpeechToTextAsync(model, use, cancellationToken);
 
         public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetTextToSpeechAsync(model, use, cancellationToken);
 

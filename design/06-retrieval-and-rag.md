@@ -296,7 +296,7 @@ One plain-prose message in the user's language; every corpus- or web-backed stat
 
 For datasets using the Table template.
 
-1. **Relational projection.** In addition to index records, rows are written to `dataset_rows` (document id, row index, `fields` jsonb). A per-dataset view exposes typed columns from the inferred schema. This projection lives in PostgreSQL regardless of the search store.
+1. **Relational projection.** In addition to index records, rows are written to `dataset_rows` (workspace, dataset, document id, generation, row index, `fields` jsonb with every column typed as the Table chunker inferred it), by the indexer before it activates the generation. A generation's rows replace what that generation had; the rows of the other generations go when the switch to the active one completes, and those of an abandoned generation go with it. A per-dataset view exposes typed columns from the inferred schema (WP-7.10). This projection lives in PostgreSQL regardless of the search store.
 2. **Translate.** A structured-output call receives the view's schema (column names, types, sample values) and the question, and returns one `SELECT` statement.
 3. **Validate.** Parse the statement; allow a single `SELECT` over the dataset's view only; forbid data-modifying or system functions; inject a row limit.
 4. **Execute** with a read-only role, statement timeout (5 s) and row cap (200), under row-level security.

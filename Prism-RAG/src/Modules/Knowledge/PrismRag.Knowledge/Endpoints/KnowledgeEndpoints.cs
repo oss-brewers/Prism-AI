@@ -79,6 +79,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
+        catalog.MapGet("/templates", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListTemplates").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         var embedded = endpoints.MapApiGroup("public", "Knowledge").Protected();
         embedded.MapGet("/documents/{documentId}/images/{imageId}", EmbeddedImageAsync).WithName("GetEmbeddedDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
             .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");

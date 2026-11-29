@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "第一章 总则",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "第一条 为了保护个人信息权益，制定本法。",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "第二条 自然人的个人信息受法律保护。",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "第二章 个人信息处理规则",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "第三条 处理个人信息应当遵循合法原则。",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "第四条 个人信息处理者应当对其处理活动负责。",
+      "order": 5
+    }
+  ]
+}

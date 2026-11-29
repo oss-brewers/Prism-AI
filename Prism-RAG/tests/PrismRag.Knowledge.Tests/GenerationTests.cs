@@ -104,6 +104,39 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
     }
 
     [Fact]
+    public async Task The_rows_of_a_generation__replace_its_own__and_only_the_active_generations_are_kept()
+    {
+        var (dataset, document) = await DocumentAsync("Rows");
+        static DatasetRow Row(int index, string name) => new(index, new Dictionary<string, JsonElement> { ["Name"] = JsonSerializer.SerializeToElement(name), ["Price"] = JsonSerializer.SerializeToElement(index * 1.5) });
+        Task<List<DatasetRowRecord>> RowsAsync() => Uploads.InWorkspaceAsync(fixture, context => context.DatasetRows.AsNoTracking().Where(row => row.DocumentId == document).OrderBy(row => row.Generation).ThenBy(row => row.RowIndex).ToListAsync(Cancellation));
+
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash-1", Cancellation));
+        (await LifecycleAsync(documents => documents.WriteRowsAsync(document, 1, [Row(0, "Lamp"), Row(1, "Desk")], Cancellation))).Should().BeTrue();
+        await LifecycleAsync(documents => documents.WriteRowsAsync(document, 1, [Row(0, "Lamp"), Row(1, "Chair")], Cancellation));
+        await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 2, 4), [], Cancellation));
+        await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation));
+        var first = await RowsAsync();
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 2, "hash-2", Cancellation));
+        await LifecycleAsync(documents => documents.WriteRowsAsync(document, 2, [Row(0, "Stool")], Cancellation));
+        var both = await RowsAsync();
+        await LifecycleAsync(async documents => { await documents.AbandonGenerationAsync(document, 2, Cancellation); return 0; });
+        var abandoned = await RowsAsync();
+        await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 3, "hash-3", Cancellation));
+        await LifecycleAsync(documents => documents.WriteRowsAsync(document, 3, [Row(0, "Bench")], Cancellation));
+        await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 3, new DocumentStats(1, 1, 2), [], Cancellation));
+        await LifecycleAsync(documents => documents.CompleteGenerationAsync(document, Cancellation));
+        var replaced = await RowsAsync();
+
+        first.Select(row => (row.Generation, row.RowIndex, row.Fields["Name"].GetString())).Should().Equal((1, 0, "Lamp"), (1, 1, "Chair"));
+        first.Should().OnlyContain(row => row.DatasetId == dataset && row.WorkspaceId == Workspace);
+        first[1].Fields["Price"].GetDouble().Should().Be(1.5);
+        both.Should().HaveCount(3, "the rows of a generation being built sit beside the active one's until the switch");
+        abandoned.Select(row => row.Generation).Should().Equal(1, 1);
+        replaced.Select(row => (row.Generation, row.Fields["Name"].GetString())).Should().Equal((3, "Bench"));
+        (await LifecycleAsync(documents => documents.WriteRowsAsync(DocumentId.New(), 1, [], Cancellation))).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task The_index_context__names_the_datasets_model_width_and_priority__and_a_missing_document__has_none()
     {
         var (dataset, document) = await DocumentAsync("Context");

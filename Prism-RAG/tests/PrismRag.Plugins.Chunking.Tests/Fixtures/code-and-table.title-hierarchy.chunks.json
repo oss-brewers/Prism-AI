@@ -12,7 +12,7 @@
     "imageId": null,
     "tokenCount": 11,
     "fields": {
-      "blockTypes": ["code"]
+      "blockTypes": ["heading", "code"]
     }
   },
   {

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "csv",
+    "parserId": "text.csv",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "record",
+      "fields": {
+        "Question": "How do I reset my password?",
+        "Answer": "Open Settings, choose Security and select Reset password."
+      },
+      "rowIndex": 0,
+      "order": 0
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Question": "Can I export my data?",
+        "Answer": "Yes. Choose Export under Account to download a ZIP archive."
+      },
+      "rowIndex": 1,
+      "order": 1
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Question": "Is there a mobile app?",
+        "Answer": ""
+      },
+      "rowIndex": 2,
+      "order": 2
+    },
+    {
+      "type": "record",
+      "fields": {
+        "Question": "Which browsers are supported?",
+        "Answer": "The current versions of Edge, Chrome, Firefox and Safari."
+      },
+      "rowIndex": 3,
+      "order": 3
+    }
+  ]
+}

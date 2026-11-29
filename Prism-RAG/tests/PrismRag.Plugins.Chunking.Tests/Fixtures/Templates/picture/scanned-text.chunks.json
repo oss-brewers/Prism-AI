@@ -1,0 +1,18 @@
+[
+  {
+    "id": "fmsyh3jbmv4wltgtx7fqsieohp",
+    "kind": "Figure",
+    "ordinal": 0,
+    "text": "INVOICE 2026-117\nTotal due: 480.00 EUR",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": "img-1",
+    "tokenCount": 13,
+    "fields": {
+      "blockTypes": ["figure"]
+    }
+  }
+]

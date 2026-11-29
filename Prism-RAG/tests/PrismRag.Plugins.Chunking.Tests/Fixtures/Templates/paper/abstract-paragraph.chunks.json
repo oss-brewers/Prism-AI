@@ -1,0 +1,67 @@
+[
+  {
+    "id": "vbese3fh4rgvicxre2ttwu3gdq",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Measuring citation accuracy\nGrace Hopper\nAbstract — We measure how often generated answers cite the passage that supports them, and find that citation accuracy falls as answers grow longer.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 63,
+    "fields": {
+      "blockTypes": ["paragraph"]
+    }
+  },
+  {
+    "id": "7h2ubgporza7epleuk5odensva",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Introduction\nAnswers with citations let readers check claims.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Introduction"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 21,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "3h25nyq5h5yporcurtiyr4dmwd",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Results\nAccuracy was 91 % for short answers and 74 % for long ones.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Results"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 23,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "57bbktsrgpm2yaznhi6d6j2vdl",
+    "kind": "Text",
+    "ordinal": 3,
+    "text": "Bibliography\nHopper, G. Compilers. 1952.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Bibliography"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 14,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "priority": 0.2
+    }
+  }
+]

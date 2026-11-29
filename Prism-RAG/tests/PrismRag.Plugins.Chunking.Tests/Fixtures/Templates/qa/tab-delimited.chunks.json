@@ -1,0 +1,70 @@
+[
+  {
+    "id": "6maifr2ai2upapk735yjqkzsh5",
+    "kind": "QuestionAnswer",
+    "ordinal": 0,
+    "text": "Question: What is the opening time?\nAnswer: The office opens at eight o'clock.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 26,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "questions": ["What is the opening time?"]
+    }
+  },
+  {
+    "id": "iwk5jskvfly5dwor7y2nzahr7g",
+    "kind": "QuestionAnswer",
+    "ordinal": 1,
+    "text": "Question: What is the closing time?\nAnswer: The office closes at six o'clock.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 26,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "questions": ["What is the closing time?"]
+    }
+  },
+  {
+    "id": "rknjgdgstimptrr4jbqeaaj4hr",
+    "kind": "QuestionAnswer",
+    "ordinal": 2,
+    "text": "Question: Is it open on Saturdays?\nAnswer: Only in December,\nfrom nine to one.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 26,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "questions": ["Is it open on Saturdays?"]
+    }
+  },
+  {
+    "id": "xbaiyvu6h6dfrsf5d3mv2lml7n",
+    "kind": "QuestionAnswer",
+    "ordinal": 3,
+    "text": "Question: Where can I park?\nAnswer: In the car park behind the building.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 24,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "questions": ["Where can I park?"]
+    }
+  }
+]

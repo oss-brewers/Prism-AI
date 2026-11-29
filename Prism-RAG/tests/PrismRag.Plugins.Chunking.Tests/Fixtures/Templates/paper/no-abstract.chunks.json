@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ewcl56hjal2zx5d4hbpzlv6qhs",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Notes on chunking\nEdsger Dijkstra",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 11,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "6k3ne6eciw75b3h3kgvmepeai5",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Sizes\nSmall chunks match precisely; large ones keep context.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Sizes"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 20,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "w3ttwaqwwmfrk5xmxsdgcsfstn",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Overlap\nAn overlap keeps a sentence whole across two chunks.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Overlap"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 20,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

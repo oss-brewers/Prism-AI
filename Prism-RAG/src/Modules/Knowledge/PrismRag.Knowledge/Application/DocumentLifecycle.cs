@@ -172,8 +172,30 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         }
 
         found.FinishIndexing(timeProvider.GetUtcNow());
+        context.DatasetRows.RemoveRange(await context.DatasetRows.Where(row => row.DocumentId == document && row.Generation != found.ActiveGeneration).ToListAsync(cancellationToken).ConfigureAwait(false));
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return [.. released.Distinct(StringComparer.Ordinal)];
+    }
+
+    public Task<bool> WriteRowsAsync(DocumentId document, int generation, IReadOnlyList<DatasetRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return FreshAsync(() => WriteRowsOnceAsync(document, generation, rows, cancellationToken), cancellationToken);
+    }
+
+    private async Task<bool> WriteRowsOnceAsync(DocumentId document, int generation, IReadOnlyList<DatasetRow> rows, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return false;
+        }
+
+        context.DatasetRows.RemoveRange(await context.DatasetRows.Where(row => row.DocumentId == document && row.Generation == generation).ToListAsync(cancellationToken).ConfigureAwait(false));
+        var ids = new IdFactory(timeProvider);
+        context.DatasetRows.AddRange(rows.Select(row => DatasetRowRecord.Create(ids.NewGuid(), found.WorkspaceId, found.DatasetId, document, generation, row.RowIndex, row.Fields)));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public Task AbandonGenerationAsync(DocumentId document, int generation, CancellationToken cancellationToken) =>
@@ -193,6 +215,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
             built.MoveTo(GenerationState.Removed);
         }
 
+        context.DatasetRows.RemoveRange(await context.DatasetRows.Where(row => row.DocumentId == document && row.Generation == generation).ToListAsync(cancellationToken).ConfigureAwait(false));
         found.FinishIndexing(timeProvider.GetUtcNow());
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;

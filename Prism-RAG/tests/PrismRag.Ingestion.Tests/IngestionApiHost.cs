@@ -140,7 +140,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
     }
 
     /// <summary>Uploads named files to the dataset and answers their document ids by name.</summary>
-    public async Task<Dictionary<string, string>> UploadFilesAsync(PrismRagClient client, IEnumerable<(string Name, byte[] Content)> files, bool autoParse = true)
+    public async Task<Dictionary<string, string>> UploadFilesAsync(PrismRagClient client, IEnumerable<(string Name, byte[] Content)> files, bool autoParse = true, string? dataset = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         using var body = new MultipartFormDataContent();
@@ -149,7 +149,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
             body.Add(new ByteArrayContent(content), "files", name);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"api/v1/datasets/{Dataset}/documents{(autoParse ? "?autoParse=true" : string.Empty)}", UriKind.Relative)) { Content = body };
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"api/v1/datasets/{dataset ?? Dataset}/documents{(autoParse ? "?autoParse=true" : string.Empty)}", UriKind.Relative)) { Content = body };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
@@ -157,12 +157,12 @@ internal sealed class IngestionApiHost : IAsyncDisposable
     }
 
     /// <summary>Waits until no document of the dataset is queued or running, and answers each document as the API shows it, by id.</summary>
-    public async Task<Dictionary<string, JsonElement>> SettledAsync(PrismRagClient client, TimeSpan? within = null)
+    public async Task<Dictionary<string, JsonElement>> SettledAsync(PrismRagClient client, TimeSpan? within = null, string? dataset = null)
     {
         var until = TimeProvider.System.GetUtcNow() + (within ?? TimeSpan.FromMinutes(2));
         while (true)
         {
-            var (status, body) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{Dataset}/documents?limit=100");
+            var (status, body) = await SendAsync(client, HttpMethod.Get, $"api/v1/datasets/{dataset ?? Dataset}/documents?limit=100");
             status.Should().Be(HttpStatusCode.OK, body.ToString());
             var items = (body.ValueKind == JsonValueKind.Array ? body : body.GetProperty("items")).EnumerateArray().ToList();
             if (items.Count > 0 && items.All(item => item.GetProperty("status").GetString() is not ("queued" or "running" or "pending")))

@@ -333,9 +333,50 @@ public sealed class BuiltInPipelineResolverTests
         var one = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "one" }))!;
 
         one.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config.GetProperty("chunker").GetString().Should().Be("one");
-        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "qa" })).Should().BeNull();
+        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
         BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Parser = new ParserSettings() }))!
             .Nodes.Single(node => node.Type == PipelineNodeTypes.Parser).Config.EnumerateObject().Should().BeEmpty();
+    }
+}
+
+[Trait("Category", "Unit")]
+public sealed class BuiltInPipelinesTests
+{
+    [Theory]
+    [InlineData("general", "token")]
+    [InlineData("qa", "qa")]
+    [InlineData("manual", "manual")]
+    [InlineData("table", "table")]
+    [InlineData("paper", "paper")]
+    [InlineData("book", "book")]
+    [InlineData("laws", "laws")]
+    [InlineData("presentation", "presentation")]
+    [InlineData("picture", "picture")]
+    [InlineData("audio", "audio")]
+    [InlineData("email", "email")]
+    public void Each_template__has_its_chunker__with_the_datasets_size_children_and_column_roles(string template, string chunker)
+    {
+        var mode = Modes.General() with { Template = template, Chunker = new ChunkerSettings(256, 10, ["\n"], "。", new Dictionary<string, string> { ["Price"] = "metadata" }) };
+
+        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!;
+        var config = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
+        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new IndexerNodeFactory()]);
+
+        config.GetProperty("chunker").GetString().Should().Be(chunker);
+        config.GetProperty("chunkSize").GetInt32().Should().Be(256);
+        config.GetProperty("childDelimiters").GetString().Should().Be("。");
+        config.GetProperty("columnRoles").GetProperty("Price").GetString().Should().Be("metadata");
+        new CanvasValidator(catalog).Validate(canvas).Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty("the node's schema takes every setting the resolver writes");
+        BuiltInPipelineResolver.Templates.Should().HaveCount(12).And.Contain(template);
+    }
+
+    [Fact]
+    public void A_dataset_without_children_or_roles__leaves_them_out()
+    {
+        var config = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "table" }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
+
+        config.TryGetProperty("childDelimiters", out _).Should().BeFalse();
+        config.TryGetProperty("columnRoles", out _).Should().BeFalse();
     }
 }
 

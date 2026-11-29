@@ -375,3 +375,39 @@ internal static class Times
 {
     public static DateTimeOffset Stored(DateTimeOffset time) => new(time.Ticks - (time.Ticks % 10), time.Offset);
 }
+
+/// <summary>
+/// A row of a Table-template document in its dataset's relational projection (design document 06, section 15): every
+/// column, typed, of one row of one generation. SQL question answering reads the rows of the active generation.
+/// </summary>
+internal sealed class DatasetRowRecord : IWorkspaceOwned
+{
+    private DatasetRowRecord()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public DatasetId DatasetId { get; private set; }
+
+    public DocumentId DocumentId { get; private set; }
+
+    public int Generation { get; private set; }
+
+    public int RowIndex { get; private set; }
+
+    public Dictionary<string, System.Text.Json.JsonElement> Fields { get; private set; } = [];
+
+    public static DatasetRowRecord Create(Guid id, WorkspaceId workspace, DatasetId dataset, DocumentId document, int generation, int rowIndex, IReadOnlyDictionary<string, System.Text.Json.JsonElement> fields) => new()
+    {
+        Id = id,
+        WorkspaceId = workspace,
+        DatasetId = dataset,
+        DocumentId = document,
+        Generation = generation,
+        RowIndex = rowIndex,
+        Fields = new Dictionary<string, System.Text.Json.JsonElement>(fields, StringComparer.Ordinal),
+    };
+}

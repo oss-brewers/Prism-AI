@@ -1,0 +1,66 @@
+[
+  {
+    "id": "lnthh4yfswgydbaqavcg4citg6",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "第一章 总则 > 第一条 为了保护个人信息权益，制定本法。",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["第一章 总则", "第一条 为了保护个人信息权益，制定本法。"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 10,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  },
+  {
+    "id": "oyysaafxqybz65uaeimdrzjbk6",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "第一章 总则 > 第二条 自然人的个人信息受法律保护。",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["第一章 总则", "第二条 自然人的个人信息受法律保护。"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 9,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  },
+  {
+    "id": "ex3hbz3gr3ipauc6s2wywrv7gr",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "第二章 个人信息处理规则 > 第三条 处理个人信息应当遵循合法原则。",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["第二章 个人信息处理规则", "第三条 处理个人信息应当遵循合法原则。"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 12,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  },
+  {
+    "id": "jcrs4c2qlsaetykobpfgb5zam5",
+    "kind": "Text",
+    "ordinal": 3,
+    "text": "第二章 个人信息处理规则 > 第四条 个人信息处理者应当对其处理活动负责。",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["第二章 个人信息处理规则", "第四条 个人信息处理者应当对其处理活动负责。"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 13,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  }
+]

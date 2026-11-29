@@ -382,7 +382,8 @@ internal static class IndexRecordMapper
             [IndexFields.Ordinal] = chunk.Ordinal,
             [IndexFields.Text] = chunk.Text,
             [IndexFields.Title] = ChunkEmbedder.TitleOf(document.Name),
-            [IndexFields.Priority] = (double)document.Priority,
+            // A chunk may lower its own rank, as the references of a paper do (design document 05, section 8.3).
+            [IndexFields.Priority] = document.Priority * Weight(chunk.Fields.GetValueOrDefault(IndexFields.Priority)),
             // A parent of child chunks is kept for display and not searched (design document 05, section 8.1, step 7).
             // The field arrives as a JSON value when the chunk was read back from the chunker's stage result.
             [IndexFields.Available] = document.Enabled && chunk.Fields.GetValueOrDefault("searchable") is not (false or System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.False }),
@@ -408,7 +409,7 @@ internal static class IndexRecordMapper
             fields[IndexFields.ImageRef] = image;
         }
 
-        foreach (var name in new[] { IndexFields.Keywords, IndexFields.Questions, IndexFields.Summary, IndexFields.Tags })
+        foreach (var name in new[] { IndexFields.Keywords, IndexFields.Questions, IndexFields.Summary, IndexFields.Tags, IndexFields.Metadata })
         {
             if (chunk.Fields.TryGetValue(name, out var value) && value is not null)
             {
@@ -426,6 +427,44 @@ internal static class IndexRecordMapper
             Fields = fields,
             Vector = vector,
         };
+    }
+
+    // A chunk's share of its dataset's priority: 1 unless it gives a number between 0 and 1.
+    private static double Weight(object? value) => value switch
+    {
+        double number when number is >= 0 and <= 1 => number,
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Number } element when element.GetDouble() is >= 0 and <= 1 => element.GetDouble(),
+        _ => 1.0,
+    };
+
+    /// <summary>The rows of a Table-template document: the <c>record</c> field of each record chunk, by its row index.</summary>
+    public static IReadOnlyList<Knowledge.Contracts.DatasetRow> Rows(IEnumerable<Chunk> chunks)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        var rows = new List<Knowledge.Contracts.DatasetRow>();
+        foreach (var chunk in chunks.Where(chunk => chunk.Kind == ChunkKind.Record))
+        {
+            var record = chunk.Fields.GetValueOrDefault("record") switch
+            {
+                System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Object } element => element,
+                null => (System.Text.Json.JsonElement?)null,
+                var value => System.Text.Json.JsonSerializer.SerializeToElement(value),
+            };
+            if (record is not { ValueKind: System.Text.Json.JsonValueKind.Object } fields)
+            {
+                continue;
+            }
+
+            var index = chunk.Fields.GetValueOrDefault("rowIndex") switch
+            {
+                int number => number,
+                System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Number } element => element.GetInt32(),
+                _ => chunk.Ordinal,
+            };
+            rows.Add(new Knowledge.Contracts.DatasetRow(index, fields.EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone(), StringComparer.Ordinal)));
+        }
+
+        return rows;
     }
 
     // The names the index keeps a chunk's kind by, which never change.

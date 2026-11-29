@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "md",
+    "parserId": "text.markdown",
+    "parserVersion": "1.0",
+    "title": "Support questions"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "Support questions",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Answers to the questions customers ask most.",
+      "order": 1
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How long does delivery take?",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Orders arrive within three working days.",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Express delivery arrives the next working day.",
+      "order": 4
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Can I return an item?",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Items can be returned within thirty days of delivery.",
+      "order": 6
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Pack the item in its box.",
+      "order": 7
+    },
+    {
+      "type": "listItem",
+      "depth": 0,
+      "ordered": false,
+      "text": "Attach the return label.",
+      "order": 8
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Do you ship abroad?",
+      "order": 9
+    },
+    {
+      "type": "paragraph",
+      "text": "We ship to every country in the European Union.",
+      "order": 10
+    }
+  ]
+}

@@ -6,7 +6,7 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Chunking;
 
-/// <summary>The built-in chunkers: the token chunker of the General template and the title chunker (WP-5.7) and the chunker of the One template.</summary>
+/// <summary>The built-in chunkers: the token chunker, the title chunker, and the chunkers of the built-in templates (design document 05, section 8.3).</summary>
 public sealed class ChunkingPlugin() : PrismRagPluginBase(PluginId, "Built-in chunkers", PortId.Chunker)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
@@ -19,6 +19,9 @@ public sealed class ChunkingPlugin() : PrismRagPluginBase(PluginId, "Built-in ch
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.AddChunker<TokenChunker>().AddChunker<OneChunker>().AddChunker<TitleChunker>();
+        builder.AddChunker<TokenChunker>().AddChunker<OneChunker>().AddChunker<TitleChunker>()
+            .AddChunker<QaChunker>().AddChunker<TableRowChunker>().AddChunker<ManualChunker>().AddChunker<PaperChunker>()
+            .AddChunker<BookChunker>().AddChunker<LawsChunker>().AddChunker<PresentationChunker>().AddChunker<PictureChunker>()
+            .AddChunker<AudioChunker>().AddChunker<EmailChunker>();
     }
 }

@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Catalog.Parsers;
+using PrismRag.Client.Generated.Api.V1.Catalog.Templates;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -19,6 +20,11 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Parsers.ParsersRequestBuilder Parsers
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Parsers.ParsersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The templates property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder Templates
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder"/> and sets the default values.

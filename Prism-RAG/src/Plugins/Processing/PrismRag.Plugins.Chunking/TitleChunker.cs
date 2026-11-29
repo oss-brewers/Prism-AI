@@ -234,12 +234,21 @@ public sealed class TitleChunker : IChunker
             IReadOnlyList<Segment> segments = heading is null ? all : [.. all.Where(segment => segment.BlockType != "heading" || !path.Contains(segment.Text, StringComparer.Ordinal))];
             if (segments.Count == 0)
             {
-                segments = all;
+                // A section of nothing but its headings, such as an article written on one line, is its path.
+                if (heading is not null && all.Count > 0)
+                {
+                    made.Add((ChunkKind.Text, heading, all, path, null, false));
+                }
+
+                continue;
             }
 
             var budget = Math.Max(TokenChunkerOptions.MinimumChunkSize / 2, limit - (heading is null ? 0 : count(heading) + 2));
             var pieces = TokenChunker.Pieces(segments, splitter, options.EmbeddingInputLimit ?? ChunkText.DefaultEmbeddingInputLimit, count);
             var assembler = new ChunkAssembler(token with { ChunkSize = budget }, count);
+
+            // The headings the path stands for still give their places, to the first text chunk of the group.
+            List<Segment> placed = [.. all.Where(segment => !segments.Contains(segment))];
             foreach (var assembled in assembler.Assemble(segments, pieces))
             {
                 var text = assembled.Text.Trim();
@@ -249,6 +258,12 @@ public sealed class TitleChunker : IChunker
                 }
 
                 var from = assembled.Pieces.Select(piece => piece.Segment).Distinct().Select(index => segments[index]).ToList();
+                if (assembled.Kind == ChunkKind.Text && placed.Count > 0)
+                {
+                    from = [.. placed, .. from];
+                    placed = [];
+                }
+
                 var shown = heading is not null && assembled.Kind == ChunkKind.Text && !text.StartsWith(heading, StringComparison.Ordinal) ? heading + "\n" + text : text;
                 made.Add((assembled.Kind, shown, from, path, assembled.IndexText, assembled.Pieces.Any(piece => piece.Split)));
             }

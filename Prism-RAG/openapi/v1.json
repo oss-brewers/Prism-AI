@@ -6546,6 +6546,79 @@
         }
       }
     },
+    "/api/v1/catalog/templates": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListTemplates",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateCatalogItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/documents/{documentId}/images/{imageId}": {
       "get": {
         "tags": [
@@ -9879,10 +9952,27 @@
               "type": "string"
             },
             "description": "Where a text may be split, in order of preference."
+          },
+          "childDelimiters": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given."
+          },
+          "columnRoles": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The Table template\u0027s role of each column by name: \u0060auto\u0060, \u0060indexing\u0060, \u0060metadata\u0060 or \u0060both\u0060."
           }
         },
         "additionalProperties": false,
-        "description": "How the token chunker splits a document (FR-CHUNK-001\u2026003)."
+        "description": "How the chunker of the dataset\u0027s template splits a document (FR-CHUNK-001\u2026005, FR-CHUNK-010)."
       },
       "ChunkView": {
         "required": [
@@ -13995,6 +14085,43 @@
           }
         },
         "additionalProperties": false
+      },
+      "TemplateCatalogItem": {
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "formats",
+          "example"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The template\u0027s id, as a dataset\u0027s parsing mode names it."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Its name for people."
+          },
+          "description": {
+            "type": "string",
+            "description": "What it does with a document."
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The formats it suits, as file extensions."
+          },
+          "example": {
+            "type": "string",
+            "description": "A document it suits, and what becomes of it."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011)."
       },
       "TransferOwnershipRequest": {
         "required": [

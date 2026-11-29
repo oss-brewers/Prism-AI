@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "pdf",
+    "parserId": "pdf.text",
+    "parserVersion": "1.0",
+    "pageCount": 3
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Roadmap 2027",
+      "order": 0,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "What we will build next year",
+      "order": 1,
+      "position": {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Search",
+      "order": 2,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Hybrid retrieval with citations",
+      "order": 3,
+      "position": {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Agents",
+      "order": 4,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 72,
+          "top": 72,
+          "right": 520,
+          "bottom": 96
+        }
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Workflows that call tools",
+      "order": 5,
+      "position": {
+        "pageIndex": 2,
+        "box": {
+          "left": 72,
+          "top": 112,
+          "right": 520,
+          "bottom": 136
+        }
+      }
+    }
+  ]
+}

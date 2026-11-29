@@ -39,6 +39,16 @@ internal static class MediaTypeSniffer
         [".tif"] = "image/tiff",
         [".tiff"] = "image/tiff",
         [".webp"] = "image/webp",
+        [".bmp"] = "image/bmp",
+        [".xlsm"] = "application/vnd.ms-excel.sheet.macroEnabled.12",
+        [".msg"] = "application/vnd.ms-outlook",
+        [".epub"] = "application/epub+zip",
+        [".wav"] = "audio/wav",
+        [".mp3"] = "audio/mpeg",
+        [".m4a"] = "audio/mp4",
+        [".aac"] = "audio/aac",
+        [".ogg"] = "audio/ogg",
+        [".flac"] = "audio/flac",
     };
 
     private static readonly (byte[] Magic, string Type)[] _signatures =
@@ -50,6 +60,20 @@ internal static class MediaTypeSniffer
         ("GIF89a"u8.ToArray(), "image/gif"),
         ([0x49, 0x49, 0x2A, 0x00], "image/tiff"),
         ([0x4D, 0x4D, 0x00, 0x2A], "image/tiff"),
+        ([0xFF, 0xFB], "audio/mpeg"),
+        ([0xFF, 0xF3], "audio/mpeg"),
+        ([0xFF, 0xF2], "audio/mpeg"),
+        ([0xFF, 0xF1], "audio/aac"),
+        ([0xFF, 0xF9], "audio/aac"),
+    ];
+
+    // Signatures that are letters, which a text file may start with too: they count only when the name agrees.
+    private static readonly (byte[] Magic, string Type)[] _namedSignatures =
+    [
+        ("BM"u8.ToArray(), "image/bmp"),
+        ("ID3"u8.ToArray(), "audio/mpeg"),
+        ("OggS"u8.ToArray(), "audio/ogg"),
+        ("fLaC"u8.ToArray(), "audio/flac"),
     ];
 
     // Programs, which no dataset holds: Windows, Linux and macOS executables, and scripts that start with a shebang.
@@ -87,20 +111,39 @@ internal static class MediaTypeSniffer
             }
         }
 
+        foreach (var (magic, type) in _namedSignatures)
+        {
+            if (named == type && header.StartsWith(magic))
+            {
+                return type;
+            }
+        }
+
         if (header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8))
         {
             return "image/webp";
         }
 
+        if (header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WAVE"u8))
+        {
+            return "audio/wav";
+        }
+
+        // An MPEG-4 file: an audio file by its extension, and nothing else is accepted.
+        if (header.Length >= 12 && header[4..8].SequenceEqual("ftyp"u8))
+        {
+            return named == "audio/mp4" ? named : null;
+        }
+
         // A container: its extension says which of its kinds it is, and nothing else may claim to be one.
         if (header.StartsWith(_zip))
         {
-            return named is { } zip && zip.StartsWith("application/vnd.openxmlformats", StringComparison.Ordinal) ? zip : null;
+            return named is { } zip && (zip.StartsWith("application/vnd.openxmlformats", StringComparison.Ordinal) || zip is "application/epub+zip" or "application/vnd.ms-excel.sheet.macroEnabled.12") ? zip : null;
         }
 
         if (header.StartsWith(_ole))
         {
-            return named is "application/msword" or "application/vnd.ms-excel" or "application/vnd.ms-powerpoint" ? named : null;
+            return named is "application/msword" or "application/vnd.ms-excel" or "application/vnd.ms-powerpoint" or "application/vnd.ms-outlook" ? named : null;
         }
 
         return IsText(header) ? TextType(named) : null;

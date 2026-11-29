@@ -1,0 +1,70 @@
+[
+  {
+    "id": "hbi43ygl6epc4fwufkiktldp2a",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Release notes 4.2\nFrom: releases@example.org\nTo: users@example.org\nDate: 2026-11-22 08:00:00 +00:00",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "emailPart": "header"
+    }
+  },
+  {
+    "id": "i7glt3taz5pfzqg4blrx7qgfdx",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Version 4.2 brings three changes:\nFaster search\nA new export format\nFixes for the mobile app",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Release notes 4.2"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 31,
+    "fields": {
+      "blockTypes": ["paragraph", "listItem"],
+      "emailPart": "body"
+    }
+  },
+  {
+    "id": "vhhzveqxz7xbcjccj4vka7qeyj",
+    "kind": "Figure",
+    "ordinal": 2,
+    "text": "The new export dialog",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Release notes 4.2"],
+    "positions": [],
+    "pages": [],
+    "imageId": "img-1",
+    "tokenCount": 7,
+    "fields": {
+      "blockTypes": ["figure"],
+      "emailPart": "body"
+    }
+  },
+  {
+    "id": "6q76mtlypln75yscupiuiu4nog",
+    "kind": "Text",
+    "ordinal": 3,
+    "text": "Attachment: changes.csv\nChange: Faster search; Area: Search\nChange: New export format; Area: Export",
+    "indexText": "Release notes 4.2\nAttachment: changes.csv\nChange: Faster search; Area: Search\nChange: New export format; Area: Export",
+    "parentId": null,
+    "headingPath": ["Release notes 4.2", "Attachment: changes.csv"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["heading", "record"],
+      "emailPart": "attachment"
+    }
+  }
+]

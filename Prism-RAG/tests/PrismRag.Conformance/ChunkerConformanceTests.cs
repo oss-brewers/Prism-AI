@@ -22,6 +22,9 @@ public abstract class ChunkerFixture : ConformanceFixture
     /// <summary>True for a chunker that starts a chunk's text with its heading path, as the title chunker does; the kit leaves that line out of what it counts.</summary>
     public virtual bool PrefixesHeadingPath => false;
 
+    /// <summary>How many words a chunk of this chunker adds to its blocks' own, such as the labels <c>Question:</c> and <c>Answer:</c>.</summary>
+    public virtual int WordsAddedPerChunk => 0;
+
     /// <summary>How tokens are counted: whitespace-separated words unless the fixture says otherwise.</summary>
     public virtual Func<string, int> CountTokens { get; } = text => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
@@ -101,8 +104,12 @@ public abstract class ChunkerConformanceTests<TFixture>(TFixture fixture) : Conf
             var source = document.Blocks.SelectMany(block => Words(Text(block))).ToList();
             var chunked = chunks.SelectMany(chunk => Words(Body(chunk))).ToList();
 
-            chunks.SelectMany(chunk => Words(chunk.Text)).Should().Contain(source.Distinct(), "every word of the document is in a chunk");
-            chunked.Count.Should().BeLessThanOrEqualTo((int)Math.Ceiling(source.Count * (1 + Fixture.Overlap)) + chunks.Count, "words repeat only by the overlap");
+            if (source.Count > 0)
+            {
+                chunks.SelectMany(chunk => Words(chunk.Text)).Should().Contain(source.Distinct(), "every word of the document is in a chunk");
+            }
+
+            chunked.Count.Should().BeLessThanOrEqualTo((int)Math.Ceiling(source.Count * (1 + Fixture.Overlap)) + (chunks.Count * (1 + Fixture.WordsAddedPerChunk)), "words repeat only by the overlap");
         }
     }
 
@@ -153,7 +160,8 @@ public abstract class ChunkerConformanceTests<TFixture>(TFixture fixture) : Conf
         _ => string.Empty,
     };
 
-    private static IEnumerable<string> Words(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+    // A label such as "Name:" or a record's "value;" counts as the word itself, and the hashes of a Markdown heading as none.
+    private static IEnumerable<string> Words(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => word.TrimEnd(':', ';', '#')).Where(word => word.Length > 0);
 
     // The text of a chunk without the heading path a chunker of that kind starts it with.
     private string Body(Chunk chunk)

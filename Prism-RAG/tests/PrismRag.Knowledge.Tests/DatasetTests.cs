@@ -76,6 +76,18 @@ public sealed class DatasetTests
     }
 
     [Fact]
+    public void Child_delimiters_and_column_roles__are_checked__and_the_catalogue_describes_every_template()
+    {
+        var bad = ParsingModeDefaults.Resolve("table", null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: new string('.', 101), ColumnRoles: new Dictionary<string, string> { ["Price"] = "filter" }), null);
+        var good = ParsingModeDefaults.Resolve("table", null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: "。", ColumnRoles: new Dictionary<string, string> { ["Price"] = "metadata" }), null);
+
+        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().BeEquivalentTo(["chunker.childDelimiters", "chunker.columnRoles"]);
+        good.Value.Chunker.ColumnRoles!["Price"].Should().Be("metadata");
+        ParsingModeDefaults.Resolve(null, null, new ChunkerSettings(512, 0, ["\n"], ChildDelimiters: string.Empty), null).IsFailure.Should().BeTrue();
+        ParsingModeDefaults.Catalog.Select(template => template.Id).Should().Equal(ParsingModeDefaults.Templates);
+    }
+
+    [Fact]
     public void Defaults__are_applied_per_template()
     {
         var general = ParsingModeDefaults.Resolve(null, null, null, null).Value;

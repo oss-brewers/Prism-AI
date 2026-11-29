@@ -75,11 +75,18 @@ public static class ChunkText
         return chunk;
     }
 
-    /// <summary>Gives a chunk a warning, as the list of codes in its <c>warnings</c> field.</summary>
+    /// <summary>Gives a chunk a warning, added to the list of codes in its <c>warnings</c> field.</summary>
     public static void Warn(Chunk chunk, string code)
     {
         ArgumentNullException.ThrowIfNull(chunk);
-        chunk.Fields["warnings"] = new List<string> { code };
+        if (chunk.Fields.TryGetValue("warnings", out var given) && given is List<string> codes)
+        {
+            codes.Add(code);
+        }
+        else
+        {
+            chunk.Fields["warnings"] = new List<string> { code };
+        }
     }
 }
 

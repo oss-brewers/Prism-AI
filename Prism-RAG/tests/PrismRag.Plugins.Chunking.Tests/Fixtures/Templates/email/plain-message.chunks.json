@@ -1,0 +1,36 @@
+[
+  {
+    "id": "axhvo6hskxsw6abkw2ghkqehrv",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Team lunch on Friday\nFrom: Ada <ada@example.org>\nTo: team@example.org\nDate: 2026-11-20 09:15:00 +00:00",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 34,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "emailPart": "header"
+    }
+  },
+  {
+    "id": "h6nwbbce74l7n6rfueu3tlljpc",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Hello all,\nLunch is at one o'clock in the canteen.\nAda",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Team lunch on Friday"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 18,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "emailPart": "body"
+    }
+  }
+]

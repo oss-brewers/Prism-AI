@@ -44,6 +44,14 @@ public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null,
 /// <param name="OptionsSchema">The JSON Schema of its settings.</param>
 public sealed record ParserCatalogItem(string Id, string DisplayName, string Version, IReadOnlyList<string> Formats, string Isolation, bool ProducesPositions, IReadOnlyList<string> RequiredModels, bool Available, string? Reason, System.Text.Json.JsonElement OptionsSchema);
 
+/// <summary>A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011).</summary>
+/// <param name="Id">The template's id, as a dataset's parsing mode names it.</param>
+/// <param name="DisplayName">Its name for people.</param>
+/// <param name="Description">What it does with a document.</param>
+/// <param name="Formats">The formats it suits, as file extensions.</param>
+/// <param name="Example">A document it suits, and what becomes of it.</param>
+public sealed record TemplateCatalogItem(string Id, string DisplayName, string Description, IReadOnlyList<string> Formats, string Example);
+
 /// <summary>Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text.</summary>
 /// <param name="Enabled">Whether it runs.</param>
 /// <param name="Model">The vision model (<c>model@instance@provider</c>); the workspace's default vision model when not given.</param>
@@ -51,11 +59,13 @@ public sealed record ParserCatalogItem(string Id, string DisplayName, string Ver
 /// <param name="Tables">Whether tables are described too.</param>
 public sealed record VisionSettings(bool Enabled, string? Model = null, string? Prompt = null, bool Tables = false);
 
-/// <summary>How the token chunker splits a document (FR-CHUNK-001…003).</summary>
+/// <summary>How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010).</summary>
 /// <param name="ChunkSize">The recommended chunk size in tokens, 64 to 8,192.</param>
 /// <param name="OverlapPercent">The share of a chunk that starts the next, 0 to 50.</param>
 /// <param name="Delimiters">Where a text may be split, in order of preference.</param>
-public sealed record ChunkerSettings(int ChunkSize, int OverlapPercent, IReadOnlyList<string> Delimiters);
+/// <param name="ChildDelimiters">Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given.</param>
+/// <param name="ColumnRoles">The Table template's role of each column by name: <c>auto</c>, <c>indexing</c>, <c>metadata</c> or <c>both</c>.</param>
+public sealed record ChunkerSettings(int ChunkSize, int OverlapPercent, IReadOnlyList<string> Delimiters, string? ChildDelimiters = null, IReadOnlyDictionary<string, string>? ColumnRoles = null);
 
 /// <summary>How the chunks are embedded and indexed (FR-IDX-002, design document 05, section 11).</summary>
 /// <param name="FilenameWeight">The weight of the document's name in the blended vector, 0 to 1.</param>
@@ -420,7 +430,19 @@ public interface IDocumentLifecycle
     /// document leaves the transition set, still reading its active generation. Abandoning the active generation changes nothing.
     /// </summary>
     Task AbandonGenerationAsync(DocumentId document, int generation, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes the rows of a generation of a document to its dataset's relational projection (design document 06, section
+    /// 9.2), in place of the rows that generation had. The rows of the other generations go when the switch to the active one
+    /// completes, and those of a generation that is given up go with it. False when the document does not exist.
+    /// </summary>
+    Task<bool> WriteRowsAsync(DocumentId document, int generation, IReadOnlyList<DatasetRow> rows, CancellationToken cancellationToken);
 }
+
+/// <summary>A row of a Table-template document, as its chunk's <c>record</c> field gives it: every column, typed.</summary>
+/// <param name="RowIndex">The row's place in the document, counted from zero.</param>
+/// <param name="Fields">The values by column: a number, a date as ISO 8601 text, a Boolean, text, or null.</param>
+public sealed record DatasetRow(int RowIndex, IReadOnlyDictionary<string, System.Text.Json.JsonElement> Fields);
 
 /// <summary>What the indexer needs to know of a document and its dataset.</summary>
 /// <param name="Document">The document.</param>

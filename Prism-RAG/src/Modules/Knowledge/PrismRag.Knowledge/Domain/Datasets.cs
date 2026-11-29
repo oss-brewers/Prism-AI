@@ -9,8 +9,8 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Knowledge.Domain;
 
 /// <summary>
-/// The built-in templates of FR-CHUNK-010 and the settings each starts with. Only <c>general</c> and <c>one</c> have
-/// their pipelines in release R1 (WP-3.11); the others are accepted so that a dataset can be set up ahead of them.
+/// The built-in templates of FR-CHUNK-010, the settings each starts with, and the catalogue that describes them (FR-CHUNK-011).
+/// Each has its built-in pipeline (WP-3.11, WP-5.8).
 /// </summary>
 internal static class ParsingModeDefaults
 {
@@ -50,6 +50,32 @@ internal static class ParsingModeDefaults
 
     public static bool IsTemplate(string template) => Templates.Contains(template, StringComparer.Ordinal);
 
+    /// <summary>The longest child delimiters, in characters.</summary>
+    public const int MaximumChildDelimitersLength = 100;
+
+    /// <summary>The most columns the Table template's roles name.</summary>
+    public const int MaximumColumnRoles = 500;
+
+    /// <summary>The roles a column may have.</summary>
+    public static IReadOnlyList<string> ColumnRoles { get; } = ["auto", "indexing", "metadata", "both"];
+
+    /// <summary>The templates as the catalogue describes them, in the order of <see cref="Templates"/>.</summary>
+    public static IReadOnlyList<TemplateCatalogItem> Catalog { get; } =
+    [
+        new("general", "General", "Splits any document into chunks of about the chosen size, at the delimiters, keeping tables and figures whole.", ["pdf", "docx", "doc", "pptx", "xlsx", "txt", "md", "html", "csv", "json", "epub", "eml", "msg"], "A report of twenty pages becomes about forty chunks of 512 tokens."),
+        new("qa", "Q&A", "One chunk per question and its answer; the question is also searched on its own.", ["xlsx", "xls", "csv", "tsv", "txt", "md", "docx"], "A sheet with a Question and an Answer column gives a chunk per row: \"Question: … Answer: …\"."),
+        new("manual", "Manual", "Chunks by section, merging small sections under the same heading up to the chunk size; tables and figures stay in their section.", ["pdf", "docx", "md", "html", "txt"], "A printer manual gives a chunk per section, such as Setup > Paper."),
+        new("table", "Table", "One chunk per row, its columns as \"column: value\" lines; each column's role sets whether it is searched, filtered on, or both.", ["xlsx", "xls", "csv", "tsv", "json", "jsonl", "html", "docx"], "A product list gives a chunk per product, with its price and date as typed filters."),
+        new("paper", "Paper", "Keeps the title, the authors and the abstract together, chunks the sections by their headings, and ranks the references lower.", ["pdf", "docx", "md", "html"], "A research paper gives its abstract as one chunk and a chunk per section."),
+        new("book", "Book", "Removes the table of contents and chunks by chapter and section.", ["pdf", "docx", "epub", "txt", "md"], "A novel gives chunks under Chapter 1, Chapter 2 and so on, without the contents pages."),
+        new("laws", "Laws", "Finds parts, chapters, sections and articles by their numbering and makes a chunk of each article, its full path before its text.", ["pdf", "docx", "txt", "html"], "A regulation gives \"Chapter 2 > Article 5 …\" chunks, one per article."),
+        new("presentation", "Presentation", "One chunk per slide or page, with its picture.", ["pptx", "ppt", "pdf"], "A deck of twelve slides gives twelve chunks."),
+        new("picture", "Picture", "One chunk per image, from its recognised text and its description.", ["png", "jpg", "jpeg", "webp", "tiff", "bmp", "gif"], "A scanned invoice gives one chunk of its text."),
+        new("one", "One", "The whole document as one chunk.", ["pdf", "docx", "txt", "md", "html"], "A one-page policy is found and cited as a whole."),
+        new("audio", "Audio", "Chunks the transcript, each chunk with the time it starts and ends.", ["wav", "mp3", "m4a", "ogg", "flac", "webm"], "A one-hour meeting gives chunks of a few minutes each, with their times."),
+        new("email", "Email", "A chunk of the headers, the body by size, and each attachment chunked under the subject.", ["eml", "msg"], "A message with a contract attached gives its headers, its body and the contract's chunks."),
+    ];
+
     /// <summary>
     /// The parsing mode a request asks for: the template's defaults, with the settings the request gives in their
     /// place; or the failures of the fields that are wrong.
@@ -84,6 +110,16 @@ internal static class ParsingModeDefaults
         if (mode.Chunker.Delimiters is not { Count: > 0 } delimiters || delimiters.Any(string.IsNullOrEmpty))
         {
             failures.Add(new("chunker.delimiters", "Give at least one delimiter, none of them empty."));
+        }
+
+        if (mode.Chunker.ChildDelimiters is { } child && (child.Length is 0 or > MaximumChildDelimitersLength))
+        {
+            failures.Add(new("chunker.childDelimiters", $"Give 1 to {MaximumChildDelimitersLength} characters of child delimiters, or none."));
+        }
+
+        if (mode.Chunker.ColumnRoles is { } roles && (roles.Count > MaximumColumnRoles || roles.Any(role => role.Key.Length is 0 or > 200 || !ColumnRoles.Contains(role.Value, StringComparer.Ordinal))))
+        {
+            failures.Add(new("chunker.columnRoles", $"Name up to {MaximumColumnRoles} columns, each with one of the roles: {string.Join(", ", ColumnRoles)}."));
         }
 
         if (mode.Indexer.FilenameWeight is < 0 or > 1 || double.IsNaN(mode.Indexer.FilenameWeight))

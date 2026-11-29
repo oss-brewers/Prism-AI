@@ -1,0 +1,18 @@
+[
+  {
+    "id": "u6mzbkjyjt3kv7swrqnrl7lfmx",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Part I The beginning\nChapter 1 Origins\nThe settlement grew around the river crossing.\nChapter 2 Growth\nTrade brought new families every year.\nPart II The city\nChapter 3 Walls\nThe walls were built in a single decade.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Part I The beginning"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 72,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

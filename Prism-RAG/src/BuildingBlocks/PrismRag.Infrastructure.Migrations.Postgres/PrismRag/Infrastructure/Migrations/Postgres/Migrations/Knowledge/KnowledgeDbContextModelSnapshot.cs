@@ -339,6 +339,56 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                     b.ToTable("datasets", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.DatasetRowRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fields");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("integer")
+                        .HasColumnName("generation");
+
+                    b.Property<int>("RowIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_index");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dataset_rows");
+
+                    b.HasIndex("DatasetId")
+                        .HasDatabaseName("ix_dataset_rows_dataset_id");
+
+                    b.HasIndex("DocumentId", "Generation", "RowIndex")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dataset_rows_document_id_generation_row_index");
+
+                    b.ToTable("dataset_rows", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Knowledge.Domain.Document", b =>
                 {
                     b.Property<Guid>("Id")
@@ -504,6 +554,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_upload_sessions_datasets_dataset_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.DatasetRowRecord", b =>
+                {
+                    b.HasOne("PrismRag.Knowledge.Domain.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dataset_rows_documents_document_id");
                 });
 
             modelBuilder.Entity("PrismRag.Knowledge.Domain.Document", b =>

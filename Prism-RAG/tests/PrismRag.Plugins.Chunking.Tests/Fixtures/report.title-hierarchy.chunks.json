@@ -12,6 +12,24 @@
         "pageIndex": 0,
         "box": {
           "left": 72,
+          "top": 84.77,
+          "right": 314.71,
+          "bottom": 102
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
+          "top": 124.4,
+          "right": 178.67,
+          "bottom": 136
+        }
+      },
+      {
+        "pageIndex": 0,
+        "box": {
+          "left": 72,
           "top": 149.74,
           "right": 424.18,
           "bottom": 185.25
@@ -31,7 +49,7 @@
     "imageId": null,
     "tokenCount": 93,
     "fields": {
-      "blockTypes": ["paragraph"]
+      "blockTypes": ["heading", "paragraph"]
     }
   },
   {
@@ -82,6 +100,15 @@
         "pageIndex": 1,
         "box": {
           "left": 72,
+          "top": 80.21,
+          "right": 148.48,
+          "bottom": 92
+        }
+      },
+      {
+        "pageIndex": 1,
+        "box": {
+          "left": 72,
           "top": 105.64,
           "right": 389.93,
           "bottom": 127.5
@@ -110,7 +137,7 @@
     "imageId": null,
     "tokenCount": 62,
     "fields": {
-      "blockTypes": ["paragraph", "heading"]
+      "blockTypes": ["heading", "paragraph"]
     }
   }
 ]

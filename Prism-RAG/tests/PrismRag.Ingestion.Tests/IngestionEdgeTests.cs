@@ -31,7 +31,8 @@ public sealed class IngestionPartsTests
 
         catalog.RefFor(general).Should().Be("builtin:general");
         catalog.Resolve(general)!.Nodes.Should().Contain(node => node.Type == "parser");
-        catalog.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "qa" })).Should().BeNull();
+        catalog.RefFor(EffectiveConfiguration.From(Modes.General() with { Template = "qa" })).Should().Be("builtin:qa");
+        catalog.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "unknown" })).Should().BeNull();
         PipelineDefinitionSource.DefinitionOf(Guid.Empty).Should().Be("ingestion:00000000-0000-0000-0000-000000000000");
     }
     [Fact]

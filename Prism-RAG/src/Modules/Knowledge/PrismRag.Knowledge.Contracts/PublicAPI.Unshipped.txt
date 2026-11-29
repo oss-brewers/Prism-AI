@@ -24,10 +24,14 @@ PrismRag.Knowledge.Contracts.ChunkView.TokenCount.get -> int
 PrismRag.Knowledge.Contracts.ChunkView.TokenCount.init -> void
 PrismRag.Knowledge.Contracts.ChunkerSettings
 PrismRag.Knowledge.Contracts.ChunkerSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkerSettings!
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChildDelimiters.get -> string?
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChildDelimiters.init -> void
 PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkSize.get -> int
 PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkSize.init -> void
-PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkerSettings(int ChunkSize, int OverlapPercent, System.Collections.Generic.IReadOnlyList<string!>! Delimiters) -> void
-PrismRag.Knowledge.Contracts.ChunkerSettings.Deconstruct(out int ChunkSize, out int OverlapPercent, out System.Collections.Generic.IReadOnlyList<string!>! Delimiters) -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.ChunkerSettings(int ChunkSize, int OverlapPercent, System.Collections.Generic.IReadOnlyList<string!>! Delimiters, string? ChildDelimiters = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? ColumnRoles = null) -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.ColumnRoles.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Knowledge.Contracts.ChunkerSettings.ColumnRoles.init -> void
+PrismRag.Knowledge.Contracts.ChunkerSettings.Deconstruct(out int ChunkSize, out int OverlapPercent, out System.Collections.Generic.IReadOnlyList<string!>! Delimiters, out string? ChildDelimiters, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? ColumnRoles) -> void
 PrismRag.Knowledge.Contracts.ChunkerSettings.Delimiters.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Knowledge.Contracts.ChunkerSettings.Delimiters.init -> void
 PrismRag.Knowledge.Contracts.ChunkerSettings.Equals(PrismRag.Knowledge.Contracts.ChunkerSettings? other) -> bool
@@ -131,6 +135,15 @@ PrismRag.Knowledge.Contracts.DatasetDto.Stats.get -> PrismRag.Knowledge.Contract
 PrismRag.Knowledge.Contracts.DatasetDto.Stats.init -> void
 PrismRag.Knowledge.Contracts.DatasetDto.UpdatedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.DatasetDto.UpdatedAt.init -> void
+PrismRag.Knowledge.Contracts.DatasetRow
+PrismRag.Knowledge.Contracts.DatasetRow.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetRow!
+PrismRag.Knowledge.Contracts.DatasetRow.DatasetRow(int RowIndex, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! Fields) -> void
+PrismRag.Knowledge.Contracts.DatasetRow.Deconstruct(out int RowIndex, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! Fields) -> void
+PrismRag.Knowledge.Contracts.DatasetRow.Equals(PrismRag.Knowledge.Contracts.DatasetRow? other) -> bool
+PrismRag.Knowledge.Contracts.DatasetRow.Fields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+PrismRag.Knowledge.Contracts.DatasetRow.Fields.init -> void
+PrismRag.Knowledge.Contracts.DatasetRow.RowIndex.get -> int
+PrismRag.Knowledge.Contracts.DatasetRow.RowIndex.init -> void
 PrismRag.Knowledge.Contracts.DatasetStats
 PrismRag.Knowledge.Contracts.DatasetStats.<Clone>$() -> PrismRag.Knowledge.Contracts.DatasetStats!
 PrismRag.Knowledge.Contracts.DatasetStats.Bytes.get -> long
@@ -290,6 +303,7 @@ PrismRag.Knowledge.Contracts.IDocumentLifecycle.IndexContextAsync(PrismRag.Share
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.ReadableDatasetsAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.SetIngestionStatusAsync(PrismRag.SharedKernel.Ids.DocumentId document, PrismRag.Knowledge.Contracts.DocumentIngestionStatus status, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.SetThumbnailAsync(PrismRag.SharedKernel.Ids.DocumentId document, string! blobKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Knowledge.Contracts.IDocumentLifecycle.WriteRowsAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DatasetRow!>! rows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Knowledge.Contracts.ITransitionSetProvider
 PrismRag.Knowledge.Contracts.ITransitionSetProvider.GetAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.TransitionSet!>!
 PrismRag.Knowledge.Contracts.IndexerSettings
@@ -404,6 +418,21 @@ PrismRag.Knowledge.Contracts.SearchableDataset.Priority.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.SearchableDataset(PrismRag.SharedKernel.Ids.DatasetId Id, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Name, string! Language, string! EmbeddingModel, int EmbeddingDimensions, int Priority) -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Knowledge.Contracts.SearchableDataset.Workspace.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.<Clone>$() -> PrismRag.Knowledge.Contracts.TemplateCatalogItem!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Deconstruct(out string! Id, out string! DisplayName, out string! Description, out System.Collections.Generic.IReadOnlyList<string!>! Formats, out string! Example) -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Description.get -> string!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Description.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.DisplayName.get -> string!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.DisplayName.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Equals(PrismRag.Knowledge.Contracts.TemplateCatalogItem? other) -> bool
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Example.get -> string!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Example.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Formats.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Id.get -> string!
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.Id.init -> void
+PrismRag.Knowledge.Contracts.TemplateCatalogItem.TemplateCatalogItem(string! Id, string! DisplayName, string! Description, System.Collections.Generic.IReadOnlyList<string!>! Formats, string! Example) -> void
 PrismRag.Knowledge.Contracts.TransitionSet
 PrismRag.Knowledge.Contracts.TransitionSet.<Clone>$() -> PrismRag.Knowledge.Contracts.TransitionSet!
 PrismRag.Knowledge.Contracts.TransitionSet.Active.get -> System.Collections.Generic.IReadOnlyDictionary<PrismRag.SharedKernel.Ids.DocumentId, int>!
@@ -527,6 +556,9 @@ override PrismRag.Knowledge.Contracts.DatasetDeleted.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetDto.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetDto.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DatasetRow.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DatasetRow.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DatasetRow.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetStats.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetStats.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetStats.ToString() -> string!
@@ -572,6 +604,9 @@ override PrismRag.Knowledge.Contracts.ParsingMode.ToString() -> string!
 override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
+override PrismRag.Knowledge.Contracts.TemplateCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.TemplateCatalogItem.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.TemplateCatalogItem.ToString() -> string!
 override PrismRag.Knowledge.Contracts.TransitionSet.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.TransitionSet.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.TransitionSet.ToString() -> string!
@@ -608,6 +643,8 @@ static PrismRag.Knowledge.Contracts.DatasetDeleted.operator !=(PrismRag.Knowledg
 static PrismRag.Knowledge.Contracts.DatasetDeleted.operator ==(PrismRag.Knowledge.Contracts.DatasetDeleted? left, PrismRag.Knowledge.Contracts.DatasetDeleted? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetDto.operator !=(PrismRag.Knowledge.Contracts.DatasetDto? left, PrismRag.Knowledge.Contracts.DatasetDto? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetDto.operator ==(PrismRag.Knowledge.Contracts.DatasetDto? left, PrismRag.Knowledge.Contracts.DatasetDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetRow.operator !=(PrismRag.Knowledge.Contracts.DatasetRow? left, PrismRag.Knowledge.Contracts.DatasetRow? right) -> bool
+static PrismRag.Knowledge.Contracts.DatasetRow.operator ==(PrismRag.Knowledge.Contracts.DatasetRow? left, PrismRag.Knowledge.Contracts.DatasetRow? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetStats.Empty.get -> PrismRag.Knowledge.Contracts.DatasetStats!
 static PrismRag.Knowledge.Contracts.DatasetStats.operator !=(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetStats.operator ==(PrismRag.Knowledge.Contracts.DatasetStats? left, PrismRag.Knowledge.Contracts.DatasetStats? right) -> bool
@@ -643,6 +680,8 @@ static PrismRag.Knowledge.Contracts.ParsingMode.operator !=(PrismRag.Knowledge.C
 static PrismRag.Knowledge.Contracts.ParsingMode.operator ==(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator !=(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator ==(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
+static PrismRag.Knowledge.Contracts.TemplateCatalogItem.operator !=(PrismRag.Knowledge.Contracts.TemplateCatalogItem? left, PrismRag.Knowledge.Contracts.TemplateCatalogItem? right) -> bool
+static PrismRag.Knowledge.Contracts.TemplateCatalogItem.operator ==(PrismRag.Knowledge.Contracts.TemplateCatalogItem? left, PrismRag.Knowledge.Contracts.TemplateCatalogItem? right) -> bool
 static PrismRag.Knowledge.Contracts.TransitionSet.Empty.get -> PrismRag.Knowledge.Contracts.TransitionSet!
 static PrismRag.Knowledge.Contracts.TransitionSet.operator !=(PrismRag.Knowledge.Contracts.TransitionSet? left, PrismRag.Knowledge.Contracts.TransitionSet? right) -> bool
 static PrismRag.Knowledge.Contracts.TransitionSet.operator ==(PrismRag.Knowledge.Contracts.TransitionSet? left, PrismRag.Knowledge.Contracts.TransitionSet? right) -> bool

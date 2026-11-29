@@ -399,6 +399,13 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
                     await index.UpsertAsync([.. batch.Select((chunk, i) => Indexing.IndexRecordMapper.Map(chunk, embedded.Vectors[i], document, handoff.Generation, now))], cancellationToken).ConfigureAwait(false);
                 }
 
+                // The rows of a Table-template document go to its dataset's relational projection too (design document 06, section 15).
+                var rows = Indexing.IndexRecordMapper.Rows(chunks);
+                if (rows.Count > 0)
+                {
+                    await provider.GetRequiredService<IDocumentLifecycle>().WriteRowsAsync(handoff.Document, handoff.Generation, rows, cancellationToken).ConfigureAwait(false);
+                }
+
                 var stats = new DocumentStats(handoff.Counters.Pages, chunks.Count, chunks.Sum(chunk => (long)chunk.TokenCount));
                 IReadOnlyList<string> results = [.. new[] { handoff.Parsed, handoff.Chunks }.OfType<string>()];
                 activated = await switcher.ActivateAsync(document, handoff.Generation, stats, results, cancellationToken).ConfigureAwait(false);

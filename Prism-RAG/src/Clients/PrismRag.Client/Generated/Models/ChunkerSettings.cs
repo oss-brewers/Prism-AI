@@ -8,13 +8,29 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// How the token chunker splits a document (FR-CHUNK-001…003).
+    /// How the chunker of the dataset&apos;s template splits a document (FR-CHUNK-001…005, FR-CHUNK-010).
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ChunkerSettings : IParsable
     {
+        /// <summary>Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ChildDelimiters { get; set; }
+#nullable restore
+#else
+        public string ChildDelimiters { get; set; }
+#endif
         /// <summary>The recommended chunk size in tokens, 64 to 8,192.</summary>
         public int? ChunkSize { get; set; }
+        /// <summary>The Table template&apos;s role of each column by name: `auto`, `indexing`, `metadata` or `both`.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.ChunkerSettings_columnRoles? ColumnRoles { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.ChunkerSettings_columnRoles ColumnRoles { get; set; }
+#endif
         /// <summary>Where a text may be split, in order of preference.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -43,7 +59,9 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "childDelimiters", n => { ChildDelimiters = n.GetStringValue(); } },
                 { "chunkSize", n => { ChunkSize = n.GetIntValue(); } },
+                { "columnRoles", n => { ColumnRoles = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings_columnRoles>(global::PrismRag.Client.Generated.Models.ChunkerSettings_columnRoles.CreateFromDiscriminatorValue); } },
                 { "delimiters", n => { Delimiters = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "overlapPercent", n => { OverlapPercent = n.GetIntValue(); } },
             };
@@ -55,7 +73,9 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("childDelimiters", ChildDelimiters);
             writer.WriteIntValue("chunkSize", ChunkSize);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings_columnRoles>("columnRoles", ColumnRoles);
             writer.WriteCollectionOfPrimitiveValues<string>("delimiters", Delimiters);
             writer.WriteIntValue("overlapPercent", OverlapPercent);
         }

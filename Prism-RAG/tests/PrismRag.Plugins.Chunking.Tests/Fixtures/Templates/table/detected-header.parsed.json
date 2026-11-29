@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "html",
+    "parserId": "web.html",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "table",
+      "html": "<table><tr><td>Country</td><td>Capital</td><td>Population</td></tr><tr><td>France</td><td>Paris</td><td>68000000</td></tr><tr><td>Spain</td><td>Madrid</td><td>48000000</td></tr><tr><td>Italy</td><td>Rome</td><td>59000000</td></tr></table>",
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "text": "Country",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "text": "Capital",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "text": "Population",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "text": "France",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "text": "Paris",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "text": "68000000",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "text": "Spain",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "text": "Madrid",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "text": "48000000",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "text": "Italy",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "text": "Rome",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "text": "59000000",
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "isHeader": false
+        }
+      ],
+      "order": 0
+    }
+  ]
+}

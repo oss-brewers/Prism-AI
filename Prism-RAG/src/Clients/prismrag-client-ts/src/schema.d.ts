@@ -947,6 +947,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/documents/{documentId}/images/{imageId}": {
         parameters: {
             query?: never;
@@ -1528,7 +1544,7 @@ export interface components {
             /** @description The credential, used for the check only and not kept. */
             apiKey?: null | string;
         };
-        /** @description How the token chunker splits a document (FR-CHUNK-001…003). */
+        /** @description How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010). */
         ChunkerSettings: {
             /**
              * Format: int32
@@ -1542,6 +1558,12 @@ export interface components {
             overlapPercent: number | string;
             /** @description Where a text may be split, in order of preference. */
             delimiters: string[];
+            /** @description Where each chunk is split again into child chunks for search (FR-CHUNK-005); none when not given. */
+            childDelimiters?: null | string;
+            /** @description The Table template's role of each column by name: `auto`, `indexing`, `metadata` or `both`. */
+            columnRoles?: null | {
+                [key: string]: string;
+            };
         };
         /** @description A chunk of a document's active generation, as its index record holds it. */
         ChunkView: {
@@ -3141,6 +3163,19 @@ export interface components {
         TelemetryInfo: {
             exporting: boolean;
             serviceName: string;
+        };
+        /** @description A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011). */
+        TemplateCatalogItem: {
+            /** @description The template's id, as a dataset's parsing mode names it. */
+            id: string;
+            /** @description Its name for people. */
+            displayName: string;
+            /** @description What it does with a document. */
+            description: string;
+            /** @description The formats it suits, as file extensions. */
+            formats: string[];
+            /** @description A document it suits, and what becomes of it. */
+            example: string;
         };
         /** @description A request to hand a workspace to another of its members. */
         TransferOwnershipRequest: {
@@ -8701,6 +8736,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParserCatalogItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateCatalogItem"][];
                 };
             };
             /** @description Bad Request */

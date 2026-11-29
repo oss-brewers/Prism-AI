@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "txt",
+    "parserId": "text.plain",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "What is the opening time?\tThe office opens at eight o'clock.\nWhat is the closing time?\tThe office closes at six o'clock.\nIs it open on Saturdays?\tOnly in December,\nfrom nine to one.",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Where can I park?\tIn the car park behind the building.",
+      "order": 1
+    }
+  ]
+}

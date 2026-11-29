@@ -1,0 +1,56 @@
+[
+  {
+    "id": "fyzxnac7mvy2l67x7bl64dwrd5",
+    "kind": "Record",
+    "ordinal": 0,
+    "text": "Branch: Leeds\nOpens: 08:00\nCloses: 18:00",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 14,
+    "fields": {
+      "blockTypes": ["table"],
+      "metadata": {
+        "Branch": "Leeds",
+        "Opens": "08:00",
+        "Closes": "18:00"
+      },
+      "record": {
+        "Branch": "Leeds",
+        "Opens": "08:00",
+        "Closes": "18:00"
+      },
+      "rowIndex": 0
+    }
+  },
+  {
+    "id": "w6hj3bt2n46nsmi67gist2567d",
+    "kind": "Record",
+    "ordinal": 1,
+    "text": "Branch: York\nOpens: 09:00\nCloses: 17:30",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 13,
+    "fields": {
+      "blockTypes": ["table"],
+      "metadata": {
+        "Branch": "York",
+        "Opens": "09:00",
+        "Closes": "17:30"
+      },
+      "record": {
+        "Branch": "York",
+        "Opens": "09:00",
+        "Closes": "17:30"
+      },
+      "rowIndex": 1
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "id": "32bra4lcujtzsddm4ak5vfg4rh",
+    "kind": "QuestionAnswer",
+    "ordinal": 0,
+    "text": "Question: Support questions\nAnswer: Answers to the questions customers ask most.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 27,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "questions": ["Support questions"]
+    }
+  },
+  {
+    "id": "m2erswandhbp5pbtkqw3xotysx",
+    "kind": "QuestionAnswer",
+    "ordinal": 1,
+    "text": "Question: How long does delivery take?\nAnswer: Orders arrive within three working days.\nExpress delivery arrives the next working day.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Support questions"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 45,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "questions": ["How long does delivery take?"]
+    }
+  },
+  {
+    "id": "m7b23fsl466tgvtxzpzayiks55",
+    "kind": "QuestionAnswer",
+    "ordinal": 2,
+    "text": "Question: Can I return an item?\nAnswer: Items can be returned within thirty days of delivery.\nPack the item in its box.\nAttach the return label.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Support questions"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 48,
+    "fields": {
+      "blockTypes": ["heading", "paragraph", "listItem"],
+      "questions": ["Can I return an item?"]
+    }
+  },
+  {
+    "id": "7afxzmwi7jgoynm6ux4mw2l4dx",
+    "kind": "QuestionAnswer",
+    "ordinal": 3,
+    "text": "Question: Do you ship abroad?\nAnswer: We ship to every country in the European Union.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Support questions"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 29,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "questions": ["Do you ship abroad?"]
+    }
+  }
+]

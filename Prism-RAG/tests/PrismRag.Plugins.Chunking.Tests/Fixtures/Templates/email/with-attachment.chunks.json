@@ -1,0 +1,53 @@
+[
+  {
+    "id": "5onjsbbl5hueqqnmuk5hgwaqzq",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Contract for review\nFrom: Grace <grace@example.org>\nTo: legal@example.org\nCc: ada@example.org\nDate: 2026-11-21 14:02:00 +00:00",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": [],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 42,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "emailPart": "header"
+    }
+  },
+  {
+    "id": "ddb3s4rko77bkozihcehxbpma3",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Please review the attached contract by Tuesday.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Contract for review"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 16,
+    "fields": {
+      "blockTypes": ["paragraph"],
+      "emailPart": "body"
+    }
+  },
+  {
+    "id": "hnyciiwhiy4sxhhnj6dvxrfjmd",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Attachment: contract.docx\nService contract\nThe supplier provides support on working days.\nEither party may end the contract with a month's notice.",
+    "indexText": "Contract for review\nAttachment: contract.docx\nService contract\nThe supplier provides support on working days.\nEither party may end the contract with a month's notice.",
+    "parentId": null,
+    "headingPath": ["Contract for review", "Attachment: contract.docx"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 49,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"],
+      "emailPart": "attachment"
+    }
+  }
+]

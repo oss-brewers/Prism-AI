@@ -205,6 +205,15 @@ internal sealed class FakeDocuments : IDocumentLifecycle
         Abandoned.Enqueue((document, generation));
         return Task.CompletedTask;
     }
+
+    /// <summary>The rows written, by document and generation.</summary>
+    public ConcurrentDictionary<(DocumentId Document, int Generation), IReadOnlyList<DatasetRow>> Rows { get; } = new();
+
+    public Task<bool> WriteRowsAsync(DocumentId document, int generation, IReadOnlyList<DatasetRow> rows, CancellationToken cancellationToken)
+    {
+        Rows[(document, generation)] = rows;
+        return Task.FromResult(true);
+    }
 }
 
 /// <summary>What the stub stage nodes did, and the gates that hold them.</summary>

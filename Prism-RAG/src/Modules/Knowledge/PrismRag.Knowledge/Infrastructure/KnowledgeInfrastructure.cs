@@ -32,6 +32,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<DocumentGeneration> DocumentGenerations => Set<DocumentGeneration>();
 
     public DbSet<Application.UploadSession> UploadSessions => Set<Application.UploadSession>();
+
+    public DbSet<DatasetRowRecord> DatasetRows => Set<DatasetRowRecord>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -151,6 +153,21 @@ internal sealed class UploadSessionConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(session => session.Parts).AsJson();
         builder.HasOne<Dataset>().WithMany().HasForeignKey(session => session.DatasetId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(session => session.ExpiresAt);
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class DatasetRowConfiguration : IEntityTypeConfiguration<DatasetRowRecord>
+{
+    public void Configure(EntityTypeBuilder<DatasetRowRecord> builder)
+    {
+        builder.ToTable("dataset_rows");
+        builder.HasKey(row => row.Id);
+        builder.Property(row => row.Id).ValueGeneratedNever();
+        builder.Property(row => row.Fields).AsJson();
+        builder.HasOne<Document>().WithMany().HasForeignKey(row => row.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(row => new { row.DocumentId, row.Generation, row.RowIndex }).IsUnique();
+        builder.HasIndex(row => row.DatasetId);
     }
 }
 

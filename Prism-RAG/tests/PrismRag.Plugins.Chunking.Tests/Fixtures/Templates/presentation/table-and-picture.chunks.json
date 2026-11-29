@@ -1,0 +1,34 @@
+[
+  {
+    "id": "oim7ybnzmf2hnsvfrtomns34wx",
+    "kind": "Slide",
+    "ordinal": 0,
+    "text": "Slide 1: Prices\nPlan\tPrice\nBasic\t10\nPro\t25",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Slide 1: Prices"],
+    "positions": [],
+    "pages": [1],
+    "imageId": null,
+    "tokenCount": 14,
+    "fields": {
+      "blockTypes": ["heading", "table"]
+    }
+  },
+  {
+    "id": "sjvkb6yl6ag7hvds7m34nog4zr",
+    "kind": "Slide",
+    "ordinal": 1,
+    "text": "Slide 2",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Slide 2"],
+    "positions": [],
+    "pages": [2],
+    "imageId": "img-2",
+    "tokenCount": 3,
+    "fields": {
+      "blockTypes": ["heading"]
+    }
+  }
+]

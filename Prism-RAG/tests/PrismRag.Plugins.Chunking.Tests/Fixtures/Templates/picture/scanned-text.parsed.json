@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "png",
+    "parserId": "media.image",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "ocrText": "INVOICE 2026-117\nTotal due: 480.00 EUR",
+      "order": 0
+    }
+  ]
+}

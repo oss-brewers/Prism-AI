@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "epub",
+    "parserId": "web.epub",
+    "parserVersion": "1.0",
+    "title": "A short history"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Part I The beginning",
+      "order": 0
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 1 Origins",
+      "order": 1
+    },
+    {
+      "type": "paragraph",
+      "text": "The settlement grew around the river crossing.",
+      "order": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 2 Growth",
+      "order": 3
+    },
+    {
+      "type": "paragraph",
+      "text": "Trade brought new families every year.",
+      "order": 4
+    },
+    {
+      "type": "paragraph",
+      "text": "Part II The city",
+      "order": 5
+    },
+    {
+      "type": "paragraph",
+      "text": "Chapter 3 Walls",
+      "order": 6
+    },
+    {
+      "type": "paragraph",
+      "text": "The walls were built in a single decade.",
+      "order": 7
+    }
+  ]
+}

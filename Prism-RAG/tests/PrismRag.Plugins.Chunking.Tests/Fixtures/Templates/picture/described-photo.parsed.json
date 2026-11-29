@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "info": {
+    "sourceFormat": "jpg",
+    "parserId": "media.image",
+    "parserVersion": "1.0"
+  },
+  "blocks": [
+    {
+      "type": "figure",
+      "imageId": "img-1",
+      "caption": "The town hall",
+      "description": "A stone building with a clock tower under a blue sky.",
+      "order": 0
+    }
+  ]
+}

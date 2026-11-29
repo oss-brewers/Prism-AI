@@ -1,0 +1,10 @@
+flowchart TD
+  run_input["run:input (Start)"];
+  begin_begin["begin:begin"];
+  parser_parse["parser:parse"];
+  chunker_token_chunk["chunker.token:chunk"];
+  indexer_index["indexer:index"];
+  run_input --> begin_begin;
+  begin_begin --> parser_parse;
+  parser_parse --> chunker_token_chunk;
+  chunker_token_chunk --> indexer_index;

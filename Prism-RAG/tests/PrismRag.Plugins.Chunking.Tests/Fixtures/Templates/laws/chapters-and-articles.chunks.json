@@ -1,0 +1,66 @@
+[
+  {
+    "id": "akwfxgt6vndvl5whgx4pksnz34",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Chapter 1 General provisions > Article 1 Subject matter\nThis regulation lays down rules on the protection of personal data.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Chapter 1 General provisions", "Article 1 Subject matter"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 41,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "co252jac27bau5p2r5y4trzclh",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Chapter 1 General provisions > Article 2 Scope\nIt applies to processing by automated means.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Chapter 1 General provisions", "Article 2 Scope"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 31,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "6xwfsbzbiu5nhyjyzyoylpli7y",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Chapter 2 Principles > Article 3 Lawfulness\nProcessing is lawful only with a legal basis.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Chapter 2 Principles", "Article 3 Lawfulness"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 30,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "hiowbawe763fqprbwj35tyvr6a",
+    "kind": "Text",
+    "ordinal": 3,
+    "text": "Chapter 2 Principles > Article 4 Purpose limitation\nData are collected for specified purposes only.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Chapter 2 Principles", "Article 4 Purpose limitation"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 33,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

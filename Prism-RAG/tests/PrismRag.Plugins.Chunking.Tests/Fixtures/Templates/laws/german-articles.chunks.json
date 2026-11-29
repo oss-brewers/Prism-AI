@@ -1,0 +1,50 @@
+[
+  {
+    "id": "5euwwscghpxwhyfozij3gj6vro",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Kapitel 1 Allgemeines > Artikel 1 Zweck\nDieses Gesetz regelt den Schutz von Daten.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Kapitel 1 Allgemeines", "Artikel 1 Zweck"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 28,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "6gfvjqlowcwm6gdowzevzt5u6u",
+    "kind": "Text",
+    "ordinal": 1,
+    "text": "Kapitel 1 Allgemeines > Artikel 2 Begriffe\nIm Sinne dieses Gesetzes sind Daten alle Angaben.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Kapitel 1 Allgemeines", "Artikel 2 Begriffe"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 31,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  },
+  {
+    "id": "7r3d62zyg3k3tq5gpmgrzrzstf",
+    "kind": "Text",
+    "ordinal": 2,
+    "text": "Kapitel 2 Pflichten > Artikel 3 Auskunft\nJede Person hat ein Recht auf Auskunft.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Kapitel 2 Pflichten", "Artikel 3 Auskunft"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 27,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]

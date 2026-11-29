@@ -1,0 +1,18 @@
+[
+  {
+    "id": "f2ezq4xqs5peanpxjpspq2dhkj",
+    "kind": "Text",
+    "ordinal": 0,
+    "text": "Kettle guide\nRead this guide before the first use.\nFilling\nFill the kettle to between the two marks.\nBoiling\nPress the switch; the light comes on.\nThe kettle switches itself off when the water boils.\nDescaling\nDescale the kettle with vinegar every few weeks.",
+    "indexText": null,
+    "parentId": null,
+    "headingPath": ["Kettle guide"],
+    "positions": [],
+    "pages": [],
+    "imageId": null,
+    "tokenCount": 86,
+    "fields": {
+      "blockTypes": ["heading", "paragraph"]
+    }
+  }
+]
