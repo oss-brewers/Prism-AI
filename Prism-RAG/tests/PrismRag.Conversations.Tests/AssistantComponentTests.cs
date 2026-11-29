@@ -253,6 +253,118 @@ public sealed class AssistantCommandsTests(ConversationsHost fixture) : IClassFi
     }
 }
 
+/// <summary>The avatar of an assistant (FR-CHAT-001): a PNG, JPEG or WebP image of at most 4 MB, the creator's alone.</summary>
+[Trait("Category", "Component")]
+[Collection(ConversationsDatabaseCollection.Name)]
+public sealed class AssistantAvatarTests(ConversationsHost fixture) : IClassFixture<ConversationsHost>
+{
+    /// <summary>The smallest PNG: one transparent pixel.</summary>
+    private static readonly byte[] _png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
+
+    private static async Task<(HttpStatusCode Status, byte[] Body, string? Type, string? ETag)> PutAsync(PrismRagClient client, string path, byte[] image, string type = "image/png")
+    {
+        using var content = new ByteArrayContent(image);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+        using var response = await client.Http.PutAsync(new Uri(path, UriKind.Relative), content, TestContext.Current.CancellationToken);
+        return (response.StatusCode, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken), response.Content.Headers.ContentType?.MediaType, response.Headers.ETag?.Tag);
+    }
+
+    private static async Task<(HttpStatusCode Status, byte[] Body, string? Type)> GetAsync(PrismRagClient client, string path)
+    {
+        using var response = await client.Http.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        return (response.StatusCode, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken), response.Content.Headers.ContentType?.MediaType);
+    }
+
+    private static bool HasAvatar(byte[] body) => JsonDocument.Parse(body).RootElement.GetProperty("hasAvatar").GetBoolean();
+
+    [Fact]
+    public async Task An_image_is_stored__served_as_its_kind__replaced__copied_with_the_assistant__and_removed()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var (_, created, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Pictured" });
+        var id = created.GetProperty("id").GetString();
+        var path = $"api/v1/assistants/{id}/avatar";
+        created.GetProperty("hasAvatar").GetBoolean().Should().BeFalse();
+        (await GetAsync(owner, path)).Status.Should().Be(HttpStatusCode.NotFound);
+
+        // The kind is read from the image, not from what the request says.
+        var (set, setBody, _, _) = await PutAsync(owner, path, _png, "application/octet-stream");
+        set.Should().Be(HttpStatusCode.OK, System.Text.Encoding.UTF8.GetString(setBody));
+        HasAvatar(setBody).Should().BeTrue();
+        var (served, image, type) = await GetAsync(owner, path);
+        served.Should().Be(HttpStatusCode.OK);
+        type.Should().Be("image/png");
+        image.Should().Equal(_png);
+
+        var (copied, copy, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/assistants/{id}:duplicate", new { });
+        copied.Should().Be(HttpStatusCode.Created);
+        copy.GetProperty("hasAvatar").GetBoolean().Should().BeTrue();
+
+        var (removed, removedBody, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Delete, path);
+        removed.Should().Be(HttpStatusCode.OK);
+        removedBody.GetProperty("hasAvatar").GetBoolean().Should().BeFalse();
+        (await GetAsync(owner, path)).Status.Should().Be(HttpStatusCode.NotFound);
+
+        var (copyServed, copyImage, _) = await GetAsync(owner, $"api/v1/assistants/{copy.GetProperty("id").GetString()}/avatar");
+        copyServed.Should().Be(HttpStatusCode.OK, "the copy has an image of its own");
+        copyImage.Should().Equal(_png);
+    }
+
+    [Fact]
+    public async Task A_file_that_is_no_image__and_an_image_over_4_MB__are_refused()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var (_, created, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Plain" });
+        var path = $"api/v1/assistants/{created.GetProperty("id").GetString()}/avatar";
+
+        var (notImage, notImageBody, _, _) = await PutAsync(owner, path, "<svg onload=alert(1)>"u8.ToArray(), "image/png");
+        var large = new byte[AssistantAvatars.MaximumBytes + 1];
+        _png.CopyTo(large, 0);
+        var (tooLarge, tooLargeBody, _, _) = await PutAsync(owner, path, large);
+
+        notImage.Should().Be(HttpStatusCode.BadRequest);
+        JsonDocument.Parse(notImageBody).RootElement.GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
+        tooLarge.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        JsonDocument.Parse(tooLargeBody).RootElement.GetProperty("code").GetString().Should().Be(ConversationsErrors.AvatarInvalid);
+        (await GetAsync(owner, path)).Status.Should().Be(HttpStatusCode.NotFound);
+
+        // Removing an avatar that is not there changes nothing.
+        var (removed, removedBody, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Delete, path);
+        removed.Should().Be(HttpStatusCode.OK);
+        removedBody.GetProperty("hasAvatar").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Another_member__cannot_set__read_or_remove_the_creators_avatar()
+    {
+        using var editor = await fixture.MemberAsync("editor");
+        using var owner = await fixture.OwnerAsync();
+        var (_, created, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, "api/v1/assistants", new { name = "Private" });
+        var path = $"api/v1/assistants/{created.GetProperty("id").GetString()}/avatar";
+        (await PutAsync(editor, path, _png)).Status.Should().Be(HttpStatusCode.OK);
+
+        var answers = new[]
+        {
+            (await PutAsync(owner, path, _png)).Status,
+            (await GetAsync(owner, path)).Status,
+            (await ConversationsHost.SendAsync(owner, HttpMethod.Delete, path)).Status,
+        };
+
+        answers.Should().OnlyContain(status => status == HttpStatusCode.NotFound);
+        (await GetAsync(editor, path)).Status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0 }, "image/png")]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, "image/jpeg")]
+    [InlineData(new byte[] { (byte)'R', (byte)'I', (byte)'F', (byte)'F', 1, 2, 3, 4, (byte)'W', (byte)'E', (byte)'B', (byte)'P' }, "image/webp")]
+    [InlineData(new byte[] { (byte)'G', (byte)'I', (byte)'F', (byte)'8' }, null)]
+    [InlineData(new byte[] { (byte)'<', (byte)'s', (byte)'v', (byte)'g' }, null)]
+    [InlineData(new byte[0], null)]
+    public void The_kind_of_an_image__is_read_from_its_first_bytes(byte[] image, string? kind) =>
+        AssistantAvatars.MediaTypeOf(image).Should().Be(kind);
+}
+
 /// <summary>The list of assistants: only the creator's own, searched and paged.</summary>
 [Trait("Category", "Component")]
 [Collection(ConversationsDatabaseCollection.Name)]
@@ -327,8 +439,12 @@ public sealed class AssistantHandlerTests(ConversationsHost fixture) : IClassFix
         var create = await InWorkspaceAsync(null, dispatcher => dispatcher.SendAsync(new CreateAssistantCommand(workspace, request), Cancellation));
         var list = await InWorkspaceAsync(null, dispatcher => dispatcher.QueryAsync(new ListAssistantsQuery(workspace, null, new PrismRag.Infrastructure.Api.PageRequest(10, null, [], new Dictionary<string, string>(), false)), Cancellation));
         var nobodys = await InWorkspaceAsync(null, dispatcher => dispatcher.QueryAsync(new GetAssistantQuery(workspace, missing), Cancellation));
+        using var image = new MemoryStream([0x89, 0x50, 0x4E, 0x47]);
+        var setAvatar = await InWorkspaceAsync(user, dispatcher => dispatcher.SendAsync(new SetAssistantAvatarCommand(workspace, missing, image), Cancellation));
+        var removeAvatar = await InWorkspaceAsync(user, dispatcher => dispatcher.SendAsync(new RemoveAssistantAvatarCommand(workspace, missing), Cancellation));
+        var getAvatar = await InWorkspaceAsync(user, dispatcher => dispatcher.QueryAsync(new GetAssistantAvatarQuery(workspace, missing), Cancellation));
 
-        new[] { get.Error, update.Error, copy.Error, delete.Error, nobodys.Error }.Should().OnlyContain(error => error.Code == ConversationsErrors.AssistantNotFound);
+        new[] { get.Error, update.Error, copy.Error, delete.Error, nobodys.Error, setAvatar.Error, removeAvatar.Error, getAvatar.Error }.Should().OnlyContain(error => error.Code == ConversationsErrors.AssistantNotFound);
         create.Error.Kind.Should().Be(ErrorKind.Forbidden);
         list.Value.Items.Should().BeEmpty();
     }

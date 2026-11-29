@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.CompletionsCancel;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations;
@@ -20,6 +21,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAssistantItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The avatar property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar.AvatarRequestBuilder Avatar
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar.AvatarRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The completions property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions.CompletionsRequestBuilder Completions
         {

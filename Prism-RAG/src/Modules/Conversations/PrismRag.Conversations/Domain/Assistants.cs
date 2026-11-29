@@ -166,6 +166,16 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>The blob key of its avatar, if it has one (FR-CHAT-001).</summary>
+    public string? AvatarBlob { get; private set; }
+
+    /// <summary>Gives the assistant an avatar, or takes it away with none; the caller stores the image and removes the old one.</summary>
+    public void ChangeAvatar(string? blob, DateTimeOffset now)
+    {
+        AvatarBlob = blob;
+        UpdatedAt = Stored(now);
+    }
+
     /// <summary>What looks wrong but is allowed: a system prompt without <c>{knowledge}</c> for an assistant with datasets.</summary>
     public IReadOnlyList<string> Warnings =>
         Datasets.Count > 0 && !SystemPrompt.Contains(DefaultPrompts.Knowledge, StringComparison.Ordinal)

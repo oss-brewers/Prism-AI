@@ -369,10 +369,12 @@
 | `prismrag-web/src/components` | `MarkdownView` | Markdown → sanitised render tree (allow-list); code highlighting; tables; safe links |
 | | `StreamingText` | Throttled re-render (50 ms); live-region updates at sentence boundaries |
 | | `CitationChip`, `CitationPopover`, `SourceList` | Numbered chips on spans; popover with passage, document, page; list of sources |
-| | `SourceViewer` (basic) | Opens the document preview at the cited page with text highlight (bounding-box overlay in Phase 5) |
-| `prismrag-web/src/features/chat` | `AssistantListPage`, `AssistantSettingsPanel` | Create, duplicate, delete; settings: model and presets, greeting, datasets, system prompt with variable table, retrieval parameters, empty response, citations toggle |
-| | `ChatPage` | Conversation list (rename, delete), message list, composer with stop / regenerate / edit-and-resend, reasoning panel, usage footer, feedback buttons |
+| | `SourceViewer` (basic) | A drawer with the cited passage highlighted, its document and pages, the document's file opened at the cited page, and a link to the document's chunks (bounding-box overlay in Phase 5) |
+| `prismrag-web/src/features/chat` | `AssistantListPage`, `AssistantSettingsPanel`, `AssistantAvatar` | Create, duplicate, delete; settings: avatar, model and presets, greeting, datasets, system prompt with variable table, retrieval parameters, empty response, citations toggle |
+| | `ChatPage` | Conversation list (rename, delete), message list, composer with stop / regenerate / edit-and-resend, prompt variables, reasoning panel, usage footer, feedback buttons |
 | | `useCompletionStream`, `chatStore` | Hook that posts the completion request and reads typed events through `@prismrag/client`'s `streamEvents`; Zustand store reducing events into message state (content, reasoning, citations, usage, status); reconnects with the last event id; cancels through `AbortController` |
+| `PrismRag.Conversations` | `SetAssistantAvatarCommand`, `RemoveAssistantAvatarCommand`, `GetAssistantAvatarQuery`, `AssistantAvatars` | The avatar of an assistant (FR-CHAT-001): `PUT`, `GET` and `DELETE /assistants/{id}/avatar`; a PNG, JPEG or WebP image of at most 4 MB, known by its first bytes, under `ws/{workspace}/avatar/assistant/{id}/{version}`; `AssistantDto.HasAvatar` |
+| `PrismRag.Retrieval.Contracts` | `SourceRef.Text` | The passage a source was given to the model with, which the popover shows and the message keeps |
 
 **Tests**
 
@@ -382,8 +384,10 @@
 | | `StreamingTextTests` | Unit | deltas appended in order · re-render throttled · final text equals concatenation |
 | | `CitationChipTests` | Unit | chips placed at span ends · popover shows passage and page · click raises open-source event |
 | | `ChatStoreTests` | Unit (scripted event stream) | event sequence updates state · stop aborts the request and marks the message stopped · error event shows an actionable message · reconnect resumes without duplicating text · events for another message id ignored |
-| | `AssistantSettingsPanelTests` | Unit | preset selection fills values · datasets with different embedding models show the validation message · stale save conflict handled |
-| `PrismRag.UI.E2E` | `ChatJourneyTests` | UI | journey J1 step 7: ask, see streamed answer, hover citation, open source at page · stop mid-stream · regenerate · accessibility audit · visual snapshots light and dark |
+| | `AssistantSettingsPanelTests` | Unit | preset selection fills values · datasets with different embedding models show the validation message · stale save conflict handled · avatar checked, uploaded and removed |
+| | `ChatPageTests`, `AssistantListPageTests` | Unit | stored conversation with chips, sources, usage and feedback · new conversation streamed · stop · regenerate and edit-and-resend · actionable error and retry · prompt variables · rename, delete, source viewer · list, create, duplicate, delete |
+| `PrismRag.Conversations.Tests` | `AssistantAvatarTests` | Component | image stored, served as its kind, copied with the assistant and removed · a file that is no image and one over 4 MB refused · another member cannot set, read or remove it |
+| `PrismRag.UI.E2E` | `ChatJourneyTests` | UI | journey J1 step 7: ask, see streamed answer, hover citation, open source at page · stop mid-stream · regenerate · accessibility audit · a screenshot in each theme |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
 

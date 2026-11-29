@@ -35,7 +35,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public DocumentsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents{?autoParse*,search*,status*}", pathParameters)
+        public DocumentsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents{?autoParse*,cursor*,includeTotal*,limit*,search*,sort*,status*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,7 +43,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public DocumentsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents{?autoParse*,search*,status*}", rawUrl)
+        public DocumentsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents{?autoParse*,cursor*,includeTotal*,limit*,search*,sort*,status*}", rawUrl)
         {
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.PageOfDocumentDto"/></returns>
@@ -75,6 +75,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
             return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.PageOfDocumentDto>(requestInfo, global::PrismRag.Client.Generated.Models.PageOfDocumentDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <returns>A List&lt;global::PrismRag.Client.Generated.Models.DocumentDto&gt;</returns>
+        /// <param name="body">Binary request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -84,14 +85,15 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<List<global::PrismRag.Client.Generated.Models.DocumentDto>?> PostAsync(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::PrismRag.Client.Generated.Models.DocumentDto>?> PostAsync(Stream body, Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<List<global::PrismRag.Client.Generated.Models.DocumentDto>> PostAsync(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::PrismRag.Client.Generated.Models.DocumentDto>> PostAsync(Stream body, Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
-            var requestInfo = ToPostRequestInformation(requestConfiguration);
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = ToPostRequestInformation(body, requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
                 { "400", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
@@ -120,19 +122,22 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
             return requestInfo;
         }
         /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">Binary request body</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(Stream body, Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(Stream body, Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderPostQueryParameters>> requestConfiguration = default)
         {
 #endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
             requestInfo.Headers.TryAdd("Accept", "application/json");
+            requestInfo.SetStreamContent(body, "application/octet-stream");
             return requestInfo;
         }
         /// <summary>
@@ -149,6 +154,22 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
         public partial class DocumentsRequestBuilderGetQueryParameters 
         #pragma warning restore CS1591
         {
+            /// <summary>The cursor of the next page, as the previous page gave it; the first page when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("cursor")]
+            public string? Cursor { get; set; }
+#nullable restore
+#else
+            [QueryParameter("cursor")]
+            public string Cursor { get; set; }
+#endif
+            /// <summary>Whether the page carries the number of items of the whole list.</summary>
+            [QueryParameter("includeTotal")]
+            public bool? IncludeTotal { get; set; }
+            /// <summary>How many items a page holds, from 1 to 200; 50 when not given.</summary>
+            [QueryParameter("limit")]
+            public int? Limit { get; set; }
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
             #pragma warning disable CS1591
@@ -161,6 +182,16 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents
             [QueryParameter("search")]
             public string Search { get; set; }
             #pragma warning restore CS1591
+#endif
+            /// <summary>The fields to order by, separated by commas, each with `-` before it for descending order.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("sort")]
+            public string? Sort { get; set; }
+#nullable restore
+#else
+            [QueryParameter("sort")]
+            public string Sort { get; set; }
 #endif
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

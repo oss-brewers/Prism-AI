@@ -28,7 +28,7 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithConversationItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/assistants/{assistantId}/conversations/{conversationId}", pathParameters)
+        public WithConversationItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/assistants/{assistantId}/conversations/{conversationId}{?cursor*,includeTotal*,limit*,sort*}", pathParameters)
         {
         }
         /// <summary>
@@ -36,7 +36,7 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithConversationItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/assistants/{assistantId}/conversations/{conversationId}", rawUrl)
+        public WithConversationItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/assistants/{assistantId}/conversations/{conversationId}{?cursor*,includeTotal*,limit*,sort*}", rawUrl)
         {
         }
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -76,11 +76,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item
         /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::PrismRag.Client.Generated.Models.ConversationDetailDto?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::PrismRag.Client.Generated.Models.ConversationDetailDto?> GetAsync(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder.WithConversationItemRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::PrismRag.Client.Generated.Models.ConversationDetailDto> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::PrismRag.Client.Generated.Models.ConversationDetailDto> GetAsync(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder.WithConversationItemRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
@@ -144,11 +144,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder.WithConversationItemRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder.WithConversationItemRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -183,6 +183,38 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder WithUrl(string rawUrl)
         {
             return new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.Item.WithConversationItemRequestBuilder(rawUrl, RequestAdapter);
+        }
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        #pragma warning disable CS1591
+        public partial class WithConversationItemRequestBuilderGetQueryParameters 
+        #pragma warning restore CS1591
+        {
+            /// <summary>The cursor of the next page, as the previous page gave it; the first page when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("cursor")]
+            public string? Cursor { get; set; }
+#nullable restore
+#else
+            [QueryParameter("cursor")]
+            public string Cursor { get; set; }
+#endif
+            /// <summary>Whether the page carries the number of items of the whole list.</summary>
+            [QueryParameter("includeTotal")]
+            public bool? IncludeTotal { get; set; }
+            /// <summary>How many items a page holds, from 1 to 200; 50 when not given.</summary>
+            [QueryParameter("limit")]
+            public int? Limit { get; set; }
+            /// <summary>The fields to order by, separated by commas, each with `-` before it for descending order.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("sort")]
+            public string? Sort { get; set; }
+#nullable restore
+#else
+            [QueryParameter("sort")]
+            public string Sort { get; set; }
+#endif
         }
     }
 }

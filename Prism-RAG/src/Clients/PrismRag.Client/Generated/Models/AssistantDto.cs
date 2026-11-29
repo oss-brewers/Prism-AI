@@ -71,6 +71,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Greeting { get; set; }
 #endif
+        /// <summary>Whether it has an avatar, which `GET /assistants/{id}/avatar` serves.</summary>
+        public bool? HasAvatar { get; set; }
         /// <summary>Its id.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -155,6 +157,7 @@ namespace PrismRag.Client.Generated.Models
                 { "features", n => { Features = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AssistantFeatures>(global::PrismRag.Client.Generated.Models.AssistantFeatures.CreateFromDiscriminatorValue); } },
                 { "generation", n => { Generation = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GenerationSettings>(global::PrismRag.Client.Generated.Models.GenerationSettings.CreateFromDiscriminatorValue); } },
                 { "greeting", n => { Greeting = n.GetStringValue(); } },
+                { "hasAvatar", n => { HasAvatar = n.GetBoolValue(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
@@ -180,6 +183,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AssistantFeatures>("features", Features);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GenerationSettings>("generation", Generation);
             writer.WriteStringValue("greeting", Greeting);
+            writer.WriteBoolValue("hasAvatar", HasAvatar);
             writer.WriteStringValue("id", Id);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("ownerUserId", OwnerUserId);

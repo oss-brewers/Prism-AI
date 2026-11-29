@@ -91,6 +91,18 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, ["run", run.ToString(), .. SplitRelativePath(relativePath)]);
     }
 
+    /// <summary>
+    /// The avatar of a resource, such as an assistant: <c>ws/{workspace}/avatar/{kind}/{resource}/{version}</c>. Each new
+    /// image is a new version, so that a cached image is never shown for its successor.
+    /// </summary>
+    public static BlobKey Avatar(WorkspaceId workspace, string kind, string resource, string version)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(kind);
+        ArgumentException.ThrowIfNullOrWhiteSpace(resource);
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        return ForWorkspace(workspace, "avatar", kind, resource, version);
+    }
+
     /// <summary>A short-lived file, removed after a day: <c>ws/{workspace}/tmp/{id}</c>.</summary>
     public static BlobKey Temporary(WorkspaceId workspace, string id)
     {

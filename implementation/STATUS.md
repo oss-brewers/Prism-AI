@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 6 | 1 | 0 | 2 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 7 | 0 | 0 | 2 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **40** | **1** | **0** | **75** |
+| **Total** |  | **131** | **15** | **41** | **0** | **0** | **75** |
 <!-- summary:end -->
 
 ## Work packages
@@ -124,7 +124,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.7 | Conversations and history | M | 4.6 | In review | 2026-11-28 |  | Complete; waits for WP-4.6. The WP-4.7 commit on master, CI green with 9da95f7; history is read from the platform's store on every run; see the record |
 | 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | In review | 2026-11-28 |  | Complete; waits for WP-4.3 and WP-4.7. The WP-4.8 commit on master, CI green (9da95f7); a chat turn is one trace and the event stream is `CompletionEvent` in the description; see the record |
 | 4.9 | OpenAI-compatible API | M | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.9 commit on master; the official OpenAI .NET client completes a streamed chat with citations; see the record |
-| 4.10 | Chat UI | L | 4.8 | In progress | 2026-11-28 |  | Started: the Markdown, sanitising and highlighting packages the design pins, then the components |
+| 4.10 | Chat UI | L | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.10 commit on master; journey J1 is complete in the browser; see the record |
 | 4.11 | Evaluation harness and quality gates | L | 4.8 | Not started |  |  |  |
 | 4.12 | R1 packaging, Docker Compose minimal profile and release checks | L | all | Not started |  |  |  |
 
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.10 — Chat UI
+
+**State on 2026-11-29:** complete; waits for WP-4.8.
+
+| Delivered | Where |
+|---|---|
+| `MarkdownView` (GitHub-flavoured Markdown sanitised against the allow-list, raw HTML as text, safe links, code highlighted with `shiki` on demand, citation chips at span ends), `StreamingText` (50 ms renders, a live region at sentence ends), `CitationChip`, `CitationPopover`, `SourceList`, `SourceViewer` (basic) | `prismrag-web/src/components` |
+| `AssistantListPage`, `AssistantSettingsPanel`, `AssistantAvatar`, `ChatPage`, `useCompletionStream`, `chatStore`; the routes `/chat`, `/chat/:assistantId/:conversationId?` and `/chat/:assistantId/settings`; the strings in `chat.json` | `prismrag-web/src/features/chat`, `src/api/assistants.ts` |
+| The avatar of an assistant: `SetAssistantAvatarCommand`, `RemoveAssistantAvatarCommand`, `GetAssistantAvatarQuery`, the migration `AssistantAvatars` (schema 1.15), `BlobKey.Avatar`, `AssistantDto.HasAvatar` | `PrismRag.Conversations`, `PrismRag.Abstractions` |
+| `SourceRef.Text`; `PageRequestTransformer`; the description and both clients | `PrismRag.Retrieval.Contracts`, `PrismRag.Api`, `openapi/v1.json` |
+| The pinned `react-markdown` 10.1.0, `remark-gfm` 4.0.1, `rehype-sanitize` 6.0.0 and `shiki` 4.6.0, and the third-party notices | `prismrag-web/package.json`, `THIRD-PARTY-NOTICES.md` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `MarkdownViewTests` (9, with the XSS fixture set), `StreamingTextTests` (4), `CitationChipTests` (4), `ChatStoreTests` (8, a scripted event stream), `AssistantSettingsPanelTests` (8); and `ChatPageTests` (9), `AssistantListPageTests` (2), `SourceViewerTests` (3), `AssistantAvatarTests` (9 with the theory, component), `ChatJourneyTests` (1, UI). All pass |
+| Done when | Journey J1 is complete in the browser: `ChatJourneyTests` creates an assistant on the dataset it ingested, sees the answer stream in, hovers its citation for the passage, opens the source, stops an answer, regenerates one, and audits the chat page in both themes |
+| `verify`, every tier with `test-ui`, the coverage gate | All green: unit 2,396 and the web tests (142, and 15 of the TypeScript client), component 511, conformance 928, integration 118, end-to-end 8, security 14, browser journeys 6, architecture 311. `PrismRag.Conversations` 95.35 % of lines and 92.22 % of branches, `PrismRag.Api` 94.25 % and 79.01 %, the web client 92.83 % and 79.67 %; changed lines 909 of 979 (92.85 %) |
+
+**Found on the way.** `streamEvents` of `@prismrag/client` built each attempt from the original request, whose body the first attempt used up, so a POST stream could not be resumed; each attempt now sends a copy. Raw HTML in Markdown was dropped rather than shown as text, as the design asks; a small step turns it into text. A Fluent `Field` gives its id to every control inside it, so the groups of checkboxes are fieldsets. Declaring the image types a route accepts makes routing refuse any other with 415 before the caller is authorized, which the authorization matrix and the isolation suite caught; a streamed route now names its media types in `StreamedBodyMetadata`, which only the description reads (`StreamedBodyTransformer`, which also describes the upload part's body). Links that are not the design system's kept the browser's blue, which fails contrast in the dark theme; they take the theme's link colours. The description of `CompletionEvent` inlines the answer's `MessageDto` without its nullable fields, so the generated types say an answer always has usage and feedback; the web client reads the answer as a `MessageDto`, and the description is to be corrected with the next change of the event.
+
 ### WP-4.9 — OpenAI-compatible API
 
 **State on 2026-11-28:** complete; waits for WP-4.8.
@@ -1825,3 +1845,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-28 | 4.9 | A request without `conversation_id` | Ad-hoc history | Ad-hoc history, and nothing stored: an OpenAI client keeps its own history and sends it with every request. With `conversation_id` the stored conversation continues and the answer names it |
 | 2026-11-28 | 4.9 | The routes in the API description | Not stated | Left out: they follow OpenAI's API, and a `JsonElement` body would clash in the generated .NET client |
 | 2026-11-28 | 4.9 | Where `OpenAIClientCompatibilityTests` runs | The E2E tier | The E2E tier in `PrismRag.Api.Tests`, marked smoke so that the pull-request pipeline runs it; the project holds two tiers and each class names its own |
+| 2026-11-29 | 4.10 | The avatar of an assistant (moved here from WP-4.6) | Shown by the chat UI | `PUT`, `GET` and `DELETE /assistants/{id}/avatar` with the `avatar_blob` column of design 02 §4.6 (schema 1.15), `AssistantDto.HasAvatar`, and the key `ws/{workspace}/avatar/{kind}/{resource}/{version}` added to design 02's blob layout. The image is known by its first bytes, whatever the request calls it; the UI fetches it with the session and workspace, which an image element cannot send. The avatars of users and datasets still wait for their routes |
+| 2026-11-29 | 4.10 | The passage a citation shows on hover | Not stated where it comes from | `SourceRef.Text`: the passage as the model was given it, carried by the `citations` event and kept with the message, so that no request is needed per chip and an answer still shows the passage it was given after the document changes |
+| 2026-11-29 | 4.10 | Visual snapshots light and dark | Snapshots compared | A screenshot of the chat page in each theme under `artifacts/ui`, and the journey checks that the dark theme is darker and passes the audit. Fonts and anti-aliasing differ between Windows and the Linux runner, so the screenshots are not compared with golden files |
+| 2026-11-29 | 4.10 | The basic source viewer | The document preview at the page | A drawer with the passage highlighted, the document's file opened at the cited page in a new tab (the file is fetched with the session and workspace, then shown from memory), and a link to the document's chunks |
+| 2026-11-29 | 4.10 | The paging parameters in the API description | Not described | `PageRequestTransformer` describes `limit`, `cursor`, `sort` and `includeTotal` on every paged list: a route binds them as one value, which the description could not see, so a generated client could not ask for a page |

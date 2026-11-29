@@ -20,6 +20,12 @@ public static class ConversationsErrors
 
     /// <summary>No such message in the conversation.</summary>
     public const string MessageNotFound = "message.not_found";
+
+    /// <summary>An avatar that is not a PNG, JPEG or WebP image of at most 4 MB.</summary>
+    public const string AvatarInvalid = "assistant.avatar_invalid";
+
+    /// <summary>The assistant has no avatar.</summary>
+    public const string AvatarNotFound = "assistant.avatar_not_found";
 }
 
 /// <summary>The kinds of resource of the Conversations module, by which a route asks for its permission.</summary>
@@ -73,6 +79,7 @@ public sealed record AssistantFeatures(bool Citations = true, bool MultiTurn = f
 /// <param name="Warnings">What looks wrong but is allowed, such as a system prompt without <c>{knowledge}</c> for an assistant with datasets.</param>
 /// <param name="CreatedAt">When it was created.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
+/// <param name="HasAvatar">Whether it has an avatar, which <c>GET /assistants/{id}/avatar</c> serves.</param>
 public sealed record AssistantDto(
     AssistantId Id,
     string Name,
@@ -89,7 +96,8 @@ public sealed record AssistantDto(
     UserId OwnerUserId,
     IReadOnlyList<string> Warnings,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool HasAvatar);
 
 /// <summary>An assistant to create, or its settings to replace; a field left out takes its default.</summary>
 /// <param name="Name">Its name, at most 128 characters.</param>

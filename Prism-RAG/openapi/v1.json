@@ -4539,6 +4539,43 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -5030,6 +5067,43 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -5117,6 +5191,17 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -5566,6 +5651,43 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -5926,6 +6048,17 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6483,6 +6616,43 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -6634,6 +6804,43 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -7051,6 +7258,43 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -7531,6 +7775,281 @@
         }
       }
     },
+    "/api/v1/assistants/{assistantId}/avatar": {
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "SetAssistantAvatar",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetAssistantAvatar",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "RemoveAssistantAvatar",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assistants/{assistantId}/conversations": {
       "get": {
         "tags": [
@@ -7544,6 +8063,43 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -7814,6 +8370,43 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -8425,7 +9018,8 @@
           "ownerUserId",
           "warnings",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "hasAvatar"
         ],
         "type": "object",
         "properties": {
@@ -8509,6 +9103,10 @@
             "type": "string",
             "description": "When it last changed.",
             "format": "date-time"
+          },
+          "hasAvatar": {
+            "type": "boolean",
+            "description": "Whether it has an avatar, which \u0060GET /assistants/{id}/avatar\u0060 serves."
           }
         },
         "additionalProperties": false,
@@ -9269,7 +9867,8 @@
                 "pages",
                 "positions",
                 "score",
-                "sourceUrl"
+                "sourceUrl",
+                "text"
               ],
               "type": "object",
               "properties": {
@@ -9340,6 +9939,13 @@
                   ],
                   "description": "Where it came from.",
                   "format": "uri"
+                },
+                "text": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
                 }
               },
               "additionalProperties": false,
@@ -9551,7 +10157,8 @@
                     "pages",
                     "positions",
                     "score",
-                    "sourceUrl"
+                    "sourceUrl",
+                    "text"
                   ],
                   "type": "object",
                   "properties": {
@@ -9622,6 +10229,13 @@
                       ],
                       "description": "Where it came from.",
                       "format": "uri"
+                    },
+                    "text": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
                     }
                   },
                   "additionalProperties": false,
@@ -12809,7 +13423,8 @@
           "pages",
           "positions",
           "score",
-          "sourceUrl"
+          "sourceUrl",
+          "text"
         ],
         "type": "object",
         "properties": {
@@ -12880,10 +13495,21 @@
             ],
             "description": "Where it came from.",
             "format": "uri"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
           }
         },
         "additionalProperties": false,
         "description": "A source an answer cites."
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       },
       "SystemInfo": {
         "required": [

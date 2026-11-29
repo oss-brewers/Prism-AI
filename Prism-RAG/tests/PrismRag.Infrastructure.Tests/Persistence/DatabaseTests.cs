@@ -291,8 +291,8 @@ public sealed class SchemaVersionGuardTests(PostgresFixture server)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory]
+    [InlineData("1.16")]
     [InlineData("1.15")]
-    [InlineData("1.14")]
     public async Task Start__same_major_at_or_after__starts(string recorded)
     {
         var guard = await GuardAsync(recorded);

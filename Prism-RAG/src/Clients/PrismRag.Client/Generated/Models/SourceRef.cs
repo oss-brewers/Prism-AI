@@ -81,6 +81,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string SourceUrl { get; set; }
 #endif
+        /// <summary>The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Text { get; set; }
+#nullable restore
+#else
+        public string Text { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -109,6 +117,7 @@ namespace PrismRag.Client.Generated.Models
                 { "positions", n => { Positions = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "score", n => { Score = n.GetDoubleValue(); } },
                 { "sourceUrl", n => { SourceUrl = n.GetStringValue(); } },
+                { "text", n => { Text = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -128,6 +137,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<UntypedNode>("positions", Positions);
             writer.WriteDoubleValue("score", Score);
             writer.WriteStringValue("sourceUrl", SourceUrl);
+            writer.WriteStringValue("text", Text);
         }
     }
 }

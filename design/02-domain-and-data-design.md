@@ -304,6 +304,7 @@ Keys are opaque to callers (`BlobKey` is built by helper factories). Layout:
 | `ws/{workspace}/doc/{document}/stage/{stage}/{key}/{file}` | Stage results (`parsed.json`, `chunks.jsonl`), Brotli-compressed with the SHA-256 of their content, under the idempotency key of the stage's work (document 05, section 1) | With the document; retiring a generation removes the results no remaining generation refers to |
 | `ws/{workspace}/doc/{document}/img/{hash}.{ext}` | Extracted images, chunk images, page thumbnails | With the document |
 | `ws/{workspace}/artifact/{artifact}/…` | Large artifact bodies | With the artifact |
+| `ws/{workspace}/avatar/{kind}/{resource}/{version}` | Avatars (an assistant's from WP-4.10), a new key for each new image | Until replaced or removed |
 | `ws/{workspace}/run/{run}/…` | Run attachments, generated files, large state values | Run retention |
 | `ws/{workspace}/tmp/{id}` | Resumable upload parts, test-run outputs | 24 hours |
 | `platform/models/{pack}/{file}` | Layout model packs | Until replaced |

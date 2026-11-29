@@ -203,6 +203,33 @@ describe('StreamEventsTests', () => {
     expect(requests.map((sent) => sent.headers.get('Last-Event-ID'))).toEqual(['6', '7']);
   });
 
+  it('resumes a POST stream with its body, as a completion is resumed', async () => {
+    let call = 0;
+    const bodies: string[] = [];
+    const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      call += 1;
+      bodies.push(await (input instanceof Request ? input : new Request(input, init)).text());
+      return new Response(
+        call === 1
+          ? eventStream(['id: 1\nevent: content.delta\ndata: {"text":"A"}\n\n', new Error('dropped')])
+          : eventStream(['id: 2\nevent: content.delta\ndata: {"text":"B"}\n\n']),
+      );
+    };
+    const post = new Request('https://rag.example.com/api/v1/assistants/a1/completions', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'Leave?', conversation: 'c1' }),
+    });
+
+    const texts = [];
+    for await (const event of streamEvents<{ text: string }>(post, { fetch })) {
+      texts.push(event.data.text);
+    }
+
+    expect(texts).toEqual(['A', 'B']);
+    expect(bodies).toEqual([bodies[0], bodies[0]]);
+    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ question: 'Leave?', conversation: 'c1' });
+  });
+
   it('stops reading when aborted', async () => {
     const controller = new AbortController();
     const { fetch } = recordingFetch(

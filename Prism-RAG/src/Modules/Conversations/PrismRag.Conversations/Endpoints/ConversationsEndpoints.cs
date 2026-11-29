@@ -24,6 +24,9 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
     /// <summary>The scope a key needs for assistants: they are what it chats with.</summary>
     public const string ChatScope = "chat:use";
 
+    /// <summary>The images an avatar may be.</summary>
+    private static readonly string[] _avatarMediaTypes = ["image/png", "image/jpeg", "image/webp"];
+
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var assistants = endpoints.MapApiGroup("assistants", "Conversations").Protected();
@@ -36,6 +39,13 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
             .RequirePermission(Permission.Delete, ChatScope, ConversationsResources.Assistant).Audited("assistant.delete", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
         assistants.MapPost("/{assistantId}:duplicate", DuplicateAsync).WithName("DuplicateAssistant").Produces<AssistantDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Create, ChatScope, ConversationsResources.Assistant);
+        assistants.MapPut("/{assistantId}/avatar", SetAvatarAsync).WithName("SetAssistantAvatar").Produces<AssistantDto>()
+            .RequirePermission(Permission.Edit, ChatScope, ConversationsResources.Assistant).WithStreamedBody(_ => AssistantAvatars.MaximumBytes + 1, [.. _avatarMediaTypes, "application/octet-stream"])
+            .Audited("assistant.avatar", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
+        assistants.MapGet("/{assistantId}/avatar", GetAvatarAsync).WithName("GetAssistantAvatar").Produces<Stream>(StatusCodes.Status200OK, _avatarMediaTypes[0], _avatarMediaTypes[1..])
+            .RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        assistants.MapDelete("/{assistantId}/avatar", RemoveAvatarAsync).WithName("RemoveAssistantAvatar").Produces<AssistantDto>()
+            .RequirePermission(Permission.Edit, ChatScope, ConversationsResources.Assistant).Audited("assistant.avatar", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
 
         var conversations = endpoints.MapApiGroup("assistants/{assistantId}/conversations", "Conversations").Protected();
         conversations.MapGet("/", ListConversationsAsync).WithName("ListConversations").Produces<Page<ConversationDto>>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
@@ -107,6 +117,25 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
 
     private static async Task<IResult> DuplicateAsync(string assistantId, DuplicateAssistantRequest? request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
         Versioned(await dispatcher.SendAsync(new DuplicateAssistantCommand(Workspace(workspace), Assistant(assistantId), request ?? new DuplicateAssistantRequest()), context.RequestAborted).ConfigureAwait(false), context, StatusCodes.Status201Created);
+
+    private static async Task<IResult> SetAvatarAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        Versioned(await dispatcher.SendAsync(new SetAssistantAvatarCommand(Workspace(workspace), Assistant(assistantId), context.Request.Body), context.RequestAborted).ConfigureAwait(false), context);
+
+    private static async Task<IResult> RemoveAvatarAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        Versioned(await dispatcher.SendAsync(new RemoveAssistantAvatarCommand(Workspace(workspace), Assistant(assistantId)), context.RequestAborted).ConfigureAwait(false), context);
+
+    // The image is the caller's own, so a cache may keep it for them only; its version is its tag.
+    private static async Task<IResult> GetAvatarAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    {
+        var found = await dispatcher.QueryAsync(new GetAssistantAvatarQuery(Workspace(workspace), Assistant(assistantId)), context.RequestAborted).ConfigureAwait(false);
+        if (found.IsFailure)
+        {
+            return found.Error.ToProblem();
+        }
+
+        context.Response.Headers.CacheControl = "private, max-age=3600";
+        return Results.File(found.Value.Content, found.Value.MediaType, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{found.Value.Version}\""));
+    }
 
     private static async Task<IResult> DeleteAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
     {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Storage;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
 using PrismRag.Conversations.Infrastructure;
@@ -59,7 +60,8 @@ internal static class Assistants
         assistant.OwnerUserId,
         assistant.Warnings,
         assistant.CreatedAt,
-        assistant.UpdatedAt);
+        assistant.UpdatedAt,
+        assistant.AvatarBlob is not null);
 
     public static VersionedAssistant Versioned(ConversationsDbContext context, Assistant assistant) =>
         new(ToDto(assistant), ConcurrencyToken.Of(context, assistant) ?? 0);
@@ -175,7 +177,7 @@ internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWo
     }
 }
 
-internal sealed class DuplicateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, TimeProvider timeProvider) : ICommandHandler<DuplicateAssistantCommand, VersionedAssistant>
+internal sealed class DuplicateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IBlobStore blobs, TimeProvider timeProvider) : ICommandHandler<DuplicateAssistantCommand, VersionedAssistant>
 {
     public async Task<Result<VersionedAssistant>> HandleAsync(DuplicateAssistantCommand command, CancellationToken cancellationToken)
     {
@@ -184,10 +186,19 @@ internal sealed class DuplicateAssistantHandler(ConversationsDbContext context, 
             return Assistants.NotFound;
         }
 
-        var copy = original.Duplicate(AssistantId.New(new IdFactory(timeProvider)), command.Request.Name, timeProvider.GetUtcNow());
+        var ids = new IdFactory(timeProvider);
+        var copy = original.Duplicate(AssistantId.New(ids), command.Request.Name, timeProvider.GetUtcNow());
         if (copy.IsFailure)
         {
             return copy.Error;
+        }
+
+        // The copy's avatar is an image of its own, so that changing either leaves the other's as it was.
+        if (original.AvatarBlob is { } avatar && BlobKey.TryParse(avatar, out var source) && await blobs.HeadAsync(source, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            var key = AssistantAvatars.NewKey(command.Workspace, copy.Value.Id, ids);
+            await blobs.CopyAsync(source, key, cancellationToken).ConfigureAwait(false);
+            copy.Value.ChangeAvatar(key.Value, timeProvider.GetUtcNow());
         }
 
         context.Assistants.Add(copy.Value);

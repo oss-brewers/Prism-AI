@@ -76,6 +76,7 @@ internal sealed class AssistantConfiguration : IEntityTypeConfiguration<Assistan
         builder.Property(assistant => assistant.Variables).AsJson();
         builder.Property(assistant => assistant.Retrieval).AsJson();
         builder.Property(assistant => assistant.Features).AsJson();
+        builder.Property(assistant => assistant.AvatarBlob).HasMaxLength(1024);
 
         // An assistant is private to its creator (FR-ID-023): every list is the creator's, the newest first.
         builder.HasIndex(assistant => new { assistant.WorkspaceId, assistant.OwnerUserId, assistant.CreatedAt }).HasFilter("deleted_at IS NULL");

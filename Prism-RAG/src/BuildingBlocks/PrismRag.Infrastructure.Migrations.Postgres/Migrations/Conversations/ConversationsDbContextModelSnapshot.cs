@@ -28,6 +28,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Conversations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AvatarBlob")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("avatar_blob");
+
                     b.Property<string>("ChatModel")
                         .IsRequired()
                         .HasMaxLength(500)

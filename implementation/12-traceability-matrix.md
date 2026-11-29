@@ -130,14 +130,14 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-CHAT-001…005, 020 | 4.6, 4.8 | `AssistantTests`, `AssistantCommandsTests`, `ListAssistantsTests`, `CompletionServiceTests`, `VariableContextProviderTests`, `KnowledgeContextProviderTests` |
+| FR-CHAT-001…005, 020 | 4.6, 4.8, 4.10 | `AssistantTests`, `AssistantCommandsTests`, `ListAssistantsTests`, `AssistantAvatarTests`, `CompletionServiceTests`, `VariableContextProviderTests`, `KnowledgeContextProviderTests`, `AssistantSettingsPanelTests`, `AssistantListPageTests`, `ChatJourneyTests` |
 | FR-CHAT-006 | 5.10 | `MultiTurnRewriteStepTests` |
-| FR-CHAT-007, 008 | 4.5, 4.8 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests` |
-| FR-CHAT-009, 010 | 4.8, 2.4 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `CompletionEndpointTests`, `KnowledgeFormatterTests`, `AgentFactoryTests`, `MessageFitterTests` |
+| FR-CHAT-007, 008 | 4.5, 4.8, 4.10 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests`, `CitationChipTests`, `ChatJourneyTests` |
+| FR-CHAT-009, 010 | 4.8, 2.4, 4.10 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `CompletionEndpointTests`, `KnowledgeFormatterTests`, `AgentFactoryTests`, `MessageFitterTests`, `ChatStoreTests`, `StreamingTextTests`, `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
 | FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
 | FR-CHAT-013, 019 | 6.14 | `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `WidgetScriptTests` |
-| FR-CHAT-014 | 4.7, 4.8 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate, edit and resend) |
+| FR-CHAT-014 | 4.7, 4.8, 4.10 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate, edit and resend), `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-015 | 4.7, 6.14 | `ConversationTests`, `ConversationCommandsTests`, `ConversationHistoryProviderTests`, `FeedbackExportTests` |
 | FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
 | FR-CHAT-021 | 4.8, 4.10 | `CompletionEventProjectorTests` (the output sanitizer), `PromptInjectionBaselineTests`, `MarkdownViewTests`, `ChatStoreTests` |
@@ -260,7 +260,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PORT-006 | 9.6 | `<Storage>BlobStoreConformance`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
 | NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests` |
-| NFR-UX-001…007 | 1.12, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
+| NFR-UX-001…007 | 1.12, 4.10, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `ChatJourneyTests` (axe on the chat page in both themes), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
 | NFR-COMP-001 | 9.12 | `ApiDeprecationTests`, `openapi-check` |
 | NFR-COMP-002 | 6.3, 9.12 | `ImportExportTests`, `CanvasImportCompatibilityTests` |
 | NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `UpgradeTests` |

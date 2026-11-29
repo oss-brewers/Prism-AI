@@ -17,7 +17,7 @@ public class CompletionsHost(PostgresFixture server) : ConversationsHost(server)
     public ScriptedCompletions Script { get; } = new();
 
     /// <summary>The chat clients the next completions take, in order.</summary>
-    public System.Collections.Concurrent.ConcurrentQueue<ScriptedChatClient> Chats => Script.Chats;
+    public System.Collections.Concurrent.ConcurrentQueue<Microsoft.Extensions.AI.IChatClient> Chats => Script.Chats;
 
     /// <summary>How many completions asked for a chat client.</summary>
     public int ChatRequests => Script.ChatRequests;

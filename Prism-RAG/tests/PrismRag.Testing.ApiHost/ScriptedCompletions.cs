@@ -14,8 +14,8 @@ namespace PrismRag.Testing.ApiHost;
 
 /// <summary>
 /// The answers of assistants scripted on an API test host: each completion takes the next <see cref="ScriptedChatClient"/>
-/// of <see cref="Chats"/>, and retrieval answers from <see cref="Knowledge"/>. Everything else, the citations' embeddings
-/// included, is the real product. <see cref="Configure"/> applies it to the host's builder.
+/// of <see cref="Chats"/>, and retrieval answers from <see cref="Knowledge"/> unless <see cref="ScriptRetrieval"/> is off.
+/// Everything else, the citations' embeddings included, is the real product. <see cref="Configure"/> applies it to the host's builder.
 /// </summary>
 public sealed class ScriptedCompletions
 {
@@ -24,14 +24,17 @@ public sealed class ScriptedCompletions
 
     private int _chatRequests;
 
-    /// <summary>The chat clients the next completions take, in order.</summary>
-    public ConcurrentQueue<ScriptedChatClient> Chats { get; } = new();
+    /// <summary>The chat clients the next completions take, in order; usually <see cref="ScriptedChatClient"/>s.</summary>
+    public ConcurrentQueue<IChatClient> Chats { get; } = new();
 
     /// <summary>How many completions asked for a chat client.</summary>
     public int ChatRequests => Volatile.Read(ref _chatRequests);
 
     /// <summary>What retrieval answers.</summary>
     public ScriptedKnowledge Knowledge { get; } = new();
+
+    /// <summary>Whether retrieval answers from <see cref="Knowledge"/> (the default) or is the product's own, over ingested documents.</summary>
+    public bool ScriptRetrieval { get; init; } = true;
 
     /// <summary>The context window the chat model states; its own when null.</summary>
     public int? ContextWindow { get; set; }
@@ -53,8 +56,11 @@ public sealed class ScriptedCompletions
         var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IModelResolver));
         services.Remove(resolver);
         services.AddScoped<IModelResolver>(provider => new ScriptedChatResolver((IModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
-        services.RemoveAll<IRetrievalService>();
-        services.AddScoped<IRetrievalService>(_ => Knowledge);
+        if (ScriptRetrieval)
+        {
+            services.RemoveAll<IRetrievalService>();
+            services.AddScoped<IRetrievalService>(_ => Knowledge);
+        }
     }
 
     /// <summary>Queues a chat client that answers with the text; it reports the tokens it counted as its usage.</summary>

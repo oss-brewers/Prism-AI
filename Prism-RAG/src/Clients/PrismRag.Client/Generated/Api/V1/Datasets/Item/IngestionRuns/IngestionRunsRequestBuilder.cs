@@ -22,7 +22,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public IngestionRunsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/ingestion-runs{?from*,status*,to*}", pathParameters)
+        public IngestionRunsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/ingestion-runs{?cursor*,from*,includeTotal*,limit*,sort*,status*,to*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,7 +30,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public IngestionRunsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/ingestion-runs{?from*,status*,to*}", rawUrl)
+        public IngestionRunsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/ingestion-runs{?cursor*,from*,includeTotal*,limit*,sort*,status*,to*}", rawUrl)
         {
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.PageOfIngestionRunDto"/></returns>
@@ -91,10 +91,36 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns
         public partial class IngestionRunsRequestBuilderGetQueryParameters 
         #pragma warning restore CS1591
         {
+            /// <summary>The cursor of the next page, as the previous page gave it; the first page when not given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("cursor")]
+            public string? Cursor { get; set; }
+#nullable restore
+#else
+            [QueryParameter("cursor")]
+            public string Cursor { get; set; }
+#endif
             #pragma warning disable CS1591
             [QueryParameter("from")]
             public DateTimeOffset? From { get; set; }
             #pragma warning restore CS1591
+            /// <summary>Whether the page carries the number of items of the whole list.</summary>
+            [QueryParameter("includeTotal")]
+            public bool? IncludeTotal { get; set; }
+            /// <summary>How many items a page holds, from 1 to 200; 50 when not given.</summary>
+            [QueryParameter("limit")]
+            public int? Limit { get; set; }
+            /// <summary>The fields to order by, separated by commas, each with `-` before it for descending order.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("sort")]
+            public string? Sort { get; set; }
+#nullable restore
+#else
+            [QueryParameter("sort")]
+            public string Sort { get; set; }
+#endif
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
             #pragma warning disable CS1591

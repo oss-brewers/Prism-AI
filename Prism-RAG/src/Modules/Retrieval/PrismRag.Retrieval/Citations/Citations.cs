@@ -491,7 +491,7 @@ internal sealed class CitationService(IModelResolver models, AnalyzerRegistry an
         var citations = cited.Select(entry => new CitationSpan(sentences[entry.Key].Start, sentences[entry.Key].End, [.. entry.Value])).ToList();
         var sourceRefs = citations.SelectMany(citation => citation.Sources).Distinct().Order()
             .Select(id => registry.Find(id)!)
-            .Select(source => new SourceRef(source.Id, source.Kind, source.ChunkId, source.Document, source.DocumentName, source.Dataset, source.Pages, source.Positions, source.Score, source.SourceUrl))
+            .Select(source => new SourceRef(source.Id, source.Kind, source.ChunkId, source.Document, source.DocumentName, source.Dataset, source.Pages, source.Positions, source.Score, source.SourceUrl, source.Text))
             .ToList();
         return new CitedAnswer(parsed.Text, citations, sourceRefs);
     }

@@ -215,7 +215,7 @@ PrismRag.Retrieval.Contracts.SourceRef.ChunkId.get -> string?
 PrismRag.Retrieval.Contracts.SourceRef.ChunkId.init -> void
 PrismRag.Retrieval.Contracts.SourceRef.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
 PrismRag.Retrieval.Contracts.SourceRef.Dataset.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.Deconstruct(out int Id, out string! Kind, out string? ChunkId, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? DocumentName, out PrismRag.SharedKernel.Ids.DatasetId? Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out double? Score, out System.Uri? SourceUrl) -> void
+PrismRag.Retrieval.Contracts.SourceRef.Deconstruct(out int Id, out string! Kind, out string? ChunkId, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? DocumentName, out PrismRag.SharedKernel.Ids.DatasetId? Dataset, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out double? Score, out System.Uri? SourceUrl, out string? Text) -> void
 PrismRag.Retrieval.Contracts.SourceRef.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
 PrismRag.Retrieval.Contracts.SourceRef.Document.init -> void
 PrismRag.Retrieval.Contracts.SourceRef.DocumentName.get -> string?
@@ -231,9 +231,11 @@ PrismRag.Retrieval.Contracts.SourceRef.Positions.get -> object?
 PrismRag.Retrieval.Contracts.SourceRef.Positions.init -> void
 PrismRag.Retrieval.Contracts.SourceRef.Score.get -> double?
 PrismRag.Retrieval.Contracts.SourceRef.Score.init -> void
-PrismRag.Retrieval.Contracts.SourceRef.SourceRef(int Id, string! Kind, string? ChunkId, PrismRag.SharedKernel.Ids.DocumentId? Document, string? DocumentName, PrismRag.SharedKernel.Ids.DatasetId? Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, double? Score, System.Uri? SourceUrl) -> void
+PrismRag.Retrieval.Contracts.SourceRef.SourceRef(int Id, string! Kind, string? ChunkId, PrismRag.SharedKernel.Ids.DocumentId? Document, string? DocumentName, PrismRag.SharedKernel.Ids.DatasetId? Dataset, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, double? Score, System.Uri? SourceUrl, string? Text) -> void
 PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.get -> System.Uri?
 PrismRag.Retrieval.Contracts.SourceRef.SourceUrl.init -> void
+PrismRag.Retrieval.Contracts.SourceRef.Text.get -> string?
+PrismRag.Retrieval.Contracts.SourceRef.Text.init -> void
 PrismRag.Retrieval.Contracts.SuppliedSource
 PrismRag.Retrieval.Contracts.SuppliedSource.<Clone>$() -> PrismRag.Retrieval.Contracts.SuppliedSource!
 PrismRag.Retrieval.Contracts.SuppliedSource.ChunkId.get -> string?

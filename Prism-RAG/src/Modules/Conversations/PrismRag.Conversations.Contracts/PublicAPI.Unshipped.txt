@@ -16,6 +16,8 @@ const PrismRag.Conversations.Contracts.CompletionEvents.Started = "message.start
 const PrismRag.Conversations.Contracts.CompletionEvents.Usage = "usage" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.AssistantInvalid = "assistant.invalid" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.AssistantNotFound = "assistant.not_found" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.AvatarInvalid = "assistant.avatar_invalid" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.AvatarNotFound = "assistant.avatar_not_found" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.ConversationInvalid = "conversation.invalid" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.ConversationNotFound = "conversation.not_found" -> string!
 const PrismRag.Conversations.Contracts.ConversationsErrors.MessageNotFound = "message.not_found" -> string!
@@ -101,14 +103,14 @@ override PrismRag.Conversations.Contracts.RenameConversationRequest.GetHashCode(
 override PrismRag.Conversations.Contracts.RenameConversationRequest.ToString() -> string!
 PrismRag.Conversations.Contracts.AssistantDto
 PrismRag.Conversations.Contracts.AssistantDto.<Clone>$() -> PrismRag.Conversations.Contracts.AssistantDto!
-PrismRag.Conversations.Contracts.AssistantDto.AssistantDto(PrismRag.SharedKernel.Ids.AssistantId Id, string! Name, string? Description, string! ChatModel, PrismRag.Conversations.Contracts.GenerationSettings! Generation, string? Greeting, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, string! SystemPrompt, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>! Variables, PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, string? EmptyResponse, PrismRag.Conversations.Contracts.AssistantFeatures! Features, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.Collections.Generic.IReadOnlyList<string!>! Warnings, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Conversations.Contracts.AssistantDto.AssistantDto(PrismRag.SharedKernel.Ids.AssistantId Id, string! Name, string? Description, string! ChatModel, PrismRag.Conversations.Contracts.GenerationSettings! Generation, string? Greeting, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, string! SystemPrompt, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>! Variables, PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, string? EmptyResponse, PrismRag.Conversations.Contracts.AssistantFeatures! Features, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.Collections.Generic.IReadOnlyList<string!>! Warnings, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, bool HasAvatar) -> void
 PrismRag.Conversations.Contracts.AssistantDto.ChatModel.get -> string!
 PrismRag.Conversations.Contracts.AssistantDto.ChatModel.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Conversations.Contracts.AssistantDto.CreatedAt.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
 PrismRag.Conversations.Contracts.AssistantDto.Datasets.init -> void
-PrismRag.Conversations.Contracts.AssistantDto.Deconstruct(out PrismRag.SharedKernel.Ids.AssistantId Id, out string! Name, out string? Description, out string! ChatModel, out PrismRag.Conversations.Contracts.GenerationSettings! Generation, out string? Greeting, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, out string! SystemPrompt, out System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>! Variables, out PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, out string? EmptyResponse, out PrismRag.Conversations.Contracts.AssistantFeatures! Features, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.Collections.Generic.IReadOnlyList<string!>! Warnings, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Conversations.Contracts.AssistantDto.Deconstruct(out PrismRag.SharedKernel.Ids.AssistantId Id, out string! Name, out string? Description, out string! ChatModel, out PrismRag.Conversations.Contracts.GenerationSettings! Generation, out string? Greeting, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, out string! SystemPrompt, out System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.PromptVariable!>! Variables, out PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, out string? EmptyResponse, out PrismRag.Conversations.Contracts.AssistantFeatures! Features, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.Collections.Generic.IReadOnlyList<string!>! Warnings, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out bool HasAvatar) -> void
 PrismRag.Conversations.Contracts.AssistantDto.Description.get -> string?
 PrismRag.Conversations.Contracts.AssistantDto.Description.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.EmptyResponse.get -> string?
@@ -120,6 +122,8 @@ PrismRag.Conversations.Contracts.AssistantDto.Generation.get -> PrismRag.Convers
 PrismRag.Conversations.Contracts.AssistantDto.Generation.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.Greeting.get -> string?
 PrismRag.Conversations.Contracts.AssistantDto.Greeting.init -> void
+PrismRag.Conversations.Contracts.AssistantDto.HasAvatar.get -> bool
+PrismRag.Conversations.Contracts.AssistantDto.HasAvatar.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.Id.get -> PrismRag.SharedKernel.Ids.AssistantId
 PrismRag.Conversations.Contracts.AssistantDto.Id.init -> void
 PrismRag.Conversations.Contracts.AssistantDto.Name.get -> string!

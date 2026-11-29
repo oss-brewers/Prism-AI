@@ -37,7 +37,14 @@ public sealed record EndpointClassMetadata(EndpointClass Class);
 /// enforces its own as it reads (a body over <paramref name="Limit"/> is refused with 413 before it is read at all).
 /// </summary>
 /// <param name="Limit">The largest body the route accepts, read from the request's services.</param>
-public sealed record StreamedBodyMetadata(Func<IServiceProvider, long> Limit);
+public sealed record StreamedBodyMetadata(Func<IServiceProvider, long> Limit)
+{
+    /// <summary>
+    /// The media types the API description gives the body; <c>application/octet-stream</c> by default. They describe the
+    /// body only: unlike declared accepted types, they never refuse a request before it is authorized.
+    /// </summary>
+    public IReadOnlyList<string> ContentTypes { get; init; } = ["application/octet-stream"];
+}
 
 /// <summary>Declares a route with a streamed body.</summary>
 public static class StreamedBodyExtensions
@@ -46,6 +53,11 @@ public static class StreamedBodyExtensions
     public static TBuilder WithStreamedBody<TBuilder>(this TBuilder builder, Func<IServiceProvider, long> limit)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new StreamedBodyMetadata(limit));
+
+    /// <summary>The route streams its body of one of the media types given, up to the limit given.</summary>
+    public static TBuilder WithStreamedBody<TBuilder>(this TBuilder builder, Func<IServiceProvider, long> limit, IReadOnlyList<string> contentTypes)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(new StreamedBodyMetadata(limit) { ContentTypes = contentTypes });
 }
 
 /// <summary>The runtime settings of the API conventions (design document 07, section 6: limits are runtime settings).</summary>

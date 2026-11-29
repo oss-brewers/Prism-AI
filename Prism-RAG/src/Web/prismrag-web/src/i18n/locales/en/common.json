@@ -17,6 +17,7 @@
     "theme": "Dark theme",
     "models": "Model providers",
     "datasets": "Datasets",
+    "chat": "Chat",
     "status": "System status"
   },
   "error": {

@@ -3,6 +3,8 @@ import {
   RendererProvider,
   Toaster,
   createDOMRenderer,
+  makeStyles,
+  tokens,
   webDarkTheme,
   webLightTheme,
   type GriffelRenderer,
@@ -14,6 +16,17 @@ import { I18nextProvider } from 'react-i18next';
 import { i18n } from '@/i18n/i18n';
 
 import { useTheme } from './theme';
+
+/**
+ * Links that are not the design system's own, such as the router's, take its link colours, which meet the contrast of
+ * both themes; the browser's default blue does not on the dark one.
+ */
+const useStyles = makeStyles({
+  root: {
+    '& a': { color: tokens.colorBrandForegroundLink },
+    '& a:hover': { color: tokens.colorBrandForegroundLinkHover },
+  },
+});
 
 /** The identifier of the application's toaster, for the pages that announce an outcome. */
 export const toasterId = 'prismrag-toaster';
@@ -47,18 +60,26 @@ interface AppProvidersProps {
 export function AppProviders({ children, queryClient }: AppProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
   const [renderer] = useState(() => createStyleRenderer());
-  const dark = useTheme((state) => state.dark);
 
   return (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <RendererProvider renderer={renderer} targetDocument={document}>
-          <FluentProvider theme={dark ? webDarkTheme : webLightTheme}>
-            {children}
-            <Toaster toasterId={toasterId} />
-          </FluentProvider>
+          <ThemedProvider>{children}</ThemedProvider>
         </RendererProvider>
       </QueryClientProvider>
     </I18nextProvider>
+  );
+}
+
+/** The design system with the user's theme, inside the style renderer, so that its own styles carry the nonce too. */
+function ThemedProvider({ children }: { readonly children: ReactNode }) {
+  const dark = useTheme((state) => state.dark);
+  const styles = useStyles();
+  return (
+    <FluentProvider theme={dark ? webDarkTheme : webLightTheme} className={styles.root}>
+      {children}
+      <Toaster toasterId={toasterId} />
+    </FluentProvider>
   );
 }

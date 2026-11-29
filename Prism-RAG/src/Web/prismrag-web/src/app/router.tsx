@@ -104,6 +104,27 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
             return { Component: RetrievalTestPage };
           },
         },
+        {
+          path: 'chat',
+          lazy: async () => {
+            const { AssistantListPage } = await import('@/features/chat/AssistantListPage');
+            return { Component: AssistantListPage };
+          },
+        },
+        {
+          path: 'chat/:assistantId/settings',
+          lazy: async () => {
+            const { AssistantSettingsPanel } = await import('@/features/chat/AssistantSettingsPanel');
+            return { Component: AssistantSettingsPanel };
+          },
+        },
+        {
+          path: 'chat/:assistantId/:conversationId?',
+          lazy: async () => {
+            const { ChatPage } = await import('@/features/chat/ChatPage');
+            return { Component: ChatPage };
+          },
+        },
         ...(flags.administration
           ? [
               {

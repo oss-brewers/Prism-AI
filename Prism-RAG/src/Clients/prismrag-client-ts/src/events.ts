@@ -42,7 +42,10 @@ export async function* streamEvents<T = unknown>(
       headers.set('Last-Event-ID', lastEventId);
     }
 
-    const response = await fetchImplementation(new Request(request, { headers, signal: options.signal ?? null }));
+    // Each attempt sends a copy, so that the body of a POST is still there to send again when the stream is resumed.
+    const response = await fetchImplementation(
+      new Request(request.clone(), { headers, signal: options.signal ?? null }),
+    );
     // A stream refused before it began, such as a test prompt to a model that is down, says why in a problem document.
     if (!response.ok) {
       throw await apiErrorOf(response);

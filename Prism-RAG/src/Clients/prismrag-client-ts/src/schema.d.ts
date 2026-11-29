@@ -1107,6 +1107,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistants/{assistantId}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAssistantAvatar"];
+        put: operations["SetAssistantAvatar"];
+        post?: never;
+        delete: operations["RemoveAssistantAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistants/{assistantId}/conversations": {
         parameters: {
             query?: never;
@@ -1280,6 +1296,8 @@ export interface components {
              * @description When it last changed.
              */
             updatedAt: string;
+            /** @description Whether it has an avatar, which `GET /assistants/{id}/avatar` serves. */
+            hasAvatar: boolean;
         };
         /** @description What an assistant does beside answering. */
         AssistantFeatures: {
@@ -1607,6 +1625,8 @@ export interface components {
                  * @description Where it came from.
                  */
                 sourceUrl: null | string;
+                /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+                text: null | string;
             }[];
             /** @description The tokens an answer took. */
             usage?: {
@@ -1716,6 +1736,8 @@ export interface components {
                      * @description Where it came from.
                      */
                     sourceUrl: null | string;
+                    /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+                    text: null | string;
                 }[];
                 /** @description What a user thought of an answer. */
                 feedback: {
@@ -3007,7 +3029,11 @@ export interface components {
              * @description Where it came from.
              */
             sourceUrl: null | string;
+            /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+            text: null | string;
         };
+        /** Format: binary */
+        Stream: string;
         SystemInfo: {
             product: string;
             version: string;
@@ -7084,6 +7110,14 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path?: never;
@@ -7491,6 +7525,14 @@ export interface operations {
             query?: {
                 search?: string;
                 status?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path: {
@@ -7567,7 +7609,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
         responses: {
             /** @description Created */
             201: {
@@ -7906,6 +7952,14 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path: {
@@ -8188,7 +8242,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -8603,6 +8661,14 @@ export interface operations {
                 status?: string;
                 from?: string;
                 to?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path: {
@@ -8737,6 +8803,14 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path?: never;
@@ -9081,6 +9155,14 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
             };
             header?: never;
             path?: never;
@@ -9487,9 +9569,228 @@ export interface operations {
             };
         };
     };
-    ListConversations: {
+    GetAssistantAvatar: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": components["schemas"]["Stream"];
+                    "image/jpeg": components["schemas"]["Stream"];
+                    "image/webp": components["schemas"]["Stream"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetAssistantAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/webp": string;
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RemoveAssistantAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListConversations: {
+        parameters: {
+            query?: {
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
+            };
             header?: never;
             path: {
                 assistantId: string;
@@ -9698,7 +9999,16 @@ export interface operations {
     };
     GetConversation: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
+            };
             header?: never;
             path: {
                 assistantId: string;

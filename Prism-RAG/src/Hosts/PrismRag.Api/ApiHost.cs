@@ -64,6 +64,8 @@ internal static class ApiHost
         {
             options.AddDocumentTransformer<PrismRagOpenApiTransformer>();
             options.AddOperationTransformer<AlternateResponseTransformer>();
+            options.AddOperationTransformer<PageRequestTransformer>();
+            options.AddOperationTransformer<StreamedBodyTransformer>();
             options.AddSchemaTransformer<StronglyTypedIdSchemaTransformer>();
 
             // An id is written in place as a string, not as a shared component: a generated client would otherwise
