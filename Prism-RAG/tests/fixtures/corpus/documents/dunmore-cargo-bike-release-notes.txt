@@ -1,0 +1,7 @@
+Dunmore Cargo Bike release notes
+
+Firmware 2.3.8 for the Dunmore Cargo Bike was released in April 2026.
+
+The update fixes a display that dimmed at random and adds a child lock.
+
+Install updates from the Dunmore Home app.

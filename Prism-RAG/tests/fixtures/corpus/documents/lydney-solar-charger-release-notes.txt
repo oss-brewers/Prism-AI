@@ -1,0 +1,7 @@
+Lydney Solar Charger release notes
+
+Firmware 4.1.12 for the Lydney Solar Charger was released in December 2026.
+
+The update fixes a clock that drifted after a power cut and adds an energy report each week.
+
+Install updates from the Lydney Home app.

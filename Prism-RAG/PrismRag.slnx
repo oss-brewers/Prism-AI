@@ -102,6 +102,8 @@
     <Project Path="tests/PrismRag.Conformance.Tests/PrismRag.Conformance.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
+    <Project Path="tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
+    <Project Path="tests/PrismRag.Evaluation.Tests/PrismRag.Evaluation.Tests.csproj" />
     <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
     <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />

@@ -1,0 +1,7 @@
+Bexley Air Purifier release notes
+
+Firmware 3.1.7 for the Bexley Air Purifier was released in February 2026.
+
+The update fixes a clock that drifted after a power cut and adds an energy report each week.
+
+Install updates from the Bexley Home app.

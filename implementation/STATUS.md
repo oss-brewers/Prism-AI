@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 7 | 0 | 0 | 2 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 8 | 0 | 0 | 1 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **41** | **0** | **0** | **75** |
+| **Total** |  | **131** | **15** | **42** | **0** | **0** | **74** |
 <!-- summary:end -->
 
 ## Work packages
@@ -125,7 +125,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.8 | Agent factory, knowledge context provider and completion service | XL | 4.3, 4.5, 4.7 | In review | 2026-11-28 |  | Complete; waits for WP-4.3 and WP-4.7. The WP-4.8 commit on master, CI green (9da95f7); a chat turn is one trace and the event stream is `CompletionEvent` in the description; see the record |
 | 4.9 | OpenAI-compatible API | M | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.9 commit on master; the official OpenAI .NET client completes a streamed chat with citations; see the record |
 | 4.10 | Chat UI | L | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.10 commit on master; journey J1 is complete in the browser; see the record |
-| 4.11 | Evaluation harness and quality gates | L | 4.8 | Not started |  |  |  |
+| 4.11 | Evaluation harness and quality gates | L | 4.8 | In review | 2026-11-29 |  | Complete; waits for WP-4.8 and for a run with real models (P8 in `todo.md`). The WP-4.11 commit on master; the offline MVP baseline meets NFR-QUAL-001…006; see the record |
 | 4.12 | R1 packaging, Docker Compose minimal profile and release checks | L | all | Not started |  |  |  |
 
 ### Phase 5 — Document Intelligence (R2)
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.11 — Evaluation harness and quality gates
+
+**State on 2026-11-29:** complete; waits for WP-4.8, and for P8 in `todo.md` (a run with real models).
+
+| Delivered | Where |
+|---|---|
+| `EvaluationRunner`, `EvaluationCommand` (`run`, `generate-corpus`), `ApiEvaluationTarget`, `EvaluationHost`, `EvaluationSession` with the modes offline, record and replay, `EvaluationModels`, `ExtractiveChatClient`, `EmbeddingRecorder` | `tests/PrismRag.Evaluation` |
+| `RetrievalMetrics` (recall@k, MRR, nDCG@k; documents or passages at half their words); `GroundednessEvaluator`, `CitationPrecisionEvaluator`, `CitationCoverageEvaluator`, `UnanswerableEvaluator` on `Microsoft.Extensions.AI.Evaluation`; `LexicalJudge`, `ModelJudge`; `BaselineComparer` (0.02); JSON and HTML reports | `tests/PrismRag.Evaluation` |
+| The MVP corpus: 80 synthetic documents in XLSX, CSV, DOCX, PDF, Markdown, HTML and text, with 80 retrieval, 40 answer and 20 unanswerable cases (`CorpusGenerator`) | `tests/fixtures/corpus` |
+| The suites `mvp` (40, 20 and 10 cases) and `full`, and their baselines | `tests/eval` |
+| `./build.ps1 test-eval` (`-Project full`, `-Update`); the `pr-eval` job on retrieval-affecting changes and the `live-eval` job, by hand, that records | `build/targets/test-eval.ps1`, `.github/workflows/eval.yml` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `RetrievalMetricsTests` (4), `BaselineComparerTests` (6 with the theory), `AnswerEvaluatorsTests` (11 with the theory), `EvaluationRunnerTests` (2, component); and `ExtractiveChatClientTests` (3), `CorpusTests` (3), `ReportTests` (7). All 35 pass |
+| Done when | `pr-eval` runs on retrieval-affecting changes (path filter of `eval.yml`; it cannot run until the account's Actions billing is restored). The committed MVP baseline, offline, meets NFR-QUAL-001 (recall@10 1.00), 003 (groundedness 1.00) and 004 (citation precision 1.00), and 002, 005 and 006 too (nDCG@10 0.77, coverage 1.00, unanswerable 1.00); MRR 0.70. Offline answer scores measure the pipeline, not a model: the same targets on real models wait for P8 |
+| `verify`, every tier, `test-eval`, the coverage gate | All green: unit 2,429 and the web tests, component 513, conformance 928, integration 118, end-to-end 8, security 14, architecture 311; `test-eval` passes the MVP suite against its baseline. `PrismRag.Evaluation` 95.86 % of lines and 84.46 % of branches; changed lines 902 of 941 (95.86 %) |
+
+**Found on the way.** The agent framework hands a model its instructions in `ChatOptions.Instructions`, not as a system message, so the extractive model reads both. A specification table ranks below the prose of the same product for "How much does it weigh?", as "weigh" is not "Weight" to the keyword index or the hash embeddings; the baseline records it (MRR 0.70), and it is the kind of change the gate exists to show. The parsers read no PPTX yet, so the corpus has none.
+
 ### WP-4.10 — Chat UI
 
 **State on 2026-11-29:** complete; waits for WP-4.8.
@@ -1850,3 +1870,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 4.10 | Visual snapshots light and dark | Snapshots compared | A screenshot of the chat page in each theme under `artifacts/ui`, and the journey checks that the dark theme is darker and passes the audit. Fonts and anti-aliasing differ between Windows and the Linux runner, so the screenshots are not compared with golden files |
 | 2026-11-29 | 4.10 | The basic source viewer | The document preview at the page | A drawer with the passage highlighted, the document's file opened at the cited page in a new tab (the file is fetched with the session and workspace, then shown from memory), and a link to the document's chunks |
 | 2026-11-29 | 4.10 | The paging parameters in the API description | Not described | `PageRequestTransformer` describes `limit`, `cursor`, `sort` and `includeTotal` on every paged list: a route binds them as one value, which the description could not see, so a generated client could not ask for a page |
+| 2026-11-29 | 4.11 | The judge and the answer model of the pull-request job | A judge model replayed from cassettes | Replayed when a recording is committed; until then, and wherever no model is reached, the offline mode: hash embeddings, an extractive answer model and a lexical judge (design 10 §7 updated). Offline answer scores measure the pipeline, not a model |
+| 2026-11-29 | 4.11 | The corpus | About 80 documents in P0 formats | 80 synthetic documents written by `CorpusGenerator` in the seven formats the shipped parsers read (no PPTX parser exists yet) |
+| 2026-11-29 | 4.11 | Where `pr-eval` runs | A job of the pipeline | A workflow of its own, `eval.yml`, whose path filter is the retrieval-affecting change; `live-eval` in it records by hand. `ci-pr` runs the harness's tests, not the suite |
+| 2026-11-29 | 4.11 | The workspace of a run | An isolated workspace | The administrator's personal workspace on a PostgreSQL of the run's own; the corpus's dataset is named by its hash, which is the cache |

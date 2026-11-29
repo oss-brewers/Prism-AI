@@ -1,0 +1,7 @@
+Hatherley Baby Monitor release notes
+
+Firmware 3.7.10 for the Hatherley Baby Monitor was released in August 2026.
+
+The update fixes pairing with older phones and adds voice prompts in Welsh.
+
+Install updates from the Hatherley Home app.

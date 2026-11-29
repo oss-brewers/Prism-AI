@@ -449,7 +449,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Used only to build and test
 
-### NuGet packages (145)
+### NuGet packages (146)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -536,6 +536,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.AspNetCore.TestHost | 10.0.15 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
+| Microsoft.Extensions.AI.Evaluation | 11.0.1 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 11.0.1 | MIT |
 | Microsoft.IdentityModel.Abstractions | 6.34.0 | MIT |

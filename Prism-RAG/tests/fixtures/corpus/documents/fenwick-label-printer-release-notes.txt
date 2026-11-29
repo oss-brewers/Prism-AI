@@ -1,0 +1,7 @@
+Fenwick Label Printer release notes
+
+Firmware 4.5.9 for the Fenwick Label Printer was released in June 2026.
+
+The update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.
+
+Install updates from the Fenwick Home app.

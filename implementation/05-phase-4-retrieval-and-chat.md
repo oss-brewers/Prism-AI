@@ -403,13 +403,14 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `tests/PrismRag.Evaluation` | `EvaluationRunner` (console + library) | Loads a suite definition; ingests the fixture corpus into an isolated workspace (cached between runs by corpus hash); runs cases; computes metrics; writes JSON and HTML reports; compares with `tests/eval/baseline.json` |
+| `tests/PrismRag.Evaluation` | `EvaluationRunner`, `EvaluationCommand` (console + library), `ApiEvaluationTarget`, `EvaluationHost` | Loads a suite definition; ingests the fixture corpus through the public API into a dataset named by the corpus hash (reused while the hash matches); runs cases; computes metrics; writes JSON and HTML reports; compares with `tests/eval/baseline.json` |
 | | `RetrievalMetrics` | Recall@k, MRR, nDCG@k with document-id and passage-overlap matching |
-| | `AnswerEvaluators` | Groundedness, citation precision, citation coverage, unanswerable handling using `Microsoft.Extensions.AI.Evaluation` with a judge client (replayed from cassettes in CI) |
+| | `AnswerEvaluators` | Groundedness, citation precision, citation coverage, unanswerable handling as evaluators of `Microsoft.Extensions.AI.Evaluation`, with a judge: `ModelJudge` (a chat model, recorded and replayed from cassettes) or `LexicalJudge` (offline) |
+| | `EvaluationSession`, `EvaluationModels`, `ExtractiveChatClient`, `EmbeddingRecorder` | The three modes: *offline* (hash embeddings, the extractive answer model, the lexical judge), *record* (the models of an OpenAI-compatible endpoint, with answers, judgements and embeddings recorded under `tests/eval/recordings`) and *replay* (the recording, with no model) |
 | | `BaselineComparer` | Tolerance 0.02 absolute per gated metric; reports per-case regressions |
 | | Suite files | `tests/eval/suites/mvp.json` (subset), `full.json` |
-| `tests/fixtures/corpus` | MVP corpus | ≈ 80 documents in P0 formats, with `retrieval.jsonl`, `answers.jsonl`, `unanswerable.jsonl` |
-| `build/targets/test-eval.ps1` | Runs the suite and fails on regression |
+| `tests/fixtures/corpus` | MVP corpus | 80 synthetic documents in the P0 formats the shipped parsers read (XLSX, CSV, DOCX, PDF, Markdown, HTML, text), written by `CorpusGenerator`, with `retrieval.jsonl` (80), `answers.jsonl` (40), `unanswerable.jsonl` (20) |
+| `build/targets/test-eval.ps1`, `.github/workflows/eval.yml` | Runs the suite (replaying a recording when one is committed) and fails on regression; `pr-eval` on retrieval-affecting changes, `live-eval` by hand to record |
 
 **Tests** — `tests/PrismRag.Evaluation.Tests`
 
@@ -417,8 +418,9 @@
 |---|---|---|
 | `RetrievalMetricsTests` | Unit | recall, MRR and nDCG on hand-computed examples · passage-overlap matching at the 50 % token threshold · empty expected set handled |
 | `BaselineComparerTests` | Unit | drop of 0.03 fails · drop of 0.01 passes · improvement reported for baseline update · missing metric fails |
-| `AnswerEvaluatorsTests` | Unit (scripted judge) | supported statement scores 1 · unsupported scores 0 · citation precision counts only supporting sources · declined unanswerable counted correct |
-| `EvaluationRunnerTests` | Component | runs a three-case suite end to end on in-memory plugins · corpus cache reused when the hash matches · report files written |
+| `AnswerEvaluatorsTests` | Unit (scripted judge) | supported statement scores 1 · unsupported scores 0 · citation precision counts only supporting sources · declined unanswerable counted correct · coverage, the lexical and model judges |
+| `ExtractiveChatClientTests`, `CorpusTests`, `ReportTests` | Unit | the offline answers · the generated corpus and suite selection · reports, baselines and the command's verdicts |
+| `EvaluationRunnerTests` | Component | runs a three-case suite end to end on the API host · corpus cache reused when the hash matches · report files written · a recorded run replayed with no model to the same scores |
 
 **Coverage:** default thresholds · **Verify:** `./build.ps1 test-eval`
 

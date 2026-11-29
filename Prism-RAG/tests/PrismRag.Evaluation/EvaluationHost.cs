@@ -1,0 +1,136 @@
+using System.Net.Http.Json;
+using PrismRag.Client;
+using PrismRag.Client.Generated.Models;
+using PrismRag.Testing.ApiHost;
+using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Models;
+
+namespace PrismRag.Evaluation;
+
+/// <summary>
+/// The models a run reaches through a provider of the platform: the scripted provider (hash embeddings) by default, or an
+/// OpenAI-compatible endpoint for a run that records (design 10 §7.2: the scheduled Live job).
+/// </summary>
+/// <param name="ProviderId">The provider.</param>
+/// <param name="ChatModel">The chat model's name.</param>
+/// <param name="EmbeddingModel">The embedding model's name.</param>
+/// <param name="ApiKey">The key of the instance.</param>
+/// <param name="BaseUrl">The endpoint, for an OpenAI-compatible provider.</param>
+public sealed record EvaluationProvider(string ProviderId, string ChatModel, string EmbeddingModel, string ApiKey, Uri? BaseUrl = null)
+{
+    /// <summary>The scripted provider of the tests.</summary>
+    public static EvaluationProvider Scripted { get; } = new(ScriptedModelProvider.ProviderId, ScriptedModelProvider.ChatModel, ScriptedModelProvider.EmbeddingModel, ScriptedModelProvider.ValidKey);
+
+    /// <summary>
+    /// The OpenAI-compatible endpoint the environment names (<c>PRISMRAG_EVAL_BASE_URL</c>, <c>PRISMRAG_EVAL_API_KEY</c>,
+    /// <c>PRISMRAG_EVAL_CHAT_MODEL</c>, <c>PRISMRAG_EVAL_EMBEDDING_MODEL</c>), or null when it names none.
+    /// </summary>
+    public static EvaluationProvider? FromEnvironment()
+    {
+        var baseUrl = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_BASE_URL");
+        var chat = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_CHAT_MODEL");
+        var embedding = Environment.GetEnvironmentVariable("PRISMRAG_EVAL_EMBEDDING_MODEL");
+        return string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(chat) || string.IsNullOrWhiteSpace(embedding)
+            ? null
+            : new EvaluationProvider("openai-compatible", chat, embedding, Environment.GetEnvironmentVariable("PRISMRAG_EVAL_API_KEY") ?? string.Empty, new Uri(baseUrl));
+    }
+}
+
+/// <summary>
+/// The platform an evaluation runs on: PostgreSQL in a container and the API host with the ingestion role, the shipped
+/// parsers of every P0 format, chunker and analyser, and the run's models; with an administrator signed in, whose
+/// workspace has the provider's chat and embedding models as its defaults.
+/// </summary>
+public sealed class EvaluationHost : IAsyncDisposable
+{
+    private const string Email = "evaluation@example.com";
+
+    private readonly PostgresFixture _server;
+    private readonly ApiTestHost _host;
+
+    private EvaluationHost(PostgresFixture server, ApiTestHost host, PrismRagClient client)
+    {
+        _server = server;
+        _host = host;
+        Client = client;
+    }
+
+    /// <summary>The signed-in administrator.</summary>
+    public PrismRagClient Client { get; }
+
+    /// <summary>The host's services, for a judge that reaches a model through the platform.</summary>
+    public IServiceProvider Services => _host.App.Services;
+
+    public static async Task<EvaluationHost> StartAsync(EvaluationModels models, EvaluationProvider provider, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(models);
+        ArgumentNullException.ThrowIfNull(provider);
+        var server = new PostgresFixture();
+        await server.InitializeAsync().ConfigureAwait(false);
+        var host = await ApiTestHost.StartAsync(
+            server,
+            new ApiTestHostOptions
+            {
+                Settings = new Dictionary<string, string?>
+                {
+                    ["PrismRag:Host:Roles"] = "ingestion",
+                    ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "4",
+                    ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
+                    ["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web",
+                    ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
+                    ["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf",
+                    ["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin",
+                    ["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard",
+                    ["PrismRag:Plugins:Load:Enabled:7"] = "models.openai-compatible",
+                    ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                    ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                    ["PrismRag:Models:Http:AllowPrivateNetworks"] = "true",
+                    // The run says what it found; the host's own logging is for a run that goes wrong.
+                    ["Logging:LogLevel:Default"] = "Warning",
+                    ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning",
+                },
+                Plugins =
+                [
+                    typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Web.ParsingWebPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Office.ParsingOfficePlugin).Assembly,
+                    typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
+                ],
+                Configure = models.Configure,
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        using (var anonymous = Connect(host))
+        {
+            await anonymous.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Evaluation" }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        var client = Connect(host);
+        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        using (var instance = await client.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = provider.ProviderId, name = "main", apiKey = provider.ApiKey, baseUrl = provider.BaseUrl }, cancellationToken).ConfigureAwait(false))
+        {
+            instance.EnsureSuccessStatusCode();
+        }
+
+        foreach (var (capability, model) in new[] { ("embedding", provider.EmbeddingModel), ("chat", provider.ChatModel) })
+        {
+            using var set = await client.Http.PutAsJsonAsync(new Uri($"api/v1/default-models/{capability}", UriKind.Relative), new { model = $"{model}@main@{provider.ProviderId}" }, cancellationToken).ConfigureAwait(false);
+            set.EnsureSuccessStatusCode();
+        }
+
+        return new EvaluationHost(server, host, client);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await _host.DisposeAsync().ConfigureAwait(false);
+        await _server.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private static PrismRagClient Connect(ApiTestHost host) =>
+        PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0 });
+}

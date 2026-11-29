@@ -1,0 +1,7 @@
+Tenbury Bread Maker release notes
+
+Firmware 3.9.3 for the Tenbury Bread Maker was released in August 2026.
+
+The update fixes a timer that ignored daylight saving and adds a quiet night mode.
+
+Install updates from the Tenbury Home app.

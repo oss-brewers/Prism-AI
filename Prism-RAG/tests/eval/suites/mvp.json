@@ -1,0 +1,6 @@
+{
+  "name": "mvp",
+  "corpus": "../../fixtures/corpus",
+  "k": 10,
+  "select": { "retrieval": 40, "answers": 20, "unanswerable": 10 }
+}

@@ -1,0 +1,7 @@
+Nantwich Survey Drone release notes
+
+Firmware 3.3.0 for the Nantwich Survey Drone was released in February 2026.
+
+The update fixes a display that dimmed at random and adds a child lock.
+
+Install updates from the Nantwich Home app.

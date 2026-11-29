@@ -1,0 +1,5 @@
+{
+  "name": "full",
+  "corpus": "../../fixtures/corpus",
+  "k": 10
+}

@@ -167,6 +167,8 @@ The evaluation job writes a report (per metric, per subset, per case) and compar
 
 Judge-model calls are replayed from cassettes in CI. A scheduled Live job re-records them against the configured judge model and flags drift.
 
+A run has one of three modes (WP-4.11). *Record* reaches the configured models and records their answers, judgements and embeddings under `tests/eval/recordings`; *replay* answers from that recording with no model, which the pull-request job does once a recording is committed; *offline* needs no model at all: hash embeddings, an extractive answer model that quotes the best-matching supplied sentence, and a lexical judge. Offline scores measure the pipeline — parsing, chunking, retrieval, the context, citations and the empty response — and guard it against regressions; they say nothing of a model's quality, which only a recorded run measures. The MVP corpus is 80 synthetic documents written by the harness's corpus generator; the larger corpus of section 7.1 grows from it.
+
 ## 8. Security testing
 
 | Suite | Content |

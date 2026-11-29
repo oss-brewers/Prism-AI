@@ -1,0 +1,7 @@
+Penrith Weather Station release notes
+
+Firmware 2.5.1 for the Penrith Weather Station was released in April 2026.
+
+The update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.
+
+Install updates from the Penrith Home app.
