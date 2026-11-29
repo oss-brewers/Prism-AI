@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 1 | 0 | 0 | 13 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **43** | **0** | **0** | **73** |
+| **Total** |  | **131** | **15** | **44** | **0** | **0** | **72** |
 <!-- summary:end -->
 
 ## Work packages
@@ -132,7 +132,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 5.1 | Parser host | L | 3.11 | Not started |  |  |  |
+| 5.1 | Parser host | L | 3.11 | In review | 2026-11-29 |  | Complete; waits for WP-3.11. The WP-5.1 commit on master; a parser host crash fails one document and the worker carries on (exit criterion 4); see the record |
 | 5.2 | Layout analyser and model pack | XL | 5.1, 0.9 | Not started |  |  |  |
 | 5.3 | Layout-aware PDF parser | XL | 5.2, 3.8 | Not started |  |  |  |
 | 5.4 | Remaining office, email and e-book parsers | L | 5.1 | Not started |  |  |  |
@@ -1171,6 +1171,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.1 — Parser host
+
+**State on 2026-11-29:** complete; waits for WP-3.11.
+
+| Delivered | Where |
+|---|---|
+| The protocol: length-prefixed JSON frames of at most 4 MiB, the `ready` handshake with the protocol version, the operations `parse`, `analyze-page`, `ping`, `cancel` and `shutdown`, the replies `progress`, `result` and `error` | `PrismRag.Infrastructure/ParserHosting/ParserHostProtocol.cs` |
+| `ParserHostProcess`: started with the hard heap limit (three quarters of the memory limit) and the environment it needs, the platform's settings withheld; resident memory and wall time watched, the process killed past either, or when it does not honour a cancellation within the grace; the last 100 lines of standard error kept for the fault and logged | `ParserHostProcess.cs`, `ParserHosting.cs` (`ParserHostLaunchSettings`) |
+| `ParserHostPool` (bounded, lease and return, recycle after *N* operations, a failed process replaced, health check `parser-host`), `PoisonInputTracker`, `ParserHostOptions` (`PrismRag:ParserHost`) | `ParserHostPool.cs`, `ParserHostOptions.cs` |
+| `OutOfProcessParser` and `ParserExecution`; the Parser stage runs a parser that asks for the parser host through them | `OutOfProcessParser.cs`, `ParserHosting.cs`, `PrismRag.Ingestion/Pipeline/PipelineNodes.cs` |
+| The parser host: `HostLoop`, the three handlers, `RequestBlobStore`; the parsing plugins alone compiled in (`PrismRagParserHost` in `build/Plugins.props`); console output sent to standard error | `src/Hosts/PrismRag.ParserHost` |
+| The API host and the worker install the parser host next to them; the build publishes its dependency file | the two hosts' projects, `Directory.Build.targets` |
+| The faulty parser fixture and `FaultyParserInstallation` | `tests/fixtures/PrismRag.Fixtures.FaultyParser`, `PrismRag.Testing/Parsing` |
+| The settings | `docs/operate/configuration.md` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | In `PrismRag.Infrastructure.Tests/ParserHosting` 53: `ParserHostProtocolTests`, `ParserHostPoolTests`, `OutOfProcessParserTests`, `ParserHostLaunchTests`, `ParserExecutionTests`, `PoisonInputTrackerTests`. In `PrismRag.ParserHost.Tests` 36: `HostLoopTests`, `RequestBlobStoreTests` and `ParserHostApplicationTests` in this process, `ParserHostProcessTests` with real parser host processes. `WorkerSurvivesParserCrashTests` on the API host with PostgreSQL. All pass |
+| Done when (exit criterion 4) | A document whose parser crashes the parser host fails alone, as permanent at its second attempt ("failed on it twice"), while a document beside it in the same worker is parsed in a fresh process and indexed. A hang is killed at the time limit, native memory at the memory limit, managed memory at the heap limit; a cancellation the parser honours keeps the process, one it does not kills it after the grace; every private folder is removed |
+| `verify`, every tier, the coverage gate | All green: unit 2,513 and the web tests, component 535, conformance 928, integration 132, end-to-end 14 (with the Compose deployment), security 14, browser journeys 6, architecture 321; `test-eval` and `release-check` pass. `PrismRag.Infrastructure` 96.22 % of lines and 90.46 % of branches, `PrismRag.Ingestion` 98.01 % and 91.81 %, `PrismRag.ParserHost` 96.98 % and 89.81 %; changed lines 1,214 of 1,290 (94.11 %) |
+
+**Found on the way.** A published host carries the parser host's assembly but not its dependency file, and without it the runtime takes the shared framework's older copy of `Microsoft.Extensions.Hosting.Abstractions` and the parser host cannot start: the build now publishes the file. A container disposed synchronously refused to dispose a pool that was only `IAsyncDisposable`. The upload accepts only the types its sniffer knows, so the crash test uploads `.eml`, which no parser of R1 reads; when the e-mail parser arrives (WP-5.4) the test must not enable it. The analyze-page operation is served by the child; nothing in the worker calls it yet (the image parser of WP-5.5 will). The architecture rules asked for a cancellation token on every async method that is not private, and for `Result` from a public `Handle` of a `…Handler`: the operations' methods are `RunAsync` and `Answer`. And `test-ui`, which runs one project, never removed its earlier reports, so the coverage merged six runs of the browser journeys against line numbers that had moved and counted branches that do not exist; it now clears its folder first. A chat page test that looked for a button while the closing dialog still hid the page now waits for it.
+
 ### WP-4.12 — R1 packaging, Docker Compose minimal profile and release checks
 
 **State on 2026-11-29:** complete; waits for all of Phases 0–4, for the decisions D13 and D14 and the checks P8 to P10 in `todo.md`, and for CI (P9).
@@ -1905,3 +1928,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 4.12 | Where `JourneyJ1Tests` runs | The Aspire test host | The Minimal Compose deployment, which is what the quick start runs; the model is an OpenAI-compatible endpoint on the test machine (`ScriptedOpenAIEndpoint`), not a container |
 | 2026-11-29 | 4.12 | `R1LoadScenario` | With WP-4.12 | With the `bench` target and the load project, WP-9.9 |
 | 2026-11-29 | 4.12 | The release check | Runs the gates | Checks traceability and links; the gates are `ci-pr` and `ci-nightly`. Four P0 requirements planned after R1 are known to it, pending D13 |
+| 2026-11-29 | 5.1 | The operations `parse`, `analyze-page`, `ping` and `shutdown` | Also `cancel`, answered, like `ping`, while an operation runs | A cancellation must reach the child; killing the process for it would throw away a healthy one. A child that does not stop within the grace is killed |
+| 2026-11-29 | 5.1 | `PrismRag.ParserHost` references the plugin SDK and the parsing plugins | Also `PrismRag.Infrastructure` | The protocol and the plugin host are there; the parsing plugins come from a group of `build/Plugins.props` of their own |
+| 2026-11-29 | 5.1 | A pool of one process per parallel page slot | `PrismRag:ParserHost:PoolSize`, 2 by default | Page concurrency is a setting of WP-5.14; until then the pool has its own |
+| 2026-11-29 | 5.1 | (not in the plan) | The API host and the worker install the parser host next to them, and the build publishes its dependency file | Without them no deployment could start a parser host |

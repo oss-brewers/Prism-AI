@@ -334,7 +334,8 @@ describe('AssistantListPageTests', () => {
       expect(deleted).toHaveLength(1);
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Create assistant' }));
+    // The delete dialog may still be closing, and the page behind it hidden, so the button is waited for.
+    await userEvent.click(await screen.findByRole('button', { name: 'Create assistant' }));
     const creating = await findDialog();
     await userEvent.type(within(creating.dialog).getByRole('textbox', { name: 'Name', hidden: true }), 'New one');
     await userEvent.click(creating.button('Create'));

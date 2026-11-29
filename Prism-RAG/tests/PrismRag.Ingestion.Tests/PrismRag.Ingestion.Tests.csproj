@@ -3,7 +3,8 @@
   <!--
     Tests of the Ingestion module: the run, its configuration and the projection of workflow events (Unit); the job
     handler on the run service with stub stage nodes, the starts, the progress stream and the log against the API host on
-    a test server with PostgreSQL in a container (Component); fairness on the PostgreSQL queue (Integration).
+    a test server with PostgreSQL in a container (Component); fairness on the PostgreSQL queue, and a worker that survives
+    a parser host crash (Integration).
   -->
 
   <PropertyGroup>
@@ -35,6 +36,13 @@
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <!-- The parser host next to the tests, and the faulty parser it loads (WorkerSurvivesParserCrashTests). -->
+    <ProjectReference Include="../../src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
+    <ProjectReference Include="../fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest"
+                      TargetPath="fixtures/PrismRag.Fixtures.FaultyParser.dll" />
   </ItemGroup>
 
 </Project>

@@ -9,14 +9,21 @@
       <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
   -->
 
-  <ItemGroup Label="R1">
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
-    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+  <!--
+    The parsing plugins. The parser host (PrismRagParserHost) compiles in these alone: it runs the parsers that ask for
+    isolation, and their layout analysers, and nothing else.
+  -->
+  <ItemGroup Label="R1 parsing">
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="R1" Condition="'$(PrismRagParserHost)' != 'true'">
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
@@ -33,7 +40,7 @@
     toolkit, so that they start at all. Nothing enables them outside the Development settings, and a build that must
     not carry them sets PrismRagIncludeTestPlugins to false. This group goes when the real providers arrive.
   -->
-  <ItemGroup Label="Walking skeleton" Condition="'$(PrismRagIncludeTestPlugins)' != 'false'">
+  <ItemGroup Label="Walking skeleton" Condition="'$(PrismRagIncludeTestPlugins)' != 'false' And '$(PrismRagParserHost)' != 'true'">
     <PrismRagPlugin Include="$(SolutionRoot)tests/PrismRag.Testing/PrismRag.Testing.csproj" />
   </ItemGroup>
 

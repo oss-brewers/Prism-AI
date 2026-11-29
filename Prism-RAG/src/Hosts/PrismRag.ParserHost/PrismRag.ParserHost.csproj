@@ -2,16 +2,21 @@
 
   <!--
     Runs native document-processing code (PDF rendering, ONNX inference) in a child process that the
-    worker supervises, so that a crash or a memory limit cannot take the worker down.
-    Its protocol and the parsing plugins arrive with Phase 5.
+    worker supervises, so that a crash or a memory limit cannot take the worker down (WP-5.1, design
+    document 05, section 5.3). It speaks the protocol of PrismRag.Infrastructure/ParserHosting over its
+    standard input and output, and compiles in the parsing plugins alone.
   -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <PrismRagParserHost>true</PrismRagParserHost>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
   </ItemGroup>
+
+  <Import Project="$(SolutionRoot)build/Plugins.props" />
 
 </Project>

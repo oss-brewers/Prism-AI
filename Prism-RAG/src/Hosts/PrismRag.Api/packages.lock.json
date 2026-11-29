@@ -435,6 +435,17 @@
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
+      "prismrag.parserhost": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Office": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.platform": {
         "type": "Project",
         "dependencies": {

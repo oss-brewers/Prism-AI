@@ -41,23 +41,29 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.ParserHost` | `Program`, `HostLoop` | Reads length-prefixed JSON requests from standard input, dispatches, writes replies; loads parser and layout plugins through the plugin host; logs to standard error |
-| | `ParseRequestHandler`, `AnalyzePageRequestHandler`, `PingHandler` | Operations `parse`, `analyze-page`, `ping`, `shutdown` |
+| `PrismRag.ParserHost` | `Program`, `ParserHostApplication`, `HostLoop` | Reads length-prefixed JSON requests from standard input, runs one operation at a time while answering `ping` and `cancel`, writes replies; loads the plugins the worker names through the plugin host; logs to standard error, to which console output is redirected; exits with a fatal code after running out of memory |
+| | `ParseRequestHandler`, `AnalyzePageRequestHandler`, `PingHandler` | Operations `parse`, `analyze-page`, `ping`; `cancel` and `shutdown` are handled by the loop |
+| | `RequestBlobStore : IBlobStore` | What a parser stores during an operation is written to files of the operation's folder and named in the reply |
 | `PrismRag.Infrastructure/ParserHosting` | `ParserHostProtocol` | Message records, framing reader and writer, version handshake |
-| | `ParserHostProcess` | Starts the child with a hard heap limit and environment; monitors resident memory and wall time; kills on breach; captures diagnostics |
-| | `ParserHostPool` | Bounded pool; lease/return; recycle after *N* documents; restart on fault; health |
-| | `OutOfProcessParser : IDocumentParser` | Adapter that makes a `ParserHost`-isolated parser look like any other: downloads the source to a private temporary directory, sends paths, uploads results; maps faults (first occurrence transient, second permanent per input hash) |
+| | `ParserHostProcess`, `ParserHostLaunch`, `ParserHostLaunchSettings` | Starts the child with a hard heap limit and the environment it needs (its plugins and their settings, the platform's settings withheld); monitors resident memory and wall time; kills on breach or on a cancellation it does not honour; captures diagnostics |
+| | `ParserHostPool` | Bounded pool; lease/return; recycle after *N* documents; restart on fault; health (`ParserHostHealthCheck`, `parser-host`) |
+| | `OutOfProcessParser : IDocumentParser` | Adapter that makes a `ParserHost`-isolated parser look like any other: copies the source to a private temporary directory, sends paths, uploads results; maps faults (first occurrence transient, second permanent per input hash) |
 | | `PoisonInputTracker` | Remembers crashing input hashes for the retry decision |
-| | `ParserHostOptions` | Pool size, time limit, memory limit, recycle count, page and pixel limits |
-| `PrismRag.Ingestion` (`Pipeline`) | `ParserNodeFactory` executor update | Chooses in-process, parser-host or remote execution from the descriptor's isolation mode |
+| | `ParserHostOptions` | `PrismRag:ParserHost`: pool size, time limit, memory limit, recycle count, page and pixel limits |
+| | `ParserExecution` | Gives the parser to call: an `OutOfProcessParser` for one that asks for the parser host, the parser itself otherwise |
+| `PrismRag.Ingestion` (`Pipeline`) | `ParserNodeFactory` executor update | Chooses in-process, parser-host or remote execution from the descriptor's isolation mode, through `ParserExecution` |
+| `PrismRag.Api`, `PrismRag.Worker` | project reference | Install the parser host next to the host; the build publishes its dependency file |
+| `tests/fixtures/PrismRag.Fixtures.FaultyParser` | `MisbehavingParser` | The test parser plugin: succeeds, crashes, hangs, allocates or fails as the first line of its file says |
 
-**Tests** — `PrismRag.Infrastructure.Tests/ParserHosting`, `PrismRag.ParserHost.Tests`
+**Tests** — `PrismRag.Infrastructure.Tests/ParserHosting`, `PrismRag.ParserHost.Tests`, `PrismRag.Ingestion.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `ParserHostProtocolTests` | Unit | frame round-trip · partial reads reassembled · oversized frame rejected · version mismatch rejected |
+| `ParserHostLaunchTests`, `ParserExecutionTests`, `PoisonInputTrackerTests` | Unit | the child's environment, the platform's settings withheld · the parser host found where it is installed · isolated parsers wrapped once, others as they are · failures counted per input and forgotten |
+| `HostLoopTests`, `RequestBlobStoreTests`, `ParserHostApplicationTests` | Unit (the child's code in the test process) | announcement · ping · parse with progress, document and blobs · failure kinds · cancel · one operation at a time · out of memory is fatal · shutdown and end of input · protocol errors · page analysis and its pixel limit · plugins that cannot be loaded |
 | `ParserHostPoolTests` | Component (fake child process) | lease returns a healthy process · faulted process replaced · recycle after N documents · pool size respected under concurrency · shutdown terminates children |
-| `ParserHostProcessTests` | Integration (real child with a test parser plugin) | successful parse round-trip with progress messages · child crash → transient error and new process · same input crashes twice → permanent error · hang beyond time limit → killed · allocation beyond memory limit → killed · temporary directory removed in every case · standard-error diagnostics captured |
+| `ParserHostProcessTests` | Integration (real child with a test parser plugin) | successful parse round-trip with progress messages · child crash → transient error and new process · same input crashes twice → permanent error · hang beyond time limit → killed · allocation beyond memory limit → killed · temporary directory removed in every case · standard-error diagnostics captured · cancellation honoured and not honoured |
 | `OutOfProcessParserTests` | Component | result uploaded with images · cancellation propagates to the child |
 | `WorkerSurvivesParserCrashTests` | Integration | an ingestion run with a crashing fixture fails only that document; a second document in the same worker succeeds |
 

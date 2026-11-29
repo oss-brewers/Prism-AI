@@ -135,7 +135,7 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 |---|---|---|
 | `src/Hosts/PrismRag.Api` | ASP.NET Core | All modules, `ServiceDefaults`, plugins from `build/Plugins.props` |
 | `src/Hosts/PrismRag.Worker` | Generic host | Same as API |
-| `src/Hosts/PrismRag.ParserHost` | Console | `Plugins.Sdk`, parsing plugins |
+| `src/Hosts/PrismRag.ParserHost` | Console | `Infrastructure` (the protocol and the plugin host), `Plugins.Sdk`, the parsing plugins of `build/Plugins.props` |
 | `src/Hosts/PrismRag.Migrator` | Console | `Infrastructure.Migrations.Postgres`, search plugins |
 | `src/Hosts/PrismRag.Cli` | Console (`prismrag` tool) | `PrismRag.Client` |
 | `src/Hosts/PrismRag.AppHost` | Aspire AppHost | Host projects |

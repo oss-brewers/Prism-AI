@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A parser that runs in the parser host and misbehaves on request: the first line of a .fault file says
+    whether it succeeds, crashes, hangs, allocates without end, or fails. The parser host tests load it
+    into a real child process through the dynamic plugin loader. It writes to standard error on purpose,
+    as a native library would, hence it counts as a host for the console rule.
+  -->
+
+  <PropertyGroup>
+    <IsHostProject>true</IsHostProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

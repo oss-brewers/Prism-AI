@@ -53,7 +53,7 @@ Key names are matched without regard to case.
 | `PRISMRAG_MIGRATOR` | `prismrag admin migrate` | The migrator executable, when `--migrator` is not given |
 | `PRISMRAG_API_URL` | The web client's Vite development server | Where API requests are proxied; the application model sets it, and the default is `http://localhost:8080` |
 
-The `PRISMRAG_VERSION`, `PRISMRAG_PUBLIC_URL`, `PRISMRAG_REGISTRATION` and similar variables in the Docker Compose specification are Compose `.env` variables, interpolated into the Compose file, which then sets the real `PrismRag__…` keys. They are designed and arrive with WP-4.12 (release R1); see [Deployment profiles](deployment-profiles.md).
+The `PRISMRAG_VERSION`, `PRISMRAG_PUBLIC_URL`, `PRISMRAG_REGISTRATION` and similar variables in the Docker Compose specification are Compose `.env` variables, interpolated into the Compose file, which then sets the real `PrismRag__…` keys. They arrived with WP-4.12 (release R1); see [Deployment profiles](deployment-profiles.md) and the [quick start](../quickstart.md).
 
 ### How plugins get their settings
 
@@ -93,7 +93,7 @@ Some settings are secrets: connection-string passwords, the secret store's key-e
 - Every log entry passes through a redacting logger before any provider sees it: properties with secret-like names, and every value the secret store has stored or revealed in the process, are masked.
 - `prismrag admin config explain` masks values whose key name looks secret and the password of every connection string.
 
-**Designed:** the Compose deployment reads secrets only from mounted files through `…File` settings (`PrismRag__Database__PasswordFile`, `PrismRag__Security__KeyEncryptionKeyFile`, `PrismRag__Security__BootstrapTokenFile`) and never from environment variables. Those keys do not exist in code yet; they arrive with WP-4.12 (release R1). Secrets *inside the product* (model-provider keys, connector credentials) are not configuration at all: they go to the secret store; see [Security hardening](security-hardening.md).
+The Compose deployment reads secrets only from mounted files through `…File` settings (`PrismRag__Database__PasswordFile`, `PrismRag__Security__KeyEncryptionKeyFile`, `PrismRag__Security__BootstrapTokenFile`), never from environment variables; see the [Hosts](#hosts) keys. Secrets *inside the product* (model-provider keys, connector credentials) are not configuration at all: they go to the secret store; see [Security hardening](security-hardening.md).
 
 ### Runtime settings
 
@@ -156,6 +156,12 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `ASPNETCORE_HTTP_PORTS`, `ASPNETCORE_URLS`, `Kestrel:…` | framework defaults | API, worker | Where the web server listens (framework settings) |
 | `Logging:LogLevel:…` | `Information`; `Microsoft.AspNetCore`: `Warning` | every host | Log levels (framework settings) |
 | `PrismRag:AppHost:Web` | on | `PrismRag.AppHost` | `false` leaves the web client's development server out of the application model |
+| `PrismRag:Database:Host`, `:Port`, `:Name`, `:OwnerUser`, `:PasswordFile`, `:Password` | *(none)* | API, worker, migrator | The database in parts, the password from a mounted file, as the Compose files give it. When `ConnectionStrings:prismrag` is not set, it is made from these, and so are the connection strings of the PostgreSQL plugins |
+| `PrismRag:Security:KeyEncryptionKeyFile` | *(none)* | API, worker | The secret store's key-encryption key from a mounted file; it sets `KeyEncryption=Key` and `Key` of the secret store plugin |
+| `PrismRag:Security:BootstrapTokenFile` | *(none)* | API | The one-time bootstrap code from a mounted file |
+| `PrismRag:Security:AllowPlainHttp` | `false` | API | Allows sign-in over plain HTTP outside Development, for a deployment reached on its own machine only; logs a warning |
+| `PrismRag:PublicUrl` | *(none)* | API | The external base URL, for links in e-mails |
+| `PrismRag:Telemetry:OtlpEndpoint` | *(none)* | every host | Sets `OTEL_EXPORTER_OTLP_ENDPOINT` |
 
 ### Job worker (`PrismRag:Jobs`)
 
@@ -173,6 +179,27 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `PrismRag:Jobs:WorkerId` | `<machine>:<process id>` | The name the worker leases under, for diagnosis |
 
 The development settings of the worker serve the queue `ingestion` with a concurrency of 1.
+
+### Parser host (`PrismRag:ParserHost`)
+
+A host with the ingestion role runs every parser that asks for isolation in a pool of `PrismRag.ParserHost` child processes, installed next to the host (design document 05, section 5.3). No process starts before such a parser is first used; the health check `parser-host` is degraded while none can be started.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `PrismRag:ParserHost:PoolSize` | `2` | Processes at a time: the isolated parses and page analyses that run at once |
+| `PrismRag:ParserHost:TimeLimit` | `00:10:00` | The longest one operation may take before its process is killed |
+| `PrismRag:ParserHost:MemoryLimitMegabytes` | `2048` | The resident memory a process may use before it is killed; its managed heap is held to three quarters of it |
+| `PrismRag:ParserHost:RecycleAfterDocuments` | `50` | Operations a process runs before it is replaced |
+| `PrismRag:ParserHost:MaximumPages` | `5000` | The most pages an isolated parser reads of one document |
+| `PrismRag:ParserHost:MaximumPixelsPerPage` | `40000000` | The most pixels of one page image |
+| `PrismRag:ParserHost:StartTimeout` | `00:00:30` | How long a process may take to start |
+| `PrismRag:ParserHost:CancellationGrace` | `00:00:05` | How long a cancelled operation may take to stop before its process is killed |
+| `PrismRag:ParserHost:PoisonMemory` | `1.00:00:00` | How long a file that crashed a process is remembered: a second crash on it within this time fails it for good |
+| `PrismRag:ParserHost:ExecutablePath` | next to the host | The parser host's executable or `.dll` |
+| `PrismRag:ParserHost:TemporaryDirectory` | the system's | Where the private folder of each operation is made, readable by the host's user alone and removed after the operation |
+| `PrismRag:ParserHost:Plugins` | derived | The plugins a process loads; by default those of the isolated parsers and the layout analysers, with the plugins they require |
+
+A process is given only what it needs: the limits, the plugins with their `Catalogue` settings, the dynamic plugin folder and allow-list, and the log levels. The platform's own settings and connection strings in the host's environment (`PrismRag__*`, `PRISMRAG_*`, `ConnectionStrings__*`, `OTEL_*`) are withheld from it.
 
 ### Plugins (`PrismRag:Plugins`)
 
@@ -232,11 +259,6 @@ These keys appear in the design or the Compose specification and are **not read 
 
 | Key | Purpose | Arrives with |
 |---|---|---|
-| `PrismRag:Database:Host`, `:Name`, `:OwnerUser`, `:PasswordFile` | Database settings of the Compose files, with the password from a mounted file | WP-4.12 (R1) |
-| `PrismRag:PublicUrl` | External base URL for links, cookies and OAuth callbacks (today `PrismRag:Identity:PublicBaseUrl` covers email links) | WP-4.12 (R1) |
-| `PrismRag:Security:KeyEncryptionKeyFile` | The secret store's key-encryption key from a mounted file | WP-4.12 (R1) |
-| `PrismRag:Security:BootstrapTokenFile` | The bootstrap code from a mounted file | WP-4.12 (R1) |
-| `PrismRag:Telemetry:OtlpEndpoint` | Telemetry destination (today `OTEL_EXPORTER_OTLP_ENDPOINT`) | WP-4.12 (R1) |
 | `PrismRag:Ingestion:PageConcurrency` | Pages parsed in parallel | WP-5.14 (R2) |
 | `PrismRag:Host:Concurrency:<role>` | Parallel jobs for a role (today `PrismRag:Jobs:Queues:<queue>:Concurrency`) | WP-5.14 (R2), Compose standard profile |
 | `PrismRag:ForwardedHeaders:KnownProxies` | Trusted reverse proxies for `X-Forwarded-*` | WP-8.11 (R4), proxy overlay |

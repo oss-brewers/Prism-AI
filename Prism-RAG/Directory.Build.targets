@@ -31,4 +31,17 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <!--
+    A host that installs the parser host next to it (WP-5.1) publishes the parser host's dependency file as well. The
+    build copies it, a publish does not, and without it the runtime takes the shared framework's older copies of the
+    assemblies the parser host needs and the parser host cannot start.
+  -->
+  <Target Name="PrismRagPublishParserHostDependencies"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(IsHostProject)' == 'true' And '$(MSBuildProjectName)' != 'PrismRag.ParserHost' And Exists('$(OutDir)PrismRag.ParserHost.deps.json')">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)PrismRag.ParserHost.deps.json" RelativePath="PrismRag.ParserHost.deps.json" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
 </Project>

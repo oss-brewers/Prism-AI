@@ -110,6 +110,7 @@
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
     <Project Path="tests/PrismRag.Knowledge.Tests/PrismRag.Knowledge.Tests.csproj" />
     <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
+    <Project Path="tests/PrismRag.ParserHost.Tests/PrismRag.ParserHost.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.Ollama.Tests/PrismRag.Plugins.Models.Ollama.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
@@ -136,6 +137,7 @@
     <Project Path="tests/fixtures/PrismRag.Fixtures.CompiledInPlugin/PrismRag.Fixtures.CompiledInPlugin.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicDependency/PrismRag.Fixtures.DynamicDependency.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.DynamicPlugin/PrismRag.Fixtures.DynamicPlugin.csproj" />
+    <Project Path="tests/fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
   </Folder>
 </Solution>

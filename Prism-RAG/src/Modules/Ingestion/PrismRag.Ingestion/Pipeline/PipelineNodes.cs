@@ -9,6 +9,7 @@ using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
 using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Documents;
+using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -100,7 +101,8 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
 /// The parser stage (design document 05, sections 3 and 5): picks the parser of the file, and reuses the parsed document
 /// when one of the same content, parser and settings exists; otherwise it copies the source to a temporary file, parses
 /// it, stores the result and removes the file, whether the parse succeeded or not. A parser's failure that may pass
-/// stays one, so that the run is tried again; any other is permanent.
+/// stays one, so that the run is tried again; any other is permanent. A parser that asks for the parser host is run there
+/// (section 5.3), so that a crash or a memory blow-up fails the document and not the worker.
 /// </summary>
 internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Parser, "Parser", NodeCategory.Ingestion, PipelineNodeSchemas.Parser)
 {
@@ -127,8 +129,11 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
 #pragma warning restore CA1308
             var file = new SourceFileInfo(handoff.FileName, extension, handoff.SizeBytes, handoff.MediaType);
             var options = ParseOptions(node.Config);
-            var parser = new ParserSelector(new ParserRegistry(services.GetServices<IDocumentParser>())).Select(file, options, new ParserChoice(Text(node.Config, "parserId")))
+            var selected = new ParserSelector(new ParserRegistry(services.GetServices<IDocumentParser>())).Select(file, options, new ParserChoice(Text(node.Config, "parserId")))
                 ?? throw new PermanentPortException($"No parser reads files of the format '{extension}'.");
+
+            // A parser that asks for the parser host runs there (WP-5.1); any other runs here.
+            var parser = services.GetService<ParserExecution>()?.For(selected) ?? selected;
             var key = StageResultStore.Key(handoff.ContentHash, parser.Descriptor.Id, parser.Descriptor.Version, node.Config.GetRawText());
             var location = StageResultStore.Location(workspace, handoff.Document, "parse", key, ResultName);
 

@@ -1,6 +1,9 @@
-// The supervised child process for native document processing. Its protocol arrives with Phase 5.
-// Until then it has nothing to do and says so through its exit code.
+// The supervised child process for native document processing (design document 05, section 5.3). Standard input and
+// output carry the protocol alone, so anything a library writes to the console is sent to standard error, with the logs.
+using PrismRag.ParserHost;
 
-const int NotImplemented = 64;
+using var input = Console.OpenStandardInput();
+using var output = Console.OpenStandardOutput();
+Console.SetOut(Console.Error);
 
-return NotImplemented;
+return await ParserHostApplication.RunAsync(args, input, output, CancellationToken.None);

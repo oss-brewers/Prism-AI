@@ -6,6 +6,7 @@ using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
+using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
@@ -42,6 +43,8 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ParserNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ChunkerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
+        // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
+        services.AddParserHosting(configuration);
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());
         services.TryAddSingleton(configuration.GetSection(IngestionLogRetentionOptions.Section).Get<IngestionLogRetentionOptions>() ?? new IngestionLogRetentionOptions());
         // The Indexer stage (WP-3.12): the embedding cache, the embedder, the generation switch.

@@ -16,6 +16,9 @@ $arguments = @('install', 'chromium')
 if ($IsLinux) { $arguments += '--with-deps' }
 Invoke-Tool pwsh -NoProfile -File $installer @arguments
 
+# The tier is this one project, so its earlier reports are removed here: a run of one project keeps them, and those of an
+# earlier build would be merged into the coverage against line numbers that no longer match.
+Clear-TestResults (Join-Path $Context.ArtifactsRoot 'test/ui')
 $ui = $Context.Clone()
 $ui.Project = 'PrismRag.UI.E2E'
 Invoke-TestTier -Context $ui -Tier 'UI'
