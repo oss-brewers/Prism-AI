@@ -14,7 +14,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
+    <!-- The Compose deployment's tests: the client, and the scripted model endpoint built on the evaluation's extractive model. -->
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
   </ItemGroup>
 
 </Project>

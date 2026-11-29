@@ -299,4 +299,45 @@ public sealed class CommandTreeTests
             System.Environment.SetEnvironmentVariable(CliEnvironment.ConfigurationDirectoryVariable, before);
         }
     }
+
+    [Fact]
+    public async Task Admin_compose_init__creates_the_secrets_and_the_settings__and_keeps_what_exists()
+    {
+        var root = Directory.CreateTempSubdirectory("prismrag-compose-init-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "minimal"));
+            await File.WriteAllTextAsync(Path.Combine(root, "minimal", ".env.example"), "PRISMRAG_VERSION=0.1.0\n", TestContext.Current.CancellationToken);
+            using var cli = new CliRunner() { WorkingDirectory = root };
+
+            var first = await cli.RunAsync("admin compose init . -o json");
+            var key = await File.ReadAllTextAsync(Path.Combine(root, "secrets", "key_encryption_key"), TestContext.Current.CancellationToken);
+            var second = await cli.RunAsync("admin compose init .");
+
+            first.ExitCode.Should().Be(0, first.Error);
+            using var created = System.Text.Json.JsonDocument.Parse(first.Output);
+            created.RootElement.GetProperty("created").GetArrayLength().Should().Be(4);
+            Convert.FromBase64String(key).Should().HaveCount(32, "the key-encryption key is 32 bytes, base64-encoded");
+            (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "bootstrap_token"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{32}$");
+            (await File.ReadAllTextAsync(Path.Combine(root, "minimal", ".env"), TestContext.Current.CancellationToken)).Should().Be("PRISMRAG_VERSION=0.1.0\n");
+            second.ExitCode.Should().Be(0);
+            second.Output.Should().Contain("Kept").And.NotContain("Created");
+            (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "key_encryption_key"), TestContext.Current.CancellationToken)).Should().Be(key, "a key that exists is never replaced");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Admin_compose_init__refuses_a_folder_that_does_not_exist()
+    {
+        using var cli = new CliRunner();
+
+        var result = await cli.RunAsync($"admin compose init {Path.Combine(Path.GetTempPath(), "prismrag-no-such-folder")}");
+
+        result.ExitCode.Should().Be(CliExitCodes.Usage);
+        result.Error.Should().Contain("There is no folder");
+    }
 }

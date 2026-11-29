@@ -10,6 +10,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 
 | You are… | You want to… | Read, in order |
 |---|---|---|
+| **Trying it** | Run it and get a first cited answer | [Quick start](quickstart.md) |
 | **New to all of this** | Understand what the platform is and what "RAG" means | [What is Prism-RAG?](getting-started/what-is-prism-rag.md) → [Core concepts](getting-started/core-concepts.md) → [Glossary](reference/glossary.md) |
 | **Evaluating it** | Decide whether it fits your organisation | [What is Prism-RAG?](getting-started/what-is-prism-rag.md) → [What works today](current-status.md) → [System overview](architecture/system-overview.md) → [Decisions](architecture/decisions.md) → [FAQ](reference/faq.md) |
 | **A knowledge engineer** | Load documents and tune how they are parsed, chunked and searched | [Core concepts](getting-started/core-concepts.md) → [Datasets and documents](guide/datasets-and-documents.md) → [Parsing and chunking](guide/parsing-and-chunking.md) → [Retrieval and search](guide/retrieval-and-search.md) |

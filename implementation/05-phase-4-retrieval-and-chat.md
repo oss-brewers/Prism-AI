@@ -436,24 +436,28 @@
 
 | Item | Content |
 |---|---|
-| `src/Hosts/PrismRag.Api` container image | Built by `./build.ps1 images`; chiselled runtime base pinned by digest; non-root; read-only root filesystem |
+| `src/Hosts/PrismRag.Api` container image | Built by `./build.ps1 images` with the SDK's container support; chiselled ASP.NET runtime pinned by digest in `Directory.Build.props`; published portable for `linux-x64`; non-root (uid 1654); read-only root filesystem; `--healthcheck` (`HealthCheckCommand`) |
 | `src/Hosts/PrismRag.Migrator` container image | Same base; run-to-completion |
-| `deploy/compose/minimal/` | `compose.yaml`, `.env.example`, `README.md` — the **Minimal** profile specified in document 13, section 3: `postgres`, `migrator`, `prismrag` (API with `Roles=all`) |
+| `deploy/compose/minimal/` | `compose.yaml`, `.env.example`, `README.md` — the **Minimal** profile specified in document 13, section 3: `postgres`, `volumes-init`, `migrator`, `prismrag` (API with `Roles=all`, its plugins and job queues named) |
+| `PrismRag.Infrastructure/Hosting` | `DeploymentSettings` | The settings of a container: the database as parts with its password file, the key-encryption key and bootstrap code from files, the public URL and the OTLP endpoint, as the settings the hosts read |
+| `PrismRag.Infrastructure/Api` | `RequestProtection.AllowPlainHttpSetting` | `PrismRag:Security:AllowPlainHttp`: sign-in over plain HTTP outside development, for a deployment reached on its own machine only, with a warning at start |
+| `src/Hosts/PrismRag.Cli` | `admin compose init` | The secret files with random values and each profile's `.env`; keeps what exists |
 | `deploy/compose/dev/compose.yaml` | Development dependencies only (PostgreSQL with `pgvector`, optional object storage, mail catcher) — document 13, section 2 |
 | `docs/quickstart.md` | Journey J1 from `docker compose up` to the first cited answer |
-| `tests/PrismRag.E2E.Tests/Compose` | `ComposeFixture` that brings up `deploy/compose/minimal` with locally built images and a scripted model endpoint container |
-| Release checklist automation | `build/targets/release-check.ps1`: runs gates, verifies traceability rows for all P0 requirements have tests, checks documentation links |
+| `tests/PrismRag.E2E.Tests` | `ComposeFixture` that brings up `deploy/compose/minimal` with locally built images, and `ScriptedOpenAIEndpoint`, an OpenAI-compatible endpoint on the test machine that the container reaches at `host.docker.internal` |
+| Release checklist automation | `build/targets/release-check.ps1`: verifies traceability rows for all P0 requirements name tests that exist (`TraceabilityTests`), checks documentation links; the gates are `ci-pr` and `ci-nightly` |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.E2E.Tests` | `JourneyJ1Tests` | E2E | full journey J1 through the public API on the Aspire test host |
+| `PrismRag.E2E.Tests` | `JourneyJ1Tests` | E2E | full journey J1 through the public API on the Minimal Compose deployment |
 | | `ComposeMinimalSmokeTests` | E2E (nightly + release) | `docker compose up` reaches healthy within 120 s · migrator exits 0 before the API starts · bootstrap, upload, ask with citation succeed · `docker compose down` and `up` again preserves data · containers run as non-root with read-only root filesystem |
 | | `StartupTimeTests` | E2E | ready within 30 s on the reference runner |
 | `PrismRag.Security.Tests` | Full isolation and authorization suites | Security | re-run across all R1 endpoints |
-| `PrismRag.LoadTests` | `R1LoadScenario` | Perf | 100,000-chunk corpus: retrieval and chat-overhead targets |
-| Release check | `TraceabilityTests` | Unit | every P0 requirement id in the product specification appears in the traceability matrix with at least one existing test name |
+| `PrismRag.LoadTests` | `R1LoadScenario` | Perf | 100,000-chunk corpus: retrieval and chat-overhead targets (with the `bench` target, WP-9.9) |
+| `PrismRag.Infrastructure.Tests`, `PrismRag.Api.Tests`, `PrismRag.Cli.Tests` | `DeploymentSettingsTests`, `HealthCheckCommandTests`, `CommandTreeTests` (compose init) | Unit | the settings of a container · the health check's exit codes · the secrets created and kept |
+| `PrismRag.ArchitectureTests` | `TraceabilityTests` | Unit | every P0 requirement id in the product specification appears in the traceability matrix with at least one existing test name |
 
 **Coverage:** all gates · **Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 

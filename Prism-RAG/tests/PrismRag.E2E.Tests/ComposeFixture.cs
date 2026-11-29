@@ -1,0 +1,180 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace PrismRag.E2E.Tests;
+
+/// <summary>What a <c>docker</c> command printed, and how it ended.</summary>
+/// <param name="ExitCode">Its exit code.</param>
+/// <param name="Output">What it wrote, both streams.</param>
+public sealed record CommandResult(int ExitCode, string Output);
+
+/// <summary>
+/// The Minimal profile of <c>deploy/compose/minimal</c> brought up with the images built from this source (built here
+/// when they are missing, as <c>./build.ps1 images</c> builds them): in a folder of its own with fresh secrets, on a free
+/// port, under a project name of its own, with the scripted model endpoint of this machine allowed as a provider. It is
+/// taken down with its volumes afterwards.
+/// </summary>
+public sealed class ComposeFixture : IAsyncLifetime
+{
+    /// <summary>The longest the profile may take to become healthy (the acceptance of WP-4.12).</summary>
+    public static TimeSpan HealthyWithin { get; } = TimeSpan.FromSeconds(120);
+
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("prismrag-compose-");
+    private ScriptedOpenAIEndpoint? _endpoint;
+
+    public string Project { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}";
+
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+
+    public int Port { get; } = FreePort();
+
+    /// <summary>The bootstrap code the profile was given.</summary>
+    public string BootstrapCode { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+
+    public Uri Address => new($"http://localhost:{Port}/");
+
+    public ScriptedOpenAIEndpoint Endpoint => _endpoint ?? throw new InvalidOperationException("The fixture was not started.");
+
+    /// <summary>The base address of the scripted endpoint as the deployment's container reaches it.</summary>
+    public Uri EndpointFromContainer => new($"http://host.docker.internal:{Endpoint.Port}/v1");
+
+    /// <summary>The administrator signed in for the tests, until a restart ends the session.</summary>
+    public PrismRag.Client.PrismRagClient? Administrator { get; set; }
+
+    /// <summary>How long the first <c>up --wait</c> took.</summary>
+    public TimeSpan FirstStart { get; private set; }
+
+    public async ValueTask InitializeAsync()
+    {
+        _endpoint = await ScriptedOpenAIEndpoint.StartAsync(CancellationToken.None);
+        await EnsureImagesAsync();
+        var root = SolutionRoot();
+        var minimal = Directory.CreateDirectory(Path.Combine(_folder.FullName, "minimal"));
+        File.Copy(Path.Combine(root, "deploy", "compose", "minimal", "compose.yaml"), Path.Combine(minimal.FullName, "compose.yaml"));
+        await File.WriteAllTextAsync(Path.Combine(minimal.FullName, "compose.test.yaml"), """
+            services:
+              prismrag:
+                extra_hosts: ["host.docker.internal:host-gateway"]
+                environment:
+                  PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+            """, CancellationToken.None);
+        var secrets = Directory.CreateDirectory(Path.Combine(_folder.FullName, "secrets"));
+        await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "postgres_password"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)), CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "key_encryption_key"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "bootstrap_token"), BootstrapCode, CancellationToken.None);
+
+        var started = Stopwatch.StartNew();
+        var up = await UpAsync();
+        FirstStart = started.Elapsed;
+        if (up.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The profile did not come up: {up.Output}\n{(await ComposeAsync("logs", "--no-color", "--tail", "60")).Output}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Administrator?.Dispose();
+        await ComposeAsync("down", "-v", "--remove-orphans");
+        if (_endpoint is not null)
+        {
+            await _endpoint.DisposeAsync();
+        }
+
+        _folder.Delete(recursive: true);
+    }
+
+    /// <summary>Brings the profile up and waits until every service is healthy or done.</summary>
+    public Task<CommandResult> UpAsync() =>
+        ComposeAsync("up", "-d", "--wait", "--wait-timeout", ((int)HealthyWithin.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>Runs <c>docker compose</c> on the profile with its settings.</summary>
+    public Task<CommandResult> ComposeAsync(params string[] arguments)
+    {
+        var minimal = Path.Combine(_folder.FullName, "minimal");
+        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(minimal, "compose.yaml"), "-f", Path.Combine(minimal, "compose.test.yaml"), .. arguments];
+        return DockerAsync(compose, new Dictionary<string, string>
+        {
+            ["PRISMRAG_VERSION"] = Version,
+            ["PRISMRAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["PRISMRAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
+            ["PRISMRAG_ALLOW_PLAIN_HTTP"] = "true",
+        });
+    }
+
+    /// <summary>The state of a service's container, as <c>docker inspect</c> gives it.</summary>
+    public async Task<JsonElement> InspectAsync(string service)
+    {
+        var id = (await ComposeAsync("ps", "-a", "-q", service)).Output.Trim();
+        var inspected = await DockerAsync(["inspect", id]);
+        return JsonDocument.Parse(inspected.Output).RootElement[0].Clone();
+    }
+
+    /// <summary>Runs <c>docker</c> and waits for it.</summary>
+    public static async Task<CommandResult> DockerAsync(IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
+    {
+        var start = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            start.Environment[name] = value;
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("docker did not start.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return new CommandResult(process.ExitCode, await output + await error);
+    }
+
+    public static string SolutionRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "PrismRag.slnx")))
+        {
+            folder = folder.Parent;
+        }
+
+        return folder?.FullName ?? throw new InvalidOperationException("The solution folder was not found above the test assembly.");
+    }
+
+    // The images of this version, built from this source when they are missing.
+    private async Task EnsureImagesAsync()
+    {
+        foreach (var (image, project) in new[] { ("api", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"), ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj") })
+        {
+            if ((await DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}"])).ExitCode == 0)
+            {
+                continue;
+            }
+
+            var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
+            foreach (var argument in new[] { "publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}" })
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var publish = Process.Start(start) ?? throw new InvalidOperationException("dotnet did not start.");
+            var output = await publish.StandardOutput.ReadToEndAsync();
+            await publish.WaitForExitAsync();
+            if (publish.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"The image prismrag/{image} could not be built: {output}");
+            }
+        }
+    }
+
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}

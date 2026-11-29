@@ -11,6 +11,8 @@
     <!-- Reuse an existing node_modules instead of a clean install: -p:WebClientSkipInstall=true -->
     <WebClientSkipInstall Condition="'$(WebClientSkipInstall)' == ''">false</WebClientSkipInstall>
     <WebClientDirectory>$(SolutionRoot)src/Web/prismrag-web/</WebClientDirectory>
+    <ContainerRepository>prismrag/api</ContainerRepository>
+    <!-- The host listens on 8080 (ASPNETCORE_HTTP_PORTS of the base image). -->
   </PropertyGroup>
 
   <ItemGroup>

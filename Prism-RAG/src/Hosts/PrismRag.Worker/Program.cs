@@ -11,6 +11,7 @@ using PrismRag.Retrieval;
 using PrismRag.ServiceDefaults;
 
 var builder = WebApplication.CreateSlimBuilder(args);
+builder.Configuration.AddDeploymentSettings();
 builder.AddServiceDefaults();
 
 // The services of each role are registered here as the role's work package arrives, each behind the role gate. The

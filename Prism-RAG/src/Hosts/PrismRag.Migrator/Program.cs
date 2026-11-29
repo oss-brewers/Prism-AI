@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Migrator;
 using PrismRag.ServiceDefaults;
@@ -17,12 +18,13 @@ if (arguments.Error is { } usage)
 }
 
 var builder = Host.CreateApplicationBuilder(arguments.HostArguments);
+builder.Configuration.AddDeploymentSettings();
 builder.AddServiceDefaults();
 
 var connectionString = builder.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
+    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}, or PrismRag:Database:Host with its Name, OwnerUser and PasswordFile." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
     return MigratorExitCodes.NoDatabase;
 }
 

@@ -20,7 +20,7 @@ namespace PrismRag.Api;
 /// How the API host is put together. It is kept out of <c>Program</c> so that a test can build the same
 /// host on a test server and add an endpoint of its own before the pipeline is closed.
 /// </summary>
-internal static class ApiHost
+internal static partial class ApiHost
 {
     /// <summary>The name of the API description document, and so the version in its path.</summary>
     public const string OpenApiDocument = "v1";
@@ -32,6 +32,8 @@ internal static class ApiHost
     {
         ArgumentNullException.ThrowIfNull(builder);
 
+        // A container's database and secrets, given as parts and files, as the settings the host reads.
+        builder.Configuration.AddDeploymentSettings();
         builder.AddServiceDefaults();
         builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Api, catalog);
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);
@@ -79,6 +81,10 @@ internal static class ApiHost
     public static WebApplication UsePrismRagApi(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        if (!app.Environment.IsDevelopment() && RequestProtection.AllowsPlainHttp(app.Configuration, app.Environment))
+        {
+            LogPlainHttp(app.Logger, RequestProtection.AllowPlainHttpSetting);
+        }
 
         // The same handler in every environment: an unhandled exception is a problem document, never a stack trace.
         app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
@@ -107,4 +113,7 @@ internal static class ApiHost
 
         return app;
     }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "{Setting} is true: sign-in and API keys are accepted over plain HTTP. Use it only for a deployment reached on this machine; put TLS in front of any other.")]
+    private static partial void LogPlainHttp(ILogger logger, string setting);
 }

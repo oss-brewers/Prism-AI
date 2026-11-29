@@ -31,14 +31,14 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 1 — Platform Core | R1 | 12 | 1 | 11 | 0 | 0 | 0 |
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
-| 4 — Retrieval and Chat | R1 | 12 | 3 | 8 | 0 | 0 | 1 |
+| 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 0 | 0 | 0 | 14 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **42** | **0** | **0** | **74** |
+| **Total** |  | **131** | **15** | **43** | **0** | **0** | **73** |
 <!-- summary:end -->
 
 ## Work packages
@@ -126,7 +126,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4.9 | OpenAI-compatible API | M | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.9 commit on master; the official OpenAI .NET client completes a streamed chat with citations; see the record |
 | 4.10 | Chat UI | L | 4.8 | In review | 2026-11-28 |  | Complete; waits for WP-4.8. The WP-4.10 commit on master; journey J1 is complete in the browser; see the record |
 | 4.11 | Evaluation harness and quality gates | L | 4.8 | In review | 2026-11-29 |  | Complete; waits for WP-4.8 and for a run with real models (P8 in `todo.md`). The WP-4.11 commit on master; the offline MVP baseline meets NFR-QUAL-001…006; see the record |
-| 4.12 | R1 packaging, Docker Compose minimal profile and release checks | L | all | Not started |  |  |  |
+| 4.12 | R1 packaging, Docker Compose minimal profile and release checks | L | all | In review | 2026-11-29 |  | Complete; waits for Phases 0–4, D13 and D14, and P8 to P10 in `todo.md`. The WP-4.12 commit on master; the Minimal profile runs journey J1 to a cited answer; see the record |
 
 ### Phase 5 — Document Intelligence (R2)
 
@@ -1171,6 +1171,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-4.12 — R1 packaging, Docker Compose minimal profile and release checks
+
+**State on 2026-11-29:** complete; waits for all of Phases 0–4, for the decisions D13 and D14 and the checks P8 to P10 in `todo.md`, and for CI (P9).
+
+| Delivered | Where |
+|---|---|
+| The images `prismrag/api` (with the web client) and `prismrag/migrator`: the SDK's container support on the chiselled ASP.NET runtime pinned by digest, portable for `linux-x64`, as uid 1654; `./build.ps1 images` | `Directory.Build.props`, the two hosts' projects, `build/targets/images.ps1` |
+| `PrismRag.Api --healthcheck` (`HealthCheckCommand`) | `PrismRag.Api` |
+| `DeploymentSettings`: `PrismRag:Database:*` with its password file as the connection string (and the PostgreSQL plugins'), the key-encryption key and bootstrap code from files, the public URL and the OTLP endpoint; applied by the API host, the worker and the migrator | `PrismRag.Infrastructure/Hosting` |
+| `PrismRag:Security:AllowPlainHttp`, with a warning at start | `PrismRag.Infrastructure/Api/RequestProtection.cs`, `PrismRag.Identity`, `PrismRag.Api` |
+| The Minimal profile (`compose.yaml`, `.env.example`, `README.md`) and the development dependencies; `prismrag admin compose init` | `deploy/compose`, `PrismRag.Cli` |
+| The quick start | `docs/quickstart.md` |
+| `./build.ps1 release-check` with `TraceabilityTests` and the documentation links | `build/targets/release-check.ps1`, `PrismRag.ArchitectureTests` |
+| `ComposeFixture` with `ScriptedOpenAIEndpoint`; `ComposeMinimalSmokeTests`, `StartupTimeTests`, `JourneyJ1Tests` | `PrismRag.E2E.Tests` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ComposeMinimalSmokeTests` (4), `StartupTimeTests` (1), `JourneyJ1Tests` (1) on the Minimal deployment built from this source; `TraceabilityTests` (3); and `DeploymentSettingsTests` (11), `HealthCheckCommandTests` (7), `CommandTreeTests` compose init (2). All pass. The security suites ran over every route, as in each gate. `R1LoadScenario` waits for the `bench` target (WP-9.9) |
+| Done when | The Minimal profile comes up healthy in about 10 s (120 s allowed), the migrator done before the application starts; journey J1 runs on it to a streamed answer with a citation; data survives `down` and `up`; the application is ready within 30 s of a restart; its containers run as uid 1654 on a read-only file system with every capability dropped. `release-check` passes with D13's four requirements known. A first-time tester's 15 minutes, NFR-QUAL on real models and CI are checks for a person (P8 to P10) |
+| `verify`, every tier, the coverage gate | All green: unit 2,452 and the web tests, component 513, conformance 928, integration 118, end-to-end 14 (with the Compose deployment), security 14, browser journeys 6, architecture 314; `test-eval` and `release-check` pass. `PrismRag.Infrastructure` 96.63 % of lines and 90.65 % of branches, `PrismRag.Api` 94.3 % and 78.2 %, `PrismRag.Identity` 97.03 % and 92.98 %; changed lines 165 of 173 (95.38 %) |
+
+**Found on the way.** A production host loads only the plugins and serves only the job queues it is told to, and its PostgreSQL plugins read connection strings of their own: the Compose file names the plugins and queues, and the deployment settings give the plugins the database. Production refused sign-in over plain HTTP, which the quick start at `http://localhost:8080` needs, hence the opt-in. A new named volume is root's, which the image's user cannot write. A publish for a Linux runtime would add that runtime to 23 lock files, so the apps are published portable. An XML comment may not hold `--`. The OpenAI-compatible provider learns an embedding model's width only when the model is added by hand. Four P0 requirements are planned after R1 (D13).
+
 ### WP-4.11 — Evaluation harness and quality gates
 
 **State on 2026-11-29:** complete; waits for WP-4.8, and for P8 in `todo.md` (a run with real models).
@@ -1874,3 +1897,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 4.11 | The corpus | About 80 documents in P0 formats | 80 synthetic documents written by `CorpusGenerator` in the seven formats the shipped parsers read (no PPTX parser exists yet) |
 | 2026-11-29 | 4.11 | Where `pr-eval` runs | A job of the pipeline | A workflow of its own, `eval.yml`, whose path filter is the retrieval-affecting change; `live-eval` in it records by hand. `ci-pr` runs the harness's tests, not the suite |
 | 2026-11-29 | 4.11 | The workspace of a run | An isolated workspace | The administrator's personal workspace on a PostgreSQL of the run's own; the corpus's dataset is named by its hash, which is the cache |
+| 2026-11-29 | 4.12 | Sign-in over plain HTTP | Refused outside development (FR-ID-002) | Refused unless `PrismRag:Security:AllowPlainHttp` is true, which the Minimal profile's `.env.example` sets for `http://localhost`; the host warns at start. Document 13 §3 and §6 updated |
+| 2026-11-29 | 4.12 | The Minimal profile's services and settings | `postgres`, `migrator`, `prismrag` | Also `volumes-init`, which gives the image's user the named volumes; the plugins and job queues of `prismrag` named in its environment, as a production host loads and serves only those it is told to. Document 13 §3 is the file as built |
+| 2026-11-29 | 4.12 | The settings of a deployment | Named in document 13 | `DeploymentSettings` turns them into the settings the hosts read: the database parts and password file into the connection string (and the PostgreSQL plugins'), `KeyEncryptionKeyFile` into the secret store's key, `BootstrapTokenFile` into the bootstrap code, `PublicUrl` and `OtlpEndpoint` |
+| 2026-11-29 | 4.12 | The images' platforms | linux/amd64 and linux/arm64 | `linux-x64` by default, another with `PRISMRAG_IMAGE_PLATFORM`; the apps are published portable, so that no runtime-specific restore changes the lock files. A multi-platform manifest comes with publishing to a registry (WP-9.7) |
+| 2026-11-29 | 4.12 | The SBOMs of `images` and the image scan of NFR-PORT-008 | With the images | With the registry publication and `ImageTests` (WP-9.7); `scan` covers the packages |
+| 2026-11-29 | 4.12 | Where `JourneyJ1Tests` runs | The Aspire test host | The Minimal Compose deployment, which is what the quick start runs; the model is an OpenAI-compatible endpoint on the test machine (`ScriptedOpenAIEndpoint`), not a container |
+| 2026-11-29 | 4.12 | `R1LoadScenario` | With WP-4.12 | With the `bench` target and the load project, WP-9.9 |
+| 2026-11-29 | 4.12 | The release check | Runs the gates | Checks traceability and links; the gates are `ci-pr` and `ci-nightly`. Four P0 requirements planned after R1 are known to it, pending D13 |

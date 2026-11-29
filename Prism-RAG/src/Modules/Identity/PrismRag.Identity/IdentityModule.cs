@@ -86,7 +86,7 @@ public static class IdentityModule
             cookie.Cookie.Name = SessionCookie.Name;
             cookie.Cookie.HttpOnly = true;
             cookie.Cookie.SameSite = SameSiteMode.Lax;
-            cookie.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            cookie.Cookie.SecurePolicy = RequestProtection.AllowsPlainHttp(configuration, environment) ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             cookie.SlidingExpiration = true;
             cookie.ExpireTimeSpan = options.SessionSlidingExpiration;
 
@@ -100,7 +100,7 @@ public static class IdentityModule
             antiforgery.HeaderName = AuthEndpoints.AntiforgeryHeader;
             antiforgery.Cookie.Name = "prismrag_antiforgery";
             antiforgery.Cookie.SameSite = SameSiteMode.Strict;
-            antiforgery.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            antiforgery.Cookie.SecurePolicy = RequestProtection.AllowsPlainHttp(configuration, environment) ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         });
         return services;
     }

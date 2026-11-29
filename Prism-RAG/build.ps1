@@ -78,7 +78,8 @@ $targets = [ordered]@{
     'notices'          = @{ Does = 'Regenerate THIRD-PARTY-NOTICES.md from the lock files (-Check verifies it)'; From = 'WP-0.1' }
     'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
     'pack'             = @{ Does = 'Build the NuGet packages (the test toolkit and the conformance kits; the rest joins with WP-9.4)'; From = 'WP-0.7' }
-    'images'           = @{ Does = 'Publish container images and generate SBOMs'; From = 'WP-4.12' }
+    'images'           = @{ Does = 'Build the container images of the Compose profiles into the local Docker'; From = 'WP-4.12' }
+    'release-check'    = @{ Does = 'Traceability of the P0 requirements and the documentation links'; From = 'WP-4.12' }
     'deploy-assets'    = @{ Does = 'Generate Kubernetes assets and validate the Compose files'; From = 'WP-9.7' }
     'verify'           = @{ Does = 'format, web-lint, build, status, deps-check and the contract checks'; From = 'WP-0.1' }
     'ci-pr'            = @{ Does = 'Everything the pull-request pipeline runs'; From = 'WP-0.2' }

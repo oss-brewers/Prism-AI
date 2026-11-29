@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PrismRag.Identity.Contracts;
@@ -34,11 +35,26 @@ public static class RequestProtection
         return group.AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
     }
 
-    // Credentials never travel over plain HTTP outside development (FR-ID-002).
+    /// <summary>
+    /// The setting that lets credentials travel over plain HTTP outside development: for a deployment reached on this
+    /// machine only, such as the Minimal profile's quick start at <c>http://localhost:8080</c>. Never for one reached
+    /// over a network: put TLS in front of it instead.
+    /// </summary>
+    public const string AllowPlainHttpSetting = "PrismRag:Security:AllowPlainHttp";
+
+    /// <summary>Whether credentials may travel over plain HTTP: in development, or where <see cref="AllowPlainHttpSetting"/> says so.</summary>
+    public static bool AllowsPlainHttp(IConfiguration configuration, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+        return environment.IsDevelopment() || string.Equals(configuration[AllowPlainHttpSetting], bool.TrueString, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Credentials never travel over plain HTTP outside development (FR-ID-002), unless the deployment says so.
     private static async ValueTask<object?> RequireHttpsAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var context = invocation.HttpContext;
-        if (!context.Request.IsHttps && !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        if (!context.Request.IsHttps && !AllowsPlainHttp(context.RequestServices.GetRequiredService<IConfiguration>(), context.RequestServices.GetRequiredService<IHostEnvironment>()))
         {
             return Error.Validation(IdentityErrorCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.").ToProblem();
         }

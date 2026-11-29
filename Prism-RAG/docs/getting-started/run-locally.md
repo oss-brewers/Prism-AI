@@ -6,7 +6,7 @@
 
 You can run the current build on your own machine with one command. It starts a PostgreSQL database in a container, applies the database schema, and starts the API host, the background worker and the web client. A dashboard shows the logs, traces and metrics of all of them. You then create the first administrator with a one-time code, sign in, and try the parts that exist today: accounts, workspaces, API keys and administration. This page walks through every step and what to do when one fails.
 
-> Documents, chat and agents are not built yet (see [What works today](../current-status.md)). This page sets up the platform core and the developer loop. Once WP-4.12 lands, `docs/quickstart.md` will cover the first cited answer.
+> Documents, chat and agents are not built yet (see [What works today](../current-status.md)). This page sets up the platform core and the developer loop. For the production-style start with Docker Compose and the first cited answer, see the [quick start](../quickstart.md).
 
 ## What you need
 

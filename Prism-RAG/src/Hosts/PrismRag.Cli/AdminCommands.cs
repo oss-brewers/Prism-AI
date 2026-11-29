@@ -16,7 +16,90 @@ internal static class AdminCommands
         var config = new Command("config", "The configuration a host on this machine reads.");
         config.Add(Explain(environment));
         admin.Add(config);
+        var compose = new Command("compose", "The Docker Compose deployment of this machine.");
+        compose.Add(ComposeInit(environment));
+        admin.Add(compose);
         return admin;
+    }
+
+    /// <summary>The secrets of a Compose deployment (implementation document 13, section 1), with how each is made.</summary>
+    public static IReadOnlyList<(string Name, Func<string> Make)> ComposeSecrets { get; } =
+    [
+        ("postgres_password", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
+        ("key_encryption_key", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))),
+        ("bootstrap_token", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))),
+    ];
+
+    private static Command ComposeInit(CliEnvironment environment)
+    {
+        var folder = new Argument<string>("folder") { Description = "The deploy/compose folder.", DefaultValueFactory = _ => Path.Combine("deploy", "compose") };
+        var command = new Command(
+            "init",
+            "Create the secret files of a Compose deployment with random values, and each profile's .env from its .env.example. A file that exists is kept: the key-encryption key in particular, without which the stored secrets cannot be read.")
+        {
+            folder,
+        };
+        command.SetAction(CommandTree.Run(environment, async (context, _) =>
+        {
+            var root = Path.GetFullPath(context.Parsed.GetValue(folder)!, context.Environment.WorkingDirectory);
+            if (!Directory.Exists(root))
+            {
+                throw new CliException($"There is no folder {root}. Run the command from the root of the source, or name the deploy/compose folder.", CliExitCodes.Usage);
+            }
+
+            var (created, kept) = InitialiseCompose(root);
+            var token = Path.Combine(root, "secrets", "bootstrap_token");
+            context.Output.Result(
+                new { created, kept, bootstrapToken = token },
+                string.Join(Environment.NewLine, created.Select(path => $"Created {path}").Concat(kept.Select(path => $"Kept {path}")).Append($"The bootstrap code is in {token}.")));
+            await Task.CompletedTask;
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    /// <summary>
+    /// Creates what <c>admin compose init</c> creates under a deploy/compose folder, keeping what exists, and answers the
+    /// files created and kept. On Linux and macOS the secrets folder is its owner's alone; its files stay readable to the
+    /// containers' users, which Compose gives them to as they are.
+    /// </summary>
+    public static (IReadOnlyList<string> Created, IReadOnlyList<string> Kept) InitialiseCompose(string root)
+    {
+        var created = new List<string>();
+        var kept = new List<string>();
+        var secrets = Directory.CreateDirectory(Path.Combine(root, "secrets"));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(secrets.FullName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        foreach (var (name, make) in ComposeSecrets)
+        {
+            var path = Path.Combine(secrets.FullName, name);
+            if (File.Exists(path))
+            {
+                kept.Add(path);
+                continue;
+            }
+
+            File.WriteAllText(path, make());
+            created.Add(path);
+        }
+
+        foreach (var example in Directory.GetFiles(root, ".env.example", SearchOption.AllDirectories))
+        {
+            var settings = Path.Combine(Path.GetDirectoryName(example)!, ".env");
+            if (File.Exists(settings))
+            {
+                kept.Add(settings);
+                continue;
+            }
+
+            File.Copy(example, settings);
+            created.Add(settings);
+        }
+
+        return (created, kept);
     }
 
     private static Command Bootstrap(CliEnvironment environment)

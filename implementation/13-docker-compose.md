@@ -61,15 +61,26 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U prismrag_owner -d prismrag"]
+      test: ['CMD-SHELL', 'pg_isready -U prismrag_owner -d prismrag']
       interval: 5s
       timeout: 3s
       retries: 20
     networks: [backend]
 
+  # The application runs as the non-root user of its image (uid 1654), which a new named volume does not let write.
+  # This step gives that user the volumes, once, and exits; it has no network.
+  volumes-init:
+    image: ${BUSYBOX_IMAGE:-busybox:1.37}
+    restart: 'no'
+    command: ['chown', '-R', '1654:1654', '/var/lib/prismrag/blobs', '/var/lib/prismrag/models']
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+      - models:/var/lib/prismrag/models
+    network_mode: none
+
   migrator:
     image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
-    restart: "no"
+    restart: 'no'
     depends_on:
       postgres: { condition: service_healthy }
     environment: &prismrag-db
@@ -77,7 +88,11 @@ services:
       PrismRag__Database__Name: prismrag
       PrismRag__Database__OwnerUser: prismrag_owner
       PrismRag__Database__PasswordFile: /run/secrets/postgres_password
+      PrismRag__Plugins__SearchIndex__Provider: postgres
     secrets: [postgres_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
     networks: [backend]
 
   prismrag:
@@ -86,20 +101,41 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrator: { condition: service_completed_successfully }
+      volumes-init: { condition: service_completed_successfully }
     environment:
       <<: *prismrag-db
-      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_HTTP_PORTS: '8080'
       PrismRag__Host__Roles: all
+      # The job queues the host serves: none unless named.
+      PrismRag__Jobs__Queues__ingestion__Concurrency: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
+      PrismRag__Jobs__Queues__conversations__Concurrency: '2'
       PrismRag__PublicUrl: ${PRISMRAG_PUBLIC_URL:-http://localhost:8080}
-      PrismRag__Plugins__SearchIndex__Provider: postgres
+      # The plugins of the profile; a production host loads only those it is told to.
+      PrismRag__Plugins__Load__Enabled__0: queue.postgres
+      PrismRag__Plugins__Load__Enabled__1: search.postgres
+      PrismRag__Plugins__Load__Enabled__2: storage.filesystem
+      PrismRag__Plugins__Load__Enabled__3: secrets.dataprotection
+      PrismRag__Plugins__Load__Enabled__4: analysis.standard
+      PrismRag__Plugins__Load__Enabled__5: parsing.text
+      PrismRag__Plugins__Load__Enabled__6: parsing.web
+      PrismRag__Plugins__Load__Enabled__7: parsing.office
+      PrismRag__Plugins__Load__Enabled__8: parsing.pdf
+      PrismRag__Plugins__Load__Enabled__9: chunking.builtin
+      PrismRag__Plugins__Load__Enabled__10: models.openai
+      PrismRag__Plugins__Load__Enabled__11: models.openai-compatible
+      PrismRag__Plugins__Load__Enabled__12: models.ollama
+      PrismRag__Plugins__Load__Enabled__13: workflowhost.inprocess
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres
       PrismRag__Plugins__BlobStore__Provider: filesystem
       PrismRag__Plugins__BlobStore__Options__Root: /var/lib/prismrag/blobs
       PrismRag__Plugins__SecretStore__Provider: dataprotection
+      PrismRag__Plugins__WorkflowHost__Provider: inprocess
       PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
       PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
+      # Sign-in over plain HTTP, for a deployment reached on this machine only; .env.example sets it for the quick start.
+      PrismRag__Security__AllowPlainHttp: ${PRISMRAG_ALLOW_PLAIN_HTTP:-false}
       PrismRag__Identity__Registration: ${PRISMRAG_REGISTRATION:-closed}
       PrismRag__Telemetry__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets: [postgres_password, key_encryption_key, bootstrap_token]
@@ -107,9 +143,9 @@ services:
       - blobs:/var/lib/prismrag/blobs
       - models:/var/lib/prismrag/models
     ports:
-      - "${PRISMRAG_HTTP_PORT:-8080}:8080"
+      - '${PRISMRAG_HTTP_PORT:-8080}:8080'
     healthcheck:
-      test: ["CMD", "dotnet", "PrismRag.Api.dll", "--healthcheck"]
+      test: ['CMD', 'dotnet', 'PrismRag.Api.dll', '--healthcheck']
       interval: 10s
       timeout: 5s
       retries: 12
@@ -117,7 +153,7 @@ services:
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    security_opt: ['no-new-privileges:true']
     networks: [backend]
 
 volumes:
@@ -416,38 +452,39 @@ name: prismrag-dev
 
 services:
   postgres:
-    image: pgvector/pgvector:pg17
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17}
     environment:
       POSTGRES_DB: prismrag
       POSTGRES_USER: prismrag_owner
       POSTGRES_PASSWORD: ${DEV_POSTGRES_PASSWORD:?set DEV_POSTGRES_PASSWORD in .env}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ['127.0.0.1:5432:5432']
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U prismrag_owner -d prismrag"]
+      test: ['CMD-SHELL', 'pg_isready -U prismrag_owner -d prismrag']
       interval: 5s
       timeout: 3s
       retries: 20
 
+  # Catches the mail the hosts send (invitations, password resets): SMTP on 1025, the inbox at http://localhost:8025.
   mail:
-    image: axllent/mailpit:latest
-    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.27}
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
 
   qdrant:
     profiles: [qdrant]
-    image: qdrant/qdrant:v1.20.0
-    ports: ["127.0.0.1:6333:6333", "127.0.0.1:6334:6334"]
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    ports: ['127.0.0.1:6333:6333', '127.0.0.1:6334:6334']
 
   valkey:
     profiles: [valkey]
-    image: valkey/valkey:8
-    ports: ["127.0.0.1:6379:6379"]
+    image: ${VALKEY_IMAGE:-valkey/valkey:8}
+    ports: ['127.0.0.1:6379:6379']
 
   nats:
     profiles: [nats]
-    image: nats:2
-    command: ["--jetstream"]
-    ports: ["127.0.0.1:4222:4222"]
+    image: ${NATS_IMAGE:-nats:2}
+    command: ['--jetstream']
+    ports: ['127.0.0.1:4222:4222']
 
 volumes:
   pgdata:
@@ -466,6 +503,7 @@ All ports bind to loopback. The development password comes from the developer's 
 | `PRISMRAG_PUBLIC_URL` | `http://localhost:8080` (minimal) / *(required)* (standard) | External base URL used in links, cookies and OAuth callbacks |
 | `PRISMRAG_HTTP_PORT` | `8080` | Published port |
 | `PRISMRAG_REGISTRATION` | `closed` | `closed`, `open` or `invitation` |
+| `PRISMRAG_ALLOW_PLAIN_HTTP` | `false` (`true` in the Minimal `.env.example`) | Sign-in over plain HTTP (`PrismRag:Security:AllowPlainHttp`), for a deployment reached on its own machine only |
 | `PRISMRAG_SEARCH_PROVIDER`, `PRISMRAG_SEARCH_ENDPOINT` | `postgres`, empty | Search store plugin and endpoint |
 | `PRISMRAG_QUEUE_PROVIDER`, `PRISMRAG_QUEUE_URL` | `postgres`, empty | Job queue and event bus plugin |
 | `PRISMRAG_LEASE_PROVIDER` | `postgres` | Lease provider |
@@ -477,7 +515,7 @@ All ports bind to loopback. The development password comes from the developer's 
 | `PRISMRAG_API_REPLICAS`, `PRISMRAG_WORKER_REPLICAS`, `PRISMRAG_WORKER_MEMORY` | `1`, `1`, `8g` | Scaling and limits |
 | `PRISMRAG_MODEL_PACK` | `default` | Layout model pack installed by the `layout` job |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | Telemetry destination |
-| `POSTGRES_IMAGE`, `QDRANT_IMAGE`, `VALKEY_IMAGE`, `NATS_IMAGE`, `OLLAMA_IMAGE`, `OTEL_COLLECTOR_IMAGE`, `ASPIRE_DASHBOARD_IMAGE`, `S3_IMAGE` | as listed | Third-party image pins |
+| `POSTGRES_IMAGE`, `BUSYBOX_IMAGE`, `MAILPIT_IMAGE`, `QDRANT_IMAGE`, `VALKEY_IMAGE`, `NATS_IMAGE`, `OLLAMA_IMAGE`, `OTEL_COLLECTOR_IMAGE`, `ASPIRE_DASHBOARD_IMAGE`, `S3_IMAGE` | as listed | Third-party image pins |
 | `POSTGRES_SHARED_BUFFERS`, `POSTGRES_MAX_CONNECTIONS` | `1GB`, `200` | Database tuning |
 
 Secrets are never environment variables: they are files under `deploy/compose/secrets/` mounted as Compose secrets and read through the `…File` settings.
