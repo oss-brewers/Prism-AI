@@ -98,7 +98,7 @@ public sealed class ProviderHttpOptionsValidator : IValidateOptions<ProviderHttp
 /// in their IPv4, IPv6 and IPv4-mapped forms, unless private networks are allowed or the host is on the allow-list.
 /// A redirect makes a new connection, which the guard checks again.
 /// </summary>
-public sealed class SsrfGuard(ProviderHttpOptions options)
+public sealed class SsrfGuard(ProviderHttpOptions options, string reaching = "a model provider", string section = ProviderHttpOptions.Section)
 {
     /// <summary>The primary handler of a provider's client, with the guard on every connection.</summary>
     public SocketsHttpHandler CreatePrimaryHandler() => new() { ConnectCallback = ConnectAsync, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
@@ -155,7 +155,7 @@ public sealed class SsrfGuard(ProviderHttpOptions options)
         var allowed = addresses.Where(address => Allows(host, address)).ToList();
         if (allowed.Count == 0)
         {
-            throw new PermanentPortException($"{host} resolves to a private address, which a model provider may not be reached at. Add it to {ProviderHttpOptions.Section}:AllowedHosts to allow it.");
+            throw new PermanentPortException($"{host} resolves to a private address, which {reaching} may not be reached at. Add it to {section}:AllowedHosts to allow it.");
         }
 
         SocketException? last = null;

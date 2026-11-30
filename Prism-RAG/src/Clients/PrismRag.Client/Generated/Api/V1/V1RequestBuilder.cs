@@ -9,6 +9,12 @@ using PrismRag.Client.Generated.Api.V1.Auth;
 using PrismRag.Client.Generated.Api.V1.Catalog;
 using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
+using PrismRag.Client.Generated.Api.V1.Files;
+using PrismRag.Client.Generated.Api.V1.FilesDelete;
+using PrismRag.Client.Generated.Api.V1.FilesImport;
+using PrismRag.Client.Generated.Api.V1.FilesLink;
+using PrismRag.Client.Generated.Api.V1.FilesMove;
+using PrismRag.Client.Generated.Api.V1.Folders;
 using PrismRag.Client.Generated.Api.V1.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Invitations;
 using PrismRag.Client.Generated.Api.V1.Me;
@@ -66,6 +72,36 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
         {
             get => new global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The files property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Files.FilesRequestBuilder Files
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Files.FilesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The filesDelete property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.FilesDelete.FilesDeleteRequestBuilder FilesDelete
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.FilesDelete.FilesDeleteRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The filesImport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.FilesImport.FilesImportRequestBuilder FilesImport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.FilesImport.FilesImportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The filesLink property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.FilesLink.FilesLinkRequestBuilder FilesLink
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.FilesLink.FilesLinkRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The filesMove property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.FilesMove.FilesMoveRequestBuilder FilesMove
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.FilesMove.FilesMoveRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The folders property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Folders.FoldersRequestBuilder Folders
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Folders.FoldersRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The ingestionRuns property</summary>
         public global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns

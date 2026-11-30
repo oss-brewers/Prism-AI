@@ -63,12 +63,10 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     const pages = await import('@/features/settings/SettingsPages');
     return { Component: pages[page] };
   };
-  const datasets =
-    (page: 'DatasetListPage' | 'DocumentsPage' | 'DatasetSettingsPage' | 'IngestionLogPage' | 'ChunkListPage') =>
-    async () => {
-      const pages = await import('@/features/datasets/DatasetPages');
-      return { Component: pages[page] };
-    };
+  const datasets = (page: 'DatasetListPage' | 'DocumentsPage' | 'IngestionLogPage') => async () => {
+    const pages = await import('@/features/datasets/DatasetPages');
+    return { Component: pages[page] };
+  };
   const modelProviders = async () => {
     const { ModelProvidersPage } = await import('@/features/settings/ModelProvidersPage');
     return { Component: ModelProvidersPage };
@@ -94,9 +92,35 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         { path: 'settings/models', lazy: modelProviders },
         { path: 'datasets', lazy: datasets('DatasetListPage') },
         { path: 'datasets/:datasetId', lazy: datasets('DocumentsPage') },
-        { path: 'datasets/:datasetId/settings', lazy: datasets('DatasetSettingsPage') },
+        {
+          path: 'datasets/:datasetId/settings',
+          lazy: async () => {
+            const { DatasetSettingsPage } = await import('@/features/datasets/DatasetSettingsPage');
+            return { Component: DatasetSettingsPage };
+          },
+        },
         { path: 'datasets/:datasetId/log', lazy: datasets('IngestionLogPage') },
-        { path: 'datasets/:datasetId/documents/:documentId/chunks', lazy: datasets('ChunkListPage') },
+        {
+          path: 'datasets/:datasetId/documents/:documentId/chunks',
+          lazy: async () => {
+            const { ChunkViewerPage } = await import('@/features/datasets/ChunkViewerPage');
+            return { Component: ChunkViewerPage };
+          },
+        },
+        {
+          path: 'datasets/:datasetId/metadata',
+          lazy: async () => {
+            const { MetadataPage } = await import('@/features/datasets/MetadataPage');
+            return { Component: MetadataPage };
+          },
+        },
+        {
+          path: 'files',
+          lazy: async () => {
+            const { FileBrowserPage } = await import('@/features/files/FileBrowserPage');
+            return { Component: FileBrowserPage };
+          },
+        },
         {
           path: 'datasets/:datasetId/test',
           lazy: async () => {

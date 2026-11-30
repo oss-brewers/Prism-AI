@@ -129,6 +129,11 @@ dotnet_diagnostic.RS0041.severity = none
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
 
+# EXTEXP0001: the URL import's client drops the hosts' standard resilience, whose retries would spend its time limit on
+# a refused address; the only way to drop it is an evaluation API.
+[src/Modules/Knowledge/PrismRag.Knowledge/KnowledgeModule.cs]
+dotnet_diagnostic.EXTEXP0001.severity = none
+
 [src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]
 # A health check written by a plugin may throw anything; whatever it throws is recorded as an unhealthy report.
 dotnet_diagnostic.CA1031.severity = none

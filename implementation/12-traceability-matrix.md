@@ -101,8 +101,8 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-IDX-003, 004 | 3.12, 2.3 | `ChunkEmbedderTests`, `BatchingEmbeddingGeneratorTests` |
 | FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkRetrievalTests` |
 | FR-IDX-007 | 4.3 | `ScopeStepTests` |
-| FR-CHK-001 | 3.13, 5.11 | `ListChunksTests`, `ChunkListPageTests`, `DocumentCommandsTests`, `AvailabilityTests` (the availability filter) |
-| FR-CHK-002, 006, 007 | 5.11, 5.12 | `OverrideLifecycleTests`, `IndexerOverrideTests`, `ParsedViewTests`, `SourceViewerTests`, `ChunkViewerPageTests` |
+| FR-CHK-001 | 3.13, 5.11, 5.12 | `ListChunksTests`, `ChunkViewerPageTests`, `DocumentCommandsTests`, `AvailabilityTests` (the availability filter) |
+| FR-CHK-002, 006, 007 | 5.11, 5.12 | `OverrideLifecycleTests`, `IndexerOverrideTests`, `ParsedViewTests`, `PdfViewerTests`, `SourceViewerTests`, `ChunkViewerPageTests`, `JourneyJ2Tests` |
 | FR-CHK-003…005 | 5.11 | `UpdateChunkTests`, `AddDeleteChunkTests`, `AvailabilityTests`, `ChunkOverrideApplierTests`, `OverrideLifecycleTests` |
 
 ### 1.5 Knowledge compilation and retrieval

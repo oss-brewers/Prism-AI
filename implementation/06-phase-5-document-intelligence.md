@@ -477,29 +477,30 @@
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `prismrag-web/src/components` | `PdfViewer` (on `pdfjs-dist`) | Virtualised, lazily rendered pages with the worker served from the same origin; highlight overlay layer drawn from bounding boxes (page points → rendered pixels); hit-testing; imperative `scrollTo(page, box)` |
-| `prismrag-web/src/components` | `SourceViewer` (full) | Split view; chunk ↔ region two-way selection; text-match highlighting for formats without positions; converted previews |
-| `prismrag-web/src/features/datasets` | `ChunkViewerPage` | Source beside chunk list; edit dialog (text, keywords, questions, tags); add chunk; enable/disable; delete; manual-edit badges; parsed view tab |
-| | `DatasetSettingsPage` (full) | Parsing mode selector with template help panel; Parser tab (per-format options, PDF mode, page ranges, vision enhancement); Chunker tab (token and title chunker settings, rule sets editor, parent-child); Extractor tab (switches, counts, prompts, metadata settings dialog); Indexer tab (embedded field, filename weight); table column roles editor; apply-to-existing action with manual-edit warning |
-| | `MetadataPage` | Field catalogue with counts; bulk edit |
-| Module `Knowledge` | `Folder`, `File` aggregates; `FileManagerService` | Folders, upload, rename, move, delete with reference rules; `LinkToDatasetsCommand` (one document per link sharing the blob); preview conversion job; search by name |
-| | `ImportFromUrlCommand` (FR-ING-001) | Fetches a URL through the SSRF-guarded client with size and type limits, stores it content-addressed, and creates a file or document |
-| | Endpoints `/files`, `/folders`, `/files:move`, `/files:link`, `/files/{id}/content`, `/files/{id}/preview` | |
-| `prismrag-web/src/features/files` | `FileBrowserPage` | Breadcrumbs, grid, drag-and-drop and folder upload, batch move and delete, link-to-datasets dialog, preview pane |
+| `prismrag-web/src/components` | `PdfViewer` (on `pdfjs-dist`) | Pages laid out from the first page's size and rendered lazily near the viewport, with the worker served from the same origin; highlight overlay layer drawn from bounding boxes (page points → rendered pixels, `scaleBox`); hit-testing (`hitTest`); imperative `scrollTo(page, box)` |
+| `prismrag-web/src/features/datasets` | `ChunkViewerPage` | Source beside chunk list (the PDF with its regions, or the parsed text with the chosen chunk marked for a format without positions); chunk ↔ region two-way selection; search and availability filter; edit dialog (text, keywords, questions, tags); add chunk; enable/disable; delete; manual-edit badges; parsed view tab; re-parse with the manual-edit warning |
+| | `DatasetSettingsPage` (full) | Template selector with the template help panel from the catalogue; Parser tab (page ranges, OCR, vision enhancement, parser); Chunker tab (size, overlap, delimiters, child delimiters, the Table template's column roles editor); Extractor tab (keyword and question counts, summaries, requirement, built-in and generated metadata fields); Indexer tab (embedded fields, filename weight); apply-to-existing action with the manual-edit warning |
+| | `MetadataPage` | Field catalogue with counts; add, rename, delete fields; bulk edit of the documents chosen |
+| Module `Knowledge` | `Folder`, `StoredFile` entities (tables `folders`, `files`, migration `Files`); `FileManager` | Folders, upload (a folder upload keeps its tree), rename, move, delete with reference rules; linking to datasets (one document per link sharing the blob, `documents.file_id`); search by name; `ContentStore`, the upload's storage shared with documents |
+| | `PreviewRenderer` (FR-FILE-007) | PDF, images, text, audio and video served as they are; HTML, Office, e-book and mail converted once through the parsers to a page of escaped text, kept by the content's hash |
+| | `UrlImporter` (FR-ING-001) | Fetches a URL through the SSRF-guarded client (`SsrfGuard`, redirects capped) with size and type limits, stores it content-addressed, and creates a file and documents |
+| | Endpoints `/files` (list and search, upload), `/files/{id}` (read, rename, delete), `/files/{id}/content`, `/files/{id}/preview`, `/files:import`, `/files:move`, `/files:delete`, `/files:link`, `/folders`; `/datasets/{id}/edits`; `ChunkView.Positions` | |
+| `prismrag-web/src/features/files` | `FileBrowserPage` | Breadcrumbs, folder list, drag-and-drop and folder upload, URL import, batch move and delete, link-to-datasets dialog, preview pane |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `PrismRag.Knowledge.Tests` | `FileManagerTests` | Component | folder tree operations · move into own descendant rejected · link to two datasets → two documents, one blob · delete file unlinks and deletes its documents · blob survives while referenced · name search |
-| | `PreviewTests` | Component | Office → preview conversion job result cached · HTML preview sanitised |
-| | `ImportFromUrlTests` | Component, Security | public URL imported as a document · private or metadata address rejected · oversize response aborted · disallowed content type rejected |
+| `PrismRag.Knowledge.Tests` | `FileManagerTests` | Component | folder tree operations with breadcrumbs · move into own descendant rejected · folder upload keeps its tree · link to two datasets → two documents, one blob · delete file unlinks and deletes its documents · blob survives while referenced · name search · viewer reads but does not change |
+| | `PreviewTests` | Component | text shown as it is · Office and HTML converted, without the HTML's markup, the conversion kept |
+| | `ImportFromUrlTests` | Component | public URL imported as a file and a document · private, loopback and metadata addresses rejected · redirect to a private address rejected · oversize response aborted · disallowed content type rejected · failing server reported |
 | `prismrag-web` (Vitest) | `PdfViewerTests` | Unit (PDF library mocked) | only pages near the viewport render · boxes scaled correctly at several zoom levels · click inside a box reports its chunk · `scrollTo` brings the page into view |
-| | `SourceViewerTests` | Unit | selecting a chunk requests scroll and highlight with scaled boxes · region click selects the owning chunk · text-match fallback for formats without positions |
-| | `ChunkViewerPageTests` | Unit | edit saves and updates the list · disable toggles · re-parse warning lists edited count |
-| | `DatasetSettingsPageTests` (extended) | Unit | options shown per template · rule-set editor adds levels and rules · turning OCR off requires vision enhancement · extractor switches independent · column roles editor |
-| | `FileBrowserPageTests` | Unit | breadcrumb navigation · batch selection actions · link dialog |
-| `PrismRag.UI.E2E` | `JourneyJ2Tests` | UI | journey J2 end to end with scripted models |
+| | `SourceViewerTests` | Unit | selecting a chunk scrolls to its scaled box · region click selects the owning chunk · text-match fallback for formats without positions |
+| | `ChunkViewerPageTests` | Unit | edit saves and updates the list · disable toggles · add and delete · re-parse warning lists edited count · parsed view |
+| | `DatasetSettingsPageTests` (extended) | Unit | template help and options shown per template · turning OCR off requires vision enhancement · extractor switches independent · column roles editor · apply-to-existing warning |
+| | `MetadataPageTests` | Unit | field catalogue · bulk set and remove · add, rename, delete |
+| | `FileBrowserPageTests` | Unit | breadcrumb navigation · batch selection actions · link dialog · preview and import |
+| `PrismRag.UI.E2E` | `JourneyJ2Tests` | UI | journey J2 with the host's parsers: parsed view, chunk edit, chunking change applied after the warning, the new chunks in place |
 | | `ViewerPerformanceTests` | UI | 500-page PDF: first page and chunk list within 2 s |
 
 **Coverage:** web group thresholds; Knowledge core thresholds · **Verify:** `ci-pr`, `test-ui`

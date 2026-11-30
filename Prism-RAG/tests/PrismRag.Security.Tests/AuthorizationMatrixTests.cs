@@ -336,7 +336,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
             "invitationId" => invitation.ToString(),
-            "keyId" or "operationId" or "instanceId" => Guid.Empty.ToString(),
+            "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
             _ => "x",

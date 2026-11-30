@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Resilience;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Endpoints;
@@ -37,6 +39,7 @@ public static class KnowledgeModule
             .Validate(options => options.MaxFileBytes > 0 && options.MaxFilesPerRequest > 0, $"{UploadOptions.Section}: a file and a request hold at least one byte and one file.").ValidateOnStart();
         services.AddOptions<BlobCollectorOptions>().Bind(configuration.GetSection(BlobCollectorOptions.Section))
             .Validate(options => options.GracePeriod >= TimeSpan.Zero && options.Interval > TimeSpan.Zero && options.BatchSize > 0, $"{BlobCollectorOptions.Section}: the grace period is not negative, and the interval and batch are more than zero.").ValidateOnStart();
+        services.AddScoped<ContentStore>();
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
@@ -47,6 +50,30 @@ public static class KnowledgeModule
         services.AddScoped<ChunkEditor>();
         services.AddScoped<MetadataCatalog>();
         services.AddScoped<EmbeddingCompatibilityChecker>();
+        services.AddScoped<FileManager>();
+        services.AddScoped<UrlImporter>();
+        services.AddScoped<PreviewRenderer>();
+        services.AddOptions<UrlImportOptions>().Bind(configuration.GetSection(UrlImportOptions.Section))
+            .Validate(options => options.Timeout > TimeSpan.Zero && options.MaxRedirects >= 0, $"{UrlImportOptions.Section}: the timeout is more than zero and the redirects are not negative.").ValidateOnStart();
+
+        // The import's client reaches the address it checked, on every connection, redirects included (design document 07,
+        // threat T4). It has none of the hosts' standard resilience: an address refused is refused again, and the retries
+        // would spend the import's time limit on it.
+        services.AddHttpClient(UrlImporter.ClientName).ConfigurePrimaryHttpMessageHandler(provider =>
+        {
+            var settings = provider.GetRequiredService<IOptions<UrlImportOptions>>().Value;
+            var guard = new ProviderHttpOptions { AllowPrivateNetworks = settings.AllowPrivateNetworks };
+            foreach (var host in settings.AllowedHosts)
+            {
+                guard.AllowedHosts.Add(host);
+            }
+
+            var handler = new SsrfGuard(guard, "an import", UrlImportOptions.Section).CreatePrimaryHandler();
+            handler.AllowAutoRedirect = settings.MaxRedirects > 0;
+            handler.MaxAutomaticRedirections = Math.Max(1, settings.MaxRedirects);
+            return handler;
+        }).RemoveAllResilienceHandlers();
+
         services.AddScoped<IDatasetCatalog, DatasetCatalog>();
         services.AddScoped<ResumableUploadService>();
         services.AddSingleton<BlobCollector>();
@@ -54,6 +81,7 @@ public static class KnowledgeModule
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddEndpointModule<KnowledgeEndpointModule>();
+        services.AddEndpointModule<FileEndpointModule>();
         return services;
     }
 }

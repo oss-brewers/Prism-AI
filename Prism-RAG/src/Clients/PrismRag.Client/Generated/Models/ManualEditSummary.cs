@@ -19,10 +19,19 @@ namespace PrismRag.Client.Generated.Models
         public int? Deleted { get; set; }
         /// <summary>The chunks taken out of retrieval.</summary>
         public int? Disabled { get; set; }
+        /// <summary>The documents with manual changes.</summary>
+        public int? Documents { get; set; }
         /// <summary>The chunks changed by hand.</summary>
         public int? Edited { get; set; }
         /// <summary>The chunks with any manual change, each once.</summary>
         public int? Total { get; set; }
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.ManualEditSummary"/> and sets the default values.
+        /// </summary>
+        public ManualEditSummary()
+        {
+            Documents = 0;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -44,6 +53,7 @@ namespace PrismRag.Client.Generated.Models
                 { "added", n => { Added = n.GetIntValue(); } },
                 { "deleted", n => { Deleted = n.GetIntValue(); } },
                 { "disabled", n => { Disabled = n.GetIntValue(); } },
+                { "documents", n => { Documents = n.GetIntValue(); } },
                 { "edited", n => { Edited = n.GetIntValue(); } },
                 { "total", n => { Total = n.GetIntValue(); } },
             };
@@ -58,6 +68,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteIntValue("added", Added);
             writer.WriteIntValue("deleted", Deleted);
             writer.WriteIntValue("disabled", Disabled);
+            writer.WriteIntValue("documents", Documents);
             writer.WriteIntValue("edited", Edited);
             writer.WriteIntValue("total", Total);
         }

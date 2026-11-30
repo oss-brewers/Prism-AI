@@ -275,6 +275,38 @@ internal sealed class DatasetRowSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A folder of the workspace's file manager (Knowledge), reached at <c>/api/v1/folders/{folderId}</c>.</summary>
+internal sealed class FolderSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.Folder, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var name = $"folder-{IdFactory.System.NewGuid():N}";
+        using var created = await owner.SendAsync(HttpMethod.Post, "/api/v1/folders", new { name }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var id = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!;
+        return new IsolationSeed(name, "folderId", id);
+    }
+}
+
+/// <summary>A file of the workspace's file manager (Knowledge), reached at <c>/api/v1/files/{fileId}</c>.</summary>
+internal sealed class StoredFileSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Knowledge.Domain.StoredFile, PrismRag.Knowledge", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var name = $"file-{IdFactory.System.NewGuid():N}.txt";
+        using var body = new MultipartFormDataContent();
+        body.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes($"content {name}")), "files", name);
+        using var uploaded = await owner.SendAsync(HttpMethod.Post, "/api/v1/files", body, workspace);
+        uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var id = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!;
+        return new IsolationSeed(name, "fileId", id);
+    }
+}
+
 /// <summary>A manual change to a chunk of a document of the workspace (Knowledge, FR-CHK-003…006).</summary>
 internal sealed class ChunkOverrideSeeder : IIsolationSeeder
 {
@@ -567,7 +599,7 @@ internal sealed class EnrichmentCacheEntrySeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

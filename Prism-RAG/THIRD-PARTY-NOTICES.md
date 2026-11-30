@@ -230,7 +230,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |
 
-### npm packages (233)
+### npm packages (235)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -311,6 +311,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @griffel/core | 1.21.4 | MIT |
 | @griffel/react | 1.7.8 | MIT |
 | @griffel/style-types | 1.4.3 | MIT |
+| @napi-rs/canvas | 1.2.1 | MIT |
 | @remix-run/route-pattern | 0.22.1 | MIT |
 | @rjsf/core | 6.11.1 | Apache-2.0 |
 | @rjsf/utils | 6.11.1 | Apache-2.0 |
@@ -429,6 +430,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | openapi-fetch | 0.17.0 | MIT |
 | openapi-typescript-helpers | 0.1.0 | MIT |
 | parse-entities | 4.0.2 | MIT |
+| pdfjs-dist | 6.5.438 | Apache-2.0 |
 | property-information | 7.2.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
@@ -611,7 +613,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.runner.common | 4.0.3 | Apache-2.0 |
 | xunit.v3.runner.inproc.console | 4.0.3 | Apache-2.0 |
 
-### npm packages (419)
+### npm packages (430)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -664,6 +666,17 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @keyv/serialize | 1.1.1 | MIT |
 | @msw/url | 0.1.3 | MIT |
 | @mswjs/interceptors | 0.45.12 | MIT |
+| @napi-rs/canvas-android-arm64 | 1.2.1 | MIT |
+| @napi-rs/canvas-darwin-arm64 | 1.2.1 | MIT |
+| @napi-rs/canvas-darwin-x64 | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-arm-gnueabihf | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-arm64-gnu | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-arm64-musl | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-riscv64-gnu | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-x64-gnu | 1.2.1 | MIT |
+| @napi-rs/canvas-linux-x64-musl | 1.2.1 | MIT |
+| @napi-rs/canvas-win32-arm64-msvc | 1.2.1 | MIT |
+| @napi-rs/canvas-win32-x64-msvc | 1.2.1 | MIT |
 | @napi-rs/wasm-runtime | 1.2.6 | MIT |
 | @open-draft/until | 3.0.1 | MIT |
 | @oxc-project/types | 0.156.0 | MIT |

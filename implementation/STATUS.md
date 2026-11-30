@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 11 | 0 | 0 | 3 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 12 | 0 | 0 | 2 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **54** | **0** | **0** | **62** |
+| **Total** |  | **131** | **15** | **55** | **0** | **0** | **61** |
 <!-- summary:end -->
 
 ## Work packages
@@ -143,7 +143,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | In review | 2026-11-30 |  | Complete; waits for WP-3.11. The WP-5.9 commit on master; see the record |
 | 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | In review | 2026-11-30 |  | Complete; waits for WP-4.3. The WP-5.10 commit on master; every setting of design 06 §1.1 is live on the retrieval-test page and in the assistant settings; see the record |
 | 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | In review | 2026-11-30 |  | Complete; waits for WP-3.12. The WP-5.11 commit on master; every chunk and metadata route passes the authorisation matrix and the isolation suite; see the record |
-| 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | Not started |  |  |  |
+| 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | In review | 2026-11-30 |  | Complete; waits for WP-5.11. The WP-5.12 commit on master; exit criterion 1 holds in the browser journeys; see the record |
 | 5.13 | Qdrant search plugin and index migration tools | L | 3.3 | Not started |  |  |  |
 | 5.14 | CJK analyser and R2 release checks | M | all | Not started |  |  |  |
 
@@ -1170,6 +1170,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-5.12 — Chunk viewer, configuration UI and file manager
+
+**State on 2026-11-30:** complete; waits for WP-5.11. Exit criterion 1 (a document's chunks inspected beside their source, edited, and the dataset's settings changed and applied) holds in `JourneyJ2Tests`. The editor of heading rule sets waits for the rule sets to be dataset settings (D15 in `todo.md`).
+
+| Delivered | Where |
+|---|---|
+| `Folder`, `StoredFile` (tables `folders`, `files`, `documents.file_id`, migration `Files` with row-level security); `FileManager`; `ContentStore`, the store of uploads that documents, files and imports share | `src/Modules/Knowledge/PrismRag.Knowledge/Domain/Files.cs`, `Application/Files.cs`, `Application/ContentStore.cs` |
+| `UrlImporter` on a client behind `SsrfGuard` (its message names the import's setting); `PreviewRenderer` | `src/Modules/Knowledge/PrismRag.Knowledge/Application/UrlImport.cs`, `src/BuildingBlocks/PrismRag.Infrastructure/Resilience/ProviderResilience.cs` |
+| The routes of files and folders; `GET /datasets/{id}/edits`; `ChunkView.Positions`; `BlobKey.Preview` | `src/Modules/Knowledge/PrismRag.Knowledge/Endpoints/FileEndpoints.cs`, `KnowledgeEndpoints.cs`, `src/Modules/Knowledge/PrismRag.Knowledge.Contracts`, `src/BuildingBlocks/PrismRag.Abstractions/Storage` |
+| `PdfViewer` on `pdfjs-dist` 6.5.438 (Apache-2.0, with `@napi-rs/canvas`, MIT, as its optional dependency) | `src/Web/prismrag-web/src/components/PdfViewer.tsx` |
+| `ChunkViewerPage` (in place of the chunk list), `DatasetSettingsPage` with its tabs and the template help, `MetadataPage`, `FileBrowserPage`; the hooks of chunks, metadata and files; the `files` namespace | `src/Web/prismrag-web/src/features`, `src/api/chunks.ts`, `src/api/files.ts` |
+| Design 02 sections 4.3 and 6, design 08 sections 3 and 4.2; the user guide's datasets and documents, and parsing and chunking; the API description, both clients and the third-party notices | `design/`, `docs/guide/`, `openapi/v1.json`, `THIRD-PARTY-NOTICES.md` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `FileManagerTests`, `PreviewTests` and `ImportFromUrlTests` (Component) in `PrismRag.Knowledge.Tests`; `PdfViewerTests`, `SourceViewerTests`, `ChunkViewerPageTests`, `DatasetSettingsPageTests`, `MetadataPageTests` and `FileBrowserPageTests` (Vitest, 170 web tests in all); `JourneyJ2Tests` and `ViewerPerformanceTests` (UI) in `PrismRag.UI.E2E`; the isolation seeders of `folders` and `files`: all pass |
+| Done when (exit criterion 1) | `JourneyJ2Tests`: the chunks and the parsed output of a report, a chunk edited by hand, the chunking changed and applied after the warning of the change it drops, and the new chunks in place; `ViewerPerformanceTests`: a 500-page PDF shows its first page and its chunks within 2 s |
+| `verify`, every tier, the coverage gate | All pass: 3,061 unit, 659 component, 1,064 conformance, 138 integration, 14 end-to-end, 14 security and 8 browser tests, the evaluation tier, the release check and the architecture tests. The component tier failed under the load of the full run three times (30 to 84 tests) and passed when run on its own; the import tests needed a time limit of 10 s there, where 3 s ran out on a busy machine. The first coverage gates found `PrismRag.Knowledge` at 92.38 % of lines and 84.16 % of branches and the changed lines at 86.7 %; with tests of the preview, the import's names and failures, the file manager's failures, the value readers, and the web pages' other paths (176 web tests), the module holds 95.36 % and 90.93 % and the changed lines 92.93 % |
+
+**Found on the way.** The import's guard said a private address could not reach "a model provider" and named the models' setting; the guard now names who it guards and the setting that allows a host. The authorisation matrix put `x` in every route value it did not know, which no `guid` route matches, so the file routes answered 404 where a key without the scope must get 403; it fills file and folder ids with an empty GUID. The chunk list the viewer replaced was routed where the design put the viewer; the design now names the route the client has. msw takes the colon of `files:move` for a parameter, so two such routes answer each other's requests in a test. The hosts give every HTTP client the standard resilience, whose retries spend an import's time limit on an address the guard refused; the import's client drops it, through an evaluation API whose warning `.editorconfig` suppresses for that file alone, with the reason.
 
 ### WP-5.11 — Chunk management, metadata and embedding-model change
 
@@ -2228,3 +2249,14 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 5.11 | Metadata fields CRUD at `/datasets/{id}/metadata` | `POST /datasets/{id}/metadata/fields`, `PATCH` and `DELETE …/fields/{name}`; a configured field's definition stays in the dataset's enrichment settings | A field is a resource of its own; the enrichment already holds the definitions |
 | 2026-11-30 | 5.11 | (not in the plan) | `GET …/documents/{id}/edits` for the count of manual edits; `ChunkView` gains keywords, questions, tags and `manual`; `GET …/chunks` gains `available` | The re-parse warning and the editor need them |
 | 2026-11-30 | 5.11 | The checker samples stored chunks | The first 32 records the store returns with their vectors, embedded again through `IChunkIndexer` | Record ids are hashes, so the store's order spreads over the documents without a random scan |
+| 2026-11-30 | 5.12 | `Folder`, `File` aggregates; `FileManagerService`; `LinkToDatasetsCommand` | `Folder` and `StoredFile` entities (a type named `File` would hide `System.IO.File`) and one `FileManager` service | The operations share the folder and name rules; the dispatcher would only pass them on |
+| 2026-11-30 | 5.12 | `folders.path` as `ltree` | The ids from the root down as text, each between slashes, with an index; design 02 section 4.3 says so | A prefix match finds the descendants as well, and needs no extension |
+| 2026-11-30 | 5.12 | Office → preview by a conversion job | Converted on the first request through the parsers, to a page of their blocks with every text escaped, kept in the blob store by the content's hash (`ws/{workspace}/preview/…`); design 02 section 6 says so | No converter to PDF ships; the parsers read every format a preview converts, and a kept page makes the second preview immediate |
+| 2026-11-30 | 5.12 | `ImportFromUrlCommand` creates a file or a document | `POST /files:import` keeps a file and links it to the datasets named; `ImportFromUrlTests` are Component tests | A document always comes from a file, so linking covers both |
+| 2026-11-30 | 5.12 | `SourceViewer` (full) | The chunk viewer's source pane (`PdfViewer`, or the parsed text with the chosen chunk marked); the citation drawer is unchanged; design 08 section 4.2 says so | The drawer opens a document at its page already; moving it onto the viewer is a change of its own |
+| 2026-11-30 | 5.12 | The chunk viewer at `/datasets/:id/documents/:docId` | At `/datasets/:id/documents/:docId/chunks`, the chunk list's route, which it replaces; design 08 section 3 says so | The documents page links there already |
+| 2026-11-30 | 5.12 | `DatasetSettingsPageTests`: the rule-set editor adds levels and rules | Not built; D15 in `todo.md` | The heading rule sets are the title chunker node's settings, not the dataset's (WP-5.7): there is nothing in a dataset to edit yet |
+| 2026-11-30 | 5.12 | `JourneyJ2Tests`: journey J2 with scripted models | J2's steps with the host's text and PDF parsers: the parsed view, a chunk edited, the chunking changed and applied after the warning, the new chunks in place | A scanned two-column report needs the layout model, which the test host does not carry |
+| 2026-11-30 | 5.12 | (not in the plan) | `ChunkView.Positions`, which the viewer highlights; `GET /datasets/{id}/edits`, which the settings page's warning counts | The chunk's records held its positions, but its view did not; the warning before applying settings is the dataset's |
+| 2026-11-30 | 5.12 | (not in the plan) | The file routes use the datasets scopes; reading needs membership and every change the editor role, and a link the right to edit each dataset | Keys have a fixed set of scopes, and files are the workspace's own |
+| 2026-11-30 | 5.12 | The import's client like the other guarded clients | Without the hosts' standard resilience (`RemoveAllResilienceHandlers`, an evaluation API; EXTEXP0001 suppressed for `KnowledgeModule.cs` in `.editorconfig`) | Its retries treat a refused address as a passing failure and spend the import's time limit; a refusal is final |

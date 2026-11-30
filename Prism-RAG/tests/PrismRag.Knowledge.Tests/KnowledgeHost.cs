@@ -49,8 +49,19 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
             {
                 ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard",
+                ["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web",
+                ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
+
+                // The scripted server of the import tests, on the loopback address an import may otherwise not reach.
+                ["PrismRag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
+                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:00:10",
             },
-            Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
+            Plugins =
+            [
+                typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
+                typeof(PrismRag.Plugins.Parsing.Web.ParsingWebPlugin).Assembly,
+                typeof(PrismRag.Plugins.Parsing.Office.ParsingOfficePlugin).Assembly,
+            ],
         }, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {

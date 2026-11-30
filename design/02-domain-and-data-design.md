@@ -108,8 +108,8 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 |---|---|---|
 | `datasets` ws | `owner_user_id`, `name`, `name_key` (the name trimmed and case-folded), `description`, `avatar_blob`, `language`, `sharing_scope`, `embedding_model` (reference), `embedding_dimensions`, `priority`, `parsing_mode` jsonb (template id or pipeline version id + parser, chunker, extractor, indexer settings), `metadata_config` jsonb, `tag_set_dataset_id`, `stats` jsonb (documents, chunks, tokens, bytes), `deleted_at` | Unique (`workspace_id`, `owner_user_id`, `name_key`) where not deleted |
 | `blobs` ws | `sha256`, `size_bytes`, `media_type`, `storage_key`, `ref_count` | Unique (`workspace_id`, `sha256`) |
-| `folders` ws | `parent_id`, `name`, `path` (ltree) | |
-| `files` ws | `folder_id`, `name`, `blob_id`, `size_bytes`, `media_type`, `source` (upload, url, connector) | |
+| `folders` ws | `parent_id`, `name`, `name_key` (the name trimmed and upper-cased), `path` (the ids from the root down, each between slashes), `created_by` | Unique (`workspace_id`, `parent_id`, `name_key`) with nulls not distinct, the root counting as one folder; index on `path`, whose prefix finds a folder's descendants |
+| `files` ws | `folder_id`, `name`, `name_key`, `blob_id`, `size_bytes`, `media_type`, `source` (upload, url, connector), `source_url`, `created_by` | Unique (`workspace_id`, `folder_id`, `name_key`) with nulls not distinct; a file holds a reference to its blob, as each document linked from it does (`documents.file_id`) |
 | `documents` ws | `dataset_id`, `file_id`, `blob_id`, `name`, `media_type`, `size_bytes`, `status` (pending, queued, running, succeeded, failed, cancelled), `enabled`, `active_generation` int, `indexing_generation` int null, `overrides` jsonb, `metadata` jsonb, `source` jsonb (connector link, external id, url), `stats` jsonb (pages, chunks, tokens), `last_run_id`, `thumbnail_blob`, `uploaded_by`, `deleted_at` | Partial index on (`dataset_id`) where `indexing_generation is not null` — the *transition set* (section 5.3) |
 | `document_generations` ws | `document_id`, `generation`, `state` (building, active, retiring, removed), `config_hash`, `content_hash`, `chunk_count`, `stage_results` jsonb (blob keys of parsed, chunks, enrichment) | |
 | `chunk_overrides` ws | `dataset_id`, `document_id`, `generation`, `chunk_id` (the chunk's own id, which its records name in `chunk_id`), `kind` (edit, add, disable, delete), `patch` jsonb (text, keywords, questions, tags, and the place of an added chunk), `created_at`, `updated_at` | Unique (`document_id`, `chunk_id`, `kind`): a later edit merges into the edit; an edit of a chunk added by hand merges into its addition. Manual changes, applied again and kept by an index rebuild, dropped when any other run's generation becomes active (FR-CHK-006) |
@@ -309,6 +309,7 @@ Keys are opaque to callers (`BlobKey` is built by helper factories). Layout:
 | `ws/{workspace}/artifact/{artifact}/…` | Large artifact bodies | With the artifact |
 | `ws/{workspace}/avatar/{kind}/{resource}/{version}` | Avatars (an assistant's from WP-4.10), a new key for each new image | Until replaced or removed |
 | `ws/{workspace}/run/{run}/…` | Run attachments, generated files, large state values | Run retention |
+| `ws/{workspace}/preview/{sha256}.{ext}` | Previews converted from stored content (FR-FILE-007): a page of escaped text for HTML, Office, e-book and mail files | Kept by the content's hash; a cache that may be removed at any time |
 | `ws/{workspace}/tmp/{id}` | Resumable upload parts, test-run outputs | 24 hours |
 | `platform/models/{pack}/{file}` | Layout model packs | Until replaced |
 

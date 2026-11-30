@@ -53,7 +53,7 @@ internal sealed record UploadedFile(string FileName, Stream Content);
 /// while it is hashed and counted, never held whole in memory; identical content shares one blob. An upload is one
 /// change: a file that fails leaves no document and no blob of the request behind.
 /// </summary>
-internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
+internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
 {
     /// <param name="datasetId"></param>
 
@@ -81,7 +81,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return new ValidationError([new("files", $"Upload at most {limits.MaxFilesPerRequest} files at a time.")], DocumentErrorCodes.TooManyFiles);
                 }
 
-                var stored = await StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, cancellationToken).ConfigureAwait(false);
+                var stored = await store.StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;
@@ -125,54 +125,6 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
             }
         }
     }
-
-    // Streams one file to a temporary key while hashing it, then keeps it under its content's key, or uses the blob of
-    // identical content the workspace has already.
-    private async Task<Result<Blob>> StoreAsync(WorkspaceId workspaceId, UploadedFile file, UploadOptions limits, IdFactory ids, List<BlobKey> written, string? expectedSha256, CancellationToken cancellationToken)
-    {
-        if (!limits.Allows(file.FileName))
-        {
-            return TypeNotAllowed(file.FileName);
-        }
-
-        var header = new byte[MediaTypeSniffer.HeaderLength];
-        var headerLength = await file.Content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
-        var mediaType = MediaTypeSniffer.Sniff(header.AsSpan(0, headerLength), file.FileName);
-        if (mediaType is null)
-        {
-            return TypeNotAllowed(file.FileName);
-        }
-
-        var temporary = BlobKey.Temporary(workspaceId, ids.NewGuid().ToString("N"));
-        written.Add(temporary);
-        using var prefixed = new PrefixedStream(header, headerLength, file.Content);
-        using var hashing = new HashingStream(prefixed, limits.MaxFileBytes);
-        await blobs.PutAsync(temporary, hashing, new BlobPutOptions { ContentType = mediaType }, cancellationToken).ConfigureAwait(false);
-        var hash = ContentHash.FromBytes(hashing.Hash());
-        var sha256 = hash.ToHex();
-        if (expectedSha256 is not null && !string.Equals(expectedSha256.Trim(), sha256, StringComparison.OrdinalIgnoreCase))
-        {
-            return new ValidationError([new("sha256", $"The parts compose content whose SHA-256 is {sha256}, not {expectedSha256}.")], UploadErrorCodes.HashMismatch);
-        }
-
-        var existing = context.Blobs.Local.FirstOrDefault(blob => blob.Sha256 == sha256)
-            ?? await context.Blobs.FirstOrDefaultAsync(blob => blob.Sha256 == sha256, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-        {
-            existing.AddReference();
-            return existing;
-        }
-
-        var key = BlobKey.ContentAddressed(workspaceId, hash);
-        await blobs.CopyAsync(temporary, key, cancellationToken).ConfigureAwait(false);
-        written.Add(key);
-        var blob = Blob.Create(ids.NewGuid(), workspaceId, sha256, hashing.BytesRead, mediaType, key.ToString(), timeProvider.GetUtcNow());
-        context.Blobs.Add(blob);
-        return blob;
-    }
-
-    private static ValidationError TypeNotAllowed(string fileName) =>
-        new([new("files", $"{fileName} is not a type of file the deployment accepts, or its content is not what its name says.")], DocumentErrorCodes.TypeNotAllowed);
 }
 
 /// <summary>The bytes already read for sniffing, then the rest of the stream.</summary>

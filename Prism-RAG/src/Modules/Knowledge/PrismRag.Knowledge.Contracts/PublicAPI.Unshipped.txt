@@ -71,12 +71,21 @@ PrismRag.Knowledge.Contracts.ChunkPatch.Tags.get -> System.Collections.Generic.I
 PrismRag.Knowledge.Contracts.ChunkPatch.Tags.init -> void
 PrismRag.Knowledge.Contracts.ChunkPatch.Text.get -> string?
 PrismRag.Knowledge.Contracts.ChunkPatch.Text.init -> void
+PrismRag.Knowledge.Contracts.ChunkPosition
+PrismRag.Knowledge.Contracts.ChunkPosition.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkPosition!
+PrismRag.Knowledge.Contracts.ChunkPosition.Box.get -> System.Collections.Generic.IReadOnlyList<double>!
+PrismRag.Knowledge.Contracts.ChunkPosition.Box.init -> void
+PrismRag.Knowledge.Contracts.ChunkPosition.ChunkPosition(int Page, System.Collections.Generic.IReadOnlyList<double>! Box) -> void
+PrismRag.Knowledge.Contracts.ChunkPosition.Deconstruct(out int Page, out System.Collections.Generic.IReadOnlyList<double>! Box) -> void
+PrismRag.Knowledge.Contracts.ChunkPosition.Equals(PrismRag.Knowledge.Contracts.ChunkPosition? other) -> bool
+PrismRag.Knowledge.Contracts.ChunkPosition.Page.get -> int
+PrismRag.Knowledge.Contracts.ChunkPosition.Page.init -> void
 PrismRag.Knowledge.Contracts.ChunkView
 PrismRag.Knowledge.Contracts.ChunkView.<Clone>$() -> PrismRag.Knowledge.Contracts.ChunkView!
 PrismRag.Knowledge.Contracts.ChunkView.Available.get -> bool
 PrismRag.Knowledge.Contracts.ChunkView.Available.init -> void
-PrismRag.Knowledge.Contracts.ChunkView.ChunkView(string! Id, int Ordinal, string! Kind, string! Text, int TokenCount, System.Collections.Generic.IReadOnlyList<int>! Pages, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, bool Available, string? ImageId = null, System.Collections.Generic.IReadOnlyList<string!>? Keywords = null, System.Collections.Generic.IReadOnlyList<string!>? Questions = null, System.Collections.Generic.IReadOnlyList<string!>? Tags = null, bool Manual = false) -> void
-PrismRag.Knowledge.Contracts.ChunkView.Deconstruct(out string! Id, out int Ordinal, out string! Kind, out string! Text, out int TokenCount, out System.Collections.Generic.IReadOnlyList<int>! Pages, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out bool Available, out string? ImageId, out System.Collections.Generic.IReadOnlyList<string!>? Keywords, out System.Collections.Generic.IReadOnlyList<string!>? Questions, out System.Collections.Generic.IReadOnlyList<string!>? Tags, out bool Manual) -> void
+PrismRag.Knowledge.Contracts.ChunkView.ChunkView(string! Id, int Ordinal, string! Kind, string! Text, int TokenCount, System.Collections.Generic.IReadOnlyList<int>! Pages, System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, bool Available, string? ImageId = null, System.Collections.Generic.IReadOnlyList<string!>? Keywords = null, System.Collections.Generic.IReadOnlyList<string!>? Questions = null, System.Collections.Generic.IReadOnlyList<string!>? Tags = null, bool Manual = false, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkPosition!>? Positions = null) -> void
+PrismRag.Knowledge.Contracts.ChunkView.Deconstruct(out string! Id, out int Ordinal, out string! Kind, out string! Text, out int TokenCount, out System.Collections.Generic.IReadOnlyList<int>! Pages, out System.Collections.Generic.IReadOnlyList<string!>! HeadingPath, out bool Available, out string? ImageId, out System.Collections.Generic.IReadOnlyList<string!>? Keywords, out System.Collections.Generic.IReadOnlyList<string!>? Questions, out System.Collections.Generic.IReadOnlyList<string!>? Tags, out bool Manual, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkPosition!>? Positions) -> void
 PrismRag.Knowledge.Contracts.ChunkView.Equals(PrismRag.Knowledge.Contracts.ChunkView? other) -> bool
 PrismRag.Knowledge.Contracts.ChunkView.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Knowledge.Contracts.ChunkView.HeadingPath.init -> void
@@ -94,6 +103,8 @@ PrismRag.Knowledge.Contracts.ChunkView.Ordinal.get -> int
 PrismRag.Knowledge.Contracts.ChunkView.Ordinal.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
 PrismRag.Knowledge.Contracts.ChunkView.Pages.init -> void
+PrismRag.Knowledge.Contracts.ChunkView.Positions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ChunkPosition!>?
+PrismRag.Knowledge.Contracts.ChunkView.Positions.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Questions.get -> System.Collections.Generic.IReadOnlyList<string!>?
 PrismRag.Knowledge.Contracts.ChunkView.Questions.init -> void
 PrismRag.Knowledge.Contracts.ChunkView.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>?
@@ -153,6 +164,15 @@ PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.get -> string?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.SharingScope.init -> void
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.get -> string?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Template.init -> void
+PrismRag.Knowledge.Contracts.CreateFolderRequest
+PrismRag.Knowledge.Contracts.CreateFolderRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateFolderRequest!
+PrismRag.Knowledge.Contracts.CreateFolderRequest.CreateFolderRequest(string! Name, System.Guid? ParentId = null) -> void
+PrismRag.Knowledge.Contracts.CreateFolderRequest.Deconstruct(out string! Name, out System.Guid? ParentId) -> void
+PrismRag.Knowledge.Contracts.CreateFolderRequest.Equals(PrismRag.Knowledge.Contracts.CreateFolderRequest? other) -> bool
+PrismRag.Knowledge.Contracts.CreateFolderRequest.Name.get -> string!
+PrismRag.Knowledge.Contracts.CreateFolderRequest.Name.init -> void
+PrismRag.Knowledge.Contracts.CreateFolderRequest.ParentId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.CreateFolderRequest.ParentId.init -> void
 PrismRag.Knowledge.Contracts.CreateUploadRequest
 PrismRag.Knowledge.Contracts.CreateUploadRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateUploadRequest!
 PrismRag.Knowledge.Contracts.CreateUploadRequest.CreateUploadRequest(string! FileName, long? Size = null) -> void
@@ -254,6 +274,15 @@ PrismRag.Knowledge.Contracts.DatasetUpdated.SharingScope.get -> PrismRag.SharedK
 PrismRag.Knowledge.Contracts.DatasetUpdated.SharingScope.init -> void
 PrismRag.Knowledge.Contracts.DatasetUpdated.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Knowledge.Contracts.DatasetUpdated.WorkspaceId.init -> void
+PrismRag.Knowledge.Contracts.DeleteItemsRequest
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.DeleteItemsRequest!
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Guid>? FileIds, out System.Collections.Generic.IReadOnlyList<System.Guid>? FolderIds) -> void
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.DeleteItemsRequest(System.Collections.Generic.IReadOnlyList<System.Guid>? FileIds = null, System.Collections.Generic.IReadOnlyList<System.Guid>? FolderIds = null) -> void
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.Equals(PrismRag.Knowledge.Contracts.DeleteItemsRequest? other) -> bool
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.FileIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>?
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.FileIds.init -> void
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.FolderIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>?
+PrismRag.Knowledge.Contracts.DeleteItemsRequest.FolderIds.init -> void
 PrismRag.Knowledge.Contracts.DocumentBatchRequest
 PrismRag.Knowledge.Contracts.DocumentBatchRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.DocumentBatchRequest!
 PrismRag.Knowledge.Contracts.DocumentBatchRequest.Action.get -> string!
@@ -423,6 +452,67 @@ PrismRag.Knowledge.Contracts.EnrichmentSettings.Required.get -> bool
 PrismRag.Knowledge.Contracts.EnrichmentSettings.Required.init -> void
 PrismRag.Knowledge.Contracts.EnrichmentSettings.Summary.get -> bool
 PrismRag.Knowledge.Contracts.EnrichmentSettings.Summary.init -> void
+PrismRag.Knowledge.Contracts.FileDto
+PrismRag.Knowledge.Contracts.FileDto.<Clone>$() -> PrismRag.Knowledge.Contracts.FileDto!
+PrismRag.Knowledge.Contracts.FileDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.FileDto.CreatedAt.init -> void
+PrismRag.Knowledge.Contracts.FileDto.Deconstruct(out System.Guid Id, out string! Name, out System.Guid? FolderId, out long SizeBytes, out string! MediaType, out string! Source, out System.Uri? SourceUrl, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileLink!>! Links, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.FileDto.Equals(PrismRag.Knowledge.Contracts.FileDto? other) -> bool
+PrismRag.Knowledge.Contracts.FileDto.FileDto(System.Guid Id, string! Name, System.Guid? FolderId, long SizeBytes, string! MediaType, string! Source, System.Uri? SourceUrl, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileLink!>! Links, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Knowledge.Contracts.FileDto.FolderId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.FileDto.FolderId.init -> void
+PrismRag.Knowledge.Contracts.FileDto.Id.get -> System.Guid
+PrismRag.Knowledge.Contracts.FileDto.Id.init -> void
+PrismRag.Knowledge.Contracts.FileDto.Links.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileLink!>!
+PrismRag.Knowledge.Contracts.FileDto.Links.init -> void
+PrismRag.Knowledge.Contracts.FileDto.MediaType.get -> string!
+PrismRag.Knowledge.Contracts.FileDto.MediaType.init -> void
+PrismRag.Knowledge.Contracts.FileDto.Name.get -> string!
+PrismRag.Knowledge.Contracts.FileDto.Name.init -> void
+PrismRag.Knowledge.Contracts.FileDto.SizeBytes.get -> long
+PrismRag.Knowledge.Contracts.FileDto.SizeBytes.init -> void
+PrismRag.Knowledge.Contracts.FileDto.Source.get -> string!
+PrismRag.Knowledge.Contracts.FileDto.Source.init -> void
+PrismRag.Knowledge.Contracts.FileDto.SourceUrl.get -> System.Uri?
+PrismRag.Knowledge.Contracts.FileDto.SourceUrl.init -> void
+PrismRag.Knowledge.Contracts.FileDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.FileDto.UpdatedAt.init -> void
+PrismRag.Knowledge.Contracts.FileErrorCodes
+PrismRag.Knowledge.Contracts.FileLink
+PrismRag.Knowledge.Contracts.FileLink.<Clone>$() -> PrismRag.Knowledge.Contracts.FileLink!
+PrismRag.Knowledge.Contracts.FileLink.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Knowledge.Contracts.FileLink.DatasetId.init -> void
+PrismRag.Knowledge.Contracts.FileLink.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out PrismRag.SharedKernel.Ids.DocumentId DocumentId) -> void
+PrismRag.Knowledge.Contracts.FileLink.DocumentId.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Knowledge.Contracts.FileLink.DocumentId.init -> void
+PrismRag.Knowledge.Contracts.FileLink.Equals(PrismRag.Knowledge.Contracts.FileLink? other) -> bool
+PrismRag.Knowledge.Contracts.FileLink.FileLink(PrismRag.SharedKernel.Ids.DatasetId DatasetId, PrismRag.SharedKernel.Ids.DocumentId DocumentId) -> void
+PrismRag.Knowledge.Contracts.FolderContents
+PrismRag.Knowledge.Contracts.FolderContents.<Clone>$() -> PrismRag.Knowledge.Contracts.FolderContents!
+PrismRag.Knowledge.Contracts.FolderContents.Breadcrumbs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>!
+PrismRag.Knowledge.Contracts.FolderContents.Breadcrumbs.init -> void
+PrismRag.Knowledge.Contracts.FolderContents.Deconstruct(out PrismRag.Knowledge.Contracts.FolderDto? Folder, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>! Breadcrumbs, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>! Folders, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileDto!>! Files) -> void
+PrismRag.Knowledge.Contracts.FolderContents.Equals(PrismRag.Knowledge.Contracts.FolderContents? other) -> bool
+PrismRag.Knowledge.Contracts.FolderContents.Files.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileDto!>!
+PrismRag.Knowledge.Contracts.FolderContents.Files.init -> void
+PrismRag.Knowledge.Contracts.FolderContents.Folder.get -> PrismRag.Knowledge.Contracts.FolderDto?
+PrismRag.Knowledge.Contracts.FolderContents.Folder.init -> void
+PrismRag.Knowledge.Contracts.FolderContents.FolderContents(PrismRag.Knowledge.Contracts.FolderDto? Folder, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>! Breadcrumbs, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>! Folders, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FileDto!>! Files) -> void
+PrismRag.Knowledge.Contracts.FolderContents.Folders.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.FolderDto!>!
+PrismRag.Knowledge.Contracts.FolderContents.Folders.init -> void
+PrismRag.Knowledge.Contracts.FolderDto
+PrismRag.Knowledge.Contracts.FolderDto.<Clone>$() -> PrismRag.Knowledge.Contracts.FolderDto!
+PrismRag.Knowledge.Contracts.FolderDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Knowledge.Contracts.FolderDto.CreatedAt.init -> void
+PrismRag.Knowledge.Contracts.FolderDto.Deconstruct(out System.Guid Id, out string! Name, out System.Guid? ParentId, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Knowledge.Contracts.FolderDto.Equals(PrismRag.Knowledge.Contracts.FolderDto? other) -> bool
+PrismRag.Knowledge.Contracts.FolderDto.FolderDto(System.Guid Id, string! Name, System.Guid? ParentId, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Knowledge.Contracts.FolderDto.Id.get -> System.Guid
+PrismRag.Knowledge.Contracts.FolderDto.Id.init -> void
+PrismRag.Knowledge.Contracts.FolderDto.Name.get -> string!
+PrismRag.Knowledge.Contracts.FolderDto.Name.init -> void
+PrismRag.Knowledge.Contracts.FolderDto.ParentId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.FolderDto.ParentId.init -> void
 PrismRag.Knowledge.Contracts.IChunkIndexer
 PrismRag.Knowledge.Contracts.IChunkIndexer.EmbedAsync(PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Search.IndexRecord!>! records, string? model, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<float[]!>!>!
 PrismRag.Knowledge.Contracts.IChunkIndexer.ReadParsedAsync(string! stageResult, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Documents.ParsedDocument?>!
@@ -451,6 +541,28 @@ PrismRag.Knowledge.Contracts.IDocumentLifecycle.SettleOverridesAsync(PrismRag.Sh
 PrismRag.Knowledge.Contracts.IDocumentLifecycle.WriteRowsAsync(PrismRag.SharedKernel.Ids.DocumentId document, int generation, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DatasetRow!>! rows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 PrismRag.Knowledge.Contracts.ITransitionSetProvider
 PrismRag.Knowledge.Contracts.ITransitionSetProvider.GetAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.TransitionSet!>!
+PrismRag.Knowledge.Contracts.ImportUrlRequest
+PrismRag.Knowledge.Contracts.ImportUrlRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.ImportUrlRequest!
+PrismRag.Knowledge.Contracts.ImportUrlRequest.AutoParse.get -> bool
+PrismRag.Knowledge.Contracts.ImportUrlRequest.AutoParse.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlRequest.DatasetIds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>?
+PrismRag.Knowledge.Contracts.ImportUrlRequest.DatasetIds.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlRequest.Deconstruct(out System.Uri! Url, out System.Guid? FolderId, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>? DatasetIds, out bool AutoParse) -> void
+PrismRag.Knowledge.Contracts.ImportUrlRequest.Equals(PrismRag.Knowledge.Contracts.ImportUrlRequest? other) -> bool
+PrismRag.Knowledge.Contracts.ImportUrlRequest.FolderId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.ImportUrlRequest.FolderId.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlRequest.ImportUrlRequest(System.Uri! Url, System.Guid? FolderId = null, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>? DatasetIds = null, bool AutoParse = false) -> void
+PrismRag.Knowledge.Contracts.ImportUrlRequest.Url.get -> System.Uri!
+PrismRag.Knowledge.Contracts.ImportUrlRequest.Url.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlResponse
+PrismRag.Knowledge.Contracts.ImportUrlResponse.<Clone>$() -> PrismRag.Knowledge.Contracts.ImportUrlResponse!
+PrismRag.Knowledge.Contracts.ImportUrlResponse.Deconstruct(out PrismRag.Knowledge.Contracts.FileDto! File, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>! Documents) -> void
+PrismRag.Knowledge.Contracts.ImportUrlResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>!
+PrismRag.Knowledge.Contracts.ImportUrlResponse.Documents.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlResponse.Equals(PrismRag.Knowledge.Contracts.ImportUrlResponse? other) -> bool
+PrismRag.Knowledge.Contracts.ImportUrlResponse.File.get -> PrismRag.Knowledge.Contracts.FileDto!
+PrismRag.Knowledge.Contracts.ImportUrlResponse.File.init -> void
+PrismRag.Knowledge.Contracts.ImportUrlResponse.ImportUrlResponse(PrismRag.Knowledge.Contracts.FileDto! File, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>! Documents) -> void
 PrismRag.Knowledge.Contracts.IndexerSettings
 PrismRag.Knowledge.Contracts.IndexerSettings.<Clone>$() -> PrismRag.Knowledge.Contracts.IndexerSettings!
 PrismRag.Knowledge.Contracts.IndexerSettings.Deconstruct(out double FilenameWeight, out System.Collections.Generic.IReadOnlyList<string!>! EmbeddedFields) -> void
@@ -487,21 +599,63 @@ PrismRag.Knowledge.Contracts.IngestibleDocument.Status.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.Status.init -> void
 PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.get -> string!
 PrismRag.Knowledge.Contracts.IngestibleDocument.StorageKey.init -> void
+PrismRag.Knowledge.Contracts.ItemBatchResponse
+PrismRag.Knowledge.Contracts.ItemBatchResponse.<Clone>$() -> PrismRag.Knowledge.Contracts.ItemBatchResponse!
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Affected.get -> int
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Affected.init -> void
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Deconstruct(out int Affected, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>! Failures) -> void
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Equals(PrismRag.Knowledge.Contracts.ItemBatchResponse? other) -> bool
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Failures.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>!
+PrismRag.Knowledge.Contracts.ItemBatchResponse.Failures.init -> void
+PrismRag.Knowledge.Contracts.ItemBatchResponse.ItemBatchResponse(int Affected, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>! Failures) -> void
+PrismRag.Knowledge.Contracts.ItemFailure
+PrismRag.Knowledge.Contracts.ItemFailure.<Clone>$() -> PrismRag.Knowledge.Contracts.ItemFailure!
+PrismRag.Knowledge.Contracts.ItemFailure.Code.get -> string!
+PrismRag.Knowledge.Contracts.ItemFailure.Code.init -> void
+PrismRag.Knowledge.Contracts.ItemFailure.Deconstruct(out System.Guid Id, out string! Code, out string! Message) -> void
+PrismRag.Knowledge.Contracts.ItemFailure.Equals(PrismRag.Knowledge.Contracts.ItemFailure? other) -> bool
+PrismRag.Knowledge.Contracts.ItemFailure.Id.get -> System.Guid
+PrismRag.Knowledge.Contracts.ItemFailure.Id.init -> void
+PrismRag.Knowledge.Contracts.ItemFailure.ItemFailure(System.Guid Id, string! Code, string! Message) -> void
+PrismRag.Knowledge.Contracts.ItemFailure.Message.get -> string!
+PrismRag.Knowledge.Contracts.ItemFailure.Message.init -> void
 PrismRag.Knowledge.Contracts.KnowledgeErrors
 PrismRag.Knowledge.Contracts.KnowledgeResources
+PrismRag.Knowledge.Contracts.LinkFilesRequest
+PrismRag.Knowledge.Contracts.LinkFilesRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.LinkFilesRequest!
+PrismRag.Knowledge.Contracts.LinkFilesRequest.AutoParse.get -> bool
+PrismRag.Knowledge.Contracts.LinkFilesRequest.AutoParse.init -> void
+PrismRag.Knowledge.Contracts.LinkFilesRequest.DatasetIds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Knowledge.Contracts.LinkFilesRequest.DatasetIds.init -> void
+PrismRag.Knowledge.Contracts.LinkFilesRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Guid>! FileIds, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! DatasetIds, out bool AutoParse) -> void
+PrismRag.Knowledge.Contracts.LinkFilesRequest.Equals(PrismRag.Knowledge.Contracts.LinkFilesRequest? other) -> bool
+PrismRag.Knowledge.Contracts.LinkFilesRequest.FileIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+PrismRag.Knowledge.Contracts.LinkFilesRequest.FileIds.init -> void
+PrismRag.Knowledge.Contracts.LinkFilesRequest.LinkFilesRequest(System.Collections.Generic.IReadOnlyList<System.Guid>! FileIds, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! DatasetIds, bool AutoParse = false) -> void
+PrismRag.Knowledge.Contracts.LinkFilesResponse
+PrismRag.Knowledge.Contracts.LinkFilesResponse.<Clone>$() -> PrismRag.Knowledge.Contracts.LinkFilesResponse!
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>! Documents, out System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>! Failures) -> void
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>!
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Documents.init -> void
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Equals(PrismRag.Knowledge.Contracts.LinkFilesResponse? other) -> bool
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Failures.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>!
+PrismRag.Knowledge.Contracts.LinkFilesResponse.Failures.init -> void
+PrismRag.Knowledge.Contracts.LinkFilesResponse.LinkFilesResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.DocumentDto!>! Documents, System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.ItemFailure!>! Failures) -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary
 PrismRag.Knowledge.Contracts.ManualEditSummary.<Clone>$() -> PrismRag.Knowledge.Contracts.ManualEditSummary!
 PrismRag.Knowledge.Contracts.ManualEditSummary.Added.get -> int
 PrismRag.Knowledge.Contracts.ManualEditSummary.Added.init -> void
-PrismRag.Knowledge.Contracts.ManualEditSummary.Deconstruct(out int Edited, out int Added, out int Disabled, out int Deleted, out int Total) -> void
+PrismRag.Knowledge.Contracts.ManualEditSummary.Deconstruct(out int Edited, out int Added, out int Disabled, out int Deleted, out int Total, out int Documents) -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary.Deleted.get -> int
 PrismRag.Knowledge.Contracts.ManualEditSummary.Deleted.init -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary.Disabled.get -> int
 PrismRag.Knowledge.Contracts.ManualEditSummary.Disabled.init -> void
+PrismRag.Knowledge.Contracts.ManualEditSummary.Documents.get -> int
+PrismRag.Knowledge.Contracts.ManualEditSummary.Documents.init -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary.Edited.get -> int
 PrismRag.Knowledge.Contracts.ManualEditSummary.Edited.init -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary.Equals(PrismRag.Knowledge.Contracts.ManualEditSummary? other) -> bool
-PrismRag.Knowledge.Contracts.ManualEditSummary.ManualEditSummary(int Edited, int Added, int Disabled, int Deleted, int Total) -> void
+PrismRag.Knowledge.Contracts.ManualEditSummary.ManualEditSummary(int Edited, int Added, int Disabled, int Deleted, int Total, int Documents = 0) -> void
 PrismRag.Knowledge.Contracts.ManualEditSummary.Total.get -> int
 PrismRag.Knowledge.Contracts.ManualEditSummary.Total.init -> void
 PrismRag.Knowledge.Contracts.MetadataFieldDefinition
@@ -585,6 +739,17 @@ PrismRag.Knowledge.Contracts.MetadataValueCount.Equals(PrismRag.Knowledge.Contra
 PrismRag.Knowledge.Contracts.MetadataValueCount.MetadataValueCount(string! Value, int Count) -> void
 PrismRag.Knowledge.Contracts.MetadataValueCount.Value.get -> string!
 PrismRag.Knowledge.Contracts.MetadataValueCount.Value.init -> void
+PrismRag.Knowledge.Contracts.MoveItemsRequest
+PrismRag.Knowledge.Contracts.MoveItemsRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.MoveItemsRequest!
+PrismRag.Knowledge.Contracts.MoveItemsRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Guid>? FileIds, out System.Collections.Generic.IReadOnlyList<System.Guid>? FolderIds, out System.Guid? TargetFolderId) -> void
+PrismRag.Knowledge.Contracts.MoveItemsRequest.Equals(PrismRag.Knowledge.Contracts.MoveItemsRequest? other) -> bool
+PrismRag.Knowledge.Contracts.MoveItemsRequest.FileIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>?
+PrismRag.Knowledge.Contracts.MoveItemsRequest.FileIds.init -> void
+PrismRag.Knowledge.Contracts.MoveItemsRequest.FolderIds.get -> System.Collections.Generic.IReadOnlyList<System.Guid>?
+PrismRag.Knowledge.Contracts.MoveItemsRequest.FolderIds.init -> void
+PrismRag.Knowledge.Contracts.MoveItemsRequest.MoveItemsRequest(System.Collections.Generic.IReadOnlyList<System.Guid>? FileIds = null, System.Collections.Generic.IReadOnlyList<System.Guid>? FolderIds = null, System.Guid? TargetFolderId = null) -> void
+PrismRag.Knowledge.Contracts.MoveItemsRequest.TargetFolderId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.MoveItemsRequest.TargetFolderId.init -> void
 PrismRag.Knowledge.Contracts.ParsedBlockView
 PrismRag.Knowledge.Contracts.ParsedBlockView.<Clone>$() -> PrismRag.Knowledge.Contracts.ParsedBlockView!
 PrismRag.Knowledge.Contracts.ParsedBlockView.Box.get -> System.Collections.Generic.IReadOnlyList<double>?
@@ -672,6 +837,13 @@ PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.get -> System.Guid?
 PrismRag.Knowledge.Contracts.ParsingMode.PipelineVersionId.init -> void
 PrismRag.Knowledge.Contracts.ParsingMode.Template.get -> string!
 PrismRag.Knowledge.Contracts.ParsingMode.Template.init -> void
+PrismRag.Knowledge.Contracts.RenameRequest
+PrismRag.Knowledge.Contracts.RenameRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.RenameRequest!
+PrismRag.Knowledge.Contracts.RenameRequest.Deconstruct(out string! Name) -> void
+PrismRag.Knowledge.Contracts.RenameRequest.Equals(PrismRag.Knowledge.Contracts.RenameRequest? other) -> bool
+PrismRag.Knowledge.Contracts.RenameRequest.Name.get -> string!
+PrismRag.Knowledge.Contracts.RenameRequest.Name.init -> void
+PrismRag.Knowledge.Contracts.RenameRequest.RenameRequest(string! Name) -> void
 PrismRag.Knowledge.Contracts.SearchableDataset
 PrismRag.Knowledge.Contracts.SearchableDataset.<Clone>$() -> PrismRag.Knowledge.Contracts.SearchableDataset!
 PrismRag.Knowledge.Contracts.SearchableDataset.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Name, out string! Language, out string! EmbeddingModel, out int EmbeddingDimensions, out int Priority) -> void
@@ -823,6 +995,14 @@ const PrismRag.Knowledge.Contracts.DocumentErrorCodes.StateInvalid = "document.s
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.TooLarge = "upload.too_large" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.TooManyFiles = "upload.too_many_files" -> string!
 const PrismRag.Knowledge.Contracts.DocumentErrorCodes.TypeNotAllowed = "upload.type_not_allowed" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.FolderNotFound = "folder.not_found" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.ImportFailed = "file.import_failed" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.ImportRefused = "file.import_refused" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.Invalid = "file.invalid" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.MoveIntoDescendant = "folder.move_into_descendant" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.NameTaken = "file.name_taken" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.NoPreview = "file.no_preview" -> string!
+const PrismRag.Knowledge.Contracts.FileErrorCodes.NotFound = "file.not_found" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetInvalid = "dataset.invalid" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNameTaken = "dataset.name_taken" -> string!
 const PrismRag.Knowledge.Contracts.KnowledgeErrors.DatasetNotFound = "dataset.not_found" -> string!
@@ -853,6 +1033,9 @@ override PrismRag.Knowledge.Contracts.ChunkOverrideDto.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ChunkPatch.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ChunkPatch.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ChunkPatch.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ChunkPosition.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ChunkPosition.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ChunkPosition.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ChunkView.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ChunkView.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ChunkView.ToString() -> string!
@@ -865,6 +1048,9 @@ override PrismRag.Knowledge.Contracts.CompleteUploadRequest.ToString() -> string
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.CreateDatasetRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.CreateFolderRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.CreateFolderRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.CreateFolderRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.CreateUploadRequest.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.CreateUploadRequest.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.CreateUploadRequest.ToString() -> string!
@@ -886,6 +1072,9 @@ override PrismRag.Knowledge.Contracts.DatasetStats.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DatasetUpdated.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DatasetUpdated.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DatasetUpdated.ToString() -> string!
+override PrismRag.Knowledge.Contracts.DeleteItemsRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DeleteItemsRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DeleteItemsRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.DocumentBatchRequest.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.DocumentBatchRequest.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.DocumentBatchRequest.ToString() -> string!
@@ -916,12 +1105,42 @@ override PrismRag.Knowledge.Contracts.EmbeddingModelCheckRequest.ToString() -> s
 override PrismRag.Knowledge.Contracts.EnrichmentSettings.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.EnrichmentSettings.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.EnrichmentSettings.ToString() -> string!
+override PrismRag.Knowledge.Contracts.FileDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.FileDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.FileDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.FileLink.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.FileLink.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.FileLink.ToString() -> string!
+override PrismRag.Knowledge.Contracts.FolderContents.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.FolderContents.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.FolderContents.ToString() -> string!
+override PrismRag.Knowledge.Contracts.FolderDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.FolderDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.FolderDto.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ImportUrlRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ImportUrlRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ImportUrlRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ImportUrlResponse.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ImportUrlResponse.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ImportUrlResponse.ToString() -> string!
 override PrismRag.Knowledge.Contracts.IndexerSettings.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.IndexerSettings.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.IndexerSettings.ToString() -> string!
 override PrismRag.Knowledge.Contracts.IngestibleDocument.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.IngestibleDocument.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.IngestibleDocument.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ItemBatchResponse.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ItemBatchResponse.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ItemBatchResponse.ToString() -> string!
+override PrismRag.Knowledge.Contracts.ItemFailure.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.ItemFailure.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.ItemFailure.ToString() -> string!
+override PrismRag.Knowledge.Contracts.LinkFilesRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.LinkFilesRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.LinkFilesRequest.ToString() -> string!
+override PrismRag.Knowledge.Contracts.LinkFilesResponse.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.LinkFilesResponse.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.LinkFilesResponse.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ManualEditSummary.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ManualEditSummary.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ManualEditSummary.ToString() -> string!
@@ -946,6 +1165,9 @@ override PrismRag.Knowledge.Contracts.MetadataUpdateResponse.ToString() -> strin
 override PrismRag.Knowledge.Contracts.MetadataValueCount.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.MetadataValueCount.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.MetadataValueCount.ToString() -> string!
+override PrismRag.Knowledge.Contracts.MoveItemsRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.MoveItemsRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.MoveItemsRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ParsedBlockView.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ParsedBlockView.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ParsedBlockView.ToString() -> string!
@@ -961,6 +1183,9 @@ override PrismRag.Knowledge.Contracts.ParserSettings.ToString() -> string!
 override PrismRag.Knowledge.Contracts.ParsingMode.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.ParsingMode.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.ParsingMode.ToString() -> string!
+override PrismRag.Knowledge.Contracts.RenameRequest.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.RenameRequest.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.RenameRequest.ToString() -> string!
 override PrismRag.Knowledge.Contracts.SearchableDataset.Equals(object? obj) -> bool
 override PrismRag.Knowledge.Contracts.SearchableDataset.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.SearchableDataset.ToString() -> string!
@@ -1000,6 +1225,8 @@ static PrismRag.Knowledge.Contracts.ChunkOverrideDto.operator !=(PrismRag.Knowle
 static PrismRag.Knowledge.Contracts.ChunkOverrideDto.operator ==(PrismRag.Knowledge.Contracts.ChunkOverrideDto? left, PrismRag.Knowledge.Contracts.ChunkOverrideDto? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkPatch.operator !=(PrismRag.Knowledge.Contracts.ChunkPatch? left, PrismRag.Knowledge.Contracts.ChunkPatch? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkPatch.operator ==(PrismRag.Knowledge.Contracts.ChunkPatch? left, PrismRag.Knowledge.Contracts.ChunkPatch? right) -> bool
+static PrismRag.Knowledge.Contracts.ChunkPosition.operator !=(PrismRag.Knowledge.Contracts.ChunkPosition? left, PrismRag.Knowledge.Contracts.ChunkPosition? right) -> bool
+static PrismRag.Knowledge.Contracts.ChunkPosition.operator ==(PrismRag.Knowledge.Contracts.ChunkPosition? left, PrismRag.Knowledge.Contracts.ChunkPosition? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkView.operator !=(PrismRag.Knowledge.Contracts.ChunkView? left, PrismRag.Knowledge.Contracts.ChunkView? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkView.operator ==(PrismRag.Knowledge.Contracts.ChunkView? left, PrismRag.Knowledge.Contracts.ChunkView? right) -> bool
 static PrismRag.Knowledge.Contracts.ChunkerSettings.operator !=(PrismRag.Knowledge.Contracts.ChunkerSettings? left, PrismRag.Knowledge.Contracts.ChunkerSettings? right) -> bool
@@ -1008,6 +1235,8 @@ static PrismRag.Knowledge.Contracts.CompleteUploadRequest.operator !=(PrismRag.K
 static PrismRag.Knowledge.Contracts.CompleteUploadRequest.operator ==(PrismRag.Knowledge.Contracts.CompleteUploadRequest? left, PrismRag.Knowledge.Contracts.CompleteUploadRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator !=(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateDatasetRequest.operator ==(PrismRag.Knowledge.Contracts.CreateDatasetRequest? left, PrismRag.Knowledge.Contracts.CreateDatasetRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateFolderRequest.operator !=(PrismRag.Knowledge.Contracts.CreateFolderRequest? left, PrismRag.Knowledge.Contracts.CreateFolderRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.CreateFolderRequest.operator ==(PrismRag.Knowledge.Contracts.CreateFolderRequest? left, PrismRag.Knowledge.Contracts.CreateFolderRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateUploadRequest.operator !=(PrismRag.Knowledge.Contracts.CreateUploadRequest? left, PrismRag.Knowledge.Contracts.CreateUploadRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.CreateUploadRequest.operator ==(PrismRag.Knowledge.Contracts.CreateUploadRequest? left, PrismRag.Knowledge.Contracts.CreateUploadRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetCreated.EventType.get -> string!
@@ -1026,6 +1255,8 @@ static PrismRag.Knowledge.Contracts.DatasetStats.operator ==(PrismRag.Knowledge.
 static PrismRag.Knowledge.Contracts.DatasetUpdated.EventType.get -> string!
 static PrismRag.Knowledge.Contracts.DatasetUpdated.operator !=(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
 static PrismRag.Knowledge.Contracts.DatasetUpdated.operator ==(PrismRag.Knowledge.Contracts.DatasetUpdated? left, PrismRag.Knowledge.Contracts.DatasetUpdated? right) -> bool
+static PrismRag.Knowledge.Contracts.DeleteItemsRequest.operator !=(PrismRag.Knowledge.Contracts.DeleteItemsRequest? left, PrismRag.Knowledge.Contracts.DeleteItemsRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.DeleteItemsRequest.operator ==(PrismRag.Knowledge.Contracts.DeleteItemsRequest? left, PrismRag.Knowledge.Contracts.DeleteItemsRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.DocumentBatchRequest.operator !=(PrismRag.Knowledge.Contracts.DocumentBatchRequest? left, PrismRag.Knowledge.Contracts.DocumentBatchRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.DocumentBatchRequest.operator ==(PrismRag.Knowledge.Contracts.DocumentBatchRequest? left, PrismRag.Knowledge.Contracts.DocumentBatchRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.DocumentBatchResponse.operator !=(PrismRag.Knowledge.Contracts.DocumentBatchResponse? left, PrismRag.Knowledge.Contracts.DocumentBatchResponse? right) -> bool
@@ -1049,10 +1280,30 @@ static PrismRag.Knowledge.Contracts.EmbeddingModelCheckRequest.operator !=(Prism
 static PrismRag.Knowledge.Contracts.EmbeddingModelCheckRequest.operator ==(PrismRag.Knowledge.Contracts.EmbeddingModelCheckRequest? left, PrismRag.Knowledge.Contracts.EmbeddingModelCheckRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.EnrichmentSettings.operator !=(PrismRag.Knowledge.Contracts.EnrichmentSettings? left, PrismRag.Knowledge.Contracts.EnrichmentSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.EnrichmentSettings.operator ==(PrismRag.Knowledge.Contracts.EnrichmentSettings? left, PrismRag.Knowledge.Contracts.EnrichmentSettings? right) -> bool
+static PrismRag.Knowledge.Contracts.FileDto.operator !=(PrismRag.Knowledge.Contracts.FileDto? left, PrismRag.Knowledge.Contracts.FileDto? right) -> bool
+static PrismRag.Knowledge.Contracts.FileDto.operator ==(PrismRag.Knowledge.Contracts.FileDto? left, PrismRag.Knowledge.Contracts.FileDto? right) -> bool
+static PrismRag.Knowledge.Contracts.FileLink.operator !=(PrismRag.Knowledge.Contracts.FileLink? left, PrismRag.Knowledge.Contracts.FileLink? right) -> bool
+static PrismRag.Knowledge.Contracts.FileLink.operator ==(PrismRag.Knowledge.Contracts.FileLink? left, PrismRag.Knowledge.Contracts.FileLink? right) -> bool
+static PrismRag.Knowledge.Contracts.FolderContents.operator !=(PrismRag.Knowledge.Contracts.FolderContents? left, PrismRag.Knowledge.Contracts.FolderContents? right) -> bool
+static PrismRag.Knowledge.Contracts.FolderContents.operator ==(PrismRag.Knowledge.Contracts.FolderContents? left, PrismRag.Knowledge.Contracts.FolderContents? right) -> bool
+static PrismRag.Knowledge.Contracts.FolderDto.operator !=(PrismRag.Knowledge.Contracts.FolderDto? left, PrismRag.Knowledge.Contracts.FolderDto? right) -> bool
+static PrismRag.Knowledge.Contracts.FolderDto.operator ==(PrismRag.Knowledge.Contracts.FolderDto? left, PrismRag.Knowledge.Contracts.FolderDto? right) -> bool
+static PrismRag.Knowledge.Contracts.ImportUrlRequest.operator !=(PrismRag.Knowledge.Contracts.ImportUrlRequest? left, PrismRag.Knowledge.Contracts.ImportUrlRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.ImportUrlRequest.operator ==(PrismRag.Knowledge.Contracts.ImportUrlRequest? left, PrismRag.Knowledge.Contracts.ImportUrlRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.ImportUrlResponse.operator !=(PrismRag.Knowledge.Contracts.ImportUrlResponse? left, PrismRag.Knowledge.Contracts.ImportUrlResponse? right) -> bool
+static PrismRag.Knowledge.Contracts.ImportUrlResponse.operator ==(PrismRag.Knowledge.Contracts.ImportUrlResponse? left, PrismRag.Knowledge.Contracts.ImportUrlResponse? right) -> bool
 static PrismRag.Knowledge.Contracts.IndexerSettings.operator !=(PrismRag.Knowledge.Contracts.IndexerSettings? left, PrismRag.Knowledge.Contracts.IndexerSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.IndexerSettings.operator ==(PrismRag.Knowledge.Contracts.IndexerSettings? left, PrismRag.Knowledge.Contracts.IndexerSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.IngestibleDocument.operator !=(PrismRag.Knowledge.Contracts.IngestibleDocument? left, PrismRag.Knowledge.Contracts.IngestibleDocument? right) -> bool
 static PrismRag.Knowledge.Contracts.IngestibleDocument.operator ==(PrismRag.Knowledge.Contracts.IngestibleDocument? left, PrismRag.Knowledge.Contracts.IngestibleDocument? right) -> bool
+static PrismRag.Knowledge.Contracts.ItemBatchResponse.operator !=(PrismRag.Knowledge.Contracts.ItemBatchResponse? left, PrismRag.Knowledge.Contracts.ItemBatchResponse? right) -> bool
+static PrismRag.Knowledge.Contracts.ItemBatchResponse.operator ==(PrismRag.Knowledge.Contracts.ItemBatchResponse? left, PrismRag.Knowledge.Contracts.ItemBatchResponse? right) -> bool
+static PrismRag.Knowledge.Contracts.ItemFailure.operator !=(PrismRag.Knowledge.Contracts.ItemFailure? left, PrismRag.Knowledge.Contracts.ItemFailure? right) -> bool
+static PrismRag.Knowledge.Contracts.ItemFailure.operator ==(PrismRag.Knowledge.Contracts.ItemFailure? left, PrismRag.Knowledge.Contracts.ItemFailure? right) -> bool
+static PrismRag.Knowledge.Contracts.LinkFilesRequest.operator !=(PrismRag.Knowledge.Contracts.LinkFilesRequest? left, PrismRag.Knowledge.Contracts.LinkFilesRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.LinkFilesRequest.operator ==(PrismRag.Knowledge.Contracts.LinkFilesRequest? left, PrismRag.Knowledge.Contracts.LinkFilesRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.LinkFilesResponse.operator !=(PrismRag.Knowledge.Contracts.LinkFilesResponse? left, PrismRag.Knowledge.Contracts.LinkFilesResponse? right) -> bool
+static PrismRag.Knowledge.Contracts.LinkFilesResponse.operator ==(PrismRag.Knowledge.Contracts.LinkFilesResponse? left, PrismRag.Knowledge.Contracts.LinkFilesResponse? right) -> bool
 static PrismRag.Knowledge.Contracts.ManualEditSummary.operator !=(PrismRag.Knowledge.Contracts.ManualEditSummary? left, PrismRag.Knowledge.Contracts.ManualEditSummary? right) -> bool
 static PrismRag.Knowledge.Contracts.ManualEditSummary.operator ==(PrismRag.Knowledge.Contracts.ManualEditSummary? left, PrismRag.Knowledge.Contracts.ManualEditSummary? right) -> bool
 static PrismRag.Knowledge.Contracts.MetadataFieldDefinition.operator !=(PrismRag.Knowledge.Contracts.MetadataFieldDefinition? left, PrismRag.Knowledge.Contracts.MetadataFieldDefinition? right) -> bool
@@ -1069,6 +1320,8 @@ static PrismRag.Knowledge.Contracts.MetadataUpdateResponse.operator !=(PrismRag.
 static PrismRag.Knowledge.Contracts.MetadataUpdateResponse.operator ==(PrismRag.Knowledge.Contracts.MetadataUpdateResponse? left, PrismRag.Knowledge.Contracts.MetadataUpdateResponse? right) -> bool
 static PrismRag.Knowledge.Contracts.MetadataValueCount.operator !=(PrismRag.Knowledge.Contracts.MetadataValueCount? left, PrismRag.Knowledge.Contracts.MetadataValueCount? right) -> bool
 static PrismRag.Knowledge.Contracts.MetadataValueCount.operator ==(PrismRag.Knowledge.Contracts.MetadataValueCount? left, PrismRag.Knowledge.Contracts.MetadataValueCount? right) -> bool
+static PrismRag.Knowledge.Contracts.MoveItemsRequest.operator !=(PrismRag.Knowledge.Contracts.MoveItemsRequest? left, PrismRag.Knowledge.Contracts.MoveItemsRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.MoveItemsRequest.operator ==(PrismRag.Knowledge.Contracts.MoveItemsRequest? left, PrismRag.Knowledge.Contracts.MoveItemsRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsedBlockView.operator !=(PrismRag.Knowledge.Contracts.ParsedBlockView? left, PrismRag.Knowledge.Contracts.ParsedBlockView? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsedBlockView.operator ==(PrismRag.Knowledge.Contracts.ParsedBlockView? left, PrismRag.Knowledge.Contracts.ParsedBlockView? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsedDocumentView.operator !=(PrismRag.Knowledge.Contracts.ParsedDocumentView? left, PrismRag.Knowledge.Contracts.ParsedDocumentView? right) -> bool
@@ -1079,6 +1332,8 @@ static PrismRag.Knowledge.Contracts.ParserSettings.operator !=(PrismRag.Knowledg
 static PrismRag.Knowledge.Contracts.ParserSettings.operator ==(PrismRag.Knowledge.Contracts.ParserSettings? left, PrismRag.Knowledge.Contracts.ParserSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsingMode.operator !=(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
 static PrismRag.Knowledge.Contracts.ParsingMode.operator ==(PrismRag.Knowledge.Contracts.ParsingMode? left, PrismRag.Knowledge.Contracts.ParsingMode? right) -> bool
+static PrismRag.Knowledge.Contracts.RenameRequest.operator !=(PrismRag.Knowledge.Contracts.RenameRequest? left, PrismRag.Knowledge.Contracts.RenameRequest? right) -> bool
+static PrismRag.Knowledge.Contracts.RenameRequest.operator ==(PrismRag.Knowledge.Contracts.RenameRequest? left, PrismRag.Knowledge.Contracts.RenameRequest? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator !=(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
 static PrismRag.Knowledge.Contracts.SearchableDataset.operator ==(PrismRag.Knowledge.Contracts.SearchableDataset? left, PrismRag.Knowledge.Contracts.SearchableDataset? right) -> bool
 static PrismRag.Knowledge.Contracts.TemplateCatalogItem.operator !=(PrismRag.Knowledge.Contracts.TemplateCatalogItem? left, PrismRag.Knowledge.Contracts.TemplateCatalogItem? right) -> bool

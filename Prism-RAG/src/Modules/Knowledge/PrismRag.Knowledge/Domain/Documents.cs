@@ -136,6 +136,9 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
 
     public Guid BlobId { get; private set; }
 
+    /// <summary>The file of the file manager the document was linked from (FR-FILE-003); none for one uploaded to the dataset.</summary>
+    public Guid? FileId { get; private set; }
+
     public string Name { get; private set; } = string.Empty;
 
     public string MediaType { get; private set; } = string.Empty;
@@ -211,7 +214,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
         UpdatedAt = Times.Stored(now);
     }
 
-    public static Result<Document> Create(DocumentId id, WorkspaceId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now)
+    public static Result<Document> Create(DocumentId id, WorkspaceId workspace, DatasetId dataset, Blob blob, string name, UserId uploadedBy, DateTimeOffset now, Guid? file = null)
     {
         var checkedName = CheckName(name);
         if (checkedName.IsFailure)
@@ -225,6 +228,7 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
             WorkspaceId = workspace,
             DatasetId = dataset,
             BlobId = blob.Id,
+            FileId = file,
             Name = checkedName.Value,
             MediaType = blob.MediaType,
             SizeBytes = blob.SizeBytes,

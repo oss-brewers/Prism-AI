@@ -20,7 +20,6 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { ApiError } from '@prismrag/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +29,6 @@ import {
   count,
   datasetKeys,
   useCancelIngestion,
-  useChunks,
   useCreateDataset,
   useDataset,
   useDatasets,
@@ -39,7 +37,6 @@ import {
   useIngestionRun,
   useIngestionRuns,
   useParseDocuments,
-  useUpdateDataset,
   useUploadDocuments,
   type Dataset,
   type DatasetDocument,
@@ -236,6 +233,7 @@ export function DatasetNavigation({ dataset }: { readonly dataset: string }) {
       <Link to={`/datasets/${dataset}`}>{t('nav.documents')}</Link>
       <Link to={`/datasets/${dataset}/log`}>{t('nav.log')}</Link>
       <Link to={`/datasets/${dataset}/test`}>{t('nav.retrieval')}</Link>
+      <Link to={`/datasets/${dataset}/metadata`}>{t('nav.metadata')}</Link>
       <Link to={`/datasets/${dataset}/settings`}>{t('nav.settings')}</Link>
     </nav>
   );
@@ -462,165 +460,6 @@ export function DocumentsPage() {
   );
 }
 
-/**
- * The basic settings of a dataset (FR-DS-008): name, description, language, priority, template, and the General
- * chunking settings. The embedding model cannot change once the dataset has chunks; a save made from a version someone
- * else changed meanwhile says so.
- */
-export function DatasetSettingsPage() {
-  const { t } = useTranslation('datasets');
-  const { datasetId = '' } = useParams();
-  const loaded = useDataset(datasetId);
-  if (loaded.error) {
-    return <ErrorState title={t('settings.failed')} message={messageOf(loaded.error)} />;
-  }
-
-  if (!loaded.data) {
-    return <Spinner label={t('loading')} />;
-  }
-
-  return <SettingsForm key={loaded.data.etag} dataset={loaded.data.dataset} etag={loaded.data.etag} />;
-}
-
-function SettingsForm({ dataset, etag }: { readonly dataset: Dataset; readonly etag: string }) {
-  const { t } = useTranslation('datasets');
-  const styles = useStyles();
-  const update = useUpdateDataset(dataset.id);
-  const models = useUsableModels();
-  const [name, setName] = useState(dataset.name);
-  const [description, setDescription] = useState(dataset.description ?? '');
-  const [language, setLanguage] = useState(dataset.language);
-  const [model, setModel] = useState<string | null>(dataset.embeddingModel);
-  const [template, setTemplate] = useState(dataset.parsingMode.template);
-  const [chunkSize, setChunkSize] = useState(String(count(dataset.parsingMode.chunker.chunkSize)));
-  const [overlap, setOverlap] = useState(String(count(dataset.parsingMode.chunker.overlapPercent)));
-  const [delimiters, setDelimiters] = useState(dataset.parsingMode.chunker.delimiters.join(' '));
-  const [local, setLocal] = useState<Record<string, string>>({});
-  const hasChunks = count(dataset.stats.chunks) > 0;
-  const conflict = update.error instanceof ApiError && update.error.status === 412;
-  const errors = { ...fieldErrors(update.error), ...local };
-
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const size = Number(chunkSize);
-    const percent = Number(overlap);
-    const found: Record<string, string> = {};
-    if (!Number.isInteger(size) || size < 64 || size > 8192) found.chunkSize = t('settings.chunkSizeRange');
-    if (!Number.isInteger(percent) || percent < 0 || percent > 50) found.overlapPercent = t('settings.overlapRange');
-    setLocal(found);
-    if (Object.keys(found).length > 0) return;
-    update.mutate({
-      etag,
-      change: {
-        name,
-        description,
-        language,
-        template,
-        ...(!hasChunks && model ? { embeddingModel: model } : {}),
-        chunker: {
-          chunkSize: size,
-          overlapPercent: percent,
-          delimiters: delimiters.split(' ').filter((delimiter) => delimiter.length > 0),
-        },
-      },
-    });
-  };
-
-  return (
-    <main className={styles.page}>
-      <Title2 as="h1">{t('settings.title', { name: dataset.name })}</Title2>
-      <DatasetNavigation dataset={dataset.id} />
-      {update.isSuccess ? <EmptyState title={t('settings.saved')} /> : null}
-      {conflict ? <ErrorState title={t('settings.conflictTitle')} message={t('settings.conflict')} /> : null}
-      <form className={styles.form} onSubmit={submit}>
-        <Field label={t('create.name')} required {...(errors.name ? { validationMessage: errors.name } : {})}>
-          <Input
-            value={name}
-            onChange={(_, data) => {
-              setName(data.value);
-            }}
-          />
-        </Field>
-        <Field label={t('settings.description')}>
-          <Input
-            value={description}
-            onChange={(_, data) => {
-              setDescription(data.value);
-            }}
-          />
-        </Field>
-        <Field label={t('create.language')}>
-          <Input
-            value={language}
-            onChange={(_, data) => {
-              setLanguage(data.value);
-            }}
-          />
-        </Field>
-        <ModelSelector
-          label={t('create.embeddingModel')}
-          capability="embedding"
-          models={models.data ?? []}
-          value={model}
-          disabled={hasChunks}
-          onChange={setModel}
-        />
-        {hasChunks ? <Text>{t('settings.modelLocked')}</Text> : null}
-        <Field label={t('create.template')}>
-          <Dropdown
-            value={t(`template.${template}`, { defaultValue: template })}
-            selectedOptions={[template]}
-            onOptionSelect={(_, data) => {
-              setTemplate(data.optionValue ?? template);
-            }}
-          >
-            {templates.map((option) => (
-              <Option key={option} value={option}>
-                {t(`template.${option}`)}
-              </Option>
-            ))}
-          </Dropdown>
-        </Field>
-        <Field label={t('settings.chunkSize')} {...(errors.chunkSize ? { validationMessage: errors.chunkSize } : {})}>
-          <Input
-            type="number"
-            value={chunkSize}
-            onChange={(_, data) => {
-              setChunkSize(data.value);
-            }}
-          />
-        </Field>
-        <Field
-          label={t('settings.overlap')}
-          {...(errors.overlapPercent ? { validationMessage: errors.overlapPercent } : {})}
-        >
-          <Input
-            type="number"
-            value={overlap}
-            onChange={(_, data) => {
-              setOverlap(data.value);
-            }}
-          />
-        </Field>
-        <Field label={t('settings.delimiters')} hint={t('settings.delimitersHint')}>
-          <Input
-            value={delimiters}
-            onChange={(_, data) => {
-              setDelimiters(data.value);
-            }}
-          />
-        </Field>
-        {update.error && !conflict && Object.keys(errors).length === 0 ? (
-          <Text className={styles.error}>{messageOf(update.error)}</Text>
-        ) : null}
-        <Button appearance="primary" type="submit" disabled={update.isPending}>
-          {t('settings.save')}
-        </Button>
-      </form>
-    </main>
-  );
-}
-
 const runStatuses = ['queued', 'running', 'succeeded', 'failed', 'cancelled'] as const;
 
 /** The ingestion log of a dataset (FR-ING-010): its runs, filtered by state, and a run's stages and messages. */
@@ -736,81 +575,5 @@ function RunDetail({ run }: { readonly run: string }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-/** The chunks of a document in reading order, with search and paging (FR-CHK-001); viewing and editing come later. */
-export function ChunkListPage() {
-  const { t } = useTranslation('datasets');
-  const styles = useStyles();
-  const { datasetId = '', documentId = '' } = useParams();
-  const [search, setSearch] = useState('');
-  const [applied, setApplied] = useState('');
-  const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
-  const cursor = cursors.at(-1);
-  const chunks = useChunks(datasetId, documentId, applied, cursor);
-
-  return (
-    <main className={styles.page}>
-      <Title2 as="h1">{t('chunks.title')}</Title2>
-      <DatasetNavigation dataset={datasetId} />
-      <form
-        className={styles.row}
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setApplied(search);
-          setCursors([undefined]);
-        }}
-      >
-        <Field label={t('chunks.search')}>
-          <Input
-            value={search}
-            onChange={(_, data) => {
-              setSearch(data.value);
-            }}
-          />
-        </Field>
-        <Button type="submit">{t('chunks.find')}</Button>
-      </form>
-      {chunks.isPending ? <Spinner label={t('loading')} /> : null}
-      {chunks.error ? <ErrorState title={t('chunks.failed')} message={messageOf(chunks.error)} /> : null}
-      {chunks.data?.items.length === 0 ? <EmptyState title={t('chunks.empty')} /> : null}
-      {chunks.data && chunks.data.items.length > 0 ? (
-        <DataGrid
-          label={t('chunks.title')}
-          items={chunks.data.items}
-          rowKey={(chunk) => chunk.id}
-          columns={[
-            { key: 'ordinal', header: '#', render: (chunk) => count(chunk.ordinal) + 1 },
-            {
-              key: 'text',
-              header: t('chunks.text'),
-              render: (chunk) => <Text className={styles.chunk}>{chunk.text}</Text>,
-            },
-            { key: 'tokens', header: t('chunks.tokens'), render: (chunk) => count(chunk.tokenCount) },
-          ]}
-        />
-      ) : null}
-      <div className={styles.row}>
-        <Button
-          disabled={cursors.length <= 1}
-          onClick={() => {
-            setCursors((list) => list.slice(0, -1));
-          }}
-        >
-          {t('chunks.previous')}
-        </Button>
-        <Button
-          disabled={!chunks.data?.nextCursor}
-          onClick={() => {
-            const next = chunks.data?.nextCursor;
-            if (next) setCursors((list) => [...list, next]);
-          }}
-        >
-          {t('chunks.next')}
-        </Button>
-      </div>
-    </main>
   );
 }

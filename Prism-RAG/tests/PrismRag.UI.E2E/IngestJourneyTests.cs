@@ -133,8 +133,8 @@ public sealed class IngestJourneyTests(IngestFixture fixture) : IClassFixture<In
             await Accessibility.AssertAccessibleAsync(page, "documents");
 
             await grid.GetByRole(AriaRole.Link, new() { Name = "leave.txt" }).ClickAsync();
-            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Chunks", Level = 1 }));
-            await Expect(page.GetByText("Annual leave is twenty-five days a year."));
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Chunks of leave.txt", Level = 1 }));
+            await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Chunks", Exact = true }).GetByText("Annual leave is twenty-five days a year."));
             await Accessibility.AssertAccessibleAsync(page, "chunks");
         }
         finally

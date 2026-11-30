@@ -227,9 +227,34 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
             return Documents.NotFound;
         }
 
-        var changes = await context.ChunkOverrides.AsNoTracking().Where(change => change.DocumentId == document).Select(change => new { change.ChunkId, change.Kind }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var changes = await context.ChunkOverrides.AsNoTracking().Where(change => change.DocumentId == document).Select(change => new Change(change.DocumentId, change.ChunkId, change.Kind)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return Summary(changes);
+    }
+
+    /// <summary>The manual changes to the chunks of a dataset's documents, which applying its settings to them drops (FR-DS-007).</summary>
+    public async Task<Result<ManualEditSummary>> DatasetEditsAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (await Datasets.FindAsync(context, dataset, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Datasets.NotFound;
+        }
+
+        var changes = await context.ChunkOverrides.AsNoTracking().Where(change => change.DatasetId == dataset).Select(change => new Change(change.DocumentId, change.ChunkId, change.Kind)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return Summary(changes);
+    }
+
+    private sealed record Change(DocumentId Document, string ChunkId, string Kind);
+
+    private static ManualEditSummary Summary(List<Change> changes)
+    {
         int Count(string kind) => changes.Count(change => change.Kind == kind);
-        return new ManualEditSummary(Count(ChunkOverrideKinds.Edit), Count(ChunkOverrideKinds.Add), Count(ChunkOverrideKinds.Disable), Count(ChunkOverrideKinds.Delete), changes.Select(change => change.ChunkId).Distinct(StringComparer.Ordinal).Count());
+        return new ManualEditSummary(
+            Count(ChunkOverrideKinds.Edit),
+            Count(ChunkOverrideKinds.Add),
+            Count(ChunkOverrideKinds.Disable),
+            Count(ChunkOverrideKinds.Delete),
+            changes.Select(change => (change.Document, change.ChunkId)).Distinct().Count(),
+            changes.Select(change => change.Document).Distinct().Count());
     }
 
     /// <summary>The parsed output of the document's active generation, before chunking (FR-CHK-007).</summary>

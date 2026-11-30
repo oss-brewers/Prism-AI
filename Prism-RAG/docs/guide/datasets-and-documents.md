@@ -1,6 +1,6 @@
 # Datasets and documents
 
-**Level:** Beginner → Advanced · **Status:** Datasets are available through the API (WP-3.1); upload, the document lifecycle, ingestion runs and their UI and CLI arrive with the rest of Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); metadata management, document overrides and the embedding-model change are available through the API (WP-5.11, R2), their pages with WP-5.12; the file manager and URL import with WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Datasets are available through the API (WP-3.1); upload, the document lifecycle, ingestion runs and their UI and CLI arrive with the rest of Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); metadata management, document overrides and the embedding-model change are available through the API (WP-5.11, R2); the file manager, URL import, the metadata page and the full settings page are available (WP-5.12, R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
 
 ## In short
 
@@ -144,20 +144,22 @@ Exceeding an image or size budget skips the excess with a warning instead of fai
 
 ## File manager
 
-*Designed — WP-5.12 (release R2).*
+*Available — WP-5.12 (release R2): the **Files** page, and `/api/v1/files` and `/api/v1/folders`.*
 
-A workspace-level store of folders and files (FR-FILE-001…007):
+A workspace-level store of folders and files (FR-FILE-001…007). Every member reads, downloads and previews files; editors and above upload, import, rename, move, delete and link them, and a link also needs the right to edit the dataset it adds a document to.
 
 - Create folders; upload files by drag-and-drop, multi-select or whole folders (the tree is kept); rename, move, download, delete.
 - Batch move and batch delete, breadcrumbs, search by name.
 - **Link to datasets**: link one or more files to one or more datasets; each link creates a document in the target dataset, and all share one stored copy.
-- In-browser **preview** of PDF, images, text, Markdown, HTML (sanitised), Office documents (converted), audio and video.
+- In-browser **preview** of PDF, images, text, Markdown, HTML (sanitised), Office documents (converted), audio and video. HTML, Office, e-book and mail files are converted once, through the parsers, to a page of their text in which nothing runs; the page is kept, so a second preview is immediate.
+- **Import a URL** (FR-ING-001): `POST /api/v1/files:import` with `url`, and optionally `folderId` and `datasetIds`, fetches the page or file and keeps it as a file, linked to the datasets named. The fetch reaches only public addresses: a private, loopback, link-local or cloud-metadata address is refused, also after a redirect; the response must be within the upload limits of size and type. An operator allows a private host with `PrismRag:Knowledge:UrlImport:AllowedHosts`.
+- Folder names and file names are unique in their folder whatever their case; an upload of a name that is taken gets a number, such as `report (2).pdf`.
 - Deleting a file unlinks and deletes its documents; the stored bytes are removed only when nothing references them any more.
 - An optional **malware-scanning hook** quarantines and reports a flagged upload before it becomes available (FR-FILE-008, WP-9.10, R3).
 
 ## Metadata
 
-*Available through the API — WP-5.11 (release R2); the page arrives with WP-5.12.*
+*Available — WP-5.11 and WP-5.12 (release R2): a dataset's **Metadata** page, and the API.*
 
 Documents carry **metadata**: named fields such as `author` or `year` that you can filter searches by (see [Retrieval and search](retrieval-and-search.md#metadata-filters)).
 
@@ -191,7 +193,8 @@ A dataset can be designated as a **tag set**: other datasets reference it to tag
 | `GET /datasets/{id}/documents/{docId}/chunks` | Chunks in reading order | WP-3.13 |
 | `GET /datasets/{id}/documents/{docId}/chunks` with `available`; `POST …/chunks`; `PATCH`, `DELETE …/chunks/{chunkId}`; `POST …/chunks:batch`; `GET …/edits`; `GET …/parsed` | Chunk editing, the count of manual edits, and the parsed view (available) | WP-5.11 |
 | `GET`, `PATCH /datasets/{id}/metadata`; `POST`, `PATCH`, `DELETE /datasets/{id}/metadata/fields[/{name}]`; `POST /datasets/{id}/embedding-model:check` | Metadata; embedding compatibility check (available) | WP-5.11 |
-| `/files`, `/folders`, `/files:move`, `/files:link`, `/files/{id}/content`, `/files/{id}/preview` | File manager | WP-5.12 |
+| `GET`, `POST /files` (list, search, upload); `GET`, `PATCH`, `DELETE /files/{id}`; `…/content`; `…/preview`; `POST /files:import`, `:move`, `:delete`, `:link`; `POST /folders`; `PATCH`, `DELETE /folders/{id}` | File manager (available) | WP-5.12 |
+| `GET /datasets/{id}/edits` | The manual chunk changes of the dataset's documents, which applying its settings drops (available) | WP-5.12 |
 
 ### Designed CLI (WP-3.13)
 

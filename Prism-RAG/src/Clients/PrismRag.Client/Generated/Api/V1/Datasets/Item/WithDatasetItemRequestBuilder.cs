@@ -8,6 +8,7 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
@@ -52,6 +53,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder DocumentsRetry
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The edits property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits.EditsRequestBuilder Edits
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits.EditsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The embeddingModelCheck property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck.EmbeddingModelCheckRequestBuilder EmbeddingModelCheck

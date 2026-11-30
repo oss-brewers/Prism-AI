@@ -103,6 +103,17 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, "avatar", kind, resource, version);
     }
 
+    /// <summary>
+    /// The preview of stored content (FR-FILE-007), converted once and kept by the content's SHA-256:
+    /// <c>ws/{workspace}/preview/{sha256}.{extension}</c>.
+    /// </summary>
+    public static BlobKey Preview(WorkspaceId workspace, string sha256, string extension)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
+        ArgumentException.ThrowIfNullOrWhiteSpace(extension);
+        return ForWorkspace(workspace, "preview", $"{sha256}.{extension}");
+    }
+
     /// <summary>A short-lived file, removed after a day: <c>ws/{workspace}/tmp/{id}</c>.</summary>
     public static BlobKey Temporary(WorkspaceId workspace, string id)
     {

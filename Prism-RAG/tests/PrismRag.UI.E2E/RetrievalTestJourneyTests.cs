@@ -162,7 +162,7 @@ public sealed class RetrievalTestJourneyTests(RetrievalFixture fixture) : IClass
 
             await page.GetByLabel("Result 1").GetByRole(AriaRole.Link, new() { Name = "leave.txt" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Chunks", Level = 1 }));
-            await Expect(page.GetByText("Annual leave is twenty-five days a year."));
+            await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Chunks", Exact = true }).GetByText("Annual leave is twenty-five days a year."));
         }
         finally
         {

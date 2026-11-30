@@ -478,6 +478,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasColumnType("boolean")
                         .HasColumnName("enabled");
 
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
                     b.Property<int?>("IndexingGeneration")
                         .HasColumnType("integer")
                         .HasColumnName("indexing_generation");
@@ -551,6 +555,9 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasDatabaseName("ix_documents_transition_set")
                         .HasFilter("indexing_generation IS NOT NULL");
 
+                    b.HasIndex("FileId")
+                        .HasDatabaseName("ix_documents_file_id");
+
                     b.HasIndex("DatasetId", "CreatedAt")
                         .HasDatabaseName("ix_documents_dataset_id_created_at");
 
@@ -618,6 +625,161 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                     b.ToTable("document_generations", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.Folder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("name_key");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("path");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_folders");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_folders_parent_id");
+
+                    b.HasIndex("Path")
+                        .HasDatabaseName("ix_folders_path");
+
+                    b.HasIndex("WorkspaceId", "ParentId", "NameKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_folders_workspace_id_parent_id_name_key");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("WorkspaceId", "ParentId", "NameKey"), false);
+
+                    b.ToTable("folders", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.StoredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BlobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blob_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid?>("FolderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("folder_id");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("media_type");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("name_key");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("source_url");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_files");
+
+                    b.HasIndex("BlobId")
+                        .HasDatabaseName("ix_files_blob_id");
+
+                    b.HasIndex("FolderId")
+                        .HasDatabaseName("ix_files_folder_id");
+
+                    b.HasIndex("WorkspaceId", "FolderId", "NameKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_files_workspace_id_folder_id_name_key");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("WorkspaceId", "FolderId", "NameKey"), false);
+
+                    b.ToTable("files", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Knowledge.Application.UploadSession", b =>
                 {
                     b.HasOne("PrismRag.Knowledge.Domain.Dataset", null)
@@ -663,6 +825,12 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_documents_datasets_dataset_id");
+
+                    b.HasOne("PrismRag.Knowledge.Domain.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_documents_files_file_id");
                 });
 
             modelBuilder.Entity("PrismRag.Knowledge.Domain.DocumentGeneration", b =>
@@ -673,6 +841,31 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_document_generations_documents_document_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.Folder", b =>
+                {
+                    b.HasOne("PrismRag.Knowledge.Domain.Folder", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_folders_folders_parent_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.StoredFile", b =>
+                {
+                    b.HasOne("PrismRag.Knowledge.Domain.Blob", null)
+                        .WithMany()
+                        .HasForeignKey("BlobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_files_blobs_blob_id");
+
+                    b.HasOne("PrismRag.Knowledge.Domain.Folder", null)
+                        .WithMany()
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_files_folders_folder_id");
                 });
 #pragma warning restore 612, 618
         }

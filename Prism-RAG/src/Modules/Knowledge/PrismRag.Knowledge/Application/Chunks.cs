@@ -173,7 +173,8 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
         [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Keywords))],
         [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Questions))],
         [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Tags))],
-        IndexValues.Flag(record.Fields.GetValueOrDefault(IndexFields.IsManual)) == true);
+        IndexValues.Flag(record.Fields.GetValueOrDefault(IndexFields.IsManual)) == true,
+        IndexValues.Positions(record.Fields.GetValueOrDefault(IndexFields.Positions)));
 }
 
 /// <summary>Reads the values of an index record's fields, which a store gives back as CLR values or as JSON.</summary>
@@ -213,6 +214,39 @@ internal static class IndexValues
         JsonElement { ValueKind: JsonValueKind.String } element => [element.GetString()!],
         _ => List(value).Select(Text).OfType<string>(),
     };
+
+    /// <summary>
+    /// The positions of a record, as the indexer keeps them: each a page index and a box of left, top, right and bottom,
+    /// whatever the case of their names; none when the record has none.
+    /// </summary>
+    public static IReadOnlyList<ChunkPosition>? Positions(object? value)
+    {
+        var json = value switch
+        {
+            null => (JsonElement?)null,
+            JsonElement element => element,
+            var other => JsonSerializer.SerializeToElement(other),
+        };
+        if (json is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return null;
+        }
+
+        static JsonElement? Property(JsonElement element, string name) =>
+            element.ValueKind == JsonValueKind.Object ? element.EnumerateObject().Where(property => string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)).Select(property => (JsonElement?)property.Value).FirstOrDefault() : null;
+
+        var positions = new List<ChunkPosition>();
+        foreach (var item in list.EnumerateArray())
+        {
+            if (Property(item, "pageIndex") is { ValueKind: JsonValueKind.Number } page && Property(item, "box") is { ValueKind: JsonValueKind.Object } box)
+            {
+                double Side(string name) => Property(box, name) is { ValueKind: JsonValueKind.Number } side ? side.GetDouble() : 0;
+                positions.Add(new ChunkPosition(page.GetInt32(), [Side("left"), Side("top"), Side("right"), Side("bottom")]));
+            }
+        }
+
+        return positions.Count > 0 ? positions : null;
+    }
 
     /// <summary>A Boolean field, or null when the record has none.</summary>
     public static bool? Flag(object? value) => value switch

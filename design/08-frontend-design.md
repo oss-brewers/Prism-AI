@@ -59,7 +59,7 @@ src/Web/prismrag-web/
 |---|---|---|
 | `/sign-in`, `/register`, `/reset-password`, `/invite/:token`, `/bootstrap` | auth | R1 |
 | `/` | home | R1 |
-| `/datasets`, `/datasets/:id/documents`, `/datasets/:id/documents/:docId` (chunk viewer), `/datasets/:id/test`, `/datasets/:id/settings`, `/datasets/:id/metadata`, `/datasets/:id/logs`, `/datasets/:id/artifacts/:kind?` | datasets | R1–R4 |
+| `/datasets`, `/datasets/:id/documents`, `/datasets/:id/documents/:docId/chunks` (chunk viewer), `/datasets/:id/test`, `/datasets/:id/settings`, `/datasets/:id/metadata`, `/datasets/:id/logs`, `/datasets/:id/artifacts/:kind?` | datasets | R1–R4 |
 | `/files/*` | files | R2 |
 | `/chat`, `/chat/:assistantId/:conversationId?`, `/chat/:assistantId/settings` | chat | R1 |
 | `/search`, `/search/:appId` | search | R4 |
@@ -98,7 +98,8 @@ A split view: document pages and the chunk list.
 | Highlights | An absolutely positioned overlay layer per page draws bounding boxes scaled from page points to rendered pixels; hit-testing maps a click to the owning chunk |
 | Two-way selection | Selecting a chunk scrolls to its page and highlights its boxes; clicking a region selects the chunk |
 | Other formats | Converted previews (sanitised HTML in a sandboxed frame, images, audio and video elements); for formats without positions, matching text is highlighted |
-| Reuse | The same component serves citations, search results, retrieval testing and the chunk editor |
+| Reuse | The same component serves citations, search results, retrieval testing and the chunk editor; the chunk editor uses it from WP-5.12, and the citation drawer keeps opening the document at its page until its viewer moves onto it |
+| Previews | The file manager fetches a preview through the API and shows it from memory: a converted page in a frame with an empty `sandbox`, served with a policy that runs no script and loads nothing |
 
 ### 4.3 Flow canvas
 

@@ -634,6 +634,7 @@ public interface IDatasetCatalog
 /// <param name="Questions">Its questions, generated or given.</param>
 /// <param name="Tags">Its tags.</param>
 /// <param name="Manual">Whether it was added or changed by hand (FR-CHK-006).</param>
+/// <param name="Positions">Where it is on its pages, which the chunk viewer highlights (FR-CHK-002); none for a format without positions.</param>
 public sealed record ChunkView(
     string Id,
     int Ordinal,
@@ -647,7 +648,13 @@ public sealed record ChunkView(
     IReadOnlyList<string>? Keywords = null,
     IReadOnlyList<string>? Questions = null,
     IReadOnlyList<string>? Tags = null,
-    bool Manual = false);
+    bool Manual = false,
+    IReadOnlyList<ChunkPosition>? Positions = null);
+
+/// <summary>Where a chunk is on a page (FR-CHK-002).</summary>
+/// <param name="Page">The page, counted from zero.</param>
+/// <param name="Box">Its bounding box in page points from the top left corner: left, top, right and bottom.</param>
+public sealed record ChunkPosition(int Page, IReadOnlyList<double> Box);
 
 /// <summary>
 /// Reads the chunks of documents through the search index (WP-3.12), of their active generation only, so that a document
@@ -704,7 +711,8 @@ public sealed record ChunkBatchResponse(int Affected, IReadOnlyList<ChunkBatchFa
 /// <param name="Disabled">The chunks taken out of retrieval.</param>
 /// <param name="Deleted">The chunks deleted.</param>
 /// <param name="Total">The chunks with any manual change, each once.</param>
-public sealed record ManualEditSummary(int Edited, int Added, int Disabled, int Deleted, int Total);
+/// <param name="Documents">The documents with manual changes.</param>
+public sealed record ManualEditSummary(int Edited, int Added, int Disabled, int Deleted, int Total, int Documents = 0);
 
 /// <summary>A block of a document's parsed output (FR-CHK-007).</summary>
 /// <param name="Order">Its place in reading order.</param>
@@ -802,3 +810,117 @@ public interface IChunkIndexer
     /// <summary>The parsed output a parse stage stored, by its stage result's key (FR-CHK-007); null when it is not there.</summary>
     Task<PrismRag.Abstractions.Documents.ParsedDocument?> ReadParsedAsync(string stageResult, CancellationToken cancellationToken);
 }
+
+/// <summary>The stable codes of the errors of the file manager (FR-FILE-001…007, FR-ING-001).</summary>
+public static class FileErrorCodes
+{
+    /// <summary>No such file in the workspace.</summary>
+    public const string NotFound = "file.not_found";
+
+    /// <summary>No such folder in the workspace.</summary>
+    public const string FolderNotFound = "folder.not_found";
+
+    /// <summary>A field of a file or folder is wrong; <c>errors</c> names it.</summary>
+    public const string Invalid = "file.invalid";
+
+    /// <summary>The folder has an item of that name already.</summary>
+    public const string NameTaken = "file.name_taken";
+
+    /// <summary>A folder cannot move into itself or one of its descendants.</summary>
+    public const string MoveIntoDescendant = "folder.move_into_descendant";
+
+    /// <summary>A URL was refused: not http or https, a private or metadata address, too large, or of a type not accepted.</summary>
+    public const string ImportRefused = "file.import_refused";
+
+    /// <summary>A URL could not be fetched: the server failed or did not answer in time.</summary>
+    public const string ImportFailed = "file.import_failed";
+
+    /// <summary>The file has no preview of its type (FR-FILE-007).</summary>
+    public const string NoPreview = "file.no_preview";
+}
+
+/// <summary>A folder of the workspace's file manager (FR-FILE-001).</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="ParentId">The folder it is in; none at the root.</param>
+/// <param name="CreatedAt">When it was made.</param>
+public sealed record FolderDto(Guid Id, string Name, Guid? ParentId, DateTimeOffset CreatedAt);
+
+/// <summary>A document a file is linked to (FR-FILE-003).</summary>
+/// <param name="DatasetId">Its dataset.</param>
+/// <param name="DocumentId">The document.</param>
+public sealed record FileLink(DatasetId DatasetId, DocumentId DocumentId);
+
+/// <summary>A file of the workspace's file manager (FR-FILE-001).</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="FolderId">The folder it is in; none at the root.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="MediaType">Its media type, as its content shows it.</param>
+/// <param name="Source"><c>upload</c> or <c>url</c>.</param>
+/// <param name="SourceUrl">The URL it was imported from.</param>
+/// <param name="Links">The documents it is linked to.</param>
+/// <param name="CreatedAt">When it was stored.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record FileDto(Guid Id, string Name, Guid? FolderId, long SizeBytes, string MediaType, string Source, Uri? SourceUrl, IReadOnlyList<FileLink> Links, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+
+/// <summary>A folder's contents, or the items whose names hold a search (FR-FILE-005).</summary>
+/// <param name="Folder">The folder; none at the root and for a search.</param>
+/// <param name="Breadcrumbs">The folders from the root down to it.</param>
+/// <param name="Folders">The folders in it, by name.</param>
+/// <param name="Files">The files in it, by name.</param>
+public sealed record FolderContents(FolderDto? Folder, IReadOnlyList<FolderDto> Breadcrumbs, IReadOnlyList<FolderDto> Folders, IReadOnlyList<FileDto> Files);
+
+/// <summary>A new folder.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="ParentId">The folder to make it in; the root when not given.</param>
+public sealed record CreateFolderRequest(string Name, Guid? ParentId = null);
+
+/// <summary>A new name for a file or folder.</summary>
+/// <param name="Name">The name.</param>
+public sealed record RenameRequest(string Name);
+
+/// <summary>Files and folders to move into a folder (FR-FILE-005).</summary>
+/// <param name="FileIds">The files.</param>
+/// <param name="FolderIds">The folders, with everything in them.</param>
+/// <param name="TargetFolderId">The folder to move them into; the root when not given.</param>
+public sealed record MoveItemsRequest(IReadOnlyList<Guid>? FileIds = null, IReadOnlyList<Guid>? FolderIds = null, Guid? TargetFolderId = null);
+
+/// <summary>Files and folders to delete (FR-FILE-005, 006): a folder with everything in it, a file with its documents.</summary>
+/// <param name="FileIds">The files.</param>
+/// <param name="FolderIds">The folders.</param>
+public sealed record DeleteItemsRequest(IReadOnlyList<Guid>? FileIds = null, IReadOnlyList<Guid>? FolderIds = null);
+
+/// <summary>An item a batch could not change.</summary>
+/// <param name="Id">The id given.</param>
+/// <param name="Code">The error's code.</param>
+/// <param name="Message">What went wrong.</param>
+public sealed record ItemFailure(Guid Id, string Code, string Message);
+
+/// <summary>What a batch of files and folders did.</summary>
+/// <param name="Affected">The items it changed.</param>
+/// <param name="Failures">The items it could not change, each with why.</param>
+public sealed record ItemBatchResponse(int Affected, IReadOnlyList<ItemFailure> Failures);
+
+/// <summary>Files to link to datasets (FR-FILE-003): each link makes a document of the file in the dataset.</summary>
+/// <param name="FileIds">The files.</param>
+/// <param name="DatasetIds">The datasets.</param>
+/// <param name="AutoParse">Whether the documents are parsed at once.</param>
+public sealed record LinkFilesRequest(IReadOnlyList<Guid> FileIds, IReadOnlyList<DatasetId> DatasetIds, bool AutoParse = false);
+
+/// <summary>What linking made.</summary>
+/// <param name="Documents">The documents made.</param>
+/// <param name="Failures">The files or datasets it could not link, each with why.</param>
+public sealed record LinkFilesResponse(IReadOnlyList<DocumentDto> Documents, IReadOnlyList<ItemFailure> Failures);
+
+/// <summary>A URL to import as a file (FR-ING-001), and the datasets to link it to.</summary>
+/// <param name="Url">The http or https URL.</param>
+/// <param name="FolderId">The folder to keep the file in; the root when not given.</param>
+/// <param name="DatasetIds">The datasets to make a document of it in.</param>
+/// <param name="AutoParse">Whether those documents are parsed at once.</param>
+public sealed record ImportUrlRequest(Uri Url, Guid? FolderId = null, IReadOnlyList<DatasetId>? DatasetIds = null, bool AutoParse = false);
+
+/// <summary>What an import made.</summary>
+/// <param name="File">The file.</param>
+/// <param name="Documents">The documents linked to it.</param>
+public sealed record ImportUrlResponse(FileDto File, IReadOnlyList<DocumentDto> Documents);

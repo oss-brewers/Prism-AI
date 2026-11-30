@@ -18,7 +18,8 @@
     "models": "Model providers",
     "datasets": "Datasets",
     "chat": "Chat",
-    "status": "System status"
+    "status": "System status",
+    "files": "Files"
   },
   "error": {
     "title": "Something went wrong",
@@ -64,5 +65,11 @@
     "filterFields": "Fields the model may filter on",
     "invalidConditions": "Write each condition as key operator value, with an operator of the list.",
     "invalidFields": "Name at least one field."
+  },
+  "pdf": {
+    "loading": "Opening the document…",
+    "failed": "The document could not be shown: {{message}}",
+    "page": "Page {{page}}",
+    "region": "A chunk on page {{page}}"
   }
 }

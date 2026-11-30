@@ -36,6 +36,10 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<DatasetRowRecord> DatasetRows => Set<DatasetRowRecord>();
 
     public DbSet<ChunkOverride> ChunkOverrides => Set<ChunkOverride>();
+
+    public DbSet<Folder> Folders => Set<Folder>();
+
+    public DbSet<StoredFile> Files => Set<StoredFile>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -129,6 +133,7 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });
+        builder.HasOne<StoredFile>().WithMany().HasForeignKey(document => document.FileId).OnDelete(DeleteBehavior.SetNull);
 
         // The transition set: the documents whose new generation is being built (design document 02, section 5.3).
         builder.HasIndex(document => document.DatasetId).HasFilter("indexing_generation IS NOT NULL").HasDatabaseName("ix_documents_transition_set");
@@ -197,6 +202,44 @@ internal sealed class ChunkOverrideConfiguration : IEntityTypeConfiguration<Chun
 
         // One change of each kind per chunk of a document: an edit merges into the edit it has.
         builder.HasIndex(change => new { change.DocumentId, change.ChunkId, change.Kind }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class FolderConfiguration : IEntityTypeConfiguration<Folder>
+{
+    public void Configure(EntityTypeBuilder<Folder> builder)
+    {
+        builder.ToTable("folders");
+        builder.HasKey(folder => folder.Id);
+        builder.Property(folder => folder.Id).ValueGeneratedNever();
+        builder.Property(folder => folder.Name).HasMaxLength(ItemNames.MaximumLength);
+        builder.Property(folder => folder.NameKey).HasMaxLength(ItemNames.MaximumLength);
+        builder.Property(folder => folder.Path).HasMaxLength(4096);
+        builder.HasOne<Folder>().WithMany().HasForeignKey(folder => folder.ParentId).OnDelete(DeleteBehavior.Restrict);
+
+        // A name is unique in its folder whatever its case, the root counting as one folder.
+        builder.HasIndex(folder => new { folder.WorkspaceId, folder.ParentId, folder.NameKey }).IsUnique().AreNullsDistinct(false);
+        builder.HasIndex(folder => folder.Path);
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFile>
+{
+    public void Configure(EntityTypeBuilder<StoredFile> builder)
+    {
+        builder.ToTable("files");
+        builder.HasKey(file => file.Id);
+        builder.Property(file => file.Id).ValueGeneratedNever();
+        builder.Property(file => file.Name).HasMaxLength(ItemNames.MaximumLength);
+        builder.Property(file => file.NameKey).HasMaxLength(ItemNames.MaximumLength);
+        builder.Property(file => file.MediaType).HasMaxLength(200);
+        builder.Property(file => file.Source).HasMaxLength(20);
+        builder.Property(file => file.SourceUrl).HasMaxLength(2048);
+        builder.HasOne<Folder>().WithMany().HasForeignKey(file => file.FolderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Blob>().WithMany().HasForeignKey(file => file.BlobId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(file => new { file.WorkspaceId, file.FolderId, file.NameKey }).IsUnique().AreNullsDistinct(false);
     }
 }
 

@@ -189,12 +189,12 @@ Column types are inferred per document (whole numbers, decimals, dates, true or 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
 | **Chunk list** | A document's chunks in reading order, with search, paging and an availability filter (FR-CHK-001) | WP-3.13 (R1) |
-| **Chunk viewer** | The original (PDF pages or a converted preview) beside the chunk list; selecting a chunk scrolls to and highlights its source region, and clicking a region selects its chunk (FR-CHK-002) | WP-5.12 (R2) |
-| **Edit** | Change a chunk's text, keywords, questions and tags; the chunk is re-embedded and re-indexed, searchable within 5 seconds (FR-CHK-003): `PATCH …/chunks/{chunkId}` | Available through the API (WP-5.11); the page with WP-5.12 (R2) |
-| **Add, delete** | Add a chunk by hand, after the last or at the place given; delete singly or in bulk (FR-CHK-004): `POST …/chunks`, `DELETE …/chunks/{chunkId}`, `POST …/chunks:batch` with `delete`, which reports each chunk it could not delete | Available through the API (WP-5.11); the page with WP-5.12 (R2) |
-| **Enable, disable** | Singly or in bulk; a disabled chunk is excluded from retrieval and listed with `?available=false` (FR-CHK-005) | Available through the API (WP-5.11); the page with WP-5.12 (R2) |
-| **Manual edits and re-parse** | Edits survive until the next re-parse, and an index rebuild applies them again; `GET …/edits` counts them, for the warning before re-parsing a document with manual edits (FR-CHK-006) | Available through the API (WP-5.11); the warning with WP-5.12 (R2) |
-| **Parsed view** | The blocks before chunking, with kind and position, for debugging a parse (FR-CHK-007): `GET …/parsed` | Available through the API (WP-5.11); the page with WP-5.12 (R2) |
+| **Chunk viewer** | The original (PDF pages, or the parsed text with the chosen chunk marked for formats without positions) beside the chunk list; selecting a chunk scrolls to and highlights its source region, and clicking a region selects its chunk (FR-CHK-002); a long PDF opens at once, its pages drawn as they come into view | Available (WP-5.12, R2) |
+| **Edit** | Change a chunk's text, keywords, questions and tags; the chunk is re-embedded and re-indexed, searchable within 5 seconds (FR-CHK-003): `PATCH …/chunks/{chunkId}` | Available (WP-5.11, WP-5.12, R2) |
+| **Add, delete** | Add a chunk by hand, after the last or at the place given; delete singly or in bulk (FR-CHK-004): `POST …/chunks`, `DELETE …/chunks/{chunkId}`, `POST …/chunks:batch` with `delete`, which reports each chunk it could not delete | Available (WP-5.11, WP-5.12, R2) |
+| **Enable, disable** | Singly or in bulk; a disabled chunk is excluded from retrieval and listed with `?available=false` (FR-CHK-005) | Available (WP-5.11, WP-5.12, R2) |
+| **Manual edits and re-parse** | Edits survive until the next re-parse, and an index rebuild applies them again; `GET …/edits` counts them, for the warning before re-parsing a document with manual edits (FR-CHK-006) | Available (WP-5.11, WP-5.12, R2) |
+| **Parsed view** | The blocks before chunking, with kind and position, for debugging a parse (FR-CHK-007): `GET …/parsed` | Available (WP-5.11, WP-5.12, R2) |
 
 A typical repair, from journey J2: a scanned two-column report retrieves badly; the parsed view shows garbled reading order; switch the dataset's PDF mode to layout-aware with multi-column recognition and header removal, and re-parse. Search keeps returning the old version until the new one is ready.
 

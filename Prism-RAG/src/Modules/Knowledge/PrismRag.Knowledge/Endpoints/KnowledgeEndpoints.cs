@@ -68,6 +68,8 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.update", "chunk", "chunkId");
         datasets.MapDelete("/{datasetId}/documents/{documentId}/chunks/{chunkId}", DeleteChunkAsync).WithName("DeleteChunk").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.delete", "chunk", "chunkId");
+        datasets.MapGet("/{datasetId}/edits", DatasetEditsAsync).WithName("GetDatasetManualEdits").Produces<ManualEditSummary>()
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}/edits", EditsAsync).WithName("GetManualEdits").Produces<ManualEditSummary>()
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}/parsed", ParsedAsync).WithName("GetParsedDocument").Produces<ParsedDocumentView>()
@@ -146,6 +148,9 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> EditsAsync(string datasetId, string documentId, ChunkEditor editor, HttpContext context) =>
         (await editor.EditsAsync(Dataset(datasetId), Document(documentId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DatasetEditsAsync(string datasetId, ChunkEditor editor, HttpContext context) =>
+        (await editor.DatasetEditsAsync(Dataset(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     private static async Task<IResult> ParsedAsync(string datasetId, string documentId, ChunkEditor editor, HttpContext context) =>
         (await editor.ParsedAsync(Dataset(datasetId), Document(documentId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -322,7 +327,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     }
 
     // The one satisfiable range a request asks for, or null for the whole file; several ranges are served as the whole.
-    private static ByteRange? SingleRange(HttpRequest request, long length)
+    internal static ByteRange? SingleRange(HttpRequest request, long length)
     {
         if (!RangeHeaderValue.TryParse(request.Headers.Range.ToString(), out var header) || header.Ranges.Count != 1 || length == 0)
         {

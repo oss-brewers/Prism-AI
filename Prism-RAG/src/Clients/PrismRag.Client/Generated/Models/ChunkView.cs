@@ -67,6 +67,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<int?> Pages { get; set; }
 #endif
+        /// <summary>Where it is on its pages, which the chunk viewer highlights (FR-CHK-002); none for a format without positions.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::PrismRag.Client.Generated.Models.ChunkPosition>? Positions { get; set; }
+#nullable restore
+#else
+        public List<global::PrismRag.Client.Generated.Models.ChunkPosition> Positions { get; set; }
+#endif
         /// <summary>Its questions, generated or given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -127,6 +135,7 @@ namespace PrismRag.Client.Generated.Models
                 { "manual", n => { Manual = n.GetBoolValue(); } },
                 { "ordinal", n => { Ordinal = n.GetIntValue(); } },
                 { "pages", n => { Pages = n.GetCollectionOfPrimitiveValues<int?>()?.AsList(); } },
+                { "positions", n => { Positions = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.ChunkPosition>(global::PrismRag.Client.Generated.Models.ChunkPosition.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "questions", n => { Questions = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "tags", n => { Tags = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "text", n => { Text = n.GetStringValue(); } },
@@ -149,6 +158,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("manual", Manual);
             writer.WriteIntValue("ordinal", Ordinal);
             writer.WriteCollectionOfPrimitiveValues<int?>("pages", Pages);
+            writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.ChunkPosition>("positions", Positions);
             writer.WriteCollectionOfPrimitiveValues<string>("questions", Questions);
             writer.WriteCollectionOfPrimitiveValues<string>("tags", Tags);
             writer.WriteStringValue("text", Text);
