@@ -107,11 +107,68 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id))).Select(dataset => dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken) =>
-        await (from found in context.Documents.Where(candidate => candidate.Id == document)
-               join dataset in context.Datasets.Live() on found.DatasetId equals dataset.Id
-               select new DocumentIndexContext(found.Id, found.WorkspaceId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration))
-            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken)
+    {
+        var row = await (from found in context.Documents.Where(candidate => candidate.Id == document)
+                         join dataset in context.Datasets.Live() on found.DatasetId equals dataset.Id
+                         select new
+                         {
+                             Context = new DocumentIndexContext(found.Id, found.WorkspaceId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration),
+                             dataset.ParsingMode,
+                             found.Metadata,
+                         })
+            .AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata };
+    }
+
+    public async Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>
+        [.. (await context.ChunkOverrides.AsNoTracking().Where(change => change.DocumentId == document).OrderBy(change => change.CreatedAt).ThenBy(change => change.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).Select(change => change.ToDto())];
+
+    public Task SettleOverridesAsync(DocumentId document, int generation, bool keep, CancellationToken cancellationToken) =>
+        FreshAsync(() => SettleOverridesOnceAsync(document, generation, keep, cancellationToken), cancellationToken);
+
+    private async Task<bool> SettleOverridesOnceAsync(DocumentId document, int generation, bool keep, CancellationToken cancellationToken)
+    {
+        var changes = await context.ChunkOverrides.Where(change => change.DocumentId == document).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (changes.Count == 0)
+        {
+            return true;
+        }
+
+        if (keep)
+        {
+            changes.ForEach(change => change.MoveTo(generation));
+        }
+        else
+        {
+            context.ChunkOverrides.RemoveRange(changes);
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    public Task<IReadOnlyDictionary<string, System.Text.Json.JsonElement>?> MergeMetadataAsync(DocumentId document, IReadOnlyDictionary<string, System.Text.Json.JsonElement> generated, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(generated);
+        return FreshAsync(() => MergeMetadataOnceAsync(document, generated, cancellationToken), cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<string, System.Text.Json.JsonElement>?> MergeMetadataOnceAsync(DocumentId document, IReadOnlyDictionary<string, System.Text.Json.JsonElement> generated, CancellationToken cancellationToken)
+    {
+        var found = await context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document, cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return null;
+        }
+
+        if (found.ChangeMetadata(generated, [], timeProvider.GetUtcNow()))
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return found.Metadata;
+    }
 
     public Task<bool> ActivateGenerationAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken) =>
         FreshAsync(() => ActivateGenerationOnceAsync(document, generation, stats, stageResults, cancellationToken), cancellationToken);
@@ -242,14 +299,15 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
 
     private const int MaximumAttempts = 5;
 
+    // The document's own parser settings take the place of its dataset's (FR-ING-008), so they change its configuration hash too.
     private static IngestibleDocument Ingestible(Row row) =>
-        new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode, row.EmbeddingModel, row.StorageKey);
+        new(row.Id, row.Dataset, row.Name, row.MediaType, row.SizeBytes, row.Sha256, DocumentTransitions.Name(row.Status), row.ActiveGeneration, row.ParsingMode with { Parser = DocumentOverrides.Merge(row.ParsingMode.Parser, row.Overrides) }, row.EmbeddingModel, row.StorageKey);
 
     private IQueryable<Row> Rows(IQueryable<Document> documents) =>
         from document in documents
         join dataset in context.Datasets.Live() on document.DatasetId equals dataset.Id
         join blob in context.Blobs on document.BlobId equals blob.Id
-        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey);
+        select new Row(document.Id, document.DatasetId, document.Name, document.MediaType, document.SizeBytes, blob.Sha256, document.Status, document.ActiveGeneration, dataset.ParsingMode, dataset.EmbeddingModel, blob.StorageKey, document.Overrides);
 
-    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
+    private sealed record Row(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, DocumentStatus Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey, ParserSettings? Overrides);
 }

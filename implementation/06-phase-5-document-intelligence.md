@@ -437,29 +437,31 @@
 
 | Type | Responsibility |
 |---|---|
-| `ChunkOverride` (entity) + `ChunkOverrideStore` | Kinds edit, add, disable, delete; per document generation |
-| `UpdateChunkCommand` | Edit text, keywords, questions, tags → write override → re-embed the chunk → upsert record (within 5 s) |
-| `AddChunkCommand`, `DeleteChunksCommand`, `SetChunksAvailabilityCommand` | Manual add (deterministic id from content), bulk delete and enable/disable via `PatchAsync` |
-| `GetParsedDocumentQuery` | Parsed blocks for the parsed view (from the stage result) |
-| `ManualEditSummaryQuery` | Count of manual edits for the re-parse warning |
-| `MetadataFieldCatalog` | Union of fields with value counts per dataset; add, rename, delete fields; per-document and bulk value updates propagating to index records (`PatchAsync` on `metadata`) |
-| `EmbeddingCompatibilityChecker` | Samples stored chunks, re-embeds with the candidate model, requires equal dimensions and mean cosine ≥ 0.90 |
-| `ChangeEmbeddingModelCommand` | Free when empty; otherwise requires a passing compatibility check |
-| Document overrides | Per-document parser settings and page ranges stored on `documents.overrides` |
-| Endpoints | `PATCH/DELETE …/chunks/{id}`, `POST …/chunks`, `POST …/chunks:batch`, `GET …/documents/{id}/parsed`, `/datasets/{id}/metadata` (GET summary, PATCH bulk, fields CRUD), `POST /datasets/{id}/embedding-model:check` |
+| `ChunkOverride` (entity, table `chunk_overrides`, migration `ChunkOverrides`) | Kinds edit, add, disable, delete; one of each per chunk, keyed by the chunk's own id; per document generation |
+| `ChunkEditor` | `UpdateAsync`: edit text, keywords, questions, tags, availability → record the override → re-embed the chunk → upsert its record (within 5 s); `AddAsync`: manual add (deterministic id from the document, place and text); `BatchAsync`: bulk delete and enable/disable via `DeleteAsync`/`PatchAsync` by record id, with per-item failures; `EditsAsync`: count of manual edits for the re-parse warning; `ParsedAsync`: parsed blocks for the parsed view (from the parse stage result of the active generation) |
+| `IChunkIndexer` (Knowledge contract, implemented by Ingestion's `ChunkIndexer`) | A record embedded as the indexer embeds (embedded fields, filename weight, embedding cache) with the dataset's model or a candidate one, written to the active generation; the parsed stage result read back |
+| `MetadataCatalog` | Union of fields with value counts per dataset; add, rename, change and delete fields (definitions in the dataset's enrichment settings); per-document and bulk value updates on `documents.metadata`, propagating to index records (`PatchAsync` on `metadata`, a record's own values kept) |
+| `EmbeddingCompatibilityChecker` | Samples stored chunks, re-embeds them with the candidate model through `IChunkIndexer`, requires equal dimensions and mean cosine ≥ 0.90 (`Judge`) |
+| Dataset update | A change of embedding model is free when the dataset is empty; otherwise it requires a passing compatibility check, and nothing is embedded again |
+| Document overrides | Per-document parser settings and page ranges stored on `documents.overrides` (`UpdateDocumentRequest.Overrides`), merged over the dataset's in the parsing mode ingestion reads |
+| Ingestion indexer | The index field `chunk_id`; on a run with the trigger `rebuild` the overrides are applied (`ChunkOverrideApplier`) and kept, on any other run dropped once its generation is active; the metadata every searched chunk carries alike is merged into `documents.metadata`, which every record carries |
+| Endpoints | `PATCH/DELETE …/chunks/{id}`, `POST …/chunks`, `POST …/chunks:batch`, `GET …/chunks?available=`, `GET …/documents/{id}/edits`, `GET …/documents/{id}/parsed`, `/datasets/{id}/metadata` (GET summary, PATCH bulk), `/datasets/{id}/metadata/fields` (POST, PATCH and DELETE `{name}`), `POST /datasets/{id}/embedding-model:check` |
 
-**Tests** — `PrismRag.Knowledge.Tests`
+**Tests** — `PrismRag.Knowledge.Tests`; the indexer's in `PrismRag.Ingestion.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `UpdateChunkTests` | Component | edited text searchable within 5 s (fake time + in-memory index) · override recorded · keywords and questions updated · foreign chunk → 404 |
-| `AddDeleteChunkTests` | Component | manual chunk retrievable · deleted chunk not retrievable · bulk delete reports per-item failures |
-| `AvailabilityTests` | Component | disabled chunk excluded from retrieval, still listed with filter · bulk toggle |
-| `OverrideLifecycleTests` | Integration | overrides re-applied on index rebuild · cleared on re-parse · re-parse warning count correct |
-| `MetadataFieldCatalogTests` | Component | union with counts · rename propagates to documents and index · delete removes values · bulk update changes all selected documents and their filterable fields |
-| `EmbeddingCompatibilityCheckerTests` | Unit (hash embeddings with controllable similarity) | equal dimensions and similarity ≥ 0.90 passes · different dimensions fails · similarity 0.85 fails · empty dataset passes trivially |
+| `UpdateChunkTests` | Component | edited text searchable within 5 s · override recorded, a later edit merged · keywords and questions updated · foreign chunk → 404 · empty or invalid change → 400 · document without chunks → 409 |
+| `AddDeleteChunkTests` | Component | manual chunk retrievable, after the last · same text at the same place → 409 · deleted chunk not retrievable · a deleted manual chunk leaves no trace · bulk delete reports per-item failures |
+| `AvailabilityTests` | Component | disabled chunk excluded from retrieval, still listed with filter · enabled again · bulk toggle |
+| `ChunkOverrideApplierTests`, `DocumentMetadataTests` | Unit (Ingestion) | delete, edit, disable and add applied in reading order · the generated metadata is what every searched chunk carries alike · a record carries its chunk id and the document's metadata under its own |
+| `IndexerOverrideTests` | Component (Ingestion) | a rebuild applies the overrides and keeps them · a parse drops them |
+| `OverrideLifecycleTests` | Integration (Ingestion) | overrides re-applied on index rebuild · cleared on re-parse · re-parse warning count correct |
+| `MetadataFieldCatalogTests` | Component | union with counts · bulk update changes all selected documents and their filterable fields · rename propagates to documents and index · delete removes values · unknown field → 404 |
+| `EmbeddingCompatibilityCheckerTests` | Unit | equal dimensions and similarity ≥ 0.90 passes · different dimensions fails · similarity 0.85 fails · empty dataset passes trivially · cosine |
 | `ChangeEmbeddingModelTests` | Component | incompatible change refused and previous value kept · compatible change saved without re-embedding |
 | `ParsedViewTests` | Component | returns blocks with kinds and positions for the active generation |
+| `DocumentOverrideTests` | Component | a document's own parser settings apply to it alone, are checked, and clear |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 

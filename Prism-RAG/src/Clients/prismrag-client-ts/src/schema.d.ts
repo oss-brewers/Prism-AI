@@ -812,7 +812,135 @@ export interface paths {
         };
         get: operations["ListChunks"];
         put?: never;
+        post: operations["AddChunk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks:batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BatchChunks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post?: never;
+        delete: operations["DeleteChunk"];
+        options?: never;
+        head?: never;
+        patch: operations["UpdateChunk"];
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetManualEdits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/parsed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetParsedDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UpdateMetadata"];
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/metadata/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddMetadataField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/metadata/fields/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteMetadataField"];
+        options?: never;
+        head?: never;
+        patch: operations["UpdateMetadataField"];
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/embedding-model:check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CheckEmbeddingModel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1271,6 +1399,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A chunk added to a document by hand (FR-CHK-004). */
+        AddChunkRequest: {
+            /** @description Its text. */
+            text: string;
+            /** @description Its keywords. */
+            keywords?: null | string[];
+            /** @description Its questions. */
+            questions?: null | string[];
+            /** @description Its tags. */
+            tags?: null | string[];
+            /**
+             * Format: int32
+             * @description Its place in the document's reading order; after the last chunk when not given.
+             */
+            ordinal?: null | number | string;
+        };
         /** @description A model added by hand, such as one a local server hosts (FR-MOD-006). */
         AddManualModelRequest: {
             /** @description The name the server knows it by. */
@@ -1544,6 +1688,32 @@ export interface components {
             /** @description The credential, used for the check only and not kept. */
             apiKey?: null | string;
         };
+        /** @description A chunk a batch could not change. */
+        ChunkBatchFailure: {
+            /** @description The chunk id given. */
+            id: string;
+            /** @description The error's code. */
+            code: string;
+            /** @description What went wrong. */
+            message: string;
+        };
+        /** @description One action on several chunks of a document (FR-CHK-004, 005). */
+        ChunkBatchRequest: {
+            /** @description `enable`, `disable` or `delete`. */
+            action: string;
+            /** @description The chunks, at most 500. */
+            chunkIds: string[];
+        };
+        /** @description What a batch of chunks did. */
+        ChunkBatchResponse: {
+            /**
+             * Format: int32
+             * @description The chunks it changed.
+             */
+            affected: number | string;
+            /** @description The chunks it could not change, each with why. */
+            failures: components["schemas"]["ChunkBatchFailure"][];
+        };
         /** @description How the chunker of the dataset's template splits a document (FR-CHUNK-001…005, FR-CHUNK-010). */
         ChunkerSettings: {
             /**
@@ -1591,6 +1761,17 @@ export interface components {
             available: boolean;
             /** @description The image of a figure chunk, served at `…/documents/{document}/images/{imageId}` (FR-PARSE-031); null for other chunks. */
             imageId?: null | string;
+            /** @description Its keywords, generated or given. */
+            keywords?: null | string[];
+            /** @description Its questions, generated or given. */
+            questions?: null | string[];
+            /** @description Its tags. */
+            tags?: null | string[];
+            /**
+             * @description Whether it was added or changed by hand (FR-CHK-006).
+             * @default false
+             */
+            manual: boolean;
         };
         /** @description A span of an answer's text and the sources that support it. */
         CitationSpan: {
@@ -2187,6 +2368,9 @@ export interface components {
              * @description When it last changed.
              */
             updatedAt: string;
+            overrides?: null | components["schemas"]["ParserSettings"];
+            /** @description Its metadata by field (FR-DS-011), which every chunk of its active generation carries; none when it has none. */
+            metadata?: null | Record<string, never>;
         };
         /** @description A document's counts. */
         DocumentStats: {
@@ -2210,6 +2394,43 @@ export interface components {
         DuplicateAssistantRequest: {
             /** @description The copy's name; the original's with `(copy)` when not given. */
             name?: null | string;
+        };
+        /**
+         * @description Whether a dataset may change to an embedding model (FR-DS-003): free while it has no chunks; otherwise the model must
+         *     give vectors of the same width, whose mean cosine similarity with the stored vectors of a sample of chunks is at least 0.90.
+         */
+        EmbeddingCompatibility: {
+            /** @description Whether the change is allowed. */
+            compatible: boolean;
+            /** @description The model checked. */
+            model: string;
+            /**
+             * Format: int32
+             * @description The chunks embedded again.
+             */
+            sampled: number | string;
+            /**
+             * Format: int32
+             * @description The width of the dataset's vectors.
+             */
+            dimensions: number | string;
+            /**
+             * Format: int32
+             * @description The width of the model's vectors.
+             */
+            candidateDimensions: number | string;
+            /**
+             * Format: double
+             * @description The mean cosine similarity of the sample; none when nothing was embedded.
+             */
+            meanSimilarity: null | number | string;
+            /** @description Why the change is refused, or why it is free. */
+            reason: string;
+        };
+        /** @description A model to check against the dataset's vectors (FR-DS-003). */
+        EmbeddingModelCheckRequest: {
+            /** @description The embedding model, as `model@instance@provider`. */
+            model: string;
         };
         /**
          * @description How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
@@ -2510,6 +2731,34 @@ export interface components {
             role?: null | string;
         };
         JsonElement: unknown;
+        /** @description The manual changes to a document's chunks, which a re-parse drops (FR-CHK-006). */
+        ManualEditSummary: {
+            /**
+             * Format: int32
+             * @description The chunks changed by hand.
+             */
+            edited: number | string;
+            /**
+             * Format: int32
+             * @description The chunks added by hand.
+             */
+            added: number | string;
+            /**
+             * Format: int32
+             * @description The chunks taken out of retrieval.
+             */
+            disabled: number | string;
+            /**
+             * Format: int32
+             * @description The chunks deleted.
+             */
+            deleted: number | string;
+            /**
+             * Format: int32
+             * @description The chunks with any manual change, each once.
+             */
+            total: number | string;
+        };
         /** @description A member of a workspace. */
         MemberResponse: {
             /** @description The member. */
@@ -2603,6 +2852,35 @@ export interface components {
             /** @description The values it may take; any when none. */
             values?: null | string[];
         };
+        /** @description A metadata field of a dataset (FR-DS-011): configured, or held by its documents, or both. */
+        MetadataFieldSummary: {
+            /** @description Its name. */
+            name: string;
+            /** @description `text`, `number`, `date`, `boolean` or `list`; that of its values where it is not configured. */
+            type: string;
+            /** @description Its description, where it is configured. */
+            description: null | string;
+            /** @description Whether the dataset's enrichment generates it. */
+            configured: boolean;
+            /**
+             * Format: int32
+             * @description The documents that have a value of it.
+             */
+            documents: number | string;
+            /** @description Its most frequent values, at most 50, with their counts. */
+            values: components["schemas"]["MetadataValueCount"][];
+        };
+        /** @description A change to a metadata field of a dataset; a part left out is kept. */
+        MetadataFieldUpdate: {
+            /** @description Its new name, which every document's value moves to. */
+            name?: null | string;
+            /** @description Its new type. */
+            type?: null | string;
+            /** @description Its new description. */
+            description?: null | string;
+            /** @description The values it may take; none for any. */
+            values?: null | string[];
+        };
         /**
          * @description The metadata filter of a retrieval (FR-RET-013; design document 06, section 4): `manual` conditions as given,
          *     or conditions a model draws from the question over the datasets' metadata fields, `auto` over all of them and
@@ -2620,6 +2898,45 @@ export interface components {
             logic: string;
             /** @description The fields the semi-automatic mode may filter on. */
             fields?: null | string[];
+        };
+        /** @description The metadata of a dataset's documents (FR-DS-011). */
+        MetadataSummary: {
+            /**
+             * Format: int32
+             * @description The documents of the dataset.
+             */
+            documents: number | string;
+            /** @description The union of the fields, configured and held, by name. */
+            fields: components["schemas"]["MetadataFieldSummary"][];
+        };
+        /** @description A change to the metadata of documents of a dataset (FR-DS-011). */
+        MetadataUpdateRequest: {
+            /** @description The documents, at most 500. */
+            documentIds: unknown[];
+            /** @description The values to give them, by field. */
+            set?: null | Record<string, never>;
+            /** @description The fields to take from them. */
+            remove?: null | string[];
+        };
+        /** @description What a change to documents' metadata did. */
+        MetadataUpdateResponse: {
+            /**
+             * Format: int32
+             * @description The documents it changed.
+             */
+            affected: number | string;
+            /** @description The ids it was given that name no document of the dataset. */
+            notFound: unknown[];
+        };
+        /** @description A value of a metadata field, and the documents that have it. */
+        MetadataValueCount: {
+            /** @description The value, as text. */
+            value: string;
+            /**
+             * Format: int32
+             * @description The documents.
+             */
+            count: number | string;
         };
         /** @description A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001). */
         ModelProviderResponse: {
@@ -2742,6 +3059,47 @@ export interface components {
              * @description The number of items of the whole list, when it was asked for.
              */
             total: null | number | string;
+        };
+        /** @description A block of a document's parsed output (FR-CHK-007). */
+        ParsedBlockView: {
+            /**
+             * Format: int32
+             * @description Its place in reading order.
+             */
+            order: number | string;
+            /** @description `heading`, `paragraph`, `listItem`, `table`, `figure`, `formula`, `code`, `headerFooter`, `mediaSegment` or `record`. */
+            kind: string;
+            /** @description Its text. */
+            text: string;
+            /**
+             * Format: int32
+             * @description The page it is on, counted from zero, where it has one.
+             */
+            page: null | number | string;
+            /** @description Its bounding box on the page, as left, top, right and bottom, where it has one. */
+            box: null | (number | string)[];
+            /**
+             * Format: int32
+             * @description The level of a heading, or the depth of a list item.
+             */
+            level: null | number | string;
+        };
+        /** @description The parsed output of a document's active generation, before chunking (FR-CHK-007). */
+        ParsedDocumentView: {
+            /**
+             * Format: int32
+             * @description The generation it was parsed for.
+             */
+            generation: number | string;
+            /** @description The parser that read it. */
+            parserId: string;
+            /**
+             * Format: int32
+             * @description Its pages, where it has pages.
+             */
+            pageCount: null | number | string;
+            /** @description Its blocks in reading order. */
+            blocks: components["schemas"]["ParsedBlockView"][];
         };
         /** @description A parser as the catalogue lists it (FR-PARSE-014): what it is, and whether it can be used in the workspace now. */
         ParserCatalogItem: {
@@ -3283,6 +3641,19 @@ export interface components {
             /** @description The member who becomes the owner; the owner until now becomes an admin. */
             userId: string;
         };
+        /** @description A change to a chunk (FR-CHK-003, 005); a field left out is kept. */
+        UpdateChunkRequest: {
+            /** @description Its new text. */
+            text?: null | string;
+            /** @description Its keywords, in place of those it has. */
+            keywords?: null | string[];
+            /** @description Its questions, in place of those it has. */
+            questions?: null | string[];
+            /** @description Its tags, in place of those it has. */
+            tags?: null | string[];
+            /** @description Whether retrieval uses it. */
+            available?: null | boolean;
+        };
         /** @description A change to a dataset; a field left out is kept. */
         UpdateDatasetRequest: {
             /** @description A new name. */
@@ -3313,6 +3684,7 @@ export interface components {
             name?: null | string;
             /** @description Whether retrieval uses it (FR-ING-007). */
             enabled?: null | boolean;
+            overrides?: null | components["schemas"]["ParserSettings"];
         };
         /** @description A change to the signed-in user's profile. A null member is left as it is. */
         UpdateProfileRequest: {
@@ -8199,6 +8571,7 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
+                available?: boolean;
                 /** @description How many items a page holds, from 1 to 200; 50 when not given. */
                 limit?: number;
                 /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
@@ -8224,6 +8597,844 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOfChunkView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    AddChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddChunkRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    BatchChunks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChunkBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkBatchResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+                chunkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+                chunkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChunkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetManualEdits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualEditSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetParsedDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedDocumentView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetadataUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataUpdateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    AddMetadataField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetadataFieldDefinition"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataFieldSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteMetadataField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateMetadataField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetadataFieldUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CheckEmbeddingModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbeddingModelCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingCompatibility"];
                 };
             };
             /** @description Bad Request */

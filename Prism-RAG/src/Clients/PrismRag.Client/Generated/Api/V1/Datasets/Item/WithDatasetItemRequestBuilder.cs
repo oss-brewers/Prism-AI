@@ -8,8 +8,10 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
@@ -51,6 +53,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry.DocumentsRetryRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The embeddingModelCheck property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck.EmbeddingModelCheckRequestBuilder EmbeddingModelCheck
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck.EmbeddingModelCheckRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The events property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder Events
         {
@@ -60,6 +67,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns.IngestionRunsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The metadata property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata.MetadataRequestBuilder Metadata
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata.MetadataRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The stats property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats

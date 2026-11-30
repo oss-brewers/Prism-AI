@@ -2177,6 +2177,7 @@ const PrismRag.Abstractions.Search.FusionSpec.DefaultRankConstant = 60 -> int
 const PrismRag.Abstractions.Search.FusionSpec.ReciprocalRankStrategy = "rrf" -> string!
 const PrismRag.Abstractions.Search.FusionSpec.WeightedSumStrategy = "weighted-sum" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Available = "available" -> string!
+const PrismRag.Abstractions.Search.IndexFields.ChunkId = "chunk_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.DatasetId = "dataset_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.DocumentId = "document_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Generation = "generation" -> string!

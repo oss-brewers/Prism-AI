@@ -34,6 +34,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<Application.UploadSession> UploadSessions => Set<Application.UploadSession>();
 
     public DbSet<DatasetRowRecord> DatasetRows => Set<DatasetRowRecord>();
+
+    public DbSet<ChunkOverride> ChunkOverrides => Set<ChunkOverride>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -46,6 +48,13 @@ internal static class LiveDatasets
 internal static class JsonColumn
 {
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
+
+    /// <summary>A record kept as JSON, or null; a record compares by its value, so a change to it is saved.</summary>
+    public static PropertyBuilder<ParserSettings?> AsNullableJson(this PropertyBuilder<ParserSettings?> property) =>
+        property.HasColumnType("jsonb")
+            .HasConversion(
+                value => JsonSerializer.Serialize(value, _options),
+                text => JsonSerializer.Deserialize<ParserSettings>(text, _options));
 
     public static PropertyBuilder<T> AsJson<T>(this PropertyBuilder<T> property)
         where T : class =>
@@ -115,6 +124,8 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(document => document.Stats).AsJson();
         builder.Property(document => document.ThumbnailBlob).HasMaxLength(512);
+        builder.Property(document => document.Overrides).AsNullableJson();
+        builder.Property(document => document.Metadata).AsJson();
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });
@@ -168,6 +179,24 @@ internal sealed class DatasetRowConfiguration : IEntityTypeConfiguration<Dataset
         builder.HasOne<Document>().WithMany().HasForeignKey(row => row.DocumentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(row => new { row.DocumentId, row.Generation, row.RowIndex }).IsUnique();
         builder.HasIndex(row => row.DatasetId);
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class ChunkOverrideConfiguration : IEntityTypeConfiguration<ChunkOverride>
+{
+    public void Configure(EntityTypeBuilder<ChunkOverride> builder)
+    {
+        builder.ToTable("chunk_overrides");
+        builder.HasKey(change => change.Id);
+        builder.Property(change => change.Id).ValueGeneratedNever();
+        builder.Property(change => change.ChunkId).HasMaxLength(64);
+        builder.Property(change => change.Kind).HasMaxLength(10);
+        builder.Property(change => change.Patch).AsJson();
+        builder.HasOne<Document>().WithMany().HasForeignKey(change => change.DocumentId).OnDelete(DeleteBehavior.Cascade);
+
+        // One change of each kind per chunk of a document: an edit merges into the edit it has.
+        builder.HasIndex(change => new { change.DocumentId, change.ChunkId, change.Kind }).IsUnique();
     }
 }
 

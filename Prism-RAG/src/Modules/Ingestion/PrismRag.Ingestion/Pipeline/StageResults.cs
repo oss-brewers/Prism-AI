@@ -62,6 +62,12 @@ internal sealed record StageHandoff
     /// <summary>When the run began the document's generation.</summary>
     public DateTimeOffset? StartedAt { get; init; }
 
+    /// <summary>
+    /// What started the run, as <see cref="Contracts.IngestionTriggers"/> names it: an index rebuild applies the document's
+    /// manual chunk changes again, and any other run drops them (FR-CHK-006).
+    /// </summary>
+    public string? Trigger { get; init; }
+
     /// <summary>The chunks' stage result, once chunked; the enriched chunks', once enriched.</summary>
     public string? Chunks { get; init; }
 

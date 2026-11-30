@@ -15,7 +15,6 @@ public sealed partial class TraceabilityTests
     /// </summary>
     private static readonly HashSet<string> _awaitingDecision = new(StringComparer.Ordinal)
     {
-        "FR-CHK-003", "FR-CHK-004", "FR-CHK-005", // chunk editing: WP-5.11, R2
         "FR-EXT-008", // the end-to-end suite on every search store: WP-5.13 and WP-9.6
     };
 

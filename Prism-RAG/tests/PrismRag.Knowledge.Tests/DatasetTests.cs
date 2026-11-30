@@ -153,18 +153,22 @@ public sealed class DatasetTests
     }
 
     [Fact]
-    public void The_embedding_model__cannot_change_once_the_dataset_has_chunks()
+    public void The_embedding_model__changes_freely_without_chunks__and_with_them_only_to_a_checked_compatible_model()
     {
         var dataset = Create().Value;
 
-        dataset.ChangeEmbeddingModel("embed@main@scripted", 64, _time.GetUtcNow()).IsSuccess.Should().BeTrue("the same model is no change");
-        dataset.ChangeEmbeddingModel("other@main@scripted", 0, _time.GetUtcNow()).IsFailure.Should().BeTrue("a model without dimensions is refused");
-        dataset.ChangeEmbeddingModel("other@main@scripted", 128, _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+        dataset.ChangeEmbeddingModel("embed@main@scripted", 64, null, _time.GetUtcNow()).IsSuccess.Should().BeTrue("the same model is no change");
+        dataset.ChangeEmbeddingModel("other@main@scripted", 0, null, _time.GetUtcNow()).IsFailure.Should().BeTrue("a model without dimensions is refused");
+        dataset.ChangeEmbeddingModel("other@main@scripted", 128, null, _time.GetUtcNow()).IsSuccess.Should().BeTrue();
         dataset.EmbeddingDimensions.Should().Be(128);
         dataset.RecordStats(new DatasetStats(1, 5, 40, 1024));
 
-        dataset.ChangeEmbeddingModel("third@main@scripted", 128, _time.GetUtcNow()).Error.Code.Should().Be(KnowledgeErrors.EmbeddingModelLocked);
+        dataset.ChangeEmbeddingModel("third@main@scripted", 128, null, _time.GetUtcNow()).Error.Code.Should().Be(KnowledgeErrors.EmbeddingModelLocked);
+        dataset.ChangeEmbeddingModel("third@main@scripted", 128, new EmbeddingCompatibility(false, "third@main@scripted", 5, 128, 128, 0.85, "is not compatible."), _time.GetUtcNow()).Error.Message.Should().Contain("is not compatible");
+        dataset.ChangeEmbeddingModel("third@main@scripted", 128, new EmbeddingCompatibility(true, "fourth@main@scripted", 5, 128, 128, 0.95, "is compatible."), _time.GetUtcNow()).IsFailure.Should().BeTrue("the check was of another model");
         dataset.EmbeddingModel.Should().Be("other@main@scripted");
+        dataset.ChangeEmbeddingModel("third@main@scripted", 128, new EmbeddingCompatibility(true, "third@main@scripted", 5, 128, 128, 0.95, "is compatible."), _time.GetUtcNow()).IsSuccess.Should().BeTrue();
+        dataset.EmbeddingModel.Should().Be("third@main@scripted");
     }
 
     [Fact]

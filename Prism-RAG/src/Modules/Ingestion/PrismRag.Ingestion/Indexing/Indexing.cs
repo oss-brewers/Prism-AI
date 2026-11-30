@@ -410,7 +410,8 @@ internal static class IndexRecordMapper
             [IndexFields.HeadingPath] = chunk.HeadingPath.ToArray(),
             [IndexFields.TokenCount] = chunk.TokenCount,
             [IndexFields.Language] = document.Language,
-            [IndexFields.IsManual] = false,
+            [IndexFields.IsManual] = chunk.Fields.GetValueOrDefault(IndexFields.IsManual) is true or System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.True },
+            [IndexFields.ChunkId] = chunk.Id,
             [IndexFields.UpdatedAt] = now,
         };
         if (chunk.ParentId is { } parent)
@@ -443,6 +444,18 @@ internal static class IndexRecordMapper
             }
         }
 
+        // The document's metadata, which a chunk's own values of a field override (design document 02, section 5.2).
+        if (document.Metadata.Count > 0)
+        {
+            var metadata = new Dictionary<string, System.Text.Json.JsonElement>(document.Metadata, StringComparer.Ordinal);
+            foreach (var (key, value) in MetadataOf(chunk))
+            {
+                metadata[key] = value;
+            }
+
+            fields[IndexFields.Metadata] = System.Text.Json.JsonSerializer.SerializeToElement(metadata);
+        }
+
         return new IndexRecord
         {
             Id = RecordId(chunk.Id, generation),
@@ -453,6 +466,56 @@ internal static class IndexRecordMapper
             Fields = fields,
             Vector = vector,
         };
+    }
+
+    /// <summary>
+    /// The metadata a document's parse generated: the values of the fields that every searched chunk carries with the
+    /// same value, as the metadata enrichment gives each chunk the document's (design document 05, section 9).
+    /// </summary>
+    public static IReadOnlyDictionary<string, System.Text.Json.JsonElement> CommonMetadata(IReadOnlyList<Chunk> chunks)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        Dictionary<string, System.Text.Json.JsonElement>? common = null;
+        foreach (var chunk in chunks.Where(chunk => chunk.Fields.GetValueOrDefault("searchable") is not (false or System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.False })))
+        {
+            var metadata = MetadataOf(chunk);
+            if (common is null)
+            {
+                common = new Dictionary<string, System.Text.Json.JsonElement>(metadata, StringComparer.Ordinal);
+                continue;
+            }
+
+            foreach (var key in common.Keys.ToList())
+            {
+                if (!metadata.TryGetValue(key, out var value) || value.GetRawText() != common[key].GetRawText())
+                {
+                    common.Remove(key);
+                }
+            }
+        }
+
+        return common ?? [];
+    }
+
+    // A chunk's metadata, by field, as JSON values.
+    private static Dictionary<string, System.Text.Json.JsonElement> MetadataOf(Chunk chunk)
+    {
+        var found = new Dictionary<string, System.Text.Json.JsonElement>(StringComparer.Ordinal);
+        var value = chunk.Fields.GetValueOrDefault(IndexFields.Metadata) switch
+        {
+            null => (System.Text.Json.JsonElement?)null,
+            System.Text.Json.JsonElement element => element,
+            var other => System.Text.Json.JsonSerializer.SerializeToElement(other),
+        };
+        if (value is { ValueKind: System.Text.Json.JsonValueKind.Object } metadata)
+        {
+            foreach (var property in metadata.EnumerateObject())
+            {
+                found[property.Name] = property.Value.Clone();
+            }
+        }
+
+        return found;
     }
 
     // A chunk's share of its dataset's priority: 1 unless it gives a number between 0 and 1.

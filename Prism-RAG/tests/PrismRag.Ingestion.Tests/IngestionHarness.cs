@@ -173,6 +173,46 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     /// <summary>When set, no generation can be activated, as when its row was removed meanwhile.</summary>
     public bool RefusesActivation { get; set; }
 
+    /// <summary>The manual changes to the chunks of each document.</summary>
+    public ConcurrentDictionary<DocumentId, IReadOnlyList<ChunkOverrideDto>> Overrides { get; } = new();
+
+    /// <summary>The settlements of manual changes: the generation and whether they were kept.</summary>
+    public ConcurrentQueue<(DocumentId Document, int Generation, bool Keep)> Settled { get; } = new();
+
+    /// <summary>The metadata of each document.</summary>
+    public ConcurrentDictionary<DocumentId, IReadOnlyDictionary<string, System.Text.Json.JsonElement>> Metadata { get; } = new();
+
+    public Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>
+        Task.FromResult(Overrides.GetValueOrDefault(document) ?? []);
+
+    public Task SettleOverridesAsync(DocumentId document, int generation, bool keep, CancellationToken cancellationToken)
+    {
+        Settled.Enqueue((document, generation, keep));
+        if (!keep)
+        {
+            Overrides.TryRemove(document, out _);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyDictionary<string, System.Text.Json.JsonElement>?> MergeMetadataAsync(DocumentId document, IReadOnlyDictionary<string, System.Text.Json.JsonElement> generated, CancellationToken cancellationToken)
+    {
+        if (!_documents.ContainsKey(document))
+        {
+            return Task.FromResult<IReadOnlyDictionary<string, System.Text.Json.JsonElement>?>(null);
+        }
+
+        var merged = new Dictionary<string, System.Text.Json.JsonElement>(Metadata.GetValueOrDefault(document) ?? new Dictionary<string, System.Text.Json.JsonElement>(), StringComparer.Ordinal);
+        foreach (var (key, value) in generated)
+        {
+            merged[key] = value;
+        }
+
+        Metadata[document] = merged;
+        return Task.FromResult<IReadOnlyDictionary<string, System.Text.Json.JsonElement>?>(merged);
+    }
+
     public Task<bool> ActivateGenerationAsync(DocumentId document, int generation, DocumentStats stats, IReadOnlyList<string> stageResults, CancellationToken cancellationToken)
     {
         if (RefusesActivation || !_documents.ContainsKey(document))

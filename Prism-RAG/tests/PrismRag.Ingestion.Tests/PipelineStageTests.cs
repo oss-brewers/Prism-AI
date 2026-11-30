@@ -204,9 +204,9 @@ internal sealed class StageHarness : IAsyncDisposable
     }
 
     /// <summary>Starts a run of a document and runs its job.</summary>
-    public async Task<(Guid Run, JobOutcome Outcome)> IngestAsync(IngestibleDocument document, int attempt = 1)
+    public async Task<(Guid Run, JobOutcome Outcome)> IngestAsync(IngestibleDocument document, int attempt = 1, string trigger = IngestionTriggers.Manual)
     {
-        var started = await Harness.InAsync(services => services.GetRequiredService<IIngestionService>().StartAsync(Harness.Dataset, new IngestionDocumentsRequest([document.Id]), IngestionTriggers.Manual, TestContext.Current.CancellationToken));
+        var started = await Harness.InAsync(services => services.GetRequiredService<IIngestionService>().StartAsync(Harness.Dataset, new IngestionDocumentsRequest([document.Id]), trigger, TestContext.Current.CancellationToken));
         var run = started.Value.Single().Id;
         return (run, await Harness.HandleAsync(run, attempt));
     }

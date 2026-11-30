@@ -39,6 +39,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string ImageId { get; set; }
 #endif
+        /// <summary>Its keywords, generated or given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Keywords { get; set; }
+#nullable restore
+#else
+        public List<string> Keywords { get; set; }
+#endif
         /// <summary>Its kind, as the index names it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -47,6 +55,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Kind { get; set; }
 #endif
+        /// <summary>Whether it was added or changed by hand (FR-CHK-006).</summary>
+        public bool? Manual { get; set; }
         /// <summary>Its place in the document&apos;s reading order.</summary>
         public int? Ordinal { get; set; }
         /// <summary>The pages it comes from.</summary>
@@ -56,6 +66,22 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public List<int?> Pages { get; set; }
+#endif
+        /// <summary>Its questions, generated or given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Questions { get; set; }
+#nullable restore
+#else
+        public List<string> Questions { get; set; }
+#endif
+        /// <summary>Its tags.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Tags { get; set; }
+#nullable restore
+#else
+        public List<string> Tags { get; set; }
 #endif
         /// <summary>Its text.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -67,6 +93,13 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>Its tokens.</summary>
         public int? TokenCount { get; set; }
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.ChunkView"/> and sets the default values.
+        /// </summary>
+        public ChunkView()
+        {
+            Manual = false;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -89,9 +122,13 @@ namespace PrismRag.Client.Generated.Models
                 { "headingPath", n => { HeadingPath = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
                 { "imageId", n => { ImageId = n.GetStringValue(); } },
+                { "keywords", n => { Keywords = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
+                { "manual", n => { Manual = n.GetBoolValue(); } },
                 { "ordinal", n => { Ordinal = n.GetIntValue(); } },
                 { "pages", n => { Pages = n.GetCollectionOfPrimitiveValues<int?>()?.AsList(); } },
+                { "questions", n => { Questions = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "tags", n => { Tags = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "text", n => { Text = n.GetStringValue(); } },
                 { "tokenCount", n => { TokenCount = n.GetIntValue(); } },
             };
@@ -107,9 +144,13 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteCollectionOfPrimitiveValues<string>("headingPath", HeadingPath);
             writer.WriteStringValue("id", Id);
             writer.WriteStringValue("imageId", ImageId);
+            writer.WriteCollectionOfPrimitiveValues<string>("keywords", Keywords);
             writer.WriteStringValue("kind", Kind);
+            writer.WriteBoolValue("manual", Manual);
             writer.WriteIntValue("ordinal", Ordinal);
             writer.WriteCollectionOfPrimitiveValues<int?>("pages", Pages);
+            writer.WriteCollectionOfPrimitiveValues<string>("questions", Questions);
+            writer.WriteCollectionOfPrimitiveValues<string>("tags", Tags);
             writer.WriteStringValue("text", Text);
             writer.WriteIntValue("tokenCount", TokenCount);
         }

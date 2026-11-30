@@ -23,6 +23,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
+        /// <summary>The overrides property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.ParserSettings? Overrides { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.ParserSettings Overrides { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -43,6 +51,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "enabled", n => { Enabled = n.GetBoolValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
+                { "overrides", n => { Overrides = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -54,6 +63,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteBoolValue("enabled", Enabled);
             writer.WriteStringValue("name", Name);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("overrides", Overrides);
         }
     }
 }

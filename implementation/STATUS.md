@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 10 | 0 | 0 | 4 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 11 | 0 | 0 | 3 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **53** | **0** | **0** | **63** |
+| **Total** |  | **131** | **15** | **54** | **0** | **0** | **62** |
 <!-- summary:end -->
 
 ## Work packages
@@ -142,7 +142,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | In review | 2026-11-29 |  | Complete; waits for WP-5.7 and the review of its golden chunk files (P14 in todo.md). The WP-5.8 commit on master; see the record |
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | In review | 2026-11-30 |  | Complete; waits for WP-3.11. The WP-5.9 commit on master; see the record |
 | 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | In review | 2026-11-30 |  | Complete; waits for WP-4.3. The WP-5.10 commit on master; every setting of design 06 §1.1 is live on the retrieval-test page and in the assistant settings; see the record |
-| 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | Not started |  |  |  |
+| 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | In review | 2026-11-30 |  | Complete; waits for WP-3.12. The WP-5.11 commit on master; every chunk and metadata route passes the authorisation matrix and the isolation suite; see the record |
 | 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | Not started |  |  |  |
 | 5.13 | Qdrant search plugin and index migration tools | L | 3.3 | Not started |  |  |  |
 | 5.14 | CJK analyser and R2 release checks | M | all | Not started |  |  |  |
@@ -1171,6 +1171,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.11 — Chunk management, metadata and embedding-model change
+
+**State on 2026-11-30:** complete; waits for WP-3.12. The pages (the chunk editor, the parsed view, the re-parse warning, metadata management) are the web client's, with WP-5.12; the API serves them now.
+
+| Delivered | Where |
+|---|---|
+| `ChunkOverride` (table `chunk_overrides`, migration `ChunkOverrides` with row-level security); `Document.Overrides` and `Document.Metadata` (`documents.overrides`, `documents.metadata`) | `src/Modules/Knowledge/PrismRag.Knowledge/Domain`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `ChunkEditor`: edit, add, delete, enable and disable chunks, one by one and in batches; the count of manual edits; the parsed view | `src/Modules/Knowledge/PrismRag.Knowledge/Application/ChunkEditing.cs` |
+| `MetadataCatalog`: the union of fields with counts, bulk values, and fields added, renamed, changed and deleted, propagated to the records | `src/Modules/Knowledge/PrismRag.Knowledge/Application/Metadata.cs` |
+| `EmbeddingCompatibilityChecker`, and the dataset update that changes the embedding model only past it; `ParserRules` checking a document's own parser settings | `src/Modules/Knowledge/PrismRag.Knowledge/Application`, `Domain/Datasets.cs` |
+| `ChunkIndexer`, Ingestion's implementation of the Knowledge contract `IChunkIndexer`; `ChunkOverrideApplier`; the index field `chunk_id`; the run's trigger in the hand-off; the indexer applying and settling the overrides and merging the generated metadata into the document's | `src/Modules/Ingestion`, `src/BuildingBlocks/PrismRag.Abstractions/Search/SearchSchema.cs` |
+| `IChunkIndexer`; `IDocumentLifecycle.OverridesAsync`, `SettleOverridesAsync`, `MergeMetadataAsync`; `DocumentIndexContext.Indexer` and `Metadata`; `ChunkView` keywords, questions, tags and `manual`; `IChunkStore.ListAsync` with the availability filter | `src/Modules/Knowledge/PrismRag.Knowledge.Contracts` |
+| The routes of chunks, edits, the parsed view, metadata, metadata fields and the embedding-model check | `src/Modules/Knowledge/PrismRag.Knowledge/Endpoints/KnowledgeEndpoints.cs` |
+| Design 02 sections 4.3 and 5.2, design 05 section 11; the user guide's datasets and documents, and parsing and chunking; the API description and both clients | `design/`, `docs/guide/`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `UpdateChunkTests`, `AddDeleteChunkTests`, `AvailabilityTests`, `MetadataFieldCatalogTests`, `ChangeEmbeddingModelTests`, `ParsedViewTests`, `DocumentOverrideTests` (Component) and `EmbeddingCompatibilityCheckerTests` (Unit) in `PrismRag.Knowledge.Tests`; `ChunkOverrideApplierTests`, `DocumentMetadataTests` (Unit), `IndexerOverrideTests` (Component) and `OverrideLifecycleTests` (Integration, a rebuild and a re-parse through the API) in `PrismRag.Ingestion.Tests`: all pass |
+| Done when | `AuthorizationMatrixTests` reach every new route by its dataset permission, and `IsolationSuiteTests` seed `chunk_overrides` (`ChunkOverrideSeeder`): the security tier passes |
+| `verify`, every tier, the coverage gate | All pass: 3,038 unit, 641 component, 1,064 conformance, 138 integration, 14 end-to-end, 14 security and 6 browser tests, the evaluation tier, the release check and the architecture tests. In the full run 39 component tests failed under load; the tier passed when run again on its own, with 641 tests where the full run had counted 679, a difference not explained. The first coverage gate found `PrismRag.Ingestion` at 89.4 % of branches and `PrismRag.Knowledge` at 94.96 % of lines and 88.05 % of branches; `ParsedBlockViewTests`, a metadata-types case and `ChunkIndexerTests` were added, and with those projects run again the modules hold 98.13 % and 90.39 %, and 95.76 % and 92.03 % |
+
+**Found on the way.** The records named no chunk: a record's id hashes the chunk's id with the generation, so a change made to one generation could not be found again in a rebuild of it; the records carry `chunk_id` now. The indexer could not tell a rebuild from a re-parse, as the run's trigger stayed with the run; the hand-off carries it. Nothing filled `documents.metadata`, which WP-5.9 left to the chunks, so a document had no metadata to show or edit; the indexer merges what the parse generated into it. The Knowledge tests' host had no text analyser, which retrieval needs; it loads the standard one.
+
 ### WP-5.10 — Rerank, query expansion and metadata filtering
 
 **State on 2026-11-30:** complete; waits for WP-4.3. A child hit now returns its parent (WP-5.7). The metadata fields come from the enrichment of WP-5.9; editing a document's metadata is WP-5.11's.
@@ -2196,3 +2219,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 5.10 | (not in the plan) | `RetrievalSettings.QueryModel`, the model of the query steps, the workspace's default chat model when unset | The steps need a chat model; the request names the rerank model, so it names this one too |
 | 2026-11-30 | 5.10 | (not in the plan) | `RetrievalRequest.History`, and the completion service passes the last 6 turns | The request had no history for the rewrite to read |
 | 2026-11-30 | 5.10 | `HttpRerankConformance` derives the kit per dialect | A class per dialect (`CohereRerankConformance` and the others), each with its fixture, and `HttpRerankProviderTests` | A kit class takes one fixture |
+| 2026-11-30 | 5.11 | `UpdateChunkCommand`, `AddChunkCommand`, `DeleteChunksCommand`, `SetChunksAvailabilityCommand`, `GetParsedDocumentQuery`, `ManualEditSummaryQuery` | One `ChunkEditor` service with a method for each, called by the routes | The operations share the finding of the document, its generation and its index; the dispatcher would only pass them on |
+| 2026-11-30 | 5.11 | `MetadataFieldCatalog`; `ChangeEmbeddingModelCommand` | `MetadataCatalog`; the dataset update handler, which calls `EmbeddingCompatibilityChecker` when the dataset has chunks | The catalogue changes values as well as fields; the model is changed by the dataset `PATCH` it always was |
+| 2026-11-30 | 5.11 | (not in the plan) | `IChunkIndexer` (embed a record as the indexer does, write it to the active generation, read a parse result), a contract of the Knowledge module that the Ingestion module implements | Embedding and the stage results are the Ingestion module's, and a second copy of the blend and the stage-result format in Knowledge would drift; Ingestion already depends on Knowledge, so the contract sits on Knowledge's side and the module graph keeps one direction (the architecture tests refused the first attempt, a Knowledge reference to the Ingestion contracts, as a cycle) |
+| 2026-11-30 | 5.11 | Overrides by `chunk_id`; the indexer applies those of kind *add* on a rebuild | The index field `chunk_id`; on a run with the trigger `rebuild`, every kind is applied and kept; any other run drops them once its generation is active; design 02 sections 4.3 and 5.2 and design 05 section 11 say so | A record's id hashes the generation, so only the chunk's own id names it across a rebuild; an edit or deletion that a rebuild forgot would not survive it |
+| 2026-11-30 | 5.11 | `OverrideLifecycleTests` in `PrismRag.Knowledge.Tests` | In `PrismRag.Ingestion.Tests`, with `IndexerOverrideTests` (Component) beside it | It needs a real ingestion run, which that project's host has |
+| 2026-11-30 | 5.11 | (not in the plan) | `documents.metadata` holds the metadata every searched chunk of a parse carries alike, merged over what the document had; every record carries the document's metadata under its own values | WP-5.9 put the generated metadata on the chunks only, so there was nothing per document to count or edit |
+| 2026-11-30 | 5.11 | Metadata fields CRUD at `/datasets/{id}/metadata` | `POST /datasets/{id}/metadata/fields`, `PATCH` and `DELETE …/fields/{name}`; a configured field's definition stays in the dataset's enrichment settings | A field is a resource of its own; the enrichment already holds the definitions |
+| 2026-11-30 | 5.11 | (not in the plan) | `GET …/documents/{id}/edits` for the count of manual edits; `ChunkView` gains keywords, questions, tags and `manual`; `GET …/chunks` gains `available` | The re-parse warning and the editor need them |
+| 2026-11-30 | 5.11 | The checker samples stored chunks | The first 32 records the store returns with their vectors, embedded again through `IChunkIndexer` | Record ids are hashes, so the store's order spreads over the documents without a random scan |

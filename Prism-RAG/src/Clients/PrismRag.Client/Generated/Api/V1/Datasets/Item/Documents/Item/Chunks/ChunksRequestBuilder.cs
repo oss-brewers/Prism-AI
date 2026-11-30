@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.Item;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,12 +18,24 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ChunksRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the PrismRag.Client.Generated.api.v1.datasets.item.documents.item.chunks.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.Item.WithChunkItemRequestBuilder"/></returns>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.Item.WithChunkItemRequestBuilder this[string position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("chunkId", position);
+                return new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.Item.WithChunkItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks.ChunksRequestBuilder"/> and sets the default values.
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ChunksRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents/{documentId}/chunks{?cursor*,includeTotal*,limit*,search*,sort*}", pathParameters)
+        public ChunksRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents/{documentId}/chunks{?available*,cursor*,includeTotal*,limit*,search*,sort*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,7 +43,7 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ChunksRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents/{documentId}/chunks{?cursor*,includeTotal*,limit*,search*,sort*}", rawUrl)
+        public ChunksRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/datasets/{datasetId}/documents/{documentId}/chunks{?available*,cursor*,includeTotal*,limit*,search*,sort*}", rawUrl)
         {
         }
         /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.PageOfChunkView"/></returns>
@@ -61,6 +74,36 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks
             };
             return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.PageOfChunkView>(requestInfo, global::PrismRag.Client.Generated.Models.PageOfChunkView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Models.ChunkView"/></returns>
+        /// <param name="body">A chunk added to a document by hand (FR-CHK-004).</param>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 409 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::PrismRag.Client.Generated.Models.ChunkView?> PostAsync(global::PrismRag.Client.Generated.Models.AddChunkRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::PrismRag.Client.Generated.Models.ChunkView> PostAsync(global::PrismRag.Client.Generated.Models.AddChunkRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = ToPostRequestInformation(body, requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "401", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::PrismRag.Client.Generated.Models.ChunkView>(requestInfo, global::PrismRag.Client.Generated.Models.ChunkView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -77,6 +120,25 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks
             requestInfo.Headers.TryAdd("Accept", "application/json");
             return requestInfo;
         }
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">A chunk added to a document by hand (FR-CHK-004).</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToPostRequestInformation(global::PrismRag.Client.Generated.Models.AddChunkRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToPostRequestInformation(global::PrismRag.Client.Generated.Models.AddChunkRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
+            return requestInfo;
+        }
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
         /// </summary>
@@ -91,6 +153,10 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks
         public partial class ChunksRequestBuilderGetQueryParameters 
         #pragma warning restore CS1591
         {
+            #pragma warning disable CS1591
+            [QueryParameter("available")]
+            public bool? Available { get; set; }
+            #pragma warning restore CS1591
             /// <summary>The cursor of the next page, as the previous page gave it; the first page when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

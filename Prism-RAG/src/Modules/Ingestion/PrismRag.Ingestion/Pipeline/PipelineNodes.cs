@@ -11,6 +11,7 @@ using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Documents;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Ingestion.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -77,6 +78,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
 
             var generation = input.TryGetProperty("generation", out var generationValue) ? generationValue.GetInt32() : 1;
             var configHash = input.TryGetProperty("configHash", out var hashValue) ? hashValue.GetString() ?? string.Empty : string.Empty;
+            var trigger = input.TryGetProperty("trigger", out var triggerValue) && triggerValue.ValueKind == JsonValueKind.String ? triggerValue.GetString() : null;
             await using var scope = services.CreateAsyncScope();
             var documents = scope.ServiceProvider.GetRequiredService<IDocumentLifecycle>();
             var document = await documents.FindAsync(documentId, cancellationToken).ConfigureAwait(false)
@@ -93,6 +95,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
                 SizeBytes = document.SizeBytes,
                 ContentHash = document.Sha256,
                 StartedAt = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
+                Trigger = trigger,
             }.WriteAsync(context, cancellationToken).ConfigureAwait(false);
             return NodeResult.Default;
         }
@@ -378,12 +381,24 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
             await using var scope = services.CreateAsyncScope();
             var provider = scope.ServiceProvider;
-            var document = await provider.GetRequiredService<IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
+            var lifecycle = provider.GetRequiredService<IDocumentLifecycle>();
+            var document = await lifecycle.IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
                 ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
             var options = provider.GetRequiredService<Indexing.IndexingOptions>();
             var switcher = provider.GetRequiredService<Indexing.GenerationSwitcher>();
             var clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
             var chunks = ChunkerNodeFactory.ReadChunks(await new StageResultStore(provider.GetRequiredService<IBlobStore>()).ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
+
+            // An index rebuild applies the document's manual changes again; any other run drops them once it is active (FR-CHK-006).
+            var rebuild = handoff.Trigger == IngestionTriggers.Rebuild;
+            if (rebuild)
+            {
+                chunks = Indexing.ChunkOverrideApplier.Apply(chunks, await lifecycle.OverridesAsync(handoff.Document, cancellationToken).ConfigureAwait(false));
+            }
+
+            // The metadata the parse generated joins the document's, which every record carries (FR-DS-011, 012).
+            var metadata = await lifecycle.MergeMetadataAsync(handoff.Document, Indexing.IndexRecordMapper.CommonMetadata(chunks), cancellationToken).ConfigureAwait(false);
+            document = document with { Metadata = metadata ?? document.Metadata };
             var index = await switcher.IndexAsync(document, cancellationToken).ConfigureAwait(false);
             var truncated = 0;
             var fellBack = 0;
@@ -416,6 +431,8 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
                 {
                     throw new PermanentPortException($"The generation {handoff.Generation} of the document {handoff.Document} cannot be activated: the document or the generation is gone.");
                 }
+
+                await lifecycle.SettleOverridesAsync(handoff.Document, handoff.Generation, rebuild, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception) when (!activated)
             {

@@ -56,6 +56,7 @@ public static class IngestionModule
         services.AddScoped<IEnrichmentCache, EnrichmentCache>();
         services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<PrismRag.Models.Contracts.ITokenCounterProvider>()));
         services.AddScoped<Indexing.GenerationSwitcher>();
+        services.AddScoped<IChunkIndexer, Indexing.ChunkIndexer>();
         services.AddSingleton<Indexing.EmbeddingCacheEvictionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<Indexing.EmbeddingCacheEvictionJob>());
         services.TryAddSingleton<CancellationRegistry>();

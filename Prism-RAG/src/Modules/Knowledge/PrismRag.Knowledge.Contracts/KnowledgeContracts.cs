@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -19,8 +20,14 @@ public static class KnowledgeErrors
     /// <summary>No built-in template has the id given (FR-CHUNK-010).</summary>
     public const string TemplateUnknown = "dataset.template_unknown";
 
-    /// <summary>The embedding model cannot change once the dataset has chunks (FR-DS-003; the compatibility check arrives in Phase 5).</summary>
+    /// <summary>The embedding model cannot change to the one asked for: the dataset has chunks, and the model fails the compatibility check (FR-DS-003).</summary>
     public const string EmbeddingModelLocked = "dataset.embedding_model_locked";
+
+    /// <summary>A metadata field of the dataset is wrong, or named twice; <c>errors</c> names it.</summary>
+    public const string MetadataInvalid = "metadata.invalid";
+
+    /// <summary>The dataset has no metadata field of that name.</summary>
+    public const string MetadataFieldNotFound = "metadata.field_not_found";
 }
 
 /// <summary>How a parser reads the documents of a dataset.</summary>
@@ -271,6 +278,19 @@ public sealed record DocumentStats(int Pages, int Chunks, long Tokens)
     public static DocumentStats Empty { get; } = new(0, 0, 0);
 }
 
+/// <summary>The stable codes of the errors of chunks.</summary>
+public static class ChunkErrorCodes
+{
+    /// <summary>No such chunk in the document's active generation.</summary>
+    public const string NotFound = "chunk.not_found";
+
+    /// <summary>A field of a chunk is wrong; <c>errors</c> names it.</summary>
+    public const string Invalid = "chunk.invalid";
+
+    /// <summary>The document has no active generation to change, or has a chunk of the same text already.</summary>
+    public const string Conflict = "chunk.conflict";
+}
+
 /// <summary>A document as the API shows it.</summary>
 /// <param name="Id">Its id.</param>
 /// <param name="DatasetId">Its dataset.</param>
@@ -284,6 +304,8 @@ public sealed record DocumentStats(int Pages, int Chunks, long Tokens)
 /// <param name="UploadedBy">The user who uploaded it.</param>
 /// <param name="CreatedAt">When it was uploaded.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
+/// <param name="Overrides">The parser settings it reads with in place of its dataset's, and its page ranges (FR-ING-008); none when it has none.</param>
+/// <param name="Metadata">Its metadata by field (FR-DS-011), which every chunk of its active generation carries; none when it has none.</param>
 public sealed record DocumentDto(
     DocumentId Id,
     DatasetId DatasetId,
@@ -296,12 +318,18 @@ public sealed record DocumentDto(
     DocumentStats Stats,
     UserId UploadedBy,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    ParserSettings? Overrides = null,
+    IReadOnlyDictionary<string, JsonElement>? Metadata = null);
 
 /// <summary>A change to a document; a field left out is kept.</summary>
 /// <param name="Name">A new name.</param>
 /// <param name="Enabled">Whether retrieval uses it (FR-ING-007).</param>
-public sealed record UpdateDocumentRequest(string? Name = null, bool? Enabled = null);
+/// <param name="Overrides">
+/// The parser settings, and the page ranges, it reads with in place of its dataset's from its next parse on (FR-ING-008):
+/// each one given replaces its dataset's, and settings with none given clear the overrides.
+/// </param>
+public sealed record UpdateDocumentRequest(string? Name = null, bool? Enabled = null, ParserSettings? Overrides = null);
 
 /// <summary>One action on several documents of a dataset.</summary>
 /// <param name="Action"><c>enable</c>, <c>disable</c> or <c>delete</c>.</param>
@@ -409,7 +437,7 @@ public enum DocumentIngestionStatus
 /// <param name="Sha256">The SHA-256 of its content, in lower-case hexadecimal.</param>
 /// <param name="Status">Its ingestion state, as the API names it.</param>
 /// <param name="ActiveGeneration">The generation of its index records that search uses; zero before the first.</param>
-/// <param name="ParsingMode">Its dataset's parsing settings.</param>
+/// <param name="ParsingMode">Its dataset's parsing settings, with the document's own parser settings in place of its dataset's (FR-ING-008).</param>
 /// <param name="EmbeddingModel">Its dataset's embedding model.</param>
 /// <param name="StorageKey">The blob key of its content in the blob store.</param>
 public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
@@ -471,7 +499,52 @@ public interface IDocumentLifecycle
     /// completes, and those of a generation that is given up go with it. False when the document does not exist.
     /// </summary>
     Task<bool> WriteRowsAsync(DocumentId document, int generation, IReadOnlyList<DatasetRow> rows, CancellationToken cancellationToken);
+
+    /// <summary>The manual changes to the chunks of the document's active generation (design document 02, section 4.3), which an index rebuild applies again.</summary>
+    Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Settles the manual changes of a document once a generation is active: kept, as changes to that generation, when it
+    /// was rebuilt from the chunks they were made to; dropped when the document was parsed again (FR-CHK-006).
+    /// </summary>
+    Task SettleOverridesAsync(DocumentId document, int generation, bool keep, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Merges the metadata a parse generated into the document's (FR-DS-012): a value generated for a field replaces the
+    /// document's, and the other fields keep theirs. Answers the document's metadata afterwards; null when the document does not exist.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, JsonElement>?> MergeMetadataAsync(DocumentId document, IReadOnlyDictionary<string, JsonElement> generated, CancellationToken cancellationToken);
 }
+
+/// <summary>The kinds of manual change to a chunk (design document 02, section 4.3).</summary>
+public static class ChunkOverrideKinds
+{
+    /// <summary>The chunk's text, keywords, questions or tags were changed.</summary>
+    public const string Edit = "edit";
+
+    /// <summary>The chunk was added by hand.</summary>
+    public const string Add = "add";
+
+    /// <summary>The chunk was taken out of retrieval.</summary>
+    public const string Disable = "disable";
+
+    /// <summary>The chunk was deleted.</summary>
+    public const string Delete = "delete";
+}
+
+/// <summary>What a manual change gives a chunk; a field left out is the chunk's own.</summary>
+/// <param name="Text">Its text.</param>
+/// <param name="Keywords">Its keywords.</param>
+/// <param name="Questions">Its questions.</param>
+/// <param name="Tags">Its tags.</param>
+/// <param name="Ordinal">Its place in the document, for a chunk added by hand.</param>
+public sealed record ChunkPatch(string? Text = null, IReadOnlyList<string>? Keywords = null, IReadOnlyList<string>? Questions = null, IReadOnlyList<string>? Tags = null, int? Ordinal = null);
+
+/// <summary>A manual change to a chunk of a document.</summary>
+/// <param name="ChunkId">The chunk's own id, which its records in every generation made from the same chunks share.</param>
+/// <param name="Kind">One of <see cref="ChunkOverrideKinds"/>.</param>
+/// <param name="Patch">What an edit or an addition gives the chunk.</param>
+public sealed record ChunkOverrideDto(string ChunkId, string Kind, ChunkPatch Patch);
 
 /// <summary>A row of a Table-template document, as its chunk's <c>record</c> field gives it: every column, typed.</summary>
 /// <param name="RowIndex">The row's place in the document, counted from zero.</param>
@@ -489,7 +562,14 @@ public sealed record DatasetRow(int RowIndex, IReadOnlyDictionary<string, System
 /// <param name="EmbeddingModel">Its dataset's embedding model, as <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="ActiveGeneration">The generation search reads; zero before the first.</param>
-public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration);
+public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration)
+{
+    /// <summary>How its dataset embeds its chunks; the text alone, with the name at 0.1, when not given.</summary>
+    public IndexerSettings Indexer { get; init; } = new(0.1, ["text"]);
+
+    /// <summary>The document's metadata, which its records carry (FR-DS-011).</summary>
+    public IReadOnlyDictionary<string, JsonElement> Metadata { get; init; } = new Dictionary<string, JsonElement>();
+}
 
 /// <summary>
 /// The transition set of some datasets (design document 02, section 5.3): the documents a new generation is being built
@@ -550,7 +630,24 @@ public interface IDatasetCatalog
 /// <param name="HeadingPath">The headings above it.</param>
 /// <param name="Available">Whether retrieval uses it.</param>
 /// <param name="ImageId">The image of a figure chunk, served at <c>…/documents/{document}/images/{imageId}</c> (FR-PARSE-031); null for other chunks.</param>
-public sealed record ChunkView(string Id, int Ordinal, string Kind, string Text, int TokenCount, IReadOnlyList<int> Pages, IReadOnlyList<string> HeadingPath, bool Available, string? ImageId = null);
+/// <param name="Keywords">Its keywords, generated or given.</param>
+/// <param name="Questions">Its questions, generated or given.</param>
+/// <param name="Tags">Its tags.</param>
+/// <param name="Manual">Whether it was added or changed by hand (FR-CHK-006).</param>
+public sealed record ChunkView(
+    string Id,
+    int Ordinal,
+    string Kind,
+    string Text,
+    int TokenCount,
+    IReadOnlyList<int> Pages,
+    IReadOnlyList<string> HeadingPath,
+    bool Available,
+    string? ImageId = null,
+    IReadOnlyList<string>? Keywords = null,
+    IReadOnlyList<string>? Questions = null,
+    IReadOnlyList<string>? Tags = null,
+    bool Manual = false);
 
 /// <summary>
 /// Reads the chunks of documents through the search index (WP-3.12), of their active generation only, so that a document
@@ -560,10 +657,148 @@ public interface IChunkStore
 {
     /// <summary>
     /// A page of a document's chunks in reading order, of those whose text holds the search when one is given (case
-    /// ignored); empty when it has none yet, and null when the dataset has no such document.
+    /// ignored), and of those retrieval uses or does not when <paramref name="available"/> is given (FR-CHK-001); empty
+    /// when it has none yet, and null when the dataset has no such document.
     /// </summary>
-    Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, int offset, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, bool? available, int offset, int limit, CancellationToken cancellationToken);
 
     /// <summary>One chunk of a document's active generation, or null.</summary>
     Task<ChunkView?> GetAsync(DatasetId dataset, DocumentId document, string chunkId, CancellationToken cancellationToken);
+}
+
+/// <summary>A change to a chunk (FR-CHK-003, 005); a field left out is kept.</summary>
+/// <param name="Text">Its new text.</param>
+/// <param name="Keywords">Its keywords, in place of those it has.</param>
+/// <param name="Questions">Its questions, in place of those it has.</param>
+/// <param name="Tags">Its tags, in place of those it has.</param>
+/// <param name="Available">Whether retrieval uses it.</param>
+public sealed record UpdateChunkRequest(string? Text = null, IReadOnlyList<string>? Keywords = null, IReadOnlyList<string>? Questions = null, IReadOnlyList<string>? Tags = null, bool? Available = null);
+
+/// <summary>A chunk added to a document by hand (FR-CHK-004).</summary>
+/// <param name="Text">Its text.</param>
+/// <param name="Keywords">Its keywords.</param>
+/// <param name="Questions">Its questions.</param>
+/// <param name="Tags">Its tags.</param>
+/// <param name="Ordinal">Its place in the document's reading order; after the last chunk when not given.</param>
+public sealed record AddChunkRequest(string Text, IReadOnlyList<string>? Keywords = null, IReadOnlyList<string>? Questions = null, IReadOnlyList<string>? Tags = null, int? Ordinal = null);
+
+/// <summary>One action on several chunks of a document (FR-CHK-004, 005).</summary>
+/// <param name="Action"><c>enable</c>, <c>disable</c> or <c>delete</c>.</param>
+/// <param name="ChunkIds">The chunks, at most 500.</param>
+public sealed record ChunkBatchRequest(string Action, IReadOnlyList<string> ChunkIds);
+
+/// <summary>A chunk a batch could not change.</summary>
+/// <param name="Id">The chunk id given.</param>
+/// <param name="Code">The error's code.</param>
+/// <param name="Message">What went wrong.</param>
+public sealed record ChunkBatchFailure(string Id, string Code, string Message);
+
+/// <summary>What a batch of chunks did.</summary>
+/// <param name="Affected">The chunks it changed.</param>
+/// <param name="Failures">The chunks it could not change, each with why.</param>
+public sealed record ChunkBatchResponse(int Affected, IReadOnlyList<ChunkBatchFailure> Failures);
+
+/// <summary>The manual changes to a document's chunks, which a re-parse drops (FR-CHK-006).</summary>
+/// <param name="Edited">The chunks changed by hand.</param>
+/// <param name="Added">The chunks added by hand.</param>
+/// <param name="Disabled">The chunks taken out of retrieval.</param>
+/// <param name="Deleted">The chunks deleted.</param>
+/// <param name="Total">The chunks with any manual change, each once.</param>
+public sealed record ManualEditSummary(int Edited, int Added, int Disabled, int Deleted, int Total);
+
+/// <summary>A block of a document's parsed output (FR-CHK-007).</summary>
+/// <param name="Order">Its place in reading order.</param>
+/// <param name="Kind"><c>heading</c>, <c>paragraph</c>, <c>listItem</c>, <c>table</c>, <c>figure</c>, <c>formula</c>, <c>code</c>, <c>headerFooter</c>, <c>mediaSegment</c> or <c>record</c>.</param>
+/// <param name="Text">Its text.</param>
+/// <param name="Page">The page it is on, counted from zero, where it has one.</param>
+/// <param name="Box">Its bounding box on the page, as left, top, right and bottom, where it has one.</param>
+/// <param name="Level">The level of a heading, or the depth of a list item.</param>
+public sealed record ParsedBlockView(int Order, string Kind, string Text, int? Page, IReadOnlyList<double>? Box, int? Level);
+
+/// <summary>The parsed output of a document's active generation, before chunking (FR-CHK-007).</summary>
+/// <param name="Generation">The generation it was parsed for.</param>
+/// <param name="ParserId">The parser that read it.</param>
+/// <param name="PageCount">Its pages, where it has pages.</param>
+/// <param name="Blocks">Its blocks in reading order.</param>
+public sealed record ParsedDocumentView(int Generation, string ParserId, int? PageCount, IReadOnlyList<ParsedBlockView> Blocks);
+
+/// <summary>A value of a metadata field, and the documents that have it.</summary>
+/// <param name="Value">The value, as text.</param>
+/// <param name="Count">The documents.</param>
+public sealed record MetadataValueCount(string Value, int Count);
+
+/// <summary>A metadata field of a dataset (FR-DS-011): configured, or held by its documents, or both.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Type"><c>text</c>, <c>number</c>, <c>date</c>, <c>boolean</c> or <c>list</c>; that of its values where it is not configured.</param>
+/// <param name="Description">Its description, where it is configured.</param>
+/// <param name="Configured">Whether the dataset's enrichment generates it.</param>
+/// <param name="Documents">The documents that have a value of it.</param>
+/// <param name="Values">Its most frequent values, at most 50, with their counts.</param>
+public sealed record MetadataFieldSummary(string Name, string Type, string? Description, bool Configured, int Documents, IReadOnlyList<MetadataValueCount> Values);
+
+/// <summary>The metadata of a dataset's documents (FR-DS-011).</summary>
+/// <param name="Documents">The documents of the dataset.</param>
+/// <param name="Fields">The union of the fields, configured and held, by name.</param>
+public sealed record MetadataSummary(int Documents, IReadOnlyList<MetadataFieldSummary> Fields);
+
+/// <summary>A change to the metadata of documents of a dataset (FR-DS-011).</summary>
+/// <param name="DocumentIds">The documents, at most 500.</param>
+/// <param name="Set">The values to give them, by field.</param>
+/// <param name="Remove">The fields to take from them.</param>
+public sealed record MetadataUpdateRequest(IReadOnlyList<DocumentId> DocumentIds, IReadOnlyDictionary<string, JsonElement>? Set = null, IReadOnlyList<string>? Remove = null);
+
+/// <summary>What a change to documents' metadata did.</summary>
+/// <param name="Affected">The documents it changed.</param>
+/// <param name="NotFound">The ids it was given that name no document of the dataset.</param>
+public sealed record MetadataUpdateResponse(int Affected, IReadOnlyList<DocumentId> NotFound);
+
+/// <summary>A change to a metadata field of a dataset; a part left out is kept.</summary>
+/// <param name="Name">Its new name, which every document's value moves to.</param>
+/// <param name="Type">Its new type.</param>
+/// <param name="Description">Its new description.</param>
+/// <param name="Values">The values it may take; none for any.</param>
+public sealed record MetadataFieldUpdate(string? Name = null, string? Type = null, string? Description = null, IReadOnlyList<string>? Values = null);
+
+/// <summary>A model to check against the dataset's vectors (FR-DS-003).</summary>
+/// <param name="Model">The embedding model, as <c>model@instance@provider</c>.</param>
+public sealed record EmbeddingModelCheckRequest(string Model);
+
+/// <summary>
+/// Whether a dataset may change to an embedding model (FR-DS-003): free while it has no chunks; otherwise the model must
+/// give vectors of the same width, whose mean cosine similarity with the stored vectors of a sample of chunks is at least 0.90.
+/// </summary>
+/// <param name="Compatible">Whether the change is allowed.</param>
+/// <param name="Model">The model checked.</param>
+/// <param name="Sampled">The chunks embedded again.</param>
+/// <param name="Dimensions">The width of the dataset's vectors.</param>
+/// <param name="CandidateDimensions">The width of the model's vectors.</param>
+/// <param name="MeanSimilarity">The mean cosine similarity of the sample; none when nothing was embedded.</param>
+/// <param name="Reason">Why the change is refused, or why it is free.</param>
+public sealed record EmbeddingCompatibility(bool Compatible, string Model, int Sampled, int Dimensions, int CandidateDimensions, double? MeanSimilarity, string Reason);
+
+/// <summary>
+/// The indexing of single chunks outside a run (WP-5.11), which the Knowledge module defines for its manual changes and the Ingestion module implements: their records
+/// are embedded as their document's chunks are, with the dataset's embedded fields and filename weight, and written to
+/// the document's active generation at once.
+/// </summary>
+public interface IChunkIndexer
+{
+    /// <summary>The id of a chunk's record in a generation of its document.</summary>
+    string RecordId(string chunkId, int generation);
+
+    /// <summary>
+    /// The vectors of records of a document of the current workspace, in their order, as the indexer would make them: with
+    /// its dataset's model, or with the model named (FR-DS-003).
+    /// </summary>
+    /// <exception cref="PrismRag.Abstractions.Errors.PermanentPortException">The document does not exist, or the model cannot be used.</exception>
+    Task<IReadOnlyList<float[]>> EmbedAsync(DocumentId document, IReadOnlyList<PrismRag.Abstractions.Search.IndexRecord> records, string? model, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Embeds records of a document again and writes them to its active generation, in place of those of the same ids.
+    /// False when the document does not exist or has no active generation.
+    /// </summary>
+    Task<bool> WriteAsync(DocumentId document, IReadOnlyList<PrismRag.Abstractions.Search.IndexRecord> records, CancellationToken cancellationToken);
+
+    /// <summary>The parsed output a parse stage stored, by its stage result's key (FR-CHK-007); null when it is not there.</summary>
+    Task<PrismRag.Abstractions.Documents.ParsedDocument?> ReadParsedAsync(string stageResult, CancellationToken cancellationToken);
 }

@@ -240,6 +240,69 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                     b.ToTable("blobs", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.ChunkOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ChunkId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chunk_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("integer")
+                        .HasColumnName("generation");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Patch")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("patch");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chunk_overrides");
+
+                    b.HasIndex("DocumentId", "ChunkId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chunk_overrides_document_id_chunk_id_kind");
+
+                    b.ToTable("chunk_overrides", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Knowledge.Domain.Dataset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -425,11 +488,20 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasColumnType("character varying(200)")
                         .HasColumnName("media_type");
 
+                    b.Property<string>("Metadata")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("metadata");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("name");
+
+                    b.Property<string>("Overrides")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("overrides");
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint")
@@ -554,6 +626,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_upload_sessions_datasets_dataset_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Knowledge.Domain.ChunkOverride", b =>
+                {
+                    b.HasOne("PrismRag.Knowledge.Domain.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_chunk_overrides_documents_document_id");
                 });
 
             modelBuilder.Entity("PrismRag.Knowledge.Domain.DatasetRowRecord", b =>

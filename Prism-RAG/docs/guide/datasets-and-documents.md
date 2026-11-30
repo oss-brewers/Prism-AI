@@ -1,6 +1,6 @@
 # Datasets and documents
 
-**Level:** Beginner → Advanced · **Status:** Datasets are available through the API (WP-3.1); upload, the document lifecycle, ingestion runs and their UI and CLI arrive with the rest of Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); the file manager, URL import, metadata management, document overrides and the embedding-model change with WP-5.11 and WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Datasets are available through the API (WP-3.1); upload, the document lifecycle, ingestion runs and their UI and CLI arrive with the rest of Phase 3, WP-3.1, 3.2, 3.10, 3.12 and 3.13 (release R1); metadata management, document overrides and the embedding-model change are available through the API (WP-5.11, R2), their pages with WP-5.12; the file manager and URL import with WP-5.12 (R2); re-embedding with WP-5.13 (R2); tag sets with WP-7.10 (R4); data-source links with WP-8.2 (R4). Nothing on this page can be used yet.
 
 ## In short
 
@@ -48,7 +48,7 @@ Each dataset shows its document count, chunk count, token count, total size (`GE
 
 - **Parsing configuration** changes affect only documents parsed afterwards. To bring existing documents in line, use **Apply to existing documents**, which re-parses selected or all documents (FR-DS-007). The UI warns first if documents have manual chunk edits, and says how many.
 - **Pinned pipelines**: a dataset that uses a custom pipeline is pinned to one published version; publishing a newer version does not change the dataset until you select it (FR-DS-006, WP-6.13, R3).
-- **Embedding model**: free to change while the dataset has no chunks. Once it has chunks, a change is accepted only after a **compatibility check** on a sample of stored vectors: identical dimensions and a mean cosine similarity of at least **0.90** against re-embedded samples. Otherwise the change is refused and the previous model is kept. A change never re-embeds automatically (FR-DS-003, WP-5.11, R2).
+- **Embedding model**: free to change while the dataset has no chunks. Once it has chunks, a change is accepted only after a **compatibility check** on a sample of stored vectors: identical dimensions and a mean cosine similarity of at least **0.90** against re-embedded samples. Otherwise the change is refused and the previous model is kept. A change never re-embeds automatically (FR-DS-003). Available through the API (WP-5.11): `POST /api/v1/datasets/{id}/embedding-model:check` with `{ "model": "…" }` answers whether the model is compatible, the chunks it sampled (up to 32), both widths, the mean similarity and why; a `PATCH` of the dataset to a model that fails the check is refused with `dataset.embedding_model_locked` (409).
 - **Re-embed**: an explicit operation rebuilds every vector with a new model as a background job with progress. Search keeps using the old vectors until each document switches, atomically (FR-DS-004, WP-5.13, R2).
 
 ### Deleting a dataset
@@ -120,7 +120,7 @@ stateDiagram-v2
 | Download | Returns the identical original bytes | FR-ING-009 |
 | View and edit metadata | See [Metadata](#metadata) | FR-ING-009 |
 | Bulk actions | Parse, cancel, enable, disable, delete over a selection | FR-ING-003 |
-| Per-document overrides | Parsing settings and page ranges that apply to that document only (WP-5.11, R2) | FR-ING-008 |
+| Per-document overrides | Parsing settings and page ranges that apply to that document only, from its next parse on. Available: `PATCH …/documents/{docId}` with `overrides` (`pageRanges`, `ocr`, `vision`, `speechModel`, `parserId`); each one given replaces the dataset's, and `"overrides": {}` clears them (WP-5.11) | FR-ING-008 |
 | Thumbnail | The first page or slide, available before parsing finishes (WP-5.5, R2) | FR-PARSE-032 |
 
 ### Watching ingestion
@@ -157,11 +157,15 @@ A workspace-level store of folders and files (FR-FILE-001…007):
 
 ## Metadata
 
-*Designed — WP-5.11, WP-5.12 (release R2).*
+*Available through the API — WP-5.11 (release R2); the page arrives with WP-5.12.*
 
 Documents carry **metadata**: named fields such as `author` or `year` that you can filter searches by (see [Retrieval and search](retrieval-and-search.md#metadata-filters)).
 
 - **Metadata management** (FR-DS-011): view the union of fields across a dataset's documents with value counts; add, rename and delete fields; edit values per document or in bulk. A bulk change updates the selected documents and their chunk filters.
+  - `GET /api/v1/datasets/{id}/metadata`: every field, configured or held by a document, with its type, the documents that have it and its 50 most frequent values.
+  - `PATCH /api/v1/datasets/{id}/metadata` with `documentIds` (up to 500), `set` (values by field) and `remove` (fields): the documents and the chunks of their active generations change at once; a chunk's own value of a field, such as a table row's, is kept for the fields not named.
+  - `POST /api/v1/datasets/{id}/metadata/fields` adds a field the enrichment generates; `PATCH …/fields/{name}` renames it (every value moves) or changes its type, description and allowed values; `DELETE …/fields/{name}` removes it and every value. The built-in fields keep their names.
+  - A document's metadata is what its parse generated (the values every chunk carries alike) merged over what it had: a re-parse replaces the generated fields' values and keeps the others.
 - **Auto-metadata** (FR-DS-012): configure fields a model fills from each document (name, description, type, allowed values), plus the built-in fields `file_name` and `update_time`. See [Enrichment](enrichment-and-knowledge-compilation.md#metadata-extraction).
 - Documents synchronised from a data source carry source metadata (URL, path, author, modified time) and link back to the source in citations (FR-CON-009).
 
@@ -185,7 +189,8 @@ A dataset can be designated as a **tag set**: other datasets reference it to tag
 | `GET /datasets/{id}/ingestion-runs`, `GET /ingestion-runs/{id}`, `GET /ingestion-runs` | Ingestion log, run detail, workspace task list | WP-3.10 |
 | `GET /datasets/{id}/events` | Progress stream (SSE) | WP-3.10 |
 | `GET /datasets/{id}/documents/{docId}/chunks` | Chunks in reading order | WP-3.13 |
-| `/datasets/{id}/metadata`; `POST /datasets/{id}/embedding-model:check` | Metadata; embedding compatibility check | WP-5.11 |
+| `GET /datasets/{id}/documents/{docId}/chunks` with `available`; `POST …/chunks`; `PATCH`, `DELETE …/chunks/{chunkId}`; `POST …/chunks:batch`; `GET …/edits`; `GET …/parsed` | Chunk editing, the count of manual edits, and the parsed view (available) | WP-5.11 |
+| `GET`, `PATCH /datasets/{id}/metadata`; `POST`, `PATCH`, `DELETE /datasets/{id}/metadata/fields[/{name}]`; `POST /datasets/{id}/embedding-model:check` | Metadata; embedding compatibility check (available) | WP-5.11 |
 | `/files`, `/folders`, `/files:move`, `/files:link`, `/files/{id}/content`, `/files/{id}/preview` | File manager | WP-5.12 |
 
 ### Designed CLI (WP-3.13)

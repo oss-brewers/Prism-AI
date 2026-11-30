@@ -219,7 +219,7 @@ internal sealed class IngestionJobHandler(
             run.Begin(workflowRun, pipelineRef, configuration.ConfigHash, clock.GetUtcNow());
             recorder.Log(run, "info", null, $"Started, attempt {run.Attempt}.", clock.GetUtcNow());
             await recorder.SaveAsync(run, DocumentIngestionStatus.Running, cancellationToken).ConfigureAwait(false);
-            var input = JsonSerializer.SerializeToElement(new { ingestionRun = run.Id, document = run.DocumentId, dataset = run.DatasetId, generation = run.TargetGeneration, configHash = run.ConfigHash });
+            var input = JsonSerializer.SerializeToElement(new { ingestionRun = run.Id, document = run.DocumentId, dataset = run.DatasetId, generation = run.TargetGeneration, configHash = run.ConfigHash, trigger = run.Trigger });
             var request = new RunRequest(run.WorkspaceId, workflow, input) { Run = workflowRun, Trigger = "ingestion" };
             outcome = await FollowAsync(run, workflowRun, runs.StartAsync(request, cancellationToken), totalStages, stages, cancellationToken).ConfigureAwait(false);
         }

@@ -43,6 +43,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string MediaType { get; set; }
 #endif
+        /// <summary>Its metadata by field (FR-DS-011), which every chunk of its active generation carries; none when it has none.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.DocumentDto_metadata? Metadata { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.DocumentDto_metadata Metadata { get; set; }
+#endif
         /// <summary>Its name.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -50,6 +58,14 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string Name { get; set; }
+#endif
+        /// <summary>The overrides property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.ParserSettings? Overrides { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.ParserSettings Overrides { get; set; }
 #endif
         /// <summary>Its size.</summary>
         public long? SizeBytes { get; set; }
@@ -103,7 +119,9 @@ namespace PrismRag.Client.Generated.Models
                 { "enabled", n => { Enabled = n.GetBoolValue(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
                 { "mediaType", n => { MediaType = n.GetStringValue(); } },
+                { "metadata", n => { Metadata = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DocumentDto_metadata>(global::PrismRag.Client.Generated.Models.DocumentDto_metadata.CreateFromDiscriminatorValue); } },
                 { "name", n => { Name = n.GetStringValue(); } },
+                { "overrides", n => { Overrides = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
                 { "sizeBytes", n => { SizeBytes = n.GetLongValue(); } },
                 { "stats", n => { Stats = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DocumentStats>(global::PrismRag.Client.Generated.Models.DocumentStats.CreateFromDiscriminatorValue); } },
                 { "status", n => { Status = n.GetStringValue(); } },
@@ -124,7 +142,9 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("enabled", Enabled);
             writer.WriteStringValue("id", Id);
             writer.WriteStringValue("mediaType", MediaType);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DocumentDto_metadata>("metadata", Metadata);
             writer.WriteStringValue("name", Name);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("overrides", Overrides);
             writer.WriteLongValue("sizeBytes", SizeBytes);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DocumentStats>("stats", Stats);
             writer.WriteStringValue("status", Status);

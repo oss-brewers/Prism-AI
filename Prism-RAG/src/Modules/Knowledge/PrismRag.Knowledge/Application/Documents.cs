@@ -268,7 +268,9 @@ internal static class Documents
         document.Stats,
         document.UploadedBy,
         document.CreatedAt,
-        document.UpdatedAt);
+        document.UpdatedAt,
+        document.Overrides,
+        document.Metadata.Count > 0 ? document.Metadata : null);
 
     public static Task<Document?> FindAsync(KnowledgeDbContext context, DatasetId dataset, DocumentId document, CancellationToken cancellationToken) =>
         context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document && candidate.DatasetId == dataset, cancellationToken);
@@ -380,6 +382,17 @@ internal sealed class UpdateDocumentHandler(KnowledgeDbContext context, TimeProv
         if (command.Request.Enabled is { } enabled)
         {
             document.SetEnabled(enabled, now);
+        }
+
+        if (command.Request.Overrides is { } overrides)
+        {
+            var problems = ParserRules.Check(overrides, "overrides").ToList();
+            if (problems.Count > 0)
+            {
+                return new ValidationError(problems, DocumentErrorCodes.Invalid);
+            }
+
+            document.SetOverrides(overrides, now);
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

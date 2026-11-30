@@ -198,7 +198,7 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
             },
             Vector = new float[64],
         };
-        var none = await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().ListAsync(dataset, document, null, 0, 10, Cancellation));
+        var none = await InWorkspaceAsync(services => services.GetRequiredService<IChunkStore>().ListAsync(dataset, document, null, null, 0, 10, Cancellation));
         await index.UpsertAsync([Record("g1-c2", 1, 2), Record("g1-c0", 1, 0), Record("g1-c1", 1, 1), Record("g2-c0", 2, 0)], Cancellation);
         await LifecycleAsync(documents => documents.BeginGenerationAsync(document, 1, "hash", Cancellation));
         await LifecycleAsync(documents => documents.ActivateGenerationAsync(document, 1, new DocumentStats(1, 3, 9), [], Cancellation));
@@ -206,8 +206,8 @@ public sealed class GenerationTests(KnowledgeHost fixture) : IClassFixture<Knowl
         {
             var chunks = services.GetRequiredService<IChunkStore>();
             return (
-                await chunks.ListAsync(dataset, document, null, 0, 10, Cancellation),
-                await chunks.ListAsync(dataset, document, null, 1, 1, Cancellation),
+                await chunks.ListAsync(dataset, document, null, null, 0, 10, Cancellation),
+                await chunks.ListAsync(dataset, document, null, null, 1, 1, Cancellation),
                 await chunks.GetAsync(dataset, document, "g1-c1", Cancellation),
                 await chunks.GetAsync(dataset, document, "g2-c0", Cancellation));
         });

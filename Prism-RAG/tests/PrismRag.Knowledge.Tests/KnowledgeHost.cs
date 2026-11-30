@@ -44,8 +44,13 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
     {
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            // A small largest file, so that the tests of the limit send little.
-            Settings = new Dictionary<string, string?> { ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            // A small largest file, so that the tests of the limit send little; and the text analyser retrieval reads chunks with.
+            Settings = new Dictionary<string, string?>
+            {
+                ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard",
+            },
+            Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {

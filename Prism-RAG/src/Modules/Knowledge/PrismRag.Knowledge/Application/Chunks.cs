@@ -68,7 +68,7 @@ internal sealed class TransitionSetProvider(IServiceScopeFactory scopes, TimePro
 /// <summary>The chunks of documents' active generations, read from the search index (WP-3.12).</summary>
 internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvider searchIndex) : IChunkStore
 {
-    public async Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, int offset, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChunkView>?> ListAsync(DatasetId dataset, DocumentId document, string? search, bool? available, int offset, int limit, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
@@ -86,7 +86,7 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
         var searching = !string.IsNullOrWhiteSpace(search);
         var request = new ScanRequest(found.Value.Scope)
         {
-            Filter = Of(document, found.Value.Generation),
+            Filter = available is { } wanted ? Filter.And(Of(document, found.Value.Generation), Filter.Eq(IndexFields.Available, wanted)) : Of(document, found.Value.Generation),
             OrderBy = [new SortField(IndexFields.Ordinal)],
             IncludeUnavailable = true,
             Limit = searching ? null : offset + limit,
@@ -143,11 +143,12 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
         }
     }
 
-    private static Filter Of(DocumentId document, int generation) =>
+    /// <summary>The filter of a document's records of a generation.</summary>
+    public static Filter Of(DocumentId document, int generation) =>
         Filter.And(Filter.Eq(IndexFields.DocumentId, document.ToString()), Filter.Eq(IndexFields.Generation, generation));
 
-    // The document's scope, collection and active generation (zero before the first), or null when the dataset has no such document.
-    private async Task<(IndexScope Scope, CollectionName Collection, int Generation)?> FindAsync(DatasetId datasetId, DocumentId document, CancellationToken cancellationToken)
+    /// <summary>The document's scope, collection and active generation (zero before the first), or null when the dataset has no such document.</summary>
+    public async Task<(IndexScope Scope, CollectionName Collection, int Generation)?> FindAsync(DatasetId datasetId, DocumentId document, CancellationToken cancellationToken)
     {
         var found = await (from candidate in context.Documents.AsNoTracking().Where(row => row.Id == document && row.DatasetId == datasetId)
                            join dataset in context.Datasets.Live() on candidate.DatasetId equals dataset.Id
@@ -158,16 +159,21 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
             : (new IndexScope(found.WorkspaceId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
     }
 
-    private static ChunkView View(IndexRecord record) => new(
+    /// <summary>A record as a chunk of the API.</summary>
+    public static ChunkView View(IndexRecord record) => new(
         record.Id,
         (int)IndexValues.Number(record.Fields.GetValueOrDefault(IndexFields.Ordinal)),
         IndexValues.Text(record.Fields.GetValueOrDefault(IndexFields.Kind)) ?? "text",
         IndexValues.Text(record.Fields.GetValueOrDefault(IndexFields.Text)) ?? string.Empty,
         (int)IndexValues.Number(record.Fields.GetValueOrDefault(IndexFields.TokenCount)),
         [.. IndexValues.List(record.Fields.GetValueOrDefault(IndexFields.Pages)).Select(page => (int)IndexValues.Number(page))],
-        [.. IndexValues.List(record.Fields.GetValueOrDefault(IndexFields.HeadingPath)).Select(IndexValues.Text).OfType<string>()],
-        record.Fields.GetValueOrDefault(IndexFields.Available) is not (false or JsonElement { ValueKind: JsonValueKind.False }),
-        IndexValues.Text(record.Fields.GetValueOrDefault(IndexFields.ImageRef)) is { Length: > 0 } image ? image : null);
+        [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.HeadingPath))],
+        IndexValues.Flag(record.Fields.GetValueOrDefault(IndexFields.Available)) != false,
+        IndexValues.Text(record.Fields.GetValueOrDefault(IndexFields.ImageRef)) is { Length: > 0 } image ? image : null,
+        [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Keywords))],
+        [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Questions))],
+        [.. IndexValues.Texts(record.Fields.GetValueOrDefault(IndexFields.Tags))],
+        IndexValues.Flag(record.Fields.GetValueOrDefault(IndexFields.IsManual)) == true);
 }
 
 /// <summary>Reads the values of an index record's fields, which a store gives back as CLR values or as JSON.</summary>
@@ -198,5 +204,22 @@ internal static class IndexValues
         string => [],
         IEnumerable items => items.Cast<object?>(),
         _ => [],
+    };
+
+    /// <summary>The texts of a list field, or of a single text.</summary>
+    public static IEnumerable<string> Texts(object? value) => value switch
+    {
+        string text => [text],
+        JsonElement { ValueKind: JsonValueKind.String } element => [element.GetString()!],
+        _ => List(value).Select(Text).OfType<string>(),
+    };
+
+    /// <summary>A Boolean field, or null when the record has none.</summary>
+    public static bool? Flag(object? value) => value switch
+    {
+        bool flag => flag,
+        JsonElement { ValueKind: JsonValueKind.True } => true,
+        JsonElement { ValueKind: JsonValueKind.False } => false,
+        _ => null,
     };
 }

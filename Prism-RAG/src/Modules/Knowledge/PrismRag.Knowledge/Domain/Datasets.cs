@@ -138,32 +138,42 @@ internal static class ParsingModeDefaults
             failures.Add(new("indexer.embeddedFields", $"Embed one or more of: {string.Join(", ", EmbeddableFields)}."));
         }
 
-        if (mode.Parser.PageRanges is { } ranges && !PageRanges.IsValid(ranges))
-        {
-            failures.Add(new("parser.pageRanges", "Write the pages as ranges such as 1-10,15."));
-        }
-
-        if (mode.Parser.Vision?.Model is { } vision && !ModelRef.TryParse(vision, out _))
-        {
-            failures.Add(new("parser.vision.model", "Name the vision model as model@instance@provider."));
-        }
-
-        if (mode.Parser.Vision?.Prompt is { Length: > 4000 })
-        {
-            failures.Add(new("parser.vision.prompt", "The prompt is at most 4,000 characters."));
-        }
-
-        if (mode.Parser.ParserId is { } parserId && !ParserIds.IsValid(parserId))
-        {
-            failures.Add(new("parser.parserId", "Name the parser by its id in the catalogue, such as vision.pdf."));
-        }
-
-        if (mode.Parser.SpeechModel is { } speech && !ModelRef.TryParse(speech, out _))
-        {
-            failures.Add(new("parser.speechModel", "Name the speech-to-text model as model@instance@provider."));
-        }
-
+        failures.AddRange(ParserRules.Check(mode.Parser, "parser"));
         return failures.Count > 0 ? new ValidationError(failures, KnowledgeErrors.DatasetInvalid) : mode;
+    }
+}
+
+/// <summary>The checks of parser settings, a dataset's or a document's own (FR-PARSE-013, FR-ING-008).</summary>
+internal static class ParserRules
+{
+    /// <summary>The problems of the settings, each under the prefix given.</summary>
+    public static IEnumerable<KeyValuePair<string, string>> Check(ParserSettings parser, string prefix)
+    {
+        ArgumentNullException.ThrowIfNull(parser);
+        if (parser.PageRanges is { } ranges && !PageRanges.IsValid(ranges))
+        {
+            yield return new($"{prefix}.pageRanges", "Write the pages as ranges such as 1-10,15.");
+        }
+
+        if (parser.Vision?.Model is { } vision && !ModelRef.TryParse(vision, out _))
+        {
+            yield return new($"{prefix}.vision.model", "Name the vision model as model@instance@provider.");
+        }
+
+        if (parser.Vision?.Prompt is { Length: > 4000 })
+        {
+            yield return new($"{prefix}.vision.prompt", "The prompt is at most 4,000 characters.");
+        }
+
+        if (parser.ParserId is { } parserId && !ParserIds.IsValid(parserId))
+        {
+            yield return new($"{prefix}.parserId", "Name the parser by its id in the catalogue, such as vision.pdf.");
+        }
+
+        if (parser.SpeechModel is { } speech && !ModelRef.TryParse(speech, out _))
+        {
+            yield return new($"{prefix}.speechModel", "Name the speech-to-text model as model@instance@provider.");
+        }
     }
 }
 
@@ -391,16 +401,20 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     /// Takes another embedding model, which only a dataset without chunks may do (FR-DS-003): the vectors of one model
     /// mean nothing to another. The compatibility check that lets a dataset with chunks change arrives in Phase 5.
     /// </summary>
-    public Result ChangeEmbeddingModel(string model, int dimensions, DateTimeOffset now)
+    /// <summary>
+    /// Changes the embedding model (FR-DS-003): freely while the dataset has no chunks; once it has, only to a model of the
+    /// same width that passed the compatibility check, and its chunks are not embedded again.
+    /// </summary>
+    public Result ChangeEmbeddingModel(string model, int dimensions, EmbeddingCompatibility? check, DateTimeOffset now)
     {
         if (model == EmbeddingModel)
         {
             return Result.Success();
         }
 
-        if (Stats.Chunks > 0)
+        if (Stats.Chunks > 0 && (check is not { Compatible: true } || check.Model != model || dimensions != EmbeddingDimensions))
         {
-            return Error.Conflict(KnowledgeErrors.EmbeddingModelLocked, $"The dataset has {Stats.Chunks} chunks embedded with {EmbeddingModel}; its embedding model cannot change while it has chunks.");
+            return Error.Conflict(KnowledgeErrors.EmbeddingModelLocked, $"The dataset has {Stats.Chunks} chunks embedded with {EmbeddingModel}; {model} {check?.Reason ?? "was not checked against them."}");
         }
 
         if (dimensions <= 0)

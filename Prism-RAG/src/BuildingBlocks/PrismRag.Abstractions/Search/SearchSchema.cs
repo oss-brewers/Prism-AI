@@ -183,6 +183,9 @@ public static class IndexFields
     /// <summary>True when the record was added or edited by hand.</summary>
     public const string IsManual = "is_manual";
 
+    /// <summary>The id of the record's chunk, which the record's own id hashes with its generation; manual changes name it (design document 02, section 4.3).</summary>
+    public const string ChunkId = "chunk_id";
+
     /// <summary>When the record last changed.</summary>
     public const string UpdatedAt = "updated_at";
 
@@ -563,6 +566,7 @@ public static class ChunkCollection
         FieldSpec.Json(IndexFields.Metadata),
         FieldSpec.Keyword(IndexFields.SourceUrl),
         FieldSpec.Boolean(IndexFields.IsManual),
+        FieldSpec.Keyword(IndexFields.ChunkId),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
         FieldSpec.DenseVector(IndexFields.Vector, dimensions),
     ]);

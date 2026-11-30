@@ -58,6 +58,34 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         datasets.MapGet("/{datasetId}/documents/{documentId}/chunks", ListChunksAsync).WithName("ListChunks").Produces<Page<ChunkView>>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapPatch("/{datasetId}/documents/{documentId}", UpdateDocumentAsync).WithName("UpdateDocument").Produces<DocumentDto>()
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+
+        // A document's chunks by hand (FR-CHK-003…007): changing them is editing the dataset, reading them is reading it.
+        datasets.MapPost("/{datasetId}/documents/{documentId}/chunks", AddChunkAsync).WithName("AddChunk").Produces<ChunkView>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.add", "document", "documentId");
+        datasets.MapPost("/{datasetId}/documents/{documentId}/chunks:batch", BatchChunksAsync).WithName("BatchChunks").Produces<ChunkBatchResponse>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.batch", "document", "documentId");
+        datasets.MapPatch("/{datasetId}/documents/{documentId}/chunks/{chunkId}", UpdateChunkAsync).WithName("UpdateChunk").Produces<ChunkView>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.update", "chunk", "chunkId");
+        datasets.MapDelete("/{datasetId}/documents/{documentId}/chunks/{chunkId}", DeleteChunkAsync).WithName("DeleteChunk").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("chunk.delete", "chunk", "chunkId");
+        datasets.MapGet("/{datasetId}/documents/{documentId}/edits", EditsAsync).WithName("GetManualEdits").Produces<ManualEditSummary>()
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapGet("/{datasetId}/documents/{documentId}/parsed", ParsedAsync).WithName("GetParsedDocument").Produces<ParsedDocumentView>()
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+
+        // A dataset's metadata (FR-DS-011, 012) and the check of another embedding model (FR-DS-003).
+        datasets.MapGet("/{datasetId}/metadata", MetadataAsync).WithName("GetMetadata").Produces<MetadataSummary>()
+            .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPatch("/{datasetId}/metadata", UpdateMetadataAsync).WithName("UpdateMetadata").Produces<MetadataUpdateResponse>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("metadata.update", "dataset", DatasetRefResolver.RouteValue);
+        datasets.MapPost("/{datasetId}/metadata/fields", AddMetadataFieldAsync).WithName("AddMetadataField").Produces<MetadataFieldSummary>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("metadata.field_add", "dataset", DatasetRefResolver.RouteValue);
+        datasets.MapPatch("/{datasetId}/metadata/fields/{name}", UpdateMetadataFieldAsync).WithName("UpdateMetadataField").Produces<MetadataSummary>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("metadata.field_update", "dataset", DatasetRefResolver.RouteValue);
+        datasets.MapDelete("/{datasetId}/metadata/fields/{name}", DeleteMetadataFieldAsync).WithName("DeleteMetadataField").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("metadata.field_delete", "dataset", DatasetRefResolver.RouteValue);
+        datasets.MapPost("/{datasetId}/embedding-model:check", CheckEmbeddingModelAsync).WithName("CheckEmbeddingModel").Produces<EmbeddingCompatibility>()
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapDelete("/{datasetId}/documents/{documentId}", DeleteDocumentAsync).WithName("DeleteDocument").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("document.delete", "document", "documentId");
         // Resumable uploads (design document 07, section 1.5): a session, its parts, then completion or abort.
@@ -93,14 +121,53 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     private static DocumentId Document(string documentId) => DocumentId.TryParse(documentId, out var id) ? id : default;
 
     // The chunks of a document's active generation in reading order (FR-CHK-001): the cursor is the place of the next page's first chunk.
-    private static async Task<IResult> ListChunksAsync(string datasetId, string documentId, PageRequest page, string? search, IChunkStore chunks, HttpContext context)
+    private static async Task<IResult> ListChunksAsync(string datasetId, string documentId, PageRequest page, string? search, bool? available, IChunkStore chunks, HttpContext context)
     {
         var offset = page.Cursor is { } cursor && int.TryParse(Cursors.Decode(cursor), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var start) ? start : 0;
-        var found = await chunks.ListAsync(Dataset(datasetId), Document(documentId), search, offset, page.Limit, context.RequestAborted).ConfigureAwait(false);
+        var found = await chunks.ListAsync(Dataset(datasetId), Document(documentId), search, available, offset, page.Limit, context.RequestAborted).ConfigureAwait(false);
         return found is null
             ? Documents.NotFound.ToProblem()
             : Results.Ok(new Page<ChunkView>(found, found.Count == page.Limit ? Cursors.Encode((offset + page.Limit).ToString(System.Globalization.CultureInfo.InvariantCulture)) : null, null));
     }
+
+    private static async Task<IResult> AddChunkAsync(string datasetId, string documentId, AddChunkRequest request, ChunkEditor editor, HttpContext context) =>
+        (await editor.AddAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false))
+            .Match(chunk => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunk.Id}", UriKind.Relative), chunk), error => error.ToProblem());
+
+    private static async Task<IResult> BatchChunksAsync(string datasetId, string documentId, ChunkBatchRequest request, ChunkEditor editor, HttpContext context) =>
+        (await editor.BatchAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> UpdateChunkAsync(string datasetId, string documentId, string chunkId, UpdateChunkRequest request, ChunkEditor editor, HttpContext context) =>
+        (await editor.UpdateAsync(Dataset(datasetId), Document(documentId), chunkId, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteChunkAsync(string datasetId, string documentId, string chunkId, ChunkEditor editor, HttpContext context) =>
+        (await editor.BatchAsync(Dataset(datasetId), Document(documentId), new ChunkBatchRequest("delete", [chunkId]), context.RequestAborted).ConfigureAwait(false))
+            .Match(batch => batch.Affected == 1 ? Results.NoContent() : Error.NotFound(ChunkErrorCodes.NotFound, $"The document has no chunk {chunkId}.").ToProblem(), error => error.ToProblem());
+
+    private static async Task<IResult> EditsAsync(string datasetId, string documentId, ChunkEditor editor, HttpContext context) =>
+        (await editor.EditsAsync(Dataset(datasetId), Document(documentId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ParsedAsync(string datasetId, string documentId, ChunkEditor editor, HttpContext context) =>
+        (await editor.ParsedAsync(Dataset(datasetId), Document(documentId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> MetadataAsync(string datasetId, MetadataCatalog catalog, HttpContext context) =>
+        (await catalog.SummaryAsync(Dataset(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> UpdateMetadataAsync(string datasetId, MetadataUpdateRequest request, MetadataCatalog catalog, HttpContext context) =>
+        (await catalog.UpdateAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> AddMetadataFieldAsync(string datasetId, MetadataFieldDefinition request, MetadataCatalog catalog, HttpContext context) =>
+        (await catalog.AddFieldAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
+            .Match(field => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/metadata/fields/{field.Name}", UriKind.Relative), field), error => error.ToProblem());
+
+    private static async Task<IResult> UpdateMetadataFieldAsync(string datasetId, string name, MetadataFieldUpdate request, MetadataCatalog catalog, HttpContext context) =>
+        (await catalog.UpdateFieldAsync(Dataset(datasetId), name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteMetadataFieldAsync(string datasetId, string name, MetadataCatalog catalog, HttpContext context) =>
+        (await catalog.DeleteFieldAsync(Dataset(datasetId), name, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> CheckEmbeddingModelAsync(string datasetId, EmbeddingModelCheckRequest request, EmbeddingCompatibilityChecker checker, HttpContext context) =>
+        (await checker.CheckAsync(Dataset(datasetId), request.Model, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     private static async Task<IResult> ListDocumentsAsync(string datasetId, PageRequest page, string? search, string? status, IDispatcher dispatcher, HttpContext context) =>
         (await dispatcher.QueryAsync(new ListDocumentsQuery(Dataset(datasetId), search, status, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

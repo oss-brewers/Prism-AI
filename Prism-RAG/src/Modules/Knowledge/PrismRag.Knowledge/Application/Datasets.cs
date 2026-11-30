@@ -179,7 +179,7 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IWorkspac
     }
 }
 
-internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IPermissionService permissions, IModelResolver models, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
+internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IPermissionService permissions, IModelResolver models, EmbeddingCompatibilityChecker checker, TimeProvider timeProvider) : ICommandHandler<UpdateDatasetCommand, VersionedDataset>
 {
     public async Task<Result<VersionedDataset>> HandleAsync(UpdateDatasetCommand command, CancellationToken cancellationToken)
     {
@@ -229,7 +229,20 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IPermissi
                 return embedding.Error;
             }
 
-            var changed = dataset.ChangeEmbeddingModel(embedding.Value.Model, embedding.Value.Dimensions, now);
+            // A dataset with chunks changes only to a model that passes the compatibility check, and keeps its vectors (FR-DS-003).
+            EmbeddingCompatibility? check = null;
+            if (dataset.Stats.Chunks > 0)
+            {
+                var checkedModel = await checker.CheckAsync(dataset, embedding.Value.Model, embedding.Value.Dimensions, cancellationToken).ConfigureAwait(false);
+                if (checkedModel.IsFailure)
+                {
+                    return checkedModel.Error;
+                }
+
+                check = checkedModel.Value;
+            }
+
+            var changed = dataset.ChangeEmbeddingModel(embedding.Value.Model, embedding.Value.Dimensions, check, now);
             if (changed.IsFailure)
             {
                 return changed.Error;

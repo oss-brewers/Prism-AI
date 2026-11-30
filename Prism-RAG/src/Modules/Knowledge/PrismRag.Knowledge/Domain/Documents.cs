@@ -164,6 +164,46 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
     /// <summary>The blob of the document's thumbnail (FR-PARSE-032), once one is made; null before, and for a format without one.</summary>
     public string? ThumbnailBlob { get; private set; }
 
+    /// <summary>The parser settings the document reads with in place of its dataset's, and its page ranges (FR-ING-008); null when it has none.</summary>
+    public ParserSettings? Overrides { get; private set; }
+
+    /// <summary>The document's metadata by field (FR-DS-011), which every record of its active generation carries.</summary>
+    public Dictionary<string, System.Text.Json.JsonElement> Metadata { get; private set; } = [];
+
+    /// <summary>Gives the document its own parser settings; settings with nothing given clear them.</summary>
+    public void SetOverrides(ParserSettings overrides, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(overrides);
+        Overrides = overrides == new ParserSettings() ? null : overrides;
+        UpdatedAt = Times.Stored(now);
+    }
+
+    /// <summary>Gives the document's metadata the values given and takes the fields named from it; true when it changed.</summary>
+    public bool ChangeMetadata(IReadOnlyDictionary<string, System.Text.Json.JsonElement> set, IEnumerable<string> remove, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        ArgumentNullException.ThrowIfNull(remove);
+        var changed = new Dictionary<string, System.Text.Json.JsonElement>(Metadata, StringComparer.Ordinal);
+        foreach (var name in remove)
+        {
+            changed.Remove(name);
+        }
+
+        foreach (var (name, value) in set)
+        {
+            changed[name] = value.Clone();
+        }
+
+        if (changed.Count == Metadata.Count && changed.All(entry => Metadata.TryGetValue(entry.Key, out var old) && old.GetRawText() == entry.Value.GetRawText()))
+        {
+            return false;
+        }
+
+        Metadata = changed;
+        UpdatedAt = Times.Stored(now);
+        return true;
+    }
+
     /// <summary>Records the document's thumbnail.</summary>
     public void SetThumbnail(string blobKey, DateTimeOffset now)
     {
@@ -410,4 +450,79 @@ internal sealed class DatasetRowRecord : IWorkspaceOwned
         RowIndex = rowIndex,
         Fields = new Dictionary<string, System.Text.Json.JsonElement>(fields, StringComparer.Ordinal),
     };
+}
+
+/// <summary>
+/// A manual change to a chunk of a document (design document 02, section 4.3; FR-CHK-003…006): an edit, an addition, a
+/// disabling or a deletion, made to the document's active generation. An index rebuild applies it again; a re-parse drops it.
+/// </summary>
+internal sealed class ChunkOverride : IWorkspaceOwned
+{
+    private ChunkOverride()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public DatasetId DatasetId { get; private set; }
+
+    public DocumentId DocumentId { get; private set; }
+
+    /// <summary>The generation the change was made to, or applied to again.</summary>
+    public int Generation { get; private set; }
+
+    /// <summary>The chunk's own id, which the index records of every generation made from the same chunks name.</summary>
+    public string ChunkId { get; private set; } = string.Empty;
+
+    /// <summary>One of <see cref="ChunkOverrideKinds"/>.</summary>
+    public string Kind { get; private set; } = string.Empty;
+
+    /// <summary>What an edit or an addition gives the chunk.</summary>
+    public ChunkPatch Patch { get; private set; } = new();
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public static ChunkOverride Create(Guid id, WorkspaceId workspace, DatasetId dataset, DocumentId document, int generation, string chunkId, string kind, ChunkPatch patch, DateTimeOffset now) => new()
+    {
+        Id = id,
+        WorkspaceId = workspace,
+        DatasetId = dataset,
+        DocumentId = document,
+        Generation = generation,
+        ChunkId = chunkId,
+        Kind = kind,
+        Patch = patch,
+        CreatedAt = Times.Stored(now),
+        UpdatedAt = Times.Stored(now),
+    };
+
+    /// <summary>Takes a further change: the parts the patch gives replace those it had.</summary>
+    public void Merge(ChunkPatch patch, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        Patch = new ChunkPatch(patch.Text ?? Patch.Text, patch.Keywords ?? Patch.Keywords, patch.Questions ?? Patch.Questions, patch.Tags ?? Patch.Tags, patch.Ordinal ?? Patch.Ordinal);
+        UpdatedAt = Times.Stored(now);
+    }
+
+    /// <summary>The change now belongs to the generation given, which was rebuilt from the chunks it was made to.</summary>
+    public void MoveTo(int generation) => Generation = generation;
+
+    public ChunkOverrideDto ToDto() => new(ChunkId, Kind, Patch);
+}
+
+/// <summary>A document's own parser settings over its dataset's (FR-ING-008).</summary>
+internal static class DocumentOverrides
+{
+    /// <summary>The dataset's settings with each one the document gives in its place.</summary>
+    public static ParserSettings Merge(ParserSettings dataset, ParserSettings? document)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        return document is null
+            ? dataset
+            : new ParserSettings(document.PageRanges ?? dataset.PageRanges, document.Ocr ?? dataset.Ocr, document.Vision ?? dataset.Vision, document.SpeechModel ?? dataset.SpeechModel, document.ParserId ?? dataset.ParserId);
+    }
 }

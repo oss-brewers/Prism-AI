@@ -112,7 +112,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `files` ws | `folder_id`, `name`, `blob_id`, `size_bytes`, `media_type`, `source` (upload, url, connector) | |
 | `documents` ws | `dataset_id`, `file_id`, `blob_id`, `name`, `media_type`, `size_bytes`, `status` (pending, queued, running, succeeded, failed, cancelled), `enabled`, `active_generation` int, `indexing_generation` int null, `overrides` jsonb, `metadata` jsonb, `source` jsonb (connector link, external id, url), `stats` jsonb (pages, chunks, tokens), `last_run_id`, `thumbnail_blob`, `uploaded_by`, `deleted_at` | Partial index on (`dataset_id`) where `indexing_generation is not null` — the *transition set* (section 5.3) |
 | `document_generations` ws | `document_id`, `generation`, `state` (building, active, retiring, removed), `config_hash`, `content_hash`, `chunk_count`, `stage_results` jsonb (blob keys of parsed, chunks, enrichment) | |
-| `chunk_overrides` ws | `document_id`, `generation`, `chunk_id`, `kind` (edit, add, disable, delete), `patch` jsonb | Manual changes, re-applied on index rebuild, dropped on re-parse |
+| `chunk_overrides` ws | `dataset_id`, `document_id`, `generation`, `chunk_id` (the chunk's own id, which its records name in `chunk_id`), `kind` (edit, add, disable, delete), `patch` jsonb (text, keywords, questions, tags, and the place of an added chunk), `created_at`, `updated_at` | Unique (`document_id`, `chunk_id`, `kind`): a later edit merges into the edit; an edit of a chunk added by hand merges into its addition. Manual changes, applied again and kept by an index rebuild, dropped when any other run's generation becomes active (FR-CHK-006) |
 | `metadata_fields` ws | `dataset_id`, `key`, `type`, `allowed_values`, `source` (manual, generated, builtin, connector) | |
 | `tags` ws | `dataset_id`, `name`, `chunk_count` | For tag-set datasets |
 | `dataset_commits`, `dataset_commit_items` ws | commit `message`, `created_by`; item `path`, `blob_id`, `change` | Dataset versions (P3) |
@@ -259,9 +259,10 @@ Large workspaces may be given a dedicated collection by an operator setting; thi
 | `image_ref` | Keyword | Blob key of the chunk image |
 | `token_count` | Integer | |
 | `lang` | Keyword | Content language |
-| `metadata` | Json (flattened keys filterable) | Document and chunk metadata |
+| `metadata` | Json (flattened keys filterable) | The document's metadata (`documents.metadata`), with the chunk's own values of a field over the document's |
 | `source_url` | Keyword | Link back to the source |
 | `is_manual` | Boolean | Manually added or edited |
+| `chunk_id` | Keyword | The chunk's own id, which `id` hashes with the generation; manual changes name it, so that a rebuild from the same chunks finds them again |
 | `updated_at` | DateTime | |
 | `vector` | DenseVector(n, cosine) | Embedding of the selected field(s), blended with the title vector by the filename weight |
 | `sparse` | SparseVector (optional) | Where the store supports learned or BM25 sparse vectors |
