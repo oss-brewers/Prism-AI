@@ -42,7 +42,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-MOD-014 | 2.3, 2.7 | `UsageMeteringChatClientTests`, `UsageReportTests` |
 | FR-MOD-015 | 9.5 | `ModelGroupEndpointsTests` (balance query cases) |
 | FR-MOD-016 | 2.4 | `TiktokenTokenCounterTests`, `FallbackTokenCounterTests`, `TokenBudgetTests` |
-| FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | The P0 providers: `OpenAIChatConformance`, `OpenAIEmbeddingConformance`, `CompatibleChatConformance`, `CompatibleQuirkyChatConformance`, `CompatibleEmbeddingConformance`, `OllamaChatConformance`, `OllamaEmbeddingConformance`; the P1 ones: `<Provider>ChatConformance`, `<Provider>EmbeddingConformance` (9.5), `HttpRerankConformance` (5.10) |
+| FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | The P0 providers: `OpenAIChatConformance`, `OpenAIEmbeddingConformance`, `CompatibleChatConformance`, `CompatibleQuirkyChatConformance`, `CompatibleEmbeddingConformance`, `OllamaChatConformance`, `OllamaEmbeddingConformance`; the P1 ones: `<Provider>ChatConformance`, `<Provider>EmbeddingConformance` (9.5), `CohereRerankConformance`, `JinaRerankConformance`, `VoyageRerankConformance`, `TeiRerankConformance`, `HttpRerankProviderTests` (5.10) |
 | FR-MOD-018 | 2.9, 9.5 | `PlaygroundTests`, `ModelProvidersPageTests`, `ProviderCommandsTests` |
 
 ### 1.3 Datasets and files
@@ -116,7 +116,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-KC-022, 030 | 7.7 | `ArtifactEndpointsTests`, `NavigationServiceTests`, `SummaryRetrievalTests`, `ExpansionStepsTests` |
 | FR-RET-001, 003, 004, 008, 011, 016, 017 | 4.3 | `RetrievalServiceTests`, `RecallStepTests`, `ThresholdAndPageStepTests`, `ScopeStepTests`, `GenerationGuardStepTests`, `HighlighterTests`, `DatasetCatalogTests`, `RetrievalOnPostgresTests` |
 | FR-RET-002, 006, 009 | 4.2 | `HybridRankerTests`, `WeightedSumFusionTests`, `ReciprocalRankFusionTests`, `RankFeatureScorerTests`, `KeywordSimilarityTests`, `FusionAgreesWithTheKitTests`, `RankingProperties` |
-| FR-RET-005, 010, 012…014 | 4.2 (rerank interface), 5.10 | `RerankInvokerTests`, `RerankRankingTests`, `MetadataFilterStepTests`, `CrossLanguageStepTests`, `KeywordAnalysisStepTests`, `ParentExpansionStepTests` |
+| FR-RET-005, 010, 012…014 | 4.2 (rerank interface), 5.10 | `RerankInvokerTests`, `RerankRankingTests`, `MetadataFilterStepTests`, `MetadataConditionTranslatorTests`, `CrossLanguageStepTests`, `KeywordAnalysisStepTests`, `ParentExpansionStepTests`, `RetrievalSettingsTests`, `RetrievalFullPipelineTests`, `RetrievalOptionsTests` |
 | FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests`, `QueryNormalizerTests`, `SynonymProviderTests`, `PhraseBuilderTests`, `QueryAnalyzerProperties` |
 | FR-RET-015 | 7.7 | `ExpansionStepsTests` |
 | FR-RET-018 | 7.1 | `ChunkReaderTests`, `GrepChunksToolTests` |

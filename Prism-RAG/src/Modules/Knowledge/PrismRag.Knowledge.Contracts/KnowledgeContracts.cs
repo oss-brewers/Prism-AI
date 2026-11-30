@@ -521,7 +521,11 @@ public interface ITransitionSetProvider
 /// <param name="EmbeddingModel">Its embedding model, as <c>model@instance@provider</c>, which its queries are embedded with.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="Priority">Its retrieval priority, a rank feature of its records.</param>
-public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority);
+public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
+{
+    /// <summary>The dataset's metadata fields, generated and built in, which metadata filters name (FR-RET-013).</summary>
+    public IReadOnlyList<MetadataFieldDefinition> MetadataFields { get; init; } = [];
+}
 
 /// <summary>
 /// The datasets and documents of the current workspace as retrieval needs them (WP-4.3): the datasets the caller may

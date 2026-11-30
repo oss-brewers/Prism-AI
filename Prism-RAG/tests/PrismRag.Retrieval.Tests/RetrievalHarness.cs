@@ -76,9 +76,26 @@ internal sealed class QueryModels(int dimensions) : IModelResolver
 
     public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>The chat model of the query steps; none unless the test sets one.</summary>
+    public IChatClient? Chat { get; set; }
 
-    public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>The rerank model; none unless the test sets one.</summary>
+    public IReranker? Reranker { get; set; }
+
+    /// <summary>The model uses asked for, in order.</summary>
+    public ConcurrentQueue<ModelUse> Uses { get; } = new();
+
+    public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        Uses.Enqueue(use);
+        return Chat is { } chat ? ValueTask.FromResult(chat) : throw new ModelResolutionException("No chat model is configured.");
+    }
+
+    public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+    {
+        Uses.Enqueue(use);
+        return Reranker is { } reranker ? ValueTask.FromResult(reranker) : throw new ModelResolutionException("No rerank model is configured.");
+    }
 
     public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
@@ -131,7 +148,17 @@ internal sealed class RecordingSearch(ISearchIndexProvider inner) : ISearchIndex
 }
 
 /// <summary>A chunk to seed: its text and where it sits; the vector is the hash embedding of its text.</summary>
-internal sealed record Seed(string Id, string Text, DocumentId? Document = null, string? Title = null, string? Keywords = null, string Kind = "text", int Ordinal = 0, bool Available = true, int Generation = 1, DatasetId? Dataset = null, float[]? Vector = null);
+internal sealed record Seed(string Id, string Text, DocumentId? Document = null, string? Title = null, string? Keywords = null, string Kind = "text", int Ordinal = 0, bool Available = true, int Generation = 1, DatasetId? Dataset = null, float[]? Vector = null)
+{
+    /// <summary>The record's metadata, as the indexer writes it.</summary>
+    public IReadOnlyDictionary<string, object?>? Metadata { get; init; }
+
+    /// <summary>The record id of the parent of a child chunk.</summary>
+    public string? Parent { get; init; }
+
+    /// <summary>The record's share of its dataset's priority.</summary>
+    public double? Share { get; init; }
+}
 
 /// <summary>
 /// The Retrieval module over an in-memory search store (with the capabilities given masked), the standard analyser,
@@ -204,6 +231,21 @@ internal sealed class RetrievalHarness : IDisposable
         if (seed.Keywords is not null)
         {
             fields[IndexFields.Keywords] = new[] { seed.Keywords };
+        }
+
+        if (seed.Metadata is not null)
+        {
+            fields[IndexFields.Metadata] = System.Text.Json.JsonSerializer.SerializeToElement(seed.Metadata);
+        }
+
+        if (seed.Parent is not null)
+        {
+            fields[IndexFields.ParentId] = seed.Parent;
+        }
+
+        if (seed.Share is { } share)
+        {
+            fields[IndexFields.Share] = share;
         }
 
         return new IndexRecord

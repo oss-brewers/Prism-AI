@@ -193,8 +193,8 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     /// <summary>Whether the provider has datasets to retrieve from.</summary>
     public bool HasDatasets => _settings.Datasets.Count > 0;
 
-    /// <summary>Retrieves the knowledge of a question and keeps it for the run.</summary>
-    public async Task<Result<KnowledgeContext>> RetrieveAsync(string question, CancellationToken cancellationToken)
+    /// <summary>Retrieves the knowledge of a question, with the conversation's turns before it for the multi-turn rewrite, and keeps it for the run.</summary>
+    public async Task<Result<KnowledgeContext>> RetrieveAsync(string question, CancellationToken cancellationToken, IReadOnlyList<RetrievalTurn>? history = null)
     {
         ArgumentNullException.ThrowIfNull(question);
         if (!HasDatasets)
@@ -202,7 +202,7 @@ public sealed class KnowledgeContextProvider : AIContextProvider
             return Prepared = KnowledgeContext.None(question);
         }
 
-        var retrieved = await _retrieval.RetrieveAsync(new RetrievalRequest(question, _settings.Datasets) { Settings = _settings.Retrieval }, cancellationToken).ConfigureAwait(false);
+        var retrieved = await _retrieval.RetrieveAsync(new RetrievalRequest(question, _settings.Datasets) { Settings = _settings.Retrieval, History = history }, cancellationToken).ConfigureAwait(false);
         if (retrieved.IsFailure)
         {
             return retrieved.Error;

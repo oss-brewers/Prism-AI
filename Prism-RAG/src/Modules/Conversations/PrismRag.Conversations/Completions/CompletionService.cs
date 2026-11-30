@@ -60,6 +60,9 @@ internal sealed partial class CompletionService(IServiceScopeFactory scopes, Com
     /// <summary>The only mode before Phase 5.</summary>
     public const string NaiveMode = "naive";
 
+    /// <summary>The turns before a question that retrieval's multi-turn rewrite reads.</summary>
+    public const int MultiTurnRewriteTurns = 6;
+
     /// <summary>
     /// Starts the answer and waits until its first event, or until it is refused; the answer then runs on its own.
     /// </summary>
@@ -239,7 +242,9 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         KnowledgeContext prepared;
         if (knowledge.HasDatasets)
         {
-            var retrieved = await knowledge.RetrieveAsync(question, cancellationToken).ConfigureAwait(false);
+            // The turns before the question, for the multi-turn rewrite when the assistant turns it on (FR-RET-010).
+            IReadOnlyList<RetrievalTurn> turns = [.. given.TakeLast(CompletionService.MultiTurnRewriteTurns).Select(message => new RetrievalTurn(message.Role, message.Content))];
+            var retrieved = await knowledge.RetrieveAsync(question, cancellationToken, turns).ConfigureAwait(false);
             if (retrieved.IsFailure)
             {
                 return Fail(retrieved.Error);

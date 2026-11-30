@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 9 | 0 | 0 | 5 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 10 | 0 | 0 | 4 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **52** | **0** | **0** | **64** |
+| **Total** |  | **131** | **15** | **53** | **0** | **0** | **63** |
 <!-- summary:end -->
 
 ## Work packages
@@ -141,7 +141,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | In review | 2026-11-29 |  | Complete; waits for WP-3.9 and the review of its golden chunk files (P14 in todo.md). The WP-5.7 commit on master; see the record |
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | In review | 2026-11-29 |  | Complete; waits for WP-5.7 and the review of its golden chunk files (P14 in todo.md). The WP-5.8 commit on master; see the record |
 | 5.9 | Enrichment stage | L | 3.11, 2.3 | In review | 2026-11-30 |  | Complete; waits for WP-3.11. The WP-5.9 commit on master; see the record |
-| 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | Not started |  |  |  |
+| 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | In review | 2026-11-30 |  | Complete; waits for WP-4.3. The WP-5.10 commit on master; every setting of design 06 §1.1 is live on the retrieval-test page and in the assistant settings; see the record |
 | 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | Not started |  |  |  |
 | 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | Not started |  |  |  |
 | 5.13 | Qdrant search plugin and index migration tools | L | 3.3 | Not started |  |  |  |
@@ -1171,6 +1171,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.10 — Rerank, query expansion and metadata filtering
+
+**State on 2026-11-30:** complete; waits for WP-4.3. A child hit now returns its parent (WP-5.7). The metadata fields come from the enrichment of WP-5.9; editing a document's metadata is WP-5.11's.
+
+| Delivered | Where |
+|---|---|
+| The plugin `models.rerank-http`: `HttpRerankProviderPlugin` (provider `rerank-http`, settings `dialect` and `timeoutSeconds`), `HttpReranker` (Cohere, Jina, Voyage and text-embeddings-inference dialects, scores normalised to 0–1, errors mapped to the port's failures) | `src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp` |
+| `TCK-MODEL-RERANK`: `RerankModelConformanceTests<TFixture>`, `RerankModelFixture`, `IRerankWire` | `tests/PrismRag.Conformance/RerankModelConformanceTests.cs` |
+| `MultiTurnRewriteStep` (200), `ExpansionStep` (300), `MetadataFilterStep` (400) with `MetadataConditionTranslator` and `FilterEvaluator`, `ParentExpansionStep` (1000), `QueryModelCalls` and `QueryModelCache`; `RankingStep` reranks through `RerankInvoker`; recall merges the key terms and variants and applies a post-filter; highlighting marks a parent's matched spans | `src/Modules/Retrieval/PrismRag.Retrieval/Pipeline` |
+| `RetrievalSettings.RerankModel`, `QueryModel`, `MultiTurn`, `KeywordAnalysis`, `CrossLanguages`, `MetadataFilter` (`MetadataFilterSettings`, `MetadataCondition`), `ExpandParents`, checked; `RetrievalRequest.History` (`RetrievalTurn`) | `src/Modules/Retrieval/PrismRag.Retrieval.Contracts` |
+| `SearchableDataset.MetadataFields` from the dataset's enrichment; the index field `priority_share`; the completion service passes the last 6 turns; `KnowledgeContext.RetrieveAsync` takes the history | `src/Modules/Knowledge`, `src/BuildingBlocks/PrismRag.Abstractions/Search`, `src/Modules/Ingestion/PrismRag.Ingestion/Indexing`, `src/Modules/Conversations`, `src/BuildingBlocks/PrismRag.AI/Context` |
+| `RetrievalOptions` on the retrieval-test page and in the assistant settings | `src/Web/prismrag-web/src/components/RetrievalOptions.tsx` |
+| Design 02 section 5.2, design 03 section 10, design 05 section 8.3, design 06 sections 1.1, 3, 4, 8 and 10; the user guide's retrieval, chat assistants and model providers, the conformance kits; the API description and both clients | `design/`, `docs/`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `CohereRerankConformance`, `JinaRerankConformance`, `VoyageRerankConformance`, `TeiRerankConformance` and `HttpRerankProviderTests` in `PrismRag.Plugins.Models.RerankHttp.Tests`; `MultiTurnRewriteStepTests`, `KeywordAnalysisStepTests`, `CrossLanguageStepTests`, `MetadataConditionTranslatorTests`, `MetadataFilterStepTests`, `RerankRankingTests`, `ParentExpansionStepTests` and `RetrievalSettingsTests` in `PrismRag.Retrieval.Tests`; `RetrievalFullPipelineTests` (Integration, `search.postgres`) in `PrismRag.Ingestion.Tests`: all pass |
+| Done when | `RetrievalOptionsTests` and `RetrievalTestPageTests` (web): every setting of design 06 §1.1 is a control on the retrieval-test page and in the assistant settings, and reaches the retrieval request; the controls are accessible |
+| `verify`, every tier, the coverage gate | All pass: 3,007 unit, 622 component, 1,064 conformance, 137 integration, 14 end-to-end, 14 security and 6 browser tests, the evaluation tier, the release check and the architecture tests. The first coverage gate found the branch coverage of `PrismRag.Retrieval` at 88.06 %, under its 90 %; 22 unit and 5 component cases of the translator, the in-memory evaluator, the answer parser, the cache and the automatic filter were added, two guards that could not be false were removed, and with its tiers run again the module holds 98.04 % of lines and 91.25 % of branches; `verify` passes again |
+
+**Found on the way.** A metadata condition whose value was JSON `null` became the filter value for null by an implicit conversion, so `is empty` could not be told from `= null`; the translator now says which it means. The index record's `priority` was the dataset's priority times the chunk's share, while ranking replaced it with the dataset's priority as it is now, which dropped the share; the share is its own field. The completion service and the knowledge context sent only the question, so multi-turn rewriting had nothing to read. The metadata enricher with only built-in fields needs no model, yet ingestion failed in a workspace without a chat model because the model was resolved for every enricher; a missing model now fails only an enricher that calls it.
+
 ### WP-5.9 — Enrichment stage
 
 **State on 2026-11-30:** complete; waits for WP-3.11. The Extractor tab that sets the enrichment is the web client's, with WP-5.12; the API sets it now.
@@ -2167,3 +2189,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 5.9 | (not in the plan) | The transformer node in every built-in pipeline, between the chunker and the indexer; with nothing turned on it passes the chunks through | A template's dataset turns enrichment on by its settings, not by choosing another pipeline |
 | 2026-11-30 | 5.9 | `EnrichmentCassetteTests` against recorded model responses | Against answers written by hand in the shape the default prompts ask for | No model account was available to record from |
 | 2026-11-30 | 5.9 | (not in the plan) | `StageHandoff.Unenriched`: the chunker's file kept with the generation beside the enriched one | Otherwise it would be neither kept nor released |
+| 2026-11-30 | 5.10 | `KeywordAnalysisStep` and `CrossLanguageStep` (300) | One `ExpansionStep` (300) making both calls at once; the test classes keep their names | Both share a slot and run concurrently; one step makes that a `Task.WhenAll` |
+| 2026-11-30 | 5.10 | Without push-down, document ids resolved by the Knowledge module's `MetadataResolver` from `documents.metadata` | A post-filter: recall keeps the candidates the filter, evaluated in memory over each record's `metadata`, matches; design 06 section 4 says so, the resolver is a rejected alternative | The records carry the metadata (WP-5.9); a resolver would need a Knowledge contract and a second copy of the metadata |
+| 2026-11-30 | 5.10 | (not in the plan) | The index field `priority_share`; `priority` is the dataset's priority again; design 02 section 5.2 and design 05 section 8.3 say so | Ranking uses the dataset's priority as it is now, which dropped the share folded into `priority` |
+| 2026-11-30 | 5.10 | Key terms boosted in the lexical query; translations OR-combined | Both widen recall only; keyword similarity in ranking reads the analysed question; the dense leg embeds the working query, with no mean of variant vectors | Ranking's keyword similarity is over the query's weighted tokens (design 06 section 8); a multilingual embedding model is assumed |
+| 2026-11-30 | 5.10 | (not in the plan) | `RetrievalSettings.QueryModel`, the model of the query steps, the workspace's default chat model when unset | The steps need a chat model; the request names the rerank model, so it names this one too |
+| 2026-11-30 | 5.10 | (not in the plan) | `RetrievalRequest.History`, and the completion service passes the last 6 turns | The request had no history for the rewrite to read |
+| 2026-11-30 | 5.10 | `HttpRerankConformance` derives the kit per dialect | A class per dialect (`CohereRerankConformance` and the others), each with its fixture, and `HttpRerankProviderTests` | A kit class takes one fixture |

@@ -77,6 +77,15 @@ internal sealed class RetrievalRun(RetrievalRequest request)
 
     public AnalyzedQuery? Analysis { get; set; }
 
+    /// <summary>The key terms keyword analysis found, which the keyword leg adds (step 300).</summary>
+    public IReadOnlyList<string> KeyTerms { get; set; } = [];
+
+    /// <summary>The translations of the query, which the keyword leg searches beside it (step 300).</summary>
+    public IReadOnlyList<QueryVariant> Variants { get; set; } = [];
+
+    /// <summary>The metadata filter, when the store cannot apply it in its query, which recall applies to the candidates (step 400).</summary>
+    public PrismRag.Abstractions.Search.Filter? PostFilter { get; set; }
+
     public ITextAnalyzer? Analyzer { get; set; }
 
     /// <summary>How many candidates recall asks for: the ranking window plus the documents in transition.</summary>
@@ -118,32 +127,6 @@ internal sealed class RetrievalRun(RetrievalRequest request)
 
 /// <summary>A step of the pipeline the module provides, which takes a built-in slot.</summary>
 internal interface IBuiltInRetrievalStep : IRetrievalStep;
-
-/// <summary>A slot of a later phase (design document 06, sections 3, 4 and 10): it hands on and does nothing else.</summary>
-internal abstract class PassThroughStep(string id, int order) : IBuiltInRetrievalStep
-{
-    public string Id { get; } = id;
-
-    public int Order { get; } = order;
-
-    public Task InvokeAsync(RetrievalContext context, RetrievalDelegate next, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(next);
-        return next(context, cancellationToken);
-    }
-}
-
-/// <summary>Step 200, the multi-turn rewrite of Phase 5.</summary>
-internal sealed class RewriteStep() : PassThroughStep(RetrievalSteps.Rewrite, 200);
-
-/// <summary>Step 300, keyword analysis and cross-language expansion of Phase 5.</summary>
-internal sealed class ExpansionStep() : PassThroughStep(RetrievalSteps.Expansion, 300);
-
-/// <summary>Step 400, the metadata filter of Phase 5.</summary>
-internal sealed class MetadataFilterStep() : PassThroughStep(RetrievalSteps.MetadataFilter, 400);
-
-/// <summary>Step 1000, the parent, structure and graph expansion of Phase 5.</summary>
-internal sealed class ExpandStep() : PassThroughStep(RetrievalSteps.Expand, 1000);
 
 /// <summary>
 /// The retrieval pipeline (design document 06, section 1): the built-in steps and the plugins' steps in the order of
@@ -303,13 +286,24 @@ internal static class Highlighter
 
     public const string PostTag = "</em>";
 
-    public static string Highlight(string text, IReadOnlyCollection<string> terms, ITextAnalyzer analyzer)
+    public static string Highlight(string text, IReadOnlyCollection<string> terms, ITextAnalyzer analyzer, IReadOnlyList<string>? matched = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(terms);
         ArgumentNullException.ThrowIfNull(analyzer);
         var wanted = terms.Where(term => term.Length > 0).ToHashSet(StringComparer.Ordinal);
         var spans = new List<(int Start, int End)>();
+
+        // A parent result marks the texts of the children that were found, where they stand in it whole.
+        foreach (var span in (matched ?? []).Where(span => span.Length > 0))
+        {
+            var at = text.IndexOf(span, StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                spans.Add((at, at + span.Length));
+            }
+        }
+
         if (wanted.Count > 0)
         {
             foreach (var token in analyzer.Analyze(text, AnalysisMode.Index).Concat(analyzer.Analyze(text, AnalysisMode.Fine)))
@@ -322,7 +316,7 @@ internal static class Highlighter
         }
 
         var merged = new List<(int Start, int End)>();
-        foreach (var span in spans.OrderBy(span => span.Start).ThenBy(span => span.End))
+        foreach (var span in spans.OrderBy(span => span.Start).ThenByDescending(span => span.End))
         {
             if (merged.Count > 0 && span.Start <= merged[^1].End && span.Start >= merged[^1].Start)
             {

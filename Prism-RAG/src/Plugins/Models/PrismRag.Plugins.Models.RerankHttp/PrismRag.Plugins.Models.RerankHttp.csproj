@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The provider of rerank models over HTTP (plugin models.rerank-http, WP-5.10, FR-MOD-017): the rerank APIs of Cohere,
+    Jina and Voyage, and text-embeddings-inference, each a dialect of one plugin. Pure managed code without dependencies of
+    its own.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

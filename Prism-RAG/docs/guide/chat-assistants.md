@@ -1,6 +1,6 @@
 # Chat assistants
 
-**Level:** Beginner → Advanced · **Status:** Designed — assistants, conversations, streamed answers with citations and the chat UI arrive with WP-4.5 to WP-4.10 (release R1); multi-turn optimisation with WP-5.10 (R2); attachments, feedback export and publishing with WP-6.14 (R3); agentic mode with WP-7.2 and web search, speech, related questions and model comparison with WP-7.11 (R4). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Designed — assistants, conversations, streamed answers with citations and the chat UI arrive with WP-4.5 to WP-4.10 (release R1); multi-turn optimisation and the retrieval settings of R2 with WP-5.10 (R2), which passes the last 6 turns of the conversation to retrieval; attachments, feedback export and publishing with WP-6.14 (R3); agentic mode with WP-7.2 and web search, speech, related questions and model comparison with WP-7.11 (R4). Nothing on this page can be used yet.
 
 ## In short
 

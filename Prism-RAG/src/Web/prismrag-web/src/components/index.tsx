@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 // The schema form is not exported here: the shell imports this module, and the form brings the JSON-Schema form
 // library and its validator, which belong in the lazily loaded pages. Import it from '@/components/SchemaForm'.
 export { ModelSelector, canDo, type SelectableModel } from './ModelSelector';
+export { RetrievalOptions, inputsOf, optionProblems, settingsOf, type RetrievalOptionInputs } from './RetrievalOptions';
 export { validation } from './validation';
 
 interface ConfirmDialogProps {

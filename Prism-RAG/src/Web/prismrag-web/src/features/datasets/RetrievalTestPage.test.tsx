@@ -82,6 +82,31 @@ describe('RetrievalTestPageTests', () => {
     });
   });
 
+  it('sends the settings beyond the numbers: the rerank model, the query steps, the metadata filter and expansion', async () => {
+    const requests = answer('post', '/api/v1/retrieval', response());
+    renderPage();
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Rerank model' }), 'rerank@main@cohere');
+    await userEvent.click(screen.getByRole('switch', { name: 'Rewrite follow-up questions' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Return the parents of child chunks' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Also search in these languages' }), 'de');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Metadata filter' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Automatic' }));
+    await search('annual leave');
+
+    await waitFor(() => {
+      expect(requests.length).toBeGreaterThan(0);
+    });
+    const sent = await bodies(requests);
+    expect(sent[sent.length - 1]?.settings).toMatchObject({
+      rerankModel: 'rerank@main@cohere',
+      multiTurn: true,
+      expandParents: false,
+      crossLanguages: ['de'],
+      metadataFilter: { mode: 'auto', logic: 'and', conditions: null, fields: null },
+    });
+  });
+
   it('retrieves again once a changed control has settled, and only then', async () => {
     const requests = answer('post', '/api/v1/retrieval', response());
     renderPage();

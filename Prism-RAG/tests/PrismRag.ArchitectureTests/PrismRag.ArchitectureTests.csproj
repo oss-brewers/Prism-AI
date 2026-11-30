@@ -48,6 +48,7 @@
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
     <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />

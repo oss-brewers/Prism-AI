@@ -115,8 +115,9 @@ internal sealed class QueryAnalysisStep(IQueryAnalyzer analyzer, AnalyzerRegistr
         ArgumentNullException.ThrowIfNull(next);
         var run = RetrievalRun.Of(context);
         var analysis = await analyzer.AnalyzeAsync(new QueryAnalysisRequest(context.Query, run.Language, context.Workspace, [.. run.Datasets.Select(dataset => dataset.Id)]), cancellationToken).ConfigureAwait(false);
-        run.Analysis = analysis;
         run.Analyzer = analyzers.For(analysis.Language ?? run.Language);
+        analysis = Expanded(analysis, run, run.Analyzer);
+        run.Analysis = analysis;
         if (!ModelRef.TryParse(run.EmbeddingModel, out var model))
         {
             run.Note($"The datasets' embedding model {run.EmbeddingModel} is not a model reference; only the keyword leg searched.");
@@ -138,6 +139,46 @@ internal sealed class QueryAnalysisStep(IQueryAnalyzer analyzer, AnalyzerRegistr
         }
 
         await next(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The query with what step 300 found (design document 06, section 3): the key terms at the weight of the query's
+    /// strongest term, and the terms of each translation, analysed in its language, at the query's mean weight, in the
+    /// keyword leg only. The term match required is lowered in proportion, so that the query's own terms match as before
+    /// and a translation matches as the query would.
+    /// </summary>
+    public AnalyzedQuery Expanded(AnalyzedQuery analysis, RetrievalRun run, PrismRag.Abstractions.Documents.ITextAnalyzer analyzer)
+    {
+        ArgumentNullException.ThrowIfNull(analysis);
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(analyzer);
+        if (analysis.Lexical is not { } lexical || (run.KeyTerms.Count == 0 && run.Variants.Count == 0))
+        {
+            return analysis;
+        }
+
+        var strongest = lexical.Terms.Count == 0 ? 1.0 : lexical.Terms.Max(term => term.Weight);
+        var mean = lexical.Terms.Count == 0 ? 1.0 : lexical.Terms.Average(term => term.Weight);
+        var added = new List<WeightedTerm>();
+        foreach (var term in run.KeyTerms)
+        {
+            added.AddRange(analyzer.Analyze(term, PrismRag.Abstractions.Documents.AnalysisMode.Query).Select(token => new WeightedTerm(token.Text, strongest)));
+        }
+
+        foreach (var variant in run.Variants)
+        {
+            added.AddRange(analyzers.For(variant.Language).Analyze(variant.Text, PrismRag.Abstractions.Documents.AnalysisMode.Query).Select(token => new WeightedTerm(token.Text, mean)));
+        }
+
+        var known = lexical.Terms.Select(term => term.Text).ToHashSet(StringComparer.Ordinal);
+        List<WeightedTerm> fresh = [.. added.Where(term => term.Text.Length > 0 && !known.Contains(term.Text)).GroupBy(term => term.Text, StringComparer.Ordinal).Select(group => new WeightedTerm(group.Key, group.Max(term => term.Weight)))];
+        if (fresh.Count == 0)
+        {
+            return analysis;
+        }
+
+        var share = lexical.Terms.Count / (double)(lexical.Terms.Count + fresh.Count);
+        return analysis with { Lexical = lexical with { Terms = [.. lexical.Terms, .. fresh], MinimumShouldMatch = lexical.MinimumShouldMatch * share } };
     }
 }
 
@@ -181,7 +222,7 @@ internal sealed class RecallStep(ISearchIndexProvider search, IEnumerable<IFusio
 
         var legs = new Legs(lexical, dense);
         var hits = await FetchAsync(context, run, legs, 0, run.CandidateLimit, cancellationToken).ConfigureAwait(false);
-        if (hits.Count == 0)
+        if (hits.Count == 0 && run.PostFilter is null)
         {
             legs = legs.Relaxed(options);
             run.Note($"The first pass found nothing; the relaxed pass matched {options.RelaxedMinimumShouldMatch:P0} of the terms with a dense floor of {options.RelaxedMinimumSimilarity}.");
@@ -220,7 +261,7 @@ internal sealed class RecallStep(ISearchIndexProvider search, IEnumerable<IFusio
         if (legs.Lexical is null || legs.Dense is null || storeFuses)
         {
             var response = await index.SearchAsync(request with { Lexical = legs.Lexical, Dense = legs.Dense }, cancellationToken).ConfigureAwait(false);
-            return response.Hits;
+            return Filtered(run, response.Hits);
         }
 
         var window = request with { Offset = 0, Limit = Math.Min(SearchRequest.MaximumLimit, offset + limit) };
@@ -230,12 +271,16 @@ internal sealed class RecallStep(ISearchIndexProvider search, IEnumerable<IFusio
         var strategy = fusions.FirstOrDefault(fusion => string.Equals(fusion.Id, spec.Strategy, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"No fusion strategy has the id {spec.Strategy}.");
         var fused = strategy.Fuse([new RankedList(RankedList.Lexical, (await lexicalHits.ConfigureAwait(false)).Hits), new RankedList(RankedList.Dense, (await denseHits.ConfigureAwait(false)).Hits)], spec);
-        return [.. fused.Skip(offset).Take(limit).Select(hit => new SearchHit(hit.Record, hit.Score)
+        return Filtered(run, [.. fused.Skip(offset).Take(limit).Select(hit => new SearchHit(hit.Record, hit.Score)
         {
             LexicalScore = hit.SourceScores.TryGetValue(RankedList.Lexical, out var keyword) ? keyword : null,
             DenseScore = hit.SourceScores.TryGetValue(RankedList.Dense, out var vector) ? vector : null,
-        })];
+        })]);
     }
+
+    // The hits that pass the metadata filter the store could not apply in its query.
+    private static IReadOnlyList<SearchHit> Filtered(RetrievalRun run, IReadOnlyList<SearchHit> hits) =>
+        run.PostFilter is { } filter ? [.. hits.Where(hit => FilterEvaluator.Matches(filter, hit.Record))] : hits;
 
     private sealed record Legs(LexicalQuery? Lexical, DenseQuery? Dense)
     {
@@ -287,10 +332,15 @@ internal sealed class GenerationGuardStep : IBuiltInRetrievalStep
 
 /// <summary>
 /// Step 800 (design document 06, section 8): the hybrid ranker over the candidates, with each record's priority taken
-/// from its dataset as it is now rather than as it was indexed. A rerank model arrives in Phase 5.
+/// from its dataset as it is now rather than as it was indexed, times the record's own share of it (the references of a
+/// paper rank lower); with a rerank model, the model's scores of the candidates replace the vector similarity, and a model
+/// that fails or takes too long leaves the hybrid scores, with a note.
 /// </summary>
-internal sealed class RankingStep(HybridRanker ranker) : IBuiltInRetrievalStep
+internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IModelResolver models) : IBuiltInRetrievalStep
 {
+    /// <summary>The feature the rerank calls are metered under.</summary>
+    public const string RerankFeature = "retrieval.rerank";
+
     public string Id => RetrievalSteps.Ranking;
 
     public int Order => 800;
@@ -303,7 +353,8 @@ internal sealed class RankingStep(HybridRanker ranker) : IBuiltInRetrievalStep
         {
             var priorities = run.Datasets.ToDictionary(dataset => dataset.Id, dataset => (double)dataset.Priority);
             var candidates = context.Candidates.Select(hit => new RankingCandidate(WithPriority(hit.Record, priorities))).ToList();
-            run.Ranked = ranker.Rank(candidates, new RankingRequest(analysis, context.QueryVector, run.Settings.KeywordWeight), analyzer);
+            var scores = await RerankAsync(run, context.Query, candidates, cancellationToken).ConfigureAwait(false);
+            run.Ranked = ranker.Rank(candidates, new RankingRequest(analysis, context.QueryVector, run.Settings.KeywordWeight, RerankScores: scores), analyzer);
         }
         else
         {
@@ -313,10 +364,55 @@ internal sealed class RankingStep(HybridRanker ranker) : IBuiltInRetrievalStep
         await next(context, cancellationToken).ConfigureAwait(false);
     }
 
-    private static IndexRecord WithPriority(IndexRecord record, Dictionary<PrismRag.SharedKernel.Ids.DatasetId, double> priorities) =>
-        priorities.TryGetValue(record.Dataset, out var priority)
-            ? record with { Fields = new Dictionary<string, object?>(record.Fields, StringComparer.Ordinal) { [IndexFields.Priority] = priority } }
-            : record;
+    // The rerank model's scores of the candidates, or null without one, or when it fails, with a note.
+    private async Task<IReadOnlyList<double>?> RerankAsync(RetrievalRun run, string query, List<RankingCandidate> candidates, CancellationToken cancellationToken)
+    {
+        if (run.Settings.RerankModel is not { Length: > 0 } name || candidates.Count == 0)
+        {
+            return null;
+        }
+
+        if (!ModelRef.TryParse(name, out var model))
+        {
+            run.Note($"The rerank model {name} is not a model reference; the hybrid scores were used.");
+            return null;
+        }
+
+        try
+        {
+            var reranker = await models.GetRerankerAsync(model, new ModelUse(RerankFeature), cancellationToken).ConfigureAwait(false);
+            // The batches are cut by the cautious estimate of a token for every three characters.
+            var outcome = await reranks.RerankAsync(reranker, query, candidates, text => (text.Length + 2) / 3, null, cancellationToken).ConfigureAwait(false);
+            if (outcome.Note is { } note)
+            {
+                run.Note(note);
+            }
+            else
+            {
+                run.Note($"The rerank model {name} scored {candidates.Count} candidates.");
+            }
+
+            return outcome.Scores;
+        }
+        catch (ModelResolutionException exception)
+        {
+            run.Note($"The rerank model cannot be used ({exception.Message}); the hybrid scores were used.");
+            return null;
+        }
+    }
+
+    // The record's dataset's priority as it is now, times the record's own share of it, as indexed: the priority it was
+    // indexed with is its dataset's then, times its share, which is under 1 only for a record that lowers itself.
+    private static IndexRecord WithPriority(IndexRecord record, Dictionary<PrismRag.SharedKernel.Ids.DatasetId, double> priorities)
+    {
+        if (!priorities.TryGetValue(record.Dataset, out var priority))
+        {
+            return record;
+        }
+
+        var share = RankFeatureScorer.Number(record.Fields.GetValueOrDefault(IndexFields.Share)) is var given && given is > 0 and < 1 ? given : 1.0;
+        return record with { Fields = new Dictionary<string, object?>(record.Fields, StringComparer.Ordinal) { [IndexFields.Priority] = priority * share } };
+    }
 }
 
 /// <summary>
@@ -381,7 +477,7 @@ internal sealed class ShapeResultsStep(IDatasetCatalog catalog) : IBuiltInRetrie
             record.Id,
             RecordFields.Text(fields.GetValueOrDefault(IndexFields.Kind)) ?? "text",
             text,
-            terms is null ? null : Highlighter.Highlight(text, terms, analyzer!),
+            terms is null ? null : Highlighter.Highlight(text, terms, analyzer!, ranked.MatchedSpans),
             document,
             names.GetValueOrDefault(document, string.Empty),
             record.Dataset,

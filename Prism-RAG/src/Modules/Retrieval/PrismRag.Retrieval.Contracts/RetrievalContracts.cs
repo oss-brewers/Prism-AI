@@ -17,8 +17,9 @@ public static class RetrievalErrors
 }
 
 /// <summary>
-/// The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting
-/// of a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step.
+/// The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The steps
+/// that call a chat model (the multi-turn rewrite, keyword analysis, cross-language expansion, an automatic metadata
+/// filter) use <see cref="QueryModel"/>, or the workspace's default chat model.
 /// </summary>
 public sealed record RetrievalSettings
 {
@@ -46,6 +47,27 @@ public sealed record RetrievalSettings
     /// <summary>Whether results carry their text with the matched terms marked.</summary>
     public bool Highlight { get; init; } = true;
 
+    /// <summary>The rerank model (<c>model@instance@provider</c>) whose scores replace the vector similarity; none by default (FR-RET-005, FR-MOD-017).</summary>
+    public string? RerankModel { get; init; }
+
+    /// <summary>Whether a follow-up question is rewritten, with the conversation's last turns, into one that stands alone (FR-RET-010).</summary>
+    public bool MultiTurn { get; init; }
+
+    /// <summary>Whether a model picks up to eight key terms of the question, which the keyword search adds (FR-RET-012).</summary>
+    public bool KeywordAnalysis { get; init; }
+
+    /// <summary>The languages the question is also translated into and searched in, as language tags (FR-RET-012); none by default.</summary>
+    public IReadOnlyList<string>? CrossLanguages { get; init; }
+
+    /// <summary>The metadata filter (FR-RET-013); none by default.</summary>
+    public MetadataFilterSettings? MetadataFilter { get; init; }
+
+    /// <summary>Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014).</summary>
+    public bool ExpandParents { get; init; } = true;
+
+    /// <summary>The chat model of the steps that call one (<c>model@instance@provider</c>); the workspace's default when not set.</summary>
+    public string? QueryModel { get; init; }
+
     /// <summary>The first setting out of its range, as <c>field: what is wrong</c>, or null; the fusion is checked by the service, which knows the strategies.</summary>
     public string? Problem() =>
         SimilarityThreshold is < 0 or > 1 || double.IsNaN(SimilarityThreshold) ? "similarityThreshold: from 0 to 1."
@@ -54,11 +76,55 @@ public sealed record RetrievalSettings
         : TopN < 1 || TopN > RerankCandidates ? "topN: from 1 to rerankCandidates."
         : string.IsNullOrWhiteSpace(Fusion) ? "fusion: a fusion strategy."
         : Kinds is { } kinds && (kinds.Count == 0 || kinds.Any(string.IsNullOrWhiteSpace)) ? "kinds: at least one kind, none blank; leave it out for every kind."
+        : CrossLanguages is { } languages && (languages.Count > MaximumCrossLanguages || languages.Any(language => string.IsNullOrWhiteSpace(language) || language.Length > 35)) ? $"crossLanguages: up to {MaximumCrossLanguages} language tags."
+        : MetadataFilter?.Problem() is { } filter ? $"metadataFilter.{filter}"
         : null;
+
+    /// <summary>The most languages a question is translated into.</summary>
+    public const int MaximumCrossLanguages = 8;
 
     /// <summary>The most candidates a retrieval ranks.</summary>
     public const int MaximumCandidates = 1024;
 }
+
+/// <summary>
+/// The metadata filter of a retrieval (FR-RET-013; design document 06, section 4): <c>manual</c> conditions as given,
+/// or conditions a model draws from the question over the datasets' metadata fields, <c>auto</c> over all of them and
+/// <c>semi</c> over <see cref="Fields"/> alone.
+/// </summary>
+/// <param name="Mode"><c>manual</c>, <c>auto</c> or <c>semi</c>.</param>
+/// <param name="Conditions">The conditions of the manual mode.</param>
+/// <param name="Logic">How the conditions combine: <c>and</c> or <c>or</c>.</param>
+/// <param name="Fields">The fields the semi-automatic mode may filter on.</param>
+public sealed record MetadataFilterSettings(string Mode, IReadOnlyList<MetadataCondition>? Conditions = null, string Logic = "and", IReadOnlyList<string>? Fields = null)
+{
+    /// <summary>The modes.</summary>
+    public static IReadOnlyList<string> Modes { get; } = ["manual", "auto", "semi"];
+
+    /// <summary>The first problem, as <c>field: what is wrong</c>, or null.</summary>
+    public string? Problem() =>
+        !Modes.Contains(Mode, StringComparer.Ordinal) ? "mode: manual, auto or semi."
+        : Logic is not ("and" or "or") ? "logic: and or or."
+        : Mode == "manual" && Conditions is not { Count: > 0 } ? "conditions: at least one, in the manual mode."
+        : Conditions?.Any(condition => string.IsNullOrWhiteSpace(condition.Key) || !MetadataCondition.Operators.Contains(condition.Operator, StringComparer.Ordinal)) == true ? $"conditions: each has a key and one of the operators {string.Join(", ", MetadataCondition.Operators)}."
+        : Mode == "semi" && Fields is not { Count: > 0 } ? "fields: at least one, in the semi-automatic mode."
+        : null;
+}
+
+/// <summary>A condition of a metadata filter.</summary>
+/// <param name="Key">The metadata field.</param>
+/// <param name="Operator">One of <see cref="Operators"/>.</param>
+/// <param name="Value">The value compared with, a list for <c>in</c> and <c>not in</c>; none for <c>is empty</c> and <c>is not empty</c>.</param>
+public sealed record MetadataCondition(string Key, string Operator, System.Text.Json.JsonElement? Value = null)
+{
+    /// <summary>The operators of design document 06, section 4.</summary>
+    public static IReadOnlyList<string> Operators { get; } = ["=", "≠", "contains", "not contains", "starts with", "ends with", "in", "not in", ">", "≥", "<", "≤", "is empty", "is not empty"];
+}
+
+/// <summary>A turn of the conversation a question follows, for the multi-turn rewrite.</summary>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Text">What was said.</param>
+public sealed record RetrievalTurn(string Role, string Text);
 
 /// <summary>A retrieval: a question over datasets of the current workspace.</summary>
 /// <param name="Question">The question.</param>
@@ -76,6 +142,9 @@ public sealed record RetrievalRequest(string Question, IReadOnlyList<DatasetId> 
 
     /// <summary>True to return what every step did (design document 06, section 1).</summary>
     public bool IncludeTrace { get; init; }
+
+    /// <summary>The conversation's turns before the question, oldest first, for the multi-turn rewrite.</summary>
+    public IReadOnlyList<RetrievalTurn>? History { get; init; }
 }
 
 /// <summary>One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016).</summary>

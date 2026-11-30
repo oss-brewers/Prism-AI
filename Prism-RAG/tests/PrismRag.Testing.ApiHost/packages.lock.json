@@ -415,6 +415,7 @@
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
+          "PrismRag.Plugins.Models.RerankHttp": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
@@ -623,6 +624,12 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Plugins.Models.OpenAI.Common": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.models.rerankhttp": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
       "prismrag.plugins.parsing.docling": {

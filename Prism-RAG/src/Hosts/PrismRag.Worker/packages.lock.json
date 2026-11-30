@@ -549,6 +549,12 @@
           "PrismRag.Plugins.Models.OpenAI.Common": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.models.rerankhttp": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.parsing.docling": {
         "type": "Project",
         "dependencies": {

@@ -62,6 +62,7 @@
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Secrets/">
     <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
@@ -123,6 +124,7 @@
     <Project Path="tests/PrismRag.Plugins.Models.Ollama.Tests/PrismRag.Plugins.Models.Ollama.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.RerankHttp.Tests/PrismRag.Plugins.Models.RerankHttp.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />

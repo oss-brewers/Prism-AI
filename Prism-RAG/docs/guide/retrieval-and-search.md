@@ -1,6 +1,6 @@
 # Retrieval and search
 
-**Level:** Beginner → Advanced · **Status:** Designed — hybrid retrieval, ranking, reciprocal rank fusion, dataset priority, the retrieval API and the retrieval-test page arrive with WP-4.1 to WP-4.4 (release R1); rerank, metadata filters, cross-language, keyword analysis, multi-turn rewriting and parent expansion with WP-5.10 (R2); web search as a tool with WP-6.8 (R3); agentic retrieval, structure and graph expansion, regex search, SQL question answering, saved tests, evaluation sets and search apps with Phase 7 (R4). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Built — hybrid retrieval, ranking, reciprocal rank fusion, dataset priority, the retrieval API and the retrieval-test page (WP-4.1 to WP-4.4, release R1); rerank, metadata filters, cross-language, keyword analysis, multi-turn rewriting and parent expansion (WP-5.10, R2), in the API, the retrieval-test page and the assistant settings. Designed — web search as a tool with WP-6.8 (R3); agentic retrieval, structure and graph expansion, regex search, SQL question answering, saved tests, evaluation sets and search apps with Phase 7 (R4).
 
 ## In short
 
@@ -79,7 +79,7 @@ Measure the effect of each change on the [retrieval test page](#testing-retrieva
 
 ## Metadata filters
 
-*Designed — WP-5.10 (R2).*
+*Built — WP-5.10 (R2).*
 
 | Mode | How it works |
 |---|---|
@@ -89,9 +89,11 @@ Measure the effect of each change on the [retrieval test page](#testing-retrieva
 
 Operators: equals, not equals, contains, not contains, starts with, ends with, in, not in, greater than, greater than or equal, less than, less than or equal, is empty, is not empty. Comparison follows the field's type (text, number, date, boolean, list). Example: a manual filter `year ≥ 2024` excludes older documents, and an automatic filter extracts the same condition from "reports since 2024".
 
+The fields are those the dataset's [metadata enrichment](enrichment-and-knowledge-compilation.md) generates, with their types, and the built-in fields it fills (`update_time` is a date). On the retrieval-test page and in an assistant's settings, write one condition a line as *key operator value*: `year ≥ 2024`, `department in ["Finance","Legal"]`, `topics is not empty`. A value that reads as JSON (a number, `true`, a list in brackets) is taken as one; anything else is text. A manual condition on a field the datasets do not have is refused; a model's condition on one means no filter, and the trace says why. When the search store cannot filter by metadata in its query, the filter is applied to the candidates instead, with the same results.
+
 ## Testing retrieval
 
-*Designed — WP-4.4 (R1); saved tests, comparison and evaluation sets WP-7.11 (R4).*
+*Built — WP-4.4 (R1), with the settings of WP-5.10 (R2); designed — saved tests, comparison and evaluation sets WP-7.11 (R4).*
 
 Each dataset has a **Retrieval testing** page (FR-RET-020): type a query, adjust every setting, and see the ranked chunks with their three scores, highlights, document and page. A trace panel shows what each step did: the rewritten query, the filters, the analysed terms, the candidate counts per leg and the timing per step. Changing a setting re-runs the query. From the terminal: `prismrag retrieve`, with every setting as an option.
 

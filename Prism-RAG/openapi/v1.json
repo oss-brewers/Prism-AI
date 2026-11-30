@@ -12504,6 +12504,28 @@
         "additionalProperties": false,
         "description": "The tokens a message took."
       },
+      "MetadataCondition": {
+        "required": [
+          "key",
+          "operator"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The metadata field."
+          },
+          "operator": {
+            "type": "string",
+            "description": "One of IReadOnlyList\u0026lt;string\u0026gt; MetadataCondition.Operators."
+          },
+          "value": {
+            "description": "The value compared with, a list for \u0060in\u0060 and \u0060not in\u0060; none for \u0060is empty\u0060 and \u0060is not empty\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A condition of a metadata filter."
+      },
       "MetadataFieldDefinition": {
         "required": [
           "name",
@@ -12539,6 +12561,45 @@
         },
         "additionalProperties": false,
         "description": "A generated metadata field of a dataset (FR-DS-012)."
+      },
+      "MetadataFilterSettings": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "\u0060manual\u0060, \u0060auto\u0060 or \u0060semi\u0060."
+          },
+          "conditions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataCondition"
+            },
+            "description": "The conditions of the manual mode."
+          },
+          "logic": {
+            "type": "string",
+            "description": "How the conditions combine: \u0060and\u0060 or \u0060or\u0060.",
+            "default": "and"
+          },
+          "fields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The fields the semi-automatic mode may filter on."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The metadata filter of a retrieval (FR-RET-013; design document 06, section 4): \u0060manual\u0060 conditions as given,\nor conditions a model draws from the question over the datasets\u0027 metadata fields, \u0060auto\u0060 over all of them and\n\u0060semi\u0060 over IReadOnlyList\u0026lt;string\u0026gt;? MetadataFilterSettings.Fields alone."
       },
       "ModelProviderResponse": {
         "required": [
@@ -13773,6 +13834,16 @@
           "includeTrace": {
             "type": "boolean",
             "description": "True to return what every step did (design document 06, section 1)."
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RetrievalTurn"
+            },
+            "description": "The conversation\u0027s turns before the question, oldest first, for the multi-turn rewrite."
           }
         },
         "additionalProperties": false,
@@ -13888,10 +13959,57 @@
           "highlight": {
             "type": "boolean",
             "description": "Whether results carry their text with the matched terms marked."
+          },
+          "rerankModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The rerank model (\u0060model@instance@provider\u0060) whose scores replace the vector similarity; none by default (FR-RET-005, FR-MOD-017)."
+          },
+          "multiTurn": {
+            "type": "boolean",
+            "description": "Whether a follow-up question is rewritten, with the conversation\u0027s last turns, into one that stands alone (FR-RET-010)."
+          },
+          "keywordAnalysis": {
+            "type": "boolean",
+            "description": "Whether a model picks up to eight key terms of the question, which the keyword search adds (FR-RET-012)."
+          },
+          "crossLanguages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The languages the question is also translated into and searched in, as language tags (FR-RET-012); none by default."
+          },
+          "metadataFilter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The metadata filter (FR-RET-013); none by default.",
+                "$ref": "#/components/schemas/MetadataFilterSettings"
+              }
+            ]
+          },
+          "expandParents": {
+            "type": "boolean",
+            "description": "Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014)."
+          },
+          "queryModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chat model of the steps that call one (\u0060model@instance@provider\u0060); the workspace\u0027s default when not set."
           }
         },
         "additionalProperties": false,
-        "description": "The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting\nof a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step."
+        "description": "The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The steps\nthat call a chat model (the multi-turn rewrite, keyword analysis, cross-language expansion, an automatic metadata\nfilter) use string? RetrievalSettings.QueryModel, or the workspace\u0027s default chat model."
       },
       "RetrievalTrace": {
         "required": [
@@ -13966,6 +14084,25 @@
         },
         "additionalProperties": false,
         "description": "What one step of the pipeline did."
+      },
+      "RetrievalTurn": {
+        "required": [
+          "role",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "\u0060user\u0060 or \u0060assistant\u0060."
+          },
+          "text": {
+            "type": "string",
+            "description": "What was said."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A turn of the conversation a question follows, for the multi-turn rewrite."
       },
       "SetDefaultModelRequest": {
         "required": [

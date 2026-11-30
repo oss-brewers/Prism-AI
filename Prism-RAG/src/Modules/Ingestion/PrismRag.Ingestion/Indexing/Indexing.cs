@@ -402,8 +402,7 @@ internal static class IndexRecordMapper
             [IndexFields.Ordinal] = chunk.Ordinal,
             [IndexFields.Text] = chunk.Text,
             [IndexFields.Title] = ChunkEmbedder.TitleOf(document.Name),
-            // A chunk may lower its own rank, as the references of a paper do (design document 05, section 8.3).
-            [IndexFields.Priority] = document.Priority * Weight(chunk.Fields.GetValueOrDefault(IndexFields.Priority)),
+            [IndexFields.Priority] = (double)document.Priority,
             // A parent of child chunks is kept for display and not searched (design document 05, section 8.1, step 7).
             // The field arrives as a JSON value when the chunk was read back from the chunker's stage result.
             [IndexFields.Available] = document.Enabled && chunk.Fields.GetValueOrDefault("searchable") is not (false or System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.False }),
@@ -427,6 +426,13 @@ internal static class IndexRecordMapper
         if (chunk.ImageId is { } image)
         {
             fields[IndexFields.ImageRef] = image;
+        }
+
+        // A chunk may lower its own rank, as the references of a paper do (design document 05, section 8.3); ranking
+        // multiplies its dataset's priority, as it is then, by the share.
+        if (Weight(chunk.Fields.GetValueOrDefault(IndexFields.Priority)) is var share && share < 1)
+        {
+            fields[IndexFields.Share] = share;
         }
 
         foreach (var name in new[] { IndexFields.Keywords, IndexFields.Questions, IndexFields.Summary, IndexFields.Tags, IndexFields.Metadata })

@@ -319,7 +319,16 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
                         throw new InvalidOperationException($"No enricher '{id}' is registered; the plugin enrichment.builtin is not enabled.");
                     }
 
-                    var chat = await models.GetChatClientAsync(model, new ModelUse(FeaturePrefix + id, handoff.Document.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+                    // An enricher that needs no model, such as the built-in metadata alone, runs without one; one that needs it fails for want of it.
+                    IChatClient? chat = null;
+                    try
+                    {
+                        chat = await models.GetChatClientAsync(model, new ModelUse(FeaturePrefix + id, handoff.Document.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (ModelResolutionException)
+                    {
+                    }
+
                     using var enrichment = new IngestionEnrichmentContext(workspace, document.Dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
                     if (enricher.Descriptor.WholeDocument)
                     {

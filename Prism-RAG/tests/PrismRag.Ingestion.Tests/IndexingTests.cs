@@ -215,9 +215,10 @@ public sealed class IndexRecordMapperTests
         var ignored = IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch);
 
         ((System.Text.Json.JsonElement)record.Fields["metadata"]!).GetProperty("Price").GetDouble().Should().Be(24.5);
-        record.Fields["priority"].Should().Be(1.0);
-        given.Fields["priority"].Should().Be(2.0);
-        ignored.Fields["priority"].Should().Be(4.0, "a share outside 0 to 1 is not one");
+        record.Fields["priority"].Should().Be(4.0, "the record keeps its dataset's priority");
+        record.Fields["priority_share"].Should().Be(0.25);
+        given.Fields["priority_share"].Should().Be(0.5);
+        ignored.Fields.Should().NotContainKey("priority_share", "a share outside 0 to 1 is not one");
     }
 
     [Fact]

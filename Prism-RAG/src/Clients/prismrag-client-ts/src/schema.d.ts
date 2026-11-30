@@ -2583,6 +2583,15 @@ export interface components {
              */
             outputTokens: number | string;
         };
+        /** @description A condition of a metadata filter. */
+        MetadataCondition: {
+            /** @description The metadata field. */
+            key: string;
+            /** @description One of IReadOnlyList&lt;string&gt; MetadataCondition.Operators. */
+            operator: string;
+            /** @description The value compared with, a list for `in` and `not in`; none for `is empty` and `is not empty`. */
+            value?: unknown;
+        };
         /** @description A generated metadata field of a dataset (FR-DS-012). */
         MetadataFieldDefinition: {
             /** @description The field's name, as filters name it: a letter or an underscore, then letters, digits or underscores. */
@@ -2593,6 +2602,24 @@ export interface components {
             description?: null | string;
             /** @description The values it may take; any when none. */
             values?: null | string[];
+        };
+        /**
+         * @description The metadata filter of a retrieval (FR-RET-013; design document 06, section 4): `manual` conditions as given,
+         *     or conditions a model draws from the question over the datasets' metadata fields, `auto` over all of them and
+         *     `semi` over IReadOnlyList&lt;string&gt;? MetadataFilterSettings.Fields alone.
+         */
+        MetadataFilterSettings: {
+            /** @description `manual`, `auto` or `semi`. */
+            mode: string;
+            /** @description The conditions of the manual mode. */
+            conditions?: null | components["schemas"]["MetadataCondition"][];
+            /**
+             * @description How the conditions combine: `and` or `or`.
+             * @default and
+             */
+            logic: string;
+            /** @description The fields the semi-automatic mode may filter on. */
+            fields?: null | string[];
         };
         /** @description A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001). */
         ModelProviderResponse: {
@@ -3055,6 +3082,8 @@ export interface components {
             offset?: number | string;
             /** @description True to return what every step did (design document 06, section 1). */
             includeTrace?: boolean;
+            /** @description The conversation's turns before the question, oldest first, for the multi-turn rewrite. */
+            history?: null | components["schemas"]["RetrievalTurn"][];
         };
         /** @description What a retrieval found. */
         RetrievalResponse: {
@@ -3072,8 +3101,9 @@ export interface components {
             embeddingModel?: null | string;
         };
         /**
-         * @description The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A setting
-         *     of a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step.
+         * @description The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The steps
+         *     that call a chat model (the multi-turn rewrite, keyword analysis, cross-language expansion, an automatic metadata
+         *     filter) use string? RetrievalSettings.QueryModel, or the workspace's default chat model.
          */
         RetrievalSettings: {
             /**
@@ -3102,6 +3132,19 @@ export interface components {
             kinds?: null | string[];
             /** @description Whether results carry their text with the matched terms marked. */
             highlight?: boolean;
+            /** @description The rerank model (`model@instance@provider`) whose scores replace the vector similarity; none by default (FR-RET-005, FR-MOD-017). */
+            rerankModel?: null | string;
+            /** @description Whether a follow-up question is rewritten, with the conversation's last turns, into one that stands alone (FR-RET-010). */
+            multiTurn?: boolean;
+            /** @description Whether a model picks up to eight key terms of the question, which the keyword search adds (FR-RET-012). */
+            keywordAnalysis?: boolean;
+            /** @description The languages the question is also translated into and searched in, as language tags (FR-RET-012); none by default. */
+            crossLanguages?: null | string[];
+            metadataFilter?: null | components["schemas"]["MetadataFilterSettings"];
+            /** @description Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014). */
+            expandParents?: boolean;
+            /** @description The chat model of the steps that call one (`model@instance@provider`); the workspace's default when not set. */
+            queryModel?: null | string;
         };
         /** @description What every step of one retrieval did, for retrieval testing and telemetry. */
         RetrievalTrace: {
@@ -3131,6 +3174,13 @@ export interface components {
             candidates: number | string;
             /** @description What it reported, such as a fallback it took. */
             notes: string[];
+        };
+        /** @description A turn of the conversation a question follows, for the multi-turn rewrite. */
+        RetrievalTurn: {
+            /** @description `user` or `assistant`. */
+            role: string;
+            /** @description What was said. */
+            text: string;
         };
         /** @description Sets the default model for a capability. */
         SetDefaultModelRequest: {

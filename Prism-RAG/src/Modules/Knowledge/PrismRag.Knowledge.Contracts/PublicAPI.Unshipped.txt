@@ -449,6 +449,8 @@ PrismRag.Knowledge.Contracts.SearchableDataset.Id.get -> PrismRag.SharedKernel.I
 PrismRag.Knowledge.Contracts.SearchableDataset.Id.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Language.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Language.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.MetadataFields.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.MetadataFieldDefinition!>!
+PrismRag.Knowledge.Contracts.SearchableDataset.MetadataFields.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.get -> int

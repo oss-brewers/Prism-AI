@@ -2194,6 +2194,7 @@ const PrismRag.Abstractions.Search.IndexFields.ParentId = "parent_id" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Positions = "positions" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Priority = "priority" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Questions = "questions" -> string!
+const PrismRag.Abstractions.Search.IndexFields.Share = "priority_share" -> string!
 const PrismRag.Abstractions.Search.IndexFields.SourceUrl = "source_url" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Sparse = "sparse" -> string!
 const PrismRag.Abstractions.Search.IndexFields.Summary = "summary" -> string!

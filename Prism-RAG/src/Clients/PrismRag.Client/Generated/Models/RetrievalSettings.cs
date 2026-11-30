@@ -8,11 +8,21 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. A settingof a later step (rewriting, expansion, metadata filters, a rerank model) arrives with the work package of its step.
+    /// The settings of one retrieval (design document 06, section 1.1), each with the default the design gives. The stepsthat call a chat model (the multi-turn rewrite, keyword analysis, cross-language expansion, an automatic metadatafilter) use string? RetrievalSettings.QueryModel, or the workspace&apos;s default chat model.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class RetrievalSettings : IParsable
     {
+        /// <summary>The languages the question is also translated into and searched in, as language tags (FR-RET-012); none by default.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? CrossLanguages { get; set; }
+#nullable restore
+#else
+        public List<string> CrossLanguages { get; set; }
+#endif
+        /// <summary>Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014).</summary>
+        public bool? ExpandParents { get; set; }
         /// <summary>The fusion strategy of a store that does not fuse: `weighted-sum`, `rrf` or a plugin&apos;s id (FR-RET-009).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -23,6 +33,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>Whether results carry their text with the matched terms marked.</summary>
         public bool? Highlight { get; set; }
+        /// <summary>Whether a model picks up to eight key terms of the question, which the keyword search adds (FR-RET-012).</summary>
+        public bool? KeywordAnalysis { get; set; }
         /// <summary>The weight of keyword similarity in the relevance, from 0 to 1; the vector weight is the rest (FR-RET-002).</summary>
         public double? KeywordWeight { get; set; }
         /// <summary>The kinds of chunk to search, as the index names them; null for every kind.</summary>
@@ -33,8 +45,34 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> Kinds { get; set; }
 #endif
+        /// <summary>The metadataFilter property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.MetadataFilterSettings? MetadataFilter { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.MetadataFilterSettings MetadataFilter { get; set; }
+#endif
+        /// <summary>Whether a follow-up question is rewritten, with the conversation&apos;s last turns, into one that stands alone (FR-RET-010).</summary>
+        public bool? MultiTurn { get; set; }
+        /// <summary>The chat model of the steps that call one (`model@instance@provider`); the workspace&apos;s default when not set.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? QueryModel { get; set; }
+#nullable restore
+#else
+        public string QueryModel { get; set; }
+#endif
         /// <summary>How many candidates the ranking step scores, from 1 to 1,024 (FR-RET-004).</summary>
         public int? RerankCandidates { get; set; }
+        /// <summary>The rerank model (`model@instance@provider`) whose scores replace the vector similarity; none by default (FR-RET-005, FR-MOD-017).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? RerankModel { get; set; }
+#nullable restore
+#else
+        public string RerankModel { get; set; }
+#endif
         /// <summary>The relevance below which a result is dropped, from 0 to 1 (FR-RET-003).</summary>
         public double? SimilarityThreshold { get; set; }
         /// <summary>How many results are returned, from 1 to int RetrievalSettings.RerankCandidates (FR-RET-004).</summary>
@@ -57,11 +95,18 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "crossLanguages", n => { CrossLanguages = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "expandParents", n => { ExpandParents = n.GetBoolValue(); } },
                 { "fusion", n => { Fusion = n.GetStringValue(); } },
                 { "highlight", n => { Highlight = n.GetBoolValue(); } },
+                { "keywordAnalysis", n => { KeywordAnalysis = n.GetBoolValue(); } },
                 { "keywordWeight", n => { KeywordWeight = n.GetDoubleValue(); } },
                 { "kinds", n => { Kinds = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "metadataFilter", n => { MetadataFilter = n.GetObjectValue<global::PrismRag.Client.Generated.Models.MetadataFilterSettings>(global::PrismRag.Client.Generated.Models.MetadataFilterSettings.CreateFromDiscriminatorValue); } },
+                { "multiTurn", n => { MultiTurn = n.GetBoolValue(); } },
+                { "queryModel", n => { QueryModel = n.GetStringValue(); } },
                 { "rerankCandidates", n => { RerankCandidates = n.GetIntValue(); } },
+                { "rerankModel", n => { RerankModel = n.GetStringValue(); } },
                 { "similarityThreshold", n => { SimilarityThreshold = n.GetDoubleValue(); } },
                 { "topN", n => { TopN = n.GetIntValue(); } },
             };
@@ -73,11 +118,18 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfPrimitiveValues<string>("crossLanguages", CrossLanguages);
+            writer.WriteBoolValue("expandParents", ExpandParents);
             writer.WriteStringValue("fusion", Fusion);
             writer.WriteBoolValue("highlight", Highlight);
+            writer.WriteBoolValue("keywordAnalysis", KeywordAnalysis);
             writer.WriteDoubleValue("keywordWeight", KeywordWeight);
             writer.WriteCollectionOfPrimitiveValues<string>("kinds", Kinds);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.MetadataFilterSettings>("metadataFilter", MetadataFilter);
+            writer.WriteBoolValue("multiTurn", MultiTurn);
+            writer.WriteStringValue("queryModel", QueryModel);
             writer.WriteIntValue("rerankCandidates", RerankCandidates);
+            writer.WriteStringValue("rerankModel", RerankModel);
             writer.WriteDoubleValue("similarityThreshold", SimilarityThreshold);
             writer.WriteIntValue("topN", TopN);
         }

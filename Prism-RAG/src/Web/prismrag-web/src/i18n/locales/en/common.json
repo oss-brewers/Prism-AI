@@ -33,5 +33,36 @@
     "setUp": "Set up models",
     "default": "{{name}} (default)",
     "choose": "Choose a model"
+  },
+  "retrievalOptions": {
+    "legend": "More retrieval settings",
+    "rerankModel": "Rerank model",
+    "queryModel": "Model of the query steps",
+    "modelHint": "As model@instance@provider; leave it empty for none, or for the default chat model.",
+    "multiTurn": "Rewrite follow-up questions",
+    "keywordAnalysis": "Keyword analysis",
+    "expandParents": "Return the parents of child chunks",
+    "highlight": "Highlight the matched terms",
+    "crossLanguages": "Also search in these languages",
+    "listHint": "Separated by commas, such as de, fr.",
+    "kinds": "Kinds of chunk",
+    "kindsHint": "Separated by commas, such as text, table; leave it empty for every kind.",
+    "filterMode": "Metadata filter",
+    "modes": {
+      "none": "None",
+      "manual": "Manual",
+      "auto": "Automatic",
+      "semi": "Semi-automatic"
+    },
+    "logic": "Combine the conditions",
+    "logics": {
+      "and": "All must hold",
+      "or": "Any may hold"
+    },
+    "conditions": "Conditions",
+    "conditionsHint": "One a line, as key operator value, such as year ≥ 2024 or department in [\"Finance\",\"Legal\"].",
+    "filterFields": "Fields the model may filter on",
+    "invalidConditions": "Write each condition as key operator value, with an operator of the list.",
+    "invalidFields": "Name at least one field."
   }
 }

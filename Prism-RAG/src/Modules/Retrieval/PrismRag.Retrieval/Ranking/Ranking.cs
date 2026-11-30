@@ -298,6 +298,9 @@ internal sealed record RankingCandidate(IndexRecord Record, ReadOnlyMemory<float
 /// <summary>A ranked record with the parts of its relevance.</summary>
 internal sealed record RankedRecord(IndexRecord Record, double Relevance, double KeywordSimilarity, double SemanticSimilarity, double Features)
 {
+    /// <summary>The texts of the child chunks a parent result stands for, which its highlight marks (design document 06, section 10).</summary>
+    public IReadOnlyList<string> MatchedSpans { get; init; } = [];
+
     /// <summary>The dataset priority of the record, which breaks ties.</summary>
     public double Priority => RankFeatureScorer.Number(Record.Fields.GetValueOrDefault(IndexFields.Priority));
 

@@ -250,7 +250,8 @@ Large workspaces may be given a dedicated collection by an operator setting; thi
 | `summary` | Text(lang) | Contextual summary |
 | `tags` | Keyword[] | Tags |
 | `tag_features` | Json (map tag → weight) | Rank feature |
-| `priority` | Float | Dataset retrieval priority, times the chunk's own share where it gives one (the references of a paper, design 05, section 8.3); rank feature |
+| `priority` | Float | Dataset retrieval priority when indexed; ranking uses the dataset's priority as it is now (design 06, section 2) |
+| `priority_share` | Float | The chunk's own share of its dataset's priority, written only when below 1 (the references of a paper, design 05, section 8.3); ranking multiplies the dataset's current priority by it; rank feature |
 | `available` | Boolean | Chunk enabled and document enabled; false for the parent of child chunks, which is read by id and never searched (design 05, section 8.1, step 7) |
 | `pages` | Integer[] | Page numbers |
 | `positions` | Json | Bounding boxes per page |

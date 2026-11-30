@@ -21,11 +21,19 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
             return [];
         }
 
-        return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)))
+        var found = await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)))
             .AsNoTracking()
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. found.Select(dataset => dataset.Searchable with { MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment) })];
     }
+
+    // The metadata fields of a dataset, as filters name them: those it generates, and the built-in ones it fills.
+    private static IReadOnlyList<MetadataFieldDefinition> MetadataFieldsOf(EnrichmentSettings? enrichment) =>
+        [
+            .. enrichment?.MetadataFields ?? [],
+            .. (enrichment?.BuiltInMetadata ?? []).Select(name => new MetadataFieldDefinition(name, name == "update_time" ? "date" : "text")),
+        ];
 
     public async Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
     {

@@ -29,6 +29,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public UntypedNode Documents { get; set; }
 #endif
+        /// <summary>The conversation&apos;s turns before the question, oldest first, for the multi-turn rewrite.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::PrismRag.Client.Generated.Models.RetrievalTurn>? History { get; set; }
+#nullable restore
+#else
+        public List<global::PrismRag.Client.Generated.Models.RetrievalTurn> History { get; set; }
+#endif
         /// <summary>True to return what every step did (design document 06, section 1).</summary>
         public bool? IncludeTrace { get; set; }
         /// <summary>How many ranked results to skip, for the pages after the first (FR-RET-017).</summary>
@@ -69,6 +77,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "datasets", n => { Datasets = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "documents", n => { Documents = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "history", n => { History = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RetrievalTurn>(global::PrismRag.Client.Generated.Models.RetrievalTurn.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "includeTrace", n => { IncludeTrace = n.GetBoolValue(); } },
                 { "offset", n => { Offset = n.GetIntValue(); } },
                 { "question", n => { Question = n.GetStringValue(); } },
@@ -84,6 +93,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<UntypedNode>("datasets", Datasets);
             writer.WriteObjectValue<UntypedNode>("documents", Documents);
+            writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RetrievalTurn>("history", History);
             writer.WriteBoolValue("includeTrace", IncludeTrace);
             writer.WriteIntValue("offset", Offset);
             writer.WriteStringValue("question", Question);

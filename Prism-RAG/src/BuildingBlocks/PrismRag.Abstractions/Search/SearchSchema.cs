@@ -174,6 +174,9 @@ public static class IndexFields
     /// <summary>Document and chunk metadata.</summary>
     public const string Metadata = "metadata";
 
+    /// <summary>A record's share of its dataset's priority, under 1 for a record that ranks itself lower, such as a paper's references.</summary>
+    public const string Share = "priority_share";
+
     /// <summary>The link back to the source.</summary>
     public const string SourceUrl = "source_url";
 
@@ -549,6 +552,7 @@ public static class ChunkCollection
         FieldSpec.Keyword(IndexFields.Tags, isArray: true),
         FieldSpec.Json(IndexFields.TagFeatures),
         FieldSpec.Float(IndexFields.Priority),
+        FieldSpec.Float(IndexFields.Share),
         FieldSpec.Boolean(IndexFields.Available),
         FieldSpec.Integer(IndexFields.Pages, isArray: true),
         FieldSpec.Json(IndexFields.Positions),

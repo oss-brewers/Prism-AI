@@ -22,7 +22,7 @@ import { Link, useParams } from 'react-router';
 import { count } from '@/api/datasets';
 import { fieldErrors, messageOf } from '@/api/hooks';
 import { useRetrieval, type RankedChunk, type RetrievalRequest, type RetrievalResponse } from '@/api/retrieval';
-import { EmptyState, ErrorState } from '@/components';
+import { EmptyState, ErrorState, RetrievalOptions, inputsOf, optionProblems, settingsOf } from '@/components';
 
 import { DatasetNavigation } from './DatasetPages';
 
@@ -212,8 +212,9 @@ function Trace({ response }: { readonly response: RetrievalResponse }) {
 }
 
 /**
- * Retrieval testing (FR-RET-020): a question over the dataset with the threshold, keyword weight, candidates, top N and
- * fusion as controls. A change of a control retrieves again once it has settled; each result shows its three scores and
+ * Retrieval testing (FR-RET-020): a question over the dataset with every setting of design 06 §1.1 as a control: the
+ * threshold, keyword weight, candidates, top N and fusion, and the rerank model, the query steps, the metadata filter,
+ * parent expansion, the kinds and highlighting. A change of a control retrieves again once it has settled; each result shows its three scores and
  * feature boost, its highlighted text, its document and pages, and leads to the document's chunks; the trace shows the
  * analysed query and what every step did.
  */
@@ -231,11 +232,12 @@ export function RetrievalTestPage() {
     topN: String(defaults.topN),
   });
   const [withTrace, setWithTrace] = useState(false);
+  const [options, setOptions] = useState(inputsOf(undefined));
   const found = problems(controls);
-  const valid = Object.keys(found).length === 0;
+  const valid = Object.keys(found).length === 0 && Object.keys(optionProblems(options)).length === 0;
   const request: RetrievalRequest | undefined =
     question.trim().length > 0 && valid
-      ? { question, datasets: [datasetId], settings: { ...controls }, includeTrace: withTrace }
+      ? { question, datasets: [datasetId], settings: { ...controls, ...settingsOf(options) }, includeTrace: withTrace }
       : undefined;
   const settled = useDebounced(request, retrievalDebounceMs);
   const retrieval = useRetrieval(settled);
@@ -309,6 +311,7 @@ export function RetrievalTestPage() {
           }}
         />
       </div>
+      <RetrievalOptions value={options} onChange={setOptions} errors={serverErrors} />
       {retrieval.isFetching ? <Spinner label={t('retrieval.searching')} /> : null}
       {retrieval.error ? <ErrorState title={t('retrieval.failed')} message={messageOf(retrieval.error)} /> : null}
       {retrieval.data?.chunks.length === 0 ? <EmptyState title={t('retrieval.empty')} /> : null}

@@ -48,11 +48,13 @@ public static class RetrievalModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Pipeline);
         services.TryAddSingleton<QueryEmbeddingCache>();
+        services.TryAddSingleton<QueryModelCache>();
+        services.TryAddScoped<QueryModelCalls>();
         services.TryAddSingleton<RetrievalMetrics>();
         services.TryAddEnumerable(
         [
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ScopeStep>(),
-            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RewriteStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MultiTurnRewriteStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MetadataFilterStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, QueryAnalysisStep>(),
@@ -60,7 +62,7 @@ public static class RetrievalModule
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, GenerationGuardStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RankingStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ThresholdAndPageStep>(),
-            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpandStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ParentExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ShapeResultsStep>(),
         ]);
         services.TryAddScoped<RetrievalPipeline>();

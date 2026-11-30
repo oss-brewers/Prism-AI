@@ -1,6 +1,6 @@
 # Model providers
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); the OpenAI, OpenAI-compatible and Ollama provider plugins are available (WP-2.5, WP-2.6); the model resolver and the gateway that meters, traces, redacts and rate-limits every call exist inside the platform (WP-2.2, WP-2.3); usage reports are available (WP-2.7); resilience, the settings pages and the CLI arrive with WP-2.8 and WP-2.9 (release R1); rerank with WP-5.10 (R2); more providers, model groups and balances with WP-9.5 (R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — the catalogue, provider instances, connection checks, the models of an instance and the default models exist as API routes (WP-2.1); the OpenAI, OpenAI-compatible and Ollama provider plugins are available (WP-2.5, WP-2.6); the model resolver and the gateway that meters, traces, redacts and rate-limits every call exist inside the platform (WP-2.2, WP-2.3); usage reports are available (WP-2.7); resilience, the settings pages and the CLI arrive with WP-2.8 and WP-2.9 (release R1); the HTTP rerank provider (WP-5.10, R2); more providers, model groups and balances with WP-9.5 (R3)
 
 ## In short
 
@@ -118,7 +118,7 @@ A **model group** is an ordered list of models used as a failover chain: if the 
 | OpenAI | Chat, embedding, speech-to-text, text-to-speech; settings `organisation`, `project`, `timeoutSeconds`, `requestsPerMinute`, `tokensPerMinute`; a catalogue of known models with their capabilities and context sizes | Available (WP-2.5) |
 | OpenAI-compatible (vLLM, LM Studio, LocalAI, gateways and routers) | Chat, embedding; requires a base URL, key optional; per-instance switches `supportsTools`, `supportsJsonSchema`, `streamUsage` (when off, usage is estimated and marked approximate), `reasoningTagStyle` (`none`, `think` or `reasoning`); an endpoint without a model listing gets its models added by hand | Available (WP-2.5) |
 | Ollama | Chat, embedding; base URL `http://localhost:11434` unless set, no key unless a proxy asks for one; models listed from the local server with what each can do, context size and width from model info; settings `timeoutSeconds` (300 by default), `requestsPerMinute`, `tokensPerMinute` | Available (WP-2.6) |
-| Generic HTTP rerank (Cohere-, Jina-, Voyage-style and text-embeddings-inference) | Rerank | WP-5.10 (R2) |
+| Generic HTTP rerank (Cohere-, Jina-, Voyage-style and text-embeddings-inference) | Rerank; provider `rerank-http`; requires a base URL (the request goes to `<base URL>/rerank`), key optional; setting `dialect` (`cohere`, the default, `jina`, `voyage` or `tei`) and `timeoutSeconds`; models are added by hand; scores outside 0–1 are mapped into it, keeping their order | Available (WP-5.10) |
 | Azure OpenAI / Azure AI Foundry | Chat, embedding, speech; key or managed identity; deployments as models | WP-9.5 (R3) |
 | Anthropic | Chat with tools, vision and reasoning | WP-9.5 (R3) |
 | Google Gemini | Chat, embedding, vision | WP-9.5 (R3) |

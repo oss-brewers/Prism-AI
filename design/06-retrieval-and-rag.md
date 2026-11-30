@@ -50,14 +50,17 @@ The sketch is the module's view. A plugin step sees the stable `RetrievalContext
 | `keywordWeight` | 0.7 | 0–1 (vector weight = 1 − value) |
 | `rerankCandidates` | 64 | 1–1,024 |
 | `topN` | 8 | 1–`rerankCandidates` |
-| `rerankModel` | none | any enabled rerank model |
+| `rerankModel` | none | any enabled rerank model (`model@instance@provider`) |
+| `queryModel` | the workspace's default chat model | any enabled chat model; answers the model-backed steps of sections 3 and 4 |
 | `fusion` | `weighted-sum` | `weighted-sum`, `rrf`, plugin ids |
 | `multiTurn`, `keywordAnalysis` | off | — |
-| `crossLanguages` | none | language list |
-| `metadataFilter` | none | manual, auto, semi-auto |
+| `crossLanguages` | none | up to 8 language codes |
+| `metadataFilter` | none | `mode` manual, auto or semi; `logic` `and` or `or`; `conditions` (manual, at least one); `fields` (semi, at least one) |
 | `expandParents` | on | — |
 | `kinds` | every kind | a subset of the kinds the index names (`text`, `child`, `table`, `figure`, …) |
 | `highlight` | on | — |
+
+The request also carries `history`, the conversation before the question as `{ role, text }` turns, which the multi-turn rewrite reads; the completion service passes the last 6 turns of the conversation. A setting out of range, a manual filter without a condition or with an unknown operator, and a semi-automatic filter without a field are refused with a validation problem naming the setting.
 
 ## 2. Scope and permissions (step 100)
 
@@ -80,6 +83,8 @@ All three are optional, model-backed, run concurrently where independent, and ar
 
 Failure of any of these degrades gracefully: the step is skipped and recorded in the trace.
 
+Keyword analysis and cross-language expansion are one step, `ExpansionStep` (300), whose two calls run at once. The key terms join the keyword query at the weight of its strongest term, and the terms of each translation, analysed in the language's analyser, at the mean weight of its terms; minimum-should-match is scaled by the share of the original terms, so that a record matching the question alone is still recalled. The terms widen recall only: keyword similarity in ranking (section 8) is computed over the analysed question, so a record that matches only an added term scores on its vector similarity. The dense leg embeds the working query; the mean of variant vectors is not offered (a multilingual embedding model is assumed). A model's answer is read as JSON: a question, a list of terms, or a map of language to translation; an answer that does not parse is a failure of the step.
+
 ## 4. Metadata filtering (step 400)
 
 | Mode | Method |
@@ -90,7 +95,9 @@ Failure of any of these degrades gracefully: the step is skipped and recorded in
 
 Operators: `=`, `≠`, `contains`, `not contains`, `starts with`, `ends with`, `in`, `not in`, `>`, `≥`, `<`, `≤`, `is empty`, `is not empty`. Typed comparison follows the field type (text, number, date, boolean, list).
 
-Execution: with `FilterPushdown` the filter runs in the store on the flattened `metadata` fields. Otherwise the Knowledge module resolves the conditions to document ids from the relational `documents.metadata` (GIN-indexed) and the filter becomes `document_id in (…)`, bounded by a safety limit.
+The field catalogue is the datasets' metadata fields: those the enrichment stage generates, with their types (design 05, section 9), and the built-in fields it fills (`update_time` a date, the others text). A condition is the field `metadata.<key>` of the portable filter; a manual condition on a field none of the datasets has refuses the retrieval with a validation problem, while a model's condition on one means no filter. The automatic modes are skipped when the datasets have no field, and the prompt offers each field with up to 20 of its values.
+
+Execution: with `FilterPushdown` the filter joins the scope's filter and runs in the store on the flattened `metadata` fields. Otherwise the filter is kept for the candidates: recall fetches the window as usual and keeps the records the filter, evaluated in memory over each record's `metadata`, matches, with the same typed comparison; the relaxed pass is not run, since an empty result is then the filter's answer. The two paths give the same results, which a component test holds. Resolving the conditions to document ids from a relational `documents.metadata` was the original plan; it was dropped because the index records already carry the metadata, and the resolution would have added a Knowledge contract and a second copy to keep current.
 
 ## 5. Query analysis (step 500)
 
@@ -140,14 +147,16 @@ keywordSim(q, c) = Σ_{t ∈ T_q} w_q(t) · min(1, c(t) / 6) / Σ_{t ∈ T_q} w_
 
 where `c(t)` is the weighted count of `t` in `T_c`. A term matches in proportion to its count up to the saturation count of 6 (a setting), so that the field multipliers count: one match in `questions` counts in full, one in `keywords` five sixths, one in the body a sixth, and a term repeated in the body counts more than one mentioned once. A record that matches every term to saturation scores 1. Without the saturation the multipliers would not change the score, since membership alone decides it.
 
-**Semantic similarity.** `cosine(v_q, v_c)` from the stored vector (returned with candidates or fetched by id). With a rerank model, `semanticSim` is the model's score normalised to 0–1 for the candidate set; documents are sent in batches within the model's token limit, using `IndexText` truncated to the limit.
+**Semantic similarity.** `cosine(v_q, v_c)` from the stored vector (returned with candidates or fetched by id). With a rerank model, `semanticSim` is the model's score normalised to 0–1 for the candidate set; documents are sent in batches within the model's token limit, using `IndexText` truncated to the limit. The rerank call is the model module's `RerankInvoker` under the feature `retrieval.rerank`, with a token estimate of a third of the characters; a model that cannot be resolved, fails or takes longer than its timeout leaves the hybrid scores, with a note in the trace. A provider's raw scores outside 0–1 are mapped through the logistic function, which keeps their order.
 
 **Rank features.**
 
 ```
 tagScore(q, c)  = Σ_t q_t · c_t / (‖q‖ · ‖c‖)        // q_t: tag weights inferred for the query; c_t: chunk tag_features; 0 when either is empty
-features(c)     = 10 × tagScore(q, c) + priority(dataset(c))
+features(c)     = 10 × tagScore(q, c) + priority(dataset(c)) × share(c)
 ```
+
+`share(c)` is the record's `priority_share` (design 02, section 5.2), 1 when it has none; the priority is the dataset's as it is now.
 
 **Final relevance.**
 
@@ -167,7 +176,7 @@ Query tag weights are obtained by retrieving the nearest tagged examples for the
 
 | Expansion | Rule |
 |---|---|
-| **Parent** | Each `child` result is replaced by its parent chunk; several children of one parent collapse into one result with the highest relevance; matched child spans are kept for highlighting |
+| **Parent** | Each `child` result is replaced by its parent chunk, read by id (the parent is not searchable, design 05, section 8.1); several children of one parent collapse into one result at the place and with the relevance of the best child; the children's texts are kept as matched spans, and the parent's highlighting marks each of them where it stands whole in the parent, as well as the query terms With `expandParents` off, children are returned as they are |
 | **Structure** | When a document has a page index or tree and the option is on, a result may be widened to its enclosing section, within a per-result token budget |
 | **Graph** | When a graph exists and the option is on, entities recognised in the query contribute the source chunks of their strongest neighbours as extra results marked `via: graph`, capped at 25 % of `topN` |
 | **Neighbours** | Optional *n* chunks before and after each result from the same document (ordered scan), used by the deep-read tool |

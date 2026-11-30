@@ -35,7 +35,15 @@ import { useSessionStore } from '@/api/client';
 import { count, useDatasets, type Dataset } from '@/api/datasets';
 import { fieldErrors, messageOf } from '@/api/hooks';
 import { useDefaultModels, useUsableModels } from '@/api/models';
-import { EmptyState, ErrorState, ModelSelector } from '@/components';
+import {
+  EmptyState,
+  ErrorState,
+  ModelSelector,
+  RetrievalOptions,
+  inputsOf,
+  optionProblems,
+  settingsOf,
+} from '@/components';
 
 import { AssistantAvatar } from './AssistantAvatar';
 
@@ -171,6 +179,7 @@ function SettingsForm({
   const [chosen, setChosen] = useState<readonly string[]>(assistant.datasets.map(String));
   const [systemPrompt, setSystemPrompt] = useState(assistant.systemPrompt);
   const [variables, setVariables] = useState<readonly PromptVariable[]>(assistant.variables);
+  const [options, setOptions] = useState(inputsOf(assistant.retrieval));
   const [retrieval, setRetrieval] = useState<Record<RetrievalField, string>>({
     similarityThreshold: text(assistant.retrieval.similarityThreshold ?? 0.2),
     keywordWeight: text(assistant.retrieval.keywordWeight ?? 0.7),
@@ -229,6 +238,10 @@ function SettingsForm({
       found['retrieval.topN'] = t('settings.range', { min: 1, max: Number.isInteger(candidates) ? candidates : 1024 });
     }
 
+    for (const [name, message] of Object.entries(optionProblems(options))) {
+      found[`retrieval.${name}`] = t(message, { ns: 'common' });
+    }
+
     const keys = variables.map((variable) => variable.key);
     if (keys.some((key) => !isVariableKey(key))) found.variables = t('settings.variableInvalid');
     else if (new Set(keys).size !== keys.length) found.variables = t('settings.variableDuplicate');
@@ -265,6 +278,7 @@ function SettingsForm({
         keywordWeight: Number(retrieval.keywordWeight),
         rerankCandidates: Number(retrieval.rerankCandidates),
         topN: Number(retrieval.topN),
+        ...settingsOf(options),
       },
       emptyResponse: emptyResponse || null,
       features: { ...assistant.features, citations },
@@ -489,6 +503,15 @@ function SettingsForm({
               </Field>
             ))}
           </div>
+          <RetrievalOptions
+            value={options}
+            onChange={setOptions}
+            errors={Object.fromEntries(
+              Object.entries(errors)
+                .filter(([key]) => key.startsWith('retrieval.'))
+                .map(([key, message]) => [key.slice('retrieval.'.length), message]),
+            )}
+          />
           <Field label={t('settings.emptyResponse')} hint={t('settings.emptyResponseHint')} {...field('emptyResponse')}>
             <Textarea
               value={emptyResponse}

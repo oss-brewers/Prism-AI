@@ -395,25 +395,33 @@
 | `PrismRag.Conformance` | `RerankModelConformanceTests<TFixture>` (`TCK-MODEL-RERANK`) | One score per document, order independence, empty input, error mapping |
 | `PrismRag.Plugins.Models.RerankHttp` | `HttpRerankProviderPlugin : IRerankModelFactory` | Dialects for common rerank HTTP APIs and text-embeddings-inference; score normalisation |
 | `PrismRag.Retrieval` | `MultiTurnRewriteStep` (200) | Structured-output rewrite with last 6 turns; unchanged when self-contained; cached |
-| | `KeywordAnalysisStep`, `CrossLanguageStep` (300) | Up to 8 key terms; translations as `QueryVariant`s; concurrent; graceful skip on failure |
-| | `MetadataFilterStep` (400) | Manual conditions → `Filter`; automatic and semi-automatic via structured output over the field catalogue; validation; push-down or document-id resolution through `IMetadataResolver` (Knowledge contract) |
+| | `ExpansionStep` (300) | Keyword analysis (up to 8 key terms) and cross-language translations as `QueryVariant`s, the two calls concurrent; graceful skip on failure; the terms join the lexical query in recall only |
+| | `QueryModelCalls`, `QueryModelCache` | The model of the query steps (`queryModel` or the workspace default) under the feature `retrieval.<step>`; answers cached 10 minutes by model, prompt and input |
+| | `MetadataFilterStep` (400) | Manual conditions → `Filter`; automatic and semi-automatic via structured output over the field catalogue; validation; push-down, or a post-filter over the candidates evaluated in memory by `FilterEvaluator` |
 | | `MetadataConditionTranslator` | Operators and typed comparison |
-| | `RankingStep` update | Uses `RerankInvoker` when a rerank model is set |
+| | `RankingStep` update | Uses `RerankInvoker` when a rerank model is set; the dataset's current priority times the record's `priority_share` |
 | | `ParentExpansionStep` (1000) | Child → parent replacement with de-duplication and matched spans |
-| `PrismRag.Knowledge` | `MetadataResolver` | Conditions → document ids from `documents.metadata` (GIN), bounded |
+| `PrismRag.Retrieval.Contracts` | `RetrievalSettings`, `MetadataFilterSettings`, `MetadataCondition`, `RetrievalTurn`; `RetrievalRequest.History` | The settings of design 06 §1.1 with their checks; the conversation the multi-turn rewrite reads |
+| `PrismRag.Knowledge` | `DatasetCatalog` update | `SearchableDataset.MetadataFields`: the dataset's generated metadata fields and the built-in ones its enrichment fills |
+| `PrismRag.Ingestion` | Index mapper update | Writes `priority_share` when a chunk gives a share below 1 (design 02 §5.2) |
+| `PrismRag.Conversations` | `CompletionService` update | Passes the last 6 turns as the history |
+| `prismrag-web` | `RetrievalOptions` | The settings beyond the numbers on the retrieval-test page and in the assistant settings; conditions one a line as `key operator value` |
 
 **Tests** — `PrismRag.Retrieval.Tests`, plugin tests
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `HttpRerankConformance` | Conformance | derives the kit per dialect |
+| `CohereRerankConformance`, `JinaRerankConformance`, `VoyageRerankConformance`, `TeiRerankConformance` | Conformance | derive the kit per dialect against a scripted HTTP server |
+| `HttpRerankProviderTests` | Unit | the request carries the model, the key and the limits of its dialect · the instance is checked and lists no models · an answer not of the dialect fails for good · an unreachable server is transient |
 | `MultiTurnRewriteStepTests` | Unit (scripted model) | follow-up rewritten using history · self-contained question unchanged · no history → skipped · model failure → skipped with trace note |
 | `KeywordAnalysisStepTests`, `CrossLanguageStepTests` | Unit | terms added to the lexical query with boost · translations become variants OR-combined · failure degrades gracefully |
 | `MetadataConditionTranslatorTests` | Unit | every operator for text, number, date, boolean and list fields · `and`/`or` logic · unknown field rejected |
-| `MetadataFilterStepTests` | Component | manual `year ≥ 2024` excludes older documents · automatic extracts the same condition from "reports since 2024" (scripted) · semi-automatic restricted to chosen fields · invalid model output → no filter · push-down path and resolver path return identical results |
-| `RerankRankingTests` | Component (scripted reranker) | order follows `kw × keyword + (1 − kw) × rerank` · timeout falls back to hybrid ranking |
+| `MetadataFilterStepTests` | Component | manual `year ≥ 2024` excludes older documents · automatic extracts the same condition from "reports since 2024" (scripted) · semi-automatic restricted to chosen fields · invalid model output → no filter · push-down path and in-memory path return identical results · manual condition on an unknown field refused · datasets without fields skip the automatic filter |
+| `RerankRankingTests` | Component (scripted reranker) | order follows `kw × keyword + (1 − kw) × rerank` · timeout or failure falls back to hybrid ranking · a record's share lowers its dataset's current priority |
 | `ParentExpansionStepTests` | Unit | child hit returns parent once · several children of one parent collapse with highest score · matched spans kept |
-| `RetrievalFullPipelineTests` | Integration | all steps on `search.postgres` with the fixture corpus |
+| `RetrievalSettingsTests` | Unit | the new settings are checked |
+| `RetrievalFullPipelineTests` | Integration (in `PrismRag.Ingestion.Tests`) | all steps on `search.postgres` with the fixture corpus |
+| `RetrievalOptionsTests`, `RetrievalTestPageTests` (web) | Unit | conditions parsed with the longest operator · inputs to settings and back · the problems of the manual and semi-automatic modes · the controls change the settings, accessibly · the settings reach the request |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`, `test-integration`
 
