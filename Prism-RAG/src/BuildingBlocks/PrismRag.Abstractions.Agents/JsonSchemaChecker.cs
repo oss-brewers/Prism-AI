@@ -13,14 +13,20 @@ namespace PrismRag.Abstractions.Agents;
 public static class JsonSchemaChecker
 {
     /// <summary>The faults of a value; none when it meets the schema.</summary>
-    public static IReadOnlyList<string> Check(JsonElement schema, JsonElement value)
+    public static IReadOnlyList<string> Check(JsonElement schema, JsonElement value) => Check(schema, value, deferred: null);
+
+    /// <summary>
+    /// The faults of a value; none when it meets the schema. A value the predicate defers, such as a reference a canvas
+    /// resolves when it runs, is not checked against its schema here, only against a schema that allows nothing.
+    /// </summary>
+    public static IReadOnlyList<string> Check(JsonElement schema, JsonElement value, Func<JsonElement, bool>? deferred)
     {
         var faults = new List<string>();
-        Check(schema, value, string.Empty, faults);
+        Check(schema, value, string.Empty, faults, deferred);
         return faults;
     }
 
-    private static void Check(JsonElement schema, JsonElement value, string path, List<string> faults)
+    private static void Check(JsonElement schema, JsonElement value, string path, List<string> faults, Func<JsonElement, bool>? deferred)
     {
         if (schema.ValueKind == JsonValueKind.False)
         {
@@ -28,7 +34,7 @@ public static class JsonSchemaChecker
             return;
         }
 
-        if (schema.ValueKind != JsonValueKind.Object)
+        if (schema.ValueKind != JsonValueKind.Object || (deferred is not null && deferred(value)))
         {
             return;
         }
@@ -54,10 +60,10 @@ public static class JsonSchemaChecker
         switch (value.ValueKind)
         {
             case JsonValueKind.Object:
-                CheckObject(schema, value, path, faults);
+                CheckObject(schema, value, path, faults, deferred);
                 break;
             case JsonValueKind.Array:
-                CheckArray(schema, value, path, faults);
+                CheckArray(schema, value, path, faults, deferred);
                 break;
             case JsonValueKind.String:
                 var length = new StringInfo(value.GetString()!).LengthInTextElements;
@@ -82,7 +88,7 @@ public static class JsonSchemaChecker
         }
     }
 
-    private static void CheckObject(JsonElement schema, JsonElement value, string path, List<string> faults)
+    private static void CheckObject(JsonElement schema, JsonElement value, string path, List<string> faults, Func<JsonElement, bool>? deferred)
     {
         var properties = schema.TryGetProperty("properties", out var declared) && declared.ValueKind == JsonValueKind.Object ? declared : default;
         if (schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
@@ -102,16 +108,16 @@ public static class JsonSchemaChecker
             var child = Child(path, property.Name);
             if (properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty(property.Name, out var propertySchema))
             {
-                Check(propertySchema, property.Value, child, faults);
+                Check(propertySchema, property.Value, child, faults, deferred);
             }
             else if (additional.ValueKind is JsonValueKind.False or JsonValueKind.Object)
             {
-                Check(additional, property.Value, child, faults);
+                Check(additional, property.Value, child, faults, deferred);
             }
         }
     }
 
-    private static void CheckArray(JsonElement schema, JsonElement value, string path, List<string> faults)
+    private static void CheckArray(JsonElement schema, JsonElement value, string path, List<string> faults, Func<JsonElement, bool>? deferred)
     {
         var count = value.GetArrayLength();
         if (Number(schema, "minItems") is { } fewest && count < fewest)
@@ -129,7 +135,7 @@ public static class JsonSchemaChecker
             var index = 0;
             foreach (var item in value.EnumerateArray())
             {
-                Check(items, item, Child(path, index.ToString(CultureInfo.InvariantCulture)), faults);
+                Check(items, item, Child(path, index.ToString(CultureInfo.InvariantCulture)), faults, deferred);
                 index++;
             }
         }

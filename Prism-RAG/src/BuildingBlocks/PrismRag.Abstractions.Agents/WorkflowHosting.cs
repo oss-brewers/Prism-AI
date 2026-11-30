@@ -257,8 +257,11 @@ public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatu
 /// <summary>Builds the graph of a run for a start, a resume or a recovery. <c>PrismRag.AI</c> implements it; a host calls it.</summary>
 public interface IWorkflowSource
 {
-    /// <summary>The workflow the reference names, built for the workspace.</summary>
-    ValueTask<Workflow> BuildAsync(WorkflowRef reference, WorkspaceId workspace, CancellationToken cancellationToken);
+    /// <summary>
+    /// The workflow the reference names, built for one execution of a run of the workspace. The run is named so that its
+    /// nodes can keep large values and start child runs under it; a workflow is built for one run and never shared.
+    /// </summary>
+    ValueTask<Workflow> BuildAsync(WorkflowRef reference, RunId run, WorkspaceId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>Told whenever a run comes to rest, at least once for each rest. <c>PrismRag.AI</c> implements it; a host calls it.</summary>

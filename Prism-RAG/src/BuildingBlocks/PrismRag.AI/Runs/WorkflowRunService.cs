@@ -70,7 +70,7 @@ internal sealed class WorkflowRunService(
     public Task CancelAsync(RunId run, CancellationToken cancellationToken) => Host.CancelAsync(run, CurrentWorkspace(), cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<Workflow> BuildAsync(WorkflowRef workflow, WorkspaceId workspace, CancellationToken cancellationToken)
+    public async ValueTask<Workflow> BuildAsync(WorkflowRef workflow, RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         if (!_sources.TryGetValue(workflow.Kind, out var source))
@@ -86,8 +86,13 @@ internal sealed class WorkflowRunService(
             throw new InvalidOperationException($"The definition '{workflow.DefinitionId}' is now {hash}, not the version {workflow.VersionHash} the run was started with.");
         }
 
+        // The environment's values are resolved for each execution and kept in memory, never in the run's state.
+        var environment = document.Variables.Environment.Count == 0 || services.GetService<IEnvironmentVariableSource>() is not { } values
+            ? EnvironmentVariables.Empty
+            : await values.ResolveAsync(workflow, workspace, document.Variables.Environment, cancellationToken).ConfigureAwait(false);
+
         // A workflow is owned by one run at a time, so every execution compiles its own.
-        return _compiler.CompileForRun(document, workspace, services).Workflow;
+        return _compiler.CompileForRun(document, workspace, services, new RunActivationContext(run, workspace, environment)).Workflow;
     }
 
     /// <inheritdoc />

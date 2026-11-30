@@ -545,7 +545,7 @@ public static class HostEventMapping { /* Map(WorkflowEvent) -> HostEventData(Ki
 [Flags] public enum WorkflowHostCapabilities { None = 0, ApprovalPolicies = 1, ExternalOperations = 2, Rerun = 4 }
 
 public interface IWorkflowSource                  // implemented by PrismRag.AI, called by a host: rebuilds the graph for a start, a resume or a recovery
-{ ValueTask<Workflow> BuildAsync(WorkflowRef reference, WorkspaceId workspace, CancellationToken ct); }
+{ ValueTask<Workflow> BuildAsync(WorkflowRef reference, RunId run, WorkspaceId workspace, CancellationToken ct); }   // built for that one run (WP-6.1)
 
 public interface IHostRunObserver                 // implemented by PrismRag.AI, called by a host at least once whenever a run comes to rest
 { ValueTask OnRestingAsync(HostRunState state, CancellationToken ct); }
@@ -568,7 +568,7 @@ public interface ICodeSandbox
 
 Tools are `Microsoft.Extensions.AI` `AITool` instances (normally `AIFunction`), so anything the ecosystem produces — including MCP tools from the official client — plugs in unchanged.
 
-Every method but `StartAsync` names the run's workspace as well as its id, as the other ports name the workspace of what they touch: a run of another workspace is, to the host, a run that does not exist, so it cannot be observed, answered or cancelled from there. A workflow host never sees a canvas, a module or a model. It is given a reference to a workflow and asks `IWorkflowSource` for the graph whenever it needs one, which is what lets a run resume in another process. It stores events in a serialisable form of its own; the public run events are projected from them by `PrismRag.AI`. It takes its checkpoint store from the container (`ICheckpointStore<JsonElement>`, which `PrismRag.AI` registers), so checkpoints have one format and one home under every host. The capabilities say what a host offers beyond the contract: approval policies set outside the workflow, an operations interface of its own, and reruns. Nothing in the platform depends on them.
+Every method but `StartAsync` names the run's workspace as well as its id, as the other ports name the workspace of what they touch: a run of another workspace is, to the host, a run that does not exist, so it cannot be observed, answered or cancelled from there. A workflow host never sees a canvas, a module or a model. It is given a reference to a workflow and asks `IWorkflowSource` for the graph whenever it needs one, naming the run the graph is for, which is what lets a run resume in another process; the graph's nodes keep large values and start child runs under that run, and the run's environment values are resolved into it in memory. It stores events in a serialisable form of its own; the public run events are projected from them by `PrismRag.AI`. It takes its checkpoint store from the container (`ICheckpointStore<JsonElement>`, which `PrismRag.AI` registers), so checkpoints have one format and one home under every host. The capabilities say what a host offers beyond the contract: approval policies set outside the workflow, an operations interface of its own, and reruns. Nothing in the platform depends on them.
 
 ### 7.8 Security and operations
 

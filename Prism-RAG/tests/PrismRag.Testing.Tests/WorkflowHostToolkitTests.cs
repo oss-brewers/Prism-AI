@@ -21,8 +21,8 @@ public sealed class KitWorkflowsTests
     {
         var source = new KitWorkflows();
 
-        var first = await source.BuildAsync(KitWorkflows.Ref(workflow), WorkspaceId.New(), Cancellation);
-        var second = await new KitWorkflows().BuildAsync(KitWorkflows.Ref(workflow), WorkspaceId.New(), Cancellation);
+        var first = await source.BuildAsync(KitWorkflows.Ref(workflow), RunId.New(), WorkspaceId.New(), Cancellation);
+        var second = await new KitWorkflows().BuildAsync(KitWorkflows.Ref(workflow), RunId.New(), WorkspaceId.New(), Cancellation);
 
         second.ToMermaidString().Should().Be(first.ToMermaidString()).And.NotBeNullOrWhiteSpace();
     }
@@ -35,7 +35,7 @@ public sealed class KitWorkflowsTests
         CheckpointInfo? checkpoint = null;
         var first = new KitWorkflows();
         await using (var run = await InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(store))
-                         .RunStreamingAsync(await first.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), WorkspaceId.New(), Cancellation), KitWorkflows.Input(tag), "session", Cancellation))
+                         .RunStreamingAsync(await first.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), RunId.New(), WorkspaceId.New(), Cancellation), KitWorkflows.Input(tag), "session", Cancellation))
         {
             await foreach (var workflowEvent in run.WatchStreamAsync(blockOnPendingRequest: false, Cancellation))
             {
@@ -46,7 +46,7 @@ public sealed class KitWorkflowsTests
         var second = new KitWorkflows();
         var outputs = new List<JsonElement>();
         await using (var resumed = await InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(store))
-                         .ResumeStreamingAsync(await second.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), WorkspaceId.New(), Cancellation), checkpoint!, Cancellation))
+                         .ResumeStreamingAsync(await second.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), RunId.New(), WorkspaceId.New(), Cancellation), checkpoint!, Cancellation))
         {
             await foreach (var workflowEvent in resumed.WatchStreamAsync(Cancellation))
             {
@@ -71,7 +71,7 @@ public sealed class KitWorkflowsTests
     [Fact]
     public async Task An_unknown_definition__is_refused()
     {
-        var act = async () => await new KitWorkflows().BuildAsync(KitWorkflows.Ref("kit.none"), WorkspaceId.New(), Cancellation);
+        var act = async () => await new KitWorkflows().BuildAsync(KitWorkflows.Ref("kit.none"), RunId.New(), WorkspaceId.New(), Cancellation);
 
         await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage("*kit.none*");
     }

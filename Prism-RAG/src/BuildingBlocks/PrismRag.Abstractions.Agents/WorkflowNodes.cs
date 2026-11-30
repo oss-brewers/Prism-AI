@@ -28,6 +28,35 @@ public enum NodeCategory
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record NodePort(string Name, string DataType, bool IsRequired = true, bool AllowsMultiple = false);
 
+/// <summary>The types a value of a canvas has, as references to it are checked (design document 04, section 4).</summary>
+public static class NodeValueTypes
+{
+    /// <summary>Text.</summary>
+    public const string String = "string";
+
+    /// <summary>A number.</summary>
+    public const string Number = "number";
+
+    /// <summary>True or false.</summary>
+    public const string Boolean = "boolean";
+
+    /// <summary>A JSON object.</summary>
+    public const string Object = "object";
+
+    /// <summary>A JSON array.</summary>
+    public const string Array = "array";
+
+    /// <summary>Any value: no check is made.</summary>
+    public const string Any = "any";
+}
+
+/// <summary>A named value a node writes when it finishes, or a variable a container gives its body.</summary>
+/// <param name="Name">The name it is referenced by, as <c>{{nodeId.name}}</c> or <c>{{loop.name}}</c>.</param>
+/// <param name="Type">One of <see cref="NodeValueTypes"/>.</param>
+/// <param name="Description">What it holds, for the variable picker.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record NodeValue(string Name, string Type = NodeValueTypes.Any, string? Description = null);
+
 /// <summary>What a node type is: enough for the canvas to draw it and for the platform to validate it.</summary>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record NodeDescriptor
@@ -52,6 +81,18 @@ public sealed record NodeDescriptor
 
     /// <summary>Its output ports.</summary>
     public IReadOnlyList<NodePort> Outputs { get; init; } = [];
+
+    /// <summary>The named values it writes when it finishes, which later nodes reference as <c>{{nodeId.name}}</c>.</summary>
+    public IReadOnlyList<NodeValue> OutputValues { get; init; } = [];
+
+    /// <summary>
+    /// For a container (Loop, Iteration), the scope its body reads its variables from: <c>loop</c> or <c>item</c>; null
+    /// for any other node.
+    /// </summary>
+    public string? BodyScope { get; init; }
+
+    /// <summary>The variables a container gives its body under <see cref="BodyScope"/>.</summary>
+    public IReadOnlyList<NodeValue> BodyValues { get; init; } = [];
 
     /// <summary>Hints for the canvas, such as <c>icon</c> and <c>colour</c>.</summary>
     public IReadOnlyDictionary<string, string> UiHints { get; init; } = FrozenDictionary<string, string>.Empty;

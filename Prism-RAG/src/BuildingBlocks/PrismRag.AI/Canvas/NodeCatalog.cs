@@ -35,10 +35,13 @@ public static class PipelineNodeTypes
 public sealed class NodeCatalog
 {
     private readonly FrozenDictionary<string, IWorkflowNodeFactory> _factories;
+    private readonly FrozenDictionary<string, IContainerNodeCompiler> _containers;
 
     /// <summary>Creates the catalogue.</summary>
-    /// <exception cref="ArgumentException">Two factories declare the same type id.</exception>
-    public NodeCatalog(IEnumerable<IWorkflowNodeFactory> factories)
+    /// <param name="factories">The node factories.</param>
+    /// <param name="containers">The compilers of the container node types, each for a type a factory declares.</param>
+    /// <exception cref="ArgumentException">Two factories or two container compilers declare the same type id, or a container compiler's type has no factory.</exception>
+    public NodeCatalog(IEnumerable<IWorkflowNodeFactory> factories, IEnumerable<IContainerNodeCompiler>? containers = null)
     {
         ArgumentNullException.ThrowIfNull(factories);
         var all = factories.ToList();
@@ -48,6 +51,18 @@ public sealed class NodeCatalog
         }
 
         _factories = all.ToFrozenDictionary(factory => factory.Descriptor.TypeId, StringComparer.Ordinal);
+        var compilers = (containers ?? []).ToList();
+        if (compilers.GroupBy(compiler => compiler.TypeId, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } twice)
+        {
+            throw new ArgumentException($"Two container compilers declare the type '{twice.Key}'.", nameof(containers));
+        }
+
+        if (compilers.FirstOrDefault(compiler => !_factories.ContainsKey(compiler.TypeId)) is { } orphan)
+        {
+            throw new ArgumentException($"The container compiler of '{orphan.TypeId}' has no node factory of that type.", nameof(containers));
+        }
+
+        _containers = compilers.ToFrozenDictionary(compiler => compiler.TypeId, StringComparer.Ordinal);
     }
 
     /// <summary>Every factory.</summary>
@@ -55,6 +70,9 @@ public sealed class NodeCatalog
 
     /// <summary>The factory of a type, or null.</summary>
     public IWorkflowNodeFactory? Find(string typeId) => _factories.GetValueOrDefault(typeId);
+
+    /// <summary>The compiler of a container type, or null when the type is not a container.</summary>
+    public IContainerNodeCompiler? FindContainer(string typeId) => _containers.GetValueOrDefault(typeId);
 
     /// <summary>The factories a canvas of the kind may use: those of its category and the shared ones.</summary>
     public IEnumerable<IWorkflowNodeFactory> For(CanvasKind kind) => _factories.Values.Where(factory => Allows(kind, factory.Descriptor.Category));

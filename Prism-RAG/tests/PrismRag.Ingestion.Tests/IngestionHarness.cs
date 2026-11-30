@@ -301,7 +301,7 @@ internal sealed class StageNodeFactory(string typeId, StageLog log) : IWorkflowN
 
     private sealed class StageExecutor(string executorId, NodeDefinition node, StageLog log) : NodeExecutor(executorId, node.Id)
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             log.Calls.Enqueue(node.Id);
             if (node.Config.TryGetProperty("gate", out var gate))

@@ -46,7 +46,7 @@ internal sealed class GateNodeFactory(string typeId, StubLog log) : IWorkflowNod
 
     private sealed class GateExecutor(string executorId, NodeDefinition node, StubLog log) : NodeExecutor(executorId, node.Id)
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             var gate = Gate(node.Config.GetProperty("tag").GetString()!);
             log.Calls.Enqueue(node.Id);

@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (224)
+### NuGet packages (226)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -35,6 +35,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
 | ExcelDataReader | 3.9.0 | MIT |
 | FluentValidation | 12.2.0 | Apache-2.0 |
+| Fluid.Core | 3.0.0 | MIT |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.31.0 | BSD-3-Clause |
@@ -186,6 +187,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
+| Parlot | 2.3.1 | BSD-3-Clause |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
 | Polly.Core | 8.4.2 | BSD-3-Clause |

@@ -117,8 +117,9 @@ internal sealed class ProbeIndexerFactory(ConcurrentQueue<StageHandoff> seen) : 
 
     private sealed class Probe(string executorId, string nodeId, ConcurrentQueue<StageHandoff> seen) : NodeExecutor(executorId, nodeId)
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             seen.Enqueue(await StageHandoff.ReadAsync(context, cancellationToken));
             return NodeResult.Default;
         }

@@ -144,9 +144,9 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
 | FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests` |
 | FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `TemplateRegressionTests` |
-| FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `VariablePickerTests` |
+| FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `ReferenceParserTests`, `ReferenceResolverTests`, `TemplateRendererTests`, `SecretHandlingTests`, `VariablePickerTests` |
 | FR-AGT-004…007 | 6.3 | `AgentTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
-| FR-AGT-010, 013…015, 023, 026, 027 | 6.5 | `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests` |
+| FR-AGT-010, 013…015, 023, 026, 027 | 6.5 (6.1: conditions) | `ConditionEvaluatorTests`, `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests` |
 | FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests` |
 | FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `LoopNodeTests`, `ParallelNodeTests` |
 | FR-AGT-020 | 6.10 | `CodeNodeTests`, `ContainerSandboxConformance` |
@@ -156,7 +156,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-040…042, 046, 049, 050, 054 | 6.4 | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `TraceTests`, `AttachmentTests` |
 | FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `DurableRunChaosTests` |
 | FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
-| FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests` |
+| FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests`, `NodeErrorPolicyTests`, `CanvasCompilerRoutingTests` |
 | FR-AGT-051, 053 | 6.11 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `PublicAgentEndpointsTests` |
 | FR-AGT-055 | 6.6, 8.10 | `SubAgentBinderTests`, `MultiAgentPresetTests` |
 | FR-TOOL-001, 002, 004, 005 | 6.8 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests` |

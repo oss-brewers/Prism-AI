@@ -242,8 +242,9 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
 
     private sealed class TransformerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
             if (handoff.Chunks is null)
             {

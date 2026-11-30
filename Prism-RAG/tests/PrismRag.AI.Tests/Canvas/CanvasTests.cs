@@ -173,16 +173,21 @@ public sealed class CanvasValidatorTests
     }
 
     [Fact]
-    public void A_cycle_outside_a_loop__is_an_error__but_one_inside_a_body_is_allowed()
+    public void A_cycle_outside_a_loop__is_an_error__but_one_inside_a_loop_body_is_allowed()
     {
-        var cycle = Validate(Stubs.Agent("""{"id":"begin","type":"begin"},{"id":"a","type":"message"},{"id":"b","type":"message"}""", """{"from":"begin","to":"a"},{"from":"a","to":"b"},{"from":"b","to":"a"}"""));
-        var body = Validate(Stubs.Agent(
-            """{"id":"begin","type":"begin"},{"id":"l","type":"message","body":{"nodes":[{"id":"x","type":"message"},{"id":"y","type":"message"}],"edges":[{"from":"x","to":"y"},{"from":"y","to":"x"},{"from":"y","to":"gone"}]}}""",
-            """{"from":"begin","to":"l"}"""));
+        var catalog = Stubs.Catalog(
+            _log,
+            [new StubContainerCompiler("loop"), new StubContainerCompiler("group")],
+            more: [new StubNodeFactory("loop", NodeCategory.Agent, _log, bodyScope: VariableScopes.Loop), new StubNodeFactory("group", NodeCategory.Agent, _log)]);
+        const string Body = """{"nodes":[{"id":"e","type":"message"},{"id":"x","type":"message"},{"id":"y","type":"message"}],"edges":[{"from":"e","to":"x"},{"from":"x","to":"y"},{"from":"y","to":"x"},{"from":"y","to":"gone"}]}""";
+        var cycle = new CanvasValidator(catalog).Validate(Stubs.Agent("""{"id":"begin","type":"begin"},{"id":"a","type":"message"},{"id":"b","type":"message"}""", """{"from":"begin","to":"a"},{"from":"a","to":"b"},{"from":"b","to":"a"}"""));
+        var loop = new CanvasValidator(catalog).Validate(Stubs.Agent($$"""{"id":"begin","type":"begin"},{"id":"l","type":"loop","body":{{Body}}}""", """{"from":"begin","to":"l"}"""));
+        var group = new CanvasValidator(catalog).Validate(Stubs.Agent($$"""{"id":"begin","type":"begin"},{"id":"g","type":"group","body":{{Body}}}""", """{"from":"begin","to":"g"}"""));
 
         cycle.Should().ContainSingle(issue => issue.Code == CanvasIssueCodes.Cycle).Which.Message.Should().Contain("a → b → a");
-        Codes(body).Should().NotContain(CanvasIssueCodes.Cycle);
-        body.Should().ContainSingle(issue => issue.Code == CanvasIssueCodes.EdgeNodeMissing).Which.Message.Should().Contain("in its body");
+        Codes(loop).Should().NotContain(CanvasIssueCodes.Cycle);
+        loop.Should().ContainSingle(issue => issue.Code == CanvasIssueCodes.EdgeNodeMissing).Which.Message.Should().Contain("in its body");
+        group.Should().ContainSingle(issue => issue.Code == CanvasIssueCodes.Cycle).Which.Message.Should().Contain("body of 'g'");
     }
 
     [Fact]
@@ -255,13 +260,13 @@ public sealed class CanvasCompilerTests
     }
 
     [Fact]
-    public void An_unknown_node_type__fails_naming_the_type__and_a_container_is_not_compiled_yet()
+    public void An_unknown_node_type__fails_naming_the_type__and_a_body_on_a_type_without_a_container_compiler_is_refused()
     {
         var unknown = () => Compile(Stubs.Agent("""{"id":"begin","type":"begin"},{"id":"x","type":"mystery"}""", """{"from":"begin","to":"x"}"""));
         var container = () => Compile(Stubs.Agent("""{"id":"begin","type":"begin"},{"id":"l","type":"message","body":{"nodes":[],"edges":[]}}""", """{"from":"begin","to":"l"}"""));
 
         unknown.Should().Throw<CanvasValidationException>().WithMessage("*mystery*").Which.Issues.Should().Contain(issue => issue.Code == CanvasIssueCodes.NodeTypeUnknown);
-        container.Should().Throw<NotSupportedException>().WithMessage("*'l'*");
+        container.Should().Throw<CanvasValidationException>().Which.Issues.Should().Contain(issue => issue.Code == CanvasIssueCodes.ContainerUnsupported && issue.NodeId == "l");
     }
 
     [Fact]

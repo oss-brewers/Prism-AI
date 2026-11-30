@@ -183,7 +183,7 @@ public sealed class PostgresCheckpointStoreFrameworkTests
         {
             CheckpointInfo? last = null;
             var environment = InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(harness.Store));
-            await using (var streaming = await environment.RunStreamingAsync(await first.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), workspace, Cancellation), KitWorkflows.Input(tag), run.ToString(), Cancellation))
+            await using (var streaming = await environment.RunStreamingAsync(await first.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), run, workspace, Cancellation), KitWorkflows.Input(tag), run.ToString(), Cancellation))
             {
                 await foreach (var workflowEvent in streaming.WatchStreamAsync(blockOnPendingRequest: false, Cancellation))
                 {
@@ -199,7 +199,7 @@ public sealed class PostgresCheckpointStoreFrameworkTests
         {
             var found = new List<JsonElement>();
             var environment = InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(harness.Store));
-            await using var resumed = await environment.ResumeStreamingAsync(await second.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), workspace, Cancellation), checkpoint, Cancellation);
+            await using var resumed = await environment.ResumeStreamingAsync(await second.BuildAsync(KitWorkflows.Ref(KitWorkflows.Request), run, workspace, Cancellation), checkpoint, Cancellation);
             await foreach (var workflowEvent in resumed.WatchStreamAsync(Cancellation))
             {
                 if (workflowEvent is RequestInfoEvent request)

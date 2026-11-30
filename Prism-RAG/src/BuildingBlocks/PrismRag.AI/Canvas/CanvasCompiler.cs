@@ -33,19 +33,87 @@ public sealed class CanvasValidationException : Exception
 /// <summary>A canvas compiled into a framework workflow.</summary>
 /// <param name="Workflow">The workflow.</param>
 /// <param name="DefinitionHash">The definition hash of the canvas it was compiled from.</param>
-/// <param name="NodeMap">The executor id of each node, by node id.</param>
+/// <param name="NodeMap">The executor id of each node, by node id, the nodes of container bodies among them.</param>
 public sealed record CompiledWorkflow(Workflow Workflow, string DefinitionHash, IReadOnlyDictionary<string, string> NodeMap)
 {
     /// <summary>The message a run of the workflow starts with: an activation of Begin at step zero.</summary>
     public static NodeActivation Start { get; } = new(string.Empty, CanvasEdge.DefaultPort, 0);
 }
 
+/// <summary>Where the edges of a container meet it: the executor its incoming edges enter, and the one its outgoing edges leave.</summary>
+/// <param name="Entry">The executor the container's incoming edges enter.</param>
+/// <param name="Exit">The executor the container's outgoing edges leave; it sends <see cref="NodeActivation"/>s from the container's node id.</param>
+public sealed record ContainerBinding(ExecutorBinding Entry, ExecutorBinding Exit);
+
+/// <summary>The nodes of a container's body bound into the graph.</summary>
+/// <param name="Entry">The executor of the body's entry node.</param>
+/// <param name="Exits">The executors of the body's last nodes, those no edge of the body leaves.</param>
+/// <param name="Nodes">The executor of each body node, by node id.</param>
+public sealed record BodyBinding(ExecutorBinding Entry, IReadOnlyList<ExecutorBinding> Exits, IReadOnlyDictionary<string, ExecutorBinding> Nodes);
+
+/// <summary>
+/// Compiles the nodes of one container type: Loop, Iteration or Parallel (design document 04, section 5.3). It is given
+/// the container's own executor and its body, and adds the executors and edges that make the container behave.
+/// </summary>
+public interface IContainerNodeCompiler
+{
+    /// <summary>The node type it compiles.</summary>
+    string TypeId { get; }
+
+    /// <summary>Compiles one container node into the workflow being built.</summary>
+    ContainerBinding Compile(ContainerCompilation compilation);
+}
+
+/// <summary>What a container compiler is given: the node, the builder, the node's own executor, and its body to bind.</summary>
+public sealed class ContainerCompilation
+{
+    private readonly Func<BodyBinding> _bindBody;
+    private readonly Func<CompiledWorkflow> _compileBody;
+
+    internal ContainerCompilation(CanvasNode node, WorkflowBuilder builder, ExecutorBinding executor, IServiceProvider services, Func<BodyBinding> bindBody, Func<CompiledWorkflow> compileBody)
+    {
+        Node = node;
+        Builder = builder;
+        Executor = executor;
+        Services = services;
+        _bindBody = bindBody;
+        _compileBody = compileBody;
+    }
+
+    /// <summary>The container node.</summary>
+    public CanvasNode Node { get; }
+
+    /// <summary>The builder of the workflow the container is part of.</summary>
+    public WorkflowBuilder Builder { get; }
+
+    /// <summary>The executor the node's factory made, already bound, with the id <c>&lt;type&gt;:&lt;nodeId&gt;</c>.</summary>
+    public ExecutorBinding Executor { get; }
+
+    /// <summary>The services the node's executors see.</summary>
+    public IServiceProvider Services { get; }
+
+    /// <summary>The id an executor the compiler adds for the container should have, from a role such as <c>exit</c>.</summary>
+    public string ExecutorIdFor(string role) => $"{CanvasCompiler.ExecutorId(Node)}:{role}";
+
+    /// <summary>Binds the body's nodes and edges into the same workflow (Loop, Parallel); the compiler connects its entry and exits.</summary>
+    public BodyBinding BindBody() => _bindBody();
+
+    /// <summary>
+    /// Compiles the body as a workflow of its own (Iteration), started like a run: <see cref="RunInputExecutor"/> takes the
+    /// child run's input and activates the body's entry node.
+    /// </summary>
+    public CompiledWorkflow CompileBody() => _compileBody();
+}
+
 /// <summary>
 /// Turns a validated canvas into an Agent Framework workflow (design document 04, section 5). Compilation is pure and
 /// deterministic: each node's executor has the id <c>&lt;type&gt;:&lt;nodeId&gt;</c>, nodes are bound in document
-/// order, and an edge carries a <see cref="NodeActivation"/> and is taken when the activation's port is its port. A
-/// node whose edges all leave from one port gets plain edges. The compiler depends on no module: what a node does
-/// comes from its factory.
+/// order, and an edge carries a <see cref="NodeActivation"/> and is taken when the activation's port is its port. A node
+/// that can only finish on its default port, because all its edges leave from it, its type declares no other port and its
+/// error policy does not branch, gets plain edges. A container node is compiled by the <see cref="IContainerNodeCompiler"/>
+/// of its type. The compiler depends on no module: what a node does comes from its factory. Each node's executor is given
+/// the run (<see cref="RunActivationContext"/>) and its place in the canvas (<see cref="CanvasNodePlacement"/>) through
+/// its services.
 /// </summary>
 /// <param name="catalog">The node types there are.</param>
 public sealed class CanvasCompiler(NodeCatalog catalog)
@@ -61,19 +129,18 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
 
     /// <summary>Validates and compiles a canvas.</summary>
     /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
-    /// <exception cref="NotSupportedException">The canvas has a container node, which compiles with Phase 6.</exception>
-    public CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: false);
+    public CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: false, run: null);
 
     /// <summary>
     /// Validates and compiles a canvas for a run through a workflow host: the workflow starts with
     /// <see cref="RunInputExecutor"/>, which takes the run's input as JSON, keeps it in the workflow state and activates
-    /// Begin.
+    /// Begin. The run, when given, is handed to every node, in memory only.
     /// </summary>
     /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
-    /// <exception cref="NotSupportedException">The canvas has a container node, which compiles with Phase 6.</exception>
-    public CompiledWorkflow CompileForRun(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: true);
+    public CompiledWorkflow CompileForRun(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run = null) =>
+        Compile(document, workspace, services, forRun: true, run);
 
-    private CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, bool forRun)
+    private CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, bool forRun, RunActivationContext? run)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(services);
@@ -83,61 +150,134 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             throw new CanvasValidationException(errors);
         }
 
-        if (document.Nodes.FirstOrDefault(node => node.Body is not null) is { } container)
-        {
-            throw new NotSupportedException($"The node '{container.Id}' holds a body; container nodes are compiled from Phase 6 on.");
-        }
-
-        var graph = new GraphValidationContext(
-            document.Kind == CanvasKind.Pipeline ? NodeCategory.Ingestion : NodeCategory.Agent,
-            [.. document.Nodes.Select(node => new NodeDefinition(node.Id, node.Type, node.Config) { DisplayName = node.Name })],
-            [.. document.Edges.Select(edge => new GraphEdge(edge.From, edge.SourcePort, edge.To, "in"))]);
-
-        var bindings = new Dictionary<string, ExecutorBinding>(StringComparer.Ordinal);
-        foreach (var node in document.Nodes)
-        {
-            var executorId = ExecutorId(node);
-            var binding = catalog.Find(node.Type)!.CreateExecutor(graph.FindNode(node.Id)!, new BuildContext(workspace, executorId, graph, services));
-            if (binding.Id != executorId)
-            {
-                throw new InvalidOperationException($"The factory of '{node.Type}' made an executor with the id '{binding.Id}'; it must be '{executorId}', so that checkpoints can be traced back to the node.");
-            }
-
-            bindings[node.Id] = binding;
-        }
-
+        var compilation = new Compilation(catalog, document, workspace, services, run);
+        var root = new Placement(null, null);
+        var bindings = compilation.CreateBindings(document.Graph, root);
         var begin = document.Nodes.Single(node => node.Type == PipelineNodeTypes.Begin);
         ExecutorBinding input = new RunInputExecutor();
         var builder = new WorkflowBuilder(forRun ? input : bindings[begin.Id]);
-        foreach (var node in document.Nodes)
+        compilation.Wire(builder, document.Graph, bindings, root, entries =>
         {
-            builder.BindExecutor(bindings[node.Id]);
-        }
-
-        if (forRun)
-        {
-            builder.AddEdge(input, bindings[begin.Id]);
-        }
-
-        foreach (var group in document.Edges.GroupBy(edge => edge.From, StringComparer.Ordinal))
-        {
-            var ports = group.Select(edge => edge.SourcePort).Distinct(StringComparer.Ordinal).Count();
-            foreach (var edge in group)
+            // The run's input enters Begin before any edge of the canvas, as it always has, so that the graph reads the same.
+            if (forRun)
             {
-                var port = edge.SourcePort;
-                if (ports == 1)
+                builder.AddEdge(input, entries[begin.Id]);
+            }
+        });
+
+        return new CompiledWorkflow(builder.Build(), CanvasSerializer.DefinitionHash(document), compilation.NodeMap.ToFrozenDictionary(StringComparer.Ordinal));
+    }
+
+    // Where the nodes of a graph stand: the innermost loop and iteration whose bodies hold them.
+    private sealed record Placement(string? Loop, string? Item);
+
+    private sealed record WiredGraph(IReadOnlyDictionary<string, ExecutorBinding> Entries, IReadOnlyDictionary<string, ExecutorBinding> Exits);
+
+    private sealed class Compilation(NodeCatalog catalog, CanvasDocument document, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run)
+    {
+        public Dictionary<string, string> NodeMap { get; } = new(StringComparer.Ordinal);
+
+        // The executors the factories make for the nodes of one graph.
+        public Dictionary<string, ExecutorBinding> CreateBindings(CanvasGraph graph, Placement placement)
+        {
+            var context = Context(graph);
+            var bindings = new Dictionary<string, ExecutorBinding>(StringComparer.Ordinal);
+            foreach (var node in graph.Nodes)
+            {
+                var executorId = ExecutorId(node);
+                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item));
+                var binding = catalog.Find(node.Type)!.CreateExecutor(context.FindNode(node.Id)!, new BuildContext(workspace, executorId, context, nodeServices));
+                if (binding.Id != executorId)
                 {
-                    builder.AddEdge(bindings[edge.From], bindings[edge.To]);
+                    throw new InvalidOperationException($"The factory of '{node.Type}' made an executor with the id '{binding.Id}'; it must be '{executorId}', so that checkpoints can be traced back to the node.");
                 }
-                else
+
+                bindings[node.Id] = binding;
+                NodeMap[node.Id] = executorId;
+            }
+
+            return bindings;
+        }
+
+        // Binds the executors of a graph, compiles its containers and adds its edges.
+        public WiredGraph Wire(WorkflowBuilder builder, CanvasGraph graph, Dictionary<string, ExecutorBinding> bindings, Placement placement, Action<IReadOnlyDictionary<string, ExecutorBinding>>? beforeEdges = null)
+        {
+            foreach (var node in graph.Nodes)
+            {
+                builder.BindExecutor(bindings[node.Id]);
+            }
+
+            var entries = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
+            var exits = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
+            foreach (var node in graph.Nodes.Where(node => node.Body is not null))
+            {
+                var factory = catalog.Find(node.Type)!;
+                var inner = factory.Descriptor.BodyScope switch
                 {
-                    builder.AddEdge<NodeActivation>(bindings[edge.From], bindings[edge.To], activation => activation?.Port == port);
+                    VariableScopes.Loop => placement with { Loop = node.Id },
+                    VariableScopes.Item => placement with { Item = node.Id },
+                    _ => placement,
+                };
+                var containerServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item));
+                var container = catalog.FindContainer(node.Type)!.Compile(new ContainerCompilation(
+                    node,
+                    builder,
+                    bindings[node.Id],
+                    containerServices,
+                    () => BindBody(builder, node.Body!, inner),
+                    () => CompileBody(node, inner)));
+                entries[node.Id] = container.Entry;
+                exits[node.Id] = container.Exit;
+            }
+
+            beforeEdges?.Invoke(entries);
+            foreach (var group in graph.Edges.GroupBy(edge => edge.From, StringComparer.Ordinal))
+            {
+                var source = graph.Nodes.First(node => node.Id == group.Key);
+                var plain = group.All(edge => edge.SourcePort == CanvasEdge.DefaultPort)
+                    && catalog.Find(source.Type)!.Descriptor.Outputs.Count == 0
+                    && ErrorPolicy.FromConfig(source.Config).Action != ErrorAction.Branch;
+                foreach (var edge in group)
+                {
+                    var port = edge.SourcePort;
+                    if (plain)
+                    {
+                        builder.AddEdge(exits[edge.From], entries[edge.To]);
+                    }
+                    else
+                    {
+                        builder.AddEdge<NodeActivation>(exits[edge.From], entries[edge.To], activation => activation?.Port == port);
+                    }
                 }
             }
+
+            return new WiredGraph(entries, exits);
         }
 
-        var map = document.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
-        return new CompiledWorkflow(builder.Build(), CanvasSerializer.DefinitionHash(document), map);
+        private BodyBinding BindBody(WorkflowBuilder builder, CanvasGraph body, Placement placement)
+        {
+            var bindings = CreateBindings(body, placement);
+            var wired = Wire(builder, body, bindings, placement);
+            var entry = CanvasValidator.Entries(body).Single();
+            var last = body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)).Select(node => wired.Exits[node.Id]).ToList();
+            return new BodyBinding(wired.Entries[entry], last, wired.Entries);
+        }
+
+        private CompiledWorkflow CompileBody(CanvasNode container, Placement placement)
+        {
+            var body = container.Body!;
+            var bindings = CreateBindings(body, placement);
+            ExecutorBinding input = new RunInputExecutor();
+            var builder = new WorkflowBuilder(input);
+            Wire(builder, body, bindings, placement, entries => builder.AddEdge(input, entries[CanvasValidator.Entries(body).Single()]));
+            var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
+            return new CompiledWorkflow(builder.Build(), $"{CanvasSerializer.DefinitionHash(document)}:{container.Id}", map);
+        }
+
+        private GraphValidationContext Context(CanvasGraph graph) => new(
+            document.Kind == CanvasKind.Pipeline ? NodeCategory.Ingestion : NodeCategory.Agent,
+            [.. graph.Nodes.Select(node => new NodeDefinition(node.Id, node.Type, node.Config) { DisplayName = node.Name })],
+            [.. graph.Edges.Select(edge => new GraphEdge(edge.From, edge.SourcePort, edge.To, "in"))]);
     }
 
     private sealed class BuildContext(WorkspaceId workspace, string executorId, GraphValidationContext graph, IServiceProvider services) : NodeBuildContext
@@ -149,6 +289,20 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         public override GraphValidationContext Graph => graph;
 
         public override IServiceProvider Services => services;
+    }
+
+    // The services a node's executor sees: the container's, with the run and the node's place, which are the compiler's.
+    private sealed class NodeServices(IServiceProvider inner, RunActivationContext? run, CanvasNodePlacement placement) : IServiceProvider
+    {
+        public object? GetService(Type serviceType)
+        {
+            if (serviceType == typeof(RunActivationContext))
+            {
+                return run;
+            }
+
+            return serviceType == typeof(CanvasNodePlacement) ? placement : inner.GetService(serviceType);
+        }
     }
 }
 

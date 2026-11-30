@@ -47,16 +47,17 @@
 
 | Type | Responsibility |
 |---|---|
-| `VariableStore` | Over `IWorkflowContext` state scopes `sys`, `conv`, `env`, `nodes`, `loop:<id>`, `item:<id>`; typed get/set; values over 64 KiB stored as `BlobRef` |
-| `ReferenceParser`, `ReferenceResolver` | `{{scope.path}}` parsing; dot and index access; type information from node descriptors |
-| `ReferenceValidator` | Compile-time checks: reference exists, is upstream-reachable, and type-compatible with the consuming field |
-| `TemplateRenderer` | Sandboxed Liquid-compatible rendering: allow-listed filters, no host access, output size and time limits |
-| `ConditionEvaluator` | Operators of FR-AGT-015 over typed values with AND/OR groups |
-| `ErrorPolicy`, `ErrorPolicyExecutor` | Retry count and delay; then fail, default output, or `error` port |
-| `NodeExecutor` completion | Input resolution, error policy, output write, port selection |
-| `CanvasCompiler` completion | Named-port conditional edges (`AddEdge<NodeActivation>` with port predicate); container compilation hooks (`IContainerNodeCompiler`) for loop, iteration and parallel; sub-workflow binding with `BindAsExecutor` |
-| `CanvasValidator` completion | Agent-kind rules: Begin mode consistency, reference checks, container body rules (single entry), credential and model existence through `ICanvasResourceChecker` (implemented by the Agents module) |
-| `EnvironmentVariables` | Resolution of `env` entries to tool credentials at run start; secrets never written to state (kept in the run's in-memory activation context) |
+| `VariableStore` | Over `IWorkflowContext` state scopes `sys`, `conv`, `env`, `nodes`, `loop:<id>`, `item:<id>`; typed get/set; every value in an envelope, inline up to 64 KiB and otherwise in the blob store under the run (`ws/{workspace}/run/{run}/variables/{sha256}.json`), checked by its hash when read |
+| `ReferenceParser`, `ReferenceResolver` | `{{scope.path}}` parsing in plain text and in Liquid outputs and tags; dot and index access; names a template binds (`for`, `assign`, `capture`) and filter names are not references; `{% raw %}` escapes braces; a whole reference keeps its value's type; type information from node descriptors (`NodeDescriptor.OutputValues`, and `BodyScope` with `BodyValues` for containers) |
+| `ReferenceValidator` | Compile-time checks: reference exists, is upstream-reachable, and type-compatible with the consuming field; `loop` and `item` only inside their container's body; a history reference only when Begin's mode has a conversation |
+| `TemplateRenderer` | Sandboxed Liquid-compatible rendering on `Fluid.Core` 3.0.0: allow-listed filters, the file tags (`include`, `render`) refused, no host access (the model is plain JSON), output size, step, list size and time limits |
+| `ConditionEvaluator` | Operators of FR-AGT-015 over typed values with AND/OR groups, read from JSON as `ConditionNode` (`condition` or `group`) |
+| `ErrorPolicy`, `ErrorPolicyExecutor` | `onError` in the node's configuration; retry count and delay; then fail, default output, or `error` port |
+| `NodeExecutor` completion | Input resolution, error policy, output write, port selection; the work method is `ExecuteAsync(NodeExecution, CancellationToken)`, `NodeExecution` carrying the activation, the context, the variables, the resolved inputs and the attempt; `NodeResult.Outputs` |
+| `CanvasCompiler` completion | Named-port conditional edges (`AddEdge<NodeActivation>` with port predicate); container compilation hooks (`IContainerNodeCompiler`, registered with the `NodeCatalog`) for loop, iteration and parallel, which bind the body into the graph (`BindBody`) or compile it as a workflow of its own (`CompileBody`); sub-workflow binding with `BindAsExecutor` is the container compiler's, from WP-6.6 and WP-6.7 |
+| `CanvasValidator` completion | Agent-kind rules: Begin mode consistency, reference checks, container body rules (single entry), error policy and `error` port rules, variable declarations, node ids unique in the document and not a scope's name; credential and model existence through `ICanvasResourceChecker` (implemented by the Agents module), asked by `ValidateAsync` |
+| `EnvironmentVariables` | Resolution of `env` entries to tool credentials at run start, through `IEnvironmentVariableSource` (implemented by the Agents module); secrets never written to state (kept in the run's in-memory activation context, `RunActivationContext`), and redacted from what nodes write and from failure messages |
+| `IWorkflowSource` change | `BuildAsync` names the run the graph is built for, so that the nodes know their run (design 03 §7.7) |
 
 **Tests** — `PrismRag.AI.Tests/Canvas`
 

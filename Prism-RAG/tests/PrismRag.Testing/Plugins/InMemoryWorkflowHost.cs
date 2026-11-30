@@ -89,6 +89,9 @@ public sealed class InMemoryCheckpointStore : ICheckpointStore<JsonElement>
     /// <summary>The number of checkpoints stored.</summary>
     public int Count => _checkpoints.Count;
 
+    /// <summary>Every checkpoint stored, as the framework serialised it.</summary>
+    public IEnumerable<JsonElement> Values => _checkpoints.Values.Select(entry => entry.Value);
+
     /// <inheritdoc />
     public ValueTask<CheckpointInfo> CreateCheckpointAsync(string sessionId, JsonElement value, CheckpointInfo? parent = null)
     {
@@ -538,7 +541,7 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
     // Returns true when it failed.
     private async Task<bool> RunSegmentAsync(HostedRun run, CheckpointInfo? checkpoint, bool resume, CancellationToken cancellationToken)
     {
-        var workflow = await _source().BuildAsync(run.Workflow, run.Workspace, cancellationToken).ConfigureAwait(false);
+        var workflow = await _source().BuildAsync(run.Workflow, run.Id, run.Workspace, cancellationToken).ConfigureAwait(false);
         var environment = InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(_checkpoints));
         if (resume)
         {

@@ -1,0 +1,209 @@
+using System.Text;
+using CsCheck;
+using Microsoft.Agents.AI.Workflows;
+using PrismRag.Abstractions.Agents;
+using PrismRag.AI.Canvas;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.AI.Tests.Canvas;
+
+[Trait("Category", "Unit")]
+public sealed class CanvasCompilerRoutingTests
+{
+    private readonly StubLog _log = new();
+
+    private CompiledWorkflow Compile(CanvasDocument document, NodeCatalog? catalog = null) =>
+        new CanvasCompiler(catalog ?? Stubs.Catalog(_log)).Compile(document, WorkspaceId.New(), new EmptyServices());
+
+    private static string Switch(string port) => $$$"""{"id":"begin","type":"begin"},{"id":"route","type":"switch","config":{"port":"{{{port}}}"}},{"id":"a","type":"message"},{"id":"b","type":"message"},{"id":"c","type":"message"}""";
+
+    private const string SwitchEdges = """{"from":"begin","to":"route"},{"from":"route","port":"yes","to":"a"},{"from":"route","port":"no","to":"b"},{"from":"route","to":"c"}""";
+
+    [Theory]
+    [InlineData("yes", "a")]
+    [InlineData("no", "b")]
+    [InlineData("default", "c")]
+    public async Task A_switch__activates_only_the_edges_of_the_port_it_chose(string port, string reached)
+    {
+        var events = await Stubs.RunAsync(Compile(Stubs.Agent(Switch(port), SwitchEdges)));
+
+        _log.Calls.Should().Equal("begin", "route", reached);
+        Stubs.Completed(events).Should().Contain($"route:{port}");
+    }
+
+    [Fact]
+    public async Task Two_edges_from_one_port__fan_out()
+    {
+        var events = await Stubs.RunAsync(Compile(Stubs.Agent(Switch("yes"), """{"from":"begin","to":"route"},{"from":"route","port":"yes","to":"a"},{"from":"route","port":"yes","to":"b"},{"from":"route","port":"no","to":"c"}""")));
+
+        _log.Calls.Should().BeEquivalentTo(["begin", "route", "a", "b"]);
+        events.OfType<NodeStartedEvent>().Where(started => started.NodeId is "a" or "b").Select(started => started.Step).Should().Equal(3, 3);
+    }
+
+    [Fact]
+    public async Task A_node_with_only_an_error_edge__does_not_take_it_when_it_succeeds()
+    {
+        var compiled = Compile(Stubs.Agent(
+            """{"id":"begin","type":"begin"},{"id":"call","type":"message","config":{"onError":{"action":"branch"}}},{"id":"handler","type":"message"}""",
+            """{"from":"begin","to":"call"},{"from":"call","port":"error","to":"handler"}"""));
+
+        await Stubs.RunAsync(compiled);
+
+        _log.Calls.Should().Equal("begin", "call");
+    }
+
+    [Fact]
+    public async Task A_switch_whose_only_edges_leave_one_case__goes_nowhere_on_another()
+    {
+        await Stubs.RunAsync(Compile(Stubs.Agent("""{"id":"begin","type":"begin"},{"id":"route","type":"switch","config":{"port":"no"}},{"id":"a","type":"message"}""", """{"from":"begin","to":"route"},{"from":"route","port":"yes","to":"a"}""")));
+
+        _log.Calls.Should().Equal("begin", "route");
+    }
+
+    [Fact]
+    public void Compilation__is_deterministic()
+    {
+        var document = Stubs.Agent(Switch("yes"), SwitchEdges);
+
+        var first = Compile(document);
+        var second = Compile(document);
+
+        first.Workflow.ToMermaidString().Should().Be(second.Workflow.ToMermaidString());
+        first.NodeMap.Should().Equal(second.NodeMap);
+        first.DefinitionHash.Should().Be(second.DefinitionHash);
+        first.NodeMap["route"].Should().Be("switch:route");
+    }
+
+    [Fact]
+    public async Task A_container__runs_its_body_inside_the_graph__and_continues_from_its_exit()
+    {
+        var catalog = Stubs.Catalog(_log, [new StubContainerCompiler("group")], more: [new StubNodeFactory("group", NodeCategory.Agent, _log)]);
+        var compiled = Compile(
+            Stubs.Agent(
+                """{"id":"begin","type":"begin"},{"id":"g","type":"group","body":{"nodes":[{"id":"e","type":"message"},{"id":"f","type":"message"},{"id":"h","type":"message"}],"edges":[{"from":"e","to":"f"},{"from":"e","to":"h"}]}},{"id":"after","type":"message"}""",
+                """{"from":"begin","to":"g"},{"from":"g","to":"after"}"""),
+            catalog);
+
+        await Stubs.RunAsync(compiled);
+
+        _log.Calls.Take(3).Should().Equal("begin", "g", "e");
+        _log.Calls.Skip(3).Take(2).Should().BeEquivalentTo(["f", "h"]);
+        _log.Calls.Skip(5).Should().Equal("after", "after");
+        compiled.NodeMap.Keys.Should().BeEquivalentTo(["begin", "g", "e", "f", "h", "after"]);
+    }
+
+    [Fact]
+    public async Task Containers__nest()
+    {
+        var catalog = Stubs.Catalog(_log, [new StubContainerCompiler("group")], more: [new StubNodeFactory("group", NodeCategory.Agent, _log)]);
+        var compiled = Compile(
+            Stubs.Agent(
+                """{"id":"begin","type":"begin"},{"id":"outer","type":"group","body":{"nodes":[{"id":"inner","type":"group","body":{"nodes":[{"id":"deep","type":"message"}],"edges":[]}}],"edges":[]}},{"id":"after","type":"message"}""",
+                """{"from":"begin","to":"outer"},{"from":"outer","to":"after"}"""),
+            catalog);
+
+        var events = await Stubs.RunAsync(compiled);
+
+        _log.Calls.Should().Equal("begin", "outer", "inner", "deep", "after");
+        events.OfType<NodeStartedEvent>().Select(started => started.NodeId).Should().Equal("begin", "outer", "inner", "deep", "after");
+    }
+
+    [Fact]
+    public async Task A_body_compiled_as_a_workflow_of_its_own__runs_from_its_input()
+    {
+        var container = new StubContainerCompiler("each", separate: true);
+        var catalog = Stubs.Catalog(_log, [container], more: [new StubNodeFactory("each", NodeCategory.Agent, _log, bodyScope: VariableScopes.Item, bodyValues: [new NodeValue("item", NodeValueTypes.Object)])]);
+        var compiled = Compile(
+            Stubs.Agent(
+                """{"id":"begin","type":"begin"},{"id":"each1","type":"each","body":{"nodes":[{"id":"first","type":"message","config":{"outputs":{"name":"{{item.name}}"}}},{"id":"second","type":"message"}],"edges":[{"from":"first","to":"second"}]}}""",
+                """{"from":"begin","to":"each1"}"""),
+            catalog);
+        var body = container.Bodies["each1"];
+
+        var events = await Stubs.RunForRunAsync(body, J.Of(new { item = 1 }));
+
+        body.NodeMap.Keys.Should().BeEquivalentTo(["first", "second"]);
+        body.DefinitionHash.Should().Be($"{compiled.DefinitionHash}:each1");
+        Stubs.Completed(events).Should().Equal("first:default", "second:default");
+        _log.Inputs["first"].GetProperty("outputs").GetProperty("name").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "the item scope is seeded by the iteration, which is not this stub");
+    }
+
+    [Fact]
+    public void A_container_compiler_for_a_type_without_a_factory__or_twice__is_refused()
+    {
+        var orphan = () => Stubs.Catalog(_log, [new StubContainerCompiler("nothing")]);
+        var twice = () => Stubs.Catalog(_log, [new StubContainerCompiler("group"), new StubContainerCompiler("group")], more: [new StubNodeFactory("group", NodeCategory.Agent, _log)]);
+
+        orphan.Should().Throw<ArgumentException>().WithMessage("*nothing*");
+        twice.Should().Throw<ArgumentException>().WithMessage("*group*");
+    }
+}
+
+[Trait("Category", "Unit")]
+public sealed class CompilerProperties
+{
+    // A random valid graph of stub nodes: each node after Begin has an edge from an earlier node, on the default port or
+    // one of the switch's ports, so it is acyclic and every node is reachable.
+    private static readonly Gen<(int Nodes, int[] Parents, int[] Ports, int[] Extra)> _graphs =
+        Gen.Int[1, 40].SelectMany(count => Gen.Select(
+            Gen.Int[0, 1000].Array[count],
+            Gen.Int[0, 2].Array[count],
+            Gen.Int[0, 1000].Array[count],
+            (parents, ports, extra) => (count, parents, ports, extra)));
+
+    [Fact]
+    public void Random_valid_graphs__compile__and_terminate_under_lockstep_within_the_step_limit()
+    {
+        _graphs.Sample(
+            graph =>
+            {
+                var log = new StubLog();
+                var document = Build(graph);
+                var compiled = new CanvasCompiler(Stubs.Catalog(log)).Compile(document, WorkspaceId.New(), new EmptyServices());
+                var events = Stubs.RunAsync(compiled).GetAwaiter().GetResult();
+                var started = events.OfType<NodeStartedEvent>().ToList();
+                return events.OfType<NodeFailedEvent>().Any() is false
+                    && started.Count <= RunLimits.DefaultMaximumSteps
+                    && started.All(node => document.Nodes.Any(candidate => candidate.Id == node.NodeId))
+                    && started[0].NodeId == "begin";
+            },
+            iter: 60);
+    }
+
+    private static CanvasDocument Build((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph)
+    {
+        var nodes = new StringBuilder("""{"id":"begin","type":"begin"}""");
+        var edges = new StringBuilder();
+        var ports = new[] { "yes", "no" };
+        for (var index = 1; index <= graph.Nodes; index++)
+        {
+            var isSwitch = graph.Ports[index - 1] > 0;
+            nodes.Append(isSwitch
+                ? $$$""",{"id":"n{{{index}}}","type":"switch","config":{"port":"{{{ports[graph.Ports[index - 1] - 1]}}}"}}"""
+                : $$""",{"id":"n{{index}}","type":"message"}""");
+            var parent = graph.Parents[index - 1] % index;
+            var parentId = parent == 0 ? "begin" : $"n{parent}";
+            Append(edges, parentId, $"n{index}", PortOf(graph, parent, ports));
+            var extra = graph.Extra[index - 1] % index;
+            if (extra != parent)
+            {
+                Append(edges, extra == 0 ? "begin" : $"n{extra}", $"n{index}", PortOf(graph, extra, ports));
+            }
+        }
+
+        return Stubs.Agent(nodes.ToString(), edges.ToString());
+    }
+
+    private static string? PortOf((int Nodes, int[] Parents, int[] Ports, int[] Extra) graph, int node, string[] ports) =>
+        node == 0 || graph.Ports[node - 1] == 0 ? null : ports[(node + graph.Extra[node - 1]) % 2];
+
+    private static void Append(StringBuilder edges, string from, string to, string? port)
+    {
+        if (edges.Length > 0)
+        {
+            edges.Append(',');
+        }
+
+        edges.Append(port is null ? $$"""{"from":"{{from}}","to":"{{to}}"}""" : $$"""{"from":"{{from}}","port":"{{port}}","to":"{{to}}"}""");
+    }
+}

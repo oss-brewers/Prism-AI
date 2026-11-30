@@ -146,6 +146,8 @@
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="UTF.Unknown" Version="2.8.0" />
     <PackageVersion Include="Jint" Version="4.18.1" />
+    <!-- The Liquid-compatible templates of canvas prompts and messages (WP-6.1; design 04 section 4). -->
+    <PackageVersion Include="Fluid.Core" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label=".NET client generation">

@@ -554,7 +554,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     // answer. Returns true when it failed.
     private async Task<bool> RunSegmentAsync(RunId run, WorkspaceId workspace, RunRow row, bool resume, CancellationToken cancellationToken)
     {
-        var workflow = await Source.BuildAsync(new WorkflowRef(row.DefinitionRef, row.DefinitionHash, row.Kind), workspace, cancellationToken).ConfigureAwait(false);
+        var workflow = await Source.BuildAsync(new WorkflowRef(row.DefinitionRef, row.DefinitionHash, row.Kind), run, workspace, cancellationToken).ConfigureAwait(false);
         var store = Checkpoints;
         var checkpoint = resume ? await PostgresCheckpointStore.LatestAsync(store, run, cancellationToken).ConfigureAwait(false) : null;
         var environment = InProcessExecution.Lockstep.WithCheckpointing(CheckpointManager.CreateJson(store));

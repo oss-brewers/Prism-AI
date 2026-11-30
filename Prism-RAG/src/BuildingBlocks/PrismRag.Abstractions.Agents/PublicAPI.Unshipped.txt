@@ -129,7 +129,7 @@ PrismRag.Abstractions.Agents.IWorkflowNodeFactory.CreateExecutor(PrismRag.Abstra
 PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Descriptor.get -> PrismRag.Abstractions.Agents.NodeDescriptor!
 PrismRag.Abstractions.Agents.IWorkflowNodeFactory.Validate(PrismRag.Abstractions.Agents.NodeDefinition! node, PrismRag.Abstractions.Agents.GraphValidationContext! graph) -> PrismRag.Abstractions.Common.ValidationOutcome!
 PrismRag.Abstractions.Agents.IWorkflowSource
-PrismRag.Abstractions.Agents.IWorkflowSource.BuildAsync(PrismRag.Abstractions.Agents.WorkflowRef! reference, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Agents.AI.Workflows.Workflow!>
+PrismRag.Abstractions.Agents.IWorkflowSource.BuildAsync(PrismRag.Abstractions.Agents.WorkflowRef! reference, PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Microsoft.Agents.AI.Workflows.Workflow!>
 PrismRag.Abstractions.Agents.JsonSchemaChecker
 PrismRag.Abstractions.Agents.NodeActivation
 PrismRag.Abstractions.Agents.NodeActivation.<Clone>$() -> PrismRag.Abstractions.Agents.NodeActivation!
@@ -358,3 +358,33 @@ static PrismRag.Abstractions.Agents.WorkflowHostDescriptor.operator !=(PrismRag.
 static PrismRag.Abstractions.Agents.WorkflowHostDescriptor.operator ==(PrismRag.Abstractions.Agents.WorkflowHostDescriptor? left, PrismRag.Abstractions.Agents.WorkflowHostDescriptor? right) -> bool
 static PrismRag.Abstractions.Agents.WorkflowRef.operator !=(PrismRag.Abstractions.Agents.WorkflowRef? left, PrismRag.Abstractions.Agents.WorkflowRef? right) -> bool
 static PrismRag.Abstractions.Agents.WorkflowRef.operator ==(PrismRag.Abstractions.Agents.WorkflowRef? left, PrismRag.Abstractions.Agents.WorkflowRef? right) -> bool
+const PrismRag.Abstractions.Agents.NodeValueTypes.Any = "any" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Array = "array" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Boolean = "boolean" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Number = "number" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.Object = "object" -> string!
+const PrismRag.Abstractions.Agents.NodeValueTypes.String = "string" -> string!
+override PrismRag.Abstractions.Agents.NodeValue.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.NodeValue.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.NodeValue.ToString() -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyScope.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyScope.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeValue!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.BodyValues.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.OutputValues.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Agents.NodeValue!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.OutputValues.init -> void
+PrismRag.Abstractions.Agents.NodeValue
+PrismRag.Abstractions.Agents.NodeValue.<Clone>$() -> PrismRag.Abstractions.Agents.NodeValue!
+PrismRag.Abstractions.Agents.NodeValue.Deconstruct(out string! Name, out string! Type, out string? Description) -> void
+PrismRag.Abstractions.Agents.NodeValue.Description.get -> string?
+PrismRag.Abstractions.Agents.NodeValue.Description.init -> void
+PrismRag.Abstractions.Agents.NodeValue.Equals(PrismRag.Abstractions.Agents.NodeValue? other) -> bool
+PrismRag.Abstractions.Agents.NodeValue.Name.get -> string!
+PrismRag.Abstractions.Agents.NodeValue.Name.init -> void
+PrismRag.Abstractions.Agents.NodeValue.NodeValue(string! Name, string! Type = "any", string? Description = null) -> void
+PrismRag.Abstractions.Agents.NodeValue.Type.get -> string!
+PrismRag.Abstractions.Agents.NodeValue.Type.init -> void
+PrismRag.Abstractions.Agents.NodeValueTypes
+static PrismRag.Abstractions.Agents.NodeValue.operator !=(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
+static PrismRag.Abstractions.Agents.NodeValue.operator ==(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
+static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!

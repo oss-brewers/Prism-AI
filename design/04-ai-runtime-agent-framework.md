@@ -200,9 +200,10 @@ Agents and custom ingestion pipelines are stored as a versioned JSON document. T
 | Node `config` | Validated against the descriptor's JSON Schema, then by the factory's `Validate`. |
 | Edge `port` | A named output port of the source node (cases of Switch, categories of Categorize, `error`, `default`). Absent means the single default port. |
 | Containers | Loop, Iteration and Parallel nodes hold a nested `{ nodes, edges }` body. |
-| References | `{{scope.path}}` with scopes `sys`, `conv`, `env`, `loop`, `item`, or a node id. Paths use dot and index access. References are type-checked against declared outputs at validation. |
-| Templates | Prompt and message fields accept a sandboxed, Liquid-compatible template (filters and conditionals, no code execution, bounded output size). |
-| Secrets | Never stored in the document. `env` entries marked secret hold a reference to a tool credential. Exports contain names only. |
+| References | In an agent canvas, `{{scope.path}}` with scopes `sys`, `conv`, `env`, `loop`, `item`, or a node id. Paths use dot and index access. A value that is one reference alone takes the referenced value with its type; references among text are rendered into it. References are checked at validation (`ReferenceValidator`): the node, variable or output exists (a node type declares its outputs in `NodeDescriptor.OutputValues`), the node read is upstream of the reader, `loop` and `item` are used only inside their container's body (whose type declares `BodyScope` and `BodyValues`), and a whole reference has a type the field's schema accepts. The schema check leaves a whole reference to these checks. A node id may not be the name of a scope. |
+| Templates | Every text value of an agent node's configuration is read as a Liquid template (a pipeline stage's settings are its own, and its prompts keep placeholders of their own), rendered by `Fluid.Core` (`TemplateRenderer`): the model is plain JSON, so no host object is reachable; only an allow-list of text, list and number filters exists; the tags that read files (`include`, `render`) are refused; output, steps, list sizes and time are capped. A value is rendered as text and never parsed again, so a template in a variable's value is inert. `{% raw %}` escapes braces. |
+| Error policy | `onError` in a node's configuration: `{ retries, delayMs, action: fail \| default \| branch, default }` (FR-AGT-047). `branch` sends the node out of its `error` port with `{ error: { code, message, attempts } }` as its outputs; an edge may leave the `error` port only of a node whose policy branches. The policy is not part of the node type's schema. |
+| Secrets | Never stored in the document. `env` entries marked secret hold a reference to a tool credential. Exports contain names only. Their values are resolved by `IEnvironmentVariableSource` each time an execution of a run compiles its canvas, and are kept in memory (`RunActivationContext`); every value a node writes and every failure message is redacted of them before it reaches the state, a checkpoint or an event. |
 
 **Validation checklist** (returned to the editor as a list of `{ nodeId, severity, code, message }`): exactly one Begin; every node reachable from Begin; no dangling ports; references resolve and types match; cycles only through Loop bodies; required models, datasets, tools and credentials exist and are accessible; pipeline cardinality rules (FR-ING-020); container bodies have one entry.
 
@@ -232,22 +233,23 @@ Nodes do not pass their payloads along edges. An edge carries a small **activati
 | System values | State scope `sys` (query, user, files, history handle) |
 | Large values | Stored in the blob store; state holds a handle (`BlobRef`) — never more than 64 KiB inline |
 
-`VariableStore` wraps `ReadStateAsync` / `QueueStateUpdateAsync` and resolves `{{…}}` references. Because state updates are applied at superstep boundaries, a node sees a consistent snapshot.
+`VariableStore` wraps `ReadStateAsync` / `QueueStateUpdateAsync`; `ReferenceResolver` resolves `{{…}}` references over it. Every value is kept in an envelope, inline up to 64 KiB and otherwise in the blob store under the run (`ws/{workspace}/run/{run}/variables/{sha256}.json`), the envelope holding the key and hash, which a read checks. Because state updates are applied at superstep boundaries, the nodes of one superstep see one snapshot; the node that wrote a value sees it at once. A compiled node learns its run and its place in the canvas (the loop and iteration that hold it) from the compiler, through its services: `RunActivationContext` and `CanvasNodePlacement`, so `IWorkflowSource.BuildAsync` names the run it builds for.
 
 ### 5.2 Node base class
 
 All node executors derive from `NodeExecutor`, which wraps the framework's `Executor` handling of `NodeActivation`:
 
 1. Check the run's step, time and token limits; fail the run with a specific error when exceeded.
-2. Resolve the node's inputs from the variable store.
-3. Emit `NodeStartedEvent`.
-4. Run the node's `ExecuteAsync` under its error policy (retries with delay; then fail, default output, or error port).
-5. Write outputs to state; emit `NodeCompletedEvent` or `NodeFailedEvent` with duration and usage.
-6. Send `NodeActivation` on the chosen output port.
+2. Emit `NodeStartedEvent`.
+3. Under its error policy (`ErrorPolicyExecutor`: retries with delay; then fail, default output, or error port), resolve the node's configuration from the variable store and run its `ExecuteAsync(NodeExecution)`, which is given the activation, the context, the variables, the resolved inputs and the attempt, and returns the port and the outputs. A failure to resolve an input is the node's failure (`node.input`).
+4. Write the outputs to the `nodes` scope, redacted of secret values; emit `NodeCompletedEvent`, or `NodeFailedEvent` with duration (with `Handled` set when the policy chose a port in its place); a failure whose message held a secret is rethrown as `NodeFailedException` with the message redacted.
+5. Send `NodeActivation` on the chosen output port.
 
 Handlers are declared with the framework's `[MessageHandler]` attribute on partial executor classes, so routing code is produced by the `Microsoft.Agents.AI.Workflows.Generators` source generator rather than reflection.
 
 ### 5.3 Node-to-construct mapping
+
+An edge carries the activation and is taken when the activation's port is its port; a node that can only finish on its default port (its edges all leave it, its type declares no other port and its policy does not branch) gets plain edges. A container node is compiled by the `IContainerNodeCompiler` of its type: it is given the node's own executor and may bind the body into the same graph (`BindBody`, for Loop and Parallel) or compile it as a workflow of its own (`CompileBody`, for Iteration), and returns where the container's incoming edges enter and its outgoing edges leave. A body has exactly one entry, the node no edge of the body enters, and a cycle is allowed only inside a Loop body.
 
 | Node | Compilation |
 |---|---|
@@ -313,7 +315,7 @@ stateDiagram-v2
 
 ### 6.2 Execution
 
-1. Load the definition version, from the `IRunDefinitionSource` of the run's kind, check its definition hash against the one the run was started with, and compile it with `CanvasCompiler.CompileForRun`. A framework workflow is owned by one run at a time, so every execution segment compiles its own, and execution takes no workflow from the compiled-workflow cache. A canvas compiled for a run starts with `RunInputExecutor`, which takes the run's input as JSON, keeps it in the workflow state (scope `run`, key `input`) and activates Begin.
+1. Load the definition version, from the `IRunDefinitionSource` of the run's kind, check its definition hash against the one the run was started with, resolve its environment's values through `IEnvironmentVariableSource`, and compile it with `CanvasCompiler.CompileForRun`, handing every node the run and those values in memory (`RunActivationContext`). A framework workflow is owned by one run at a time, so every execution segment compiles its own, and execution takes no workflow from the compiled-workflow cache. A canvas compiled for a run starts with `RunInputExecutor`, which takes the run's input as JSON, keeps it in the workflow state (scope `run`, key `input`) and activates Begin.
 2. Create the run row (`Running`) and a checkpoint manager: `CheckpointManager.CreateJson(postgresCheckpointStore)`.
 3. Call `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId: runId)`.
 4. Consume `WatchStreamAsync()`. Each framework event is projected to a `RunEvent`, appended to `run_events` with a sequence number, and offered to live subscribers.

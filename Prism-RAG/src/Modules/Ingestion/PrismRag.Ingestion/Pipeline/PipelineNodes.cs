@@ -68,8 +68,9 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
 
     private sealed class BeginExecutor(string executorId, string nodeId, IServiceProvider services) : NodeExecutor(executorId, nodeId, timeProvider: services.GetService<TimeProvider>())
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             var input = await context.ReadStateAsync<JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken).ConfigureAwait(false);
             if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("document", out var documentValue) || !DocumentId.TryParse(documentValue.GetString(), out var documentId))
             {
@@ -123,8 +124,9 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
 
     private sealed class ParserExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var blobs = services.GetRequiredService<IBlobStore>();
@@ -268,8 +270,9 @@ internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
     private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
             if (handoff.Parsed is null)
             {
@@ -371,8 +374,9 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
     private sealed class IndexerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
-        protected override async ValueTask<NodeResult> ExecuteAsync(NodeActivation activation, IWorkflowContext context, CancellationToken cancellationToken)
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
+            var context = execution.Context;
             var handoff = await StageHandoff.ReadAsync(context, cancellationToken).ConfigureAwait(false);
             if (handoff.Chunks is null)
             {

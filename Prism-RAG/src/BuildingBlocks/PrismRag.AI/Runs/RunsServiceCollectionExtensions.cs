@@ -35,7 +35,7 @@ public static class RunsServiceCollectionExtensions
         services.TryAddSingleton(configuration.GetSection(CheckpointStoreOptions.Section).Get<CheckpointStoreOptions>() ?? new CheckpointStoreOptions());
         services.TryAddSingleton(configuration.GetSection(CheckpointRetentionOptions.Section).Get<CheckpointRetentionOptions>() ?? new CheckpointRetentionOptions());
         services.TryAddSingleton<ICheckpointStore<JsonElement>, PostgresCheckpointStore>();
-        services.TryAddSingleton(provider => new NodeCatalog(provider.GetServices<IWorkflowNodeFactory>()));
+        services.TryAddSingleton(provider => new NodeCatalog(provider.GetServices<IWorkflowNodeFactory>(), provider.GetServices<IContainerNodeCompiler>()));
         services.TryAddSingleton<WorkflowRunService>();
         services.TryAddSingleton<IWorkflowRunService>(provider => provider.GetRequiredService<WorkflowRunService>());
         services.TryAddSingleton<IWorkflowSource>(provider => provider.GetRequiredService<WorkflowRunService>());

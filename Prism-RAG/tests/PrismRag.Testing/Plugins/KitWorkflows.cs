@@ -59,7 +59,7 @@ public sealed class KitWorkflows : IWorkflowSource
         await _slowStarted.GetOrAdd(tag, _ => new SemaphoreSlim(0)).WaitAsync(cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<Workflow> BuildAsync(WorkflowRef reference, WorkspaceId workspace, CancellationToken cancellationToken)
+    public ValueTask<Workflow> BuildAsync(WorkflowRef reference, RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reference);
         return new(reference.DefinitionId switch
