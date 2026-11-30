@@ -43,6 +43,18 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         datasets.MapGet("/{datasetId}/events", StreamAsync).WithName("StreamDatasetProgress").Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
 
+        datasets.MapPost("/{datasetId}/reembed", ReembedAsync).WithName("ReembedDataset").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
+            .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset);
+
+        // The search store's maintenance (design document 03, section 13.1), the platform's: a store holds every workspace.
+        var search = endpoints.MapApiGroup("admin/search", "Administration").Protected();
+        search.MapPost("/migrate", MigrateAsync).WithName("MigrateSearchIndex").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
+            .RequirePlatformAdmin("Copies every record of the search store into another.").Audited("search.migrate");
+        search.MapPost("/verify", VerifyAsync).WithName("VerifySearchIndex").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
+            .RequirePlatformAdmin("Compares the search store with another.");
+        search.MapPost("/rebuild", RebuildAsync).WithName("RebuildSearchIndex").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
+            .RequirePlatformAdmin("Builds the search index again from the stage results and the embedding cache.").Audited("search.rebuild");
+
         var runs = endpoints.MapApiGroup("ingestion-runs", "Ingestion").Protected();
         runs.MapGet("/", ListWorkspaceRunsAsync).WithName("ListIngestionRuns").Produces<Page<IngestionRunDto>>().RequirePermission(Permission.Read, ReadScope);
         runs.MapGet("/{runId}", GetRunAsync).WithName("GetIngestionRun").Produces<IngestionRunDetailDto>().RequirePermission(Permission.Read, ReadScope);
@@ -60,6 +72,21 @@ internal sealed class IngestionEndpointModule : IEndpointModule
     private static async Task<IResult> RetryAsync(string datasetId, IngestionDocumentsRequest request, IIngestionService ingestion, HttpContext context) =>
         (await ingestion.RetryAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
             .Match(retried => Results.Accepted(value: retried), error => error.ToProblem());
+
+    private static async Task<IResult> ReembedAsync(string datasetId, ReembedRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
+        Accepted(await starter.ReembedAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> MigrateAsync(SearchMigrationRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
+        Accepted(await starter.MigrateAsync(request, context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> VerifyAsync(SearchVerificationRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
+        Accepted(await starter.VerifyAsync(request, context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> RebuildAsync(SearchRebuildRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
+        Accepted(await starter.RebuildAsync(request, context.RequestAborted).ConfigureAwait(false));
+
+    private static IResult Accepted(PrismRag.SharedKernel.Result<SearchOperationAccepted> result) =>
+        result.Match(started => Results.Accepted($"/api/v1/operations/{started.OperationId}", started), error => error.ToProblem());
 
     private static async Task<IResult> ListDatasetRunsAsync(string datasetId, PageRequest page, string? status, DateTimeOffset? from, DateTimeOffset? to, IngestionQueries queries, HttpContext context) =>
         (await queries.ListAsync(Dataset(datasetId), status, from, to, activeOnly: false, page, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

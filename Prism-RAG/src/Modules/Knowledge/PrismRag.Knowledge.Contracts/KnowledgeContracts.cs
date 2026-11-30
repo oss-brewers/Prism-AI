@@ -514,7 +514,36 @@ public interface IDocumentLifecycle
     /// document's, and the other fields keep theirs. Answers the document's metadata afterwards; null when the document does not exist.
     /// </summary>
     Task<IReadOnlyDictionary<string, JsonElement>?> MergeMetadataAsync(DocumentId document, IReadOnlyDictionary<string, JsonElement> generated, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The documents of a dataset of the current workspace that have an active generation, with it and its stage results:
+    /// what an index rebuild or a re-embedding builds again (design document 03, section 13).
+    /// </summary>
+    Task<IReadOnlyList<IndexedDocument>> IndexedAsync(DatasetId dataset, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Switches a dataset to another embedding model with the generations its documents were embedded into with it, in one
+    /// transaction (FR-DS-004): each generation becomes its document's active one, as <see cref="ActivateGenerationAsync"/>
+    /// makes it, and the dataset's model and the width of its vectors become the new ones, so that no query is embedded with
+    /// one model and compared with vectors of another. False, and nothing changed, when the dataset, a document or a
+    /// generation is gone.
+    /// </summary>
+    Task<bool> SwitchEmbeddingModelAsync(DatasetId dataset, string model, int dimensions, IReadOnlyList<GenerationSwitch> generations, CancellationToken cancellationToken);
 }
+
+/// <summary>A document with the generation search reads.</summary>
+/// <param name="Id">The document.</param>
+/// <param name="ActiveGeneration">The generation search reads.</param>
+/// <param name="StageResults">The stage results that generation was built from, in the order the stages ran: the parsed document first, the chunks last.</param>
+/// <param name="Stats">Its counts.</param>
+public sealed record IndexedDocument(DocumentId Id, int ActiveGeneration, IReadOnlyList<string> StageResults, DocumentStats Stats);
+
+/// <summary>A generation a document switches to, with what <see cref="IDocumentLifecycle.ActivateGenerationAsync"/> records.</summary>
+/// <param name="Document">The document.</param>
+/// <param name="Generation">The generation.</param>
+/// <param name="Stats">Its counts.</param>
+/// <param name="StageResults">The stage results it was built from.</param>
+public sealed record GenerationSwitch(DocumentId Document, int Generation, DocumentStats Stats, IReadOnlyList<string> StageResults);
 
 /// <summary>The kinds of manual change to a chunk (design document 02, section 4.3).</summary>
 public static class ChunkOverrideKinds
@@ -618,6 +647,12 @@ public interface IDatasetCatalog
 
     /// <summary>The names of the documents among those named that exist.</summary>
     Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Every dataset of every workspace that is not deleted, for the maintenance of the search store (design document 03,
+    /// section 13.1). It is called inside a system scope, which lets it read past row-level security.
+    /// </summary>
+    Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>A chunk of a document's active generation, as its index record holds it.</summary>

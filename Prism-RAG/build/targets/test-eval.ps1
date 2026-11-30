@@ -8,6 +8,8 @@
 #   ./build.ps1 test-eval -Project layout the layout analyser (WP-5.2) and the layout-aware PDF parser (WP-5.3) on the
 #                                         generated page set, with the assets that ./build.ps1 layout-assets installs; they
 #                                         write artifacts/eval/layout.json and pdf-layout.json
+#   ./build.ps1 test-eval -Project qdrant the MVP suite on the Qdrant search store (WP-5.13), in a container, held to the
+#                                         same baseline (EvaluationOnQdrantTests, run nightly)
 #
 # A recording in tests/eval/recordings is replayed when it exists, so that the pull-request job scores the models the
 # scheduled Live job recorded (PRISMRAG_EVAL_BASE_URL and the models, with --mode record) without reaching them.
@@ -21,6 +23,13 @@ if ($Context.Project -eq 'layout') {
         $layout.Project = $name
         Invoke-TestTier -Context $layout -Tier 'Eval'
     }
+    return
+}
+
+if ($Context.Project -eq 'qdrant') {
+    $qdrant = $Context.Clone()
+    $qdrant.Project = 'PrismRag.Evaluation.Tests'
+    Invoke-TestTier -Context $qdrant -Tier 'Eval'
     return
 }
 

@@ -9496,6 +9496,336 @@
         }
       }
     },
+    "/api/v1/datasets/{datasetId}/reembed": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "operationId": "ReembedDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReembedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOperationAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search/migrate": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "MigrateSearchIndex",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMigrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOperationAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search/verify": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "VerifySearchIndex",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOperationAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search/rebuild": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "RebuildSearchIndex",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRebuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOperationAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ingestion-runs": {
       "get": {
         "tags": [
@@ -17145,6 +17475,20 @@
         "additionalProperties": false,
         "description": "One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016)."
       },
+      "ReembedRequest": {
+        "required": [
+          "model"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The embedding model, as \u0060model@instance@provider\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Embeds every chunk of a dataset again with another model (FR-DS-004)."
+      },
       "RegisterRequest": {
         "required": [
           "email",
@@ -17525,6 +17869,73 @@
         },
         "additionalProperties": false,
         "description": "A turn of the conversation a question follows, for the multi-turn rewrite."
+      },
+      "SearchMigrationRequest": {
+        "required": [
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The provider key of the store to copy into, such as \u0060qdrant\u0060; its plugin must be enabled."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Copies every record of the search store the hosts use into another (design document 03, section 13.1)."
+      },
+      "SearchOperationAccepted": {
+        "required": [
+          "operationId"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "The operation.",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A maintenance operation started; follow it at \u0060/api/v1/operations/{operationId}\u0060."
+      },
+      "SearchRebuildRequest": {
+        "type": "object",
+        "properties": {
+          "datasetIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "The datasets; none for every dataset of every workspace."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Builds the search index again from the stage results and the embedding cache, every dataset or those named."
+      },
+      "SearchVerificationRequest": {
+        "required": [
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The provider key of the store to compare with."
+          },
+          "samples": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many records of each dataset are read back from the other store and compared.",
+            "format": "int32",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "description": "Compares the search store the hosts use with another, dataset by dataset."
       },
       "SetDefaultModelRequest": {
         "required": [
@@ -18642,8 +19053,10 @@
     "idempotency.in_progress",
     "idempotency.key_invalid",
     "idempotency.key_reused",
+    "ingestion.dataset_busy",
     "ingestion.invalid",
     "ingestion.not_retryable",
+    "ingestion.reembedding",
     "ingestion.run_not_found",
     "invitation.expired",
     "invitation.not_found",
@@ -18670,6 +19083,9 @@
     "rate_limit.exceeded",
     "request.too_large",
     "resource.not_found",
+    "search.invalid",
+    "search.same_store",
+    "search.unknown_target",
     "setting.invalid",
     "setting.unknown",
     "setting.wrong_scope",

@@ -168,6 +168,11 @@ internal sealed class IngestionService(
             return invalid;
         }
 
+        if (await ReembeddingAsync(dataset, cancellationToken).ConfigureAwait(false) is { } reembedding)
+        {
+            return reembedding;
+        }
+
         var wanted = request.DocumentIds.Distinct().ToList();
         var found = await documents.FindAsync(dataset, wanted, cancellationToken).ConfigureAwait(false);
         if (wanted.Except(found.Select(document => document.Id)).ToList() is { Count: > 0 } missing)
@@ -208,6 +213,13 @@ internal sealed class IngestionService(
         return Result.Success<IReadOnlyList<IngestionRunDto>>([.. created.Select(IngestionViews.ToDto)]);
     }
 
+    // A dataset being embedded again with another model parses nothing until the switch (FR-DS-004): a run would build its
+    // generation with the old model, and take the generation the re-embedding builds.
+    private async Task<Error?> ReembeddingAsync(DatasetId dataset, CancellationToken cancellationToken) =>
+        await Context.Set<Maintenance.SearchOperation>().AnyAsync(row => row.DatasetId == dataset && row.FinishedAt == null && row.Kind == SearchOperationKinds.Reembed, cancellationToken).ConfigureAwait(false)
+            ? Error.Conflict(SearchMaintenanceErrorCodes.Reembedding, "The dataset is being embedded again with another model; its documents are parsed once that has finished.")
+            : null;
+
     public async Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken)
     {
         if (Validate(request) is { } invalid)
@@ -246,6 +258,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await ReembeddingAsync(dataset, cancellationToken).ConfigureAwait(false) is { } reembedding)
+        {
+            return reembedding;
         }
 
         var wanted = request.DocumentIds.Distinct().ToList();

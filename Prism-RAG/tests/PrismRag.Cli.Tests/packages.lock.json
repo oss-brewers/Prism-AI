@@ -136,6 +136,33 @@
           "System.IO.Packaging": "10.0.2"
         }
       },
+      "Google.Protobuf": {
+        "type": "Transitive",
+        "resolved": "3.31.0",
+        "contentHash": "OZXSf6igaJBeo+kAzMhYF0R5zp0nRgf4G0Uis/IsGKACc4RGP9bQPLpHLengIFuASl0lY92utMB8rRpTx4TaOg=="
+      },
+      "Grpc.Core.Api": {
+        "type": "Transitive",
+        "resolved": "2.71.0",
+        "contentHash": "QquqUC37yxsDzd1QaDRsH2+uuznWPTS8CVE2Yzwl3CvU4geTNkolQXoVN812M2IwT6zpv3jsZRc9ExJFNFslTg=="
+      },
+      "Grpc.Net.Client": {
+        "type": "Transitive",
+        "resolved": "2.71.0",
+        "contentHash": "U1vr20r5ngoT9nlb7wejF28EKN+taMhJsV9XtK9MkiepTZwnKxxiarriiMfCHuDAfPUm9XUjFMn/RIuJ4YY61w==",
+        "dependencies": {
+          "Grpc.Net.Common": "2.71.0",
+          "Microsoft.Extensions.Logging.Abstractions": "6.0.0"
+        }
+      },
+      "Grpc.Net.Common": {
+        "type": "Transitive",
+        "resolved": "2.71.0",
+        "contentHash": "v0c8R97TwRYwNXlC8GyRXwYTCNufpDfUtj9la+wUrZFzVWkFJuNAltU+c0yI3zu0jl54k7en6u2WKgZgd57r2Q==",
+        "dependencies": {
+          "Grpc.Core.Api": "2.71.0"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -923,6 +950,7 @@
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
@@ -1233,6 +1261,13 @@
         "dependencies": {
           "Npgsql": "[10.0.4, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.search.qdrant": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )",
+          "Qdrant.Client": "[1.20.0, )"
         }
       },
       "prismrag.plugins.secrets.dataprotection": {
@@ -1786,6 +1821,16 @@
           "bblanchon.PDFium.Linux": "152.0.7961",
           "bblanchon.PDFium.Win32": "152.0.7961",
           "bblanchon.PDFium.macOS": "152.0.7961"
+        }
+      },
+      "Qdrant.Client": {
+        "type": "CentralTransitive",
+        "requested": "[1.20.0, )",
+        "resolved": "1.20.0",
+        "contentHash": "SfkTdO2prx0VNzyBnopACw9yuBhpckr6u2DD9wHr91nXjPWIXA+/MmkLGUWFSUiDOD1DlMxaDcmk7//kIId1MA==",
+        "dependencies": {
+          "Google.Protobuf": "3.31.0",
+          "Grpc.Net.Client": "2.71.0"
         }
       },
       "SkiaSharp": {

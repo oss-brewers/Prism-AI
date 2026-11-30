@@ -517,25 +517,29 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Search.Qdrant` | `QdrantSearchIndexProvider`, `QdrantSearchIndex` | Collection per dimension; workspace as tenant payload key with tenant indexing; payload indexes for filter fields; dense vectors + BM25 sparse vectors for lexical search; server-side fusion where the query API supports it, otherwise platform fusion; rank features by platform fallback; regex by platform fallback; capability declaration accordingly |
-| | `QdrantFilterTranslator` | `Filter` → store filter conditions |
-| `PrismRag.Cli` + `PrismRag.Platform` | `admin search migrate --target`, `admin search verify`, `admin search rebuild` | Design 03 §13.1: create collections from the same specs; resumable scan → upsert copy; per-dataset count check and sampled query comparison; rebuild from stage results and embedding cache |
-| `PrismRag.Ingestion` | `IndexRebuildJob` | Re-runs embed and index stages per document from stored chunk files and overrides |
-| | `ReembedDatasetJob` (FR-DS-004) | Rebuilds every vector of a dataset with a new embedding model as a tracked operation: writes a new generation per document from stored chunk files, switches each atomically, then updates the dataset's model; search keeps using the old vectors until each switch |
+| `PrismRag.Plugins.Search.Qdrant` | `QdrantSearchIndexProvider`, `QdrantSearchIndex` | Collection per dimension, its fields in the collection's metadata; workspace as tenant payload key with a graph per workspace; payload indexes for the scope fields and the keyword, number, boolean and date-time fields; dense vectors, and one sparse vector of the text fields analysed by the platform's analysers in the record's language, weighted as the PostgreSQL store ranks; both legs fetched and fused by the plugin, as the reference fuses; rank features by the plugin; regex and highlighting by platform fallback; capability declaration accordingly (design 03 §6) |
+| | `QdrantFilterTranslator`, `RecordFilter` | `Filter` → store filter conditions; a suffix or a range over text, which Qdrant cannot test, widened and tested again on the records read back |
+| | `LexicalEncoder`, `PayloadCodec`, `CollectionLayout` | The sparse vectors and phrase checks; payload values typed by the fields; point ids, metadata and payload indexes |
+| `PrismRag.Cli` + `PrismRag.Ingestion` | `admin search migrate --target`, `admin search verify`, `admin search rebuild`, `dataset reembed` | Design 03 §13.1: operations of `/api/v1/admin/search/…` and `/api/v1/datasets/{id}/reembed`, run by one maintenance job of the ingestion queue; collections from the same specs; a scan → upsert copy, resumable dataset by dataset (`search_migrations`); per-dataset counts and samples read back by id |
+| `PrismRag.Ingestion` | `SearchMaintenance.RebuildAsync` | Starts an ingestion run with the trigger `rebuild` for every document, which reads the stored stage results and the embedding cache and applies the manual changes again |
+| | `SearchMaintenance.ReembedAsync` (FR-DS-004) | Rebuilds every vector of a dataset with a new embedding model as a tracked operation, from the chunks of each document's active generation; search keeps using the old vectors until the dataset's model and the documents switch, in one transaction (`IDocumentLifecycle.SwitchEmbeddingModelAsync`) |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `QdrantSearchIndexConformance` | Conformance (container) | derives `TCK-SEARCH`; capability-masked runs prove fallbacks |
-| `QdrantFilterTranslatorTests` | Unit | every operator; nested logic |
-| `SearchMigrationTests` | Integration | PostgreSQL → Qdrant copy preserves record counts and vectors · interrupted migration resumes from cursor · verify detects a seeded mismatch |
+| `QdrantFilterTranslatorTests`, `RecordFilterTests`, `PayloadCodecTests`, `LexicalEncoderTests`, `CollectionLayoutTests` | Unit | every operator; nested logic; the widened tests; the payload round trip; weights, forms and phrases |
+| `QdrantStoreTests` | Integration (container) | the filters Qdrant cannot run, on every path · patches in place and by rewriting · a Euclidean collection · facets without an index · refusals · the plugin's registration and health check |
+| `SearchMigrationTests` | Integration | PostgreSQL → Qdrant copy preserves record counts and vectors · interrupted migration resumes from cursor · verify detects a seeded mismatch, in the counts and in the samples · a target that is not another store is refused |
 | `IndexRebuildTests` | Integration | dropped collection rebuilt from blobs and cache with zero embedding calls on cache hit · manual overrides re-applied |
-| `ReembedDatasetTests` | Integration | search answers from old vectors throughout · each document switches atomically · progress reported on the operation · failure mid-way leaves a consistent, resumable state |
+| `ReembedDatasetTests` | Integration | search answers from old vectors throughout · every document and the dataset switch at once, to another width or the same · progress reported on the operation · the dataset parses nothing meanwhile · failure mid-way leaves a consistent, resumable state |
+| `SearchCommandTests` | Component | the CLI follows the operations to their results · a target that is not another store is refused |
+| `SearchMaintenanceUnitTests` | Unit | the sample comparison · the model and target checks |
 | `EndToEndOnQdrantTests` | E2E (nightly) | the full end-to-end suite passes with `SearchIndex:Provider=qdrant` |
 | `EvaluationOnQdrantTests` | Eval (nightly) | evaluation metrics within 0.02 of the PostgreSQL baseline |
 
-**Coverage:** plugin ≥ 80 % line · **Verify:** `test-conformance`, `test-integration`, nightly matrix
+**Coverage:** plugin ≥ 80 % line · **Verify:** `test-conformance`, `test-integration`, nightly: `test-e2e` and `test-eval -Project qdrant`
 
 **Done when:** exit criterion 5 holds. *Parallel track:* `search.elasticsearch` and `search.opensearch` follow the same work package shape.
 

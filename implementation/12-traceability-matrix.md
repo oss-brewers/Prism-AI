@@ -51,7 +51,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 |---|---|---|
 | FR-DS-001, 002 | 3.1, 3.13 | `DatasetTests`, `CreateDatasetTests`, `ListDatasetsTests`, `UpdateDatasetTests`, `DocumentCommandsTests`, `IngestJourneyTests` |
 | FR-DS-003 | 5.11 | `EmbeddingCompatibilityCheckerTests`, `ChangeEmbeddingModelTests` |
-| FR-DS-004 | 5.13 | `ReembedDatasetTests` |
+| FR-DS-004 | 5.13 | `ReembedDatasetTests`, `SearchCommandTests` |
 | FR-DS-005 | 4.2 | `RankFeatureScorerTests`, `HybridRankerTests` |
 | FR-DS-006 | 3.1, 6.13 | `CreateDatasetTests`, `DatasetPipelinePinningTests` |
 | FR-DS-007 | 3.10, 5.12 | `StartIngestionTests`, `DatasetSettingsPageTests` |
@@ -189,11 +189,11 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
 | FR-ADM-010, 011 | 9.12, 1.1 | `RestoreDrillTests`, `UpgradeTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests` |
 | FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `PseudoLocalizationTests`, `RtlLayoutTests` |
-| FR-EXT-001, 003 | 0.4, 0.7, 3.15 | `FilterTests`, `SearchRequestTests`, `PublicApiTests`; conformance kits; `SearchIndexFallbackTests` |
+| FR-EXT-001, 003 | 0.4, 0.7, 3.15, 5.13 | `FilterTests`, `SearchRequestTests`, `PublicApiTests`; conformance kits; `SearchIndexFallbackTests`, `QdrantSearchIndexWithoutOptionalCapabilitiesConformance` |
 | FR-EXT-002, 005, 007 | 0.4, 0.5 | `PluginManifestTests` (contract version rule); `PluginHostTests`, `DynamicPluginLoaderTests`, `PortResolverTests` |
 | FR-EXT-004 | 0.5, 0.7 | `TemplateTests`, kit self-tests |
 | FR-EXT-006 | 2.5, 5.6, 6.9, 6.10 | `CompatibleChatConformance`, `RemoteParserConformance`, `McpToolProviderTests`, `RemoteSandboxConformance` |
-| FR-EXT-008 | 5.13, 9.6 | `EndToEndOnQdrantTests`, `SearchMigrationTests`, `ProviderMatrixE2E` |
+| FR-EXT-008 | 5.13, 9.6 | `EndToEndOnQdrantTests`, `EvaluationOnQdrantTests`, `SearchMigrationTests`, `IndexRebuildTests`, `QdrantSearchIndexConformance`, `ProviderMatrixE2E` |
 | FR-EXT-009 | 3.15, 3.6, 6.2 | `WorkflowHostContractTests`, `InMemoryWorkflowHostConformance`, `InProcessWorkflowHostConformance`, `RunServiceHostBoundaryTests`, `PortResolverTests` |
 | FR-EXT-010 | 6.18 (after the probe 3.14), 6.17 | `FlowlineWorkflowHostConformance`, `FlowlineStoreIsolationTests`, `PostgresInstanceStoreTests`, `PostgresEventStoreTests`, `PostgresApprovalStoreTests`, `EndToEndOnFlowlineTests`, `JourneyJ3OnFlowlineTests` |
 | FR-MIG-001…003 | 10.5 | `MigrationAcceptanceTests`, `ImportExecutorTests`, `AgentDefinitionConverterTests` |

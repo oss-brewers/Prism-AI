@@ -4,12 +4,12 @@ using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Cli;
 
-/// <summary><c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c> and <c>admin models</c>.</summary>
+/// <summary><c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>, <c>admin models</c> and <c>admin search</c>.</summary>
 internal static class AdminCommands
 {
     public static Command Build(CliEnvironment environment)
     {
-        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models.");
+        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store.");
         admin.Add(Bootstrap(environment));
         admin.Add(Migrate(environment));
         admin.Add(Status(environment));
@@ -20,6 +20,7 @@ internal static class AdminCommands
         compose.Add(ComposeInit(environment));
         admin.Add(compose);
         admin.Add(ModelPackCommands.Build(environment));
+        admin.Add(SearchCommands.Build(environment));
         return admin;
     }
 

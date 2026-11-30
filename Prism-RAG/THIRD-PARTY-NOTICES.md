@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (219)
+### NuGet packages (224)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -37,13 +37,17 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | FluentValidation | 12.2.0 | Apache-2.0 |
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
+| Google.Protobuf | 3.31.0 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
 | Grpc.AspNetCore | 2.83.0 | Apache-2.0 |
 | Grpc.AspNetCore.Server | 2.83.0 | Apache-2.0 |
 | Grpc.AspNetCore.Server.ClientFactory | 2.83.0 | Apache-2.0 |
+| Grpc.Core.Api | 2.71.0 | Apache-2.0 |
 | Grpc.Core.Api | 2.83.0 | Apache-2.0 |
+| Grpc.Net.Client | 2.71.0 | Apache-2.0 |
 | Grpc.Net.Client | 2.83.0 | Apache-2.0 |
 | Grpc.Net.ClientFactory | 2.83.0 | Apache-2.0 |
+| Grpc.Net.Common | 2.71.0 | Apache-2.0 |
 | Grpc.Net.Common | 2.83.0 | Apache-2.0 |
 | Grpc.Tools | 2.83.0 | Apache-2.0 |
 | Hex1b | 0.173.0 | MIT |
@@ -189,6 +193,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Polly.Extensions | 8.4.2 | BSD-3-Clause |
 | Polly.RateLimiting | 8.4.2 | BSD-3-Clause |
 | PolyType | 1.3.1 | MIT |
+| Qdrant.Client | 1.20.0 | Apache-2.0 |
 | QRCoder | 1.8.0 | MIT |
 | Semver | 3.0.0 | MIT |
 | SharpZipLib | 1.4.2 | MIT |

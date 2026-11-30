@@ -27,20 +27,43 @@ const string SearchConnection = "PrismRag__Plugins__SearchIndex__Options__Connec
 const string BlobRoot = "PrismRag__Plugins__BlobStore__Options__Root";
 var blobs = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "artifacts", "dev", "blobs"));
 
-var api = builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj")
+// The search store is PostgreSQL unless PrismRag:AppHost:Search=qdrant asks for Qdrant in a container of its own, as the
+// end-to-end suite on Qdrant does (WP-5.13); its plugin is enabled and selected on both hosts. The PostgreSQL store stays
+// enabled, as the source a migration copies from, with its connection string under its own settings.
+var qdrant = string.Equals(builder.Configuration["PrismRag:AppHost:Search"], "qdrant", StringComparison.OrdinalIgnoreCase)
+    ? builder.AddContainer("qdrant", "qdrant/qdrant", "v1.20.0")
+        .WithEndpoint(targetPort: 6334, name: "grpc", scheme: "http")
+        .WithHttpEndpoint(targetPort: 6333, name: "http")
+        .WithHttpHealthCheck("/readyz", endpointName: "http")
+    : null;
+
+IResourceBuilder<T> Search<T>(IResourceBuilder<T> host)
+    where T : IResourceWithEnvironment, IResourceWithWaitSupport => qdrant is null
+    ? host.WithEnvironment(SearchConnection, database.Resource.ConnectionStringExpression)
+    : host.WithEnvironment("PrismRag__Plugins__Catalogue__search.postgres__ConnectionString", database.Resource.ConnectionStringExpression)
+        .WithEnvironment("PrismRag__Plugins__Load__Enabled__40", "search.qdrant")
+        .WithEnvironment(SearchProvider, "qdrant")
+        .WithEnvironment("PrismRag__Plugins__SearchIndex__Options__Endpoint", qdrant.GetEndpoint("grpc"))
+        .WaitFor(qdrant);
+
+var api = Search(builder.AddDotnetProject("api", "../PrismRag.Api/PrismRag.Api.csproj"))
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(SecretsConnection, database.Resource.ConnectionStringExpression)
-    .WithEnvironment(SearchConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");
 
-builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj")
+// A test that signs the first administrator in names the one-time code the API host takes.
+if (builder.Configuration["PrismRag:AppHost:BootstrapCode"] is { Length: > 0 } code)
+{
+    api.WithEnvironment("PrismRag__Identity__BootstrapCode", code);
+}
+
+Search(builder.AddDotnetProject("worker", "../PrismRag.Worker/PrismRag.Worker.csproj"))
     .WithReference(database)
     .WithEnvironment(QueueConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(SecretsConnection, database.Resource.ConnectionStringExpression)
-    .WithEnvironment(SearchConnection, database.Resource.ConnectionStringExpression)
     .WithEnvironment(BlobRoot, blobs)
     .WaitForCompletion(migrator)
     .WithHttpHealthCheck("/health/ready");

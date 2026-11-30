@@ -75,7 +75,7 @@ The profiles come from design document 01, section 9.
 | Delivered as | Docker Compose, `deploy/compose/minimal` | Docker Compose, `deploy/compose/standard` with optional service profiles | Kubernetes manifests generated from `PrismRag.AppHost` |
 | Arrives with | WP-4.12 (R1) | WP-5.14 (R2); the remaining service profiles WP-8.11 (R4) | WP-9.7 (R3) |
 
-Of the plugins those columns name, only three exist today: the PostgreSQL queue, bus and leases (`queue.postgres`), the file-system blob store (`storage.filesystem`) and the Data Protection secret store (`secrets.dataprotection`). The PostgreSQL search plugin arrives with WP-3.3 (R1); Qdrant with WP-5.13 (R2); object storage, cache and broker plugins with WP-9.6 (R3).
+Of the plugins those columns name, only three exist today: the PostgreSQL queue, bus and leases (`queue.postgres`), the file-system blob store (`storage.filesystem`) and the Data Protection secret store (`secrets.dataprotection`). The PostgreSQL search plugin arrives with WP-3.3 (R1); the Qdrant search plugin (`search.qdrant`) is available (WP-5.13, R2), with the Compose profile that runs Qdrant in WP-5.14; object storage, cache and broker plugins with WP-9.6 (R3).
 
 ## What you can run today: the Aspire application model
 

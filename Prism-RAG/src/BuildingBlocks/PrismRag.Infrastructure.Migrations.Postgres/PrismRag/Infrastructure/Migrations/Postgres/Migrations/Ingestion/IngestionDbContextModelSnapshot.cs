@@ -396,6 +396,95 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                     b.ToTable("ingestion_messages", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Ingestion.Maintenance.SearchMigration", b =>
+                {
+                    b.Property<string>("Target")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("target");
+
+                    b.PrimitiveCollection<string>("Completed")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("completed");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Target")
+                        .HasName("pk_search_migrations");
+
+                    b.ToTable("search_migrations", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.Ingestion.Maintenance.SearchOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<DateTimeOffset?>("FailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failed_at");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Request")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("request");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_search_operations");
+
+                    b.HasIndex("DatasetId")
+                        .HasDatabaseName("ix_search_operations_dataset_id")
+                        .HasFilter("finished_at IS NULL");
+
+                    b.ToTable("search_operations", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Ingestion.Pipeline.EnrichmentCacheEntry", b =>
                 {
                     b.Property<Guid>("WorkspaceId")

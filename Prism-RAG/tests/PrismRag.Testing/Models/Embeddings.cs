@@ -16,6 +16,8 @@ public sealed class HashEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
     /// <summary>The number of dimensions used unless told otherwise.</summary>
     public const int DefaultDimensions = 256;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, long> _calls = new();
+
     /// <summary>Creates a generator.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The number of dimensions is not positive.</exception>
     public HashEmbeddingGenerator(int dimensions = DefaultDimensions)
@@ -26,6 +28,12 @@ public sealed class HashEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
 
     /// <summary>The number of dimensions of every vector.</summary>
     public int Dimensions { get; }
+
+    /// <summary>
+    /// How many requests the generators of a width answered in this process, for a test that a step called no model: it
+    /// gives its dataset a width no other test uses.
+    /// </summary>
+    public static long CallsFor(int dimensions) => _calls.GetValueOrDefault(dimensions);
 
     /// <summary>The texts that were embedded, in order.</summary>
     public IList<string> Requests { get; } = [];
@@ -64,6 +72,7 @@ public sealed class HashEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
         cancellationToken.ThrowIfCancellationRequested();
 
         var texts = values.ToArray();
+        _calls.AddOrUpdate(Dimensions, 1, (_, count) => count + 1);
         lock (Requests)
         {
             foreach (var text in texts)

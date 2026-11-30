@@ -36,6 +36,19 @@ public sealed record EvaluationProvider(string ProviderId, string ChatModel, str
     }
 }
 
+/// <summary>The search stores an evaluation runs on.</summary>
+public static class SearchStores
+{
+    /// <summary>The test toolkit's store in memory, which the committed baseline was made on.</summary>
+    public const string Memory = "memory";
+
+    /// <summary>The PostgreSQL store.</summary>
+    public const string Postgres = "postgres";
+
+    /// <summary>The Qdrant store, in a container of its own.</summary>
+    public const string Qdrant = "qdrant";
+}
+
 /// <summary>
 /// The platform an evaluation runs on: PostgreSQL in a container and the API host with the ingestion role, the shipped
 /// parsers of every P0 format, chunker and analyser, and the run's models; with an administrator signed in, whose
@@ -47,11 +60,13 @@ public sealed class EvaluationHost : IAsyncDisposable
 
     private readonly PostgresFixture _server;
     private readonly ApiTestHost _host;
+    private readonly QdrantFixture? _qdrant;
 
-    private EvaluationHost(PostgresFixture server, ApiTestHost host, PrismRagClient client)
+    private EvaluationHost(PostgresFixture server, ApiTestHost host, PrismRagClient client, QdrantFixture? qdrant)
     {
         _server = server;
         _host = host;
+        _qdrant = qdrant;
         Client = client;
     }
 
@@ -61,17 +76,34 @@ public sealed class EvaluationHost : IAsyncDisposable
     /// <summary>The host's services, for a judge that reaches a model through the platform.</summary>
     public IServiceProvider Services => _host.App.Services;
 
-    public static async Task<EvaluationHost> StartAsync(EvaluationModels models, EvaluationProvider provider, CancellationToken cancellationToken)
+    /// <summary>Starts the platform with the search store named: the test toolkit's in-memory one, PostgreSQL or Qdrant (WP-5.13).</summary>
+    public static async Task<EvaluationHost> StartAsync(EvaluationModels models, EvaluationProvider provider, CancellationToken cancellationToken, string search = SearchStores.Memory)
     {
         ArgumentNullException.ThrowIfNull(models);
         ArgumentNullException.ThrowIfNull(provider);
         var server = new PostgresFixture();
         await server.InitializeAsync().ConfigureAwait(false);
+        QdrantFixture? qdrant = null;
+        var stores = new Dictionary<string, string?>();
+        if (search == SearchStores.Qdrant)
+        {
+            qdrant = new QdrantFixture();
+            await qdrant.InitializeAsync().ConfigureAwait(false);
+            stores["PrismRag:Plugins:Load:Enabled:8"] = "search.qdrant";
+            stores["PrismRag:Plugins:SearchIndex:Provider"] = SearchStores.Qdrant;
+            stores["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = qdrant.Endpoint.ToString();
+        }
+        else if (search != SearchStores.Memory && search != SearchStores.Postgres)
+        {
+            throw new ArgumentException($"The search store is memory, postgres or qdrant, not {search}.", nameof(search));
+        }
+
         var host = await ApiTestHost.StartAsync(
             server,
             new ApiTestHostOptions
             {
-                Settings = new Dictionary<string, string?>
+                PostgresSearch = search == SearchStores.Postgres,
+                Settings = new Dictionary<string, string?>(stores)
                 {
                     ["PrismRag:Host:Roles"] = "ingestion",
                     ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "4",
@@ -98,6 +130,7 @@ public sealed class EvaluationHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
                     typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
+                    typeof(PrismRag.Plugins.Search.Qdrant.SearchQdrantPlugin).Assembly,
                 ],
                 Configure = models.Configure,
             },
@@ -121,7 +154,7 @@ public sealed class EvaluationHost : IAsyncDisposable
             set.EnsureSuccessStatusCode();
         }
 
-        return new EvaluationHost(server, host, client);
+        return new EvaluationHost(server, host, client, qdrant);
     }
 
     public async ValueTask DisposeAsync()
@@ -129,6 +162,10 @@ public sealed class EvaluationHost : IAsyncDisposable
         Client.Dispose();
         await _host.DisposeAsync().ConfigureAwait(false);
         await _server.DisposeAsync().ConfigureAwait(false);
+        if (_qdrant is not null)
+        {
+            await _qdrant.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     private static PrismRagClient Connect(ApiTestHost host) =>

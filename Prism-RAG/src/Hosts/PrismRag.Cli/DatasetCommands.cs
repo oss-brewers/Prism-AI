@@ -24,6 +24,7 @@ internal static class DatasetCommands
         dataset.Add(UpdateDataset(environment));
         dataset.Add(DeleteDataset(environment));
         dataset.Add(Stats(environment));
+        dataset.Add(SearchCommands.Reembed(environment, DatasetArgument()));
         yield return dataset;
 
         var document = new Command("document", "Upload documents to a dataset, parse them, follow their progress, and remove them.");
@@ -522,7 +523,7 @@ internal static class DatasetCommands
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetRawText() : null;
 
     /// <summary>The API's routes over the client's HTTP pipeline, which carries the credential, the workspace and the anti-forgery token.</summary>
-    private sealed class Api(ConnectedClient connected) : IDisposable
+    internal sealed class Api(ConnectedClient connected) : IDisposable
     {
 #pragma warning disable CA2000 // The Api owns the connected client and disposes it with itself.
         public static Api Connect(CommandContext context) => new(context.Connect(context.SignedInProfile()));

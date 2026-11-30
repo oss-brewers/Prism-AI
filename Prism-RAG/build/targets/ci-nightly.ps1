@@ -9,6 +9,7 @@ Invoke-TargetSequence -Context $Context -Steps @(
     @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $false }) },
     @{ Name = 'test-ui' },
     @{ Name = 'test-eval' },
+    @{ Name = 'test-eval'; Context = (Copy-Context $Context @{ Project = 'qdrant' }) },
     @{ Name = 'bench' },
     @{ Name = 'mutation'; Context = (Copy-Context $Context @{ Changed = $false }) }
 )

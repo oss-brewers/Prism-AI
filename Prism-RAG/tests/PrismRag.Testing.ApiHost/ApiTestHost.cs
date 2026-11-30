@@ -40,6 +40,12 @@ public sealed class ApiTestHostOptions
 
     /// <summary>Changes the builder after the host's own registrations, such as a log sink a test reads.</summary>
     public Action<WebApplicationBuilder>? Configure { get; init; }
+
+    /// <summary>
+    /// Use the PostgreSQL search store on the host's database, with its schema installed as the migrator installs it,
+    /// instead of the in-memory one.
+    /// </summary>
+    public bool PostgresSearch { get; init; }
 }
 
 /// <summary>
@@ -85,6 +91,10 @@ public sealed class ApiTestHost : IAsyncDisposable
         options ??= new ApiTestHostOptions();
         var database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
+        if (options.PostgresSearch)
+        {
+            await InstallPostgresSearchAsync(database, cancellationToken).ConfigureAwait(false);
+        }
 
         // On a port the host runs as Development, to accept plain HTTP; an empty content root of its own keeps it from
         // reading the Development settings of the API project, which the build copies beside the tests.
@@ -114,8 +124,18 @@ public sealed class ApiTestHost : IAsyncDisposable
             ["PrismRag:Identity:Registration"] = "Open",
             ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
         });
+        if (options.PostgresSearch)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["PrismRag:Plugins:Load:Enabled:20"] = "search.postgres",
+                ["PrismRag:Plugins:SearchIndex:Provider"] = "postgres",
+                ["PrismRag:Plugins:Catalogue:search.postgres:ConnectionString"] = database,
+            });
+        }
+
         builder.Configuration.AddInMemoryCollection(options.Settings);
-        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins]));
+        builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins, .. (options.PostgresSearch ? new[] { typeof(PrismRag.Plugins.Search.Postgres.SearchPostgresPlugin).Assembly } : [])]));
         options.Configure?.Invoke(builder);
         var app = builder.Build();
         app.UsePrismRagApi();
@@ -148,6 +168,40 @@ public sealed class ApiTestHost : IAsyncDisposable
         if (_contentRoot is not null)
         {
             Directory.Delete(_contentRoot, recursive: true);
+        }
+    }
+
+    // The application role the search store takes, and the plugin's functions, as the migrator installs them.
+    private static async Task InstallPostgresSearchAsync(string database, CancellationToken cancellationToken)
+    {
+        var connection = new Npgsql.NpgsqlConnection(database);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            string[] statements =
+            [
+                """
+                DO $role$
+                BEGIN
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
+                        CREATE ROLE prismrag_app NOLOGIN;
+                    END IF;
+                EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+                END
+                $role$;
+                GRANT USAGE ON SCHEMA public TO prismrag_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prismrag_app;
+                """,
+                .. PrismRag.Plugins.Search.Postgres.SearchPostgresSchema.Schema.Scripts.Select(script => script.Sql),
+            ];
+            foreach (var sql in statements)
+            {
+                var command = new Npgsql.NpgsqlCommand(sql, connection);
+                await using (command.ConfigureAwait(false))
+                {
+                    await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
         }
     }
 

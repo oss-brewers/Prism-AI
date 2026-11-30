@@ -140,7 +140,8 @@ These are for orchestrators and load balancers; see [Monitoring and health](../o
 | **Data retention** (FR-ADM-012) | Retention periods for conversations, run history, logs, audit records, temporary files and soft-deleted resources, with per-workspace overrides and scheduled purging | WP-9.3 (R3) |
 | **Workspace export** (NFR-PRIV-004) | Owners and admins export a workspace's configuration and content as a documented archive, without secrets, through a time-limited download | WP-9.3 (R3) |
 | **Per-workspace trace export** (FR-ADM-009) | A workspace registers its own OTLP endpoint; only its generative-AI spans are forwarded, for teams using an LLM-observability product | WP-9.8 (R3) |
-| **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `search …` (index rebuild, migrate, verify), `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors) | WP-9.4 (R3) |
+| **Search store maintenance** (design 03 §13.1) | Available (WP-5.13): `prismrag admin search migrate --target qdrant`, `verify --target qdrant [--samples n]` and `rebuild [--dataset id]`, each with `--wait` to follow its operation; see [Database and migrations](../operate/database-and-migrations.md#move-the-search-store-to-qdrant) | WP-5.13 (R2) |
+| **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors) | WP-9.4 (R3) |
 | **Backup, restore and upgrades** (FR-ADM-010, 011) | Documented and exercised procedures; zero-downtime upgrade within a minor version | WP-9.12 (R3); see [Operating](../operate/README.md) |
 | **Interface languages** (FR-ADM-013) | English now (with a pseudo-locale for testing); a localisation framework and at least four more languages, with right-to-left layout, by GA | WP-9.11 (R3) |
 

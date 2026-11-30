@@ -13,6 +13,7 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
@@ -78,6 +79,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata.MetadataRequestBuilder Metadata
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata.MetadataRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The reembed property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder Reembed
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The stats property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats

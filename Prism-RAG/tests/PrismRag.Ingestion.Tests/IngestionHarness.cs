@@ -182,6 +182,14 @@ internal sealed class FakeDocuments : IDocumentLifecycle
     /// <summary>The metadata of each document.</summary>
     public ConcurrentDictionary<DocumentId, IReadOnlyDictionary<string, System.Text.Json.JsonElement>> Metadata { get; } = new();
 
+    public Task<IReadOnlyList<IndexedDocument>> IndexedAsync(DatasetId dataset, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<IndexedDocument>>([.. _documents.Values
+            .Where(document => document.Dataset == dataset && Active.ContainsKey(document.Id))
+            .Select(document => new IndexedDocument(document.Id, Active[document.Id], StageResults.GetValueOrDefault((document.Id, Active[document.Id])) ?? [], new DocumentStats(0, 0, 0)))]);
+
+    public Task<bool> SwitchEmbeddingModelAsync(DatasetId dataset, string model, int dimensions, IReadOnlyList<GenerationSwitch> generations, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The documents of a test do not change their dataset's model.");
+
     public Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>
         Task.FromResult(Overrides.GetValueOrDefault(document) ?? []);
 

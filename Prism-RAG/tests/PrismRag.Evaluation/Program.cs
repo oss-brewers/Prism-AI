@@ -9,7 +9,8 @@ namespace PrismRag.Evaluation;
 /// <param name="Baseline">The baseline file.</param>
 /// <param name="Reports">The folder the reports go to.</param>
 /// <param name="UpdateBaseline">Whether the run's scores become the suite's baseline, for a reviewed change.</param>
-public sealed record RunOptions(string Suite, EvaluationMode Mode, string Recordings, string Baseline, string Reports, bool UpdateBaseline);
+/// <param name="Search">The search store the platform runs on, as <see cref="SearchStores"/> names it.</param>
+public sealed record RunOptions(string Suite, EvaluationMode Mode, string Recordings, string Baseline, string Reports, bool UpdateBaseline, string Search = SearchStores.Memory);
 
 /// <summary>
 /// The commands of the harness: <c>run</c> evaluates a suite and compares it with the baseline, failing on a regression
@@ -26,7 +27,7 @@ public static class EvaluationCommand
         var corpus = Corpus.Load(suite);
         using var session = EvaluationSession.Create(options.Mode, new Recording(options.Recordings), options.Mode == EvaluationMode.Record ? EvaluationProvider.FromEnvironment() : null);
         EvaluationRun run;
-        await using (var host = await EvaluationHost.StartAsync(session.Models, session.Provider, cancellationToken).ConfigureAwait(false))
+        await using (var host = await EvaluationHost.StartAsync(session.Models, session.Provider, cancellationToken, options.Search).ConfigureAwait(false))
         {
             var runner = new EvaluationRunner(new ApiEvaluationTarget(host.Client, TimeProvider.System), session.Judge, session.ModeName);
             run = await runner.RunAsync(suite, corpus, cancellationToken).ConfigureAwait(false);
@@ -117,7 +118,8 @@ public static class EvaluationCommand
             Path.GetFullPath(Value("--recordings", Path.Combine("tests", "eval", "recordings"))),
             Path.GetFullPath(Value("--baseline", Path.Combine("tests", "eval", "baseline.json"))),
             Path.GetFullPath(Value("--reports", Path.Combine("artifacts", "eval"))),
-            arguments.Contains("--update-baseline"));
+            arguments.Contains("--update-baseline"),
+            Value("--search", SearchStores.Memory));
     }
 }
 
@@ -139,7 +141,7 @@ public static class Program
                     await Console.Out.WriteLineAsync($"Wrote the corpus to {folder}.").ConfigureAwait(false);
                     return 0;
                 default:
-                    await Console.Error.WriteLineAsync("Usage: run [--suite file] [--mode offline|record|replay] [--recordings folder] [--baseline file] [--reports folder] [--update-baseline]").ConfigureAwait(false);
+                    await Console.Error.WriteLineAsync("Usage: run [--suite file] [--mode offline|record|replay] [--recordings folder] [--baseline file] [--reports folder] [--update-baseline] [--search memory|postgres|qdrant]").ConfigureAwait(false);
                     await Console.Error.WriteLineAsync("       generate-corpus [--out folder]").ConfigureAwait(false);
                     return 2;
             }

@@ -47,6 +47,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
     <!-- The rerank models over HTTP (WP-5.10). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
+    <!-- The search store on Qdrant (WP-5.13): it reads nothing until it is enabled and selected, or named as the target of a migration. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
     <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>

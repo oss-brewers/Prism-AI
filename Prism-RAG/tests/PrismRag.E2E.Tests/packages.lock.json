@@ -884,6 +884,7 @@
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
@@ -941,6 +942,7 @@
           "PrismRag.Plugins.Parsing.Pdf": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Text": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
           "PrismRag.Testing.ApiHost": "[0.1.0, )"
         }
       },
@@ -1235,6 +1237,13 @@
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.search.qdrant": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )",
+          "Qdrant.Client": "[1.20.0, )"
+        }
+      },
       "prismrag.plugins.secrets.dataprotection": {
         "type": "Project",
         "dependencies": {
@@ -1331,6 +1340,7 @@
           "PrismRag.Plugins.Parsing.Web": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Retrieval": "[0.1.0, )",
@@ -1898,6 +1908,16 @@
           "bblanchon.PDFium.Linux": "152.0.7961",
           "bblanchon.PDFium.Win32": "152.0.7961",
           "bblanchon.PDFium.macOS": "152.0.7961"
+        }
+      },
+      "Qdrant.Client": {
+        "type": "CentralTransitive",
+        "requested": "[1.20.0, )",
+        "resolved": "1.20.0",
+        "contentHash": "SfkTdO2prx0VNzyBnopACw9yuBhpckr6u2DD9wHr91nXjPWIXA+/MmkLGUWFSUiDOD1DlMxaDcmk7//kIId1MA==",
+        "dependencies": {
+          "Google.Protobuf": "3.31.0",
+          "Grpc.Net.Client": "2.71.0"
         }
       },
       "SkiaSharp": {

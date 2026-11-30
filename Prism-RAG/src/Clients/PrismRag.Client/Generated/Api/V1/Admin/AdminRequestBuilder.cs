@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin.Audit;
+using PrismRag.Client.Generated.Api.V1.Admin.Search;
 using PrismRag.Client.Generated.Api.V1.Admin.Settings;
 using System.Collections.Generic;
 using System.IO;
@@ -20,6 +21,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.Audit.AuditRequestBuilder Audit
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Audit.AuditRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The search property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Search.SearchRequestBuilder Search
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Search.SearchRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The settings property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Settings.SettingsRequestBuilder Settings

@@ -319,7 +319,10 @@ public sealed record ScanRequest(IndexScope Scope)
     /// <summary>The filter every record must pass.</summary>
     public Filter? Filter { get; init; }
 
-    /// <summary>The order. Empty means by record id.</summary>
+    /// <summary>
+    /// The order. Empty means an order of the store's choosing that stays the same while the records do not change: by
+    /// record id in the PostgreSQL store, by point id in Qdrant.
+    /// </summary>
     public IReadOnlyList<SortField> OrderBy { get; init; } = [];
 
     /// <summary>Which fields to return.</summary>

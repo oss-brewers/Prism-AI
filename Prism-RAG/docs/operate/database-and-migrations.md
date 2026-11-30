@@ -1,6 +1,6 @@
 # Database and migrations
 
-**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security and `prismrag admin migrate` exist; rolling upgrades between releases, backup and restore tooling and the restore drill are designed and arrive with WP-9.12 (release R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security, `prismrag admin migrate` and the search store's migration to Qdrant exist; rolling upgrades between releases, backup and restore tooling and the restore drill are designed and arrive with WP-9.12 (release R3)
 
 ## In short
 
@@ -102,6 +102,25 @@ As designed (design document 07, section 10.4):
 
 Today there has been no release, so there is nothing to upgrade from. The upgrade test harness (`UpgradeTests`, `SchemaGuardTests`) arrives with WP-9.12 (R3). In the Compose profiles, `depends_on` with `service_completed_successfully` makes the hosts wait for a successful migration (WP-4.12).
 
+### Move the search store to Qdrant
+
+Available (WP-5.13). The records are copied with their vectors, so no model is called, and the hosts keep serving from PostgreSQL until you switch.
+
+1. Enable the plugin on every host and point it at Qdrant's gRPC port:
+
+   ```json
+   "PrismRag": { "Plugins": {
+     "Load": { "Enabled": [ "…", "search.postgres", "search.qdrant" ] },
+     "Catalogue": { "search.qdrant": { "Endpoint": "http://qdrant:6334" } } } }
+   ```
+
+   Put an API key in `Catalogue:search.qdrant:ApiKey` through the secret store or the environment, never in a file.
+2. Copy: `prismrag admin search migrate --target qdrant --wait`. It copies dataset by dataset; if it stops, run it again and it carries on with the next dataset.
+3. Compare: `prismrag admin search verify --target qdrant --wait`. Each dataset's count of records must be the same in both stores, and samples read back from Qdrant must have the same text, generation and vector. The command exits with 1 and lists the datasets that differ.
+4. Switch: set `PrismRag:Plugins:SearchIndex:Provider` to `qdrant` and restart the hosts. Keep `search.postgres` enabled, with its connection string under `Catalogue:search.postgres`, until you no longer need to copy back.
+
+Qdrant stores cosine vectors at unit length; the embedding models the platform uses return unit vectors already. A record changed between the copy and the switch is copied by running the migration again, which, once a migration has finished, copies every dataset again.
+
 ### Back up and restore
 
 As designed (design document 07, section 10.5). The runbook and scripts arrive with WP-9.12 (R3).
@@ -110,7 +129,7 @@ As designed (design document 07, section 10.5). The runbook and scripts arrive w
 |---|---|---|
 | PostgreSQL | Continuous archiving with point-in-time recovery | The authoritative state |
 | Blob store | Versioning or replication at the provider; for `storage.filesystem`, a snapshot or copy of its `Root` directory | Originals and stage results |
-| Search store | Snapshot where convenient | Optional: can be rebuilt from the two above with `prismrag admin search rebuild` (WP-5.13, R2) |
+| Search store | Snapshot where convenient | Optional: can be rebuilt from the two above with `prismrag admin search rebuild` (available, WP-5.13) |
 | Secret store key ring and key-encryption key | Backed up separately and securely | Without them, stored secrets are unreadable and must be entered again |
 
 With `secrets.dataprotection` the key ring sits in the `data_protection_keys` table, encrypted with the key-encryption key (`Key` setting) or certificate (`CertificatePath`). A database backup therefore contains the key ring *but not* what decrypts it: keep the key-encryption key or the certificate in a separate, secure backup.

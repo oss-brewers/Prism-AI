@@ -35,6 +35,12 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
             .. (enrichment?.BuiltInMetadata ?? []).Select(name => new MetadataFieldDefinition(name, name == "update_time" ? "date" : "text")),
         ];
 
+    public async Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) =>
+        await context.Datasets.Live().AsNoTracking()
+            .OrderBy(dataset => dataset.WorkspaceId).ThenBy(dataset => dataset.Id)
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(documents);

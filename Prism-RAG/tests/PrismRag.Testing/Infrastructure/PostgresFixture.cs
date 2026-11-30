@@ -30,7 +30,11 @@ public class PostgresFixture : IAsyncLifetime
 
     /// <summary>Creates the fixture on another image, for a test of another server version.</summary>
     protected PostgresFixture(string image) =>
-        _container = new PostgreSqlBuilder(image).WithDatabase("postgres").WithUsername(User).WithPassword("prismrag-test-only").Build();
+        _container = new PostgreSqlBuilder(image).WithDatabase("postgres").WithUsername(User).WithPassword("prismrag-test-only")
+
+            // A test assembly runs many hosts side by side on one server, each with its pools; the default of 100 ran out.
+            .WithCommand("-c", "max_connections=300")
+            .Build();
 
     /// <summary>The connection string of the template database. Tests use <see cref="CreateDatabaseAsync"/> and not this.</summary>
     public string TemplateConnectionString => ConnectionStringFor(TemplateDatabase);

@@ -70,6 +70,10 @@ public static class IngestionModule
         services.AddScoped<IngestionQueries>();
         services.AddJobHandler<IngestionJob, IngestionJobHandler>();
         services.AddJobHandler<ThumbnailJob, ThumbnailGenerator>();
+        // The search store's maintenance (WP-5.13): migration, verification, rebuild and re-embedding, as operations.
+        services.AddScoped<Maintenance.SearchMaintenanceStarter>();
+        services.AddScoped<Maintenance.SearchMaintenance>();
+        services.AddJobHandler<Maintenance.SearchMaintenanceJob, Maintenance.SearchMaintenanceJobHandler>();
         services.AddSingleton<IIntegrationEventMapper, IngestionEventMapper>();
         services.AddIntegrationEventHandler<DocumentsUploaded, AutoParseOnUpload, IngestionDbContext>(AutoParseOnUpload.Consumer);
         services.AddIntegrationEventHandler<DocumentsUploaded, ThumbnailOnUpload, IngestionDbContext>(ThumbnailOnUpload.Consumer);

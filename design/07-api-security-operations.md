@@ -280,7 +280,7 @@ The restore drill (FR-ADM-010) restores database and blobs to a point in time, r
 | Dead-lettered jobs: inspect, re-drive, discard | Admin console; `prismrag admin jobs` |
 | Runtime settings | Admin console; `prismrag admin settings` |
 | Plugin inventory and health | Admin console; `prismrag admin plugins list` |
-| Index maintenance: rebuild, migrate, verify | `prismrag admin search …` |
+| Index maintenance: rebuild, migrate, verify | `prismrag admin search rebuild\|migrate\|verify` over `POST /api/v1/admin/search/{rebuild,migrate,verify}` (platform administrators), each an operation followed at `/api/v1/operations/{id}`; a dataset's re-embedding is `prismrag dataset reembed` over `POST /api/v1/datasets/{id}/reembed` (the dataset's editors) |
 | Model pack installation | `prismrag admin models install` |
 | Key rotation | `prismrag admin secrets rotate` |
 | Diagnostics bundle (masked configuration, versions, recent errors) | `prismrag admin diagnostics` |

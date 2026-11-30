@@ -44,7 +44,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public string Dataset { get; private set; } = string.Empty;
 
-    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null, Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? configure = null, IReadOnlyList<System.Reflection.Assembly>? plugins = null)
+    public static async Task<IngestionApiHost> StartAsync(bool runsJobs = false, string behaviour = "ok", bool realPipeline = false, IReadOnlyDictionary<string, string?>? extra = null, Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder>? configure = null, IReadOnlyList<System.Reflection.Assembly>? plugins = null, bool postgresSearch = false)
     {
         var log = new StageLog();
         var settings = new Dictionary<string, string?>();
@@ -76,6 +76,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
             Settings = settings,
+            PostgresSearch = postgresSearch,
             Plugins = realPipeline
                 ?
                 [

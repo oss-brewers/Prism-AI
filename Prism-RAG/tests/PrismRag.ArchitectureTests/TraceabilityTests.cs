@@ -13,10 +13,7 @@ public sealed partial class TraceabilityTests
     /// The P0 requirements that the plan delivers after R1, which the owner decides about (D13 in todo.md): until then
     /// the check knows them, and fails when one is delivered, so that the list only shrinks.
     /// </summary>
-    private static readonly HashSet<string> _awaitingDecision = new(StringComparer.Ordinal)
-    {
-        "FR-EXT-008", // the end-to-end suite on every search store: WP-5.13 and WP-9.6
-    };
+    private static readonly HashSet<string> _awaitingDecision = new(StringComparer.Ordinal);
 
     /// <summary>The repository: the folder above the solution that holds the specifications.</summary>
     private static string Repository()

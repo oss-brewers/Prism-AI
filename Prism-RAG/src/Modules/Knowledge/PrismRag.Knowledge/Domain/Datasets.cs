@@ -428,6 +428,23 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
         return Result.Success();
     }
 
+    /// <summary>
+    /// Takes another embedding model once every chunk was embedded again with it (FR-DS-004): the compatibility check of
+    /// <see cref="ChangeEmbeddingModel"/> is not needed, as no vector of the old model is searched any more.
+    /// </summary>
+    public Result Reembed(string model, int dimensions, DateTimeOffset now)
+    {
+        if (dimensions <= 0)
+        {
+            return new ValidationError([new("model", "The embedding model does not say the dimensions of its vectors.")], KnowledgeErrors.DatasetInvalid);
+        }
+
+        EmbeddingModel = model;
+        EmbeddingDimensions = dimensions;
+        UpdatedAt = Stored(now);
+        return Result.Success();
+    }
+
     /// <summary>Records the counts the ingestion and deletion of documents arrive at.</summary>
     public void RecordStats(DatasetStats stats) => Stats = stats;
 

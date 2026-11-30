@@ -278,6 +278,74 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
         return true;
     }
 
+    public async Task<IReadOnlyList<IndexedDocument>> IndexedAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        var rows = await (from document in context.Documents.Where(candidate => candidate.DatasetId == dataset && candidate.ActiveGeneration > 0)
+                          join generation in context.DocumentGenerations on document.Id equals generation.DocumentId
+                          where generation.Generation == document.ActiveGeneration && generation.State == GenerationState.Active
+                          orderby document.Id
+                          select new { document.Id, document.ActiveGeneration, generation.StageResults, document.Stats })
+            .AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(row => new IndexedDocument(row.Id, row.ActiveGeneration, row.StageResults, row.Stats))];
+    }
+
+    public Task<bool> SwitchEmbeddingModelAsync(DatasetId dataset, string model, int dimensions, IReadOnlyList<GenerationSwitch> generations, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        ArgumentNullException.ThrowIfNull(generations);
+        return FreshAsync(() => SwitchEmbeddingModelOnceAsync(dataset, model, dimensions, generations, cancellationToken), cancellationToken);
+    }
+
+    // Every generation and the dataset's model in one save: a step that cannot be made leaves the others unsaved.
+    private async Task<bool> SwitchEmbeddingModelOnceAsync(DatasetId datasetId, string model, int dimensions, IReadOnlyList<GenerationSwitch> generations, CancellationToken cancellationToken)
+    {
+        var dataset = await context.Datasets.Live().FirstOrDefaultAsync(candidate => candidate.Id == datasetId, cancellationToken).ConfigureAwait(false);
+        if (dataset is null)
+        {
+            return false;
+        }
+
+        var ids = generations.Select(change => change.Document).Distinct().ToList();
+        var documents = await context.Documents.Where(document => document.DatasetId == datasetId && ids.Contains(document.Id)).ToDictionaryAsync(document => document.Id, cancellationToken).ConfigureAwait(false);
+        var built = await context.DocumentGenerations.Where(row => ids.Contains(row.DocumentId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        var stats = dataset.Stats;
+        foreach (var change in generations)
+        {
+            if (!documents.TryGetValue(change.Document, out var found) || built.FirstOrDefault(row => row.DocumentId == change.Document && row.Generation == change.Generation) is not { } generation)
+            {
+                return false;
+            }
+
+            if (found.ActiveGeneration == change.Generation && generation.State == GenerationState.Active)
+            {
+                continue;
+            }
+
+            if (generation.Activate(change.Stats.Chunks, change.StageResults).IsFailure)
+            {
+                return false;
+            }
+
+            built.FirstOrDefault(row => row.DocumentId == change.Document && row.Generation == found.ActiveGeneration && row.State == GenerationState.Active)?.MoveTo(GenerationState.Retiring);
+            stats = stats with
+            {
+                Chunks = Math.Max(0, stats.Chunks - found.Stats.Chunks + change.Stats.Chunks),
+                Tokens = Math.Max(0, stats.Tokens - found.Stats.Tokens + change.Stats.Tokens),
+            };
+            found.Activate(change.Generation, change.Stats, now);
+        }
+
+        dataset.RecordStats(stats);
+        if (dataset.Reembed(model, dimensions, now).IsFailure)
+        {
+            return false;
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     // Each change reads its rows afresh and is made again when another scope changed them first: a run's job, its nodes
     // and people's requests each change a document, and documents of one dataset change its counts, each in a scope of its own.
     private async Task<T> FreshAsync<T>(Func<Task<T>> change, CancellationToken cancellationToken)

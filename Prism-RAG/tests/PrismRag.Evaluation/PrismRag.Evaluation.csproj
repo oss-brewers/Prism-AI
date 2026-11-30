@@ -30,6 +30,8 @@
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <!-- The models of a run that records, behind an OpenAI-compatible endpoint. -->
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
+    <!-- The Qdrant search store, for a run on it (WP-5.13). -->
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
   </ItemGroup>
 
 </Project>
