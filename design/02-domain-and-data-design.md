@@ -127,6 +127,7 @@ Columns common to all tables (section 3) are omitted. `ws` marks workspace-owned
 | `ingestion_stage_runs` ws | `run_id`, `position`, `stage`, `status`, `started_at`, `finished_at`, `duration_ms`, `counters` jsonb, `result_blob`, `warnings` jsonb, `error` | One row per stage of each attempt, in the order they began |
 | `ingestion_messages` ws (partitioned) | `run_id`, `sequence`, `at`, `level`, `stage`, `text` | User-visible log; never the document's content |
 | `embedding_cache` ws | `model_key`, `text_sha256`, `vector` bytea, `last_used_at` | Evicted by age and size |
+| `enrichment_cache` ws | `key` (SHA-256 of the enricher, the model and the enricher's key of the content, settings and prompt), `value` text, `created_at` | What an enricher answered (FR-ENR-006); evicted by age with the embedding cache |
 
 ### 4.5 Compilation
 

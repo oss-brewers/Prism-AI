@@ -21,6 +21,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.ChunkerSettings Chunker { get; set; }
 #endif
+        /// <summary>The enrichment property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.EnrichmentSettings? Enrichment { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.EnrichmentSettings Enrichment { get; set; }
+#endif
         /// <summary>The indexer&apos;s settings.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -66,6 +74,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "chunker", n => { Chunker = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>(global::PrismRag.Client.Generated.Models.ChunkerSettings.CreateFromDiscriminatorValue); } },
+                { "enrichment", n => { Enrichment = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>(global::PrismRag.Client.Generated.Models.EnrichmentSettings.CreateFromDiscriminatorValue); } },
                 { "indexer", n => { Indexer = n.GetObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>(global::PrismRag.Client.Generated.Models.IndexerSettings.CreateFromDiscriminatorValue); } },
                 { "parser", n => { Parser = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
                 { "pipelineVersionId", n => { PipelineVersionId = n.GetGuidValue(); } },
@@ -80,6 +89,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>("chunker", Chunker);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>("enrichment", Enrichment);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>("indexer", Indexer);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("parser", Parser);
             writer.WriteGuidValue("pipelineVersionId", PipelineVersionId);

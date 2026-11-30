@@ -422,7 +422,7 @@ public interface IChunker
 
 public interface IChunkEnricher
 {
-    EnricherDescriptor Descriptor { get; }    // id, produces fields, requires model capability
+    EnricherDescriptor Descriptor { get; }    // id, produces fields, requires model capability, whole document or batches
     Task EnrichAsync(EnrichmentContext context, IReadOnlyList<Chunk> batch, CancellationToken ct);
 }
 
@@ -442,7 +442,7 @@ public interface ITextAnalyzer
 
 `ParsedDocument` is the canonical structured model every parser returns: document metadata, an ordered list of typed blocks (`Heading`, `Paragraph`, `ListItem`, `Table`, `Figure`, `Formula`, `Code`, `HeaderFooter`, `MediaSegment`, `Record`), each with reading order and optional `Position` (page index, bounding box), an optional outline, and references to extracted images in the blob store. It is defined in document 05, section 4.
 
-`EnrichmentContext` and `CompilationContext` hand the plugin scoped services — resolved models, a chunk reader, an artifact writer, a content-hash cache and a progress sink — so plugins never touch stores directly.
+`EnrichmentContext` and `CompilationContext` hand the plugin scoped services — resolved models, a chunk reader, an artifact writer, a content-hash cache and a progress sink — so plugins never touch stores directly. An enrichment context also names the document (its file name and when its generation began) and takes the enricher's warnings, which the stage hands on with the run; an enricher whose descriptor says `WholeDocument` is given every chunk of the document at once and batches its own model calls.
 
 ### 7.5 Retrieval
 

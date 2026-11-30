@@ -43,6 +43,7 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ParserNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ChunkerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TransformerNodeFactory>());
         // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
         services.AddParserHosting(configuration);
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());
@@ -52,6 +53,7 @@ public static class IngestionModule
         services.TryAddSingleton(configuration.GetSection(Pipeline.ImageLimits.Section).Get<Pipeline.ImageLimits>() ?? new Pipeline.ImageLimits());
         services.TryAddSingleton(configuration.GetSection(Indexing.EmbeddingCacheOptions.Section).Get<Indexing.EmbeddingCacheOptions>() ?? new Indexing.EmbeddingCacheOptions());
         services.AddScoped<Indexing.IEmbeddingCache, Indexing.EmbeddingCache>();
+        services.AddScoped<IEnrichmentCache, EnrichmentCache>();
         services.AddScoped(provider => new Indexing.ChunkEmbedder(provider.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), provider.GetRequiredService<Indexing.IEmbeddingCache>(), provider.GetService<PrismRag.Models.Contracts.ITokenCounterProvider>()));
         services.AddScoped<Indexing.GenerationSwitcher>();
         services.AddSingleton<Indexing.EmbeddingCacheEvictionJob>();

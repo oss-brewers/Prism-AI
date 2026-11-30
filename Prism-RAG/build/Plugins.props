@@ -38,6 +38,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <!-- The built-in enrichers (WP-5.9). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />

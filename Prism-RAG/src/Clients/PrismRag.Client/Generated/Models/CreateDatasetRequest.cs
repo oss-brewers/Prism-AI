@@ -37,6 +37,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string EmbeddingModel { get; set; }
 #endif
+        /// <summary>The enrichment property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.EnrichmentSettings? Enrichment { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.EnrichmentSettings Enrichment { get; set; }
+#endif
         /// <summary>The indexer property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -108,6 +116,7 @@ namespace PrismRag.Client.Generated.Models
                 { "chunker", n => { Chunker = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>(global::PrismRag.Client.Generated.Models.ChunkerSettings.CreateFromDiscriminatorValue); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
+                { "enrichment", n => { Enrichment = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>(global::PrismRag.Client.Generated.Models.EnrichmentSettings.CreateFromDiscriminatorValue); } },
                 { "indexer", n => { Indexer = n.GetObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>(global::PrismRag.Client.Generated.Models.IndexerSettings.CreateFromDiscriminatorValue); } },
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
@@ -127,6 +136,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>("chunker", Chunker);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>("enrichment", Enrichment);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>("indexer", Indexer);
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);

@@ -1,0 +1,61 @@
+{
+  "settings": {
+    "metadata": {
+      "fields": [
+        {
+          "name": "department",
+          "description": "The department that owns the policy",
+          "type": "text",
+          "values": ["Finance", "People", "Legal"]
+        },
+        { "name": "effective", "description": "When the policy takes effect", "type": "date" },
+        { "name": "topics", "type": "list", "values": ["travel", "expenses", "safety"] }
+      ],
+      "builtIn": ["file_name"]
+    }
+  },
+  "chunks": [
+    {
+      "text": "Travel policy of the Finance department, in force from 1 January 2027.",
+      "headingPath": ["Travel policy"]
+    },
+    { "text": "Expenses are refunded within thirty days of the claim.", "headingPath": ["Travel policy", "Expenses"] },
+    { "text": "Travellers book trains through the travel desk.", "headingPath": ["Travel policy", "Booking"] }
+  ],
+  "answers": [
+    {
+      "match": [
+        "Read the excerpts of a document",
+        "\"enum\":[\"Finance\",\"People\",\"Legal\"]",
+        "[3]\nTravellers book trains"
+      ],
+      "answer": "{\"department\": \"Finance\", \"effective\": \"2027-01-01\", \"topics\": [\"travel\", \"expenses\", \"trains\"]}"
+    }
+  ],
+  "expected": [
+    {
+      "metadata": {
+        "file_name": "handbook.pdf",
+        "department": "Finance",
+        "effective": "2027-01-01",
+        "topics": ["travel", "expenses"]
+      }
+    },
+    {
+      "metadata": {
+        "file_name": "handbook.pdf",
+        "department": "Finance",
+        "effective": "2027-01-01",
+        "topics": ["travel", "expenses"]
+      }
+    },
+    {
+      "metadata": {
+        "file_name": "handbook.pdf",
+        "department": "Finance",
+        "effective": "2027-01-01",
+        "topics": ["travel", "expenses"]
+      }
+    }
+  ]
+}

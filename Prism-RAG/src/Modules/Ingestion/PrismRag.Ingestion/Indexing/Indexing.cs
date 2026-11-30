@@ -129,10 +129,10 @@ internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider cl
     }
 }
 
-/// <summary>Removes the vectors of the embedding cache older than its age, across workspaces, on hosts with the <c>scheduler</c> role.</summary>
+/// <summary>Removes the vectors of the embedding cache, and the answers of the enrichment cache, older than the cache's age, across workspaces, on hosts with the <c>scheduler</c> role.</summary>
 internal sealed partial class EmbeddingCacheEvictionJob(IServiceScopeFactory scopes, SystemScope system, EmbeddingCacheOptions options, TimeProvider clock, ILogger<EmbeddingCacheEvictionJob> logger, PrismRag.Infrastructure.Hosting.RoleGate? gate = null) : BackgroundService
 {
-    /// <summary>Removes the old vectors, and says how many.</summary>
+    /// <summary>Removes the old vectors and answers, and says how many.</summary>
     public async Task<int> EvictAsync(CancellationToken cancellationToken)
     {
         var before = clock.GetUtcNow() - options.MaxAge;
@@ -140,7 +140,11 @@ internal sealed partial class EmbeddingCacheEvictionJob(IServiceScopeFactory sco
         {
             await using var scope = scopes.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<IngestionDbContext>();
-            return await context.Set<EmbeddingCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var vectors = await context.Set<EmbeddingCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
+            // What the enrichers answered ages out the same way (FR-ENR-006).
+            var answers = await context.Set<Pipeline.EnrichmentCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            return vectors + answers;
         }
     }
 
@@ -177,7 +181,8 @@ internal sealed partial class EmbeddingCacheEvictionJob(IServiceScopeFactory sco
 /// <param name="Vectors">One unit vector per chunk, in the chunks' order.</param>
 /// <param name="Truncated">The chunks whose text was cut to the model's limit.</param>
 /// <param name="ModelCalls">The requests made to the model.</param>
-internal sealed record EmbeddedBatch(IReadOnlyList<float[]> Vectors, int Truncated, int ModelCalls);
+/// <param name="FellBack">The chunks that had none of the embedded fields, and were embedded by their text.</param>
+internal sealed record EmbeddedBatch(IReadOnlyList<float[]> Vectors, int Truncated, int ModelCalls, int FellBack = 0);
 
 /// <summary>
 /// Embeds chunks (design document 05, section 10): the text each chunk is embedded by, chosen by the indexer settings; the
@@ -191,6 +196,9 @@ internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache
 
     /// <summary>The code of the warning for text cut to the model's limit.</summary>
     public const string TruncatedWarning = "embed.truncated";
+
+    /// <summary>The code of the warning for chunks embedded by their text, as they had none of the fields the settings name.</summary>
+    public const string FieldMissingWarning = "embed.field-missing";
 
     /// <summary>Prepares the embedding of a document's chunks: the model, its limit and the title vector.</summary>
     /// <exception cref="PermanentPortException">The dataset's model cannot be used.</exception>
@@ -252,6 +260,16 @@ internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache
         return joined.Length == 0 ? text : joined;
     }
 
+    /// <summary>True when the settings name fields other than the text and the chunk has none of them, so that it is embedded by its text instead.</summary>
+    public static bool LacksFields(Chunk chunk, IReadOnlyList<string> embeddedFields)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        ArgumentNullException.ThrowIfNull(embeddedFields);
+        return embeddedFields.Count > 0
+            && !embeddedFields.Contains("text", StringComparer.Ordinal)
+            && embeddedFields.All(field => Texts(chunk.Fields.GetValueOrDefault(field)).All(string.IsNullOrWhiteSpace));
+    }
+
     /// <summary>The blend of design document 05, section 10: <c>normalize((1 − w) · text + w · title)</c>.</summary>
     public static float[] Blend(ReadOnlySpan<float> text, ReadOnlySpan<float> title, double weight)
     {
@@ -306,9 +324,11 @@ internal sealed class EmbeddingSession(IEmbeddingGenerator<string, Embedding<flo
         ArgumentNullException.ThrowIfNull(chunks);
         var calls = ModelCalls;
         var truncated = 0;
+        var fellBack = 0;
         var texts = new List<string>(chunks.Count);
         foreach (var chunk in chunks)
         {
+            fellBack += ChunkEmbedder.LacksFields(chunk, settings.EmbeddedFields) ? 1 : 0;
             var text = ChunkEmbedder.TextOf(chunk, settings.EmbeddedFields);
             if (counter is not null && contextWindow is > 0 and var window && counter.Count(text) > window)
             {
@@ -320,7 +340,7 @@ internal sealed class EmbeddingSession(IEmbeddingGenerator<string, Embedding<flo
         }
 
         var vectors = await VectorsAsync(texts, cancellationToken).ConfigureAwait(false);
-        return new EmbeddedBatch([.. vectors.Select(vector => ChunkEmbedder.Blend(vector, _title, settings.FilenameWeight))], truncated, ModelCalls - calls);
+        return new EmbeddedBatch([.. vectors.Select(vector => ChunkEmbedder.Blend(vector, _title, settings.FilenameWeight))], truncated, ModelCalls - calls, fellBack);
     }
 
     internal async Task EmbedTitleAsync(string title, CancellationToken cancellationToken) =>

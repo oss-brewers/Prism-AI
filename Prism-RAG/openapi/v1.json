@@ -11124,6 +11124,17 @@
                 "$ref": "#/components/schemas/IndexerSettings"
               }
             ]
+          },
+          "enrichment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the chunks are enriched; none when not given.",
+                "$ref": "#/components/schemas/EnrichmentSettings"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -11631,6 +11642,80 @@
         },
         "additionalProperties": false,
         "description": "A copy of an assistant with all its settings."
+      },
+      "EnrichmentSettings": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The keywords of each chunk, 0 to 30; none when 0.",
+            "format": "int32",
+            "default": 0
+          },
+          "questions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The questions each chunk answers, 0 to 10; none when 0.",
+            "format": "int32",
+            "default": 0
+          },
+          "summary": {
+            "type": "boolean",
+            "description": "Whether each chunk is given a contextual summary.",
+            "default": false
+          },
+          "metadataFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataFieldDefinition"
+            },
+            "description": "The document metadata the model fills in; none when not given."
+          },
+          "builtInMetadata": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The built-in metadata filled without a model: \u0060file_name\u0060, \u0060update_time\u0060."
+          },
+          "prompts": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The dataset\u0027s own prompts, by enricher: \u0060keywords\u0060, \u0060questions\u0060, \u0060summary\u0060, \u0060documentSummary\u0060, \u0060metadata\u0060."
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chat model (\u0060model@instance@provider\u0060); the workspace\u0027s default chat model when not given."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether a failed enrichment fails the document\u0027s run, instead of a warning.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "description": "How a dataset\u0027s chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004\u2026007, FR-DS-012; design\ndocument 05, section 9). Every enrichment is off until it is set."
       },
       "GenerationOverrides": {
         "type": "object",
@@ -12419,6 +12504,42 @@
         "additionalProperties": false,
         "description": "The tokens a message took."
       },
+      "MetadataFieldDefinition": {
+        "required": [
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The field\u0027s name, as filters name it: a letter or an underscore, then letters, digits or underscores."
+          },
+          "type": {
+            "type": "string",
+            "description": "\u0060text\u0060, \u0060number\u0060, \u0060date\u0060, \u0060boolean\u0060 or \u0060list\u0060."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it means, which the model is told."
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The values it may take; any when none."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A generated metadata field of a dataset (FR-DS-012)."
+      },
       "ModelProviderResponse": {
         "required": [
           "id",
@@ -12909,6 +13030,17 @@
           "indexer": {
             "description": "The indexer\u0027s settings.",
             "$ref": "#/components/schemas/IndexerSettings"
+          },
+          "enrichment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The enrichment of the chunks; none when not given.",
+                "$ref": "#/components/schemas/EnrichmentSettings"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -14222,6 +14354,17 @@
               {
                 "description": "New indexer settings.",
                 "$ref": "#/components/schemas/IndexerSettings"
+              }
+            ]
+          },
+          "enrichment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New enrichment settings.",
+                "$ref": "#/components/schemas/EnrichmentSettings"
               }
             ]
           }

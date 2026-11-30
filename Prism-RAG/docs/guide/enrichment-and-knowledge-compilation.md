@@ -1,6 +1,6 @@
 # Enrichment and knowledge compilation
 
-**Level:** Intermediate → Advanced · **Status:** Designed — keyword, question, summary and metadata enrichment and the embedded-field choice arrive with WP-5.9 (release R2); auto-tags with WP-7.10 (R4); knowledge compilation with WP-7.3 to WP-7.7 (R4). The filename embedding weight arrives with WP-3.12 (R1). Nothing on this page can be used yet.
+**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Designed — auto-tags with WP-7.10 (R4); knowledge compilation with WP-7.3 to WP-7.7 (R4).
 
 ## In short
 
@@ -23,7 +23,7 @@ Both are optional, cost model calls, and are switched on per dataset.
 
 ## Enrichment
 
-*Designed — WP-5.9 (R2); auto-tags WP-7.10 (R4).*
+*Built — WP-5.9 (R2), set in a dataset's `enrichment` settings; auto-tags WP-7.10 (R4).*
 
 ### The enrichers
 
@@ -37,13 +37,13 @@ Both are optional, cost model calls, and are switched on per dataset.
 
 ### Turning enrichment on
 
-In the dataset's configuration, the **Extractor** tab will hold the switches, counts, prompts and the metadata settings. Like every parsing change, it affects documents parsed afterwards; use **Apply to existing documents** to re-run them (journey J2 enables auto-questions and contextual summary and applies the change to all documents). The UI states the cost of each switch, such as "adds one model call per chunk".
+In the dataset's configuration, the **Extractor** tab will hold the switches, counts, prompts and the metadata settings (WP-5.12). Until then they are the dataset's `enrichment` settings in the API: `keywords` and `questions` (the counts), `summary`, `metadataFields` and `builtInMetadata`, `prompts` (by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`), `model` (the workspace's default chat model when not set) and `required`. Like every parsing change, it affects documents parsed afterwards; use **Apply to existing documents** to re-run them (journey J2 enables auto-questions and contextual summary and applies the change to all documents). The UI states the cost of each switch, such as "adds one model call per chunk".
 
 ### How it runs
 
 - Chunks are processed in batches of 16 (or a token budget), with up to 4 batches at a time per run, within the model's rate limit.
 - Keywords and questions take one structured-output call per batch. The summary first computes a document summary once (from its outline and opening chunks), then makes one call per chunk with it as shared context. Metadata takes one call per document over a sample of its chunks, with a JSON Schema built from the configured fields; the built-in fields `file_name` and `update_time` need no model.
-- Every call is cached by content, prompt and model: re-running on unchanged chunks makes **no** model calls (FR-ENR-006). Cost is recorded in usage under the run.
+- Every call is cached by content, prompt and model: re-running on unchanged chunks makes **no** model calls (FR-ENR-006). Cost is recorded in usage under the feature `ingestion.enrichment.<enricher>`, per document.
 - A failed enrichment does not discard the chunk: it is indexed without that field and the run completes with a warning — unless the stage is marked **required** (FR-ENR-007).
 
 ### Metadata extraction
@@ -60,7 +60,7 @@ The **Indexer** tab of a dataset controls the vector each chunk gets.
 
 | Setting | Default | Effect | Arrives with |
 |---|---|---|---|
-| **Embedded field** | Processed text | What is embedded: the chunk's indexed text, its generated questions, its contextual summary, or a combination (joined with newlines) (FR-IDX-002) | WP-5.9 (R2) |
+| **Embedded field** | Processed text | What is embedded: the chunk's indexed text, its generated questions, its contextual summary, or a combination (joined with newlines); a chunk without any of the chosen fields is embedded by its text, with a warning (FR-IDX-002) | WP-5.9 (R2) |
 | **Filename embedding weight** | 0.1 (range 0–1) | The document title's vector is blended into each chunk's: `normalize((1 − w) · v_text + w · v_title)`. 0 gives a pure content vector (FR-IDX-003) | WP-3.12 (R1) |
 
 Embedding requests are batched by token budget and retried on transient errors; over-long input is truncated to the model's limit and flagged (FR-IDX-004). Embeddings are cached by model and text, so unchanged chunks are never re-embedded.

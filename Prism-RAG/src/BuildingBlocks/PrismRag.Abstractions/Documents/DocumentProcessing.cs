@@ -517,11 +517,18 @@ public sealed record EnricherDescriptor
 
     /// <summary>The schema of its settings.</summary>
     public JsonSchemaDocument OptionsSchema { get; init; } = JsonSchemaDocument.Empty;
+
+    /// <summary>
+    /// True for an enricher that reads the whole document at once, such as a summary or the document's metadata: it is
+    /// given every chunk in one call and batches its own model calls. False for one given the chunks in batches.
+    /// </summary>
+    public bool WholeDocument { get; init; }
 }
 
 /// <summary>
 /// What the platform hands an enricher: the document it works on, the models that were resolved for it, a
-/// cache keyed by content, and a place to report progress. An enricher never reaches a store itself.
+/// cache keyed by content, a place to report progress and one to warn of what it could not do. An enricher never
+/// reaches a store itself.
 /// </summary>
 public abstract class EnrichmentContext
 {
@@ -533,6 +540,15 @@ public abstract class EnrichmentContext
 
     /// <summary>The document.</summary>
     public abstract DocumentId Document { get; }
+
+    /// <summary>The document's file name.</summary>
+    public abstract string DocumentName { get; }
+
+    /// <summary>When the document was last changed.</summary>
+    public abstract DateTimeOffset DocumentUpdatedAt { get; }
+
+    /// <summary>Records what the enricher could not do; the chunks go on without the field.</summary>
+    public abstract void Warn(StageWarning warning);
 
     /// <summary>The settings of the enricher, as its schema describes them.</summary>
     public abstract JsonElement? Settings { get; }

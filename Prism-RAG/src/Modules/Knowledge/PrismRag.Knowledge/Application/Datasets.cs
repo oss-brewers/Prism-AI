@@ -135,7 +135,7 @@ internal sealed class CreateDatasetHandler(KnowledgeDbContext context, IWorkspac
             return scope.Error;
         }
 
-        var mode = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer);
+        var mode = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, enrichment: request.Enrichment);
         if (mode.IsFailure)
         {
             return mode.Error;
@@ -209,9 +209,9 @@ internal sealed class UpdateDatasetHandler(KnowledgeDbContext context, IPermissi
         }
 
         ParsingMode? mode = null;
-        if (request.Template is not null || request.Parser is not null || request.Chunker is not null || request.Indexer is not null)
+        if (request.Template is not null || request.Parser is not null || request.Chunker is not null || request.Indexer is not null || request.Enrichment is not null)
         {
-            var resolved = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, dataset.ParsingMode);
+            var resolved = ParsingModeDefaults.Resolve(request.Template, request.Parser, request.Chunker, request.Indexer, dataset.ParsingMode, request.Enrichment);
             if (resolved.IsFailure)
             {
                 return resolved.Error;

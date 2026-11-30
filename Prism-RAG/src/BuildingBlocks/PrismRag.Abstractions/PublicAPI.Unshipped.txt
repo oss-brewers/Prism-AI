@@ -454,6 +454,8 @@ PrismRag.Abstractions.Documents.EnricherDescriptor.ProducesFields.get -> System.
 PrismRag.Abstractions.Documents.EnricherDescriptor.ProducesFields.init -> void
 PrismRag.Abstractions.Documents.EnricherDescriptor.RequiredCapabilities.get -> PrismRag.Abstractions.Models.ModelCapabilities
 PrismRag.Abstractions.Documents.EnricherDescriptor.RequiredCapabilities.init -> void
+PrismRag.Abstractions.Documents.EnricherDescriptor.WholeDocument.get -> bool
+PrismRag.Abstractions.Documents.EnricherDescriptor.WholeDocument.init -> void
 PrismRag.Abstractions.Documents.EnrichmentContext
 PrismRag.Abstractions.Documents.EnrichmentContext.EnrichmentContext() -> void
 PrismRag.Abstractions.Documents.FigureBlock
@@ -2156,10 +2158,13 @@ abstract PrismRag.Abstractions.Documents.CompilationContext.WriteArtifactAsync(P
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.ChatModel.get -> Microsoft.Extensions.AI.IChatClient?
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+abstract PrismRag.Abstractions.Documents.EnrichmentContext.DocumentName.get -> string!
+abstract PrismRag.Abstractions.Documents.EnrichmentContext.DocumentUpdatedAt.get -> System.DateTimeOffset
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.GetCachedAsync(PrismRag.SharedKernel.ContentHash key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string?>
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Progress.get -> System.IProgress<PrismRag.Abstractions.Documents.StageProgress!>!
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.SetCachedAsync(PrismRag.SharedKernel.ContentHash key, string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Settings.get -> System.Text.Json.JsonElement?
+abstract PrismRag.Abstractions.Documents.EnrichmentContext.Warn(PrismRag.Abstractions.Documents.StageWarning! warning) -> void
 abstract PrismRag.Abstractions.Documents.EnrichmentContext.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 abstract PrismRag.Abstractions.Search.Filter.<Clone>$() -> PrismRag.Abstractions.Search.Filter!
 abstract PrismRag.Abstractions.Search.Filter.Accept<TResult>(PrismRag.Abstractions.Search.IFilterVisitor<TResult>! visitor) -> TResult

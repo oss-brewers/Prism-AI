@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in enrichers (plugin enrichment.builtin, design document 05, section 9): keywords, questions, contextual
+    summaries and document metadata, each from a chat model the platform resolves for it. Pure managed code without
+    dependencies of its own.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

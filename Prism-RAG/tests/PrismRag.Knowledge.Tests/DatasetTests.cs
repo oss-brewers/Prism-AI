@@ -88,6 +88,26 @@ public sealed class DatasetTests
     }
 
     [Fact]
+    public void The_enrichment_settings__are_checked_field_by_field__and_kept_when_a_template_is_kept()
+    {
+        var bad = ParsingModeDefaults.Resolve(null, null, null, null, enrichment: new EnrichmentSettings(
+            Keywords: 31,
+            Questions: -1,
+            MetadataFields: [new MetadataFieldDefinition("file_name", "text"), new MetadataFieldDefinition("2nd", "colour")],
+            BuiltInMetadata: ["author"],
+            Prompts: new Dictionary<string, string> { ["tags"] = "Tag it." },
+            Model: "gpt-4o"));
+        var good = new EnrichmentSettings(Keywords: 5, Questions: 2, Summary: true, MetadataFields: [new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], BuiltInMetadata: ["file_name"], Prompts: new Dictionary<string, string> { ["keywords"] = "Keywords: {{ chunks }}" }, Model: "gpt-4o@main@openai", Required: true);
+        var accepted = ParsingModeDefaults.Resolve(null, null, null, null, enrichment: good);
+        var kept = ParsingModeDefaults.Resolve(null, null, new ChunkerSettings(256, 0, ["\n"]), null, accepted.Value);
+
+        bad.Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().BeEquivalentTo(["enrichment.keywords", "enrichment.questions", "enrichment.metadataFields", "enrichment.builtInMetadata", "enrichment.prompts", "enrichment.model"]);
+        accepted.Value.Enrichment.Should().Be(good);
+        kept.Value.Enrichment.Should().Be(good, "changing the chunker keeps the enrichment");
+        ParsingModeDefaults.Resolve(null, null, null, null, enrichment: new EnrichmentSettings(MetadataFields: [new MetadataFieldDefinition("a", "text"), new MetadataFieldDefinition("a", "number")])).IsFailure.Should().BeTrue("two fields of one name");
+    }
+
+    [Fact]
     public void Defaults__are_applied_per_template()
     {
         var general = ParsingModeDefaults.Resolve(null, null, null, null).Value;

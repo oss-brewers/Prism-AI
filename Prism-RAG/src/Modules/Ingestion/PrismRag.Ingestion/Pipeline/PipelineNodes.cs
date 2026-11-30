@@ -92,6 +92,7 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
                 MediaType = document.MediaType,
                 SizeBytes = document.SizeBytes,
                 ContentHash = document.Sha256,
+                StartedAt = (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
             }.WriteAsync(context, cancellationToken).ConfigureAwait(false);
             return NodeResult.Default;
         }
@@ -385,6 +386,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
             var chunks = ChunkerNodeFactory.ReadChunks(await new StageResultStore(provider.GetRequiredService<IBlobStore>()).ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
             var index = await switcher.IndexAsync(document, cancellationToken).ConfigureAwait(false);
             var truncated = 0;
+            var fellBack = 0;
             var activated = false;
             try
             {
@@ -395,6 +397,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
                 {
                     var embedded = await embedding.EmbedAsync(batch, cancellationToken).ConfigureAwait(false);
                     truncated += embedded.Truncated;
+                    fellBack += embedded.FellBack;
                     var now = clock.GetUtcNow();
                     await index.UpsertAsync([.. batch.Select((chunk, i) => Indexing.IndexRecordMapper.Map(chunk, embedded.Vectors[i], document, handoff.Generation, now))], cancellationToken).ConfigureAwait(false);
                 }
@@ -407,7 +410,7 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
                 }
 
                 var stats = new DocumentStats(handoff.Counters.Pages, chunks.Count, chunks.Sum(chunk => (long)chunk.TokenCount));
-                IReadOnlyList<string> results = [.. new[] { handoff.Parsed, handoff.Chunks }.OfType<string>()];
+                IReadOnlyList<string> results = [.. new[] { handoff.Parsed, handoff.Unenriched, handoff.Chunks }.OfType<string>()];
                 activated = await switcher.ActivateAsync(document, handoff.Generation, stats, results, cancellationToken).ConfigureAwait(false);
                 if (!activated)
                 {
@@ -421,9 +424,16 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
             }
 
             await switcher.RetireAsync(index, document, handoff.Generation, cancellationToken).ConfigureAwait(false);
-            IReadOnlyList<StageWarning> warnings = truncated == 0
-                ? handoff.Warnings
-                : [.. handoff.Warnings, new StageWarning(Indexing.ChunkEmbedder.TruncatedWarning, $"{truncated} chunk{(truncated == 1 ? string.Empty : "s")} longer than the embedding model reads were cut to its limit.")];
+            var warnings = handoff.Warnings.ToList();
+            if (truncated > 0)
+            {
+                warnings.Add(new StageWarning(Indexing.ChunkEmbedder.TruncatedWarning, $"{truncated} chunk{(truncated == 1 ? string.Empty : "s")} longer than the embedding model reads were cut to its limit."));
+            }
+
+            if (fellBack > 0)
+            {
+                warnings.Add(new StageWarning(Indexing.ChunkEmbedder.FieldMissingWarning, $"{fellBack} chunk{(fellBack == 1 ? string.Empty : "s")} had none of the fields the dataset embeds, and were embedded by their text."));
+            }
             await (handoff with { Warnings = warnings }).WriteAsync(context, cancellationToken).ConfigureAwait(false);
             return NodeResult.Default;
         }

@@ -84,6 +84,7 @@
   </Folder>
   <Folder Name="/src/Plugins/Processing/">
     <Project Path="src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <Project Path="src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Search/">
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
@@ -138,6 +139,7 @@
     <Project Path="tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/PrismRag.Plugins.Parsing.MarkItDown.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Parsing.Pdf.Tests/PrismRag.Plugins.Parsing.Pdf.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Chunking.Tests/PrismRag.Plugins.Chunking.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Enrichment.Tests/PrismRag.Plugins.Enrichment.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
     <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />

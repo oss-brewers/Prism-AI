@@ -396,6 +396,41 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                     b.ToTable("ingestion_messages", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Ingestion.Pipeline.EnrichmentCacheEntry", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("WorkspaceId", "Key")
+                        .HasName("pk_enrichment_cache");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_enrichment_cache_created_at");
+
+                    b.ToTable("enrichment_cache", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Ingestion.Domain.StageRun", b =>
                 {
                     b.HasOne("PrismRag.Ingestion.Domain.IngestionRun", null)

@@ -1992,6 +1992,7 @@ export interface components {
             parser?: null | components["schemas"]["ParserSettings"];
             chunker?: null | components["schemas"]["ChunkerSettings"];
             indexer?: null | components["schemas"]["IndexerSettings"];
+            enrichment?: null | components["schemas"]["EnrichmentSettings"];
         };
         /** @description A new provider instance. */
         CreateProviderInstanceRequest: {
@@ -2209,6 +2210,44 @@ export interface components {
         DuplicateAssistantRequest: {
             /** @description The copy's name; the original's with `(copy)` when not given. */
             name?: null | string;
+        };
+        /**
+         * @description How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
+         *     document 05, section 9). Every enrichment is off until it is set.
+         */
+        EnrichmentSettings: {
+            /**
+             * Format: int32
+             * @description The keywords of each chunk, 0 to 30; none when 0.
+             * @default 0
+             */
+            keywords: number | string;
+            /**
+             * Format: int32
+             * @description The questions each chunk answers, 0 to 10; none when 0.
+             * @default 0
+             */
+            questions: number | string;
+            /**
+             * @description Whether each chunk is given a contextual summary.
+             * @default false
+             */
+            summary: boolean;
+            /** @description The document metadata the model fills in; none when not given. */
+            metadataFields?: null | components["schemas"]["MetadataFieldDefinition"][];
+            /** @description The built-in metadata filled without a model: `file_name`, `update_time`. */
+            builtInMetadata?: null | string[];
+            /** @description The dataset's own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`. */
+            prompts?: null | {
+                [key: string]: string;
+            };
+            /** @description The chat model (`model@instance@provider`); the workspace's default chat model when not given. */
+            model?: null | string;
+            /**
+             * @description Whether a failed enrichment fails the document's run, instead of a warning.
+             * @default false
+             */
+            required: boolean;
         };
         /** @description Values that replace an assistant's generation settings for one answer; a value left out keeps the assistant's. */
         GenerationOverrides: {
@@ -2544,6 +2583,17 @@ export interface components {
              */
             outputTokens: number | string;
         };
+        /** @description A generated metadata field of a dataset (FR-DS-012). */
+        MetadataFieldDefinition: {
+            /** @description The field's name, as filters name it: a letter or an underscore, then letters, digits or underscores. */
+            name: string;
+            /** @description `text`, `number`, `date`, `boolean` or `list`. */
+            type: string;
+            /** @description What it means, which the model is told. */
+            description?: null | string;
+            /** @description The values it may take; any when none. */
+            values?: null | string[];
+        };
         /** @description A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001). */
         ModelProviderResponse: {
             /** @description The provider's id, such as `openai`. */
@@ -2719,6 +2769,7 @@ export interface components {
             chunker: components["schemas"]["ChunkerSettings"];
             /** @description The indexer's settings. */
             indexer: components["schemas"]["IndexerSettings"];
+            enrichment?: null | components["schemas"]["EnrichmentSettings"];
         };
         /** @description A request to set a new password with the token of a reset email. */
         PasswordResetRequest: {
@@ -3204,6 +3255,7 @@ export interface components {
             parser?: null | components["schemas"]["ParserSettings"];
             chunker?: null | components["schemas"]["ChunkerSettings"];
             indexer?: null | components["schemas"]["IndexerSettings"];
+            enrichment?: null | components["schemas"]["EnrichmentSettings"];
         };
         /** @description A change to a document; a field left out is kept. */
         UpdateDocumentRequest: {

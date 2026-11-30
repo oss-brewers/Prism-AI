@@ -80,7 +80,7 @@ internal static class ParsingModeDefaults
     /// The parsing mode a request asks for: the template's defaults, with the settings the request gives in their
     /// place; or the failures of the fields that are wrong.
     /// </summary>
-    public static Result<ParsingMode> Resolve(string? template, ParserSettings? parser, ChunkerSettings? chunker, IndexerSettings? indexer, ParsingMode? current = null)
+    public static Result<ParsingMode> Resolve(string? template, ParserSettings? parser, ChunkerSettings? chunker, IndexerSettings? indexer, ParsingMode? current = null, EnrichmentSettings? enrichment = null)
     {
         var chosen = template ?? current?.Template ?? DefaultTemplate;
         if (!IsTemplate(chosen))
@@ -95,6 +95,7 @@ internal static class ParsingModeDefaults
             Parser = parser ?? start.Parser,
             Chunker = chunker ?? start.Chunker,
             Indexer = indexer ?? start.Indexer,
+            Enrichment = enrichment ?? start.Enrichment,
         };
         var failures = new List<KeyValuePair<string, string>>();
         if (mode.Chunker.ChunkSize is < MinimumChunkSize or > MaximumChunkSize)
@@ -120,6 +121,11 @@ internal static class ParsingModeDefaults
         if (mode.Chunker.ColumnRoles is { } roles && (roles.Count > MaximumColumnRoles || roles.Any(role => role.Key.Length is 0 or > 200 || !ColumnRoles.Contains(role.Value, StringComparer.Ordinal))))
         {
             failures.Add(new("chunker.columnRoles", $"Name up to {MaximumColumnRoles} columns, each with one of the roles: {string.Join(", ", ColumnRoles)}."));
+        }
+
+        if (mode.Enrichment is { } enrich)
+        {
+            failures.AddRange(EnrichmentRules.Check(enrich));
         }
 
         if (mode.Indexer.FilenameWeight is < 0 or > 1 || double.IsNaN(mode.Indexer.FilenameWeight))
@@ -159,6 +165,65 @@ internal static class ParsingModeDefaults
 
         return failures.Count > 0 ? new ValidationError(failures, KnowledgeErrors.DatasetInvalid) : mode;
     }
+}
+
+/// <summary>The checks of a dataset's enrichment settings (FR-ENR-001, 002, FR-DS-012).</summary>
+internal static partial class EnrichmentRules
+{
+    public const int MaximumKeywords = 30;
+
+    public const int MaximumQuestions = 10;
+
+    public const int MaximumFields = 50;
+
+    public const int MaximumValues = 100;
+
+    public const int MaximumPromptLength = 4000;
+
+    public static IReadOnlyList<string> Types { get; } = ["text", "number", "date", "boolean", "list"];
+
+    public static IReadOnlyList<string> BuiltIn { get; } = ["file_name", "update_time"];
+
+    public static IReadOnlyList<string> Prompts { get; } = ["keywords", "questions", "summary", "documentSummary", "metadata"];
+
+    public static IEnumerable<KeyValuePair<string, string>> Check(EnrichmentSettings settings)
+    {
+        if (settings.Keywords is < 0 or > MaximumKeywords)
+        {
+            yield return new("enrichment.keywords", $"Ask for 0 to {MaximumKeywords} keywords a chunk.");
+        }
+
+        if (settings.Questions is < 0 or > MaximumQuestions)
+        {
+            yield return new("enrichment.questions", $"Ask for 0 to {MaximumQuestions} questions a chunk.");
+        }
+
+        if (settings.MetadataFields is { } fields && (fields.Count > MaximumFields
+            || fields.Any(field => !FieldName().IsMatch(field.Name ?? string.Empty) || BuiltIn.Contains(field.Name, StringComparer.Ordinal) || !Types.Contains(field.Type, StringComparer.Ordinal)
+                || field.Description is { Length: > 500 } || field.Values is { Count: > MaximumValues } || field.Values?.Any(value => string.IsNullOrWhiteSpace(value) || value.Length > 200) == true)
+            || fields.Select(field => field.Name).Distinct(StringComparer.Ordinal).Count() != fields.Count))
+        {
+            yield return new("enrichment.metadataFields", $"Define up to {MaximumFields} fields, each with its own name of letters, digits and underscores (not file_name or update_time), a type ({string.Join(", ", Types)}), and up to {MaximumValues} values.");
+        }
+
+        if (settings.BuiltInMetadata is { } builtIn && builtIn.Any(name => !BuiltIn.Contains(name, StringComparer.Ordinal)))
+        {
+            yield return new("enrichment.builtInMetadata", $"The built-in fields are: {string.Join(", ", BuiltIn)}.");
+        }
+
+        if (settings.Prompts is { } prompts && prompts.Any(prompt => !Prompts.Contains(prompt.Key, StringComparer.Ordinal) || string.IsNullOrWhiteSpace(prompt.Value) || prompt.Value.Length > MaximumPromptLength))
+        {
+            yield return new("enrichment.prompts", $"Give prompts of up to {MaximumPromptLength} characters for: {string.Join(", ", Prompts)}.");
+        }
+
+        if (settings.Model is { } model && !ModelRef.TryParse(model, out _))
+        {
+            yield return new("enrichment.model", "Name the chat model as model@instance@provider.");
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]{0,63}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex FieldName();
 }
 
 /// <summary>The id of a parser, as the catalogue gives it: lower-case words joined by dots or hyphens, such as <c>document-intelligence.layout</c>.</summary>

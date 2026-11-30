@@ -359,10 +359,11 @@
 | | `SummaryEnricher` | Document summary once (outline + opening chunks), then one call per chunk with it as shared context |
 | | `MetadataEnricher` | JSON Schema built from configured fields (types, allowed values); one call per document over sampled chunks; built-in fields `file_name`, `update_time` without a model |
 | | `EnrichmentPrompts` | Default prompt resources; per-dataset overrides |
-| `PrismRag.Ingestion` | `EnrichmentCache` | Per (content hash, enricher id, prompt hash, model) |
-| | `EnrichmentContextFactory` | Builds `EnrichmentContext` with resolved model, cache, progress sink, usage tag |
+| `PrismRag.Ingestion` | `EnrichmentCache` | Per (content hash, enricher id, prompt hash, model); table `enrichment_cache`, evicted by age with the embedding cache |
+| | `IngestionEnrichmentContext` | The `EnrichmentContext` of one enricher on one document: resolved model, cache, progress sink, warnings; the usage tag is the model use's feature |
 | `PrismRag.Ingestion` (`Pipeline`) | `TransformerNodeFactory` + `TransformerStageExecutor` | Batches (16 chunks or token budget), 4 concurrent batches, failure policy (warn and continue unless required), rewrites the chunk file |
-| `PrismRag.Ingestion` — `ChunkEmbedder` update | Embedded field selection: text, questions, summary or combinations |
+| `PrismRag.Ingestion` — `ChunkEmbedder` update | Embedded field selection: text, questions, summary or combinations; a warning for chunks without the fields |
+| `PrismRag.Knowledge.Contracts` | `EnrichmentSettings`, `MetadataFieldDefinition` on `ParsingMode` | A dataset's enrichment, checked; the resolver turns it into the transformer node's settings |
 
 **Tests**
 
@@ -375,6 +376,7 @@
 | `TransformerStageExecutorTests` | Component | enabled enrichers only · batch size and concurrency respected · one enricher failing leaves other fields and indexes the chunk · required enricher failure fails the stage · usage attributed to the run |
 | `EmbeddedFieldTests` | Unit | questions-only embedding uses question text · combined fields joined · missing field falls back to text with a warning |
 | `EnrichmentCassetteTests` | Component (replay) | default prompts against recorded model responses produce the expected fields for three fixtures |
+| `EnrichmentEndToEndTests` (`PrismRag.Ingestion.Tests`) | Integration | the done-when: questions and summary turned on, the document parsed again, its records enriched and searched, the cost in the usage report |
 
 **Coverage:** core thresholds for Ingestion types; plugin ≥ 80 % · **Verify:** `test-unit`, `test-component`
 

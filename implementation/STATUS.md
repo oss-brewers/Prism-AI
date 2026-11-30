@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 8 | 0 | 0 | 6 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 9 | 0 | 0 | 5 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **51** | **0** | **0** | **65** |
+| **Total** |  | **131** | **15** | **52** | **0** | **0** | **64** |
 <!-- summary:end -->
 
 ## Work packages
@@ -140,7 +140,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.6 | Alternative parser plugins | L | 5.1 | In review | 2026-11-29 |  | Complete; waits for WP-5.1. The WP-5.6 commit on master; a dataset that names an alternative parser has its files read by it; see the record |
 | 5.7 | Title chunker and parent-child chunks | L | 3.9 | In review | 2026-11-29 |  | Complete; waits for WP-3.9 and the review of its golden chunk files (P14 in todo.md). The WP-5.7 commit on master; see the record |
 | 5.8 | Template chunkers and built-in pipelines | XL | 5.7, 5.4, 5.5 | In review | 2026-11-29 |  | Complete; waits for WP-5.7 and the review of its golden chunk files (P14 in todo.md). The WP-5.8 commit on master; see the record |
-| 5.9 | Enrichment stage | L | 3.11, 2.3 | Not started |  |  |  |
+| 5.9 | Enrichment stage | L | 3.11, 2.3 | In review | 2026-11-30 |  | Complete; waits for WP-3.11. The WP-5.9 commit on master; see the record |
 | 5.10 | Rerank, query expansion and metadata filtering | L | 4.3 | Not started |  |  |  |
 | 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | Not started |  |  |  |
 | 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | Not started |  |  |  |
@@ -1171,6 +1171,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-5.9 — Enrichment stage
+
+**State on 2026-11-30:** complete; waits for WP-3.11. The Extractor tab that sets the enrichment is the web client's, with WP-5.12; the API sets it now.
+
+| Delivered | Where |
+|---|---|
+| The plugin `enrichment.builtin`: `KeywordEnricher`, `QuestionEnricher` (`ListEnricher`), `SummaryEnricher`, `MetadataEnricher`, `EnrichmentPrompts`, `StructuredCall` (JSON answers, repaired once) | `src/Plugins/Processing/PrismRag.Plugins.Enrichment` |
+| `EnricherDescriptor.WholeDocument`; `EnrichmentContext.DocumentName`, `DocumentUpdatedAt` and `Warn` | `src/BuildingBlocks/PrismRag.Abstractions/Documents` |
+| `TransformerNodeFactory` (batches, concurrency, failure policy, a new chunk file), `IngestionEnrichmentContext`, `EnrichmentCache` (table `enrichment_cache`, migration `EnrichmentCache`, evicted with the embedding cache); the transformer node in every built-in pipeline; `StageHandoff.StartedAt` and `Unenriched` | `src/Modules/Ingestion`, `src/BuildingBlocks/PrismRag.AI/Canvas/Pipelines` |
+| `ChunkEmbedder.LacksFields` and the warning `embed.field-missing` | `src/Modules/Ingestion/PrismRag.Ingestion/Indexing` |
+| `EnrichmentSettings` and `MetadataFieldDefinition` on `ParsingMode`, on the dataset requests, checked (`EnrichmentRules`); the resolver's transformer settings | `src/Modules/Knowledge`, `src/Modules/Ingestion/PrismRag.Ingestion/Pipeline/StageResults.cs` |
+| Design 02 section 4, design 03 section 7, design 05 sections 9 and 10; the user guide's enrichment; the API description and both clients | `design/`, `docs/guide/enrichment-and-knowledge-compilation.md`, `openapi/v1.json` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests` and `EnrichmentCassetteTests` (three recorded documents) in `PrismRag.Plugins.Enrichment.Tests`; `EnrichmentCacheTests`, `TransformerStageExecutorTests` and `EmbeddedFieldTests` in `PrismRag.Ingestion.Tests`; with `BuiltInPipelinesTests`, `DatasetTests` (the settings' checks) and the isolation seeder of `enrichment_cache`: all pass |
+| Done when | `EnrichmentEndToEndTests` (Integration): a dataset that turns on two questions a chunk and the contextual summary, on a model that echoes its prompt, has its document parsed again; the new generation's records hold questions and a summary, retrieval finds the chunk by a question, and the usage report shows the calls under `ingestion.enrichment.questions` |
+| `verify`, every tier, the coverage gate | All pass: 2,956 unit, 620 component, 1,044 conformance, 136 integration, 14 end-to-end, 14 security and 6 browser tests, the release check and the architecture tests; the coverage gate holds. Eleven component tests of the API and evaluation tests failed once under load and passed when their projects were run again on their own |
+
+**Found on the way.** A change to a dataset that gave only its enrichment changed nothing, as the update looked for the other parts of the parsing mode alone. The enrichers need the document's name and the time of its generation, and must warn without failing, which the enrichment context did not offer; the summary and the metadata read the whole document, which the descriptor could not say. The transformer's result replaces the chunker's in the hand-off, so the chunker's file, which a later run reuses, is now kept with the generation as well.
+
 ### WP-5.8 — Template chunkers and built-in pipelines
 
 **State on 2026-11-29:** complete; waits for WP-5.7 (and through it WP-3.9) and for the review of the templates' golden chunk files (P14 in `todo.md`). The help panel beside the template selector is the web client's, with WP-5.12; the catalogue it reads is here.
@@ -2136,3 +2157,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-29 | 5.8 | `TemplateConformance` (one per chunker) on the kit's documents | On each template's own three documents, less those whose words the template drops by design (a question without an answer, the contents pages); the kit counts a label's colon and a Markdown heading's hashes as no word, and takes the words a chunker adds per chunk (`WordsAddedPerChunk`) | A template chunker reads documents of its own shape and writes labels such as Question: and column names |
 | 2026-11-29 | 5.8 | (not in the plan) | The title chunker gives the positions of the headings it leaves out of the text to the first chunk of their section | A chunk must carry the positions of the blocks it stands for, for the chunk viewer |
 | 2026-11-29 | 5.8 | (not in the plan) | The upload check accepts WAV, MP3, M4A, AAC, OGG, FLAC, MSG, EPUB, BMP and XLSM | Their parsers existed and no dataset could hold such files |
+| 2026-11-30 | 5.9 | `EnrichmentContextFactory` builds the context | `IngestionEnrichmentContext`, made by the transformer node for each enricher | The node holds what the context needs; a factory would only pass it on |
+| 2026-11-30 | 5.9 | Usage attributed to the run | Metered per enricher under `ingestion.enrichment.<enricher>`, the document as the resource, as the other model calls of ingestion are | The gateway meters a model use by its feature and resource; a run is not one of them |
+| 2026-11-30 | 5.9 | (not in the plan) | `EnricherDescriptor.WholeDocument`; `EnrichmentContext.DocumentName`, `DocumentUpdatedAt` and `Warn`; design 03 section 7 says so | The summary and the metadata read the whole document, metadata needs the document's name and time, and an enricher must warn without failing |
+| 2026-11-30 | 5.9 | Metadata into the document's `metadata` | Into the `metadata` of every chunk of the document, which the index records' filters read; the document's own field and its editing are WP-5.11's | Filters read the records; the documents have no metadata column yet |
+| 2026-11-30 | 5.9 | `update_time` of the document | When the document's generation began (`StageHandoff.StartedAt`) | The document contract carries no update time; the generation is what was updated |
+| 2026-11-30 | 5.9 | `EnrichmentPrompts`: default prompt resources | Constants of the plugin; a dataset's own in `EnrichmentSettings.Prompts` | A template is one string; nothing else reads them |
+| 2026-11-30 | 5.9 | Batches of 16 chunks or a token budget | 16 chunks, fewer when their text passes 24,000 characters (`batchCharacters`) | The stage has no tokenizer of the chat model; characters bound the prompt alike |
+| 2026-11-30 | 5.9 | (not in the plan) | The transformer node in every built-in pipeline, between the chunker and the indexer; with nothing turned on it passes the chunks through | A template's dataset turns enrichment on by its settings, not by choosing another pipeline |
+| 2026-11-30 | 5.9 | `EnrichmentCassetteTests` against recorded model responses | Against answers written by hand in the shape the default prompts ask for | No model account was available to record from |
+| 2026-11-30 | 5.9 | (not in the plan) | `StageHandoff.Unenriched`: the chunker's file kept with the generation beside the enriched one | Otherwise it would be neither kept nor released |

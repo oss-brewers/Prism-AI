@@ -94,7 +94,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHUNK-005…008 | 5.7 | `ChildSplitterTests`, `TitleChunkerHierarchyTests`, `TitleChunkerGroupTests`, `HeadingDetectorTests`, `TitleChunkerGoldenTests`, `IndexerStageTests` |
 | FR-CHUNK-010, 011 | 3.9, 3.11, 5.8 | `TokenChunkerGoldenTests`, `BuiltInPipelineResolverTests`, `TemplateGoldenTests`, `TableRowChunkerTests`, `QaChunkerTests`, `BuiltInPipelinesTests`, `TemplateEndToEndTests`, `TemplateCatalogTests` |
 | FR-CHUNK-020, 021 | 3.9 | `ChunkIdFactoryTests`, `ChunkerConformanceTests` |
-| FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests` |
+| FR-ENR-001, 002, 004…007 | 5.9 | `KeywordEnricherTests`, `QuestionEnricherTests`, `SummaryEnricherTests`, `MetadataEnricherTests`, `EnrichmentCacheTests`, `TransformerStageExecutorTests`, `EnrichmentCassetteTests`, `EnrichmentEndToEndTests` |
 | FR-ENR-003 | 7.10 | `TagEnricherTests` |
 | FR-IDX-001, 005 | 3.3, 3.12 | `PostgresSearchIndexConformance`, `IndexRecordMapperTests`, `IngestionEndToEndTests` |
 | FR-IDX-002 | 5.9 | `EmbeddedFieldTests` |

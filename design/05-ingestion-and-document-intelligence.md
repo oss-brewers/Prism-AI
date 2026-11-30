@@ -323,21 +323,21 @@ Each template has its built-in pipeline (parser, the template's chunker, indexer
 
 ## 9. Enrichment
 
-The Transformer stage reads chunks in batches (default 16 chunks or a token budget) and applies the enabled enrichers. Each enricher is an `IChunkEnricher` that writes into `Chunk.Fields`.
+The Transformer stage reads chunks in batches (default 16 chunks, fewer when their text passes 24,000 characters, up to 4 batches at a time) and applies the enabled enrichers, in the order keywords, questions, summary, metadata. Each enricher is an `IChunkEnricher` (plugin `enrichment.builtin`) that writes into `Chunk.Fields`; the summary and the metadata read the whole document and are given every chunk at once. Only the chunks that are searched are enriched: a parent of child chunks is not. Every built-in pipeline has the stage between the chunker and the indexer, configured from the dataset's `EnrichmentSettings`; with nothing turned on it passes the chunks through. Its result is a new chunk file, beside the chunker's, both kept with the generation.
 
 | Enricher | Method | Output field |
 |---|---|---|
-| Keywords | One structured-output call per batch: for each chunk id, up to *N* keywords in the chunk's language | `keywords` |
-| Questions | One structured-output call per batch: up to *N* questions each chunk answers | `questions` |
+| Keywords | One structured-output call per batch: the chunks are numbered in the prompt and the model answers a JSON object of numbers to lists of up to *N* keywords in each chunk's language; an answer that is not JSON is sent back once for repair, then warned of | `keywords` (joining any it has) |
+| Questions | As keywords: up to *N* questions each chunk answers | `questions` (joining any it has, such as a Q&A chunk's) |
 | Contextual summary | One call per chunk with the document's summary (computed once per document from its outline and opening chunks) as shared context | `summary` |
 | Tags | Retrieve the nearest tagged examples from the referenced tag-set dataset; assign tags by weighted vote; fall back to a model call restricted to the tag list | `tags`, `tag_features` |
-| Metadata | One structured-output call per document over a sampled set of chunks, with a JSON Schema built from the configured fields (types and allowed values) | Document `metadata` |
+| Metadata | One structured-output call per document over up to 8 chunks spread through it, with a JSON Schema built from the configured fields (types and allowed values); each value is read as its field's type and kept only if allowed, else left out with a warning; the built-in `file_name` and `update_time` (when the document's generation began) take no model | `metadata` of every chunk of the document |
 
-Rules: prompts are stored templates with the documented placeholders; every call is cached by (content hash, prompt hash, model); a failed enrichment is recorded as a warning and the chunk continues without the field unless the stage is marked required (FR-ENR-007); cost is attributed to the run through usage metering.
+Rules: prompts are stored templates with the placeholders `{{ topn }}`, `{{ chunks }}`, `{{ chunk }}`, `{{ summary }}`, `{{ outline }}`, `{{ text }}` and `{{ schema }}`, which a dataset may replace with its own; every call is cached by (content hash, prompt hash, model) in `enrichment_cache`, and the stage's result by the chunks and its settings; a failed enrichment is recorded as a warning and the chunk continues without the field unless the stage is marked required (FR-ENR-007); cost is metered per enricher, under the feature `ingestion.enrichment.<enricher>` with the document as its resource.
 
 ## 10. Embedding
 
-1. Choose the embedded text per chunk from the indexer settings: `IndexText ?? Text` (default), the questions, the summary, or a combination (joined with newlines).
+1. Choose the embedded text per chunk from the indexer settings: `IndexText ?? Text` (default), the questions, the summary, or a combination (joined with newlines). A chunk without any of the fields named is embedded by its text, and the run warns how many (`embed.field-missing`).
 2. Batch by token budget (provider maximum inputs and tokens per request), preserving order.
 3. Look up each text in the embedding cache; request only misses; store results.
 4. Compute the document title vector once.

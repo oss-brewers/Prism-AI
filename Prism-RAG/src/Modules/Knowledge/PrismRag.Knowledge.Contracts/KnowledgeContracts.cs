@@ -81,7 +81,37 @@ public sealed record IndexerSettings(double FilenameWeight, IReadOnlyList<string
 /// <param name="Parser">The parser's settings.</param>
 /// <param name="Chunker">The chunker's settings.</param>
 /// <param name="Indexer">The indexer's settings.</param>
-public sealed record ParsingMode(string Template, Guid? PipelineVersionId, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer);
+/// <param name="Enrichment">The enrichment of the chunks; none when not given.</param>
+public sealed record ParsingMode(string Template, Guid? PipelineVersionId, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);
+
+/// <summary>
+/// How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
+/// document 05, section 9). Every enrichment is off until it is set.
+/// </summary>
+/// <param name="Keywords">The keywords of each chunk, 0 to 30; none when 0.</param>
+/// <param name="Questions">The questions each chunk answers, 0 to 10; none when 0.</param>
+/// <param name="Summary">Whether each chunk is given a contextual summary.</param>
+/// <param name="MetadataFields">The document metadata the model fills in; none when not given.</param>
+/// <param name="BuiltInMetadata">The built-in metadata filled without a model: <c>file_name</c>, <c>update_time</c>.</param>
+/// <param name="Prompts">The dataset's own prompts, by enricher: <c>keywords</c>, <c>questions</c>, <c>summary</c>, <c>documentSummary</c>, <c>metadata</c>.</param>
+/// <param name="Model">The chat model (<c>model@instance@provider</c>); the workspace's default chat model when not given.</param>
+/// <param name="Required">Whether a failed enrichment fails the document's run, instead of a warning.</param>
+public sealed record EnrichmentSettings(
+    int Keywords = 0,
+    int Questions = 0,
+    bool Summary = false,
+    IReadOnlyList<MetadataFieldDefinition>? MetadataFields = null,
+    IReadOnlyList<string>? BuiltInMetadata = null,
+    IReadOnlyDictionary<string, string>? Prompts = null,
+    string? Model = null,
+    bool Required = false);
+
+/// <summary>A generated metadata field of a dataset (FR-DS-012).</summary>
+/// <param name="Name">The field's name, as filters name it: a letter or an underscore, then letters, digits or underscores.</param>
+/// <param name="Type"><c>text</c>, <c>number</c>, <c>date</c>, <c>boolean</c> or <c>list</c>.</param>
+/// <param name="Description">What it means, which the model is told.</param>
+/// <param name="Values">The values it may take; any when none.</param>
+public sealed record MetadataFieldDefinition(string Name, string Type, string? Description = null, IReadOnlyList<string>? Values = null);
 
 /// <summary>A dataset's counts (FR-DS-008).</summary>
 /// <param name="Documents">The documents in it.</param>
@@ -134,6 +164,7 @@ public sealed record DatasetDto(
 /// <param name="Parser">Settings of the template's parser to change.</param>
 /// <param name="Chunker">Settings of the template's chunker to change.</param>
 /// <param name="Indexer">Settings of the template's indexer to change.</param>
+/// <param name="Enrichment">How the chunks are enriched; none when not given.</param>
 public sealed record CreateDatasetRequest(
     string Name,
     string? Description = null,
@@ -144,7 +175,8 @@ public sealed record CreateDatasetRequest(
     string? Template = null,
     ParserSettings? Parser = null,
     ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null);
+    IndexerSettings? Indexer = null,
+    EnrichmentSettings? Enrichment = null);
 
 /// <summary>A change to a dataset; a field left out is kept.</summary>
 /// <param name="Name">A new name.</param>
@@ -157,6 +189,7 @@ public sealed record CreateDatasetRequest(
 /// <param name="Parser">New parser settings.</param>
 /// <param name="Chunker">New chunker settings.</param>
 /// <param name="Indexer">New indexer settings.</param>
+/// <param name="Enrichment">New enrichment settings.</param>
 public sealed record UpdateDatasetRequest(
     string? Name = null,
     string? Description = null,
@@ -167,7 +200,8 @@ public sealed record UpdateDatasetRequest(
     string? Template = null,
     ParserSettings? Parser = null,
     ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null);
+    IndexerSettings? Indexer = null,
+    EnrichmentSettings? Enrichment = null);
 
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>

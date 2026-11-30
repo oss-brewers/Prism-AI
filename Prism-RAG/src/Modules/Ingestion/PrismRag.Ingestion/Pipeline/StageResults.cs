@@ -59,8 +59,14 @@ internal sealed record StageHandoff
     /// <summary>The SHA-256 of the parsed document.</summary>
     public string? ParsedHash { get; init; }
 
-    /// <summary>The chunks' stage result, once chunked.</summary>
+    /// <summary>When the run began the document's generation.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>The chunks' stage result, once chunked; the enriched chunks', once enriched.</summary>
     public string? Chunks { get; init; }
+
+    /// <summary>The chunker's stage result, when the chunks were enriched since; kept with the generation, as the chunker reuses it.</summary>
+    public string? Unenriched { get; init; }
 
     /// <summary>The SHA-256 of the chunks.</summary>
     public string? ChunksHash { get; init; }
@@ -332,12 +338,76 @@ internal static class BuiltInPipelineResolver
         return settings;
     }
 
+    // The transformer node's settings: the enrichments the dataset turns on, each with its prompt when it sets one; none
+    // when it turns on none, and the node passes the chunks on.
+    private static JsonObject TransformerSettings(EnrichmentSettings? enrichment)
+    {
+        var settings = new JsonObject();
+        if (enrichment is null)
+        {
+            return settings;
+        }
+
+        JsonObject With(JsonObject node, string prompt, string name = "prompt")
+        {
+            if (enrichment.Prompts?.GetValueOrDefault(prompt) is { Length: > 0 } text)
+            {
+                node[name] = text;
+            }
+
+            return node;
+        }
+
+        if (enrichment.Keywords > 0)
+        {
+            settings["keywords"] = With(new JsonObject { ["count"] = enrichment.Keywords }, "keywords");
+        }
+
+        if (enrichment.Questions > 0)
+        {
+            settings["questions"] = With(new JsonObject { ["count"] = enrichment.Questions }, "questions");
+        }
+
+        if (enrichment.Summary)
+        {
+            settings["summary"] = With(With(new JsonObject(), "summary"), "documentSummary", "documentPrompt");
+        }
+
+        if (enrichment.MetadataFields is { Count: > 0 } || enrichment.BuiltInMetadata is { Count: > 0 })
+        {
+            var fields = new JsonArray([.. (enrichment.MetadataFields ?? []).Select(field => (JsonNode?)new JsonObject
+            {
+                ["name"] = field.Name,
+                ["type"] = field.Type,
+                ["description"] = field.Description ?? string.Empty,
+                ["values"] = new JsonArray([.. (field.Values ?? []).Select(value => (JsonNode?)JsonValue.Create(value))]),
+            })]);
+            settings["metadata"] = With(new JsonObject { ["fields"] = fields, ["builtIn"] = new JsonArray([.. (enrichment.BuiltInMetadata ?? []).Select(name => (JsonNode?)JsonValue.Create(name))]) }, "metadata");
+        }
+
+        if (settings.Count > 0)
+        {
+            if (enrichment.Model is { Length: > 0 } model)
+            {
+                settings["model"] = model;
+            }
+
+            if (enrichment.Required)
+            {
+                settings["required"] = true;
+            }
+        }
+
+        return settings;
+    }
+
     private static JsonElement? Settings(string nodeType, ParsingMode mode)
     {
         JsonObject? settings = nodeType switch
         {
             PipelineNodeTypes.Parser => ParserSettings(mode.Parser),
             PipelineNodeTypes.TokenChunker => mode.Template == "one" ? new JsonObject { ["chunker"] = "one" } : ChunkerSettings(mode),
+            PipelineNodeTypes.Transformer => TransformerSettings(mode.Enrichment),
             PipelineNodeTypes.Indexer => new JsonObject
             {
                 ["filenameWeight"] = mode.Indexer.FilenameWeight,

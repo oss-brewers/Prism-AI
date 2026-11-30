@@ -193,13 +193,14 @@ internal sealed class StageHarness : IAsyncDisposable
     }
 
     /// <summary>Stores content as a document's and answers the document.</summary>
-    public async Task<IngestibleDocument> DocumentAsync(string content, string name = "report.txt", string template = "general")
+    public async Task<IngestibleDocument> DocumentAsync(string content, string name = "report.txt", string template = "general", ParsingMode? mode = null)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var key = BlobKey.ContentAddressed(Harness.Workspace, PrismRag.SharedKernel.ContentHash.OfString(content));
         await Blobs.PutAsync(key, new MemoryStream(bytes), null, TestContext.Current.CancellationToken);
-        return Harness.Documents.Add(Harness.Dataset, template, name, "text/plain", hash, bytes.Length, key.ToString());
+        var document = Harness.Documents.Add(Harness.Dataset, template, name, "text/plain", hash, bytes.Length, key.ToString());
+        return mode is null ? document : Harness.Documents.Add(document with { ParsingMode = mode with { Template = template } });
     }
 
     /// <summary>Starts a run of a document and runs its job.</summary>
@@ -360,7 +361,7 @@ public sealed class BuiltInPipelinesTests
 
         var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(mode))!;
         var config = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;
-        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new IndexerNodeFactory()]);
+        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
 
         config.GetProperty("chunker").GetString().Should().Be(chunker);
         config.GetProperty("chunkSize").GetInt32().Should().Be(256);
@@ -368,6 +369,27 @@ public sealed class BuiltInPipelinesTests
         config.GetProperty("columnRoles").GetProperty("Price").GetString().Should().Be("metadata");
         new CanvasValidator(catalog).Validate(canvas).Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty("the node's schema takes every setting the resolver writes");
         BuiltInPipelineResolver.Templates.Should().HaveCount(12).And.Contain(template);
+    }
+
+    [Fact]
+    public void The_transformer__gets_the_enrichments_the_dataset_turns_on__with_its_prompts_model_and_requirement()
+    {
+        var enrichment = new EnrichmentSettings(Keywords: 4, Questions: 0, Summary: true, MetadataFields: [new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], BuiltInMetadata: ["file_name"], Prompts: new Dictionary<string, string> { ["keywords"] = "K {{ chunks }}", ["documentSummary"] = "D {{ text }}" }, Model: "chat@main@scripted", Required: true);
+
+        var config = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
+        var none = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = new EnrichmentSettings(Model: "chat@main@scripted") }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
+
+        TransformerNodeFactory.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "summary", "metadata");
+        config.GetProperty("keywords").GetProperty("count").GetInt32().Should().Be(4);
+        config.GetProperty("keywords").GetProperty("prompt").GetString().Should().Be("K {{ chunks }}");
+        config.GetProperty("summary").GetProperty("documentPrompt").GetString().Should().Be("D {{ text }}");
+        config.GetProperty("summary").TryGetProperty("prompt", out _).Should().BeFalse();
+        config.GetProperty("metadata").GetProperty("fields")[0].GetProperty("values")[0].GetString().Should().Be("Finance");
+        config.GetProperty("metadata").GetProperty("builtIn")[0].GetString().Should().Be("file_name");
+        config.GetProperty("model").GetString().Should().Be("chat@main@scripted");
+        config.GetProperty("required").GetBoolean().Should().BeTrue();
+        none.EnumerateObject().Should().BeEmpty("a dataset that turns nothing on gives the transformer nothing to do");
+        BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General()))!.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config.EnumerateObject().Should().BeEmpty();
     }
 
     [Fact]
@@ -389,7 +411,7 @@ public sealed class BuiltInPipelinesGoldenTests
     [MemberData(nameof(Templates))]
     public void Each_built_in_pipeline__validates_and_compiles_with_the_modules_nodes__in_the_graph_of_its_golden_file(string template)
     {
-        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new IndexerNodeFactory()]);
+        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
         var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = template }))!;
 
         var issues = new CanvasValidator(catalog).Validate(canvas);
