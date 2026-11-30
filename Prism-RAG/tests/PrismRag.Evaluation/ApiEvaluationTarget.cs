@@ -62,7 +62,7 @@ public sealed class ApiEvaluationTarget(PrismRagClient client, TimeProvider time
         var ingested = existing.ValueKind == JsonValueKind.Undefined;
         if (ingested)
         {
-            var created = await SendAsync(HttpMethod.Post, "api/v1/datasets", new { name, language = "en" }, cancellationToken).ConfigureAwait(false);
+            var created = await SendAsync(HttpMethod.Post, "api/v1/datasets", new { name, language = corpus.Language }, cancellationToken).ConfigureAwait(false);
             _dataset = created.GetProperty("id").GetString()!;
             foreach (var batch in corpus.Documents.Chunk(UploadBatch))
             {

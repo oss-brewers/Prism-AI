@@ -10,6 +10,12 @@ using PrismRag.Platform;
 using PrismRag.Retrieval;
 using PrismRag.ServiceDefaults;
 
+// A container's health check runs the host with --healthcheck, which asks the running host whether it is ready.
+if (HealthCheckCommand.IsRequested(args))
+{
+    return await HealthCheckCommand.RunAsync(Console.Error, CancellationToken.None);
+}
+
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Configuration.AddDeploymentSettings();
 builder.AddServiceDefaults();
@@ -29,3 +35,4 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 
 await app.RunAsync();
+return 0;

@@ -75,7 +75,7 @@ internal static class FieldCodec
         using var document = JsonDocument.Parse(json);
         foreach (var property in document.RootElement.EnumerateObject())
         {
-            if (selection.IsEverything || selection.Fields.Contains(property.Name, StringComparer.Ordinal))
+            if (property.Name != SearchPostgresSchema.TokensKey && (selection.IsEverything || selection.Fields.Contains(property.Name, StringComparer.Ordinal)))
             {
                 fields[property.Name] = Read(property.Value, schema.Find(property.Name));
             }

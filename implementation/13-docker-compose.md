@@ -184,6 +184,8 @@ cat deploy/compose/secrets/bootstrap_token     # use at http://localhost:8080/bo
 
 API and worker are separate containers. Optional Compose **profiles** add services; each requires the matching settings in `.env`.
 
+The listing is the profile once WP-8.11 has added its remaining services. WP-5.14 delivered the first version: `postgres`, `volumes-init` (as in the Minimal profile), `migrator`, `api`, `worker`, the `layout` profile's `model-pack` job and the `qdrant` profile, with the API and worker settings of the Minimal profile (the plugins they load listed under `PrismRag__Plugins__Load__Enabled__n`) rather than the provider variables of the later services. The delivered file is the reference for the keys it uses.
+
 ```yaml
 # deploy/compose/standard/compose.yaml
 name: prismrag
@@ -281,9 +283,12 @@ services:
     environment:
       <<: *prismrag-env
       PrismRag__Host__Roles: ${PRISMRAG_WORKER_ROLES:-ingestion,compilation,sync,runs,channels,scheduler}
-      PrismRag__Host__Concurrency__ingestion: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
-      PrismRag__Ingestion__PageConcurrency: ${PRISMRAG_PAGE_CONCURRENCY:-2}
-      PrismRag__Plugins__Catalogue__parsing.pdf__ModelPackPath: /var/lib/prismrag/models
+      PrismRag__Jobs__Queues__ingestion__Concurrency: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
+      PrismRag__Jobs__Queues__conversations__Concurrency: "2"
+      PrismRag__ParserHost__PoolSize: ${PRISMRAG_PARSER_PROCESSES:-2}
+      PrismRag__ParserHost__MemoryLimitMegabytes: ${PRISMRAG_PARSER_MEMORY_MB:-2048}
+      PrismRag__Plugins__Catalogue__layout.onnx__ModelsDirectory: /var/lib/prismrag/models
+      PrismRag__Plugins__Catalogue__layout.onnx__Pack: ${PRISMRAG_MODEL_PACK:-c-balanced}
     volumes:
       - blobs:/var/lib/prismrag/blobs
       - models:/var/lib/prismrag/models:ro
@@ -304,7 +309,7 @@ services:
     profiles: [layout]
     image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/cli:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
     restart: "no"
-    command: ["admin", "models", "install", "--pack", "${PRISMRAG_MODEL_PACK:-default}", "--target", "/var/lib/prismrag/models"]
+    command: ["admin", "models", "install", "${PRISMRAG_MODEL_PACK:-c-balanced}", "--dir", "/var/lib/prismrag/models"]
     volumes: [models:/var/lib/prismrag/models]
     networks: [egress]
 
@@ -511,9 +516,10 @@ All ports bind to loopback. The development password comes from the developer's 
 | `PRISMRAG_BLOB_PROVIDER` and `PRISMRAG_S3_*` | `filesystem` | Blob store plugin and settings |
 | `PRISMRAG_SANDBOX_PROVIDER`, `PRISMRAG_SANDBOX_ENDPOINT` | `none`, empty | Code sandbox |
 | `PRISMRAG_WORKER_ROLES` | all background roles | Roles hosted by the worker service |
-| `PRISMRAG_INGESTION_CONCURRENCY`, `PRISMRAG_PAGE_CONCURRENCY` | `1`, `2` | Ingestion parallelism |
-| `PRISMRAG_API_REPLICAS`, `PRISMRAG_WORKER_REPLICAS`, `PRISMRAG_WORKER_MEMORY` | `1`, `1`, `8g` | Scaling and limits |
-| `PRISMRAG_MODEL_PACK` | `default` | Layout model pack installed by the `layout` job |
+| `PRISMRAG_INGESTION_CONCURRENCY` | `1` | Documents the worker parses and indexes at once (`PrismRag:Jobs:Queues:ingestion:Concurrency`) |
+| `PRISMRAG_PARSER_PROCESSES`, `PRISMRAG_PARSER_MEMORY_MB` | `2`, `2048` | Parser host processes of the worker, and the memory of each (`PrismRag:ParserHost:PoolSize`, `MemoryLimitMegabytes`) |
+| `PRISMRAG_API_REPLICAS`, `PRISMRAG_WORKER_REPLICAS`, `PRISMRAG_WORKER_MEMORY` | `1`, `1`, `8g` | Scaling and limits; API replicas need the proxy overlay of WP-8.11, as the API publishes one port |
+| `PRISMRAG_MODEL_PACK` | `c-balanced` | Layout model pack installed by the `layout` job |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | Telemetry destination |
 | `POSTGRES_IMAGE`, `BUSYBOX_IMAGE`, `MAILPIT_IMAGE`, `QDRANT_IMAGE`, `VALKEY_IMAGE`, `NATS_IMAGE`, `OLLAMA_IMAGE`, `OTEL_COLLECTOR_IMAGE`, `ASPIRE_DASHBOARD_IMAGE`, `S3_IMAGE` | as listed | Third-party image pins |
 | `POSTGRES_SHARED_BUFFERS`, `POSTGRES_MAX_CONNECTIONS` | `1GB`, `200` | Database tuning |

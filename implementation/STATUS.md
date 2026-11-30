@@ -32,13 +32,13 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 2 — Model Gateway | R1 | 9 | 1 | 8 | 0 | 0 | 0 |
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
-| 5 — Document Intelligence | R2 | 14 | 0 | 13 | 0 | 0 | 1 |
+| 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 0 | 0 | 0 | 0 | 18 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **15** | **56** | **0** | **0** | **60** |
+| **Total** |  | **131** | **15** | **57** | **0** | **0** | **59** |
 <!-- summary:end -->
 
 ## Work packages
@@ -145,7 +145,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5.11 | Chunk management, metadata and embedding-model change | L | 3.12 | In review | 2026-11-30 |  | Complete; waits for WP-3.12. The WP-5.11 commit on master; every chunk and metadata route passes the authorisation matrix and the isolation suite; see the record |
 | 5.12 | Chunk viewer, configuration UI and file manager | XL | 5.11 | In review | 2026-11-30 |  | Complete; waits for WP-5.11. The WP-5.12 commit on master; exit criterion 1 holds in the browser journeys; see the record |
 | 5.13 | Qdrant search plugin and index migration tools | L | 3.3 | In review | 2026-11-30 |  | Complete; waits for WP-3.3. The WP-5.13 commit on master; exit criterion 5 holds; see the record |
-| 5.14 | CJK analyser and R2 release checks | M | all | Not started |  |  |  |
+| 5.14 | CJK analyser and R2 release checks | M | all | In review | 2026-11-30 |  | Complete; waits for the other packages of Phase 5. The WP-5.14 commit on master; see the record |
 
 ### Phase 6 — Agents and Workflows (R3)
 
@@ -1170,6 +1170,31 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-5.14 — CJK analyser and R2 release checks
+
+**State on 2026-11-30:** complete; waits for every other package of Phase 5, which are in review. A Chinese query without spaces matches Chinese content on both search stores (FR-IDX-006), the Standard Compose profile runs the API and the worker apart with the layout models and Qdrant, and the release check finds the tests of each R2 exit criterion, which the gates run and pass.
+
+| Delivered | Where |
+|---|---|
+| The plugin `analysis.cjk`: `CjkTextAnalyzer` and `ChineseDictionary`, with the jieba dictionary (349,046 words) and the OpenCC traditional-to-simplified table (3,221 characters) compiled in | `src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk`, `build/Plugins.props` |
+| `search.postgres`: `PreAnalysis`, the reserved key `_prismrag_tokens`, the function `prismrag_search_tokens` and the schema step `20261130_pre_analysed`, which makes the text columns of existing collections again | `src/Plugins/Search/PrismRag.Plugins.Search.Postgres` |
+| The evaluation suite `cjk` on the corpus `corpus-cjk` (eight documents, twelve retrieval cases), with a suite's `language` and `search`; its baseline; `test-eval -Project cjk` in the nightly run | `tests/fixtures/corpus-cjk`, `tests/eval`, `tests/PrismRag.Evaluation`, `build/targets/ci-nightly.ps1` |
+| The Standard profile: `compose.yaml` and `.env.example` with `postgres`, `volumes-init`, `migrator`, `api`, `worker`, the `layout` profile's `model-pack` job and the `qdrant` profile | `deploy/compose/standard` |
+| The images `prismrag/worker` and `prismrag/cli`; `HealthCheckCommand` in `PrismRag.ServiceDefaults`, which the worker answers too; the native libraries of other platforms left out of an image; SQL commands logged at warning level | `build/targets/images.ps1`, `src/BuildingBlocks/PrismRag.ServiceDefaults`, `src/Hosts`, `Directory.Build.targets` |
+| `pdf.layout` chosen when a dataset names it | `src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PdfLayoutParser.cs` |
+| The R2 checks of `release-check`: the test classes of E2-1 to E2-5, and three golden documents for each of the twelve templates | `build/targets/release-check.ps1` |
+| The data of the CJK plugin in the third-party notices; design 01 section 10, design 02 section 5.2, design 03 section 11, ADR-023; documents 00 and 13; the user guide's parsing and chunking and retrieval pages, the deployment profiles page and the status page | `THIRD-PARTY-NOTICES.md`, `build/targets/notices.ps1`, `design/`, `implementation/`, `docs/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `CjkAnalyzerConformance` (Conformance) and `CjkTextAnalyzerTests` (Unit) in `PrismRag.Plugins.Analysis.Cjk.Tests`; `PreAnalysisTests` (Integration) in `PrismRag.Plugins.Search.Postgres.Tests`; `CjkRetrievalTests` (Integration, on PostgreSQL and on Qdrant) in `PrismRag.Ingestion.Tests`; `ComposeStandardSmokeTests` (E2E, nightly) in `PrismRag.E2E.Tests`: all pass |
+| `ComposeStandardSmokeTests` | The profile with `layout` and `qdrant` healthy, the API and the worker in containers of their own, non-root on read-only file systems, after the migrator; a document waits while the worker's container is stopped and is parsed once it starts, its chunk found by retrieval and its points in Qdrant; the pack the `layout` job installed verifies, and a PDF is parsed with `pdf.layout` by the worker's parser host |
+| Release check | Each of the five R2 exit criteria has its test classes, and each of the twelve templates three golden documents; the P0 traceability and every documentation link |
+| Coverage | `PrismRag.Plugins.Analysis.Cjk`: 100 % of lines and 88.1 % of branches; `PrismRag.Plugins.Search.Postgres`: 98.6 % and 90.3 %; the changed lines 95.34 % |
+| `verify`, every tier, the coverage gate | All pass: 3,159 unit, 660 component, 1,173 conformance, 158 integration, 19 end-to-end, 14 security and 8 browser tests, the evaluation tier, the release check and the architecture tests. In the full run the end-to-end tier's four deployments started together and the application model's fixture did not become healthy in time; its collections now run one after another, and the tier passes. Two import tests of the component tier failed under the load of the full run, and the tier passed on its own. The integration tier failed once in the full run (one re-parse test) and once on its own (six tests, on connections to the test database that timed out and parser host processes that aborted while the machine was busy), and passed on the third run, unchanged. `verify` first found the STATUS summary stale and the new health check entry without a cancellation token |
+
+**Found on the way.** No dataset could ask for the layout-aware parser: its settings have no `mode`, and naming `pdf.layout` fell back to the plain-text parser without a word; a dataset now names it as it names the vision and remote parsers. A portable image carried every platform's native libraries, which made the CLI and worker images 1.4 and 1.6 GB; they are 264 and 356 MB. `docker compose start` of a stopped service runs its finished dependencies again, the migrator among them; the smoke test stops and starts the worker's container through Docker. A worker logs every SQL statement at information level while it polls its runs. The evaluation's answer metrics count English words, so the Chinese suite scores retrieval only, and three of its twelve cases miss for the reasons the deviations log gives.
 
 ### WP-5.13 — Qdrant search plugin and index migration tools
 
@@ -2294,3 +2319,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 5.13 | (not in the plan) | A dataset being re-embedded parses nothing (`ingestion.reembedding`), and is not re-embedded while a document of it is parsed (`ingestion.dataset_busy`); a failed re-embedding is carried on by asking again with the same model | A run would build the generation the re-embedding builds, with the old model |
 | 2026-11-30 | 5.13 | `EndToEndOnQdrantTests`: the full end-to-end suite with `SearchIndex:Provider=qdrant` | On the application model with `PrismRag:AppHost:Search=qdrant`: the hosts ready with Qdrant's health check, and a document parsed into Qdrant by the worker and found by retrieval | The Compose profile with Qdrant is WP-5.14's, and the journeys on Compose run there |
 | 2026-11-30 | 5.13 | `EvaluationOnQdrantTests`: within 0.02 of the PostgreSQL baseline | Within 0.02 of the committed baseline, which the evaluation host makes on the test toolkit's store; `--search postgres` makes one on PostgreSQL | The evaluation host never ran on PostgreSQL; its baseline is the one the nightly run holds |
+| 2026-11-30 | 5.14 | `jieba.NET` 0.42.2 for CJK segmentation (design 01, section 10) | `analysis.cjk` segments Chinese itself, along the most probable route through the words of the jieba dictionary, with the OpenCC character table for traditional forms; both data files are compiled into the plugin. It has no model of unknown words, so a word the dictionary lacks is cut into shorter words or characters | `jieba.NET` depends on `Newtonsoft.Json` 12.0.3, which has a published advisory, and on `System.Configuration.ConfigurationManager` 4.7.0; it reads its dictionary from a folder beside the application, and has had no release since 2020. The design and the pins are corrected |
+| 2026-11-30 | 5.14 | (not in the plan) | `search.postgres` indexes the analyser's tokens of a record whose language PostgreSQL has no configuration for (`_prismrag_tokens`, schema step `20261130_pre_analysed`) | PostgreSQL has no Chinese text search, so a Chinese query matched nothing on the default store; design 02 section 5.2 and ADR-023 describe it |
+| 2026-11-30 | 5.14 | Evaluation corpus: Chinese and mixed-language documents and question sets | Twelve retrieval cases, no answer cases; the suite runs on the PostgreSQL store, and its baseline (recall@5 0.75) is below the 0.85 target of the report | The answer metrics count English words; the in-memory store of the evaluation host has no Chinese analysis. Three cases miss: a segmentation that differs between the question and the text, and two short documents whose keyword similarity saturates below the relevance threshold. The baseline is the measured one, so the nightly gate catches a regression |
+| 2026-11-30 | 5.14 | `deploy/compose/standard`: API + worker + PostgreSQL + object storage + optional Qdrant | API, worker, PostgreSQL, a shared blob volume, the `layout` and `qdrant` profiles | There is no object storage plugin before WP-9.6, and its `s3` profile is WP-8.11's; document 13 section 9 already gave WP-5.14 the `layout` and `qdrant` profiles only |
+| 2026-11-30 | 5.14 | Document 13's sketch: `PrismRag__Host__Concurrency__ingestion`, `PrismRag__Ingestion__PageConcurrency`, `parsing.pdf`'s `ModelPackPath`, `admin models install --pack … --target …` | `PrismRag__Jobs__Queues__ingestion__Concurrency`, the parser host's `PoolSize` and `MemoryLimitMegabytes` (`PRISMRAG_PARSER_PROCESSES`, `PRISMRAG_PARSER_MEMORY_MB`), `layout.onnx`'s `ModelsDirectory` and `Pack`, `admin models install <pack> --dir …` | The keys and options the code has; WP-5.1 left the page concurrency to this package, and the pool size stays its setting. Document 13 is corrected |
+| 2026-11-30 | 5.14 | `ComposeStandardSmokeTests`: the profile with object storage reaches healthy; ingestion runs on the worker | The profile with the `layout` and `qdrant` profiles reaches healthy; a document waits while the worker is stopped and is parsed once it starts; the `layout` job's pack is verified and a PDF is parsed with it; the chunks are in Qdrant | Object storage as above; the other cases are those document 13 section 9 names |
+| 2026-11-30 | 5.14 | (not in the plan) | `pdf.layout` is chosen when a dataset names it (`"parser": {"parserId": "pdf.layout"}`), not only with `"mode": "layout"` | A dataset's parser settings have no `mode`, so no dataset could ask for the layout-aware parser, and naming it fell back to the plain-text parser without a word |
+| 2026-11-30 | 5.14 | (not in the plan) | `HealthCheckCommand` moved to `PrismRag.ServiceDefaults`, and the worker answers `--healthcheck`; a container image keeps the native libraries of its one platform; the hosts log SQL commands at warning level | The worker's container needs the check; the CLI and worker images were 1.4 and 1.6 GB with every platform's ONNX and imaging libraries, and are 264 and 356 MB; a worker polling its runs logged every statement |

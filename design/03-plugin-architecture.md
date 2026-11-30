@@ -681,7 +681,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Chunkers | `chunking.builtin` (token, one) | Title, Q&A, table, manual, paper, book, laws, presentation, picture, audio, email (same plugin) | R1 / R2 |
 | Enrichers | — | `enrichment.builtin` (keywords, questions, tags, summary, metadata) | R2 |
 | Knowledge compilers | — | `compilation.builtin` (tree, page index, mind map, graph, timeline, wiki, skills) | R4 |
-| Text analysers | `analysis.standard` (Unicode segmentation, stemming, stop words) | `analysis.cjk` (dictionary segmentation) | R1 / R2 |
+| Text analysers | `analysis.standard` (Unicode segmentation, stemming, stop words) | `analysis.cjk` (dictionary segmentation of Chinese with traditional-to-simplified folding; overlapping character pairs for Japanese and Korean) | R1 / R2 |
 | Fusion | `weighted-sum`, `rrf` | — | R1 / R2 |
 | Web search | — | Two providers at R3, one key-less | R3 |
 | Tools | `tools.retrieval` | `tools.web`, `tools.http`, `tools.sql`, `tools.code`, `tools.scholar`, `tools.email`, `tools.mcp` | R3 |

@@ -10,6 +10,8 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>prismrag</AssemblyName>
     <RootNamespace>PrismRag.Cli</RootNamespace>
+    <!-- The image of the Standard profile's one-off jobs, such as the layout model pack's installation (document 13, section 4). -->
+    <ContainerRepository>prismrag/cli</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>

@@ -12,12 +12,13 @@ namespace PrismRag.E2E.Tests;
 public sealed record CommandResult(int ExitCode, string Output);
 
 /// <summary>
-/// The Minimal profile of <c>deploy/compose/minimal</c> brought up with the images built from this source (built here
-/// when they are missing, as <c>./build.ps1 images</c> builds them): in a folder of its own with fresh secrets, on a free
-/// port, under a project name of its own, with the scripted model endpoint of this machine allowed as a provider. It is
-/// taken down with its volumes afterwards.
+/// A profile of <c>deploy/compose</c> brought up with the images built from this source (built here when they are missing,
+/// as <c>./build.ps1 images</c> builds them): in a folder of its own with fresh secrets, on a free port, under a project
+/// name of its own, with the scripted model endpoint of this machine allowed as a provider. It is taken down with its
+/// volumes afterwards. This one is the Minimal profile of <c>deploy/compose/minimal</c>; the Standard profile's fixture
+/// derives from it.
 /// </summary>
-public sealed class ComposeFixture : IAsyncLifetime
+public class ComposeFixture : IAsyncLifetime
 {
     /// <summary>The longest the profile may take to become healthy (the acceptance of WP-4.12).</summary>
     public static TimeSpan HealthyWithin { get; } = TimeSpan.FromSeconds(120);
@@ -47,20 +48,39 @@ public sealed class ComposeFixture : IAsyncLifetime
     /// <summary>How long the first <c>up --wait</c> took.</summary>
     public TimeSpan FirstStart { get; private set; }
 
+    /// <summary>The folder of the profile under <c>deploy/compose</c>.</summary>
+    protected virtual string Profile => "minimal";
+
+    /// <summary>How long <c>up --wait</c> waits for every service to be healthy or done.</summary>
+    protected virtual TimeSpan WaitFor => HealthyWithin;
+
+    /// <summary>The images of the profile, and the projects they are built from.</summary>
+    protected virtual IEnumerable<(string Image, string Project)> Images =>
+    [
+        ("api", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
+        ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
+    ];
+
+    /// <summary>The settings of the profile that its <c>.env</c> would hold.</summary>
+    protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
+
+    /// <summary>The Compose file laid over the profile's for the tests: the scripted endpoint reached from the containers.</summary>
+    protected virtual string TestOverride => """
+        services:
+          prismrag:
+            extra_hosts: ["host.docker.internal:host-gateway"]
+            environment:
+              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+        """;
+
     public async ValueTask InitializeAsync()
     {
         _endpoint = await ScriptedOpenAIEndpoint.StartAsync(CancellationToken.None);
         await EnsureImagesAsync();
         var root = SolutionRoot();
-        var minimal = Directory.CreateDirectory(Path.Combine(_folder.FullName, "minimal"));
-        File.Copy(Path.Combine(root, "deploy", "compose", "minimal", "compose.yaml"), Path.Combine(minimal.FullName, "compose.yaml"));
-        await File.WriteAllTextAsync(Path.Combine(minimal.FullName, "compose.test.yaml"), """
-            services:
-              prismrag:
-                extra_hosts: ["host.docker.internal:host-gateway"]
-                environment:
-                  PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
-            """, CancellationToken.None);
+        var profile = Directory.CreateDirectory(Path.Combine(_folder.FullName, Profile));
+        File.Copy(Path.Combine(root, "deploy", "compose", Profile, "compose.yaml"), Path.Combine(profile.FullName, "compose.yaml"));
+        await File.WriteAllTextAsync(Path.Combine(profile.FullName, "compose.test.yaml"), TestOverride, CancellationToken.None);
         var secrets = Directory.CreateDirectory(Path.Combine(_folder.FullName, "secrets"));
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "postgres_password"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)), CancellationToken.None);
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "key_encryption_key"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), CancellationToken.None);
@@ -77,6 +97,7 @@ public sealed class ComposeFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        GC.SuppressFinalize(this);
         Administrator?.Dispose();
         await ComposeAsync("down", "-v", "--remove-orphans");
         if (_endpoint is not null)
@@ -89,27 +110,30 @@ public sealed class ComposeFixture : IAsyncLifetime
 
     /// <summary>Brings the profile up and waits until every service is healthy or done.</summary>
     public Task<CommandResult> UpAsync() =>
-        ComposeAsync("up", "-d", "--wait", "--wait-timeout", ((int)HealthyWithin.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        ComposeAsync("up", "-d", "--wait", "--wait-timeout", ((int)WaitFor.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>Runs <c>docker compose</c> on the profile with its settings.</summary>
     public Task<CommandResult> ComposeAsync(params string[] arguments)
     {
-        var minimal = Path.Combine(_folder.FullName, "minimal");
-        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(minimal, "compose.yaml"), "-f", Path.Combine(minimal, "compose.test.yaml"), .. arguments];
-        return DockerAsync(compose, new Dictionary<string, string>
+        var profile = Path.Combine(_folder.FullName, Profile);
+        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
+        var settings = new Dictionary<string, string>(Settings)
         {
             ["PRISMRAG_VERSION"] = Version,
             ["PRISMRAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["PRISMRAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
             ["PRISMRAG_ALLOW_PLAIN_HTTP"] = "true",
-        });
+        };
+        return DockerAsync(compose, settings);
     }
+
+    /// <summary>The id of a service's container.</summary>
+    public async Task<string> ContainerAsync(string service) => (await ComposeAsync("ps", "-a", "-q", service)).Output.Trim();
 
     /// <summary>The state of a service's container, as <c>docker inspect</c> gives it.</summary>
     public async Task<JsonElement> InspectAsync(string service)
     {
-        var id = (await ComposeAsync("ps", "-a", "-q", service)).Output.Trim();
-        var inspected = await DockerAsync(["inspect", id]);
+        var inspected = await DockerAsync(["inspect", await ContainerAsync(service)]);
         return JsonDocument.Parse(inspected.Output).RootElement[0].Clone();
     }
 
@@ -148,7 +172,7 @@ public sealed class ComposeFixture : IAsyncLifetime
     // The images of this version, built from this source when they are missing.
     private async Task EnsureImagesAsync()
     {
-        foreach (var (image, project) in new[] { ("api", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"), ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj") })
+        foreach (var (image, project) in Images)
         {
             if ((await DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}"])).ExitCode == 0)
             {
@@ -171,7 +195,7 @@ public sealed class ComposeFixture : IAsyncLifetime
         }
     }
 
-    private static int FreePort()
+    protected static int FreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

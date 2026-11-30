@@ -103,6 +103,21 @@ $lines = @(
 $lines += Format-PackageTable $nugetShipped
 $lines += @('', "### npm packages ($($npmShipped.Count))", '')
 $lines += Format-PackageTable $npmShipped
+
+# Data files compiled into a plugin rather than restored as a package; this list is kept by hand (WP-5.14).
+$lines += @(
+    '',
+    '### Data compiled into plugins (2)',
+    '',
+    '| Data | Plugin | Source | Licence |',
+    '|---|---|---|---|',
+    '| Chinese word dictionary: 349,046 words and their frequencies (`Resources/dictionary.zh.txt.gz`) | `PrismRag.Plugins.Analysis.Cjk` | `dict.txt` of jieba, Copyright (c) Sun Junyi, as distributed in jieba.NET 0.42.2, Copyright (c) Anders Cui | MIT |',
+    '| Traditional-to-simplified character table: 3,221 pairs (`Resources/traditional.zh.txt`) | `PrismRag.Plugins.Analysis.Cjk` | `TSCharacters.txt` of OpenCC, Copyright (c) Carbo Kuo (BYVoid) and the OpenCC contributors | Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0) |',
+    '',
+    'The MIT licence of the dictionary: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
+    '',
+    'The dictionary is the jieba file without its parts of speech. The table is the OpenCC file reduced to single characters that change: each traditional character keeps its first simplified form.'
+)
 $lines += @('', '## Used only to build and test', '', "### NuGet packages ($($nugetOther.Count))", '')
 $lines += Format-PackageTable $nugetOther
 $lines += @('', "### npm packages ($($npmOther.Count))", '')

@@ -5,6 +5,11 @@
     It serves no public HTTP, but its health endpoints need the web server, hence the framework reference.
   -->
 
+  <PropertyGroup>
+    <!-- The worker of the Standard profile (implementation document 13, section 4). -->
+    <ContainerRepository>prismrag/worker</ContainerRepository>
+  </PropertyGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

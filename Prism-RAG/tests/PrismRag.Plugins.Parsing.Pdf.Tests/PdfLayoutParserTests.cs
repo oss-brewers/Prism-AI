@@ -236,6 +236,9 @@ public sealed class PdfLayoutParserTests
 
         parser.CanParse(file, LayoutFixtures.Layout()).Should().BeTrue();
         parser.CanParse(file, new ParserOptions()).Should().BeFalse("the plain-text mode is the default");
+        parser.CanParse(file, Pdf.Settings("""{"parserId":"pdf.layout"}""")).Should().BeTrue("a dataset names the parser by its id");
+        parser.CanParse(file, Pdf.Settings("""{"parserId":"pdf.layout","mode":"text"}""")).Should().BeFalse("an explicit mode wins");
+        parser.CanParse(file, Pdf.Settings("""{"parserId":"pdf.text"}""")).Should().BeFalse();
         parser.CanParse(file with { Extension = "docx" }, LayoutFixtures.Layout()).Should().BeFalse();
         without.CanParse(file, LayoutFixtures.Layout()).Should().BeFalse();
         parser.Descriptor.Isolation.Should().Be(IsolationMode.ParserHost);

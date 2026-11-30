@@ -24,7 +24,10 @@ public static class SearchPostgresSchema
     public const string DropFunction = "prismrag_search_drop_collection";
 
     /// <summary>The scripts, oldest first.</summary>
-    public static PluginSchema Schema { get; } = new(Component, [new("20261127_initial", Initial())]);
+    public static PluginSchema Schema { get; } = new(Component, [new("20261127_initial", Initial()), new("20261130_pre_analysed", PreAnalysed())]);
+
+    /// <summary>The key of a record's fields under which the plugin writes the pre-analysed tokens of its text fields.</summary>
+    public const string TokensKey = "_prismrag_tokens";
 
     /// <summary>The row-level security predicate of every collection, the same as the platform's tables have.</summary>
     internal const string RowLevelSecurityPredicate =
@@ -66,7 +69,80 @@ public static class SearchPostgresSchema
             END
         $config$;
 
-        CREATE FUNCTION {{{EnsureFunction}}}(collection text, spec jsonb, partitions integer, hnsw_m integer, hnsw_ef_construction integer)
+        {{{EnsureFunctionSql("CREATE FUNCTION", InitialTextColumn)}}}
+
+        CREATE FUNCTION {{{DropFunction}}}(collection text)
+        RETURNS void
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = public, pg_temp
+        AS $drop$
+        BEGIN
+            PERFORM pg_advisory_xact_lock(hashtext('prismrag_search:' || collection));
+            -- Only a registered collection: the function cannot drop any other table.
+            IF EXISTS (SELECT FROM {{{CollectionsTable}}} AS c WHERE c.name = collection) THEN
+                EXECUTE format('DROP TABLE IF EXISTS %I', collection);
+                DELETE FROM {{{CollectionsTable}}} AS c WHERE c.name = collection;
+            END IF;
+        END
+        $drop$;
+
+        REVOKE ALL ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) FROM PUBLIC;
+        REVOKE ALL ON FUNCTION {{{DropFunction}}}(text) FROM PUBLIC;
+
+        DO $grants$
+        BEGIN
+            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
+                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prismrag_app;
+                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prismrag_app;
+                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prismrag_app;
+                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prismrag_app;
+            END IF;
+        END
+        $grants$;
+        """;
+
+    // The column of a text field as the first script made it: the field's text, analysed with the record's configuration.
+    private const string InitialTextColumn = "'ALTER TABLE %I ADD COLUMN %I tsvector GENERATED ALWAYS AS (to_tsvector(prismrag_search_config(fields ->> %L), coalesce(prismrag_search_text(fields -> %L), %L))) STORED',\n                        collection, 'tsv_' || field_name, 'lang', field_name, '');";
+
+    // The column of a text field from the second script on: the field's pre-analysed tokens where the plugin wrote them.
+    private const string TokenTextColumn = "'ALTER TABLE %I ADD COLUMN %I tsvector GENERATED ALWAYS AS (to_tsvector(prismrag_search_config(fields ->> %L), prismrag_search_tokens(fields, %L))) STORED',\n                        collection, 'tsv_' || field_name, 'lang', field_name);";
+
+    /// <summary>
+    /// The second step (WP-5.14): a text field reads the tokens an analyser made of it, which the plugin writes under
+    /// <c>_prismrag_tokens</c> for a language PostgreSQL has no configuration for, such as Chinese; the function that
+    /// makes collections makes such columns; and the text columns of the collections there are made again.
+    /// </summary>
+    private static string PreAnalysed() => $$$"""
+        -- The text a field is analysed as: its pre-analysed tokens when the plugin wrote them, its own text otherwise.
+        CREATE FUNCTION prismrag_search_tokens(fields jsonb, field text) RETURNS text
+        LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $tokens$
+            SELECT coalesce(prismrag_search_text(fields -> '{{{TokensKey}}}' -> field), prismrag_search_text(fields -> field), '')
+        $tokens$;
+
+        {{{EnsureFunctionSql("CREATE OR REPLACE FUNCTION", TokenTextColumn)}}}
+
+        DO $columns$
+        DECLARE
+            collection record;
+            field jsonb;
+        BEGIN
+            FOR collection IN SELECT name, fields FROM {{{CollectionsTable}}} LOOP
+                FOR field IN SELECT value FROM jsonb_array_elements(collection.fields) WHERE value ->> 'type' = 'text' LOOP
+                    EXECUTE format('ALTER TABLE %I DROP COLUMN %I', collection.name, 'tsv_' || (field ->> 'name'));
+                    EXECUTE format(
+                        'ALTER TABLE %I ADD COLUMN %I tsvector GENERATED ALWAYS AS (to_tsvector(prismrag_search_config(fields ->> %L), prismrag_search_tokens(fields, %L))) STORED',
+                        collection.name, 'tsv_' || (field ->> 'name'), 'lang', field ->> 'name');
+                    EXECUTE format('CREATE INDEX %I ON %I USING gin (%I)', 'ix_' || substr(md5(collection.name || ':tsv:' || (field ->> 'name')), 1, 24), collection.name, 'tsv_' || (field ->> 'name'));
+                END LOOP;
+            END LOOP;
+        END
+        $columns$;
+        """;
+
+    // The function that makes a collection or adds fields to it, with the statement that adds a text field's column.
+    private static string EnsureFunctionSql(string create, string textColumn) => $$$"""
+        {{{create}}} {{{EnsureFunction}}}(collection text, spec jsonb, partitions integer, hnsw_m integer, hnsw_ef_construction integer)
         RETURNS void
         LANGUAGE plpgsql
         SECURITY DEFINER
@@ -170,8 +246,7 @@ public static class SearchPostgresSchema
 
                 IF field_type = 'text' THEN
                     EXECUTE format(
-                        'ALTER TABLE %I ADD COLUMN %I tsvector GENERATED ALWAYS AS (to_tsvector(prismrag_search_config(fields ->> %L), coalesce(prismrag_search_text(fields -> %L), %L))) STORED',
-                        collection, 'tsv_' || field_name, 'lang', field_name, '');
+                        {{{textColumn}}}
                     EXECUTE format('CREATE INDEX %I ON %I USING gin (%I)', 'ix_' || substr(md5(collection || ':tsv:' || field_name), 1, 24), collection, 'tsv_' || field_name);
                 ELSIF field_type = 'dense_vector' THEN
                     dimensions := (field ->> 'dimensions')::integer;
@@ -187,35 +262,5 @@ public static class SearchPostgresSchema
             UPDATE {{{CollectionsTable}}} SET fields = registered WHERE name = collection;
         END
         $ensure$;
-
-        CREATE FUNCTION {{{DropFunction}}}(collection text)
-        RETURNS void
-        LANGUAGE plpgsql
-        SECURITY DEFINER
-        SET search_path = public, pg_temp
-        AS $drop$
-        BEGIN
-            PERFORM pg_advisory_xact_lock(hashtext('prismrag_search:' || collection));
-            -- Only a registered collection: the function cannot drop any other table.
-            IF EXISTS (SELECT FROM {{{CollectionsTable}}} AS c WHERE c.name = collection) THEN
-                EXECUTE format('DROP TABLE IF EXISTS %I', collection);
-                DELETE FROM {{{CollectionsTable}}} AS c WHERE c.name = collection;
-            END IF;
-        END
-        $drop$;
-
-        REVOKE ALL ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) FROM PUBLIC;
-        REVOKE ALL ON FUNCTION {{{DropFunction}}}(text) FROM PUBLIC;
-
-        DO $grants$
-        BEGIN
-            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prismrag_app;
-                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prismrag_app;
-                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prismrag_app;
-                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prismrag_app;
-            END IF;
-        END
-        $grants$;
         """;
 }

@@ -85,7 +85,7 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
                     }
 
                     await importer.WriteAsync(record.Generation, NpgsqlDbType.Integer, cancellationToken).ConfigureAwait(false);
-                    await importer.WriteAsync(FieldCodec.Encode(record.Fields), NpgsqlDbType.Jsonb, cancellationToken).ConfigureAwait(false);
+                    await importer.WriteAsync(FieldCodec.Encode(provider.Tokens.With(record.Fields, schema)), NpgsqlDbType.Jsonb, cancellationToken).ConfigureAwait(false);
                     if (record.Vector.IsEmpty)
                     {
                         await importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
@@ -147,7 +147,9 @@ internal sealed class PostgresSearchIndex(PostgresSearchIndexProvider provider, 
         var schema = await provider.SchemaAsync(name, cancellationToken).ConfigureAwait(false);
         var parameters = new SqlParameters();
         var set = parameters.Json(FieldCodec.Encode(patch.Set));
-        var remove = parameters.Add(patch.Remove.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text);
+        // A change to the text or to its language leaves the pre-analysed tokens behind: they go, and the text is analysed as it is.
+        var reanalysed = patch.Set.Keys.Concat(patch.Remove).Any(field => schema.IsText(field) || field == IndexFields.Language);
+        var remove = parameters.Add((reanalysed ? [.. patch.Remove, SearchPostgresSchema.TokensKey] : patch.Remove).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text);
         var sql = $"UPDATE {schema.Table} AS t SET fields = (t.fields || {set}) - {remove} WHERE {Scope(scope, parameters)} AND {SqlFilterTranslator.Translate(filter, parameters)}";
         return await provider.Database.RunAsync(scope.Workspace, (connection, transaction) => ExecuteAsync(connection, transaction, sql, parameters, cancellationToken), cancellationToken).ConfigureAwait(false);
     }

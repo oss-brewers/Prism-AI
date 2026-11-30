@@ -412,7 +412,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | CSV | `CsvHelper` 34.1.0 | MS-PL / Apache-2.0 |
 | Images | `SkiaSharp` 4.157.0, with `SkiaSharp.NativeAssets.Linux.NoDependencies` pinned at the same version: `PDFtoImage` 5.4.0 asks for 4.150.1 of it, and SkiaSharp 4.157.0 refuses to load that native library (found by WP-0.9) | MIT |
 | Charset detection | `UTF.Unknown` 2.8.0 | MPL-1.1 / GPL-2 / LGPL-2.1 tri-licence (used under MPL) |
-| CJK segmentation | `jieba.NET` 0.42.2 (optional analyser plugin) | MIT |
+| CJK segmentation | No package: the `analysis.cjk` plugin segments Chinese itself over two data files compiled into it, the jieba word dictionary (MIT) and the OpenCC traditional-to-simplified character table (Apache-2.0). `jieba.NET` 0.42.2 was not taken (WP-5.14): it depends on `Newtonsoft.Json` 12.0.3, which has a published advisory, reads its dictionary from a folder beside the application, and has had no release since 2020 | MIT · Apache-2.0 (data) |
 | Script sandbox for calculations | `Jint` 4.18.1 | BSD-2 |
 
 ### 10.5 Web client

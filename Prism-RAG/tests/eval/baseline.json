@@ -1015,6 +1015,75 @@
           "unanswerable": 1
         }
       }
+    },
+    "cjk": {
+      "metrics": {
+        "mrr": 0.75,
+        "ndcg@5": 0.75,
+        "recall@5": 0.75
+      },
+      "cases": {
+        "c01": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c02": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c03": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c04": {
+          "recall@5": 0,
+          "mrr": 0,
+          "ndcg@5": 0
+        },
+        "c05": {
+          "recall@5": 0,
+          "mrr": 0,
+          "ndcg@5": 0
+        },
+        "c06": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c07": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c08": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c09": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c10": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        },
+        "c11": {
+          "recall@5": 0,
+          "mrr": 0,
+          "ndcg@5": 0
+        },
+        "c12": {
+          "recall@5": 1,
+          "mrr": 1,
+          "ndcg@5": 1
+        }
+      }
     }
   }
 }

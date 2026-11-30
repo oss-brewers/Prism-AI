@@ -27,7 +27,8 @@ public static class EvaluationCommand
         var corpus = Corpus.Load(suite);
         using var session = EvaluationSession.Create(options.Mode, new Recording(options.Recordings), options.Mode == EvaluationMode.Record ? EvaluationProvider.FromEnvironment() : null);
         EvaluationRun run;
-        await using (var host = await EvaluationHost.StartAsync(session.Models, session.Provider, cancellationToken, options.Search).ConfigureAwait(false))
+        var search = options.Search != SearchStores.Memory ? options.Search : suite.Search ?? SearchStores.Memory;
+        await using (var host = await EvaluationHost.StartAsync(session.Models, session.Provider, cancellationToken, search).ConfigureAwait(false))
         {
             var runner = new EvaluationRunner(new ApiEvaluationTarget(host.Client, TimeProvider.System), session.Judge, session.ModeName);
             run = await runner.RunAsync(suite, corpus, cancellationToken).ConfigureAwait(false);

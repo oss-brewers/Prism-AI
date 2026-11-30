@@ -14,7 +14,7 @@ internal static class SearchServer
     private static readonly Lazy<Task<PostgresFixture>> _server = new(StartAsync);
 
     /// <summary>A new database with the plugin's schema applied, as the owning login sees it.</summary>
-    public static async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
+    public static async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken, int? scripts = null)
     {
         var server = await _server.Value.ConfigureAwait(false);
         var database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -32,7 +32,7 @@ internal static class SearchServer
             GRANT USAGE ON SCHEMA public TO prismrag_app;
             ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prismrag_app;
             """, cancellationToken).ConfigureAwait(false);
-        foreach (var script in SearchPostgresSchema.Schema.Scripts)
+        foreach (var script in SearchPostgresSchema.Schema.Scripts.Take(scripts ?? int.MaxValue))
         {
             await ExecuteAsync(connection, script.Sql, cancellationToken).ConfigureAwait(false);
         }

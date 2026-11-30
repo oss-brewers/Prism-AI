@@ -269,7 +269,7 @@ Large workspaces may be given a dedicated collection by an operator setting; thi
 | `vector` | DenseVector(n, cosine) | Embedding of the selected field(s), blended with the title vector by the filename weight |
 | `sparse` | SparseVector (optional) | Where the store supports learned or BM25 sparse vectors |
 
-When a store lacks server-side analysis, the plugin also stores pre-analysed token fields produced by `ITextAnalyzer` (`text_tokens`, `title_tokens`, …) and searches those.
+When a store lacks server-side analysis, or lacks the analysis of a record's language, the plugin also stores pre-analysed tokens produced by the `ITextAnalyzer` that serves the language, and searches those. `search.postgres` does so for every language PostgreSQL has no text-search configuration for, such as Chinese: when an enabled analyser names the record's primary language among its own, the tokens of each text field are written, separated by spaces, under the reserved key `_prismrag_tokens` of the record's `fields`, and the field's `tsvector` column reads them (`prismrag_search_tokens`) with the `simple` configuration instead of the raw text (plugin schema step `20261130_pre_analysed`, WP-5.14). A patch of a text field or of `lang` removes them, and the key is never returned as a field. `search.qdrant` makes its keyword vectors from the analyser's tokens of each language.
 
 ### 5.3 Index generations and the transition guard
 

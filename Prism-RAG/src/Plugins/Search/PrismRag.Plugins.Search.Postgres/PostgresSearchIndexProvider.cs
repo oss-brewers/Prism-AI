@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
 
@@ -22,17 +23,18 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
     private readonly ConcurrentDictionary<CollectionName, (CollectionSchema Schema, DateTimeOffset ReadAt)> _schemas = new();
     private readonly TimeProvider _timeProvider;
 
-    public PostgresSearchIndexProvider(SearchDatabase database, TimeProvider timeProvider)
-        : this(database, timeProvider, SearchCapabilities.None)
+    public PostgresSearchIndexProvider(SearchDatabase database, TimeProvider timeProvider, IEnumerable<ITextAnalyzer> analyzers)
+        : this(database, timeProvider, SearchCapabilities.None, analyzers)
     {
     }
 
     /// <summary>A store that pretends not to have some capabilities, as the masked runs of the conformance kit need.</summary>
-    internal PostgresSearchIndexProvider(SearchDatabase database, TimeProvider timeProvider, SearchCapabilities masked)
+    internal PostgresSearchIndexProvider(SearchDatabase database, TimeProvider timeProvider, SearchCapabilities masked, IEnumerable<ITextAnalyzer>? analyzers = null)
     {
         Database = database ?? throw new ArgumentNullException(nameof(database));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         Capabilities = AllCapabilities & ~masked;
+        Tokens = new PreAnalysis(analyzers ?? []);
     }
 
     /// <inheritdoc />
@@ -42,6 +44,9 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
     public SearchCapabilities Capabilities { get; }
 
     internal SearchDatabase Database { get; }
+
+    /// <summary>The analysis of the text of the languages PostgreSQL has no configuration for.</summary>
+    internal PreAnalysis Tokens { get; }
 
     /// <inheritdoc />
     public async Task EnsureCollectionAsync(CollectionSpec spec, CancellationToken cancellationToken)

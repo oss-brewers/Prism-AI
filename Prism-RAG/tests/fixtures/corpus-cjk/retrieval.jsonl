@@ -1,0 +1,12 @@
+{"id": "c01", "question": "青岚太阳能热水器的复位键需要按住几秒", "documents": ["qinglan-water-heater-guide.md"], "passages": ["按住复位键五秒，热水器将恢复出厂设置。"]}
+{"id": "c02", "question": "青岚热水器的保修期是多久", "documents": ["qinglan-water-heater-warranty.txt"], "passages": ["青岚太阳能热水器的整机保修期为三年，集热管保修期为五年。"]}
+{"id": "c03", "question": "明德智能门锁怎么录入指纹", "documents": ["mingde-smart-lock-manual.txt"], "passages": []}
+{"id": "c04", "question": "明德门锁使用什么电池", "documents": ["mingde-smart-lock-manual.txt"], "passages": []}
+{"id": "c05", "question": "明德智能门锁的重量是多少", "documents": ["mingde-smart-lock-specifications.csv"], "passages": []}
+{"id": "c06", "question": "远山电动自行车充满电需要多长时间", "documents": ["yuanshan-ebike-manual.html"], "passages": ["使用原装充电器，远山电动自行车充满电需要四个小时。"]}
+{"id": "c07", "question": "远山电动自行车的续航里程是多少公里", "documents": ["yuanshan-ebike-manual.html"], "passages": ["在平路上以中等助力行驶，满电续航里程约为六十公里。"]}
+{"id": "c08", "question": "远山 version 2.3 修复了什么问题", "documents": ["yuanshan-ebike-release-notes.md"], "passages": ["版本 2.3 修复了 Bluetooth 连接在部分安卓手机上断开的问题。"]}
+{"id": "c09", "question": "白鹭空气净化器的滤网多久更换一次", "documents": ["bailu-air-purifier-guide.md"], "passages": ["白鹭空气净化器的滤网建议每六个月更换一次。"]}
+{"id": "c10", "question": "How often should the 白鹭 HEPA filter be replaced", "documents": ["bailu-air-purifier-faq.md"], "passages": []}
+{"id": "c11", "question": "白鹭净化器的红灯是什么意思", "documents": ["bailu-air-purifier-faq.md"], "passages": ["红灯表示空气质量较差，净化器会自动提高风速。"]}
+{"id": "c12", "question": "青岚太阳能热水器的水温设置多少度最节能", "documents": ["qinglan-water-heater-guide.md"], "passages": ["在控制面板上按“设置”键，将水温调到五十五度最为节能。"]}

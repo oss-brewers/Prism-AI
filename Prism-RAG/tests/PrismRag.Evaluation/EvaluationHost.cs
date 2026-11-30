@@ -114,6 +114,9 @@ public sealed class EvaluationHost : IAsyncDisposable
                     ["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin",
                     ["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard",
                     ["PrismRag:Plugins:Load:Enabled:7"] = "models.openai-compatible",
+
+                    // The CJK analyser serves the Chinese suite's dataset (WP-5.14); it serves no other language.
+                    ["PrismRag:Plugins:Load:Enabled:9"] = "analysis.cjk",
                     ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
                     ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
                     ["PrismRag:Models:Http:AllowPrivateNetworks"] = "true",
@@ -131,6 +134,7 @@ public sealed class EvaluationHost : IAsyncDisposable
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
                     typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
                     typeof(PrismRag.Plugins.Search.Qdrant.SearchQdrantPlugin).Assembly,
+                    typeof(PrismRag.Plugins.Analysis.Cjk.AnalysisCjkPlugin).Assembly,
                 ],
                 Configure = models.Configure,
             },

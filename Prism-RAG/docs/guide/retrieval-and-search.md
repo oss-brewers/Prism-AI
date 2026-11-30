@@ -77,6 +77,20 @@ The same pipeline serves chat, agent nodes, tools, the MCP server, the external 
 
 Measure the effect of each change on the [retrieval test page](#testing-retrieval) rather than guessing.
 
+## Languages and keyword matching
+
+The keyword leg matches the *terms* of the question against the terms of each chunk. A dataset's `language` (an ISO code such as `en`, `de` or `zh`) chooses how text becomes terms: words are folded (case and accents), stop words dropped and words stemmed for the languages the search store knows. Each chunk records the language it was analysed in, so a query is analysed the same way.
+
+**Chinese, Japanese and Korean** have no spaces between words, so terms must be found another way (FR-IDX-006). *Available — WP-5.14 (R2):* the plugin `analysis.cjk` serves `zh`, `ja` and `ko`:
+
+| Language | Terms |
+|---|---|
+| Chinese (`zh`, `zh-TW`, …) | Words of a dictionary of about 350,000 entries, chosen by the most probable segmentation; traditional characters are folded to simplified ones first, so `門鎖` and `门锁` match. Fine-grained analysis (the query side's keyword analysis) adds the shorter words inside each long one |
+| Japanese, Korean | Overlapping pairs of characters (`東京都` → `東京`, `京都`), so a query matches any text that contains it |
+| Mixed text | Latin words, digits and codes in the same text are folded and kept as words (`远山 App 2.3`) |
+
+A Compose profile enables it ([Deployment profiles](../operate/deployment-profiles.md)); a dataset in Chinese is created with `"language": "zh"`. The PostgreSQL search store, which has no Chinese analysis of its own, indexes the terms the analyser made; Qdrant's keyword vectors are made from them too. Words the dictionary does not know (new product names, for example) are cut into shorter known words or single characters, which still match the same words in a question but rank lower; adding auto-keywords in [enrichment](enrichment-and-knowledge-compilation.md) helps there.
+
 ## Metadata filters
 
 *Built — WP-5.10 (R2).*

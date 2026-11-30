@@ -475,6 +475,17 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | zustand | 5.1.0 | MIT |
 | zwitch | 2.0.4 | MIT |
 
+### Data compiled into plugins (2)
+
+| Data | Plugin | Source | Licence |
+|---|---|---|---|
+| Chinese word dictionary: 349,046 words and their frequencies (`Resources/dictionary.zh.txt.gz`) | `PrismRag.Plugins.Analysis.Cjk` | `dict.txt` of jieba, Copyright (c) Sun Junyi, as distributed in jieba.NET 0.42.2, Copyright (c) Anders Cui | MIT |
+| Traditional-to-simplified character table: 3,221 pairs (`Resources/traditional.zh.txt`) | `PrismRag.Plugins.Analysis.Cjk` | `TSCharacters.txt` of OpenCC, Copyright (c) Carbo Kuo (BYVoid) and the OpenCC contributors | Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0) |
+
+The MIT licence of the dictionary: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The dictionary is the jieba file without its parts of speech. The table is the OpenCC file reduced to single characters that change: each traditional character keeps its first simplified form.
+
 ## Used only to build and test
 
 ### NuGet packages (136)

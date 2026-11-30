@@ -553,18 +553,22 @@
 
 | Item | Content |
 |---|---|
-| `PrismRag.Plugins.Analysis.Cjk` | `CjkTextAnalyzer` with dictionary segmentation, traditional-to-simplified folding, Fine mode sub-segmentation; registered for Chinese, with a bigram fallback for Japanese and Korean |
-| Evaluation corpus extension | Chinese and mixed-language documents and question sets |
-| `deploy/compose/standard/` (first version) | API + worker + PostgreSQL + object storage + optional Qdrant profile — document 13, section 4 |
-| R2 documentation | Parsing modes, model pack installation, template guide, chunk editing |
+| `PrismRag.Plugins.Analysis.Cjk` | `CjkTextAnalyzer` (plugin `analysis.cjk`): Chinese segmented along the most probable route through the words of the jieba dictionary (no model of unknown words), traditional-to-simplified folding from the OpenCC character table, Fine mode adding the two- and three-character words inside a longer one; overlapping character pairs for Japanese, Korean and kana or hangul runs; Latin words in the same text folded and kept. The two data files are compiled in; no segmentation package (design 01, section 10) |
+| PostgreSQL pre-analysed tokens | `search.postgres` writes the tokens of an analyser that serves a record's language under `_prismrag_tokens` when PostgreSQL has no text-search configuration for it, and its text columns read them; plugin schema step `20261130_pre_analysed` (design 02, section 5.2) |
+| Evaluation corpus extension | `tests/fixtures/corpus-cjk`: eight Chinese, traditional-Chinese and mixed-language documents and twelve retrieval cases; the suite `cjk` (`language` `zh`, PostgreSQL search store), nightly, with its baseline |
+| `deploy/compose/standard/` (first version) | API and worker in containers of their own, PostgreSQL, a shared blob volume, the `layout` profile (the model pack's installation job) and the `qdrant` profile — document 13, section 4. Object storage is WP-8.11's `s3` profile, on the S3 plugin of WP-9.6 |
+| Images and health | `prismrag/worker` and `prismrag/cli` in `./build.ps1 images`; `PrismRag.Worker --healthcheck` (`HealthCheckCommand` moved to `PrismRag.ServiceDefaults`); a container image carries the native libraries of its one platform only |
+| R2 release check | `./build.ps1 release-check` checks that each R2 exit criterion has the tests that demonstrate it and that each of the twelve templates has three golden documents |
+| R2 documentation | Parsing modes, model pack installation (with the Compose `layout` profile), template guide, chunk editing; CJK analysis in the retrieval guide; the deployment profiles page |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `CjkAnalyzerConformance`, `CjkTextAnalyzerTests` | Conformance, Unit | segmentation fixtures · traditional and simplified forms match · mixed Latin and CJK text · offsets |
+| `CjkAnalyzerConformance`, `CjkTextAnalyzerTests` | Conformance, Unit | segmentation fixtures · traditional and simplified forms match · mixed Latin and CJK text · offsets · pairs for Japanese and Korean · Fine mode · the plugin's registration |
+| `PreAnalysisTests` | Integration | a Chinese term matches the tokens of Chinese text, which are never returned, and a new text drops them · a collection made before the second schema step reads the tokens once the step has run |
 | `CjkRetrievalTests` | Integration | a Chinese query without spaces matches Chinese content on each search plugin |
-| `ComposeStandardSmokeTests` | E2E (nightly) | standard profile with object storage and separate worker reaches healthy; ingestion runs on the worker container |
+| `ComposeStandardSmokeTests` | E2E (nightly) | the standard profile with a separate worker reaches healthy; ingestion runs in the worker container; the `layout` job installs the pack, which the worker parses with; the `qdrant` profile serves search |
 | Release checks | — | J2 journey; layout quality gate; template golden coverage; crash-isolation test; Qdrant conformance and end-to-end; all gates |
 
 **Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`

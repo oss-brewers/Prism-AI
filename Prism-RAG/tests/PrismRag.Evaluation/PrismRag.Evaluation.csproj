@@ -32,6 +32,8 @@
     <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
     <!-- The Qdrant search store, for a run on it (WP-5.13). -->
     <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <!-- The CJK analyser, for the Chinese suite (WP-5.14). -->
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
   </ItemGroup>
 
 </Project>

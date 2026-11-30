@@ -1,9 +1,10 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.ServiceDefaults;
 
 namespace PrismRag.Api.Tests;
 
-/// <summary><c>PrismRag.Api --healthcheck</c>, which a container's health check runs (implementation document 13, section 2).</summary>
+/// <summary><c>PrismRag.Api --healthcheck</c> and <c>PrismRag.Worker --healthcheck</c>, which a container's health check runs (implementation document 13, section 2).</summary>
 [Trait("Category", "Unit")]
 public sealed class HealthCheckCommandTests
 {
@@ -25,6 +26,13 @@ public sealed class HealthCheckCommandTests
         services.AddHttpClient("check").ConfigurePrimaryHttpMessageHandler(() => handler);
         return services.BuildServiceProvider().GetRequiredService<IHttpClientFactory>().CreateClient("check");
     }
+
+    [Theory]
+    [InlineData(new[] { "--healthcheck" }, true)]
+    [InlineData(new[] { "--urls", "http://+:8080" }, false)]
+    [InlineData(new string[0], false)]
+    public void The_argument__runs_the_check_instead_of_the_host(string[] args, bool requested) =>
+        HealthCheckCommand.IsRequested(args).Should().Be(requested);
 
     [Theory]
     [InlineData(null, "http://127.0.0.1:8080/health/ready")]

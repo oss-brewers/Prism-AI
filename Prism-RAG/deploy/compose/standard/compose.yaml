@@ -1,0 +1,224 @@
+# The Standard profile (implementation document 13, section 4): the API and the worker in containers of their own, with
+# PostgreSQL for the relational store, the default search store, the queue and leases; uploaded files on a volume both
+# share. Compose profiles add services, each with its settings in .env:
+#
+#   layout   installs the layout model pack into the models volume, once, before the worker starts
+#   qdrant   Qdrant as the search store (set PRISMRAG_SEARCH_PROVIDER=qdrant as well)
+#
+#   prismrag admin compose init deploy/compose     # the secret files, and .env from .env.example
+#   docker compose -f deploy/compose/standard/compose.yaml --profile layout up -d --wait
+name: prismrag
+
+# What the API and the worker share: the hardening, the network, the secrets, and the steps they wait for.
+x-prismrag-common: &prismrag-common
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  networks: [backend]
+  secrets: [postgres_password, key_encryption_key, bootstrap_token]
+
+x-prismrag-db: &prismrag-db
+  PrismRag__Database__Host: postgres
+  PrismRag__Database__Name: prismrag
+  PrismRag__Database__OwnerUser: prismrag_owner
+  PrismRag__Database__PasswordFile: /run/secrets/postgres_password
+
+# The settings of both hosts. A production host loads only the plugins it is told to.
+x-prismrag-env: &prismrag-env
+  <<: *prismrag-db
+  PrismRag__PublicUrl: ${PRISMRAG_PUBLIC_URL:?set PRISMRAG_PUBLIC_URL}
+  PrismRag__Plugins__Load__Enabled__0: queue.postgres
+  PrismRag__Plugins__Load__Enabled__1: search.postgres
+  PrismRag__Plugins__Load__Enabled__2: search.qdrant
+  PrismRag__Plugins__Load__Enabled__3: storage.filesystem
+  PrismRag__Plugins__Load__Enabled__4: secrets.dataprotection
+  PrismRag__Plugins__Load__Enabled__5: analysis.standard
+  PrismRag__Plugins__Load__Enabled__6: analysis.cjk
+  PrismRag__Plugins__Load__Enabled__7: parsing.text
+  PrismRag__Plugins__Load__Enabled__8: parsing.web
+  PrismRag__Plugins__Load__Enabled__9: parsing.office
+  PrismRag__Plugins__Load__Enabled__10: parsing.pdf
+  PrismRag__Plugins__Load__Enabled__11: layout.onnx
+  PrismRag__Plugins__Load__Enabled__12: chunking.builtin
+  PrismRag__Plugins__Load__Enabled__13: models.openai
+  PrismRag__Plugins__Load__Enabled__14: models.openai-compatible
+  PrismRag__Plugins__Load__Enabled__15: models.ollama
+  PrismRag__Plugins__Load__Enabled__16: workflowhost.inprocess
+  PrismRag__Plugins__SearchIndex__Provider: ${PRISMRAG_SEARCH_PROVIDER:-postgres}
+  PrismRag__Plugins__SearchIndex__Options__Endpoint: ${PRISMRAG_SEARCH_ENDPOINT:-http://qdrant:6334}
+  PrismRag__Plugins__JobQueue__Provider: postgres
+  PrismRag__Plugins__EventBus__Provider: postgres
+  PrismRag__Plugins__Leases__Provider: postgres
+  PrismRag__Plugins__BlobStore__Provider: filesystem
+  PrismRag__Plugins__BlobStore__Options__Root: /var/lib/prismrag/blobs
+  PrismRag__Plugins__SecretStore__Provider: dataprotection
+  PrismRag__Plugins__WorkflowHost__Provider: inprocess
+  PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
+  PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
+  # Sign-in over plain HTTP, for a deployment reached on this machine only.
+  PrismRag__Security__AllowPlainHttp: ${PRISMRAG_ALLOW_PLAIN_HTTP:-false}
+  PrismRag__Identity__Registration: ${PRISMRAG_REGISTRATION:-closed}
+  PrismRag__Telemetry__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prismrag
+      POSTGRES_USER: prismrag_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    command:
+      [
+        'postgres',
+        '-c',
+        'shared_buffers=${POSTGRES_SHARED_BUFFERS:-1GB}',
+        '-c',
+        'max_connections=${POSTGRES_MAX_CONNECTIONS:-200}',
+      ]
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U prismrag_owner -d prismrag']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  # The application runs as the non-root user of its images (uid 1654), which a new named volume does not let write.
+  # This step gives that user the volumes, once, and exits; it has no network.
+  volumes-init:
+    image: ${BUSYBOX_IMAGE:-busybox:1.37}
+    restart: 'no'
+    command: ['chown', '-R', '1654:1654', '/var/lib/prismrag/blobs', '/var/lib/prismrag/models']
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+      - models:/var/lib/prismrag/models
+    network_mode: none
+
+  migrator:
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    restart: 'no'
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *prismrag-db
+      # The migrator ensures the PostgreSQL store's collections, which stay the source of a migration to Qdrant.
+      PrismRag__Plugins__SearchIndex__Provider: postgres
+    secrets: [postgres_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+  api:
+    <<: *prismrag-common
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/api:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrator: { condition: service_completed_successfully }
+      volumes-init: { condition: service_completed_successfully }
+      qdrant: { condition: service_healthy, required: false }
+    environment:
+      <<: *prismrag-env
+      ASPNETCORE_HTTP_PORTS: '8080'
+      # The API alone: it serves no job queue, so every document is parsed and indexed by the worker.
+      PrismRag__Host__Roles: api
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+    ports:
+      - '${PRISMRAG_HTTP_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD', 'dotnet', 'PrismRag.Api.dll', '--healthcheck']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    <<: *prismrag-common
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/worker:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrator: { condition: service_completed_successfully }
+      volumes-init: { condition: service_completed_successfully }
+      qdrant: { condition: service_healthy, required: false }
+      model-pack: { condition: service_completed_successfully, required: false }
+    environment:
+      <<: *prismrag-env
+      ASPNETCORE_HTTP_PORTS: '8080'
+      PrismRag__Host__Roles: ${PRISMRAG_WORKER_ROLES:-ingestion,compilation,sync,runs,channels,scheduler}
+      # The job queues the worker serves, and how many jobs of each it runs at once.
+      PrismRag__Jobs__Queues__ingestion__Concurrency: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
+      PrismRag__Jobs__Queues__conversations__Concurrency: '2'
+      # The parser host processes of the worker: how many pages and documents are parsed in isolation at once.
+      PrismRag__ParserHost__PoolSize: ${PRISMRAG_PARSER_PROCESSES:-2}
+      PrismRag__ParserHost__MemoryLimitMegabytes: ${PRISMRAG_PARSER_MEMORY_MB:-2048}
+      # The layout model packs the layout profile installs, read by the parser host.
+      PrismRag__Plugins__Catalogue__layout.onnx__ModelsDirectory: /var/lib/prismrag/models
+      PrismRag__Plugins__Catalogue__layout.onnx__Pack: ${PRISMRAG_MODEL_PACK:-c-balanced}
+    volumes:
+      - blobs:/var/lib/prismrag/blobs
+      - models:/var/lib/prismrag/models:ro
+    healthcheck:
+      test: ['CMD', 'dotnet', 'PrismRag.Worker.dll', '--healthcheck']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      replicas: ${PRISMRAG_WORKER_REPLICAS:-1}
+      resources:
+        limits:
+          memory: ${PRISMRAG_WORKER_MEMORY:-8g}
+
+  # ---- one-off job: install the layout model pack into the models volume ----------------------------------------
+  # Each file is downloaded from its fixed source and checked against the SHA-256 in the pack's manifest; a file already
+  # there with its checksum is kept, so running it again downloads nothing.
+  model-pack:
+    profiles: [layout]
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/cli:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    restart: 'no'
+    depends_on:
+      volumes-init: { condition: service_completed_successfully }
+    command: ['admin', 'models', 'install', '${PRISMRAG_MODEL_PACK:-c-balanced}', '--dir', '/var/lib/prismrag/models']
+    volumes:
+      - models:/var/lib/prismrag/models
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [egress]
+
+  # ---- optional services ----------------------------------------------------------------------------------------
+  qdrant:
+    profiles: [qdrant]
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    restart: unless-stopped
+    volumes:
+      - qdrant:/qdrant/storage
+    healthcheck:
+      test: ['CMD-SHELL', "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+volumes:
+  pgdata:
+  blobs:
+  models:
+  qdrant:
+
+networks:
+  backend:
+  # The model pack's downloads only.
+  egress:
+
+secrets:
+  postgres_password: { file: ../secrets/postgres_password }
+  key_encryption_key: { file: ../secrets/key_encryption_key }
+  bootstrap_token: { file: ../secrets/bootstrap_token }

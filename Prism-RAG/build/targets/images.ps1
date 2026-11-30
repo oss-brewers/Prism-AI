@@ -1,9 +1,9 @@
 # The container images of the Compose profiles (implementation document 13, section 2): prismrag/api, with the web
-# client, and prismrag/migrator, built with the SDK's container support (no Dockerfile) on the chiselled ASP.NET
+# client, prismrag/migrator, and for the Standard profile prismrag/worker and prismrag/cli (WP-5.14), built with the SDK's container support (no Dockerfile) on the chiselled ASP.NET
 # runtime that Directory.Build.props pins by digest, and loaded into the local Docker. The apps are published portable,
 # so the image's platform takes no runtime-specific restore and the lock files stay as they are.
 #
-#   ./build.ps1 images                      prismrag/api and prismrag/migrator, tagged with the version of the build
+#   ./build.ps1 images                      every image, tagged with the version of the build
 #   ./build.ps1 images -Project migrator    one image
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -15,6 +15,8 @@ $platform = if ($env:PRISMRAG_IMAGE_PLATFORM) { $env:PRISMRAG_IMAGE_PLATFORM } e
 $images = [ordered]@{
     api      = 'src/Hosts/PrismRag.Api/PrismRag.Api.csproj'
     migrator = 'src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj'
+    worker   = 'src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj'
+    cli      = 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
 }
 
 foreach ($name in $images.Keys) {

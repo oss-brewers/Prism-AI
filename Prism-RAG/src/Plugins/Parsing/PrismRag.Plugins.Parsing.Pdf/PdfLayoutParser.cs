@@ -60,9 +60,15 @@ public sealed class PdfLayoutParser(IEnumerable<ILayoutAnalyzer> analyzers, IBlo
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(options);
-        var mode = options.Settings is { ValueKind: JsonValueKind.Object } settings && settings.TryGetProperty("mode", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        return _analyzer is not null && string.Equals(file.Extension, "pdf", StringComparison.OrdinalIgnoreCase) && file.Length <= PdfTextParser.MaximumBytes && mode == LayoutMode;
+        // The layout mode, or this parser named by its id in the dataset's parser settings without another mode (WP-5.14),
+        // as a dataset names the vision and remote parsers.
+        var mode = Text(options.Settings, "mode");
+        var chosen = mode == LayoutMode || (mode is null && Text(options.Settings, "parserId") == Descriptor.Id);
+        return _analyzer is not null && string.Equals(file.Extension, "pdf", StringComparison.OrdinalIgnoreCase) && file.Length <= PdfTextParser.MaximumBytes && chosen;
     }
+
+    private static string? Text(JsonElement? settings, string name) =>
+        settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <inheritdoc />
     public async Task<ParsedDocument> ParseAsync(ParseRequest request, IProgress<StageProgress> progress, CancellationToken cancellationToken)

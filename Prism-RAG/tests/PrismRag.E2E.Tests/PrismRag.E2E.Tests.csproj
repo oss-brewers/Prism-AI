@@ -9,6 +9,15 @@
     <DefaultTestCategory>E2E</DefaultTestCategory>
   </PropertyGroup>
 
+  <!--
+    Each collection starts a whole deployment: the application model twice (on PostgreSQL and on Qdrant) and the Minimal
+    and Standard Compose profiles. Started together they compete for the machine and a host slow to become healthy fails
+    its fixture, so the collections run one after another (WP-5.14).
+  -->
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
   </ItemGroup>

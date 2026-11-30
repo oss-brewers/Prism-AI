@@ -47,6 +47,8 @@
     <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <!-- The Qdrant search store, the target of the migration tests (WP-5.13). -->
     <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <!-- The CJK analyser, for the Chinese retrieval tests (WP-5.14). -->
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
     <!-- The parser host next to the tests, and the faulty parser it loads (WorkerSurvivesParserCrashTests). -->
     <ProjectReference Include="../../src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <ProjectReference Include="../fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj"

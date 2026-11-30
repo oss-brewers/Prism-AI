@@ -266,7 +266,7 @@ Each record gives the context, the decision, the alternatives weighed and the co
 
 **Context.** Full-text quality depends on language-aware analysis. The reference implementation uses a native tokenizer binding and pre-tokenised index fields.
 
-**Decision.** `ITextAnalyzer` plugins in managed code: a standard analyser (Unicode segmentation, case folding, stemming, stop words) and an optional dictionary-based CJK analyser. Stores with server-side analysis use their own analysers for indexing; the managed analyser is always used for query term weighting, ranking and citation matching, and for indexing on stores without analysis.
+**Decision.** `ITextAnalyzer` plugins in managed code: a standard analyser (Unicode segmentation, case folding, stemming, stop words) and an optional dictionary-based CJK analyser. Stores with server-side analysis use their own analysers for indexing; the managed analyser is always used for query term weighting, ranking and citation matching, and for indexing on stores without analysis or without the analysis of a language (PostgreSQL has no Chinese configuration, so `search.postgres` indexes the CJK analyser's tokens for Chinese records; design 02, section 5.2).
 
 **Alternatives.** *Native tokenizer*: build and platform burden. *Store analysers only*: ranking and citation code would have no analyser.
 

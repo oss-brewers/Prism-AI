@@ -99,7 +99,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-IDX-001, 005 | 3.3, 3.12 | `PostgresSearchIndexConformance`, `IndexRecordMapperTests`, `IngestionEndToEndTests` |
 | FR-IDX-002 | 5.9 | `EmbeddedFieldTests` |
 | FR-IDX-003, 004 | 3.12, 2.3 | `ChunkEmbedderTests`, `BatchingEmbeddingGeneratorTests` |
-| FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkRetrievalTests` |
+| FR-IDX-006 | 3.4, 5.14 | `StandardTextAnalyzerTests`, `CjkTextAnalyzerTests`, `CjkAnalyzerConformance`, `PreAnalysisTests`, `CjkRetrievalTests` |
 | FR-IDX-007 | 4.3 | `ScopeStepTests` |
 | FR-CHK-001 | 3.13, 5.11, 5.12 | `ListChunksTests`, `ChunkViewerPageTests`, `DocumentCommandsTests`, `AvailabilityTests` (the availability filter) |
 | FR-CHK-002, 006, 007 | 5.11, 5.12 | `OverrideLifecycleTests`, `IndexerOverrideTests`, `ParsedViewTests`, `PdfViewerTests`, `SourceViewerTests`, `ChunkViewerPageTests`, `JourneyJ2Tests` |

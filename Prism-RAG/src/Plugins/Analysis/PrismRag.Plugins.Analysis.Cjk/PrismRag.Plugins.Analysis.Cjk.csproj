@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The CJK text analyser (plugin analysis.cjk, ADR-023): dictionary segmentation of Chinese on jieba's dictionary (MIT),
+    traditional characters folded to simplified ones by OpenCC's table (Apache-2.0), and overlapping bigrams for
+    Japanese and Korean. Managed code only; both tables are embedded.
+  -->
+
+  <!-- A name such as dictionary.zh.txt.gz would otherwise be taken for a Chinese resource and moved to a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/*" LogicalName="PrismRag.Plugins.Analysis.Cjk.Resources.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

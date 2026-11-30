@@ -36,7 +36,9 @@ public sealed record SuiteSelection(int? Retrieval = null, int? Answers = null, 
 /// <param name="Corpus">The corpus folder, relative to the suite file.</param>
 /// <param name="K">The k of recall@k and nDCG@k, and the number of passages retrieval returns.</param>
 /// <param name="Select">The cases taken.</param>
-public sealed record EvaluationSuite(string Name, string Corpus, int K = 10, SuiteSelection? Select = null)
+/// <param name="Language">The language of the corpus, which its dataset is made in: Chinese for the CJK suite (WP-5.14).</param>
+/// <param name="Search">The search store the suite runs on unless a run names one: the CJK suite needs a store that analyses Chinese.</param>
+public sealed record EvaluationSuite(string Name, string Corpus, int K = 10, SuiteSelection? Select = null, string Language = "en", string? Search = null)
 {
     /// <summary>How suites, cases, reports and baselines are written: the web's names, indented, without nulls.</summary>
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
@@ -65,7 +67,8 @@ public sealed record EvaluationSuite(string Name, string Corpus, int K = 10, Sui
 /// <param name="Retrieval">The retrieval cases.</param>
 /// <param name="Answers">The answer cases.</param>
 /// <param name="Unanswerable">The unanswerable cases.</param>
-public sealed record Corpus(string Folder, IReadOnlyList<string> Documents, IReadOnlyList<RetrievalCase> Retrieval, IReadOnlyList<AnswerCase> Answers, IReadOnlyList<UnanswerableCase> Unanswerable)
+/// <param name="Language">The language of the corpus.</param>
+public sealed record Corpus(string Folder, IReadOnlyList<string> Documents, IReadOnlyList<RetrievalCase> Retrieval, IReadOnlyList<AnswerCase> Answers, IReadOnlyList<UnanswerableCase> Unanswerable, string Language = "en")
 {
     /// <summary>The folder under the corpus that holds the documents.</summary>
     public const string DocumentsFolder = "documents";
@@ -82,7 +85,8 @@ public sealed record Corpus(string Folder, IReadOnlyList<string> Documents, IRea
             documents,
             Take(Lines<RetrievalCase>(Path.Combine(folder, "retrieval.jsonl")), select.Retrieval),
             Take(Lines<AnswerCase>(Path.Combine(folder, "answers.jsonl")), select.Answers),
-            Take(Lines<UnanswerableCase>(Path.Combine(folder, "unanswerable.jsonl")), select.Unanswerable));
+            Take(Lines<UnanswerableCase>(Path.Combine(folder, "unanswerable.jsonl")), select.Unanswerable),
+            suite.Language);
     }
 
     /// <summary>

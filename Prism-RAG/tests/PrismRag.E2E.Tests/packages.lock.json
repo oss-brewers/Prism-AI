@@ -865,6 +865,7 @@
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.ParserHost": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
+          "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
           "PrismRag.Plugins.Enrichment": "[0.1.0, )",
@@ -935,6 +936,7 @@
           "Microsoft.Extensions.AI.Evaluation": "[11.0.1, )",
           "PdfPig": "[0.1.16, )",
           "PrismRag.Client": "[0.1.0, )",
+          "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
@@ -1082,6 +1084,12 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.analysis.cjk": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
       "prismrag.plugins.analysis.standard": {
@@ -1321,6 +1329,7 @@
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.ParserHost": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
+          "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
           "PrismRag.Plugins.Enrichment": "[0.1.0, )",

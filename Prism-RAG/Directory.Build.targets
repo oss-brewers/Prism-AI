@@ -44,4 +44,19 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    A container image is published portable, for one platform (./build.ps1 images, ContainerRuntimeIdentifier): it keeps
+    the native libraries of that platform and of Linux in general, and leaves out those of every other, which would make
+    an image with the ONNX runtime and the imaging libraries several times larger for nothing it can load.
+  -->
+  <Target Name="PrismRagContainerNativeAssets"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(IsHostProject)' == 'true' And '$(ContainerRuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <_PrismRagOtherPlatform Include="@(ResolvedFileToPublish)"
+                              Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/](?!($(ContainerRuntimeIdentifier)|linux|unix)[\\/])'))" />
+      <ResolvedFileToPublish Remove="@(_PrismRagOtherPlatform)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

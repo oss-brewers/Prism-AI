@@ -8,6 +8,8 @@
 #   ./build.ps1 test-eval -Project layout the layout analyser (WP-5.2) and the layout-aware PDF parser (WP-5.3) on the
 #                                         generated page set, with the assets that ./build.ps1 layout-assets installs; they
 #                                         write artifacts/eval/layout.json and pdf-layout.json
+#   ./build.ps1 test-eval -Project cjk    the Chinese and mixed-language suite (WP-5.14), on the PostgreSQL store with the CJK
+#                                         analyser, run nightly
 #   ./build.ps1 test-eval -Project qdrant the MVP suite on the Qdrant search store (WP-5.13), in a container, held to the
 #                                         same baseline (EvaluationOnQdrantTests, run nightly)
 #

@@ -1,6 +1,6 @@
 # Parsing and chunking
 
-**Level:** Beginner → Advanced · **Status:** Designed — plain-text PDF, Word, Excel, CSV, text, Markdown, HTML, JSON and XML parsing with the General and One templates arrive with WP-3.7 to WP-3.9 (release R1); the chunk list with WP-3.13 (R1); layout-aware PDF, OCR, the remaining formats, every other template, parent-child chunks, alternative parsers and chunk editing with Phase 5, WP-5.1 to WP-5.12 (R2). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Available — plain-text PDF, Word, Excel, CSV, text, Markdown, HTML, JSON and XML parsing with the General and One templates, and the chunk list (WP-3.7 to WP-3.9 and WP-3.13, release R1); the parser host, layout-aware PDF and OCR, the remaining formats, vision enhancement, alternative parsers, every other template, parent-child chunks, chunk editing and the chunk viewer (Phase 5, WP-5.1 to WP-5.12, R2). Custom ingestion pipelines on the canvas arrive with WP-6.13 (R3).
 
 ## In short
 
@@ -104,7 +104,15 @@ To use it, a deployment enables the plugin `layout.onnx` beside `parsing.pdf`, i
 
 `dpi` is from 150 to 300. Without a layout analyser the mode is not offered, and the plain-text mode reads the file. The layout-aware parser runs in the parser host.
 
-The models come as a **model pack**, installed with `prismrag admin models install [pack] --dir <models folder>` (or `--bundle <folder>` from an offline copy) and verified by checksum; `admin models list` and `admin models verify` report on them. The pack is replaceable without code changes, and lies in the folder `PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory` names. See [Ingestion pipeline](../architecture/ingestion-pipeline.md) for the steps and thresholds.
+The models come as a **model pack**, installed with `prismrag admin models install [pack] --dir <models folder>` (or `--bundle <folder>` from an offline copy) and verified by checksum; `admin models list` and `admin models verify` report on them. The pack is replaceable without code changes, and lies in the folder `PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory` names. The default pack, `c-balanced`, is about 300 MB. See [Ingestion pipeline](../architecture/ingestion-pipeline.md) for the steps and thresholds.
+
+**On the Standard Compose profile**, the `layout` profile does all of this: its one-off job installs the pack into the `models` volume before the worker starts, and the worker's parser host reads it from there (WP-5.14; see [Deployment profiles](../operate/deployment-profiles.md#run-the-standard-profile)). A dataset then asks for the layout-aware parser by name, `"parser": {"parserId": "pdf.layout"}`, or through a template that prefers it. On a machine of your own:
+
+```powershell
+prismrag admin models install c-balanced --dir ./models     # download and check every file
+prismrag admin models verify c-balanced --dir ./models      # check them again later
+$env:PrismRag__Plugins__Catalogue__layout.onnx__ModelsDirectory = "$PWD/models"
+```
 
 ### Alternative parsers
 
