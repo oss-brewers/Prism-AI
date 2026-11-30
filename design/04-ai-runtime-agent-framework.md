@@ -320,12 +320,12 @@ stateDiagram-v2
 3. Call `InProcessExecution.RunStreamingAsync(workflow, input, checkpointManager, sessionId: runId)`.
 4. Consume `WatchStreamAsync()`. Each framework event is projected to a `RunEvent`, appended to `run_events` with a sequence number, and offered to live subscribers.
 5. Heartbeat the run lease while executing.
-6. On `RequestInfoEvent`: persist a pending request (run, request id, port id, payload), mark the run `Suspended`, emit `input.requested` or `approval.requested` and `run.suspended`, and end the execution. No process holds the run.
+6. On `RequestInfoEvent`: persist a pending request (run, request id, port id, payload), mark the run `Suspended`, emit `input.requested` or `approval.requested` and `run.suspended`, and end the execution. No process holds the run. A node asks through a request port the compiler binds for each kind its type declares (`NodeDescriptor.RequestPorts`; `<kind>:<nodeId>`, kinds `input` and `approval`): `NodeExecution.AskAsync` keeps where the node stood in the state (scope `ask`) and sends its question to the port; the reply comes back to the node's `ResumeAsync`, after which it finishes as it would have.
 7. On completion: persist outputs and usage, mark `Succeeded`, publish `RunCompleted` through the outbox.
 
 ### 6.3 Resume
 
-1. Validate the reply against the pending request; mark it answered (idempotent on request id).
+1. Validate the reply against the pending request (`ReplyRules`: an approval takes `{ approved, reason? }`, an input that carries a form schema must meet it); a reply of the wrong shape is refused with `RunReplyRejectedException` and the run stays suspended. Mark it answered (idempotent on request id).
 2. Recompile the same definition version; obtain the latest `CheckpointInfo` with `CheckpointManager.GetLatestCheckpointAsync(runId)`.
 3. `InProcessExecution.ResumeStreamingAsync(workflow, checkpointInfo, checkpointManager)`, then `StreamingRun.SendResponseAsync(ExternalResponse)`.
 4. Continue as in 6.2 from step 4.
@@ -337,7 +337,7 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 | Effect | Guard |
 |---|---|
 | Model call | Repeated; cost only |
-| Tool with side effects | An idempotency key (run id, node id, step, call index) is passed to tools that accept one; otherwise the node's descriptor marks it non-repeatable and the run suspends for confirmation instead of repeating |
+| Tool with side effects | An idempotency key (run id, node id, step, call index; `NodeExecution.IdempotencyKey`) is passed to tools that accept one; otherwise the node's descriptor marks it non-repeatable (`NodeDescriptor.Repeatable`): the node records the effect's key in `run_effects` before it acts (`BeginEffectAsync`), and a node that finds its key there after a recovery asks for confirmation through an approval request instead of repeating |
 | Message to the user | De-duplicated by event sequence on the client; persisted messages keyed by (run id, node id, step) |
 | Memory write, document creation | Upsert by deterministic key |
 
@@ -345,7 +345,7 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 
 `PostgresCheckpointStore : ICheckpointStore<JsonElement>` implements `CreateCheckpointAsync(sessionId, value, parent)`, `RetrieveCheckpointAsync(sessionId, key)` and `RetrieveIndexAsync(sessionId, withParent)` over the `workflow_checkpoints` table (document 02, section 4.8).
 
-- The stored value is wrapped in an envelope `{ format, frameworkVersion, definitionHash, compressed, payload }` so that upgrades can detect and migrate older checkpoints (NFR-COMP-003).
+- The stored value is wrapped in an envelope `{ format, frameworkVersion, definitionHash, compressed, version, payloadSha256 }` so that upgrades can detect and migrate older checkpoints (NFR-COMP-003). `CheckpointEnvelopeMigrator` reads version 1 (WP-3.6, without version or hash) and version 2, checks the payload's hash, and refuses another format or a later version with `CheckpointFormatException` (`checkpoint.format_unsupported`, `checkpoint.corrupt`).
 - Payloads are compressed with Brotli and capped (default 4 MiB, `PrismRag:Runs:Checkpoints`); exceeding the cap fails the run with guidance, since state should hold handles, not data.
 - The latest checkpoint of a run is the last one made, by the identity column `position`.
 - Retention: all checkpoints while a run is active; after completion only the last is kept for the run-history retention period.
@@ -356,10 +356,13 @@ The `runs` worker role scans for runs in `Running` whose lease expired. For each
 |---|---|---|
 | Steps per run | 500 | Counter in state, checked by `NodeExecutor` |
 | Wall time per execution segment | 30 min | Linked cancellation token on the host's clock; the run fails with `run.time_limit` (`SegmentTimeLimit` of the built-in host) |
-| Model tokens per run | Unlimited unless set | Accumulated from usage events; enforced from Phase 6, when agent nodes report usage |
-| Sub-agent depth | 3 | Ambient depth in the run context |
+| Model tokens per run | Unlimited unless set | A node reports its usage in `NodeResult.Usage`; `NodeExecutor` adds it to the run's total in state (scope `run`, key `usage`) and fails the run with `run.token_limit` once past the limit; the run's row keeps the total |
+| Sub-agent depth | 3 | `RunActivationContext.Depth`, from the run's row (`depth`); `IChildRunCoordinator` refuses children past `RunLimits.MaximumDepth` with `run.depth_limit` |
 | Iteration concurrency | Node setting, capped by host setting | Semaphore in `IterationNodeExecutor` |
-| Concurrent runs per workspace | Quota | Admission check before start |
+| Concurrent runs per workspace | Unlimited unless set (`PrismRag:Runs:MaximumConcurrentRunsPerWorkspace`) | `IRunAdmission` before a run is created: the workspace's queued and running runs, child runs not counted, and every `IRunQuota` (the quota service of WP-9 implements one); a refusal is `RunAdmissionException` (`run.concurrency_limit`, `run.quota_exceeded`) |
+| Suspension | For ever unless set (`PrismRag:Runs:SuspensionLimit`) | `SuspensionExpiryJob` on the `runs` role ends a run suspended past the limit through `IWorkflowHost.ExpireAsync`, which stores `run.expired` |
+
+The limits are the settings `PrismRag:Runs:Limits` (`RunLimits`). Child runs (Iteration, sub-agents) are started through `IChildRunCoordinator`: a child's run id is derived from the parent's, the node's and its index, so that a parent recovered or resumed re-attaches to children that exist and to the results of those that finished; children run detached with bounded concurrency, come back in input order, fail the parent or are collected by the node's policy, and are cancelled with it.
 
 Cancellation calls `StreamingRun.CancelRunAsync()` and cancels the linked token; in-flight model and tool calls observe it. A cancelled run keeps its events and partial outputs.
 
@@ -436,7 +439,7 @@ Framework events are internal. The public contract (document 05 of the product s
 |---|---|
 | `WorkflowStartedEvent` | `run.started` |
 | `NodeStartedEvent` / `NodeCompletedEvent` / `NodeFailedEvent` (custom `WorkflowEvent`s from `NodeExecutor`) | `node.started` / `node.completed` / `node.failed` |
-| `AgentResponseUpdateEvent` with text content | `content.delta` |
+| `AgentResponseUpdateEvent`, one public event per content, each with the host event's sequence; with text content | `content.delta` |
 | … with reasoning content | `reasoning.delta` |
 | … with function-call / function-result content | `tool.started` / `tool.completed` |
 | `RequestInfoEvent` for an input port | `input.requested` + `run.suspended` |

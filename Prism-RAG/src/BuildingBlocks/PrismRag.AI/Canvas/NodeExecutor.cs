@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Storage;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.AI.Canvas;
 
@@ -23,7 +24,8 @@ public sealed class NodeStartedEvent(string NodeId, int Step) : WorkflowEvent(No
 /// <param name="NodeId">The node.</param>
 /// <param name="Port">The port it chose.</param>
 /// <param name="Duration">How long it ran.</param>
-public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Duration) : WorkflowEvent(NodeId)
+/// <param name="Usage">The model tokens it used, when it used a model.</param>
+public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Duration, NodeUsage? Usage = null) : WorkflowEvent(NodeId)
 {
     /// <summary>The node.</summary>
     public string NodeId { get; } = NodeId;
@@ -33,6 +35,9 @@ public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Dura
 
     /// <summary>How long it ran.</summary>
     public TimeSpan Duration { get; } = Duration;
+
+    /// <summary>The model tokens it used, when it used a model.</summary>
+    public NodeUsage? Usage { get; } = Usage;
 }
 
 /// <summary>A node failed: the run fails with it, unless its error policy handled the failure.</summary>
@@ -59,18 +64,67 @@ public sealed class NodeFailedEvent(string NodeId, string Code, string Message, 
     public bool Handled { get; } = Handled;
 }
 
-/// <summary>The limits of a run (design document 04, section 6): the step limit is checked by every node before it runs.</summary>
+/// <summary>A node made a file the run hands to its caller: a generated document, a chart, a sandbox's output.</summary>
+/// <param name="NodeId">The node.</param>
+/// <param name="Name">The file's name.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="BlobKey">Where it is kept, under the run's blob prefix.</param>
+/// <param name="SizeBytes">Its length.</param>
+public sealed class NodeAttachmentEvent(string NodeId, string Name, string MediaType, string BlobKey, long SizeBytes) : WorkflowEvent(NodeId)
+{
+    /// <summary>The node.</summary>
+    public string NodeId { get; } = NodeId;
+
+    /// <summary>The file's name.</summary>
+    public string Name { get; } = Name;
+
+    /// <summary>Its media type.</summary>
+    public string MediaType { get; } = MediaType;
+
+    /// <summary>Where it is kept.</summary>
+    public string BlobKey { get; } = BlobKey;
+
+    /// <summary>Its length.</summary>
+    public long SizeBytes { get; } = SizeBytes;
+}
+
+/// <summary>The model tokens a node used.</summary>
+/// <param name="InputTokens">The tokens of the prompts.</param>
+/// <param name="OutputTokens">The tokens of the answers.</param>
+public sealed record NodeUsage(long InputTokens, long OutputTokens)
+{
+    /// <summary>Both together.</summary>
+    public long TotalTokens => InputTokens + OutputTokens;
+}
+
+/// <summary>
+/// The limits of a run (design document 04, section 6.6): steps and model tokens are checked by every node, the depth of
+/// child runs by the child run coordinator, and the time of an execution segment by the workflow host. They are the
+/// settings under <see cref="Section"/>.
+/// </summary>
 /// <param name="MaximumSteps">The most nodes one run may execute.</param>
 public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
 {
+    /// <summary>The configuration section.</summary>
+    public const string Section = "PrismRag:Runs:Limits";
+
     /// <summary>The step limit unless a canvas or the deployment sets another.</summary>
     public const int DefaultMaximumSteps = 500;
+
+    /// <summary>The depth of child runs unless the deployment sets another.</summary>
+    public const int DefaultMaximumDepth = 3;
 
     /// <summary>The code a run fails with when it would take more steps than its limit.</summary>
     public const string StepLimitCode = "run.step_limit";
 
     /// <summary>The code a run fails with when one execution segment runs longer than the host allows.</summary>
     public const string TimeLimitCode = "run.time_limit";
+
+    /// <summary>The code a run fails with when its nodes used more model tokens than its limit.</summary>
+    public const string TokenLimitCode = "run.token_limit";
+
+    /// <summary>The code a run fails with when it would start a child run deeper than its limit.</summary>
+    public const string DepthLimitCode = "run.depth_limit";
 
     /// <summary>The code a node fails with when its work throws a failure that may pass, such as a port that is not reachable for a while.</summary>
     public const string TransientFailureCode = "node.transient";
@@ -80,6 +134,12 @@ public sealed record RunLimits(int MaximumSteps = RunLimits.DefaultMaximumSteps)
 
     /// <summary>The code a node fails with when one of its inputs cannot be resolved.</summary>
     public const string InputFailedCode = "node.input";
+
+    /// <summary>The most model tokens one run may use; none unless set.</summary>
+    public long? MaximumTokens { get; init; }
+
+    /// <summary>The most levels of child runs below a run, such as sub-agents of sub-agents.</summary>
+    public int MaximumDepth { get; init; } = DefaultMaximumDepth;
 }
 
 /// <summary>A run went past one of its limits.</summary>
@@ -146,18 +206,55 @@ public sealed record NodeResult(string Port)
     /// <summary>Continue on the default port.</summary>
     public static NodeResult Default { get; } = new(CanvasEdge.DefaultPort);
 
+    /// <summary>The node asked for a reply and waits for it: it does not finish now.</summary>
+    public static NodeResult Waiting { get; } = new(CanvasEdge.DefaultPort) { IsWaiting = true };
+
     /// <summary>The node's named outputs, a JSON object later nodes reference as <c>{{nodeId.name}}</c>; null for none.</summary>
     public JsonElement? Outputs { get; init; }
+
+    /// <summary>The model tokens the node used, counted against the run's token limit.</summary>
+    public NodeUsage? Usage { get; init; }
+
+    /// <summary>True when the node waits for a reply to its request.</summary>
+    public bool IsWaiting { get; init; }
 
     /// <summary>Continue on the default port with outputs.</summary>
     public static NodeResult WithOutputs(object outputs) => Default with { Outputs = outputs as JsonElement? ?? JsonSerializer.SerializeToElement(outputs) };
 }
 
+/// <summary>
+/// Records the effects of a run's nodes by idempotency key (design document 04, section 6.4), so that a node whose
+/// effect must not be repeated finds out that it may have happened before the run was recovered.
+/// </summary>
+public interface IRunEffectLedger
+{
+    /// <summary>Records that an effect begins; false when the key was recorded before.</summary>
+    ValueTask<bool> BeginAsync(RunActivationContext run, string key, CancellationToken cancellationToken);
+
+    /// <summary>Records that an effect happened.</summary>
+    ValueTask CompleteAsync(RunActivationContext run, string key, CancellationToken cancellationToken);
+}
+
+/// <summary>The idempotency keys of the effects of a run's nodes: (run, node, step, call index) (design document 04, section 6.4).</summary>
+public static class IdempotencyKeys
+{
+    /// <summary>The key of one effect; the same when the node runs again for the same step after a recovery.</summary>
+    public static string For(RunId? run, string nodeId, int step, int callIndex)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
+        ArgumentOutOfRangeException.ThrowIfNegative(callIndex);
+        return $"{(run is { } id ? id.ToString() : "local")}/{nodeId}/{step.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{callIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+    }
+}
+
 /// <summary>One activation of a node, as its work sees it.</summary>
 public sealed class NodeExecution
 {
-    internal NodeExecution(NodeActivation activation, IWorkflowContext context, VariableStore variables, ReferenceResolver references, JsonElement inputs, int attempt, RunActivationContext? run)
+    private readonly NodeExecutor _owner;
+
+    internal NodeExecution(NodeExecutor owner, NodeActivation activation, IWorkflowContext context, VariableStore variables, ReferenceResolver references, JsonElement inputs, int attempt, RunActivationContext? run)
     {
+        _owner = owner;
         Activation = activation;
         Context = context;
         Variables = variables;
@@ -169,6 +266,9 @@ public sealed class NodeExecution
 
     /// <summary>The activation.</summary>
     public NodeActivation Activation { get; }
+
+    /// <summary>The node's step in the run.</summary>
+    public int Step => Activation.Step + 1;
 
     /// <summary>The workflow context.</summary>
     public IWorkflowContext Context { get; }
@@ -187,18 +287,54 @@ public sealed class NodeExecution
 
     /// <summary>The run, for a canvas compiled for one.</summary>
     public RunActivationContext? Run { get; }
+
+    /// <summary>The idempotency key of one of the node's effects in this step, which a tool that accepts one is given.</summary>
+    public string IdempotencyKey(int callIndex = 0) => IdempotencyKeys.For(Run?.Run, _owner.NodeId, Step, callIndex);
+
+    /// <summary>
+    /// Asks for a reply through the node's request port of the kind and suspends the run until it comes; the node's
+    /// <see cref="NodeExecutor.ResumeAsync"/> is then given it. Return the result to the base.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The node's type declares no request port of the kind.</exception>
+    public ValueTask<NodeResult> AskAsync(string kind, JsonElement request, CancellationToken cancellationToken) => _owner.AskAsync(this, kind, request, cancellationToken);
+
+    /// <summary>
+    /// Records that an effect begins. False when it was recorded before, in a run that was recovered: the effect may have
+    /// happened, so a node whose effect must not be repeated asks for confirmation instead. True outside a run.
+    /// </summary>
+    public async ValueTask<bool> BeginEffectAsync(int callIndex, CancellationToken cancellationToken) =>
+        Run is not { } run || _owner.Ledger is not { } ledger || await ledger.BeginAsync(run, IdempotencyKey(callIndex), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Records that an effect happened.</summary>
+    public async ValueTask CompleteEffectAsync(int callIndex, CancellationToken cancellationToken)
+    {
+        if (Run is { } run && _owner.Ledger is { } ledger)
+        {
+            await ledger.CompleteAsync(run, IdempotencyKey(callIndex), cancellationToken).ConfigureAwait(false);
+        }
+    }
 }
 
 /// <summary>
-/// The base of every node executor (design document 04, section 5.2). For each activation it checks the run's step
-/// limit, counted along the activations; emits <see cref="NodeStartedEvent"/>; resolves the node's configuration from the
-/// variable store; runs the node's work under its error policy (retries with a delay, then fail, default outputs or the
-/// error port); writes the outputs to the <c>nodes</c> scope; emits <see cref="NodeCompletedEvent"/> or
-/// <see cref="NodeFailedEvent"/> with the duration; and activates the next nodes on the port chosen. A secret value of
-/// the environment never reaches the outputs, an event or a failure's message.
+/// The base of every node executor (design document 04, section 5.2). For each activation it checks the run's step and
+/// token limits; emits <see cref="NodeStartedEvent"/>; resolves the node's configuration from the variable store; runs
+/// the node's work under its error policy (retries with a delay, then fail, default outputs or the error port); writes the
+/// outputs to the <c>nodes</c> scope; emits <see cref="NodeCompletedEvent"/> or <see cref="NodeFailedEvent"/> with the
+/// duration; and activates the next nodes on the port chosen. A node may ask for a reply through its request port: the
+/// run suspends, and the reply is handed to <see cref="ResumeAsync"/>, after which the node finishes as it would have. A
+/// secret value of the environment never reaches the outputs, an event or a failure's message.
 /// </summary>
 public abstract class NodeExecutor : Executor<NodeActivation>
 {
+    /// <summary>The state scope a node keeps its question in while it waits for the reply.</summary>
+    public const string AskScope = "ask";
+
+    /// <summary>The state scope of the run's own bookkeeping: its input and its usage.</summary>
+    public const string RunScope = "run";
+
+    /// <summary>The key of the run's model token usage in <see cref="RunScope"/>.</summary>
+    public const string UsageKey = "usage";
+
     private readonly TimeProvider _timeProvider;
     private readonly JsonElement? _config;
     private readonly ErrorPolicy _policy;
@@ -206,6 +342,7 @@ public abstract class NodeExecutor : Executor<NodeActivation>
     private readonly RunActivationContext? _run;
     private readonly CanvasNodePlacement? _placement;
     private readonly TemplateRenderer _renderer;
+    private readonly IReadOnlySet<string> _ports;
 
     /// <summary>Creates the executor of a node that reads no configuration through the base, such as a pipeline stage.</summary>
     /// <param name="executorId">The executor's id, <c>&lt;type&gt;:&lt;nodeId&gt;</c>.</param>
@@ -221,12 +358,14 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         _timeProvider = timeProvider ?? TimeProvider.System;
         _policy = ErrorPolicy.None;
         _renderer = new TemplateRenderer();
+        _ports = new HashSet<string>(StringComparer.Ordinal);
     }
 
     /// <summary>
     /// Creates the executor of a node from its definition: its configuration is resolved before each attempt and its
-    /// error policy applies. The services give the clock, the run's limits, the blob store, and what the compiler hands
-    /// the node: the run (<see cref="RunActivationContext"/>) and the node's place (<see cref="CanvasNodePlacement"/>).
+    /// error policy applies. The services give the clock, the run's limits, the blob store, the effect ledger, and what
+    /// the compiler hands the node: the run (<see cref="RunActivationContext"/>), the node's place
+    /// (<see cref="CanvasNodePlacement"/>) and its request ports (<see cref="NodeRequestPorts"/>).
     /// </summary>
     /// <exception cref="FormatException">The node's error policy is malformed.</exception>
     protected NodeExecutor(string executorId, NodeDefinition node, IServiceProvider services)
@@ -243,6 +382,8 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         _run = services.GetService<RunActivationContext>();
         _placement = services.GetService<CanvasNodePlacement>();
         _renderer = services.GetService<TemplateRenderer>() ?? new TemplateRenderer();
+        _ports = services.GetService<NodeRequestPorts>()?.Kinds ?? new HashSet<string>(StringComparer.Ordinal);
+        Ledger = services.GetService<IRunEffectLedger>();
     }
 
     /// <summary>The node it runs.</summary>
@@ -250,6 +391,8 @@ public abstract class NodeExecutor : Executor<NodeActivation>
 
     /// <summary>The run's limits.</summary>
     public RunLimits Limits { get; }
+
+    internal IRunEffectLedger? Ledger { get; }
 
     /// <summary>The stable code of a node's failure.</summary>
     public static string CodeOf(Exception exception) => exception switch
@@ -271,13 +414,76 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         var step = message.Step + 1;
         if (step > Limits.MaximumSteps)
         {
-            var limit = new RunLimitExceededException(RunLimits.StepLimitCode, $"The run took more than {Limits.MaximumSteps} steps.");
-            await context.AddEventAsync(new NodeFailedEvent(NodeId, limit.Code, limit.Message, TimeSpan.Zero), cancellationToken).ConfigureAwait(false);
-            throw limit;
+            await FailAsync(context, new RunLimitExceededException(RunLimits.StepLimitCode, $"The run took more than {Limits.MaximumSteps} steps."), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (Limits.MaximumTokens is { } most && await UsageAsync(context, cancellationToken).ConfigureAwait(false) >= most)
+        {
+            await FailAsync(context, new RunLimitExceededException(RunLimits.TokenLimitCode, $"The run used its {most} model tokens before the node '{NodeId}'."), cancellationToken).ConfigureAwait(false);
         }
 
         await context.AddEventAsync(new NodeStartedEvent(NodeId, step), cancellationToken).ConfigureAwait(false);
+        await ProcessAsync(message, context, started, (execution, token) => ExecuteAsync(execution, token), cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>The node's work. It returns the port to continue on and the outputs to write, or <see cref="NodeExecution.AskAsync"/>'s result to wait for a reply.</summary>
+    protected abstract ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The node's work once the reply to its request has come: it returns the port and outputs as
+    /// <see cref="ExecuteAsync"/> does, or asks again. A node that never asks need not override it.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The node asked, but does not take replies.</exception>
+    protected internal virtual ValueTask<NodeResult> ResumeAsync(NodeExecution execution, JsonElement reply, CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"The node '{NodeId}' asked for a reply but takes none.");
+
+    /// <summary>The output types the node yields; none unless it is one the workflow takes its output from.</summary>
+    protected virtual IEnumerable<Type> YieldedTypes => [];
+
+    /// <inheritdoc />
+    protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
+        base.ConfigureProtocol(protocolBuilder)
+            .ConfigureRoutes(routes => routes.AddHandler<JsonElement>(HandleReplyAsync))
+            .SendsMessage<NodeActivation>()
+            .SendsMessage<JsonElement>()
+            .YieldsOutputTypes(YieldedTypes);
+
+    internal async ValueTask<NodeResult> AskAsync(NodeExecution execution, string kind, JsonElement request, CancellationToken cancellationToken)
+    {
+        if (!_ports.Contains(kind))
+        {
+            throw new InvalidOperationException($"The node '{NodeId}' asked for {kind}, but its type declares no request port of that kind.");
+        }
+
+        var pending = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["from"] = execution.Activation.FromNodeId,
+            ["port"] = execution.Activation.Port,
+            ["step"] = execution.Activation.Step,
+            ["kind"] = kind,
+        });
+        await execution.Context.QueueStateUpdateAsync(NodeId, pending, AskScope, cancellationToken).ConfigureAwait(false);
+        var question = JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["kind"] = kind, ["nodeId"] = NodeId, ["data"] = request });
+        await execution.Context.SendMessageAsync(question, NodeRequestKinds.PortId(kind, NodeId), cancellationToken).ConfigureAwait(false);
+        return NodeResult.Waiting;
+    }
+
+    // The reply to the node's request: the node takes up its work where it waited.
+    private async ValueTask HandleReplyAsync(JsonElement reply, IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        var pending = await context.ReadStateAsync<JsonElement>(NodeId, AskScope, cancellationToken).ConfigureAwait(false);
+        if (pending.ValueKind != JsonValueKind.Object || !pending.TryGetProperty("step", out var step))
+        {
+            return;
+        }
+
+        await context.QueueStateUpdateAsync(NodeId, JsonSerializer.SerializeToElement(new { answered = true }), AskScope, cancellationToken).ConfigureAwait(false);
+        var activation = new NodeActivation(pending.GetProperty("from").GetString()!, pending.GetProperty("port").GetString()!, step.GetInt32());
+        await ProcessAsync(activation, context, _timeProvider.GetTimestamp(), (execution, token) => ResumeAsync(execution, reply.Clone(), token), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask ProcessAsync(NodeActivation message, IWorkflowContext context, long started, Func<NodeExecution, CancellationToken, ValueTask<NodeResult>> work, CancellationToken cancellationToken)
+    {
         var environment = _run?.Environment ?? EnvironmentVariables.Empty;
         var variables = new VariableStore(context, _blobs, _run);
         var references = new ReferenceResolver(variables, environment, _placement, _renderer);
@@ -288,7 +494,7 @@ public abstract class NodeExecutor : Executor<NodeActivation>
                 async (attempt, token) =>
                 {
                     var inputs = _config is { } config ? await references.ResolveValueAsync(config, token).ConfigureAwait(false) : CanvasJson.EmptyObject;
-                    return await ExecuteAsync(new NodeExecution(message, context, variables, references, inputs, attempt, _run), token).ConfigureAwait(false);
+                    return await work(new NodeExecution(this, message, context, variables, references, inputs, attempt, _run), token).ConfigureAwait(false);
                 },
                 cancellationToken).ConfigureAwait(false);
         }
@@ -305,9 +511,24 @@ public abstract class NodeExecutor : Executor<NodeActivation>
             throw;
         }
 
+        if (outcome.Result.IsWaiting)
+        {
+            return;
+        }
+
         if (outcome.Error is { } handled)
         {
             await context.AddEventAsync(new NodeFailedEvent(NodeId, CodeOf(handled), environment.Redact(handled.Message), _timeProvider.GetElapsedTime(started), Handled: true), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (outcome.Result.Usage is { } usage)
+        {
+            var total = await UsageAsync(context, cancellationToken).ConfigureAwait(false) + usage.TotalTokens;
+            await context.QueueStateUpdateAsync(UsageKey, JsonSerializer.SerializeToElement(new { tokens = total }), RunScope, cancellationToken).ConfigureAwait(false);
+            if (Limits.MaximumTokens is { } most && total > most)
+            {
+                await FailAsync(context, new RunLimitExceededException(RunLimits.TokenLimitCode, $"The run used {total} model tokens, more than its {most}."), cancellationToken).ConfigureAwait(false);
+            }
         }
 
         if (outcome.Result.Outputs is { ValueKind: not JsonValueKind.Undefined } outputs)
@@ -315,17 +536,24 @@ public abstract class NodeExecutor : Executor<NodeActivation>
             await variables.SetOutputsAsync(NodeId, environment.Redact(outputs), cancellationToken).ConfigureAwait(false);
         }
 
-        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, _timeProvider.GetElapsedTime(started)), cancellationToken).ConfigureAwait(false);
-        await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, step), targetId: null, cancellationToken).ConfigureAwait(false);
+        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, _timeProvider.GetElapsedTime(started), outcome.Result.Usage), cancellationToken).ConfigureAwait(false);
+        await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, message.Step + 1), targetId: null, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The node's work. It returns the port to continue on and the outputs to write.</summary>
-    protected abstract ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken);
+    // The model tokens the run's nodes used so far.
+    private static async ValueTask<long> UsageAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        var usage = await context.ReadStateAsync<JsonElement>(UsageKey, RunScope, cancellationToken).ConfigureAwait(false);
+        return usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty("tokens", out var tokens) ? tokens.GetInt64() : 0;
+    }
 
-    /// <summary>The output types the node yields; none unless it is one the workflow takes its output from.</summary>
-    protected virtual IEnumerable<Type> YieldedTypes => [];
-
-    /// <inheritdoc />
-    protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
-        base.ConfigureProtocol(protocolBuilder).SendsMessage<NodeActivation>().YieldsOutputTypes(YieldedTypes);
+    private async ValueTask FailAsync(IWorkflowContext context, RunLimitExceededException limit, CancellationToken cancellationToken)
+    {
+        await context.AddEventAsync(new NodeFailedEvent(NodeId, limit.Code, limit.Message, TimeSpan.Zero), cancellationToken).ConfigureAwait(false);
+        throw limit;
+    }
 }
+
+/// <summary>The kinds of request port the compiler bound for a node, which its executor may ask through.</summary>
+/// <param name="Kinds">The kinds (<see cref="NodeRequestKinds"/>).</param>
+public sealed record NodeRequestPorts(IReadOnlySet<string> Kinds);

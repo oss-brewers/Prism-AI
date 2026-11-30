@@ -114,6 +114,8 @@ internal sealed class FakeWorkflowHost : IWorkflowHost
 
     public Task CancelAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<HostRunState?> GetStateAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken) => throw new NotSupportedException();

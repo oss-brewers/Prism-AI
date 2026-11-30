@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
 using PrismRag.Abstractions.Agents;
 using PrismRag.SharedKernel.Ids;
@@ -185,7 +186,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             foreach (var node in graph.Nodes)
             {
                 var executorId = ExecutorId(node);
-                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item));
+                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(catalog.Find(node.Type)!.Descriptor)));
                 var binding = catalog.Find(node.Type)!.CreateExecutor(context.FindNode(node.Id)!, new BuildContext(workspace, executorId, context, nodeServices));
                 if (binding.Id != executorId)
                 {
@@ -205,6 +206,15 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             foreach (var node in graph.Nodes)
             {
                 builder.BindExecutor(bindings[node.Id]);
+
+                // A request port of each kind the node may ask with: the node sends its question there, addressed to
+                // it, and the port hands the reply back (design document 04, section 6.2).
+                foreach (var kind in RequestKinds(catalog.Find(node.Type)!.Descriptor).Order(StringComparer.Ordinal))
+                {
+                    var port = RequestPort.Create<JsonElement, JsonElement>(NodeRequestKinds.PortId(kind, node.Id)).BindAsExecutor();
+                    builder.AddEdge<JsonElement>(bindings[node.Id], port, question => question.ValueKind == JsonValueKind.Object);
+                    builder.AddEdge<JsonElement>(port, bindings[node.Id], reply => reply.ValueKind != JsonValueKind.Undefined);
+                }
             }
 
             var entries = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
@@ -218,7 +228,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
                     VariableScopes.Item => placement with { Item = node.Id },
                     _ => placement,
                 };
-                var containerServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item));
+                var containerServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(factory.Descriptor)));
                 var container = catalog.FindContainer(node.Type)!.Compile(new ContainerCompilation(
                     node,
                     builder,
@@ -291,14 +301,32 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         public override IServiceProvider Services => services;
     }
 
-    // The services a node's executor sees: the container's, with the run and the node's place, which are the compiler's.
-    private sealed class NodeServices(IServiceProvider inner, RunActivationContext? run, CanvasNodePlacement placement) : IServiceProvider
+    /// <summary>The kinds of request port a node of the type gets: those it declares, and approval when its effect must not be repeated.</summary>
+    public static IReadOnlySet<string> RequestKinds(NodeDescriptor descriptor)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+        var kinds = new HashSet<string>(descriptor.RequestPorts, StringComparer.Ordinal);
+        if (!descriptor.Repeatable)
+        {
+            kinds.Add(NodeRequestKinds.Approval);
+        }
+
+        return kinds;
+    }
+
+    // The services a node's executor sees: the container's, with the run, the node's place and its request ports, which are the compiler's.
+    private sealed class NodeServices(IServiceProvider inner, RunActivationContext? run, CanvasNodePlacement placement, NodeRequestPorts ports) : IServiceProvider
     {
         public object? GetService(Type serviceType)
         {
             if (serviceType == typeof(RunActivationContext))
             {
                 return run;
+            }
+
+            if (serviceType == typeof(NodeRequestPorts))
+            {
+                return ports;
             }
 
             return serviceType == typeof(CanvasNodePlacement) ? placement : inner.GetService(serviceType);

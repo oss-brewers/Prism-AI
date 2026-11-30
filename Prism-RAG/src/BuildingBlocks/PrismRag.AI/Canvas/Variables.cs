@@ -229,7 +229,11 @@ public interface IEnvironmentVariableSource
 /// <param name="Run">The run.</param>
 /// <param name="Workspace">Its workspace.</param>
 /// <param name="Environment">The values of its environment variables.</param>
-public sealed record RunActivationContext(RunId Run, WorkspaceId Workspace, EnvironmentVariables Environment);
+public sealed record RunActivationContext(RunId Run, WorkspaceId Workspace, EnvironmentVariables Environment)
+{
+    /// <summary>How deep the run is among child runs: 0 for a run started on its own.</summary>
+    public int Depth { get; init; }
+}
 
 /// <summary>
 /// Where a node stands in its canvas, which the compiler hands its executor: the canvas, and the loop and iteration whose

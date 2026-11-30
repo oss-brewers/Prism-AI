@@ -104,6 +104,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .HasColumnType("character varying(200)")
                         .HasColumnName("definition_ref");
 
+                    b.Property<int>("Depth")
+                        .HasColumnType("integer")
+                        .HasColumnName("depth");
+
                     b.Property<string>("Error")
                         .HasColumnType("jsonb")
                         .HasColumnName("error");
@@ -163,6 +167,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .HasColumnType("integer")
                         .HasColumnName("step_count");
 
+                    b.Property<DateTimeOffset?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("suspended_at");
+
                     b.Property<string>("Trigger")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -189,6 +197,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .HasDatabaseName("ix_runs_parent_run_id")
                         .HasFilter("parent_run_id IS NOT NULL");
 
+                    b.HasIndex("SuspendedAt")
+                        .HasDatabaseName("ix_runs_suspended")
+                        .HasFilter("status = 'suspended'");
+
                     b.HasIndex("HostState", "LeaseUntil")
                         .HasDatabaseName("ix_runs_recoverable")
                         .HasFilter("host_state IN ('pending', 'running')");
@@ -197,6 +209,41 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .HasDatabaseName("ix_runs_workspace_id_created_at");
 
                     b.ToTable("runs", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.AI.Runs.RunEffectRow", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("EffectKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("effect_key");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("RunId", "EffectKey")
+                        .HasName("pk_run_effects");
+
+                    b.ToTable("run_effects", (string)null);
                 });
 
             modelBuilder.Entity("PrismRag.AI.Runs.RunEventRow", b =>
@@ -397,6 +444,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pending_requests_runs_run_id");
+                });
+
+            modelBuilder.Entity("PrismRag.AI.Runs.RunEffectRow", b =>
+                {
+                    b.HasOne("PrismRag.AI.Runs.Run", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_run_effects_runs_run_id");
                 });
 #pragma warning restore 612, 618
         }

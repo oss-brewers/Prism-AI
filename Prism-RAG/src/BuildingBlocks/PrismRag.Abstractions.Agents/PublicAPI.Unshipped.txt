@@ -388,3 +388,13 @@ PrismRag.Abstractions.Agents.NodeValueTypes
 static PrismRag.Abstractions.Agents.NodeValue.operator !=(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
 static PrismRag.Abstractions.Agents.NodeValue.operator ==(PrismRag.Abstractions.Agents.NodeValue? left, PrismRag.Abstractions.Agents.NodeValue? right) -> bool
 static PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(System.Text.Json.JsonElement schema, System.Text.Json.JsonElement value, System.Func<System.Text.Json.JsonElement, bool>? deferred) -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Agents.HostRunStatus.Expired = 6 -> PrismRag.Abstractions.Agents.HostRunStatus
+PrismRag.Abstractions.Agents.IWorkflowHost.ExpireAsync(PrismRag.SharedKernel.Ids.RunId run, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Abstractions.Agents.NodeDescriptor.RequestPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Agents.NodeDescriptor.RequestPorts.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.Repeatable.get -> bool
+PrismRag.Abstractions.Agents.NodeDescriptor.Repeatable.init -> void
+PrismRag.Abstractions.Agents.NodeRequestKinds
+const PrismRag.Abstractions.Agents.NodeRequestKinds.Input = "input" -> string!
+const PrismRag.Abstractions.Agents.NodeRequestKinds.Approval = "approval" -> string!
+static PrismRag.Abstractions.Agents.NodeRequestKinds.PortId(string! kind, string! nodeId) -> string!

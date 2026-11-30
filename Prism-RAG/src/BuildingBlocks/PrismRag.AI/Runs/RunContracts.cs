@@ -48,6 +48,9 @@ public sealed record RunRequest(WorkspaceId Workspace, WorkflowRef Workflow, Jso
 
     /// <summary>What started the run, such as <c>ingestion</c>, <c>chat</c> or <c>schedule</c>.</summary>
     public string? Trigger { get; init; }
+
+    /// <summary>How deep the run is among child runs: 0 for a run started on its own, one more than its parent's for a child.</summary>
+    public int Depth { get; init; }
 }
 
 /// <summary>An answer to a request the run is waiting for.</summary>

@@ -29,6 +29,8 @@ internal sealed class AiRuntimeDbContext(DbContextOptions<AiRuntimeDbContext> op
     public DbSet<PendingRequestRow> PendingRequests => Set<PendingRequestRow>();
 
     public DbSet<WorkflowCheckpointRow> Checkpoints => Set<WorkflowCheckpointRow>();
+
+    public DbSet<RunEffectRow> RunEffects => Set<RunEffectRow>();
 }
 
 /// <summary>
@@ -86,6 +88,12 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
     /// <summary>How many nodes it executed.</summary>
     public int StepCount { get; private set; }
 
+    /// <summary>How deep it is among child runs: 0 for a run started on its own, one more than its parent's for a child.</summary>
+    public int Depth { get; private set; }
+
+    /// <summary>When it last came to rest suspended, while it is; the suspension limit is counted from it.</summary>
+    public DateTimeOffset? SuspendedAt { get; private set; }
+
     /// <summary>The replica of the built-in host that holds it. Written by the host only.</summary>
     public string? LeaseOwner { get; private set; }
 
@@ -121,6 +129,7 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
         {
             SessionId = request.Session,
             ParentRunId = request.ParentRun,
+            Depth = request.Depth,
             Trigger = request.Trigger,
             StartedAt = interactive ? now : null,
         };
@@ -137,6 +146,7 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
         Refuse(RunStatus.Running);
         Status = RunStatus.Running;
         StartedAt ??= now;
+        SuspendedAt = null;
     }
 
     /// <summary>
@@ -145,7 +155,7 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
     /// </summary>
     /// <returns>True when the run changed.</returns>
     /// <exception cref="InvalidOperationException">The run has ended in another status.</exception>
-    public bool Rest(RunStatus status, string? outputs, string? error, int stepCount, DateTimeOffset now)
+    public bool Rest(RunStatus status, string? outputs, string? error, int stepCount, DateTimeOffset now, string? usage = null)
     {
         if (status == Status)
         {
@@ -156,6 +166,8 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
         Status = status;
         StartedAt ??= now;
         StepCount = Math.Max(StepCount, stepCount);
+        SuspendedAt = status == RunStatus.Suspended ? now : null;
+        Usage = usage ?? Usage;
         if (IsTerminal(status))
         {
             Outputs = outputs;
@@ -254,6 +266,24 @@ internal sealed class WorkflowCheckpointRow : IWorkspaceOwned
     public byte[] Payload { get; set; } = [];
 }
 
+/// <summary>
+/// An effect a node began or finished in a run (table <c>run_effects</c>; design document 04, section 6.4), by its
+/// idempotency key. A node whose effect cannot be repeated asks for confirmation when it finds its key here, since the
+/// effect may have happened before the run was recovered.
+/// </summary>
+internal sealed class RunEffectRow : IWorkspaceOwned
+{
+    public WorkspaceId WorkspaceId { get; set; }
+
+    public RunId RunId { get; set; }
+
+    public string EffectKey { get; set; } = string.Empty;
+
+    public DateTimeOffset StartedAt { get; set; }
+
+    public DateTimeOffset? CompletedAt { get; set; }
+}
+
 /// <summary>The text an enumeration is stored as: its name in snake case, such as <c>iteration_child</c>.</summary>
 internal static class EnumText
 {
@@ -291,6 +321,9 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(run => run.Trigger).HasMaxLength(50);
         builder.HasIndex(run => new { run.WorkspaceId, run.CreatedAt });
         builder.HasIndex(run => run.ParentRunId).HasFilter("parent_run_id IS NOT NULL");
+
+        // What the suspension expiry looks for: runs that wait, oldest first.
+        builder.HasIndex(run => run.SuspendedAt).HasFilter("status = 'suspended'").HasDatabaseName("ix_runs_suspended");
 
         // What a replica with the runs role looks for: runs not taken yet, and runs whose lease ran out.
         builder.HasIndex(run => new { run.HostState, run.LeaseUntil }).HasFilter("host_state IN ('pending', 'running')").HasDatabaseName("ix_runs_recoverable");
@@ -338,5 +371,17 @@ internal sealed class WorkflowCheckpointConfiguration : IEntityTypeConfiguration
         builder.Property(row => row.Position).UseIdentityAlwaysColumn();
         builder.HasIndex(row => new { row.WorkspaceId, row.RunId, row.CreatedAt }).IsDescending(false, false, true);
         builder.HasIndex(row => new { row.RunId, row.Position });
+    }
+}
+
+[EntityConfigurationFor(typeof(AiRuntimeDbContext))]
+internal sealed class RunEffectConfiguration : IEntityTypeConfiguration<RunEffectRow>
+{
+    public void Configure(EntityTypeBuilder<RunEffectRow> builder)
+    {
+        builder.ToTable("run_effects");
+        builder.HasKey(row => new { row.RunId, row.EffectKey });
+        builder.Property(row => row.EffectKey).HasMaxLength(300);
+        builder.HasOne<Run>().WithMany().HasForeignKey(row => row.RunId).OnDelete(DeleteBehavior.Cascade);
     }
 }

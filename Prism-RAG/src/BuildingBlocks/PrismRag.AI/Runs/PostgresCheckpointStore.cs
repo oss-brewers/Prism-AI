@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Agents.AI.Workflows.Checkpointing;
@@ -91,7 +92,7 @@ internal sealed class PostgresCheckpointStore(IServiceScopeFactory scopes, Check
             CheckpointId = id,
             ParentCheckpointId = parentId,
             CreatedAt = clock.GetUtcNow(),
-            Envelope = JsonSerializer.Serialize(new CheckpointEnvelope(Format, FrameworkVersion, hash, options.Compress), JsonSerializerOptions.Web),
+            Envelope = CheckpointEnvelopeMigrator.Write(new CheckpointEnvelope(Format, FrameworkVersion, hash, options.Compress) { PayloadSha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)) }),
             Payload = payload,
         });
         await context.SaveChangesAsync().ConfigureAwait(false);
@@ -108,13 +109,8 @@ internal sealed class PostgresCheckpointStore(IServiceScopeFactory scopes, Check
         var context = scope.ServiceProvider.GetRequiredService<AiRuntimeDbContext>();
         var row = await context.Checkpoints.AsNoTracking().SingleOrDefaultAsync(checkpoint => checkpoint.RunId == run && checkpoint.CheckpointId == id).ConfigureAwait(false)
             ?? throw new KeyNotFoundException($"There is no checkpoint '{key.CheckpointId}' of run {run}.");
-        var envelope = JsonSerializer.Deserialize<CheckpointEnvelope>(row.Envelope, JsonSerializerOptions.Web)!;
-        if (envelope.Format != Format)
-        {
-            throw new InvalidDataException($"The checkpoint '{key.CheckpointId}' is in the format '{envelope.Format}', which this version cannot read.");
-        }
-
-        var bytes = envelope.Compressed ? Decompress(row.Payload) : row.Payload;
+        var envelope = CheckpointEnvelopeMigrator.Read(row.Envelope, key.CheckpointId);
+        var bytes = CheckpointEnvelopeMigrator.Open(envelope, envelope.Compressed ? Decompress(row.Payload) : row.Payload, key.CheckpointId);
         using var document = JsonDocument.Parse(bytes);
         return document.RootElement.Clone();
     }
@@ -167,5 +163,116 @@ internal sealed class PostgresCheckpointStore(IServiceScopeFactory scopes, Check
         return output.ToArray();
     }
 
-    private sealed record CheckpointEnvelope(string Format, string FrameworkVersion, string? DefinitionHash, bool Compressed);
+}
+
+/// <summary>
+/// The envelope a stored checkpoint is kept in (design document 04, section 6.5): its format, the framework version that
+/// wrote it, the definition hash of its run, whether it is compressed, and from version 2 the SHA-256 of its payload.
+/// </summary>
+/// <param name="Format">The format of the payload; <c>json</c>.</param>
+/// <param name="FrameworkVersion">The version of the framework that wrote it.</param>
+/// <param name="DefinitionHash">The definition hash of the run's canvas, when the run is known.</param>
+/// <param name="Compressed">Whether the payload is compressed with Brotli.</param>
+public sealed record CheckpointEnvelope(string Format, string FrameworkVersion, string? DefinitionHash, bool Compressed)
+{
+    /// <summary>The version of the envelope.</summary>
+    public int Version { get; init; } = CheckpointEnvelopeMigrator.CurrentVersion;
+
+    /// <summary>The SHA-256 of the uncompressed payload, in hexadecimal; none in a version 1 envelope.</summary>
+    public string? PayloadSha256 { get; init; }
+}
+
+/// <summary>A stored checkpoint this version cannot read: a format or envelope version it does not know, or a payload that is not what was stored.</summary>
+public sealed class CheckpointFormatException : Exception
+{
+    /// <summary>The format or envelope version is not one this version reads.</summary>
+    public const string UnsupportedCode = "checkpoint.format_unsupported";
+
+    /// <summary>The payload's hash is not the one its envelope holds.</summary>
+    public const string CorruptCode = "checkpoint.corrupt";
+
+    /// <summary>Creates the exception.</summary>
+    public CheckpointFormatException()
+        : this(UnsupportedCode, "The checkpoint cannot be read.")
+    {
+    }
+
+    /// <summary>Creates the exception with a message.</summary>
+    public CheckpointFormatException(string message)
+        : this(UnsupportedCode, message)
+    {
+    }
+
+    /// <summary>Creates the exception with a message and its cause.</summary>
+    public CheckpointFormatException(string message, Exception innerException)
+        : base(message, innerException) => Code = UnsupportedCode;
+
+    /// <summary>Creates the exception with its code.</summary>
+    public CheckpointFormatException(string code, string message)
+        : base(message) => Code = code;
+
+    /// <summary>One of the codes of this class.</summary>
+    public string Code { get; }
+}
+
+/// <summary>
+/// Reads the envelopes of stored checkpoints of every supported version and writes the current one (NFR-COMP-003).
+/// Version 1, the format of WP-3.6, has no version and no payload hash, and is read as it is; version 2 adds the hash,
+/// which a read checks. An envelope of another format or a later version is refused with a specific error, so that an
+/// older host never resumes a run from a checkpoint it would misread.
+/// </summary>
+public static class CheckpointEnvelopeMigrator
+{
+    /// <summary>The version this release writes.</summary>
+    public const int CurrentVersion = 2;
+
+    /// <summary>The format of a payload this release reads and writes.</summary>
+    public const string JsonFormat = "json";
+
+    /// <summary>An envelope as JSON.</summary>
+    public static string Write(CheckpointEnvelope envelope) => JsonSerializer.Serialize(envelope, JsonSerializerOptions.Web);
+
+    /// <summary>An envelope of any supported version, in the current form.</summary>
+    /// <exception cref="CheckpointFormatException">The envelope is of a format or version this release does not read.</exception>
+    public static CheckpointEnvelope Read(string json, string checkpointId)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        CheckpointEnvelope? envelope;
+        try
+        {
+            envelope = JsonSerializer.Deserialize<CheckpointEnvelope>(json, JsonSerializerOptions.Web);
+        }
+        catch (JsonException exception)
+        {
+            throw new CheckpointFormatException($"The envelope of the checkpoint '{checkpointId}' is not valid: {exception.Message}", exception);
+        }
+
+        if (envelope is null)
+        {
+            throw new CheckpointFormatException(CheckpointFormatException.UnsupportedCode, $"The checkpoint '{checkpointId}' has no envelope.");
+        }
+
+        using var document = JsonDocument.Parse(json);
+        var version = document.RootElement.TryGetProperty("version", out var stated) && stated.TryGetInt32(out var number) ? number : 1;
+        if (envelope.Format != JsonFormat || version is < 1 or > CurrentVersion)
+        {
+            throw new CheckpointFormatException(CheckpointFormatException.UnsupportedCode, $"The checkpoint '{checkpointId}' is in the format '{envelope.Format}', version {version}, which this version cannot read; it reads the format '{JsonFormat}' up to version {CurrentVersion}.");
+        }
+
+        return envelope with { Version = CurrentVersion, PayloadSha256 = version == 1 ? null : envelope.PayloadSha256 };
+    }
+
+    /// <summary>The payload of a checkpoint, uncompressed, checked against the hash its envelope holds.</summary>
+    /// <exception cref="CheckpointFormatException">The payload is not the one stored.</exception>
+    public static byte[] Open(CheckpointEnvelope envelope, byte[] payload, string checkpointId)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        ArgumentNullException.ThrowIfNull(payload);
+        if (envelope.PayloadSha256 is { } expected && !string.Equals(expected, Convert.ToHexStringLower(SHA256.HashData(payload)), StringComparison.Ordinal))
+        {
+            throw new CheckpointFormatException(CheckpointFormatException.CorruptCode, $"The payload of the checkpoint '{checkpointId}' is not the one its envelope describes.");
+        }
+
+        return payload;
+    }
 }

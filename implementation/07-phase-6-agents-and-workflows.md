@@ -90,14 +90,14 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Type | Responsibility |
 |---|---|
-| `PendingRequest` (entity) + store | Run, request id, port id, kind (input, approval), payload, answer; idempotent answer by request id |
-| `WorkflowRunService` completion | Handling of `RequestInfoEvent`: persist, mark `Suspended`, emit events, end execution; `ResumeAsync`: validate reply, recompile, `GetLatestCheckpointAsync`, `ResumeStreamingAsync`, `SendResponseAsync` |
+| `PendingRequest` (entity) + store | Run, request id, port id, kind (input, approval), payload, answer; idempotent answer by request id. The built-in host's `pending_requests` table of WP-3.6 is the store; a node asks through a request port the compiler binds per kind its type declares (`NodeDescriptor.RequestPorts`), with `NodeExecution.AskAsync` and `NodeExecutor.ResumeAsync` |
+| `WorkflowRunService` completion | Handling of `RequestInfoEvent`: persist, mark `Suspended`, emit events, end execution; `ResumeAsync`: validate reply (`ReplyRules`, `RunReplyRejectedException`), recompile, `GetLatestCheckpointAsync`, `ResumeStreamingAsync`, `SendResponseAsync`; admission before a run is created; the run's depth and token usage on its row |
 | `RunEventProjector` completion | Agent update events → content, reasoning and tool events; input and approval requests; attachments; mapping table of design 04 §7 |
 | `ChildRunCoordinator` | Deterministic child run ids (parent id + node id + index); start, await, re-attach on resume; bounded concurrency; cancellation propagation |
-| `RunAdmission` | Quota and concurrent-run checks (via `IQuotaService`) before start |
-| `IdempotencyKeys` | (run id, node id, step, call index) keys for effects; `NonRepeatableEffectGuard` suspends for confirmation instead of repeating a non-idempotent tool after recovery |
+| `RunAdmission` | Quota and concurrent-run checks before start: the concurrent-run limit of `RunOptions`, and every `IRunQuota`, which `IQuotaService` (WP-9) will implement |
+| `IdempotencyKeys` | (run id, node id, step, call index) keys for effects; the guard of a non-repeatable effect (`NodeDescriptor.Repeatable` false): `NodeExecution.BeginEffectAsync` records the key in `run_effects` through `IRunEffectLedger` before the effect, and a node that finds it there after a recovery asks for confirmation through its approval port instead of repeating |
 | `RunLimits` enforcement | Steps, wall time per segment, tokens, sub-agent depth |
-| `SuspensionExpiryJob` | Optional time limit on suspended runs → `Expired` |
+| `SuspensionExpiryJob` | Optional time limit on suspended runs → `Expired`, through `IWorkflowHost.ExpireAsync` (a new member of the port, with its case in `TCK-WORKFLOWHOST`) |
 | `CheckpointEnvelopeMigrator` | Reads older envelope formats; refuses unsupported ones with a specific error |
 
 **Tests** — `PrismRag.AI.Tests/Runs`, `PrismRag.IntegrationTests`
@@ -109,7 +109,8 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `RecoveryIdempotencyTests` | Integration | kill mid-run after a checkpoint: completed nodes not re-executed · idempotent tool receives the same idempotency key on repeat · non-repeatable tool causes a confirmation suspension instead of a repeat |
 | `ChildRunCoordinatorTests` | Component | children run with bounded concurrency · results collected in input order · parent resumed after restart re-attaches to finished children · child failure policy (fail parent or collect error) · cancellation cascades |
 | `RunEventProjectorAgentTests` | Unit | every row of the mapping table · internal framework events not exposed · payload schema versions |
-| `RunLimitTests` | Component | step limit, time limit and token limit each fail the run with their specific code · depth limit blocks deeper sub-agents |
+| `RunLimitTests`, `RunLimitCompletionTests` | Component | step limit, time limit and token limit each fail the run with their specific code · depth limit blocks deeper sub-agents (in `ChildRunCoordinatorTests`) |
+| `RunAdmissionTests` | Component | concurrent-run limit refuses a run but not a child run · a quota refuses with its reason |
 | `SuspendedRunScaleTests` | Perf | 100,000 suspended runs consume storage only (no timers, no memory growth in hosts) |
 | `CheckpointEnvelopeTests` | Unit | current format round-trip · older supported format migrated · unsupported format → specific error |
 | `InProcessWorkflowHostConformance` (completion) | Conformance | the request-port cases of `TCK-WORKFLOWHOST` no longer skipped: the whole kit passes on the built-in host |

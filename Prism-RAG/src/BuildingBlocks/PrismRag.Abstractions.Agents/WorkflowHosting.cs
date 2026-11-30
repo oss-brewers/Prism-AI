@@ -27,6 +27,13 @@ public interface IWorkflowHost
     /// <summary>Cancels a run that is running, waiting to run or suspended. A run at rest otherwise is left as it is.</summary>
     Task CancelAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Ends a suspended run that waited longer than it may (design document 04, section 6.1): it stores
+    /// <c>run.expired</c>, drops the requests it waited for and rests expired. A run that is not suspended is left as it
+    /// is, so that a reply that came first wins.
+    /// </summary>
+    Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken);
+
     /// <summary>The stored events of a run after the sequence, then the live ones, until the run rests.</summary>
     IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, CancellationToken cancellationToken);
 
@@ -232,6 +239,9 @@ public enum HostRunStatus
 
     /// <summary>Cancelled.</summary>
     Cancelled = 5,
+
+    /// <summary>Suspended longer than it may wait, and ended.</summary>
+    Expired = 6,
 }
 
 /// <summary>A request of a run that waits for an answer.</summary>
@@ -250,8 +260,8 @@ public sealed record HostPendingRequest(string RequestId, string PortId, JsonEle
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending)
 {
-    /// <summary>True when the run is at rest: suspended, completed, failed or cancelled.</summary>
-    public bool IsResting => Status is HostRunStatus.Suspended or HostRunStatus.Completed or HostRunStatus.Failed or HostRunStatus.Cancelled;
+    /// <summary>True when the run is at rest: suspended, completed, failed, cancelled or expired.</summary>
+    public bool IsResting => Status is HostRunStatus.Suspended or HostRunStatus.Completed or HostRunStatus.Failed or HostRunStatus.Cancelled or HostRunStatus.Expired;
 }
 
 /// <summary>Builds the graph of a run for a start, a resume or a recovery. <c>PrismRag.AI</c> implements it; a host calls it.</summary>

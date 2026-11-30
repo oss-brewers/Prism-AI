@@ -185,6 +185,31 @@ public abstract class WorkflowHostConformanceTests<TFixture>(TFixture fixture) :
     }
 
     [Fact]
+    public async Task A_suspended_run__expires__and_a_run_that_does_not_wait_is_left_as_it_is()
+    {
+        var (suspended, workspace, tag) = await StartAsync(Fixture.First, KitWorkflows.Request);
+        await UntilRestAsync(Fixture.First, suspended, workspace);
+        var request = (await Fixture.First.GetStateAsync(suspended, workspace, Cancellation))!.Pending.Single();
+        var (finished, _, _) = await StartAsync(Fixture.First, KitWorkflows.Linear, workspace: workspace);
+        await UntilRestAsync(Fixture.First, finished, workspace);
+
+        await Fixture.Second.ExpireAsync(suspended, workspace, Cancellation);
+        await Fixture.Second.ExpireAsync(finished, workspace, Cancellation);
+        var events = await UntilRestAsync(Fixture.First, suspended, workspace);
+        await Fixture.First.ReplyAsync(suspended, workspace, new HostReply(request.RequestId, KitWorkflows.Answer(tag, "late")), Cancellation);
+        var expired = await Fixture.First.GetStateAsync(suspended, workspace, Cancellation);
+
+        expired!.Status.Should().Be(HostRunStatus.Expired);
+        expired.IsResting.Should().BeTrue();
+        expired.Pending.Should().BeEmpty("the requests it waited for are dropped");
+        expired.LastSequence.Should().Be(events.Count, "a reply after the expiry adds nothing");
+        events[^1].Kind.Should().Be(HostEventKinds.RunExpired);
+        Workflows.Invocations(tag, "finish").Should().Be(0);
+        Fixture.Observer.For(suspended).Select(rested => rested.Status).Should().Equal(HostRunStatus.Suspended, HostRunStatus.Expired);
+        (await Fixture.First.GetStateAsync(finished, workspace, Cancellation))!.Status.Should().Be(HostRunStatus.Completed);
+    }
+
+    [Fact]
     public async Task A_run_whose_replica_died__is_taken_over_from_its_last_checkpoint_without_repeating_finished_supersteps()
     {
         var (run, workspace, tag) = await StartAsync(Fixture.First, KitWorkflows.Slow);

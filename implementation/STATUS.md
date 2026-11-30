@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 1 | 0 | 0 | 0 | 17 |
+| 6 — Agents and Workflows | R3 | 18 | 1 | 1 | 0 | 0 | 16 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **16** | **57** | **0** | **0** | **58** |
+| **Total** |  | **131** | **16** | **58** | **0** | **0** | **57** |
 <!-- summary:end -->
 
 ## Work packages
@@ -152,7 +152,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 6.1 | Compiler completion: variables, templates, routing, containers | XL | 3.5 | Done | 2026-11-30 | 2026-11-30 | The WP-6.1 commit on master; every agent-kind rule has a checklist item with its node id and a stable code; see the record |
-| 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 | Not started |  |  |  |
+| 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 | In review | 2026-11-30 |  | Complete; waits for WP-3.6. The WP-6.2 commit on master; exit criterion 2 holds with scripted nodes; see the record |
 | 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Not started |  |  |  |
 | 6.4 | Sessions and run API | L | 6.2, 6.3 | Not started |  |  |  |
 | 6.5 | Nodes: flow and data | L | 6.1 | Not started |  |  |  |
@@ -1170,6 +1170,32 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.2 — Run service completion: suspend, resume, approvals, child runs
+
+**State on 2026-11-30:** complete; waits for WP-3.6. Exit criterion 2 holds with scripted nodes: a run killed mid-execution resumes from its last checkpoint without repeating finished nodes, and a run suspended for input resumes after its host is replaced.
+
+| Delivered | Where |
+|---|---|
+| Node requests: `NodeDescriptor.RequestPorts`, `NodeRequestKinds`, a request port per kind bound by the compiler, `NodeExecution.AskAsync`, `NodeExecutor.ResumeAsync`, `NodeResult.Waiting` | `src/BuildingBlocks/PrismRag.Abstractions.Agents/WorkflowNodes.cs`, `src/BuildingBlocks/PrismRag.AI/Canvas/NodeExecutor.cs`, `CanvasCompiler.cs` |
+| Reply validation: `ReplyRules`, `RunReplyRejectedException` | `src/BuildingBlocks/PrismRag.AI/Runs/RunReplies.cs`, `WorkflowRunService.cs` |
+| Idempotency keys and the guard of non-repeatable effects: `IdempotencyKeys`, `NodeExecution.IdempotencyKey`, `BeginEffectAsync`, `CompleteEffectAsync`, `IRunEffectLedger` on the table `run_effects` (row-level security), `NodeDescriptor.Repeatable` | `Canvas/NodeExecutor.cs`, `Runs/RunEffects.cs`, `Runs/RunPersistence.cs`, migration `RunsCompletion` |
+| `IChildRunCoordinator` and `ChildRunCoordinator`: derived child run ids, bounded concurrency, input order, re-attachment, failure policy, cancellation, depth | `Runs/RunCoordination.cs` |
+| `IRunAdmission`, `RunAdmission`, `IRunQuota`, `RunAdmissionException`, `RunOptions` | `Runs/RunCoordination.cs` |
+| Limits: `RunLimits.MaximumTokens`, `MaximumDepth`, `NodeUsage`, `NodeResult.Usage`, `NodeCompletedEvent.Usage`, the run's usage on its row, the codes `run.token_limit` and `run.depth_limit`; `RunActivationContext.Depth` and `runs.depth` | `Canvas/NodeExecutor.cs`, `Runs/WorkflowRunService.cs` |
+| Expiry: `IWorkflowHost.ExpireAsync` and `HostRunStatus.Expired` (built-in and in-memory hosts, a case in `TCK-WORKFLOWHOST`), `runs.suspended_at`, `SuspensionExpiryJob` | `src/BuildingBlocks/PrismRag.Abstractions.Agents/WorkflowHosting.cs`, `Runs/InProcess/InProcessWorkflowHost.cs`, `tests/PrismRag.Testing`, `tests/PrismRag.Conformance` |
+| `RunEventProjector` completion: agent updates as content, reasoning and tool events; `NodeAttachmentEvent` as `attachment`; usage on `node.completed`; `handled` on `node.failed` | `Runs/RunEventProjector.cs` |
+| `CheckpointEnvelope`, `CheckpointEnvelopeMigrator`, `CheckpointFormatException`: envelope version 2 with the payload's hash; version 1 read | `Runs/PostgresCheckpointStore.cs` |
+| Design 02 section 4.7, design 03 section 7.7, design 04 sections 6 and 7; the plan; the traceability matrix; the isolation seeder of `run_effects` | `design/`, `implementation/`, `tests/PrismRag.Security.Tests` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `SuspendResumeTests`, `ChildRunCoordinatorTests`, `RunLimitCompletionTests` with the earlier `RunLimitTests` (Component), `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests` (Integration), `RunEventProjectorAgentTests`, `CheckpointEnvelopeTests` (Unit), `SuspendedRunScaleTests` (Perf), `InProcessWorkflowHostConformance` and `InMemoryWorkflowHostConformance` with the expiry case (Conformance), and `RunAdmissionTests` (Component) beside them: all pass |
+| Done when (exit criterion 2) | `RecoveryIdempotencyTests`: a run killed in the middle of an effect is taken over from its last checkpoint, the node before it runs once, the repeated effect has the same key, and a non-repeatable one asks for confirmation; `ResumeAcrossRestartTests`: a run suspended before its host stops resumes on a new one with its state |
+| `SuspendedRunScaleTests` | 100,000 suspended runs with their requests: two replicas look for work, take none, and hold no more than 16 MB more memory afterwards |
+| `verify`, every tier, the coverage gate | All pass: 3,412 unit, 675 component, 1,175 conformance, 162 integration, 19 end-to-end, 14 security and 8 browser tests, the release check and the architecture tests. Coverage: `PrismRag.AI` 95.99 % of lines and 91.94 % of branches, `PrismRag.Abstractions.Agents` 99.57 % and 92.63 %; the changed lines 97.29 %. Two of the new component tests failed in the full run, each reading the run's row before the service had written the rest the host reported; they wait for it now, and the AI component tier passed three times in a row |
+
+**Found on the way.** The recovery tests took three attempts to be deterministic. A replica started before the run was claimed could take it instead of the one to be killed; a clock moved by a whole lease at a time let the surviving replica's own lease run out, so that it took its own run a second time (with a real clock its renewal at a third of the lease prevents it); and an effect's gate opened before the takeover let the killed replica's execution reach its checkpoint. The run's row is a projection written after the host's stream of a suspension ends, so a reply sent at once may resume the run before the row reads suspended; the row then catches up when the run next rests.
 
 ### WP-6.1 — Compiler completion: variables, templates, routing, containers
 
@@ -2361,3 +2387,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 6.1 | Secrets never written to state | Besides keeping the values in memory (`RunActivationContext`), every value a node writes and every failure message is redacted of them, and a failure whose message held one is rethrown as `NodeFailedException` without its cause | A node can echo a value it was given, and an HTTP failure names the URL it called; the host stores a failure's message as an event and logs its exception |
 | 2026-11-30 | 6.1 | (not in the plan) | The modes of Begin (`conversational`, `task`, `webhook`) are named in `PrismRag.AI` as `BeginModes`, ahead of the Begin node of WP-6.5 | The validator checks the mode and what the canvas reads in it before the node exists |
 | 2026-11-30 | 6.1 | Reference checks and templates for every canvas | References are checked, and text values rendered as templates, in agent canvases only; a pipeline's configuration stays literal | A pipeline stage's settings are its own: a dataset's enrichment prompt has placeholders of its own (`{{ chunks }}`), which the reference checks took for a node and failed the pipeline. Design 04 section 4 says so |
+| 2026-11-30 | 6.2 | `PendingRequest` (entity) and store | The built-in host's `pending_requests` of WP-3.6 is the store; a node asks through a request port per kind its type declares (`NodeDescriptor.RequestPorts`), bound by the compiler, with `NodeExecution.AskAsync` and `NodeExecutor.ResumeAsync` | The host already keeps pending requests and resumes on a reply; what was missing was a way for a canvas node to ask, which await-response (WP-6.5) and tool approvals (WP-6.8) need |
+| 2026-11-30 | 6.2 | `NonRepeatableEffectGuard` | `NodeExecution.BeginEffectAsync` and `CompleteEffectAsync` over `IRunEffectLedger`, on the table `run_effects`; `NodeDescriptor.Repeatable` false gives the node an approval port | The effect's start must be recorded outside the workflow state, which a crash between two checkpoints loses, so a ledger in its own transaction is the guard; design 02 section 4.7 and design 04 section 6.4 describe it |
+| 2026-11-30 | 6.2 | `RunAdmission` through `IQuotaService` | `RunAdmission` with the concurrent-run limit of `RunOptions` and every `IRunQuota`; child runs are not counted | `IQuotaService` arrives with WP-9 (document 10); it will implement `IRunQuota`. A child counted against the limit could stop the parent that waits for it |
+| 2026-11-30 | 6.2 | `SuspensionExpiryJob`: a suspended run past its limit becomes `Expired` | `IWorkflowHost.ExpireAsync` and `HostRunStatus.Expired`, with a case in `TCK-WORKFLOWHOST`; `runs.suspended_at` | Design 04 section 6.7 has the host make `run.expired`, and the port had no way to ask for it; Prism Flowline's host (WP-6.18) implements it too |
+| 2026-11-30 | 6.2 | (not in the plan) | `runs.depth` and `RunRequest.Depth`; `RunActivationContext.Depth` | The depth limit needs every run to know how deep it is, also after a recovery |
+| 2026-11-30 | 6.2 | `RunLimitTests` | The time limit's case stays in `RunLimitTests` (WP-3.6); the step and token cases are in `RunLimitCompletionTests`, the depth case in `ChildRunCoordinatorTests` | A class of that name existed |
+| 2026-11-30 | 6.2 | The checkpoint envelope `{ format, frameworkVersion, definitionHash, compressed }` | Version 2 adds `version` and `payloadSha256`; `CheckpointFormatException` replaces `InvalidDataException` for an unreadable checkpoint | A supported older format to migrate is needed for the migrator to have a purpose, and a hash tells a damaged payload from a format change |

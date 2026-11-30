@@ -528,6 +528,7 @@ public interface IWorkflowHost                    // infrastructure port: execut
     Task StartAsync(HostStartRequest request, CancellationToken ct);            // the caller chooses the run id; a second start with the same id is ignored
     Task ReplyAsync(RunId run, WorkspaceId workspace, HostReply reply, CancellationToken ct);          // answers a pending request; idempotent on the request id; the run continues on any replica
     Task CancelAsync(RunId run, WorkspaceId workspace, CancellationToken ct);
+    Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken ct);                         // ends a suspended run past its suspension limit with run.expired; any other run is left as it is (WP-6.2)
     IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, CancellationToken ct);   // stored events after the sequence, then live ones, until the run rests
     Task<HostRunState?> GetStateAsync(RunId run, WorkspaceId workspace, CancellationToken ct);         // status, last sequence, pending requests; null for an unknown run
     Task<HealthReport> CheckHealthAsync(CancellationToken ct);
@@ -537,7 +538,7 @@ public sealed record HostStartRequest(RunId Run, WorkspaceId Workspace, Workflow
 public sealed record WorkflowRef(string DefinitionId, string VersionHash, RunKind Kind);     // what a host stores of a workflow; never the graph
 public sealed record HostReply(string RequestId, JsonElement Payload);
 public sealed record HostEvent(RunId Run, long Sequence, DateTimeOffset At, string Kind, string? ExecutorId, JsonElement Payload);     // serialisable; kinds in document 04, section 6.7
-public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);   // statuses: Pending, Running, Suspended, Completed, Failed, Cancelled
+public sealed record HostRunState(RunId Run, WorkspaceId Workspace, HostRunStatus Status, long LastSequence, IReadOnlyList<HostPendingRequest> Pending);   // statuses: Pending, Running, Suspended, Completed, Failed, Cancelled, Expired
 public enum RunKind { Agent, Pipeline, Compile, IterationChild }   // the kind column of runs
 public static class HostEventSerializer { /* Serialize and Deserialize, through a source-generated context */ }
 public static class HostEventMapping { /* Map(WorkflowEvent) -> HostEventData(Kind, ExecutorId, Payload): the same for every host; a custom event keeps every public property, a failure its kind and message */ }

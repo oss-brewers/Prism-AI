@@ -308,6 +308,27 @@ public sealed class InMemoryWorkflowHost : IWorkflowHost, IAsyncDisposable
     }
 
     /// <inheritdoc />
+    public async Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        ThrowIfKilled();
+        HostRunState? rested = null;
+        lock (_state.Gate)
+        {
+            if (Find(run, workspace) is { Status: HostRunStatus.Suspended, LeaseOwner: null } hosted)
+            {
+                hosted.Pending.Clear();
+                Rest(hosted, HostRunStatus.Expired, HostEventKinds.RunExpired);
+                rested = hosted.State();
+            }
+        }
+
+        if (rested is not null)
+        {
+            await NotifyAsync(rested).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
     public async IAsyncEnumerable<HostEvent> ObserveAsync(RunId run, WorkspaceId workspace, long afterSequence, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ThrowIfKilled();

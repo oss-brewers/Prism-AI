@@ -50,6 +50,19 @@ public static class NodeValueTypes
     public const string Any = "any";
 }
 
+/// <summary>The kinds of request a node suspends its run with; each is the prefix of the request port's id.</summary>
+public static class NodeRequestKinds
+{
+    /// <summary>A person supplies input: text or a form.</summary>
+    public const string Input = "input";
+
+    /// <summary>A person approves or rejects something: a tool call, or the repeat of an effect.</summary>
+    public const string Approval = "approval";
+
+    /// <summary>The id of a node's request port of a kind: <c>&lt;kind&gt;:&lt;nodeId&gt;</c>.</summary>
+    public static string PortId(string kind, string nodeId) => $"{kind}:{nodeId}";
+}
+
 /// <summary>A named value a node writes when it finishes, or a variable a container gives its body.</summary>
 /// <param name="Name">The name it is referenced by, as <c>{{nodeId.name}}</c> or <c>{{loop.name}}</c>.</param>
 /// <param name="Type">One of <see cref="NodeValueTypes"/>.</param>
@@ -93,6 +106,18 @@ public sealed record NodeDescriptor
 
     /// <summary>The variables a container gives its body under <see cref="BodyScope"/>.</summary>
     public IReadOnlyList<NodeValue> BodyValues { get; init; } = [];
+
+    /// <summary>
+    /// The kinds of request the node may suspend its run with (<see cref="NodeRequestKinds"/>): the compiler binds a
+    /// request port <c>&lt;kind&gt;:&lt;nodeId&gt;</c> for each.
+    /// </summary>
+    public IReadOnlyList<string> RequestPorts { get; init; } = [];
+
+    /// <summary>
+    /// False when the node has an effect that must not happen twice, such as sending an email: after a recovery it asks
+    /// for confirmation through an approval request instead of repeating it (design document 04, section 6.4).
+    /// </summary>
+    public bool Repeatable { get; init; } = true;
 
     /// <summary>Hints for the canvas, such as <c>icon</c> and <c>colour</c>.</summary>
     public IReadOnlyDictionary<string, string> UiHints { get; init; } = FrozenDictionary<string, string>.Empty;

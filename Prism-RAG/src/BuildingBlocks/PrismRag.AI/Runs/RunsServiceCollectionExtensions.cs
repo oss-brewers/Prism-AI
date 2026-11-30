@@ -16,8 +16,10 @@ public static class RunsServiceCollectionExtensions
     /// <summary>
     /// Registers the run service as <see cref="IWorkflowRunService"/>, <see cref="IWorkflowSource"/> and
     /// <see cref="IHostRunObserver"/>, the AI runtime's context, the PostgreSQL checkpoint store as the one every workflow
-    /// host uses, the node catalogue of the registered node factories, the mapping of <see cref="RunCompleted"/>, and the
-    /// checkpoint retention. The workflow host is a plugin, selected by <c>PrismRag:Plugins:WorkflowHost:Provider</c>.
+    /// host uses, the node catalogue of the registered node factories, the mapping of <see cref="RunCompleted"/>, the
+    /// checkpoint retention, the run limits and options, the admission of runs, the child run coordinator, the effect
+    /// ledger and the suspension expiry. The workflow host is a plugin, selected by
+    /// <c>PrismRag:Plugins:WorkflowHost:Provider</c>.
     /// </summary>
     public static IServiceCollection AddPrismRagRuns(this IServiceCollection services, IConfiguration configuration)
     {
@@ -43,6 +45,15 @@ public static class RunsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIntegrationEventMapper, RunEventMapper>());
         services.AddSingleton<CheckpointRetentionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<CheckpointRetentionJob>());
+
+        // Run completion (WP-6.2): limits, admission, child runs, the effect ledger and the suspension expiry.
+        services.TryAddSingleton(configuration.GetSection(RunOptions.Section).Get<RunOptions>() ?? new RunOptions());
+        services.TryAddSingleton(configuration.GetSection(RunLimits.Section).Get<RunLimits>() ?? new RunLimits());
+        services.TryAddSingleton<IRunAdmission, RunAdmission>();
+        services.TryAddSingleton<IChildRunCoordinator, ChildRunCoordinator>();
+        services.TryAddSingleton<IRunEffectLedger, PostgresRunEffectLedger>();
+        services.AddSingleton<SuspensionExpiryJob>();
+        services.AddHostedService(provider => provider.GetRequiredService<SuspensionExpiryJob>());
         return services;
     }
 }

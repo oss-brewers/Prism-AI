@@ -210,7 +210,7 @@ public sealed class CheckpointMaintenanceTests
 
         var read = () => InAsync(workspace, async () => await harness.Store.RetrieveCheckpointAsync(session, saved));
 
-        await read.Should().ThrowAsync<InvalidDataException>().WithMessage("*protobuf*");
+        (await read.Should().ThrowAsync<CheckpointFormatException>().WithMessage("*protobuf*")).Which.Code.Should().Be(CheckpointFormatException.UnsupportedCode);
         new CheckpointTooLargeException().Message.Should().Contain("larger");
         new CheckpointTooLargeException("m", new InvalidOperationException()).InnerException.Should().BeOfType<InvalidOperationException>();
         RunStatus.Expired.Should().NotBe(RunStatus.Queued);

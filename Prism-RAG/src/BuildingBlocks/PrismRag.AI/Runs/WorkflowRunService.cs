@@ -49,9 +49,15 @@ internal sealed class WorkflowRunService(
         ArgumentNullException.ThrowIfNull(reply);
         var workspace = CurrentWorkspace();
         var state = await Host.GetStateAsync(run, workspace, cancellationToken).ConfigureAwait(false);
-        if (state is not { Status: HostRunStatus.Suspended } || !state.Pending.Any(pending => pending.RequestId == reply.RequestId))
+        if (state is not { Status: HostRunStatus.Suspended } || state.Pending.FirstOrDefault(pending => pending.RequestId == reply.RequestId) is not { } request)
         {
             yield break;
+        }
+
+        // A reply of the wrong shape is refused before the run moves: it stays suspended for a right one.
+        if (ReplyRules.Check(request, reply.Payload) is [_, ..] faults)
+        {
+            throw new RunReplyRejectedException(faults);
         }
 
         await ChangeAsync(run, workspace, row => row.Resume(clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
@@ -91,8 +97,10 @@ internal sealed class WorkflowRunService(
             ? EnvironmentVariables.Empty
             : await values.ResolveAsync(workflow, workspace, document.Variables.Environment, cancellationToken).ConfigureAwait(false);
 
+        var depth = await DepthAsync(run, workspace, cancellationToken).ConfigureAwait(false);
+
         // A workflow is owned by one run at a time, so every execution compiles its own.
-        return _compiler.CompileForRun(document, workspace, services, new RunActivationContext(run, workspace, environment)).Workflow;
+        return _compiler.CompileForRun(document, workspace, services, new RunActivationContext(run, workspace, environment) { Depth = depth }).Workflow;
     }
 
     /// <inheritdoc />
@@ -105,6 +113,7 @@ internal sealed class WorkflowRunService(
             HostRunStatus.Completed => RunStatus.Succeeded,
             HostRunStatus.Failed => RunStatus.Failed,
             HostRunStatus.Cancelled => RunStatus.Cancelled,
+            HostRunStatus.Expired => RunStatus.Expired,
             _ => null,
         };
         if (status is not { } resting)
@@ -114,6 +123,8 @@ internal sealed class WorkflowRunService(
 
         var outputs = new List<JsonElement>();
         var steps = 0;
+        long inputTokens = 0;
+        long outputTokens = 0;
         JsonElement? failure = null;
         await foreach (var hostEvent in Host.ObserveAsync(state.Run, state.Workspace, 0, cancellationToken).ConfigureAwait(false))
         {
@@ -121,6 +132,10 @@ internal sealed class WorkflowRunService(
             {
                 case { Type: RunEventTypes.NodeStarted }:
                     steps++;
+                    break;
+                case { Type: RunEventTypes.NodeCompleted } completed when completed.Data.TryGetProperty("usage", out var used) && used.ValueKind == JsonValueKind.Object:
+                    inputTokens += used.GetProperty("inputTokens").GetInt64();
+                    outputTokens += used.GetProperty("outputTokens").GetInt64();
                     break;
                 case { Type: RunEventTypes.NodeFailed } nodeFailed:
                     failure = RunEventProjector.Problem(nodeFailed.Data.GetProperty("code").GetString(), nodeFailed.Data.GetProperty("message").GetString());
@@ -138,7 +153,8 @@ internal sealed class WorkflowRunService(
 
         var outputJson = resting == RunStatus.Succeeded ? JsonSerializer.Serialize(outputs) : null;
         var errorJson = resting == RunStatus.Failed ? (failure ?? RunEventProjector.Problem(null, null)).GetRawText() : null;
-        await UpdateAsync(state.Run, state.Workspace, row => !row.IsFinished && row.Rest(resting, outputJson, errorJson, steps, clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+        var usageJson = inputTokens + outputTokens > 0 ? JsonSerializer.Serialize(new { inputTokens, outputTokens, totalTokens = inputTokens + outputTokens }) : null;
+        await UpdateAsync(state.Run, state.Workspace, row => !row.IsFinished && row.Rest(resting, outputJson, errorJson, steps, clock.GetUtcNow(), usageJson), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<RunId> CreateAsync(RunRequest request, bool interactive, CancellationToken cancellationToken)
@@ -157,6 +173,12 @@ internal sealed class WorkflowRunService(
                 var context = scope.ServiceProvider.GetRequiredService<AiRuntimeDbContext>();
                 if (!await context.Runs.AnyAsync(row => row.Id == run, cancellationToken).ConfigureAwait(false))
                 {
+                    // A run is admitted once, when it is created; a start of a run that exists re-attaches to it.
+                    if (services.GetService<IRunAdmission>() is { } admission)
+                    {
+                        await admission.AdmitAsync(request, cancellationToken).ConfigureAwait(false);
+                    }
+
                     context.Runs.Add(Run.Create(run, request, interactive, clock.GetUtcNow()));
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
@@ -250,6 +272,17 @@ internal sealed class WorkflowRunService(
             change(row);
             return true;
         }, cancellationToken);
+
+    // How deep the run is among child runs; 0 for a run the service has no row of.
+    private async Task<int> DepthAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        using (WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<AiRuntimeDbContext>();
+            return await context.Runs.Where(row => row.Id == run).Select(row => row.Depth).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     private static WorkspaceId CurrentWorkspace() =>
         WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A run belongs to a workspace: observe, resume or cancel it inside a workspace scope.");

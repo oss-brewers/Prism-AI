@@ -51,7 +51,7 @@ public sealed record InProcessWorkflowHostOptions
 /// </summary>
 internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDisposable
 {
-    private static readonly string[] _resting = ["suspended", "completed", "failed", "cancelled"];
+    private static readonly string[] _resting = ["suspended", "completed", "failed", "cancelled", "expired"];
 
     private readonly IServiceProvider _services;
     private readonly IServiceScopeFactory _scopes;
@@ -216,6 +216,36 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
         if (_segments.TryGetValue(run, out var segment))
         {
             await segment.CancelAsync().ConfigureAwait(false);
+        }
+
+        if (rested is not null)
+        {
+            await NotifyAsync(rested).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ExpireAsync(RunId run, WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        ThrowIfKilled();
+        HostRunState? rested = null;
+        using (WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = _scopes.CreateAsyncScope();
+            var context = Context(scope);
+
+            // Only a run that still waits: a reply that came first has resumed it, and it is no longer suspended.
+            var ended = await context.Database.ExecuteSqlAsync(
+                $"UPDATE runs SET host_state = 'expired' WHERE id = {run.Value} AND workspace_id = {workspace.Value} AND lease_owner IS NULL AND host_state = 'suspended'",
+                cancellationToken).ConfigureAwait(false);
+            if (ended > 0)
+            {
+                await context.Database.ExecuteSqlAsync($"DELETE FROM pending_requests WHERE run_id = {run.Value} AND workspace_id = {workspace.Value} AND answered_at IS NULL", cancellationToken).ConfigureAwait(false);
+                await RunEventStore.AppendAsync(context, run, workspace, new HostEventData(HostEventKinds.RunExpired, null, HostEventMapping.Empty), holder: null, _clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+                await RunChannel.SendAsync(context, RunChannel.Changed(run), cancellationToken).ConfigureAwait(false);
+                _signals.Pulse(run);
+                rested = await StateAsync(context, run, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         if (rested is not null)
@@ -796,6 +826,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
             "completed" => HostRunStatus.Completed,
             "failed" => HostRunStatus.Failed,
             "cancelled" => HostRunStatus.Cancelled,
+            "expired" => HostRunStatus.Expired,
             _ => HostRunStatus.Pending,
         };
     }
