@@ -42,6 +42,8 @@ public static class RunsServiceCollectionExtensions
         services.TryAddSingleton<IWorkflowRunService>(provider => provider.GetRequiredService<WorkflowRunService>());
         services.TryAddSingleton<IWorkflowSource>(provider => provider.GetRequiredService<WorkflowRunService>());
         services.TryAddSingleton<IHostRunObserver>(provider => provider.GetRequiredService<WorkflowRunService>());
+        services.TryAddScoped<IRunQueries, RunQueries>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, DebugSeedNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIntegrationEventMapper, RunEventMapper>());
         services.AddSingleton<CheckpointRetentionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<CheckpointRetentionJob>());

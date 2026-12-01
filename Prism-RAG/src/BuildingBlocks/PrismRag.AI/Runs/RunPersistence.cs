@@ -320,6 +320,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(run => run.HostState).HasMaxLength(20);
         builder.Property(run => run.Trigger).HasMaxLength(50);
         builder.HasIndex(run => new { run.WorkspaceId, run.CreatedAt });
+        builder.HasIndex(run => new { run.WorkspaceId, run.Kind, run.DefinitionRef, run.CreatedAt });
         builder.HasIndex(run => run.ParentRunId).HasFilter("parent_run_id IS NOT NULL");
 
         // What the suspension expiry looks for: runs that wait, oldest first.

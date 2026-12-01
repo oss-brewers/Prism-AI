@@ -8,6 +8,7 @@ using PrismRag.AI.Canvas;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 
 namespace PrismRag.Agents;
@@ -37,6 +38,20 @@ public static class AgentsModule
         services.TryAddScoped<CanvasResourceChecker>();
         services.TryAddScoped<ICanvasResourceChecker>(provider => provider.GetRequiredService<CanvasResourceChecker>());
         services.AddEndpointModule<AgentsEndpointModule>();
+
+        // Runs, sessions and attachments (WP-6.4).
+        services.AddOptions<AgentsOptions>().BindConfiguration(AgentsOptions.Section)
+            .Validate(options => options.HistoryTokenBudget >= 0 && options.AttachmentLifetime > TimeSpan.Zero && options.MaximumAttachmentBytes > 0 && options.RunRetention > TimeSpan.Zero && options.RetentionInterval > TimeSpan.Zero, $"{AgentsOptions.Section}: the history budget is not negative, and the lifetimes, the retention, its interval and the largest attachment are more than zero.")
+            .ValidateOnStart();
+        services.TryAddSingleton<DebugCanvases>();
+        services.AddScoped<AgentRuns>();
+        services.AddScoped<Sessions>();
+        services.AddScoped<Attachments>();
+        services.TryAddScoped<PrismRag.AI.Conversations.IAgentSessionStore, AgentSessionStore>();
+        services.AddIntegrationEventHandler<RunCompleted, RunCompletedRecorder, AgentsDbContext>(RunCompletedRecorder.Consumer);
+        services.AddSingleton<RunHistoryRetentionJob>();
+        services.AddHostedService(provider => provider.GetRequiredService<RunHistoryRetentionJob>());
+        services.AddEndpointModule<RunEndpointModule>();
         return services;
     }
 }

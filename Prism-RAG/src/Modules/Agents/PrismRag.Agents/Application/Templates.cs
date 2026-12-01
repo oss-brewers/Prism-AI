@@ -113,7 +113,9 @@ internal sealed class NodeCatalogHandler(NodeCatalog catalog) : IQueryHandler<No
                 return Task.FromResult<Result<IReadOnlyList<NodeCatalogItem>>>(new ValidationError("kind", "The kind is 'agent' or 'pipeline'."));
         }
 
-        IReadOnlyList<NodeCatalogItem> items = [.. factories.Select(factory => Item(factory.Descriptor)).OrderBy(item => item.TypeId, StringComparer.Ordinal)];
+        IReadOnlyList<NodeCatalogItem> items = [.. factories
+            .Where(factory => !(factory.Descriptor.UiHints.TryGetValue(DebugSeedNodeFactory.HiddenHint, out var hidden) && hidden == "true"))
+            .Select(factory => Item(factory.Descriptor)).OrderBy(item => item.TypeId, StringComparer.Ordinal)];
         return Task.FromResult<Result<IReadOnlyList<NodeCatalogItem>>>(Result.Success(items));
     }
 

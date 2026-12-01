@@ -161,8 +161,8 @@ A message's references and feedback are kept as JSON on the message (WP-4.7): th
 | `agents` ws | `owner_user_id`, `name`, `description`, `kind` (conversational, task, webhook), `sharing_scope`, `tags` text[] (GIN index), `draft` jsonb, `draft_hash`, `published_version` (the number of the version runs use), `next_version`, `deleted_at` | |
 | `agent_versions` ws | `agent_id`, `number` (unique per agent), `name`, `notes`, `definition` jsonb, `definition_hash`, `published_by`, `published_at` | Immutable but for `name`; the published one is not deleted |
 | `agent_templates` | `slug` and `locale` (the key), `title`, `description`, `category`, `kind`, `definition` jsonb | Seeded, global: the migrator's seed `agent-templates` adds and refreshes the templates the build embeds |
-| `agent_sessions` ws | `agent_id`, `user_id` or `external_user`, `title`, `variables` jsonb, `session_state` jsonb, `channel_ref` | |
-| `session_messages` ws | `session_id`, `seq`, `role`, `content`, `attachments`, `run_id` | |
+| `agent_sessions` ws | `agent_id`, `user_id` or `external_user`, `title`, `variables` jsonb, `session_state` jsonb (the framework's state of each agent node, by node), `channel_ref`, `turns`, `next_seq`, `deleted_at` | A user's own; deleted with its messages and attachments |
+| `session_messages` ws | `session_id`, `seq` (unique per session), `role`, `content`, `attachments` uuid[], `run_id` (one message per run and role) | The assistant's message is a run's content events, written when the run ends |
 | `runs` ws | `kind` (agent, pipeline, compile, iteration_child), `definition_ref`, `definition_hash`, `session_id`, `parent_run_id`, `status`, `inputs` jsonb, `outputs` jsonb, `usage` jsonb, `error` jsonb, `step_count`, `depth`, `suspended_at`, `lease_owner`, `lease_until`, `host_state`, `cancel_requested`, `started_at`, `finished_at`, `trigger` | One table for all workflow runs. `status` is the service's projection; `depth` counts the levels of child runs above a run, and `suspended_at` is when it last came to rest suspended, which the suspension limit counts from (WP-6.2); `lease_owner`, `lease_until`, `host_state` (pending, running, suspended, completed, failed, cancelled, expired) and `cancel_requested` are the built-in host's |
 | `run_events` ws (partitioned) | `run_id`, `seq` (unique pair), `type`, `executor_id`, `at`, `data` jsonb | Append-only; the host events of document 04, section 6.7, whose executor id names the node (`<type>:<nodeId>`) |
 | `pending_requests` ws | `run_id`, `request_id`, `port_id`, `kind` (input, approval), `payload` jsonb, `answered_at`, `answer` jsonb | |
@@ -173,7 +173,7 @@ A message's references and feedback are kept as JSON on the message (WP-4.7): th
 | `agent_schedules` ws | `agent_id`, `cron`, `time_zone`, `inputs` jsonb, `next_run_at`, `enabled` | |
 | `mcp_servers` ws | `name`, `transport`, `url`, `headers_secret_ref`, `settings` jsonb, `status` | |
 | `tool_credentials` ws | `name`, `kind`, `secret_ref` | |
-| `attachments` ws | `owner_kind`, `owner_id`, `blob_id`, `name`, `media_type`, `expires_at` | Run and conversation files |
+| `attachments` ws | `owner_kind` (`agent` until a run takes it, then `agent_session`), `owner_id`, `agent_id`, `created_by`, `blob_key`, `name`, `media_type`, `size_bytes`, `expires_at` | Run and conversation files; one no run took expires, one a session keeps goes with the session |
 
 ### 4.8 Workflow checkpoints
 

@@ -288,9 +288,9 @@ internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver 
 
 /// <summary>
 /// Where the canvas of an agent run comes from (<see cref="IRunDefinitionSource"/>): the version whose definition hash the
-/// run was started with, or the draft when that is its hash, for a test run (WP-6.4).
+/// run was started with, or the draft when that is its hash, for a test run, or a node run alone (WP-6.4).
 /// </summary>
-internal sealed class AgentDefinitionSource(IServiceScopeFactory scopes) : IRunDefinitionSource
+internal sealed class AgentDefinitionSource(IServiceScopeFactory scopes, DebugCanvases debugCanvases) : IRunDefinitionSource
 {
     public RunKind Kind => RunKind.Agent;
 
@@ -300,6 +300,11 @@ internal sealed class AgentDefinitionSource(IServiceScopeFactory scopes) : IRunD
         if (!AgentId.TryParse(workflow.DefinitionId, out var agentId))
         {
             return null;
+        }
+
+        if (debugCanvases.Find(workflow.VersionHash) is { } debug)
+        {
+            return debug;
         }
 
         using (WorkspaceScope.Begin(workspace))

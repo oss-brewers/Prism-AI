@@ -208,6 +208,9 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                     b.HasIndex("WorkspaceId", "CreatedAt")
                         .HasDatabaseName("ix_runs_workspace_id_created_at");
 
+                    b.HasIndex("WorkspaceId", "Kind", "DefinitionRef", "CreatedAt")
+                        .HasDatabaseName("ix_runs_workspace_id_kind_definition_ref_created_at");
+
                     b.ToTable("runs", (string)null);
                 });
 

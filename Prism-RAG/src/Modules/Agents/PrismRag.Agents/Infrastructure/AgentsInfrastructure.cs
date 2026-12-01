@@ -24,12 +24,20 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<AgentVersion> Versions => Set<AgentVersion>();
 
     public DbSet<AgentTemplate> Templates => Set<AgentTemplate>();
+
+    public DbSet<AgentSession> Sessions => Set<AgentSession>();
+
+    public DbSet<SessionMessage> Messages => Set<SessionMessage>();
+
+    public DbSet<Attachment> Attachments => Set<Attachment>();
 }
 
-/// <summary>The agents that are not deleted.</summary>
+/// <summary>The agents, and the sessions, that are not deleted.</summary>
 internal static class LiveAgents
 {
     public static IQueryable<Agent> Live(this IQueryable<Agent> agents) => agents.Where(agent => agent.DeletedAt == null);
+
+    public static IQueryable<AgentSession> Live(this IQueryable<AgentSession> sessions) => sessions.Where(session => session.DeletedAt == null);
 }
 
 [EntityConfigurationFor(typeof(AgentsDbContext))]
@@ -85,6 +93,58 @@ internal sealed class AgentTemplateConfiguration : IEntityTypeConfiguration<Agen
         builder.Property(template => template.Category).HasMaxLength(50);
         builder.Property(template => template.Kind).HasMaxLength(20);
         builder.Property(template => template.Definition).HasColumnType("jsonb");
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class AgentSessionConfiguration : IEntityTypeConfiguration<AgentSession>
+{
+    public void Configure(EntityTypeBuilder<AgentSession> builder)
+    {
+        builder.ToTable("agent_sessions");
+        builder.HasKey(session => session.Id);
+        builder.Property(session => session.Id).ValueGeneratedNever();
+        builder.Property(session => session.Title).HasMaxLength(AgentSession.MaximumTitleLength);
+        builder.Property(session => session.ExternalUser).HasMaxLength(200);
+        builder.Property(session => session.ChannelRef).HasMaxLength(200);
+        builder.Property(session => session.Variables).HasColumnType("jsonb");
+        builder.Property(session => session.SessionState).HasColumnType("jsonb");
+        builder.HasIndex(session => new { session.WorkspaceId, session.AgentId, session.UserId, session.UpdatedAt });
+        builder.HasOne<Agent>().WithMany().HasForeignKey(session => session.AgentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class SessionMessageConfiguration : IEntityTypeConfiguration<SessionMessage>
+{
+    public void Configure(EntityTypeBuilder<SessionMessage> builder)
+    {
+        builder.ToTable("session_messages");
+        builder.HasKey(message => message.Id);
+        builder.Property(message => message.Id).ValueGeneratedNever();
+        builder.Property(message => message.Role).HasMaxLength(20);
+        builder.Property(message => message.Attachments).HasColumnType("uuid[]");
+        builder.HasIndex(message => new { message.SessionId, message.Seq }).IsUnique();
+        builder.HasIndex(message => new { message.RunId, message.Role }).IsUnique().HasFilter("run_id IS NOT NULL");
+        builder.HasOne<AgentSession>().WithMany().HasForeignKey(message => message.SessionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
+{
+    public void Configure(EntityTypeBuilder<Attachment> builder)
+    {
+        builder.ToTable("attachments");
+        builder.HasKey(attachment => attachment.Id);
+        builder.Property(attachment => attachment.Id).ValueGeneratedNever();
+        builder.Ignore(attachment => attachment.Session);
+        builder.Property(attachment => attachment.OwnerKind).HasMaxLength(20);
+        builder.Property(attachment => attachment.Name).HasMaxLength(Attachment.MaximumNameLength);
+        builder.Property(attachment => attachment.MediaType).HasMaxLength(200);
+        builder.Property(attachment => attachment.BlobKey).HasMaxLength(1024);
+        builder.HasIndex(attachment => new { attachment.OwnerKind, attachment.OwnerId });
+        builder.HasIndex(attachment => attachment.ExpiresAt).HasFilter("expires_at IS NOT NULL");
     }
 }
 

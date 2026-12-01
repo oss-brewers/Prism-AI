@@ -25,7 +25,9 @@ public sealed class NodeStartedEvent(string NodeId, int Step) : WorkflowEvent(No
 /// <param name="Port">The port it chose.</param>
 /// <param name="Duration">How long it ran.</param>
 /// <param name="Usage">The model tokens it used, when it used a model.</param>
-public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Duration, NodeUsage? Usage = null) : WorkflowEvent(NodeId)
+/// <param name="Inputs">A summary of its resolved inputs for the run's trace, secret values redacted; not a public event's.</param>
+/// <param name="Outputs">A summary of its outputs for the run's trace, secret values redacted; not a public event's.</param>
+public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Duration, NodeUsage? Usage = null, string? Inputs = null, string? Outputs = null) : WorkflowEvent(NodeId)
 {
     /// <summary>The node.</summary>
     public string NodeId { get; } = NodeId;
@@ -38,6 +40,12 @@ public sealed class NodeCompletedEvent(string NodeId, string Port, TimeSpan Dura
 
     /// <summary>The model tokens it used, when it used a model.</summary>
     public NodeUsage? Usage { get; } = Usage;
+
+    /// <summary>A summary of its resolved inputs.</summary>
+    public string? Inputs { get; } = Inputs;
+
+    /// <summary>A summary of its outputs.</summary>
+    public string? Outputs { get; } = Outputs;
 }
 
 /// <summary>A node failed: the run fails with it, unless its error policy handled the failure.</summary>
@@ -488,12 +496,14 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         var variables = new VariableStore(context, _blobs, _run);
         var references = new ReferenceResolver(variables, environment, _placement, _renderer);
         ErrorPolicyOutcome outcome;
+        var resolved = CanvasJson.EmptyObject;
         try
         {
             outcome = await new ErrorPolicyExecutor(_policy, _timeProvider).ExecuteAsync(
                 async (attempt, token) =>
                 {
                     var inputs = _config is { } config ? await references.ResolveValueAsync(config, token).ConfigureAwait(false) : CanvasJson.EmptyObject;
+                    resolved = inputs;
                     return await work(new NodeExecution(this, message, context, variables, references, inputs, attempt, _run), token).ConfigureAwait(false);
                 },
                 cancellationToken).ConfigureAwait(false);
@@ -531,12 +541,16 @@ public abstract class NodeExecutor : Executor<NodeActivation>
             }
         }
 
+        string? outputSummary = null;
         if (outcome.Result.Outputs is { ValueKind: not JsonValueKind.Undefined } outputs)
         {
-            await variables.SetOutputsAsync(NodeId, environment.Redact(outputs), cancellationToken).ConfigureAwait(false);
+            var redacted = environment.Redact(outputs);
+            await variables.SetOutputsAsync(NodeId, redacted, cancellationToken).ConfigureAwait(false);
+            outputSummary = Runs.RunTraceBuilder.Summary(redacted);
         }
 
-        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, _timeProvider.GetElapsedTime(started), outcome.Result.Usage), cancellationToken).ConfigureAwait(false);
+        var inputSummary = Runs.RunTraceBuilder.Summary(environment.Redact(resolved));
+        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, _timeProvider.GetElapsedTime(started), outcome.Result.Usage, inputSummary, outputSummary), cancellationToken).ConfigureAwait(false);
         await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, message.Step + 1), targetId: null, cancellationToken).ConfigureAwait(false);
     }
 

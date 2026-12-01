@@ -142,8 +142,8 @@ The framework's own `TextSearchProvider` covers the simple "search then inject" 
 | Product object | Persistence |
 |---|---|
 | Conversation with a chat assistant | Messages are rows in the Conversations store. `ConversationHistoryProvider` reads the most recent messages within the history budget and appends new ones. The serialized `AgentSession` (provider state only) is stored with the conversation. |
-| Agent session | Messages plus conversation variables; the serialized session is stored with the agent session. |
-| Agent run | A workflow run with its own checkpoint lineage; references the session it belongs to. |
+| Agent session | Messages plus conversation variables; the serialized session of each agent node is stored with the agent session. The Agents module keeps them and offers them to agent nodes as `IAgentSessionStore` (history, session state). A run's input carries the session's recent history within a rough budget (`sys.history`), its turns and its variables (`AgentRunInput`); a conversation variable a run sets is written to the run's events (`ConversationVariableSetEvent`, never a public event), from which the session takes it when the run ends, with the run's content as its next message. |
+| Agent run | A workflow run with its own checkpoint lineage; references the session it belongs to. Its trace is read from its events: each node's start, end, port, tokens and failure, with summaries of its resolved inputs and its outputs that `node.completed` carries for the trace only (secret values redacted, cut to 2,000 characters). A node is run alone (FR-AGT-042) in a canvas that starts at the run service's hidden `debug.seed` node, which writes the values the node reads; such a canvas needs no Begin, and its references may name what it does not hold. |
 
 History is always loaded from Prism-RAG storage, never from provider-side conversation storage, so behaviour is identical across providers.
 

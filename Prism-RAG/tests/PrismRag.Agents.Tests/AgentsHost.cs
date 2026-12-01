@@ -41,7 +41,15 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions { Configure = builder => Stubs(builder.Services) }, TestContext.Current.CancellationToken);
+        _host = await ApiTestHost.StartAsync(
+            server,
+            new ApiTestHostOptions
+            {
+                Configure = builder => Stubs(builder.Services),
+                Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly],
+                Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = PrismRag.Plugins.Parsing.Text.ParsingTextPlugin.PluginId },
+            },
+            TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {
             await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
@@ -74,6 +82,12 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubBeginFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubAgentNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubLoopFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, SayNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, RememberNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, AskNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ApproveNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, WaitNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.AI.Runs.IRunQuota, QueryQuota>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAgentToolProvider, StubToolProvider>());
     }
 
@@ -146,6 +160,96 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         return (body, saved!);
     }
 
+    /// <summary>An agent with the canvas given as its draft, published unless told otherwise.</summary>
+    public static async Task<string> PublishedAgentAsync(PrismRagClient client, string canvas, string sharing = "private", bool publish = true)
+    {
+        var (agent, _) = await AgentAsync(client, sharing: sharing);
+        await SaveDraftAsync(client, agent, canvas);
+        if (publish)
+        {
+            var (status, body, _) = await SendAsync(client, HttpMethod.Post, $"api/v1/agents/{agent}:publish", new { });
+            status.Should().Be(HttpStatusCode.Created, body.ToString());
+        }
+
+        return agent;
+    }
+
+    /// <summary>Sends a request whose answer is a stream of server-sent events, read to its end.</summary>
+    public static async Task<RunStream> StreamAsync(PrismRagClient client, HttpMethod method, string path, object? body = null, string? lastEventId = null)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative))
+        {
+            Content = body switch
+            {
+                null => null,
+                string json => new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+                _ => JsonContent.Create(body),
+            },
+        };
+        if (lastEventId is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Last-Event-ID", lastEventId);
+        }
+
+        using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var run = response.Headers.TryGetValues("X-Run-Id", out var runs) ? runs.First() : null;
+        var session = response.Headers.TryGetValues("X-Session-Id", out var sessions) ? sessions.First() : null;
+        return new RunStream(response.StatusCode, response.Content.Headers.ContentType?.MediaType, text, Events(text), run, session);
+    }
+
+    /// <summary>The events of a stream of server-sent events.</summary>
+    public static IReadOnlyList<StreamedEvent> Events(string text)
+    {
+        var events = new List<StreamedEvent>();
+        foreach (var block in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            string? id = null;
+            string? type = null;
+            var data = new System.Text.StringBuilder();
+            foreach (var line in block.Split('\n'))
+            {
+                if (line.StartsWith("id: ", StringComparison.Ordinal))
+                {
+                    id = line[4..];
+                }
+                else if (line.StartsWith("event: ", StringComparison.Ordinal))
+                {
+                    type = line[7..];
+                }
+                else if (line.StartsWith("data: ", StringComparison.Ordinal))
+                {
+                    data.Append(line[6..]);
+                }
+            }
+
+            if (type is not null)
+            {
+                events.Add(new StreamedEvent(long.Parse(id!, System.Globalization.CultureInfo.InvariantCulture), type, JsonDocument.Parse(data.ToString()).RootElement.Clone()));
+            }
+        }
+
+        return events;
+    }
+
+    /// <summary>Waits until the run's status is the one given.</summary>
+    public static async Task<JsonElement> UntilStatusAsync(PrismRagClient client, string agent, string run, params string[] statuses)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            var (_, body, _) = await SendAsync(client, HttpMethod.Get, $"api/v1/agents/{agent}/runs/{run}");
+            if (statuses.Contains(body.GetProperty("status").GetString()))
+            {
+                return body;
+            }
+
+            waited.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(30), $"the run becomes {string.Join(" or ", statuses)}; it is {body}");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>Creates a dataset as the client, shared with the workspace or private.</summary>
     public static async Task<(string Id, string Name)> DatasetAsync(PrismRagClient client, string sharing = "workspace")
     {
@@ -155,3 +259,25 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         return (body.GetProperty("id").GetString()!, name);
     }
 }
+
+/// <summary>Refuses a run whose message is <see cref="Refused"/>, as a workspace past a quota would.</summary>
+internal sealed class QueryQuota : PrismRag.AI.Runs.IRunQuota
+{
+    public const string Refused = "over the quota";
+
+    public ValueTask<string?> RefusalAsync(PrismRag.AI.Runs.RunRequest request, CancellationToken cancellationToken) =>
+        new(request.Input.TryGetProperty("query", out var query) && query.GetString() == Refused ? "The workspace is past its run quota." : null);
+}
+
+/// <summary>A stream of a run's events, read to its end.</summary>
+public sealed record RunStream(HttpStatusCode Status, string? MediaType, string Text, IReadOnlyList<StreamedEvent> Events, string? Run, string? Session)
+{
+    /// <summary>The text of the run's content events.</summary>
+    public string Content => string.Concat(Events.Where(found => found.Type == "content.delta").Select(found => found.Data.GetProperty("data").GetProperty("text").GetString()));
+
+    /// <summary>The types of the events, in order.</summary>
+    public IReadOnlyList<string> Types => [.. Events.Select(found => found.Type)];
+}
+
+/// <summary>One server-sent event: its id, its type, and its data, a run event.</summary>
+public sealed record StreamedEvent(long Id, string Type, JsonElement Data);

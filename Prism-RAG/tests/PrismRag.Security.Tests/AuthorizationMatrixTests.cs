@@ -165,6 +165,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     var path = RouteValue().Replace(route.Pattern.Replace("{agentId}", agent, StringComparison.Ordinal), match => match.Groups["name"].Value switch
                     {
                         "number" => "1",
+                        "sessionId" or "attachmentId" => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch

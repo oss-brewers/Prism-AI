@@ -29,6 +29,36 @@ public static class AgentsErrors
 
     /// <summary>An import of a document that is not an export of an agent.</summary>
     public const string ImportInvalid = "agent.import_invalid";
+
+    /// <summary>A run of the published version of an agent that has none.</summary>
+    public const string NotPublished = "agent.not_published";
+
+    /// <summary>A run's input does not fit Begin's form; <c>errors</c> names the fields.</summary>
+    public const string InputsInvalid = "agent.inputs_invalid";
+
+    /// <summary>No such run of the agent, or the caller cannot see it.</summary>
+    public const string RunNotFound = "agent.run_not_found";
+
+    /// <summary>A reply to a request the run is not waiting for: answered already, or never asked.</summary>
+    public const string RequestNotPending = "agent.request_not_pending";
+
+    /// <summary>A reply that does not fit the request; <c>errors</c> says why.</summary>
+    public const string ReplyInvalid = "agent.reply_invalid";
+
+    /// <summary>A reply to, or the cancellation of, a run someone else started.</summary>
+    public const string RunNotYours = "agent.run_not_yours";
+
+    /// <summary>No such session of the agent, or it is someone else's.</summary>
+    public const string SessionNotFound = "agent.session_not_found";
+
+    /// <summary>No such attachment, or it is someone else's.</summary>
+    public const string AttachmentNotFound = "agent.attachment_not_found";
+
+    /// <summary>An attachment no parser reads.</summary>
+    public const string AttachmentUnreadable = "agent.attachment_unreadable";
+
+    /// <summary>A debug run of a node the draft does not have.</summary>
+    public const string NodeNotFound = "agent.node_not_found";
 }
 
 /// <summary>The kinds of resource of the Agents module, by which a route asks for its permission.</summary>
@@ -249,3 +279,162 @@ public sealed record NodeCatalogItem(
 /// <param name="HasSideEffects">Whether it changes something outside the run.</param>
 /// <param name="RequiresApprovalByDefault">Whether a call waits for a person's approval unless the node says otherwise.</param>
 public sealed record ToolCatalogItem(string Name, string Description, JsonElement ParameterSchema, JsonElement SettingsSchema, IReadOnlyList<string> CredentialKinds, bool HasSideEffects, bool RequiresApprovalByDefault);
+
+/// <summary>A run of an agent to start (FR-AGT-040): a message or a task's form, in a session, of the published version or, to test, the draft.</summary>
+public sealed record StartRunRequest
+{
+    /// <summary>The user's message, for a conversational agent.</summary>
+    public string? Query { get; init; }
+
+    /// <summary>The values of Begin's form, by field name.</summary>
+    public JsonElement? Inputs { get; init; }
+
+    /// <summary>The session to continue; a new one when none.</summary>
+    public Guid? Session { get; init; }
+
+    /// <summary><c>published</c> (the default) or <c>test</c>, which runs the draft and needs the right to edit the agent.</summary>
+    public string? Mode { get; init; }
+
+    /// <summary>The attachments the run is given as <c>sys.files</c>.</summary>
+    public IReadOnlyList<Guid>? Files { get; init; }
+
+    /// <summary>Whether the events are streamed (the default) or the run is answered once it rests.</summary>
+    public bool Stream { get; init; } = true;
+}
+
+/// <summary>A run of an agent (FR-AGT-040…042).</summary>
+/// <param name="Id">The run.</param>
+/// <param name="Status"><c>queued</c>, <c>running</c>, <c>suspended</c>, <c>succeeded</c>, <c>failed</c>, <c>cancelled</c> or <c>expired</c>.</param>
+/// <param name="Session">The session it belongs to.</param>
+/// <param name="Mode"><c>published</c> or <c>test</c>.</param>
+/// <param name="VersionHash">The definition hash of the canvas it runs.</param>
+/// <param name="CreatedAt">When it was started.</param>
+/// <param name="FinishedAt">When it ended.</param>
+/// <param name="Steps">The node activations it took.</param>
+public sealed record RunDto(RunId Id, string Status, Guid? Session, string Mode, string VersionHash, DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt, int Steps)
+{
+    /// <summary>Its outputs, once it succeeded.</summary>
+    public JsonElement? Outputs { get; init; }
+
+    /// <summary>Why it failed, as problem details.</summary>
+    public JsonElement? Error { get; init; }
+
+    /// <summary>The model tokens it used.</summary>
+    public JsonElement? Usage { get; init; }
+
+    /// <summary>The text of its answer, for a run that rested.</summary>
+    public string? Content { get; init; }
+}
+
+/// <summary>An event of a run, as a stream carries it (document 05 of the product specification, section 4.2).</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Sequence">Its position in the run's stream, which <c>Last-Event-ID</c> resumes after.</param>
+/// <param name="At">When it happened.</param>
+/// <param name="Type">Its type, such as <c>node.completed</c>.</param>
+/// <param name="NodeId">The node it concerns.</param>
+/// <param name="Data">What it carries.</param>
+public sealed record RunEventDto(RunId Run, long Sequence, DateTimeOffset At, string Type, string? NodeId, JsonElement Data);
+
+/// <summary>An answer to a run's request for input (FR-AGT-049).</summary>
+/// <param name="RequestId">The request, from <c>input.requested</c>.</param>
+/// <param name="Payload">The answer: text, or the values of the form asked for.</param>
+public sealed record RespondToRunRequest(string RequestId, JsonElement Payload);
+
+/// <summary>An answer to a run's request for approval (FR-AGT-050).</summary>
+/// <param name="RequestId">The request, from <c>approval.requested</c>.</param>
+/// <param name="Approved">Whether it is approved.</param>
+public sealed record ApproveRunRequest(string RequestId, bool Approved)
+{
+    /// <summary>Why, for the run's record.</summary>
+    public string? Reason { get; init; }
+}
+
+/// <summary>A node of the draft run alone (FR-AGT-042), with the values its references read.</summary>
+public sealed record DebugNodeRequest
+{
+    /// <summary>The outputs of the nodes it reads, by node id.</summary>
+    public JsonElement? Nodes { get; init; }
+
+    /// <summary>The system variables it reads, such as <c>query</c>.</summary>
+    public JsonElement? Sys { get; init; }
+
+    /// <summary>The conversation variables it reads.</summary>
+    public JsonElement? Conv { get; init; }
+}
+
+/// <summary>What a node run alone did.</summary>
+/// <param name="Run">The run it was.</param>
+/// <param name="Status">How the run rested.</param>
+/// <param name="Outputs">The node's outputs.</param>
+/// <param name="Events">The run's events.</param>
+public sealed record DebugNodeResponse(RunId Run, string Status, JsonElement? Outputs, IReadOnlyList<RunEventDto> Events);
+
+/// <summary>One node activation of a run's trace (FR-AGT-041).</summary>
+/// <param name="NodeId">The node.</param>
+/// <param name="Step">The run's step it was.</param>
+/// <param name="Status"><c>running</c>, <c>waiting</c>, <c>completed</c> or <c>failed</c>.</param>
+/// <param name="StartedAt">When it began.</param>
+/// <param name="FinishedAt">When it ended.</param>
+/// <param name="DurationMs">How long it ran.</param>
+/// <param name="Port">The port it continued on.</param>
+/// <param name="Inputs">A summary of its resolved inputs.</param>
+/// <param name="Outputs">A summary of its outputs.</param>
+/// <param name="Usage">Its model tokens.</param>
+/// <param name="Error">Its failure.</param>
+public sealed record TraceEntryDto(string NodeId, int Step, string Status, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, double? DurationMs, string? Port, string? Inputs, string? Outputs, JsonElement? Usage, JsonElement? Error);
+
+/// <summary>A run's trace: its node activations in the order they started.</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Status">Where it stands.</param>
+/// <param name="Nodes">The activations.</param>
+public sealed record RunTraceDto(RunId Run, string Status, IReadOnlyList<TraceEntryDto> Nodes);
+
+/// <summary>A session of an agent (FR-AGT-046): a user's conversation with it, and the variables its runs keep.</summary>
+/// <param name="Id">The session.</param>
+/// <param name="Title">Its title.</param>
+/// <param name="Variables">Its conversation variables.</param>
+/// <param name="Turns">The runs it had.</param>
+/// <param name="CreatedAt">When it began.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record SessionDto(Guid Id, string Title, JsonElement Variables, int Turns, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+
+/// <summary>A message of a session.</summary>
+/// <param name="Seq">Its place in the session.</param>
+/// <param name="Role"><c>user</c> or <c>assistant</c>.</param>
+/// <param name="Content">What was said.</param>
+/// <param name="Run">The run it belongs to.</param>
+/// <param name="Attachments">The attachments it carried.</param>
+/// <param name="CreatedAt">When it was said.</param>
+public sealed record SessionMessageDto(int Seq, string Role, string Content, RunId? Run, IReadOnlyList<Guid> Attachments, DateTimeOffset CreatedAt);
+
+/// <summary>A session with its messages.</summary>
+/// <param name="Session">The session.</param>
+/// <param name="Messages">Its messages, oldest first.</param>
+public sealed record SessionDetailDto(SessionDto Session, IReadOnlyList<SessionMessageDto> Messages);
+
+/// <summary>A session to begin.</summary>
+public sealed record CreateSessionRequest
+{
+    /// <summary>Its title.</summary>
+    public string? Title { get; init; }
+}
+
+/// <summary>A new title of a session.</summary>
+/// <param name="Title">The title.</param>
+public sealed record RenameSessionRequest(string Title);
+
+/// <summary>A file given to an agent's runs (FR-AGT-054): kept with its session, never added to a dataset.</summary>
+/// <param name="Id">The attachment.</param>
+/// <param name="Name">The file's name.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="SizeBytes">Its length.</param>
+/// <param name="Session">The session it is kept with; none until a run takes it.</param>
+/// <param name="CreatedAt">When it was uploaded.</param>
+/// <param name="ExpiresAt">When it is removed, unless a session keeps it.</param>
+public sealed record AttachmentDto(Guid Id, string Name, string MediaType, long SizeBytes, Guid? Session, DateTimeOffset CreatedAt, DateTimeOffset? ExpiresAt);
+
+/// <summary>The text of an attachment, parsed on demand.</summary>
+/// <param name="Id">The attachment.</param>
+/// <param name="Parser">The parser that read it.</param>
+/// <param name="Text">Its text.</param>
+public sealed record AttachmentTextDto(Guid Id, string Parser, string Text);

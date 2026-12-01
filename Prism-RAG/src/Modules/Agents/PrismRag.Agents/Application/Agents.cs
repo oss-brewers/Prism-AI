@@ -92,6 +92,9 @@ internal static class Agents
     public static Result<SharingScope?> ScopeOf(string? text) =>
         text is null ? (SharingScope?)null : SharingScopes.Parse(text).Map(scope => (SharingScope?)scope);
 
+    /// <summary>An empty JSON object.</summary>
+    public static JsonElement EmptyObject { get; } = Json("{}");
+
     public static JsonElement Json(string text)
     {
         using var document = JsonDocument.Parse(text);

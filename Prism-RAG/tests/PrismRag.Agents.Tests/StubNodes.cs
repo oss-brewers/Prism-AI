@@ -2,12 +2,14 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
+using PrismRag.AI.Canvas;
 
 namespace PrismRag.Agents.Tests;
 
 /// <summary>
-/// A Begin that takes the agent modes, standing in for the agent Begin of WP-6.5: the shared Begin the Ingestion module
-/// registers has no configuration.
+/// A Begin that takes the agent modes and a form, standing in for the agent Begin of WP-6.5: the shared Begin the
+/// Ingestion module registers has no configuration. It seeds <c>sys</c> and <c>conv</c> from the run's input and writes
+/// what it was given as its outputs.
 /// </summary>
 internal sealed class StubBeginFactory : IWorkflowNodeFactory
 {
@@ -16,13 +18,40 @@ internal sealed class StubBeginFactory : IWorkflowNodeFactory
         TypeId = "begin",
         DisplayName = "Begin",
         Category = NodeCategory.Shared,
-        ConfigSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"mode":{"type":"string"}}}"""),
+        ConfigSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"mode":{"type":"string"},"inputs":{"type":"array"}}}"""),
         Outputs = [new NodePort("default", "message")],
+        OutputValues = [new NodeValue("query"), new NodeValue("inputs"), new NodeValue("files"), new NodeValue("history"), new NodeValue("turns"), new NodeValue("conv")],
     };
 
     public ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
 
-    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => throw new NotSupportedException("The stub is not run.");
+    public ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => new Executor(context.ExecutorId, node, context.Services);
+
+    private sealed class Executor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node, services)
+    {
+        protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
+        {
+            var input = AgentRunInput.From(await execution.Context.ReadStateAsync<System.Text.Json.JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken));
+            await execution.Variables.SetAsync(VariableScopes.System, "query", System.Text.Json.JsonSerializer.SerializeToElement(input.Query ?? string.Empty), cancellationToken);
+            if (input.Variables.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var variable in input.Variables.EnumerateObject())
+                {
+                    await execution.Variables.SetAsync(VariableScopes.Conversation, variable.Name, variable.Value, cancellationToken);
+                }
+            }
+
+            return NodeResult.WithOutputs(new
+            {
+                query = input.Query,
+                inputs = input.Inputs,
+                files = input.Files.Select(file => file.Name).ToList(),
+                history = input.History.Select(message => $"{message.Role}:{message.Content}").ToList(),
+                turns = input.ConversationTurns,
+                conv = input.Variables,
+            });
+        }
+    }
 }
 
 /// <summary>An agent node whose configuration names a model, datasets, tools and a credential, as the real one will.</summary>

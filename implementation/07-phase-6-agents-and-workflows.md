@@ -164,14 +164,14 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Type | Responsibility |
 |---|---|
-| `AgentSession` (aggregate) → `SessionMessage` | Conversation variables, serialized framework session state, messages; implements `IConversationHistoryReader` for agents |
-| `StartRunCommand` | Resolves definition (published, or draft for test runs with `mode=test`), validates Begin inputs, admission, creates or continues the session, starts through `IWorkflowRunService` |
-| `RespondToRunCommand`, `ApproveToolCallCommand`, `CancelRunCommand` | Suspension replies and cancellation |
-| `DebugNodeCommand` | Compiles a single-node workflow with supplied inputs and runs it |
-| `RunQueries` | List runs (status, date), get run, get trace (node tree from `run_events`), observe events |
-| `AttachmentService` | Run and session file uploads; on-demand parsing through `ParserSelector`; expiry with the session |
-| `RunHistoryRetentionJob` | Retention of runs, events and attachments |
-| Endpoints | `POST /agents/{id}/runs` (SSE), `GET /agents/{id}/runs`, `GET …/runs/{runId}`, `GET …/runs/{runId}/events` (SSE resume), `GET …/runs/{runId}/trace`, `POST …/runs/{runId}/responses`, `POST …/runs/{runId}/approvals`, `POST …/runs/{runId}:cancel`, `POST /agents/{id}/nodes/{nodeId}:debug`, `/agents/{id}/sessions…`, `/agents/{id}/attachments` |
+| `AgentSession` (aggregate) → `SessionMessage` | Conversation variables, serialized framework session state, messages; offered to agent nodes as `IAgentSessionStore` (`PrismRag.AI`: history and session state, by session) |
+| `AgentRuns.StartAsync` | Resolves definition (published, or draft for test runs with `mode=test`), validates Begin inputs (`BeginInputForm`), creates or continues the session, writes the user's message, admission, starts through `IWorkflowRunService` with an `AgentRunInput` |
+| `AgentRuns.ReplyAsync`, `CancelAsync`, `RecordAsync`; `RunCompletedRecorder` | Suspension replies and cancellation; a run that ends writes its content and conversation variables to its session, when its stream ends or from `RunCompleted` |
+| `AgentRuns.DebugAsync` | Runs one node of the draft after `debug.seed` (`PrismRag.AI`), which writes the supplied node outputs and `sys` and `conv` values |
+| `IRunQueries` (`PrismRag.AI`) | List runs (status, date, session), get run (its status from the host while the row lags), get trace and transcript from the host's events, delete finished runs |
+| `Attachments` | Run and session file uploads (the body is the file, its name in the query); on-demand parsing through `ParserSelector`; removed with the session, or when it expires untaken |
+| `RunHistoryRetentionJob` | Retention of runs, events and attachments (`PrismRag:Agents`), on hosts with the `runs` role |
+| Endpoints | `POST /agents/{id}/runs` (SSE), `GET /agents/{id}/runs`, `GET …/runs/{runId}`, `GET …/runs/{runId}/events` (SSE resume), `GET …/runs/{runId}/trace`, `POST …/runs/{runId}/responses`, `POST …/runs/{runId}/approvals`, `POST …/runs/{runId}:cancel`, `POST /agents/{id}/nodes/{nodeId}:debug`, `/agents/{id}/sessions…`, `/agents/{id}/attachments…` (with `…/{attachmentId}/text`) |
 
 **Tests** — `PrismRag.Agents.Tests`
 
@@ -184,7 +184,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `DebugNodeTests` | Component | node runs alone with supplied inputs and returns outputs and events |
 | `TraceTests` | Component | trace tree reconstructs node order, timings, inputs and outputs summaries from events |
 | `AttachmentTests` | Component | file available as `sys.files` · parsed on demand · not added to any dataset · removed with the session |
-| `RunObserveTests` | Component | observer reconnect with last event id receives only later events · observer detaching does not cancel the run |
+| `RunObserveTests` | Component | observer reconnect with last event id receives only later events · observer detaching does not cancel the run · runs listed by status, a member sees their own |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`
 

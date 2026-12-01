@@ -128,6 +128,12 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         return $"{node.Type}:{node.Id}";
     }
 
+    // The issues a node run alone does not have, as the values its references read are given.
+    private static readonly HashSet<string> _excusedAlone = new(StringComparer.Ordinal)
+    {
+        CanvasIssueCodes.BeginMissing, CanvasIssueCodes.ReferenceUnknown, CanvasIssueCodes.ReferenceNotUpstream, CanvasIssueCodes.ReferenceOutputMissing, CanvasIssueCodes.ReferenceTypeMismatch,
+    };
+
     /// <summary>Validates and compiles a canvas.</summary>
     /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
     public CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services) => Compile(document, workspace, services, forRun: false, run: null);
@@ -145,7 +151,10 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(services);
-        var errors = _validator.Validate(document).Where(issue => issue.Severity == IssueSeverity.Error).ToList();
+        // A node run alone (FR-AGT-042) starts at debug.seed, which writes the values the node reads: its canvas has no
+        // Begin, and its references may name the nodes and variables of the canvas it was taken from.
+        var alone = document.Nodes.Count > 0 && document.Nodes[0].Type == DebugSeedNodeFactory.TypeId;
+        var errors = _validator.Validate(document).Where(issue => issue.Severity == IssueSeverity.Error && !(alone && _excusedAlone.Contains(issue.Code))).ToList();
         if (errors.Count > 0)
         {
             throw new CanvasValidationException(errors);
@@ -154,7 +163,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         var compilation = new Compilation(catalog, document, workspace, services, run);
         var root = new Placement(null, null);
         var bindings = compilation.CreateBindings(document.Graph, root);
-        var begin = document.Nodes.Single(node => node.Type == PipelineNodeTypes.Begin);
+        var begin = alone ? document.Nodes[0] : document.Nodes.Single(node => node.Type == PipelineNodeTypes.Begin);
         ExecutorBinding input = new RunInputExecutor();
         var builder = new WorkflowBuilder(forRun ? input : bindings[begin.Id]);
         compilation.Wire(builder, document.Graph, bindings, root, entries =>

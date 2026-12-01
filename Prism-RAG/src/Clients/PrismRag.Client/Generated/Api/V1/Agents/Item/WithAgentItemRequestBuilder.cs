@@ -3,7 +3,11 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Attachments;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Draft;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Runs;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Tags;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Versions;
 using PrismRag.Client.Generated.Models;
@@ -20,10 +24,30 @@ namespace PrismRag.Client.Generated.Api.V1.Agents.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAgentItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The attachments property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Attachments.AttachmentsRequestBuilder Attachments
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Attachments.AttachmentsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The draft property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Draft.DraftRequestBuilder Draft
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Draft.DraftRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The nodes property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes.NodesRequestBuilder Nodes
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes.NodesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The runs property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Runs.RunsRequestBuilder Runs
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Runs.RunsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The sessions property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions.SessionsRequestBuilder Sessions
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions.SessionsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The tags property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Tags.TagsRequestBuilder Tags

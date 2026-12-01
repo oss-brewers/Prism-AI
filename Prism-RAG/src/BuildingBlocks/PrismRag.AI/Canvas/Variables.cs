@@ -331,6 +331,12 @@ public sealed class VariableStore
         }
 
         await _context.QueueStateUpdateAsync(key, envelope, scope, cancellationToken).ConfigureAwait(false);
+
+        // A conversation variable outlives the run in its session, which learns it from the run's events.
+        if (scope == VariableScopes.Conversation)
+        {
+            await _context.AddEventAsync(new ConversationVariableSetEvent(key, value.Clone()), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The outputs of a node that ran, or null.</summary>

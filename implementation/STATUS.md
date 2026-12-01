@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 2 | 1 | 0 | 0 | 15 |
+| 6 — Agents and Workflows | R3 | 18 | 2 | 2 | 0 | 0 | 14 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **17** | **58** | **0** | **0** | **56** |
+| **Total** |  | **131** | **17** | **59** | **0** | **0** | **55** |
 <!-- summary:end -->
 
 ## Work packages
@@ -154,7 +154,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.1 | Compiler completion: variables, templates, routing, containers | XL | 3.5 | Done | 2026-11-30 | 2026-11-30 | The WP-6.1 commit on master; every agent-kind rule has a checklist item with its node id and a stable code; see the record |
 | 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 | In review | 2026-11-30 |  | Complete; waits for WP-3.6. The WP-6.2 commit on master; exit criterion 2 holds with scripted nodes; see the record |
 | 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Done | 2026-11-30 | 2026-12-01 | The WP-6.3 commit on master; agents pass the authorization matrix and the isolation suite; see the record |
-| 6.4 | Sessions and run API | L | 6.2, 6.3 | Not started |  |  |  |
+| 6.4 | Sessions and run API | L | 6.2, 6.3 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.4 commit on master; an API client starts, observes, answers and cancels runs of a published agent; see the record |
 | 6.5 | Nodes: flow and data | L | 6.1 | Not started |  |  |  |
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | Not started |  |  |  |
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.4 — Sessions and run API
+
+**State on 2026-12-01:** complete; waits for WP-6.2, which waits for WP-3.6. An API client starts, observes, answers and cancels runs of any published agent (exit criterion of the package), with scripted nodes in place of those of WP-6.5 and WP-6.6.
+
+| Delivered | Where |
+|---|---|
+| `AgentRuns`: start (published, or the draft in test mode), Begin's form checked, the session continued or begun, the user's message, admission (429), events as server-sent events with `X-Run-Id` and `X-Session-Id`; observe after `Last-Event-ID`; reply and approve (409 for a request not pending, 403 for someone else's run); cancel; list, get and trace; a node run alone; a run that ends recorded in its session | `src/Modules/Agents/PrismRag.Agents/Application/Runs.cs`, `Endpoints/RunEndpoints.cs` |
+| `AgentSession`, `SessionMessage`, `Attachment`; the tables `agent_sessions`, `session_messages` and `attachments` with row-level security; migration `Sessions` | `Domain/Sessions.cs`, `Infrastructure`, `PrismRag.Infrastructure.Migrations.Postgres/Migrations/Agents` |
+| `Sessions`, `AgentSessionStore` (`IAgentSessionStore`), `Attachments` (upload, on-demand text through `ParserSelector`, removal), `RunCompletedRecorder`, `RunHistoryRetentionJob`, `AgentsOptions` (`PrismRag:Agents`) | `Application/Sessions.cs`, `AgentsOptions.cs` |
+| `PrismRag.AI`: `AgentRunInput`, `BeginInputForm`, `ConversationVariableSetEvent` (written when a `conv` variable is set), `DebugSeedNodeFactory` (`debug.seed`, hidden), the compiler's node run alone, `NodeCompletedEvent.Inputs` and `Outputs` summaries, `IRunQueries` with `RunTraceBuilder` (the run's status from the host while its row lags), `IAgentSessionStore`; the AI runtime's migration `RunsByDefinition` | `src/BuildingBlocks/PrismRag.AI` |
+| Design 02 section 4.7, design 04 section 3.3; the plan; the traceability matrix; the isolation seeders of `agent_sessions`, `session_messages` and `attachments`; the OpenAPI description and both clients | `design/`, `implementation/`, `tests/PrismRag.Security.Tests`, `openapi/v1.json`, `src/Clients` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `StartRunTests`, `SessionTests`, `RespondTests`, `CancelTests`, `DebugNodeTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests` (Component, scripted nodes), with `RunGuardTests` (Component) and `RunPartsTests` (Unit) beside them: the 86 tests of `PrismRag.Agents.Tests` pass |
+| Done when | `StartRunTests`, `RespondTests`, `CancelTests` and `RunObserveTests` start, observe, answer, approve and cancel runs of published agents through the API alone |
+| `verify`, every tier, the coverage gate | All pass: 3,444 unit, 729 component, 1,175 conformance, 163 integration, 19 end-to-end, 15 security and 8 browser tests, the release check and the architecture tests (the tests added after the full run pass in their own tiers). Coverage: `PrismRag.Agents` 98.05 % of lines and 94.14 % of branches, `PrismRag.AI` 96.52 % and 90.69 %; the changed lines against WP-6.3, 97.66 %. The first run found `PrismRag.Agents` at 92.51 % of lines and `PrismRag.AI` at 89.58 % of branches, which the guard and part tests now cover; a template of the AI tests ran past its 2,000 ms limit under the full run's load and passes alone |
+
+**Found on the way.** The trace and the transcript read the run tables at first, and found nothing: the test host's workflow host is the in-memory one, whose events never reach `run_events`, so they read the host. The test of the retention found that it saw no run and no attachment: a system scope also needs `AcrossWorkspaces()`. A canvas that ran a node alone failed the compiler's validation for want of a Begin and of the nodes its references name.
 
 ### WP-6.3 — Agent definitions, versions, publishing and templates
 
@@ -2425,3 +2445,15 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 6.3 | `agents.avatar_blob`, `agents.published_version_id` | No avatar; `published_version` holds the number of the version runs use, with `next_version` | No requirement asks for an agent's avatar; a version is named by its number in every route |
 | 2026-11-30 | 6.3 | (not in the plan) | A key reads agents and the catalogues with `agents:run` and authors them with `admin` | There is no key scope for authoring agents |
 | 2026-11-30 | 6.3 | (not in the plan) | `PUT /agents/{agentId}/tags` | FR-AGT-006 asks for tags; the plan lists `SetTagsCommand` without a route |
+| 2026-12-01 | 6.4 | `AgentSession` implements `IConversationHistoryReader` | `IAgentSessionStore` in `PrismRag.AI` (history and the framework's state, by session) | The reader is keyed by a conversation of the Conversations module; a session is the Agents module's, and the agent nodes (WP-6.6) need its state as well as its history |
+| 2026-12-01 | 6.4 | `RunQueries` in the Agents module; the trace a node tree from `run_events` | `IRunQueries` in `PrismRag.AI`, the events read from the workflow host; the trace a list of node activations in order, a node in a loop once a round | The run tables are the AI runtime's and internal to it; reading the host keeps the trace right on any host (the tests run on the in-memory one). The events carry no nesting to build a tree from |
+| 2026-12-01 | 6.4 | `StartRunCommand`, `RespondToRunCommand`, `ApproveToolCallCommand`, `CancelRunCommand`, `DebugNodeCommand` | `AgentRuns` with methods of those names' work | A run answers with a stream of events, which the dispatcher's results do not carry |
+| 2026-12-01 | 6.4 | (not in the plan) | `debug.seed`, a hidden node of the run service, and the compiler's node run alone: no Begin, and references to what the canvas does not hold | A node's inputs are its configuration's references, so a node run alone is given the values they read |
+| 2026-12-01 | 6.4 | (not in the plan) | `NodeCompletedEvent.Inputs` and `Outputs`, summaries for the trace that no public event carries | FR-AGT-041 asks for the inputs and outputs of each node, which the events did not hold |
+| 2026-12-01 | 6.4 | (not in the plan) | `ConversationVariableSetEvent`, written when a conversation variable is set; the session keeps the last value of each | A session's variables outlive its runs, and a run's state is the host's |
+| 2026-12-01 | 6.4 | (WP-6.2's known limitation) | A run's status is the host's while its row reads queued or running | The row is written after the host's stream ends, so a client that read the run at once saw it running |
+| 2026-12-01 | 6.4 | `RespondTests`: a reply to an answered request ignored | It answers 409 `agent.request_not_pending`, and the run is unchanged | A client is told its reply did nothing |
+| 2026-12-01 | 6.4 | (WP-6.5: Begin validates its form) | `BeginInputForm` in `PrismRag.AI` checks a run's input before it starts; WP-6.5's Begin uses it | A missing input answers 400 before a run is created |
+| 2026-12-01 | 6.4 | (not in the plan) | An attachment is the request's body, its name in the query; it is the uploader's, the session of the run that takes it keeps it, and an untaken one expires after a day | A run takes files by id; a file in a session is the session user's |
+| 2026-12-01 | 6.4 | (not in the plan) | A run is its session's user's; whoever may edit the agent sees and cancels every run, and runs its draft or one node | Runs hold what users asked |
+| 2026-12-01 | 6.4 | History budget | A run's `sys.history` keeps to `PrismRag:Agents:HistoryTokenBudget` (4,000) counted at four characters a token | The model's tokenizer is the agent node's (WP-6.6), which reads the history through `IAgentSessionStore` |

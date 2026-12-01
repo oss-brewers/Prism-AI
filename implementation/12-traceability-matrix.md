@@ -153,7 +153,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-021, 030 | 6.8 | `HttpRequestNodeTests`, `<Tool>Conformance` |
 | FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleRunnerTests` |
 | FR-AGT-029 | 7.8 | `MemoryNodesConformance` |
-| FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events) | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `TraceTests`, `AttachmentTests` |
+| FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events) | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `RespondTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests` |
 | FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |
 | FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
 | FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests`, `NodeErrorPolicyTests`, `CanvasCompilerRoutingTests` |
