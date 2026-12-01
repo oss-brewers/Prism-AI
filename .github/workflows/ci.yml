@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
           docker system prune --all --force || true
-          df -h /
+          df -h
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
@@ -88,6 +88,16 @@ jobs:
           # The commit to measure changed-line coverage against: the base of a pull request, or the commit
           # that master pointed to before this push.
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+      # Where the disk went, when the run fails: the runner has run out of space twice (2026-12-01).
+      - name: Disk usage
+        if: failure()
+        shell: bash
+        working-directory: .
+        run: |
+          df -h
+          sudo du -xsh "$GITHUB_WORKSPACE"/Prism-RAG/* "$GITHUB_WORKSPACE"/.nuget /tmp /var/lib/docker 2>/dev/null | sort -h | tail -25 || true
+          docker system df || true
 
       - name: Comment the coverage table on the pull request
         if: always() && github.event_name == 'pull_request' && hashFiles('Prism-RAG/artifacts/coverage/gate.md') != ''
