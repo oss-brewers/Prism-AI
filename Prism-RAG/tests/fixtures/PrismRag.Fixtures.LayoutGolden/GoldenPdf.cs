@@ -74,8 +74,9 @@ public static class GoldenPdf
     internal static List<RegionTruth> DrawSlide(SKCanvas canvas, IReadOnlyList<string> deck, SKTypeface regular, SKTypeface boldFace, SKPaint ink)
     {
         canvas.Clear(SKColors.White);
-        using var title = new SKFont(boldFace, 30);
-        using var body = new SKFont(regular, 18);
+        // Unhinted linear metrics, as the page set measures, so that the slides are the same on every platform.
+        using var title = new SKFont(boldFace, 30) { Subpixel = true, Hinting = SKFontHinting.None, LinearMetrics = true };
+        using var body = new SKFont(regular, 18) { Subpixel = true, Hinting = SKFontHinting.None, LinearMetrics = true };
         var titleWidth = title.MeasureText(deck[0]);
         const double TitleY = 90;
         canvas.DrawText(deck[0], 70, (float)TitleY, SKTextAlign.Left, title, ink);

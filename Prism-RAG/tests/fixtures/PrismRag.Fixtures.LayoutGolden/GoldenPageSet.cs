@@ -814,7 +814,8 @@ public static class GoldenPageSet
             Regions.Add(new RegionTruth("footer", footBox, -1) { Lines = [new LineTruth(footBox, foot)] });
         }
 
-        private SKFont Font(bool bold, double size, bool serif) => new(fonts.Face(language, bold, serif), (float)size) { Subpixel = true };
+        // Unhinted linear metrics: FreeType's hinting, which Skia uses on Linux, rounds the advances, and the truth must be the same on every platform.
+        private SKFont Font(bool bold, double size, bool serif) => new(fonts.Face(language, bold, serif), (float)size) { Subpixel = true, Hinting = SKFontHinting.None, LinearMetrics = true };
 
         public void Dispose() => _ink.Dispose();
     }

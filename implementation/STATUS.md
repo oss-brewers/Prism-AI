@@ -1569,6 +1569,8 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** With the true regions given, the reading order of every page is perfect; what first looked otherwise was the measure, which counted the figures and the captions travelling inside their figures as places of their own; it now scores the regions with text, captions left out. The merger first compared a page's first paragraph with the running header just before it. SkiaSharp cannot subset fonts in a PDF, so a generated PDF is up to 2 MB; the fixtures are made when the tests start and only their golden files are committed. Figure ids are their places (`fig-p1-1`), so that a golden file does not depend on the renderer's pixels. The radicals table of WP-0.9 never applied its CJK stroke entries, which the spike's quick check left out.
 
+**Found on 2026-12-01.** The pipeline's first Linux run of the conformance tier failed `PdfLayoutParserConformance` on `manual-with-figures.pdf`: Skia measures text through FreeType with hinting on Linux, which rounds the advances, so the generated truth and fixtures differed from those made on Windows. The golden page set now measures with unhinted linear metrics, which Windows already gave; the committed goldens are unchanged.
+
 ### WP-5.2 — Layout analyser and model pack
 
 **State on 2026-11-29:** complete but for what needs a person or a machine this project does not have; waits for WP-5.1 and WP-0.9, for the hand-labelled real pages (P11 in `todo.md`) and for a run on Linux arm64 (P12).
