@@ -40,6 +40,16 @@ jobs:
           # Changed-line coverage compares with an earlier commit, so the history is needed.
           fetch-depth: 0
 
+      # The runner's disk holds toolchains the pipeline never uses; ci-pr's builds, images and test databases filled it
+      # on 2026-12-01 ("No space left on device").
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
+          docker system prune --all --force || true
+          df -h /
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
