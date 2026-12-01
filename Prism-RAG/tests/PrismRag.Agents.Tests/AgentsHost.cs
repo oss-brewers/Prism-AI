@@ -21,7 +21,7 @@ public sealed class AgentsDatabaseCollection : ICollectionFixture<PostgresFixtur
 
 /// <summary>
 /// The API host on a test server with a team workspace whose owner has an instance of the scripted provider, the stub
-/// Begin and agent node types in place of those of WP-6.5 and WP-6.6, and a stub tool.
+/// Begin and agent node types in place of those of WP-6.5 and WP-6.6, a stub tool, and the MCP client of WP-6.9.
 /// </summary>
 public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
 {
@@ -46,8 +46,19 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
             new ApiTestHostOptions
             {
                 Configure = builder => Stubs(builder.Services),
-                Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly],
-                Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = PrismRag.Plugins.Parsing.Text.ParsingTextPlugin.PluginId },
+                Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Tools.Mcp.McpToolsPlugin).Assembly],
+                Settings = new Dictionary<string, string?>
+                {
+                    ["PrismRag:Plugins:Load:Enabled:1"] = PrismRag.Plugins.Parsing.Text.ParsingTextPlugin.PluginId,
+                    ["PrismRag:Plugins:Load:Enabled:2"] = PrismRag.Plugins.Tools.Mcp.McpToolsPlugin.PluginId,
+
+                    // The MCP test server listens on loopback, which the outbound guard refuses unless the operator allows it.
+                    ["PrismRag:Http:Outbound:AllowedHosts:0"] = "127.0.0.1",
+
+                    // One stdio command is allowed, so that a stdio server can be registered; no test starts it.
+                    ["PrismRag:Agents:Mcp:AllowStdio"] = "true",
+                    ["PrismRag:Agents:Mcp:StdioCommands:0"] = "npx",
+                },
             },
             TestContext.Current.CancellationToken);
         using (var anonymous = Connect())

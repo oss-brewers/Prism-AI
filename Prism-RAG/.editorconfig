@@ -134,6 +134,11 @@ dotnet_diagnostic.CA2000.severity = none
 [src/Modules/Knowledge/PrismRag.Knowledge/KnowledgeModule.cs]
 dotnet_diagnostic.EXTEXP0001.severity = none
 
+# EXTEXP0001: the guarded outbound client drops the hosts' standard resilience, which would send a tool's call again;
+# the only way to drop it is an evaluation API.
+[src/BuildingBlocks/PrismRag.Infrastructure/Http/GuardedHttp.cs]
+dotnet_diagnostic.EXTEXP0001.severity = none
+
 [src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]
 # A health check written by a plugin may throw anything; whatever it throws is recorded as an unhealthy report.
 dotnet_diagnostic.CA1031.severity = none
@@ -259,3 +264,7 @@ dotnet_diagnostic.RS0030.severity = none
 # chooses them, and section 14 lists them among the framework surface to re-verify at each pinned version.
 [{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,tests/PrismRag.AI.Tests/Agents/*.cs}]
 dotnet_diagnostic.MAAI001.severity = none
+
+# CA2000: the MCP client takes the transport it is created with and closes it with its session, when the pool disposes the client.
+[src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/McpTools.cs]
+dotnet_diagnostic.CA2000.severity = none

@@ -21,6 +21,15 @@ public static class AgentsErrors
     /// <summary>A node names a tool no plugin provides.</summary>
     public const string ToolUnknown = "tool.unknown";
 
+    /// <summary>No such MCP server in the workspace.</summary>
+    public const string McpServerNotFound = "mcp_server.not_found";
+
+    /// <summary>A field of an MCP server is wrong, its address private or its transport not allowed; <c>errors</c> names it.</summary>
+    public const string McpServerInvalid = "mcp_server.invalid";
+
+    /// <summary>Another MCP server of the workspace has the name.</summary>
+    public const string McpServerNameTaken = "mcp_server.name_taken";
+
     /// <summary>No such agent in the workspace, or the caller cannot see it.</summary>
     public const string AgentNotFound = "agent.not_found";
 
@@ -477,3 +486,88 @@ public sealed record UpdateToolCredentialRequest
     /// <summary>A new value, which replaces the stored one.</summary>
     public string? Value { get; init; }
 }
+
+/// <summary>The settings of one tool of an MCP server.</summary>
+/// <param name="TimeoutMs">How long a call may take; the operator's default when none is given.</param>
+/// <param name="RequireApproval">Whether a call waits for a person's approval.</param>
+/// <param name="Enabled">Whether agents may use the tool.</param>
+public sealed record McpToolSettingsDto(int? TimeoutMs = null, bool RequireApproval = false, bool Enabled = true);
+
+/// <summary>An MCP server of the workspace (FR-TOOL-010). Its headers' values are secrets and never returned.</summary>
+/// <param name="Id">The server.</param>
+/// <param name="Name">Its name, which agents' settings give.</param>
+/// <param name="Transport"><c>http</c>, <c>sse</c> or <c>stdio</c>.</param>
+/// <param name="Url">Its address, for HTTP.</param>
+/// <param name="Command">Its command, for stdio.</param>
+/// <param name="Arguments">The command's arguments.</param>
+/// <param name="Headers">The names of the headers sent to it.</param>
+/// <param name="Tools">Its tools' settings, by name.</param>
+/// <param name="CreatedAt">When it was registered.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record McpServerDto(Guid Id, string Name, string Transport, Uri? Url, string? Command, IReadOnlyList<string> Arguments, IReadOnlyList<string> Headers, IReadOnlyDictionary<string, McpToolSettingsDto> Tools, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+
+/// <summary>An MCP server to register.</summary>
+/// <param name="Name">Its name, unique in the workspace.</param>
+/// <param name="Transport"><c>http</c>, <c>sse</c> or <c>stdio</c>.</param>
+public sealed record CreateMcpServerRequest(string Name, string Transport)
+{
+    /// <summary>Its address, for HTTP.</summary>
+    public Uri? Url { get; init; }
+
+    /// <summary>Its command, for stdio.</summary>
+    public string? Command { get; init; }
+
+    /// <summary>The command's arguments.</summary>
+    public IReadOnlyList<string>? Arguments { get; init; }
+
+    /// <summary>The headers to send, such as an <c>Authorization</c> header; their values are stored as secrets.</summary>
+    public IReadOnlyDictionary<string, string>? Headers { get; init; }
+
+    /// <summary>Its tools' settings, by name.</summary>
+    public IReadOnlyDictionary<string, McpToolSettingsDto>? Tools { get; init; }
+}
+
+/// <summary>A change of an MCP server: what is given replaces what it had; the headers, when given, replace them all.</summary>
+public sealed record UpdateMcpServerRequest
+{
+    /// <summary>A new name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>A new address.</summary>
+    public Uri? Url { get; init; }
+
+    /// <summary>A new command.</summary>
+    public string? Command { get; init; }
+
+    /// <summary>New arguments.</summary>
+    public IReadOnlyList<string>? Arguments { get; init; }
+
+    /// <summary>New headers.</summary>
+    public IReadOnlyDictionary<string, string>? Headers { get; init; }
+
+    /// <summary>New settings of its tools.</summary>
+    public IReadOnlyDictionary<string, McpToolSettingsDto>? Tools { get; init; }
+}
+
+/// <summary>A tool an MCP server lists.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">What it does.</param>
+/// <param name="Schema">The JSON Schema of its arguments.</param>
+/// <param name="RequireApproval">Whether a call waits for approval, as the server's settings say.</param>
+public sealed record McpToolDto(string Name, string Description, System.Text.Json.JsonElement Schema, bool RequireApproval);
+
+/// <summary>What a test of an MCP server found: whether it answered, the tools it lists, or why it did not.</summary>
+/// <param name="Succeeded">True when the server answered.</param>
+/// <param name="Tools">Its tools.</param>
+/// <param name="Error">Why it did not answer.</param>
+public sealed record McpServerTestDto(bool Succeeded, IReadOnlyList<McpToolDto> Tools, string? Error = null);
+
+/// <summary>A server list to import, in the common <c>{ "mcpServers": { name: { url | command, args, headers } } }</c> form.</summary>
+/// <param name="Document">The document.</param>
+public sealed record ImportMcpServersRequest(System.Text.Json.JsonElement Document);
+
+/// <summary>What an import did: the servers it registered, and those it skipped, with why.</summary>
+/// <param name="Created">The names registered.</param>
+/// <param name="Skipped">The names skipped, with the reason.</param>
+public sealed record McpImportResultDto(IReadOnlyList<string> Created, IReadOnlyDictionary<string, string> Skipped);
+

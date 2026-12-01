@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tools of MCP servers (plugin tools.mcp, WP-6.9): the official client over Streamable HTTP or SSE through the
+    guarded client, or stdio when the operator allows it; a pool of connections per workspace and server.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

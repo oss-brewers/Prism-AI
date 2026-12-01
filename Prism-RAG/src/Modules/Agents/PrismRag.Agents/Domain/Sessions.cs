@@ -309,3 +309,57 @@ internal sealed class ToolCredential : IWorkspaceOwned
         UpdatedAt = Agent.Stored(now);
     }
 }
+
+/// <summary>
+/// An MCP server of a workspace (FR-TOOL-010): its transport and address or command, the secret references of its
+/// headers, and its tools' settings, as JSON.
+/// </summary>
+internal sealed class McpServer : IWorkspaceOwned
+{
+    public const int MaximumNameLength = 100;
+
+    public McpServer(Guid id, WorkspaceId workspaceId, string name, string transport, UserId createdBy, DateTimeOffset now)
+    {
+        Id = id;
+        WorkspaceId = workspaceId;
+        Name = name;
+        Transport = transport;
+        CreatedBy = createdBy;
+        CreatedAt = Agent.Stored(now);
+        UpdatedAt = CreatedAt;
+    }
+
+    private McpServer()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string Transport { get; private set; } = string.Empty;
+
+    public string? Url { get; set; }
+
+    public string? Command { get; set; }
+
+    /// <summary>The command's arguments, a JSON array.</summary>
+    public string Arguments { get; set; } = "[]";
+
+    /// <summary>The headers, a JSON object of each name and the reference of its value in the secret store.</summary>
+    public string Headers { get; set; } = "{}";
+
+    /// <summary>The tools' settings, a JSON object by tool name.</summary>
+    public string Tools { get; set; } = "{}";
+
+    public UserId CreatedBy { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public void Touch(DateTimeOffset now) => UpdatedAt = Agent.Stored(now);
+}
+

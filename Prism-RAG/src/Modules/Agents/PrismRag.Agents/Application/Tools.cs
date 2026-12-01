@@ -193,6 +193,12 @@ internal sealed class ToolActivator(ToolCatalog catalog, ToolCredentials credent
         var tools = new List<AITool>();
         foreach (var configured in request.Tools)
         {
+            if (configured.TryGetProperty("server", out var server) && server.ValueKind == JsonValueKind.String)
+            {
+                tools.AddRange(await McpAsync(server.GetString()!, configured, guard, cancellationToken).ConfigureAwait(false));
+                continue;
+            }
+
             var name = configured.TryGetProperty("name", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : string.Empty;
             if (catalog.Find(name) is not { } tool)
             {
@@ -211,6 +217,25 @@ internal sealed class ToolActivator(ToolCatalog catalog, ToolCredentials credent
         }
 
         return tools;
+    }
+
+    // The tools of an MCP server an Agent node names, "{ server, tools? }": those named, or all it enables.
+    private async Task<IReadOnlyList<AITool>> McpAsync(string server, JsonElement configured, ToolLoopGuard guard, CancellationToken cancellationToken)
+    {
+        if (services.GetService(typeof(IMcpServerDirectory)) is not IMcpServerDirectory directory || services.GetService(typeof(IMcpToolSource)) is not IMcpToolSource source)
+        {
+            throw new NodeFailedException(AgentsErrors.ToolUnknown, $"The node names the MCP server '{server}', and this host has no MCP client: the plugin tools.mcp is not enabled.");
+        }
+
+        var settings = await directory.FindAsync(server, cancellationToken).ConfigureAwait(false)
+            ?? throw new NodeFailedException(AgentsErrors.McpServerNotFound, $"The workspace has no MCP server '{server}'.");
+        var names = configured.TryGetProperty("tools", out var listed) && listed.ValueKind == JsonValueKind.Array
+            ? listed.EnumerateArray().Select(item => item.GetString()).OfType<string>().ToList()
+            : null;
+        var made = await source.CreateAsync(settings, names, cancellationToken).ConfigureAwait(false);
+        return [.. made.OfType<AIFunction>().Select(function => function is ApprovalRequiredAIFunction approval
+            ? ApprovalToolWrapper.Wrap(guard.Wrap(new ToolResultPolicy(approval, new Dictionary<string, string>())))
+            : guard.Wrap(new ToolResultPolicy(function, new Dictionary<string, string>())))];
     }
 
     // The credentials a tool needs, by kind, revealed; a kind its settings do not name, or name wrongly, refuses the activation.

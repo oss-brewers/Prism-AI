@@ -61,6 +61,11 @@ public static class AgentsModule
         services.AddScoped<ToolCredentials>();
         services.TryAddScoped<PrismRag.AI.Agents.IAgentToolSource, ToolActivator>();
         services.AddEndpointModule<ToolEndpointModule>();
+
+        // The MCP servers (WP-6.9); the plugin tools.mcp connects to them.
+        services.AddOptions<PrismRag.AI.Agents.McpOptions>().BindConfiguration(PrismRag.AI.Agents.McpOptions.Section);
+        services.AddScoped<McpServers>();
+        services.TryAddScoped<PrismRag.AI.Agents.IMcpServerDirectory, McpServerDirectory>();
         return services;
     }
 }

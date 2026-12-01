@@ -79,6 +79,11 @@ public sealed class ToolActivatorTests(AgentsHost fixture) : IClassFixture<Agent
 
         provider.Context!.Run.Should().Be(run);
         provider.Context.Workspace.ToString().Should().Be(fixture.Team);
+        provider.Context.User.Should().BeNull("the request names no user");
+        provider.Context.Settings!.Value.GetProperty("requireApproval").GetBoolean().Should().BeTrue("the context is that of the last tool made, free");
+        provider.Context.HttpClient.Should().BeSameAs(provider.Context.HttpClient, "the guarded client is made once");
+        provider.Context.Sandbox.Should().BeNull("no sandbox plugin is enabled");
+        provider.Context.GetService(typeof(RunSourceCollector)).Should().BeNull("the request carries no source collector");
         provider.Revealed.Should().Be("revealed-only-here");
         JsonSerializer.Serialize(request).Should().NotContain("revealed-only-here", "the request carries the credential's name, never its value");
         echoed!.ToString().Should().Contain(ToolResultPolicy.Redacted).And.NotContain("revealed-only-here").And.StartWith("<tool-result name=\"echo_key\">");

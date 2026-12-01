@@ -339,17 +339,20 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Agents` | `McpServer` aggregate + endpoints `/mcp-servers` (CRUD, `:test`, `/tools`, `:import`, `:export`) | Transport (Streamable HTTP, SSE; stdio only when the operator setting allows), URL, header secret, per-tool settings (timeout, approval) |
-| `PrismRag.Plugins.Tools.Mcp` | `McpToolProvider : IAgentToolProvider` | Connects with the official client; lists tools as `AIFunction`s; applies per-tool timeout and approval wrapper |
-| | `McpConnectionPool` | Pool per (workspace, server); idle expiry; reconnect with backoff; tool-list cache refreshed on the server's change notification |
-| | `McpUrlPolicy` | SSRF guard on server URLs; stdio command allow-list |
+| `PrismRag.Agents` | `McpServer` aggregate + endpoints `/mcp-servers` (CRUD, `:test`, `/tools`, `:import`, `:export`) | Transport (Streamable HTTP, SSE; stdio only when the operator setting allows), URL, header secret, per-tool settings (timeout, approval, enabled) |
+| | `McpServerDirectory : IMcpServerDirectory`; `ToolActivator` | An Agent node's tool entry `{ "server": "<name or id>", "tools": [...] }` activates that server's tools, with the result policy, loop guard and approval of WP-6.8 |
+| `PrismRag.AI` | `McpServerSettings`, `McpOptions` (`PrismRag:Agents:Mcp`), `IMcpServerDirectory`, `IMcpToolSource` | The contract between the module, which owns the registrations, and the plugin, which connects |
+| | `McpUrlPolicy` | SSRF guard on server URLs (private addresses unless allow-listed in `PrismRag:Http:Outbound`); stdio command allow-list |
+| `PrismRag.Plugins.Tools.Mcp` | `McpToolSource : IMcpToolSource`; `McpToolProvider : IAgentToolProvider` | Connects with the official client; lists tools as `AIFunction`s; applies per-tool timeout and approval wrapper; a server's error, or a dropped connection, is a message to the model; `McpToolProvider` is one server's tools as a provider (`TCK-TOOL`) |
+| | `McpConnectionPool` | Pool per (workspace, server, version); idle expiry; reconnect with backoff; a call on a dropped connection made once more on a new one; tool-list cache cleared on the server's change notification and listed again after `ToolListRefresh` |
+| `PrismRag.Testing.ApiHost` | `McpTestServer` | An MCP server with sessions on loopback, in the test process |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `McpServerTests` | Component | create, test (lists tools), update, delete · header secret masked · stdio rejected when not enabled · private URL rejected unless allow-listed |
-| `McpToolProviderTests` | Component (in-process MCP test server) | tools appear with schemas · call returns result · per-tool timeout enforced · approval-required tool suspends · server error mapped |
+| `McpServerTests` | Component | create, test (lists tools), update, delete · header secret masked · stdio rejected when not enabled · private URL rejected unless allow-listed · a server that does not answer fails its test · only a member who manages integrations changes servers · an Agent node's MCP tools activated by server name |
+| `McpToolProviderTests` | Component (in-process MCP test server) | tools appear with schemas · call returns result, sent with the server's headers · per-tool timeout enforced · approval-required tool wrapped for approval (the Agent node's suspension is WP-6.8's) · disabled tool left out · server error mapped · unreachable, private and stdio servers refused |
 | `McpConnectionPoolTests` | Component (fake time) | connection reused · idle connection closed · reconnect after drop · tool list refreshed on change notification |
 | `McpImportExportTests` | Component | import of a standard server-list document creates registrations; export omits secrets |
 | `McpToolConformance` | Conformance | `TCK-TOOL` for the provider |

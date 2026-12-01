@@ -22,7 +22,9 @@
     <ProjectReference Include="../../src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
     <ProjectReference Include="../../src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
     <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
   </ItemGroup>
 
 </Project>

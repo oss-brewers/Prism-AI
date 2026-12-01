@@ -755,3 +755,157 @@ static PrismRag.Agents.Contracts.ToolCredentialDto.operator !=(PrismRag.Agents.C
 static PrismRag.Agents.Contracts.ToolCredentialDto.operator ==(PrismRag.Agents.Contracts.ToolCredentialDto? left, PrismRag.Agents.Contracts.ToolCredentialDto? right) -> bool
 static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator !=(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool
 static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator ==(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateMcpServerRequest
+PrismRag.Agents.Contracts.CreateMcpServerRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateMcpServerRequest!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Arguments.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Command.get -> string?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Command.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.CreateMcpServerRequest(string! Name, string! Transport) -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Deconstruct(out string! Name, out string! Transport) -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Equals(PrismRag.Agents.Contracts.CreateMcpServerRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Headers.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Name.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Tools.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Transport.get -> string!
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Transport.init -> void
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.CreateMcpServerRequest.Url.init -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest
+PrismRag.Agents.Contracts.ImportMcpServersRequest.<Clone>$() -> PrismRag.Agents.Contracts.ImportMcpServersRequest!
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Deconstruct(out System.Text.Json.JsonElement Document) -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Document.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Document.init -> void
+PrismRag.Agents.Contracts.ImportMcpServersRequest.Equals(PrismRag.Agents.Contracts.ImportMcpServersRequest? other) -> bool
+PrismRag.Agents.Contracts.ImportMcpServersRequest.ImportMcpServersRequest(System.Text.Json.JsonElement Document) -> void
+PrismRag.Agents.Contracts.McpImportResultDto
+PrismRag.Agents.Contracts.McpImportResultDto.<Clone>$() -> PrismRag.Agents.Contracts.McpImportResultDto!
+PrismRag.Agents.Contracts.McpImportResultDto.Created.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpImportResultDto.Created.init -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Created, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Skipped) -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Equals(PrismRag.Agents.Contracts.McpImportResultDto? other) -> bool
+PrismRag.Agents.Contracts.McpImportResultDto.McpImportResultDto(System.Collections.Generic.IReadOnlyList<string!>! Created, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Skipped) -> void
+PrismRag.Agents.Contracts.McpImportResultDto.Skipped.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Agents.Contracts.McpImportResultDto.Skipped.init -> void
+PrismRag.Agents.Contracts.McpServerDto
+PrismRag.Agents.Contracts.McpServerDto.<Clone>$() -> PrismRag.Agents.Contracts.McpServerDto!
+PrismRag.Agents.Contracts.McpServerDto.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpServerDto.Arguments.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Command.get -> string?
+PrismRag.Agents.Contracts.McpServerDto.Command.init -> void
+PrismRag.Agents.Contracts.McpServerDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.McpServerDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Deconstruct(out System.Guid Id, out string! Name, out string! Transport, out System.Uri? Url, out string? Command, out System.Collections.Generic.IReadOnlyList<string!>! Arguments, out System.Collections.Generic.IReadOnlyList<string!>! Headers, out System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>! Tools, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.McpServerDto.Equals(PrismRag.Agents.Contracts.McpServerDto? other) -> bool
+PrismRag.Agents.Contracts.McpServerDto.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.McpServerDto.Headers.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.McpServerDto.Id.init -> void
+PrismRag.Agents.Contracts.McpServerDto.McpServerDto(System.Guid Id, string! Name, string! Transport, System.Uri? Url, string? Command, System.Collections.Generic.IReadOnlyList<string!>! Arguments, System.Collections.Generic.IReadOnlyList<string!>! Headers, System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>! Tools, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.McpServerDto.Name.get -> string!
+PrismRag.Agents.Contracts.McpServerDto.Name.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>!
+PrismRag.Agents.Contracts.McpServerDto.Tools.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Transport.get -> string!
+PrismRag.Agents.Contracts.McpServerDto.Transport.init -> void
+PrismRag.Agents.Contracts.McpServerDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.McpServerDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.McpServerDto.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.McpServerDto.Url.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto
+PrismRag.Agents.Contracts.McpServerTestDto.<Clone>$() -> PrismRag.Agents.Contracts.McpServerTestDto!
+PrismRag.Agents.Contracts.McpServerTestDto.Deconstruct(out bool Succeeded, out System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>! Tools, out string? Error) -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Equals(PrismRag.Agents.Contracts.McpServerTestDto? other) -> bool
+PrismRag.Agents.Contracts.McpServerTestDto.Error.get -> string?
+PrismRag.Agents.Contracts.McpServerTestDto.Error.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto.McpServerTestDto(bool Succeeded, System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>! Tools, string? Error = null) -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Succeeded.get -> bool
+PrismRag.Agents.Contracts.McpServerTestDto.Succeeded.init -> void
+PrismRag.Agents.Contracts.McpServerTestDto.Tools.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.McpToolDto!>!
+PrismRag.Agents.Contracts.McpServerTestDto.Tools.init -> void
+PrismRag.Agents.Contracts.McpToolDto
+PrismRag.Agents.Contracts.McpToolDto.<Clone>$() -> PrismRag.Agents.Contracts.McpToolDto!
+PrismRag.Agents.Contracts.McpToolDto.Deconstruct(out string! Name, out string! Description, out System.Text.Json.JsonElement Schema, out bool RequireApproval) -> void
+PrismRag.Agents.Contracts.McpToolDto.Description.get -> string!
+PrismRag.Agents.Contracts.McpToolDto.Description.init -> void
+PrismRag.Agents.Contracts.McpToolDto.Equals(PrismRag.Agents.Contracts.McpToolDto? other) -> bool
+PrismRag.Agents.Contracts.McpToolDto.McpToolDto(string! Name, string! Description, System.Text.Json.JsonElement Schema, bool RequireApproval) -> void
+PrismRag.Agents.Contracts.McpToolDto.Name.get -> string!
+PrismRag.Agents.Contracts.McpToolDto.Name.init -> void
+PrismRag.Agents.Contracts.McpToolDto.RequireApproval.get -> bool
+PrismRag.Agents.Contracts.McpToolDto.RequireApproval.init -> void
+PrismRag.Agents.Contracts.McpToolDto.Schema.get -> System.Text.Json.JsonElement
+PrismRag.Agents.Contracts.McpToolDto.Schema.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto
+PrismRag.Agents.Contracts.McpToolSettingsDto.<Clone>$() -> PrismRag.Agents.Contracts.McpToolSettingsDto!
+PrismRag.Agents.Contracts.McpToolSettingsDto.Deconstruct(out int? TimeoutMs, out bool RequireApproval, out bool Enabled) -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.Enabled.get -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.Enabled.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.Equals(PrismRag.Agents.Contracts.McpToolSettingsDto? other) -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.McpToolSettingsDto(int? TimeoutMs = null, bool RequireApproval = false, bool Enabled = true) -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.RequireApproval.get -> bool
+PrismRag.Agents.Contracts.McpToolSettingsDto.RequireApproval.init -> void
+PrismRag.Agents.Contracts.McpToolSettingsDto.TimeoutMs.get -> int?
+PrismRag.Agents.Contracts.McpToolSettingsDto.TimeoutMs.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateMcpServerRequest!
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Arguments.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Command.get -> string?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Command.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Equals(PrismRag.Agents.Contracts.UpdateMcpServerRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Headers.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Tools.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Agents.Contracts.McpToolSettingsDto!>?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Tools.init -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.UpdateMcpServerRequest() -> void
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Url.get -> System.Uri?
+PrismRag.Agents.Contracts.UpdateMcpServerRequest.Url.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerInvalid = "mcp_server.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerNameTaken = "mcp_server.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.McpServerNotFound = "mcp_server.not_found" -> string!
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateMcpServerRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ImportMcpServersRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.McpImportResultDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpImportResultDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpImportResultDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpServerDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpServerDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpServerDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpServerTestDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpServerTestDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpServerTestDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpToolDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpToolDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpToolDto.ToString() -> string!
+override PrismRag.Agents.Contracts.McpToolSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.McpToolSettingsDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.McpToolSettingsDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateMcpServerRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateMcpServerRequest.operator !=(PrismRag.Agents.Contracts.CreateMcpServerRequest? left, PrismRag.Agents.Contracts.CreateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateMcpServerRequest.operator ==(PrismRag.Agents.Contracts.CreateMcpServerRequest? left, PrismRag.Agents.Contracts.CreateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.ImportMcpServersRequest.operator !=(PrismRag.Agents.Contracts.ImportMcpServersRequest? left, PrismRag.Agents.Contracts.ImportMcpServersRequest? right) -> bool
+static PrismRag.Agents.Contracts.ImportMcpServersRequest.operator ==(PrismRag.Agents.Contracts.ImportMcpServersRequest? left, PrismRag.Agents.Contracts.ImportMcpServersRequest? right) -> bool
+static PrismRag.Agents.Contracts.McpImportResultDto.operator !=(PrismRag.Agents.Contracts.McpImportResultDto? left, PrismRag.Agents.Contracts.McpImportResultDto? right) -> bool
+static PrismRag.Agents.Contracts.McpImportResultDto.operator ==(PrismRag.Agents.Contracts.McpImportResultDto? left, PrismRag.Agents.Contracts.McpImportResultDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerDto.operator !=(PrismRag.Agents.Contracts.McpServerDto? left, PrismRag.Agents.Contracts.McpServerDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerDto.operator ==(PrismRag.Agents.Contracts.McpServerDto? left, PrismRag.Agents.Contracts.McpServerDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerTestDto.operator !=(PrismRag.Agents.Contracts.McpServerTestDto? left, PrismRag.Agents.Contracts.McpServerTestDto? right) -> bool
+static PrismRag.Agents.Contracts.McpServerTestDto.operator ==(PrismRag.Agents.Contracts.McpServerTestDto? left, PrismRag.Agents.Contracts.McpServerTestDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolDto.operator !=(PrismRag.Agents.Contracts.McpToolDto? left, PrismRag.Agents.Contracts.McpToolDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolDto.operator ==(PrismRag.Agents.Contracts.McpToolDto? left, PrismRag.Agents.Contracts.McpToolDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolSettingsDto.operator !=(PrismRag.Agents.Contracts.McpToolSettingsDto? left, PrismRag.Agents.Contracts.McpToolSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.McpToolSettingsDto.operator ==(PrismRag.Agents.Contracts.McpToolSettingsDto? left, PrismRag.Agents.Contracts.McpToolSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator !=(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator ==(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool

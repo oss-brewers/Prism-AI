@@ -19,6 +19,9 @@ using PrismRag.Client.Generated.Api.V1.FilesMove;
 using PrismRag.Client.Generated.Api.V1.Folders;
 using PrismRag.Client.Generated.Api.V1.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Invitations;
+using PrismRag.Client.Generated.Api.V1.McpServers;
+using PrismRag.Client.Generated.Api.V1.McpServersExport;
+using PrismRag.Client.Generated.Api.V1.McpServersImport;
 using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.ModelProviders;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests;
@@ -125,6 +128,21 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder Invitations
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Invitations.InvitationsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The mcpServers property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.McpServers.McpServersRequestBuilder McpServers
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.McpServers.McpServersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The mcpServersExport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.McpServersExport.McpServersExportRequestBuilder McpServersExport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.McpServersExport.McpServersExportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The mcpServersImport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.McpServersImport.McpServersImportRequestBuilder McpServersImport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.McpServersImport.McpServersImportRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The me property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Me.MeRequestBuilder Me

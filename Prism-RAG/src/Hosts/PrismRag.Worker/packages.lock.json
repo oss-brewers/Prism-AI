@@ -268,6 +268,14 @@
           "System.Security.Cryptography.Pkcs": "10.0.13"
         }
       },
+      "ModelContextProtocol.Core": {
+        "type": "Transitive",
+        "resolved": "2.4.0",
+        "contentHash": "q98pZMlcxhsh0LpGXcT2ow7sGNveCPhDlJT3zJ7Cz5nNyPmPkm8P57dUIUpzv1w6qWbdSZcR/Z+RbZtNYjEmXQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
+        }
+      },
       "OpenTelemetry.Api": {
         "type": "Transitive",
         "resolved": "1.21.0",
@@ -752,6 +760,14 @@
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.tools.mcp": {
+        "type": "Project",
+        "dependencies": {
+          "ModelContextProtocol": "[2.4.0, )",
+          "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.tools.retrieval": {
         "type": "Project",
         "dependencies": {
@@ -1138,6 +1154,15 @@
         "dependencies": {
           "MimeKit.Core": "5.0.0",
           "MimeKit.Cryptography": "5.0.0"
+        }
+      },
+      "ModelContextProtocol": {
+        "type": "CentralTransitive",
+        "requested": "[2.4.0, )",
+        "resolved": "2.4.0",
+        "contentHash": "3oMhK5W0G3H8+1SbMosV7meE6sKQfmzLKSNtjQ3dGZ+IJU5RomKTs/bKWHFyOJQNMWk//+iClQJfcMpHnwCFsg==",
+        "dependencies": {
+          "ModelContextProtocol.Core": "[2.4.0]"
         }
       },
       "Npgsql": {

@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 5 | 0 | 0 | 10 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 6 | 0 | 0 | 9 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **62** | **0** | **0** | **51** |
+| **Total** |  | **131** | **18** | **63** | **0** | **0** | **50** |
 <!-- summary:end -->
 
 ## Work packages
@@ -159,7 +159,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | In review | 2026-12-01 |  | Complete; waits for WP-4.8. The WP-6.6 commit on master; agents answer with tools, sub-agents, structured output and cited knowledge; see the record |
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.7 commit on master; loops, iterations as child runs and parallel branches run in agent canvases; see the record |
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | In review | 2026-12-01 |  | Complete; waits for WP-6.6. The WP-6.8 commit on master; agents call guarded tools with credentials, approvals and citations, and the SSRF and injection sets pass; see the record |
-| 6.9 | MCP client | L | 6.8 | Not started |  |  |  |
+| 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
 | 6.10 | Code sandbox | L | 6.8 | Not started |  |  |  |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | Not started |  |  |  |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.9 — MCP client
+
+**State on 2026-12-01:** complete; waits for WP-6.8, which waits for WP-6.6. A workspace registers MCP servers, tests them and lists their tools; an Agent node names a server among its tools and calls the tools that server enables, each with its timeout and, when its settings ask, a person's approval. Connections are pooled, closed when idle and made again when they drop.
+
+| Delivered | Where |
+|---|---|
+| `McpServer` and its table `mcp_servers` with row-level security, migration `McpServers`; `McpServers` (create, update, delete, test, tools, import and export of the common server-list document; header values in the secret store, never returned) and the routes `/mcp-servers`; `McpServerDirectory`; the tool activator's `{ "server": …, "tools": […] }` entries | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `McpServerSettings`, `McpOptions` (`PrismRag:Agents:Mcp`: stdio and its commands, idle timeout, tool timeout, tool-list refresh), `IMcpServerDirectory`, `IMcpToolSource`, `McpUrlPolicy` | `src/BuildingBlocks/PrismRag.AI/Agents/Mcp.cs` |
+| The plugin `tools.mcp`: `McpClientConnector` (Streamable HTTP or SSE through the guarded client; stdio only when allowed), `McpConnectionPool`, `McpToolSource`, `McpToolProvider`; enabled in the development settings and both Compose profiles; the plugin host counts `IMcpToolSource` as the `AgentTool` port | `src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp`, `src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginHost.cs`, `build/Plugins.props`, `deploy/compose` |
+| The guarded outbound client without the hosts' standard resilience | `src/BuildingBlocks/PrismRag.Infrastructure/Http/GuardedHttp.cs` |
+| `McpTestServer` | `tests/PrismRag.Testing.ApiHost` |
+| The OpenAPI description and both clients; the isolation seeder of `mcp_servers` and the matrix of its routes; design 04 section 9; the plan; the traceability matrix | `openapi`, `src/Clients`, `tests/PrismRag.Security.Tests`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `McpToolProviderTests`, `McpConnectionPoolTests` (Component, the in-process server and a fake clock) and `McpToolConformance` (`TCK-TOOL`) in `PrismRag.Plugins.Tools.Tests`: 11 pass; `McpServerTests` and `McpImportExportTests` (Component, the API host) in `PrismRag.Agents.Tests`: 7 pass |
+| `verify`, every tier, the coverage gate | All pass: 3,649 unit, 771 component, 1,268 conformance, 163 integration, 19 end-to-end, 28 security and 8 browser tests, the notices and the release check. The second component run, after the coverage tests were added, failed one Ingestion test that waits two seconds for a progress event (`ProgressStreamTests`); it passed in the first run and passes alone. Coverage: `PrismRag.Agents` 97.31 % of lines and 92.45 % of branches (89.45 % before tests of the update paths, the import variants and the activation context's members were added), `PrismRag.AI` 96.78 % and 91.55 %, `PrismRag.Plugins.Tools.Mcp` 92.5 % and 83.75 %; changed lines 96.52 % |
+
+**Found on the way.** The client of SDK 2.4.0 prefers the 2026-07-28 revision, which has no sessions: against a stateless server it hears no change notification, so the tool list is also listed again after a minute. A server with sessions (the test server, and most servers today) makes the client fall back to the `initialize` handshake and its notification stream. The hosts' standard resilience handler wrapped the guarded outbound client of WP-6.8: it would have sent a tool's call again, and cut it at 10 seconds; it is removed from that client.
 
 ### WP-6.8 — Tool framework and built-in tools
 
@@ -2556,3 +2576,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.8 | `ToolActivatorTests`: a missing credential is a node validation error | It fails the node's activation with `tool.credential_missing` | The checklist checks a canvas's tools by name; their settings, which name the credentials, are free-form until WP-6.15's editor gives them a form |
 | 2026-12-01 | 6.8 | `SsrfToolSetTests`: rebinding | A host name that resolves to loopback (`localhost`) | The guard checks the address it connects to, resolved at connection time; a public name that a test could rebind needs a DNS server the tests do not have |
 | 2026-12-01 | 6.8 | (not in the plan) | `ToolActivationContext.GetService`, `WebSearchRequest.ApiKey`, `AgentToolRequest.Sources` and `User`, `RunSourceCollector` | A retrieval tool needs the retrieval service and the node's sources; a keyed search provider needs the key the tool was given |
+| 2026-12-01 | 6.9 | `McpToolProvider : IAgentToolProvider` makes the MCP tools; `McpUrlPolicy` in the plugin | The tools of a server are made per server the workspace registered, through `IMcpToolSource` (in `PrismRag.AI`, implemented by the plugin and counted by the plugin host as the `AgentTool` port); an Agent node names the server in its tools; `McpToolProvider` is one server's tools as a provider, for `TCK-TOOL`. `McpUrlPolicy` is in `PrismRag.AI` | A provider's tools are the same for every workspace, and MCP servers are a workspace's own; the Agents module checks addresses when a server is registered and may not reference a plugin |
+| 2026-12-01 | 6.9 | The tool-list cache refreshed on the server's change notification | It is cleared on the notification and also listed again after `PrismRag:Agents:Mcp:ToolListRefresh` (one minute) | The client prefers the 2026-07-28 revision, which has no sessions; a stateless server announces changes only through `subscriptions/listen`, for which the client of SDK 2.4.0 has no API |
+| 2026-12-01 | 6.9 | Reconnect with backoff | Also: a call on a dropped connection is made once more on a new one | The tools a model holds belong to the connection they were listed on |
+| 2026-12-01 | 6.9 | (not in the plan) | The guarded outbound client of WP-6.8 drops the hosts' standard resilience handler | It sent a tool's POST again after a failure, and cut every attempt at 10 seconds, under the tool's own timeout |
+| 2026-12-01 | 6.9 | `McpToolProviderTests`: an approval-required tool suspends | The tool is wrapped for approval; the Agent node's suspension on a wrapped tool is WP-6.8's `ApprovalToolWrapperTests` | The suspension belongs to the node, not to the tool |
+| 2026-12-01 | 6.9 | An in-process MCP test server | `McpTestServer` in `PrismRag.Testing.ApiHost`, with sessions, on loopback; the Agents host allows `127.0.0.1` in `PrismRag:Http:Outbound:AllowedHosts` | The outbound guard refuses loopback otherwise |

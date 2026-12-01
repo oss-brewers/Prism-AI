@@ -23,6 +23,9 @@ public static class PluginHost
     private static readonly Dictionary<string, PortId> _agentPorts = new(StringComparer.Ordinal)
     {
         ["PrismRag.Abstractions.Agents.IAgentToolProvider"] = PortId.AgentTool,
+
+        // The tools of MCP servers (WP-6.9) are made per server the workspace registered, not by a provider of its own.
+        ["PrismRag.AI.Agents.IMcpToolSource"] = PortId.AgentTool,
         ["PrismRag.Abstractions.Agents.IWorkflowNodeFactory"] = PortId.WorkflowNode,
         ["PrismRag.Abstractions.Agents.IContextProviderFactory"] = PortId.ContextProvider,
     };

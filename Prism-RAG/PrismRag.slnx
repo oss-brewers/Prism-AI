@@ -83,6 +83,7 @@
   <Folder Name="/src/Plugins/Tools/">
     <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
     <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
     <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
     <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
     <Project Path="src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />

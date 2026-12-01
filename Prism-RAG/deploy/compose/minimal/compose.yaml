@@ -87,6 +87,7 @@ services:
       PrismRag__Plugins__Load__Enabled__17: tools.web
       PrismRag__Plugins__Load__Enabled__18: tools.scholar
       PrismRag__Plugins__Load__Enabled__19: tools.email
+      PrismRag__Plugins__Load__Enabled__20: tools.mcp
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres

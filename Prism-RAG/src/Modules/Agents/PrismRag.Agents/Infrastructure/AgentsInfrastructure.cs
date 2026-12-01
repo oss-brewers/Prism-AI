@@ -32,6 +32,8 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<ToolCredential> ToolCredentials => Set<ToolCredential>();
+
+    public DbSet<McpServer> McpServers => Set<McpServer>();
 }
 
 /// <summary>The agents, and the sessions, that are not deleted.</summary>
@@ -162,6 +164,25 @@ internal sealed class ToolCredentialConfiguration : IEntityTypeConfiguration<Too
         builder.Property(credential => credential.Kind).HasMaxLength(ToolCredential.MaximumKindLength);
         builder.Property(credential => credential.SecretRef).HasMaxLength(512);
         builder.HasIndex(credential => new { credential.WorkspaceId, credential.Name }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class McpServerConfiguration : IEntityTypeConfiguration<McpServer>
+{
+    public void Configure(EntityTypeBuilder<McpServer> builder)
+    {
+        builder.ToTable("mcp_servers");
+        builder.HasKey(server => server.Id);
+        builder.Property(server => server.Id).ValueGeneratedNever();
+        builder.Property(server => server.Name).HasMaxLength(McpServer.MaximumNameLength);
+        builder.Property(server => server.Transport).HasMaxLength(10);
+        builder.Property(server => server.Url).HasMaxLength(2048);
+        builder.Property(server => server.Command).HasMaxLength(500);
+        builder.Property(server => server.Arguments).HasColumnType("jsonb");
+        builder.Property(server => server.Headers).HasColumnType("jsonb");
+        builder.Property(server => server.Tools).HasColumnType("jsonb");
+        builder.HasIndex(server => new { server.WorkspaceId, server.Name }).IsUnique();
     }
 }
 

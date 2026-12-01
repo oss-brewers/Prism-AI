@@ -138,7 +138,11 @@ public static class GuardedHttpServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddOptions<OutboundHttpOptions>().Bind(configuration.GetSection(OutboundHttpOptions.Section));
         services.AddHttpClient(GuardedHttpClientFactory.ClientName, client => client.DefaultRequestHeaders.UserAgent.ParseAdd("PrismRag/1.0"))
-            .ConfigurePrimaryHttpMessageHandler(provider => GuardedHttpClientFactory.CreateHandler(provider.GetRequiredService<IOptions<OutboundHttpOptions>>().Value));
+            .ConfigurePrimaryHttpMessageHandler(provider => GuardedHttpClientFactory.CreateHandler(provider.GetRequiredService<IOptions<OutboundHttpOptions>>().Value))
+
+            // The hosts' standard resilience would send a tool's POST again after a failure or its 10-second attempt
+            // limit, under the tool's own timeout: a call is made once, and its caller decides what a failure means.
+            .RemoveAllResilienceHandlers();
         services.TryAddSingleton<IGuardedHttpClientFactory, GuardedHttpClientFactory>();
         return services;
     }

@@ -167,9 +167,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MimeKit | 5.0.0 | MIT |
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
-| ModelContextProtocol | 1.4.1 | Apache-2.0 |
+| ModelContextProtocol | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
-| ModelContextProtocol.Core | 1.4.1 | Apache-2.0 |
+| ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
@@ -490,7 +490,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (136)
+### NuGet packages (134)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -591,9 +591,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Microsoft.Testing.Platform | 2.5.3 | MIT |
 | Microsoft.Testing.Platform.MSBuild | 2.5.2 | MIT |
 | Microsoft.Win32.Registry | 5.0.0 | MIT |
-| ModelContextProtocol | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
-| ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
 | Namotion.Reflection | 2.1.2 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
