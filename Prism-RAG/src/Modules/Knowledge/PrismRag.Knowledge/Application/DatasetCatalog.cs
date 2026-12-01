@@ -28,6 +28,23 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
         return [.. found.Select(dataset => dataset.Searchable with { MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment) })];
     }
 
+    public async Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var keys = names.Where(name => !string.IsNullOrWhiteSpace(name)).Select(Domain.Dataset.Normalise).Distinct().ToList();
+        if (keys.Count == 0)
+        {
+            return [];
+        }
+
+        return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => keys.Contains(dataset.NameKey)))
+            .AsNoTracking()
+            .OrderBy(dataset => dataset.SharingScope)
+            .ThenBy(dataset => dataset.CreatedAt)
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     // The metadata fields of a dataset, as filters name them: those it generates, and the built-in ones it fills.
     private static IReadOnlyList<MetadataFieldDefinition> MetadataFieldsOf(EnrichmentSettings? enrichment) =>
         [

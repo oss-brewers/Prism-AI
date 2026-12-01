@@ -35,6 +35,7 @@
     <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
     <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
     <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
+    <ProjectReference Include="../../Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
     <!-- The parser host, installed next to this host: an ingestion role runs isolated parsers in it (WP-5.1). -->
     <ProjectReference Include="../PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
   </ItemGroup>

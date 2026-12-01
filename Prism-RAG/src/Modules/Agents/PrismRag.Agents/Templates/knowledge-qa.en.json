@@ -1,0 +1,22 @@
+{
+  "slug": "knowledge-qa",
+  "locale": "en",
+  "title": "Knowledge Q&A",
+  "description": "Answers questions from the datasets you choose, with citations.",
+  "category": "qa",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      { "id": "begin", "type": "begin", "name": "Begin", "config": { "mode": "conversational" } },
+      { "id": "retrieval", "type": "retrieval", "name": "Retrieve", "config": {} },
+      { "id": "agent", "type": "agent", "name": "Answer", "config": {} },
+      { "id": "message", "type": "message", "name": "Reply", "config": {} }
+    ],
+    "edges": [
+      { "from": "begin", "to": "retrieval" },
+      { "from": "retrieval", "to": "agent" },
+      { "from": "agent", "to": "message" }
+    ]
+  }
+}

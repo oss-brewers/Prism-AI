@@ -33,6 +33,11 @@
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Agents/">
+    <Project Path="src/Modules/Agents/PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
+    <Project Path="src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <Project Path="tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Conversations/">
     <Project Path="src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
     <Project Path="src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />

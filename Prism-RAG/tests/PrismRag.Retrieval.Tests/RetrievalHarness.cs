@@ -33,6 +33,9 @@ internal sealed class FakeCatalog : IDatasetCatalog
 
     public Task<IReadOnlyList<SearchableDataset>> AllAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SearchableDataset>>([.. Datasets.Values]);
+
+    public Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SearchableDataset>>([.. Datasets.Values.Where(dataset => !Hidden.Contains(dataset.Id) && names.Contains(dataset.Name, StringComparer.OrdinalIgnoreCase))]);
 }
 
 /// <summary>A transition set a test sets, with the number of times it was read.</summary>

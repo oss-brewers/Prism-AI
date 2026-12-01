@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 1 | 1 | 0 | 0 | 16 |
+| 6 — Agents and Workflows | R3 | 18 | 2 | 1 | 0 | 0 | 15 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **16** | **58** | **0** | **0** | **57** |
+| **Total** |  | **131** | **17** | **58** | **0** | **0** | **56** |
 <!-- summary:end -->
 
 ## Work packages
@@ -153,7 +153,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 6.1 | Compiler completion: variables, templates, routing, containers | XL | 3.5 | Done | 2026-11-30 | 2026-11-30 | The WP-6.1 commit on master; every agent-kind rule has a checklist item with its node id and a stable code; see the record |
 | 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 | In review | 2026-11-30 |  | Complete; waits for WP-3.6. The WP-6.2 commit on master; exit criterion 2 holds with scripted nodes; see the record |
-| 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Not started |  |  |  |
+| 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Done | 2026-11-30 | 2026-12-01 | The WP-6.3 commit on master; agents pass the authorization matrix and the isolation suite; see the record |
 | 6.4 | Sessions and run API | L | 6.2, 6.3 | Not started |  |  |  |
 | 6.5 | Nodes: flow and data | L | 6.1 | Not started |  |  |  |
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | Not started |  |  |  |
@@ -1170,6 +1170,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.3 — Agent definitions, versions, publishing and templates
+
+**State on 2026-12-01:** done. Agents are created blank or from a template, drafted, checked, published as numbered versions, exported and imported, tagged and shared; their routes pass the authorization matrix and their tables the isolation suite. No agent publishes in a running host until WP-6.5 gives Begin the agent modes (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| The module `Agents`: `PrismRag.Agents.Contracts` (`AgentDto`, the draft, checklist, version, export, import, template and catalogue records, `AgentsErrors`, `AgentKinds`) and `PrismRag.Agents`, registered by `AddAgentsModule` in the API host and the worker; `AgentId` (`agt_`) in the shared kernel | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.SharedKernel/Ids/AgentId.cs`, the hosts |
+| `Agent` (shareable, soft-deleted, tags, draft and its hash, kind from Begin's mode, `Publish`, `Restore`, `CanDelete`), `AgentVersion` (immutable but for its name), `AgentTemplate` | `PrismRag.Agents/Domain/Agents.cs` |
+| The tables `agents` and `agent_versions` with row-level security and `agent_templates`, global; migration `Initial` of the module `agents` | `PrismRag.Agents/Infrastructure`, `PrismRag.Infrastructure.Migrations.Postgres/Migrations/Agents` |
+| The commands and queries of the plan, with `SetTagsCommand`, `GetDraftQuery`, `ListTemplatesQuery`; `AgentRefResolver`; `AgentDefinitionSource`, the `IRunDefinitionSource` of agent runs (a published version, or the draft by its hash) | `PrismRag.Agents/Application` |
+| `CanvasResources` (the `x-prismrag-resource` annotations of node schemas) and `CanvasResourceChecker`; `IDatasetDirectory` in the Retrieval contracts over `IDatasetCatalog.ReadableByNameAsync` | `Application/AgentCanvas.cs`, `src/Modules/Retrieval`, `src/Modules/Knowledge` |
+| `AgentTemplates` with the template `knowledge-qa`, and the migrator's seed `agent-templates` | `Application/Templates.cs`, `Templates/`, `src/Hosts/PrismRag.Migrator/AgentTemplatesSeed.cs` |
+| The routes of the plan with `/agents/{agentId}/tags`, in the OpenAPI description and both clients; a JSON value of any shape is described in place, so that the .NET client reads it as an untyped node, not a class of its own | `Endpoints/AgentsEndpoints.cs`, `src/Hosts/PrismRag.Api/ApiHost.cs`, `openapi/v1.json`, `src/Clients` |
+| Design 02 section 4.7, design 04 section 4; the plan; the traceability matrix; the isolation seeders of `agents` and `agent_versions` and the matrix of the agent routes | `design/`, `implementation/`, `tests/PrismRag.Security.Tests` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AgentTests` (Unit), `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests`, `CatalogTests`, with `AgentCommandsTests`, `AgentValidationTests` and `AgentGuardTests` beside them (Component): the 53 tests of `PrismRag.Agents.Tests` pass; `AgentTemplatesSeedTests` (Integration) in `PrismRag.Migrator.Tests` |
+| Done when | `Agent_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_agent` covers every agent route for every principal; the isolation suite seeds `agents` and `agent_versions` |
+| `verify`, every tier, the coverage gate | All pass: 3,443 unit, 699 component, 1,175 conformance, 163 integration, 19 end-to-end, 15 security and 8 browser tests, the release check and the architecture tests (the Agents tests added after the full unit and component runs pass in their own). Coverage: `PrismRag.Agents` 98.89 % of lines and 92.17 % of branches, `PrismRag.Agents.Contracts` 100 %, `PrismRag.AI` 96.33 % and 92.25 %; the changed lines against WP-6.2, 98.69 %. The first run found `PrismRag.Agents` at 88.88 % of lines: the handlers' guards, the list's paging and the nested schemas of `CanvasResources` had no test, and now have. A conformance case of the paper chunker (a regular expression's time limit) and the Qdrant end-to-end test each failed once under the load of the full run; the first passes alone, and the second sent its first request before the bootstrap administrator's personal workspace was made from the outbox, and now waits for it |
+
+**Found on the way.** An endpoint that declares a JSON body is not matched by a request without one, which answers a bare 404, so a publish sends `{}` as a duplicate of an assistant does. The nullable `JsonElement?` of a version's canvas made Kiota generate a `JsonElement` class that clashed with `System.Text.Json` in the CLI and the end-to-end tests. The coverage gate of an uncommitted package measures against `HEAD~1` and leaves out untracked files; it was run with `COVERAGE_BASE` set to the WP-6.2 commit and the new files marked with `git add -N`, as it will measure the commit.
 
 ### WP-6.2 — Run service completion: suspend, resume, approvals, child runs
 
@@ -2394,3 +2417,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-11-30 | 6.2 | (not in the plan) | `runs.depth` and `RunRequest.Depth`; `RunActivationContext.Depth` | The depth limit needs every run to know how deep it is, also after a recovery |
 | 2026-11-30 | 6.2 | `RunLimitTests` | The time limit's case stays in `RunLimitTests` (WP-3.6); the step and token cases are in `RunLimitCompletionTests`, the depth case in `ChildRunCoordinatorTests` | A class of that name existed |
 | 2026-11-30 | 6.2 | The checkpoint envelope `{ format, frameworkVersion, definitionHash, compressed }` | Version 2 adds `version` and `payloadSha256`; `CheckpointFormatException` replaces `InvalidDataException` for an unreadable checkpoint | A supported older format to migrate is needed for the migrator to have a purpose, and a hash tells a damaged payload from a format change |
+| 2026-11-30 | 6.3 | (not in the plan) | `IDatasetDirectory` in the Retrieval contracts, over `IDatasetCatalog.ReadableByNameAsync` | The Agents module may use the contracts of Retrieval, Models and Memory only, and an export and an import must turn dataset ids into names and back |
+| 2026-11-30 | 6.3 | `CanvasResourceChecker` checks credentials | Models, datasets and tools are checked; credentials are named by an export and checked from WP-6.8 | Tool credentials arrive with WP-6.8 |
+| 2026-11-30 | 6.3 | `ImportExportTests`: an older schema version upgraded on import | An import goes through `CanvasUpgrader`, and a canvas version it cannot reach is refused | Version 1.0 is the only schema there is, so the upgrader's chain is empty |
+| 2026-11-30 | 6.3 | Templates seeded | The migrator's seed `agent-templates` adds and refreshes the embedded templates; this package ships `knowledge-qa`, whose retrieval, agent and message nodes are unknown to the checklist until WP-6.5 and WP-6.6 | WP-6.17 brings the gallery. A seed run once per deployment cannot race a second replica |
+| 2026-11-30 | 6.3 | (not in the plan) | Until WP-6.5, the only Begin is the Ingestion module's shared one, which takes no configuration: an agent's Begin fails its schema check in a running host, so no agent publishes there yet; the tests replace it with a stub | The catalogue takes one factory per type; WP-6.5 gives the one Begin the agent modes (noted in the plan) |
+| 2026-11-30 | 6.3 | `agents.avatar_blob`, `agents.published_version_id` | No avatar; `published_version` holds the number of the version runs use, with `next_version` | No requirement asks for an agent's avatar; a version is named by its number in every route |
+| 2026-11-30 | 6.3 | (not in the plan) | A key reads agents and the catalogues with `agents:run` and authors them with `admin` | There is no key scope for authoring agents |
+| 2026-11-30 | 6.3 | (not in the plan) | `PUT /agents/{agentId}/tags` | FR-AGT-006 asks for tags; the plan lists `SetTagsCommand` without a route |

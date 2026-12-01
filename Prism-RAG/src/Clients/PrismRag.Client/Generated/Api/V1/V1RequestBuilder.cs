@@ -3,6 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin;
+using PrismRag.Client.Generated.Api.V1.Agents;
+using PrismRag.Client.Generated.Api.V1.AgentsImport;
 using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Assistants;
 using PrismRag.Client.Generated.Api.V1.Auth;
@@ -42,6 +44,16 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder Admin
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The agents property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.AgentsRequestBuilder Agents
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.AgentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The agentsImport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.AgentsImport.AgentsImportRequestBuilder AgentsImport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.AgentsImport.AgentsImportRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The apiKeys property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ApiKeys.ApiKeysRequestBuilder ApiKeys

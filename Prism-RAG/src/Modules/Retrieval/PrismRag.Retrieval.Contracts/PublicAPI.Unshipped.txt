@@ -359,3 +359,20 @@ static PrismRag.Retrieval.Contracts.SourceRef.operator !=(PrismRag.Retrieval.Con
 static PrismRag.Retrieval.Contracts.SourceRef.operator ==(PrismRag.Retrieval.Contracts.SourceRef? left, PrismRag.Retrieval.Contracts.SourceRef? right) -> bool
 static PrismRag.Retrieval.Contracts.SuppliedSource.operator !=(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
 static PrismRag.Retrieval.Contracts.SuppliedSource.operator ==(PrismRag.Retrieval.Contracts.SuppliedSource? left, PrismRag.Retrieval.Contracts.SuppliedSource? right) -> bool
+PrismRag.Retrieval.Contracts.DatasetName
+PrismRag.Retrieval.Contracts.DatasetName.DatasetName(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name) -> void
+PrismRag.Retrieval.Contracts.DatasetName.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.DatasetName.Id.init -> void
+PrismRag.Retrieval.Contracts.DatasetName.Name.get -> string!
+PrismRag.Retrieval.Contracts.DatasetName.Name.init -> void
+PrismRag.Retrieval.Contracts.DatasetName.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name) -> void
+PrismRag.Retrieval.Contracts.DatasetName.Equals(PrismRag.Retrieval.Contracts.DatasetName? other) -> bool
+PrismRag.Retrieval.Contracts.DatasetName.<Clone>$() -> PrismRag.Retrieval.Contracts.DatasetName!
+override PrismRag.Retrieval.Contracts.DatasetName.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.DatasetName.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.DatasetName.ToString() -> string!
+static PrismRag.Retrieval.Contracts.DatasetName.operator !=(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
+static PrismRag.Retrieval.Contracts.DatasetName.operator ==(PrismRag.Retrieval.Contracts.DatasetName? left, PrismRag.Retrieval.Contracts.DatasetName? right) -> bool
+PrismRag.Retrieval.Contracts.IDatasetDirectory
+PrismRag.Retrieval.Contracts.IDatasetDirectory.NamesAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
+PrismRag.Retrieval.Contracts.IDatasetDirectory.FindByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!

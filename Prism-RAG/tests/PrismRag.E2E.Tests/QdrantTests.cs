@@ -125,6 +125,15 @@ public sealed class EndToEndOnQdrantTests(QdrantApplicationFixture fixture) : IC
 
         var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = address, MaxRetries = 0 });
         await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = Password }, cancellationToken: Cancellation);
+
+        // The personal workspace a request without a workspace acts in is made from the outbox after the bootstrap.
+        var waited = Stopwatch.StartNew();
+        while ((await SendAsync(client, HttpMethod.Get, "api/v1/workspaces")).GetArrayLength() == 0)
+        {
+            waited.Elapsed.Should().BeLessThan(TimeSpan.FromMinutes(1), "the administrator's personal workspace is made");
+            await Task.Delay(200, Cancellation);
+        }
+
         return client;
     }
 

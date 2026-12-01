@@ -134,7 +134,54 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     // A change carries an entity tag, so that the permission filter, not the missing tag, answers.
                     using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method == "PATCH" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
-                    var expected = ExpectedForSharedDataset(principal, permission);
+                    var expected = ExpectedForSharedResource(principal, permission);
+                    if (!Matches(expected, response.StatusCode, code))
+                    {
+                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
+                    }
+                }
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Agent_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_agent()
+    {
+        var failures = new List<string>();
+        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "agent" }).ToList();
+        routes.Should().NotBeEmpty();
+        foreach (var route in routes)
+        {
+            var permission = ((PermissionEndpoint)route.Security!).Permission;
+            foreach (var method in route.Methods)
+            {
+                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
+                {
+                    // An agent of its own for every call, shared with its workspace and owned by the workspace's owner.
+                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
+                    var (agent, _) = await AgentSeeds.AgentAsync(_owner, team, "workspace");
+                    var path = RouteValue().Replace(route.Pattern.Replace("{agentId}", agent, StringComparison.Ordinal), match => match.Groups["name"].Value switch
+                    {
+                        "number" => "1",
+                        _ => "x",
+                    });
+                    var caller = principal switch
+                    {
+                        "anonymous" => _anonymous,
+                        "stranger" => _stranger,
+                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
+                        "viewer" => _viewer,
+                        "editor" => _editor,
+                        "admin" => _admin,
+                        _ => _owner,
+                    };
+
+                    // A change carries an entity tag, so that the permission filter, not the missing tag, answers.
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
+                    var code = await SecurityHost.CodeOfAsync(response);
+                    var expected = ExpectedForSharedResource(principal, permission);
                     if (!Matches(expected, response.StatusCode, code))
                     {
                         failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
@@ -214,9 +261,9 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     // A scope the route does not require, so that a key that holds only it is refused for its scope.
     private static string WrongScope(EndpointSecurityMetadata route) =>
         route.Security is PermissionEndpoint { Scope: "chat:use" } ? "datasets:read" : "chat:use";
-    // A shared dataset owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
+    // A shared dataset, or agent, owned by the workspace's owner: every member reads it, editors edit it, and its owner and the
     // workspace's admins delete it or change its sharing (design document 07, section 3).
-    private static string ExpectedForSharedDataset(string principal, Permission permission) => principal switch
+    private static string ExpectedForSharedResource(string principal, Permission permission) => principal switch
     {
         "anonymous" => "401",
         "stranger" => "404",

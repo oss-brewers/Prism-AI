@@ -130,12 +130,12 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | Layer | Type | Responsibility |
 |---|---|---|
 | Domain | `Agent` (aggregate, `IShareable`) → `AgentVersion` | Draft document and hash; `SaveDraft`; `Publish(notes)` creates the next immutable version only when the checklist has no errors; `Restore(version)` copies into the draft; tags; kind derived from Begin mode |
-| | `AgentTemplate` | Seeded global rows |
+| | `AgentTemplate` | Seeded global rows: `AgentTemplates` reads the templates embedded under `Templates/` (one JSON file per slug and locale) and the migrator's seed `agent-templates` adds and refreshes them on every run; this package ships `knowledge-qa`, and WP-6.17 the gallery |
 | Application | `CreateAgentCommand` (blank or from template), `SaveDraftCommand` (`If-Match`), `ValidateDraftQuery` (checklist), `PublishAgentCommand`, `ListVersionsQuery`, `GetVersionQuery`, `RenameVersionCommand`, `RestoreVersionCommand`, `DeleteVersionCommand` (not the published one), `DeleteAgentCommand`, `SetTagsCommand`, `ListAgentsQuery` (tags, search) | |
-| | `ExportAgentQuery`, `ImportAgentCommand` | Versioned JSON; import maps models, datasets, tools and credentials by name and reports missing ones; never exports secrets |
-| | `CanvasResourceChecker : ICanvasResourceChecker` | Existence and access checks for referenced resources |
+| | `ExportAgentQuery`, `ImportAgentCommand` | Versioned JSON (`prismrag.agent/1`); an export names its datasets by name and lists the models, datasets, tools and credentials it needs; an import maps datasets by name through `IDatasetDirectory` (Retrieval contracts, over `IDatasetCatalog.ReadableByNameAsync`), upgrades the canvas, and reports the models, datasets and tools the workspace lacks; never exports secrets |
+| | `CanvasResourceChecker : ICanvasResourceChecker` | Existence and access checks for the resources a canvas names, found through the `x-prismrag-resource` annotations of the node types' schemas (design 04 section 4): models through `IModelResolver`, datasets the caller may read through `IDatasetDirectory`, tools in the catalogue; credentials from WP-6.8 |
 | | `NodeCatalogQuery`, `ToolCatalogQuery` | `/catalog/nodes`, `/catalog/tools` |
-| Endpoints | `/agents` CRUD, `/agents/{id}/draft`, `/agents/{id}:validate`, `/agents/{id}:publish`, `/agents/{id}/versions…`, `/agents/{id}:export`, `/agents:import`, `/agents/templates`, `/catalog/nodes`, `/catalog/tools` | |
+| Endpoints | `/agents` CRUD, `/agents/{id}/tags`, `/agents/{id}/draft`, `/agents/{id}:validate`, `/agents/{id}:publish`, `/agents/{id}/versions…`, `/agents/{id}:export`, `/agents:import`, `/agents/templates`, `/catalog/nodes`, `/catalog/tools` | A key reads with `agents:run` and authors with `admin` |
 
 **Tests** — `PrismRag.Agents.Tests`
 
@@ -144,7 +144,9 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `AgentTests` | Unit | publish blocked with checklist errors · version numbers increase · published version immutable · restore copies into draft · cannot delete the published version |
 | `DraftTests` | Component | autosave with entity tag · stale save → 412 · invalid JSON rejected · draft with warnings saves |
 | `PublishTests` | Component | publish creates version and sets pointer · runs use the published version while the draft changes · notes stored |
-| `ImportExportTests` | Component | round-trip equivalence (definition hash equal) · missing model reported, not failed · export contains no secret values · older schema version upgraded on import |
+| `AgentCommandsTests` | Component | created from a template · unknown template → 404 · list filtered by tag and by name · deleted agent gone · stale change → 412 |
+| `ImportExportTests` | Component | round-trip equivalence (definition hash equal) · missing model, dataset and tool reported, not failed · export contains no secret values · another format, or a canvas version no upgrader reaches, refused |
+| `AgentTemplatesSeedTests` (`PrismRag.Migrator.Tests`) | Integration | templates seeded · a changed one refreshed · a second run changes nothing |
 | `SharingTests` | Component | workspace-scoped agent runnable by a viewer · editor edits but cannot delete or change scope |
 | `CatalogTests` | Component | catalogue lists installed node and tool plugins with schemas |
 
@@ -198,7 +200,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Node | Key behaviour |
 |---|---|
-| `begin` | Modes conversational, task, webhook; input form field types (text, paragraph, dropdown, number, boolean, file, JSON); seeds `sys` and `conv`; greeting metadata |
+| `begin` | Modes conversational, task, webhook; input form field types (text, paragraph, dropdown, number, boolean, file, JSON); seeds `sys` and `conv`; greeting metadata. The catalogue takes one factory per type, so it becomes one with the Ingestion module's shared Begin, which takes no configuration: until then an agent's Begin fails its schema check and no agent publishes in a running host (WP-6.3's tests use a stub) |
 | `message` | Template render; streams as content events; attachments; optional memory-save hook (no-op until Phase 7) |
 | `await-response` | Builds `InputRequest` (free text or form schema); `RequestPort` binding; writes reply to outputs |
 | `switch` | Ordered cases through `ConditionEvaluator`; one port per case plus `default` |

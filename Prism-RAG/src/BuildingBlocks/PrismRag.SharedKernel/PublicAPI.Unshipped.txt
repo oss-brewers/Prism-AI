@@ -357,3 +357,22 @@ static PrismRag.SharedKernel.Ids.ConversationId.operator ==(PrismRag.SharedKerne
 static PrismRag.SharedKernel.Ids.ConversationId.Parse(string! text) -> PrismRag.SharedKernel.Ids.ConversationId
 static PrismRag.SharedKernel.Ids.ConversationId.Prefix.get -> string!
 static PrismRag.SharedKernel.Ids.ConversationId.TryParse(string? text, out PrismRag.SharedKernel.Ids.ConversationId id) -> bool
+~override PrismRag.SharedKernel.Ids.AgentId.Equals(object obj) -> bool
+override PrismRag.SharedKernel.Ids.AgentId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.AgentId.ToString() -> string!
+PrismRag.SharedKernel.Ids.AgentId
+PrismRag.SharedKernel.Ids.AgentId.AgentId() -> void
+PrismRag.SharedKernel.Ids.AgentId.AgentId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AgentId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AgentId.Equals(PrismRag.SharedKernel.Ids.AgentId other) -> bool
+PrismRag.SharedKernel.Ids.AgentId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.AgentId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.AgentId.Value.init -> void
+static PrismRag.SharedKernel.Ids.AgentId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.New() -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.operator !=(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
+static PrismRag.SharedKernel.Ids.AgentId.operator ==(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
+static PrismRag.SharedKernel.Ids.AgentId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.AgentId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AgentId id) -> bool

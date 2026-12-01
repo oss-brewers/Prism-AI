@@ -1392,3 +1392,4 @@ static PrismRag.Knowledge.Contracts.UploadSessionDto.operator !=(PrismRag.Knowle
 static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowledge.Contracts.UploadSessionDto? left, PrismRag.Knowledge.Contracts.UploadSessionDto? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator !=(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator ==(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
+PrismRag.Knowledge.Contracts.IDatasetCatalog.ReadableByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.SearchableDataset!>!>!

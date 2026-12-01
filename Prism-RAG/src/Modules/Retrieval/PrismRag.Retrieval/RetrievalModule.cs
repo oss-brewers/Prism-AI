@@ -67,6 +67,7 @@ public static class RetrievalModule
         ]);
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
+        services.TryAddScoped<IDatasetDirectory, DatasetDirectory>();
         services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
 
         // Citations (WP-4.5).

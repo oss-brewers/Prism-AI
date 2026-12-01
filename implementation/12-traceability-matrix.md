@@ -143,9 +143,9 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHAT-021 | 4.8, 4.10 | `CompletionEventProjectorTests` (the output sanitizer), `PromptInjectionBaselineTests`, `MarkdownViewTests`, `ChatStoreTests` |
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
 | FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests` |
-| FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `TemplateRegressionTests` |
+| FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `AgentCommandsTests`, `AgentTemplatesSeedTests`, `TemplateRegressionTests` |
 | FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `ReferenceParserTests`, `ReferenceResolverTests`, `TemplateRendererTests`, `SecretHandlingTests`, `VariablePickerTests` |
-| FR-AGT-004…007 | 6.3 | `AgentTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
+| FR-AGT-004…007 | 6.3 | `AgentTests`, `AgentCommandsTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
 | FR-AGT-010, 013…015, 023, 026, 027 | 6.5 (6.1: conditions) | `ConditionEvaluatorTests`, `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests` |
 | FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests` |
 | FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `LoopNodeTests`, `ParallelNodeTests` |

@@ -2,8 +2,10 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Catalog.Nodes;
 using PrismRag.Client.Generated.Api.V1.Catalog.Parsers;
 using PrismRag.Client.Generated.Api.V1.Catalog.Templates;
+using PrismRag.Client.Generated.Api.V1.Catalog.Tools;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -16,6 +18,11 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CatalogRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The nodes property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Nodes.NodesRequestBuilder Nodes
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Nodes.NodesRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The parsers property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Parsers.ParsersRequestBuilder Parsers
         {
@@ -25,6 +32,11 @@ namespace PrismRag.Client.Generated.Api.V1.Catalog
         public global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder Templates
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Templates.TemplatesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tools property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Catalog.Tools.ToolsRequestBuilder Tools
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Catalog.Tools.ToolsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder"/> and sets the default values.

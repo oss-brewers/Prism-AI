@@ -645,6 +645,9 @@ public interface IDatasetCatalog
     /// <summary>The datasets among those named that exist and that the caller may read; one the caller cannot see is left out like one that does not exist.</summary>
     Task<IReadOnlyList<SearchableDataset>> ReadableAsync(IReadOnlyCollection<DatasetId> datasets, CancellationToken cancellationToken);
 
+    /// <summary>The datasets the caller may read whose names are among those given, ignoring case: theirs first, then those shared with the workspace.</summary>
+    Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken);
+
     /// <summary>The names of the documents among those named that exist.</summary>
     Task<IReadOnlyDictionary<DocumentId, string>> DocumentNamesAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
 

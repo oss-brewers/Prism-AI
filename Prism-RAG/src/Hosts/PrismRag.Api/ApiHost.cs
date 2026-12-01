@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.OpenApi;
+using PrismRag.Agents;
 using PrismRag.Api.OpenAICompat;
 using PrismRag.Conversations;
 using PrismRag.Identity;
@@ -43,6 +44,7 @@ internal static partial class ApiHost
         builder.Services.AddIngestionModule(builder.Configuration);
         builder.Services.AddRetrievalModule(builder.Configuration);
         builder.Services.AddConversationsModule();
+        builder.Services.AddAgentsModule(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.
@@ -70,12 +72,15 @@ internal static partial class ApiHost
             options.AddOperationTransformer<StreamedBodyTransformer>();
             options.AddSchemaTransformer<StronglyTypedIdSchemaTransformer>();
 
-            // An id is written in place as a string, not as a shared component: a generated client would otherwise
-            // make each id a class of its own.
-            options.CreateSchemaReferenceId = type => StronglyTypedIdSchemaTransformer.IsStronglyTypedId(type.Type) ? null : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+            // An id is written in place as a string, and any JSON value in place as an unconstrained schema, not as a
+            // shared component: a generated client would otherwise make each id, and the JSON value, a class of its own.
+            options.CreateSchemaReferenceId = type => StronglyTypedIdSchemaTransformer.IsStronglyTypedId(type.Type) || IsJsonValue(type.Type) ? null : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
         });
         return builder;
     }
+
+    // A JSON value of any shape, such as a canvas or a node type's schema.
+    private static bool IsJsonValue(Type type) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(System.Text.Json.JsonElement);
 
     /// <summary>Builds the request pipeline and maps the endpoints of the API host.</summary>
     public static WebApplication UsePrismRagApi(this WebApplication app)

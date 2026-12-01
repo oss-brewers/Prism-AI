@@ -158,9 +158,9 @@ A message's references and feedback are kept as JSON on the message (WP-4.7): th
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `agents` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `kind` (conversational, task, webhook), `sharing_scope`, `tags` text[], `draft` jsonb, `draft_hash`, `published_version_id`, `deleted_at` | |
-| `agent_versions` ws | `agent_id`, `number`, `definition` jsonb, `definition_hash`, `notes` | Immutable |
-| `agent_templates` | `slug`, `title`, `category`, `definition` jsonb, `locale` | Seeded, global |
+| `agents` ws | `owner_user_id`, `name`, `description`, `kind` (conversational, task, webhook), `sharing_scope`, `tags` text[] (GIN index), `draft` jsonb, `draft_hash`, `published_version` (the number of the version runs use), `next_version`, `deleted_at` | |
+| `agent_versions` ws | `agent_id`, `number` (unique per agent), `name`, `notes`, `definition` jsonb, `definition_hash`, `published_by`, `published_at` | Immutable but for `name`; the published one is not deleted |
+| `agent_templates` | `slug` and `locale` (the key), `title`, `description`, `category`, `kind`, `definition` jsonb | Seeded, global: the migrator's seed `agent-templates` adds and refreshes the templates the build embeds |
 | `agent_sessions` ws | `agent_id`, `user_id` or `external_user`, `title`, `variables` jsonb, `session_state` jsonb, `channel_ref` | |
 | `session_messages` ws | `session_id`, `seq`, `role`, `content`, `attachments`, `run_id` | |
 | `runs` ws | `kind` (agent, pipeline, compile, iteration_child), `definition_ref`, `definition_hash`, `session_id`, `parent_run_id`, `status`, `inputs` jsonb, `outputs` jsonb, `usage` jsonb, `error` jsonb, `step_count`, `depth`, `suspended_at`, `lease_owner`, `lease_until`, `host_state`, `cancel_requested`, `started_at`, `finished_at`, `trigger` | One table for all workflow runs. `status` is the service's projection; `depth` counts the levels of child runs above a run, and `suspended_at` is when it last came to rest suspended, which the suspension limit counts from (WP-6.2); `lease_owner`, `lease_until`, `host_state` (pending, running, suspended, completed, failed, cancelled, expired) and `cancel_requested` are the built-in host's |

@@ -1,0 +1,251 @@
+using System.Text.Json;
+using PrismRag.SharedKernel.Ids;
+
+namespace PrismRag.Agents.Contracts;
+
+/// <summary>The stable codes of the Agents module's errors.</summary>
+public static class AgentsErrors
+{
+    /// <summary>No such agent in the workspace, or the caller cannot see it.</summary>
+    public const string AgentNotFound = "agent.not_found";
+
+    /// <summary>A field of an agent or of a request about one is wrong; <c>errors</c> names it.</summary>
+    public const string AgentInvalid = "agent.invalid";
+
+    /// <summary>A draft that is not a canvas of a version the platform reads.</summary>
+    public const string DraftInvalid = "agent.draft_invalid";
+
+    /// <summary>A publish of a draft whose checklist has errors.</summary>
+    public const string ChecklistErrors = "agent.checklist_errors";
+
+    /// <summary>No such version of the agent.</summary>
+    public const string VersionNotFound = "agent.version_not_found";
+
+    /// <summary>A delete of the version the agent publishes.</summary>
+    public const string VersionPublished = "agent.version_published";
+
+    /// <summary>No such template.</summary>
+    public const string TemplateNotFound = "agent.template_not_found";
+
+    /// <summary>An import of a document that is not an export of an agent.</summary>
+    public const string ImportInvalid = "agent.import_invalid";
+}
+
+/// <summary>The kinds of resource of the Agents module, by which a route asks for its permission.</summary>
+public static class AgentsResources
+{
+    /// <summary>An agent, named by the route value <see cref="AgentRouteValue"/>.</summary>
+    public const string Agent = "agent";
+
+    /// <summary>The route value that names an agent.</summary>
+    public const string AgentRouteValue = "agentId";
+}
+
+/// <summary>What an agent is, from its Begin node's mode (FR-AGT-010): <c>conversational</c>, <c>task</c> or <c>webhook</c>.</summary>
+public static class AgentKinds
+{
+    /// <summary>A conversation.</summary>
+    public const string Conversational = "conversational";
+
+    /// <summary>A task run from a form.</summary>
+    public const string Task = "task";
+
+    /// <summary>A run from an HTTP request.</summary>
+    public const string Webhook = "webhook";
+}
+
+/// <summary>An agent as the API shows it (FR-AGT-004…007).</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">What it is for.</param>
+/// <param name="Kind">What it is, from its draft's Begin mode.</param>
+/// <param name="SharingScope"><c>private</c> or <c>workspace</c>.</param>
+/// <param name="OwnerUserId">Its owner.</param>
+/// <param name="Tags">Its tags.</param>
+/// <param name="PublishedVersion">The number of the version its runs use, or null before its first publish.</param>
+/// <param name="DraftHash">The definition hash of its draft.</param>
+/// <param name="CreatedAt">When it was created.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record AgentDto(
+    AgentId Id,
+    string Name,
+    string? Description,
+    string Kind,
+    string SharingScope,
+    UserId OwnerUserId,
+    IReadOnlyList<string> Tags,
+    int? PublishedVersion,
+    string DraftHash,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+/// <summary>A request to create an agent: blank, or from a template (FR-AGT-002).</summary>
+/// <param name="Name">Its name.</param>
+public sealed record CreateAgentRequest(string Name)
+{
+    /// <summary>What it is for.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The slug of the template it starts from; a blank conversational canvas when none.</summary>
+    public string? Template { get; init; }
+
+    /// <summary><c>private</c> (the default) or <c>workspace</c>.</summary>
+    public string? SharingScope { get; init; }
+
+    /// <summary>Its tags.</summary>
+    public IReadOnlyList<string>? Tags { get; init; }
+}
+
+/// <summary>A change of an agent's name, description or sharing scope; what is null stays as it is.</summary>
+public sealed record UpdateAgentRequest
+{
+    /// <summary>A new name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>A new description; empty text removes it.</summary>
+    public string? Description { get; init; }
+
+    /// <summary><c>private</c> or <c>workspace</c>; only the owner, or the workspace's owners and admins, may change it.</summary>
+    public string? SharingScope { get; init; }
+}
+
+/// <summary>An agent's draft: its canvas and its definition hash.</summary>
+/// <param name="Canvas">The canvas document (design document 04, section 4).</param>
+/// <param name="Hash">Its definition hash.</param>
+/// <param name="Checklist">What the validator finds in it.</param>
+public sealed record AgentDraftDto(JsonElement Canvas, string Hash, ChecklistDto Checklist);
+
+/// <summary>A draft to save; the agent's draft is replaced by it (FR-AGT-004).</summary>
+/// <param name="Canvas">The canvas document.</param>
+public sealed record SaveDraftRequest(JsonElement Canvas);
+
+/// <summary>One finding of the checklist.</summary>
+/// <param name="NodeId">The node it is about, or null for the canvas.</param>
+/// <param name="Severity"><c>error</c> or <c>warning</c>.</param>
+/// <param name="Code">A stable code, such as <c>canvas.begin_missing</c>.</param>
+/// <param name="Message">What is wrong.</param>
+public sealed record ChecklistItemDto(string? NodeId, string Severity, string Code, string Message);
+
+/// <summary>The checklist of a canvas (design document 04, section 4): its issues; a canvas with errors cannot be published.</summary>
+/// <param name="Items">The issues.</param>
+/// <param name="HasErrors">Whether one of them is an error.</param>
+public sealed record ChecklistDto(IReadOnlyList<ChecklistItemDto> Items, bool HasErrors);
+
+/// <summary>A publish of the draft as the next version.</summary>
+public sealed record PublishAgentRequest
+{
+    /// <summary>What changed, for the versions list.</summary>
+    public string? Notes { get; init; }
+}
+
+/// <summary>A published version of an agent (FR-AGT-004). It never changes, but for its name.</summary>
+/// <param name="Number">Its number, from 1.</param>
+/// <param name="Name">The name a person gave it, if any.</param>
+/// <param name="Notes">What changed.</param>
+/// <param name="DefinitionHash">The definition hash of its canvas.</param>
+/// <param name="PublishedAt">When it was published.</param>
+/// <param name="PublishedBy">Who published it.</param>
+/// <param name="IsPublished">Whether it is the version the agent's runs use.</param>
+public sealed record AgentVersionDto(int Number, string? Name, string? Notes, string DefinitionHash, DateTimeOffset PublishedAt, UserId PublishedBy, bool IsPublished)
+{
+    /// <summary>Its canvas, when one version is asked for.</summary>
+    public JsonElement? Canvas { get; init; }
+}
+
+/// <summary>A new name for a version.</summary>
+/// <param name="Name">The name; empty text removes it.</param>
+public sealed record RenameVersionRequest(string? Name);
+
+/// <summary>The tags of an agent, replacing those it has.</summary>
+/// <param name="Tags">The tags.</param>
+public sealed record SetTagsRequest(IReadOnlyList<string> Tags);
+
+/// <summary>What an export names that another workspace must provide: models, datasets, tools and credentials, by name.</summary>
+/// <param name="Models">The models, <c>model@instance@provider</c>.</param>
+/// <param name="Datasets">The datasets, by name.</param>
+/// <param name="Tools">The tools, by name.</param>
+/// <param name="Credentials">The credentials the environment variables stand for, by name.</param>
+public sealed record AgentExportResources(IReadOnlyList<string> Models, IReadOnlyList<string> Datasets, IReadOnlyList<string> Tools, IReadOnlyList<string> Credentials);
+
+/// <summary>
+/// An agent as a versioned JSON document another workspace can import (FR-AGT-006): its name, description, tags and the
+/// canvas of its draft, with its resources by name; never a secret, only the names of the credentials it needs.
+/// </summary>
+/// <param name="Format">Always <see cref="CurrentFormat"/>.</param>
+/// <param name="Name">The agent's name.</param>
+/// <param name="Description">What it is for.</param>
+/// <param name="Tags">Its tags.</param>
+/// <param name="Canvas">The canvas, with every dataset named by its name in place of its id.</param>
+/// <param name="Resources">What the canvas needs.</param>
+public sealed record AgentExport(string Format, string Name, string? Description, IReadOnlyList<string> Tags, JsonElement Canvas, AgentExportResources Resources)
+{
+    /// <summary>The format this release writes and reads.</summary>
+    public const string CurrentFormat = "prismrag.agent/1";
+}
+
+/// <summary>A resource an import could not map to one of the workspace's.</summary>
+/// <param name="Kind"><c>model</c>, <c>dataset</c>, <c>tool</c> or <c>credential</c>.</param>
+/// <param name="Name">Its name in the export.</param>
+public sealed record MissingResource(string Kind, string Name);
+
+/// <summary>What an import made: the agent, and what it could not map, which its checklist names too.</summary>
+/// <param name="Agent">The agent.</param>
+/// <param name="Missing">The resources the workspace does not have.</param>
+public sealed record ImportAgentResponse(AgentDto Agent, IReadOnlyList<MissingResource> Missing);
+
+/// <summary>A template an agent can start from (FR-AGT-002).</summary>
+/// <param name="Slug">Its id.</param>
+/// <param name="Title">Its title.</param>
+/// <param name="Description">What it does.</param>
+/// <param name="Category">Its category, such as <c>support</c>.</param>
+/// <param name="Locale">Its language.</param>
+/// <param name="Kind">What an agent made from it is.</param>
+public sealed record AgentTemplateDto(string Slug, string Title, string? Description, string Category, string Locale, string Kind);
+
+/// <summary>A connection point of a node type.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="DataType">What flows through it.</param>
+public sealed record NodePortDto(string Name, string DataType);
+
+/// <summary>A named value a node type writes, or a variable a container gives its body.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Type">Its type.</param>
+/// <param name="Description">What it holds.</param>
+public sealed record NodeValueDto(string Name, string Type, string? Description);
+
+/// <summary>A node type of the catalogue, from which the canvas draws and configures a node (design document 04, section 4).</summary>
+/// <param name="TypeId">Its id.</param>
+/// <param name="DisplayName">Its name.</param>
+/// <param name="Category"><c>agent</c>, <c>ingestion</c> or <c>shared</c>.</param>
+/// <param name="Description">What it does.</param>
+/// <param name="ConfigSchema">The JSON Schema of its configuration.</param>
+/// <param name="Outputs">Its output ports.</param>
+/// <param name="OutputValues">The values it writes.</param>
+/// <param name="BodyScope">For a container, the scope of its body's variables.</param>
+/// <param name="BodyValues">For a container, its body's variables.</param>
+/// <param name="RequestPorts">The kinds of request it may suspend a run with.</param>
+/// <param name="Repeatable">Whether its effect may be repeated after a recovery.</param>
+/// <param name="UiHints">Hints for the canvas.</param>
+public sealed record NodeCatalogItem(
+    string TypeId,
+    string DisplayName,
+    string Category,
+    string? Description,
+    JsonElement ConfigSchema,
+    IReadOnlyList<NodePortDto> Outputs,
+    IReadOnlyList<NodeValueDto> OutputValues,
+    string? BodyScope,
+    IReadOnlyList<NodeValueDto> BodyValues,
+    IReadOnlyList<string> RequestPorts,
+    bool Repeatable,
+    IReadOnlyDictionary<string, string> UiHints);
+
+/// <summary>A tool of the catalogue an agent node can be given (FR-TOOL-001).</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">What it does.</param>
+/// <param name="ParameterSchema">The JSON Schema of its arguments.</param>
+/// <param name="SettingsSchema">The JSON Schema of its settings.</param>
+/// <param name="CredentialKinds">The kinds of credential it needs.</param>
+/// <param name="HasSideEffects">Whether it changes something outside the run.</param>
+/// <param name="RequiresApprovalByDefault">Whether a call waits for a person's approval unless the node says otherwise.</param>
+public sealed record ToolCatalogItem(string Name, string Description, JsonElement ParameterSchema, JsonElement SettingsSchema, IReadOnlyList<string> CredentialKinds, bool HasSideEffects, bool RequiresApprovalByDefault);

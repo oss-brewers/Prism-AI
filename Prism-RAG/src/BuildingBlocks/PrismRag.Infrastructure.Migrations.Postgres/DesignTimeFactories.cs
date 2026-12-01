@@ -79,6 +79,15 @@ internal sealed class ConversationsDesignTimeFactory : IDesignTimeDbContextFacto
         (Conversations.Infrastructure.ConversationsDbContext)ModuleContexts.Conversations(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the agents module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class AgentsDesignTimeFactory : IDesignTimeDbContextFactory<Agents.Infrastructure.AgentsDbContext>
+{
+    /// <inheritdoc />
+    public Agents.Infrastructure.AgentsDbContext CreateDbContext(string[] args) =>
+        (Agents.Infrastructure.AgentsDbContext)ModuleContexts.Agents(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -137,6 +146,26 @@ public static class ModuleContexts
             (DbContextOptions<Conversations.Infrastructure.ConversationsDbContext>)new DbContextOptionsBuilder<Conversations.Infrastructure.ConversationsDbContext>()
                 .UsePrismRagPostgres<Conversations.Infrastructure.ConversationsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
+
+    /// <summary>The name the agents module's migrations are recorded under.</summary>
+    public const string AgentsModule = "agents";
+
+    /// <summary>The agents module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Agents(string connectionString) =>
+        new Agents.Infrastructure.AgentsDbContext(
+            (DbContextOptions<Agents.Infrastructure.AgentsDbContext>)new DbContextOptionsBuilder<Agents.Infrastructure.AgentsDbContext>()
+                .UsePrismRagPostgres<Agents.Infrastructure.AgentsDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>
+    /// Seeds the agent templates the build ships (FR-AGT-002) into <c>agent_templates</c>: the missing ones added, the
+    /// others refreshed. Applying it again changes nothing. Returns how many rows it wrote.
+    /// </summary>
+    public static async Task<int> SeedAgentTemplatesAsync(string connectionString, CancellationToken cancellationToken)
+    {
+        await using var context = (Agents.Infrastructure.AgentsDbContext)Agents(connectionString);
+        return await global::PrismRag.Agents.Application.AgentTemplates.SeedAsync(context, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>
     public const string AiRuntimeModule = "ai";

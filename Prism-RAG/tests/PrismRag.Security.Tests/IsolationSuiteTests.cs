@@ -628,11 +628,56 @@ internal sealed class SearchOperationSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>The agents module's seeders: an agent through the routes, its versions as the table's owner.</summary>
+internal static class AgentSeeds
+{
+    public static async Task<(string Id, string Name)> AgentAsync(Caller creator, WorkspaceId workspace, string sharing = "private")
+    {
+        var name = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/agents", new { name, sharingScope = sharing }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
+    }
+}
+
+/// <summary>An agent of the workspace (Agents), reached at <c>/api/v1/agents/{agentId}</c>; its name is the secret.</summary>
+internal sealed class AgentSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.Agent, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await AgentSeeds.AgentAsync(owner, workspace);
+        return new IsolationSeed(name, "agentId", id);
+    }
+}
+
+/// <summary>
+/// A published version of an agent of the workspace (Agents); its notes are the secret. Publishing needs a draft whose
+/// checklist is clean, which the node types of WP-6.5 make possible, so the version is written as the table's owner.
+/// </summary>
+internal sealed class AgentVersionSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentVersion, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
+        var secret = $"agent-version-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO agent_versions (id, workspace_id, agent_id, number, notes, definition, definition_hash, published_by, published_at) "
+            + "SELECT @id, workspace_id, id, 1, @secret, draft, draft_hash, owner_user_id, now() FROM agents WHERE id = @agent",
+            ("id", IdFactory.System.NewGuid()), ("secret", secret), ("agent", AgentId.Parse(agent).Value));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>
