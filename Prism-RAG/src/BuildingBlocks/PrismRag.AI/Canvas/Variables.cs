@@ -233,6 +233,12 @@ public sealed record RunActivationContext(RunId Run, WorkspaceId Workspace, Envi
 {
     /// <summary>How deep the run is among child runs: 0 for a run started on its own.</summary>
     public int Depth { get; init; }
+
+    /// <summary>
+    /// The definition version the run runs, when the run service compiled it: an Iteration starts its items' child runs
+    /// from it (<see cref="ItemBodies.Of"/>).
+    /// </summary>
+    public WorkflowRef? Workflow { get; init; }
 }
 
 /// <summary>

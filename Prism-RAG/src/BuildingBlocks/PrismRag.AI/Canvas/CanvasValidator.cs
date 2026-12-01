@@ -357,7 +357,13 @@ public sealed class CanvasValidator(NodeCatalog catalog)
         }
 
         var entries = Entries(body);
-        if (entries.Count != 1)
+        if (compiler.HasBranches && entries.Count > 0)
+        {
+            var reachedByAny = entries.SelectMany(entry => Reachable(entry, body.Edges)).ToHashSet(StringComparer.Ordinal);
+            issues.AddRange(body.Nodes.Where(inner => !reachedByAny.Contains(inner.Id))
+                .Select(inner => Error(inner.Id, CanvasIssueCodes.NodeUnreachable, $"The node '{inner.Id}' cannot be reached from a branch of the body of '{node.Id}'.")));
+        }
+        else if (entries.Count != 1)
         {
             issues.Add(Error(node.Id, CanvasIssueCodes.ContainerEntry, entries.Count == 0
                 ? $"The body of '{node.Id}' has no entry: one of its nodes must have no edge entering it."

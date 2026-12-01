@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 3 | 0 | 0 | 12 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 4 | 0 | 0 | 11 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **60** | **0** | **0** | **53** |
+| **Total** |  | **131** | **18** | **61** | **0** | **0** | **52** |
 <!-- summary:end -->
 
 ## Work packages
@@ -157,7 +157,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.4 | Sessions and run API | L | 6.2, 6.3 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.4 commit on master; an API client starts, observes, answers and cancels runs of a published agent; see the record |
 | 6.5 | Nodes: flow and data | L | 6.1 | Done | 2026-12-01 | 2026-12-01 | The WP-6.5 commit on master; the seven nodes run in agent canvases of a running host, Begin's form and modes included; see the record |
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | In review | 2026-12-01 |  | Complete; waits for WP-4.8. The WP-6.6 commit on master; agents answer with tools, sub-agents, structured output and cited knowledge; see the record |
-| 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | Not started |  |  |  |
+| 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.7 commit on master; loops, iterations as child runs and parallel branches run in agent canvases; see the record |
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | Not started |  |  |  |
 | 6.9 | MCP client | L | 6.8 | Not started |  |  |  |
 | 6.10 | Code sandbox | L | 6.8 | Not started |  |  |  |
@@ -1170,6 +1170,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.7 — Nodes: Iteration, Loop, Parallel
+
+**State on 2026-12-01:** complete; waits for WP-6.2, which waits for WP-3.6. Loops go round in the same graph until their condition or count, Iterations run each item as a child run of their body on the run service, and Parallels start their branches together and join them.
+
+| Delivered | Where |
+|---|---|
+| `LoopNodeFactory` and `LoopContainerCompiler` (head, tail, back edge), `IterationNodeFactory` and `IterationContainerCompiler`, `ParallelNodeFactory` and `ParallelContainerCompiler` (join), registered by the plugin `nodes.builtin` | `src/Plugins/Nodes/PrismRag.Plugins.Nodes/ContainerNodes.cs`, `NodesPlugin.cs` |
+| `ItemBodies`, `ItemBodyInput`, `ItemInputExecutor`, `ItemOutputExecutor` and `CanvasCompiler.CompileItemBody`; the run service builds a child run of `<hash>:<containerId>` from its container's body; `RunActivationContext.Workflow` | `src/BuildingBlocks/PrismRag.AI/Canvas/ItemBodies.cs`, `CanvasCompiler.cs`, `Runs/WorkflowRunService.cs` |
+| `IContainerNodeCompiler.HasBranches` (a Parallel's body has an entry per branch) and `BodySettings` (settings read inside the body); `BodyBinding.Entries` and `ExitNodeIds`; `CanvasEdge.IsContainerPort` and `Ends`; the reference validator reads a container's `outputs` and a Loop's variables as its outputs | `src/BuildingBlocks/PrismRag.AI/Canvas` |
+| Design 04 section 5.3; the plan; the traceability matrix | `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `LoopNodeTests`, `ParallelNodeTests` (Unit, lockstep), `IterationExecutorTests`, `ContainerGoldenGraphs` (Unit), `LoopNodeConformance`, `IterationNodeConformance`, `ParallelNodeConformance` (Conformance) and `IterationNodeTests` (Component, the API host's run service with real child runs): the 131 tests of `PrismRag.Plugins.Nodes.Tests` pass; the 482 of `PrismRag.AI.Tests` pass |
+| `verify`, every tier, the coverage gate | All pass: 3,552 unit, 749 component, 1,223 conformance, 163 integration, 19 end-to-end, 15 security and 8 browser tests, and the release check. Coverage: `PrismRag.Plugins.Nodes` 98.47 % of lines and 93.19 % of branches, `PrismRag.AI` 96.6 % and 91.53 %; changed lines 95.6 % |
+
+**Found on the way.** An inner loop's activation for its next round reached the outer loop's tail, which counted it as a round of its own: an edge from a body's last nodes is now taken only by an activation that ends them (`CanvasEdge.Ends`). The settings a container reads inside its body (a Loop's `until`, an Iteration's `outputs`) were resolved, and refused, by the container's own executor before its body had run.
 
 ### WP-6.6 — Nodes: Agent, Categorize, Retrieval
 
@@ -2507,3 +2525,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.6 | (not in the plan) | `IAgentToolSource` in `PrismRag.AI`: the node asks it for its tools; WP-6.8's tool framework implements it, and until then a node that names a tool fails with `agent.unavailable` | The tool activation context (credentials, guarded client, sandbox) is WP-6.8's |
 | 2026-12-01 | 6.6 | Categorize: a decision model scores each category | The decision model is a rerank model: the text is the query and each category's name, description and examples a document | The model gateway has no other model that gives a probability per candidate |
 | 2026-12-01 | 6.6 | (not in the plan) | The Agent node takes `history` (whether the session's turns come before its message, on by default) and `toolSettings` (each tool's settings by name) | The plan's configuration names neither, and both are needed to build the request |
+| 2026-12-01 | 6.7 | Parallel: `AddFanOutEdge` to the branch entries and `AddFanInBarrierEdge` to the join | An edge to each entry, and a join that counts the branches each last node ends | A branch may end in more than one node, of which only one runs: a barrier waiting for each would wait for ever |
+| 2026-12-01 | 6.7 | Iteration: `item` and `index` scopes | The body reads the item as `{{item}}` and its fields as `{{item.<field>}}`; the index is kept beside the item but cannot be referenced | The reference grammar of WP-6.1 reads the item scope as the item itself, so `{{item.index}}` is a field of the item |
+| 2026-12-01 | 6.7 | `IterationNodeTests`: resume after restart does not re-run finished items | `IterationExecutorTests`: a resumed parent asks the coordinator for the same children; that the coordinator re-attaches to finished ones is WP-6.2's `ChildRunCoordinatorTests` | The API host's test host cannot restart a run mid-way |
+| 2026-12-01 | 6.7 | (not in the plan) | The child run of an item gets the parent's system and conversation variables and node outputs in its input; a conversation variable its body sets stays in the child run | A child run has a workflow state of its own |
+| 2026-12-01 | 6.7 | Loop: maximum count 10 by default, and a count of 0 or none rejected | `maxCount` is required, from 1 to 100; 10 is the editor's default | The plan's test asks for a missing count to be refused |

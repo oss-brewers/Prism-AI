@@ -50,7 +50,14 @@ public sealed record ContainerBinding(ExecutorBinding Entry, ExecutorBinding Exi
 /// <param name="Entry">The executor of the body's entry node.</param>
 /// <param name="Exits">The executors of the body's last nodes, those no edge of the body leaves.</param>
 /// <param name="Nodes">The executor of each body node, by node id.</param>
-public sealed record BodyBinding(ExecutorBinding Entry, IReadOnlyList<ExecutorBinding> Exits, IReadOnlyDictionary<string, ExecutorBinding> Nodes);
+public sealed record BodyBinding(ExecutorBinding Entry, IReadOnlyList<ExecutorBinding> Exits, IReadOnlyDictionary<string, ExecutorBinding> Nodes)
+{
+    /// <summary>The executors of every entry: the one of <see cref="Entry"/>, or one per branch of a Parallel's body.</summary>
+    public IReadOnlyList<ExecutorBinding> Entries { get; init; } = [Entry];
+
+    /// <summary>The node ids of the body's last nodes, in the order of <see cref="Exits"/>.</summary>
+    public IReadOnlyList<string> ExitNodeIds { get; init; } = [];
+}
 
 /// <summary>
 /// Compiles the nodes of one container type: Loop, Iteration or Parallel (design document 04, section 5.3). It is given
@@ -63,6 +70,19 @@ public interface IContainerNodeCompiler
 
     /// <summary>Compiles one container node into the workflow being built.</summary>
     ContainerBinding Compile(ContainerCompilation compilation);
+
+    /// <summary>
+    /// Whether the body is branches that start together (Parallel): each node no edge of the body enters is a branch's
+    /// entry. Any other body has exactly one entry.
+    /// </summary>
+    bool HasBranches => false;
+
+    /// <summary>
+    /// The settings of the container that are read inside its body, after its body's nodes have run, such as a Loop's
+    /// <c>until</c> or an Iteration's <c>outputs</c>: their references are checked as the body's, and the container's own
+    /// executor does not resolve them.
+    /// </summary>
+    IReadOnlyCollection<string> BodySettings => [];
 }
 
 /// <summary>What a container compiler is given: the node, the builder, the node's own executor, and its body to bind.</summary>
@@ -146,6 +166,28 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
     /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
     public CompiledWorkflow CompileForRun(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run = null) =>
         Compile(document, workspace, services, forRun: true, run);
+
+    /// <summary>
+    /// Validates a canvas and compiles the body of one of its containers for a child run of an item (an Iteration's,
+    /// design document 04, section 5.3): <see cref="ItemInputExecutor"/> takes the child's input, seeds the variables
+    /// and the item and index, and activates the body's entry; <see cref="ItemOutputExecutor"/> yields the container's
+    /// <c>outputs</c> once the body has come to an end.
+    /// </summary>
+    /// <exception cref="CanvasValidationException">The canvas has errors.</exception>
+    /// <exception cref="KeyNotFoundException">No container of the canvas has the id.</exception>
+    public CompiledWorkflow CompileItemBody(CanvasDocument document, string containerId, WorkspaceId workspace, IServiceProvider services, RunActivationContext? run = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrWhiteSpace(containerId);
+        ArgumentNullException.ThrowIfNull(services);
+        var errors = _validator.Validate(document).Where(issue => issue.Severity == IssueSeverity.Error).ToList();
+        if (errors.Count > 0)
+        {
+            throw new CanvasValidationException(errors);
+        }
+
+        return new Compilation(catalog, document, workspace, services, run).CompileItem(containerId);
+    }
 
     private CompiledWorkflow Compile(CanvasDocument document, WorkspaceId workspace, IServiceProvider services, bool forRun, RunActivationContext? run)
     {
@@ -277,9 +319,13 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
         {
             var bindings = CreateBindings(body, placement);
             var wired = Wire(builder, body, bindings, placement);
-            var entry = CanvasValidator.Entries(body).Single();
-            var last = body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)).Select(node => wired.Exits[node.Id]).ToList();
-            return new BodyBinding(wired.Entries[entry], last, wired.Entries);
+            var entries = CanvasValidator.Entries(body);
+            var lastIds = body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)).Select(node => node.Id).ToList();
+            return new BodyBinding(wired.Entries[entries[0]], [.. lastIds.Select(id => wired.Exits[id])], wired.Entries)
+            {
+                Entries = [.. entries.Select(id => wired.Entries[id])],
+                ExitNodeIds = lastIds,
+            };
         }
 
         private CompiledWorkflow CompileBody(CanvasNode container, Placement placement)
@@ -291,6 +337,55 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             Wire(builder, body, bindings, placement, entries => builder.AddEdge(input, entries[CanvasValidator.Entries(body).Single()]));
             var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
             return new CompiledWorkflow(builder.Build(), $"{CanvasSerializer.DefinitionHash(document)}:{container.Id}", map);
+        }
+
+        // The body of a container compiled for an item's child run, with the item's input and the container's outputs.
+        public CompiledWorkflow CompileItem(string containerId)
+        {
+            var (container, outer) = Locate(document.Graph, containerId, new Placement(null, null))
+                ?? throw new KeyNotFoundException($"The canvas has no container '{containerId}'.");
+            var inner = outer with { Item = container.Id };
+            var body = container.Body!;
+            var bindings = CreateBindings(body, inner);
+            ExecutorBinding input = new ItemInputExecutor(container.Id, services.GetService(typeof(PrismRag.Abstractions.Storage.IBlobStore)) as PrismRag.Abstractions.Storage.IBlobStore, run);
+            var builder = new WorkflowBuilder(input);
+            var wired = Wire(builder, body, bindings, inner, entries => builder.AddEdge(input, entries[CanvasValidator.Entries(body)[0]]));
+            var placement = new CanvasNodePlacement(document, container.Id, inner.Loop, inner.Item);
+            ExecutorBinding output = new ItemOutputExecutor(container, new NodeServices(services, run, placement, new NodeRequestPorts(new HashSet<string>(StringComparer.Ordinal))));
+            builder.BindExecutor(output);
+            foreach (var last in body.Nodes.Where(node => body.Edges.All(edge => edge.From != node.Id)))
+            {
+                builder.AddEdge<NodeActivation>(wired.Exits[last.Id], output, CanvasEdge.Ends);
+            }
+
+            builder.WithOutputFrom(output);
+            var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
+            return new CompiledWorkflow(builder.Build(), ItemBodies.VersionOf(CanvasSerializer.DefinitionHash(document), container.Id), map);
+        }
+
+        // A container anywhere in a graph, with the placement of the graph that holds it.
+        private (CanvasNode Container, Placement Placement)? Locate(CanvasGraph graph, string id, Placement placement)
+        {
+            foreach (var node in graph.Nodes.Where(node => node.Body is not null))
+            {
+                if (node.Id == id)
+                {
+                    return (node, placement);
+                }
+
+                var inner = catalog.Find(node.Type, document.Kind)?.Descriptor.BodyScope switch
+                {
+                    VariableScopes.Loop => placement with { Loop = node.Id },
+                    VariableScopes.Item => placement with { Item = node.Id },
+                    _ => placement,
+                };
+                if (Locate(node.Body!, id, inner) is { } found)
+                {
+                    return found;
+                }
+            }
+
+            return null;
         }
 
         private GraphValidationContext Context(CanvasGraph graph) => new(

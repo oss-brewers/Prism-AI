@@ -1,0 +1,13 @@
+flowchart TD
+  begin_begin["begin:begin (Start)"];
+  loop_rounds["loop:rounds"];
+  message_say["message:say"];
+  text_tick["text:tick"];
+  text_tock["text:tock"];
+  loop_rounds_tail["loop:rounds:tail"];
+  text_tick -. conditional .-> text_tock;
+  loop_rounds -. conditional .-> text_tick;
+  text_tock -. conditional .-> loop_rounds_tail;
+  loop_rounds_tail -. conditional .-> text_tick;
+  loop_rounds_tail -. conditional .-> message_say;
+  begin_begin -. conditional .-> loop_rounds;

@@ -13,7 +13,8 @@ internal static class NodesHarness
         new BeginNodeFactory(), new MessageNodeFactory(), new AwaitResponseNodeFactory(), new SwitchNodeFactory(),
         new TextNodeFactory(), new VariableAssignerNodeFactory(), new VariableAggregatorNodeFactory(),
         new AgentNodeFactory(), new CategorizeNodeFactory(), new RetrievalNodeFactory(),
-    ]);
+        new LoopNodeFactory(), new IterationNodeFactory(), new ParallelNodeFactory(),
+    ], [new LoopContainerCompiler(), new IterationContainerCompiler(), new ParallelContainerCompiler()]);
 
     public static string Canvas(object[] nodes, object[] edges, object? variables = null) =>
         JsonSerializer.Serialize(new { schemaVersion = "1.0", kind = "agent", variables = variables ?? new { }, nodes, edges });
@@ -21,6 +22,9 @@ internal static class NodesHarness
     public static object Begin(object? config = null) => new { id = "begin", type = "begin", config = config ?? new { mode = "conversational" } };
 
     public static object Node(string id, string type, object config) => new { id, type, config };
+
+    /// <summary>A container node with its body.</summary>
+    public static object Container(string id, string type, object config, object[] nodes, object[] edges) => new { id, type, config, body = new { nodes, edges } };
 
     public static object Edge(string from, string to, string? port = null) => port is null ? new { from, to } : new { from, to, port };
 

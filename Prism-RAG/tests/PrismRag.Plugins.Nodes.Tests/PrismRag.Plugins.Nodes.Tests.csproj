@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <None Include="Cassettes/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Golden/*.mmd" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -264,22 +264,23 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 **Requirements:** FR-AGT-017…019 · **Size:** L
 
-**Code** — `PrismRag.Plugins.Nodes`
+**Code** — `PrismRag.Plugins.Nodes` (plugin `nodes.builtin`), `PrismRag.AI` (`ItemBodies`, `ItemInputExecutor`, `ItemOutputExecutor`, `CanvasCompiler.CompileItemBody`, `IContainerNodeCompiler.HasBranches` and `BodySettings`)
 
 | Type | Responsibility |
 |---|---|
-| `LoopContainerCompiler` + head and tail executors | Loop variables initialised at the head; termination condition and maximum count (default 10, range 1–100) at the tail; conditional back-edge |
-| `IterationContainerCompiler` + `IterationNodeExecutor` | Body compiled to a separate workflow; one child run per item through `ChildRunCoordinator`; maximum concurrency (0 or 1 sequential); named outputs collected into arrays in input order; `item` and `index` scopes |
-| `ParallelContainerCompiler` + join executor | `AddFanOutEdge` to branch entries; `AddFanInBarrierEdge` to the join; branch outputs merged by name |
+| `LoopNodeFactory` (head) + `LoopContainerCompiler` (tail) | Loop variables and `index` initialised at the head; termination condition `until` and maximum count `maxCount` (required, 1–100, 10 in the editor) at the tail; conditional back-edge on `loop:next`; outputs the variables and `count` |
+| `IterationNodeFactory` + `IterationContainerCompiler` | Body compiled to a separate workflow by the run service for each child run (`<hash>:<containerId>`); one child run per item through `ChildRunCoordinator`; maximum concurrency (0 or 1 sequential, at most 16); named `outputs` collected into arrays in input order; `onItemFailure` fail or collect (`errors`); the item as `{{item}}`; the parent's `sys`, `conv` and node outputs passed to each child |
+| `ParallelNodeFactory` + `ParallelContainerCompiler` + join executor | An edge to each branch entry; a join that counts branches; the node's `outputs` resolved over the branches' nodes; a branch ending on its error port applies the node's error policy |
 
 **Tests** — `PrismRag.Plugins.Nodes.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `LoopNodeTests` | Unit (lockstep) | exits when condition met · stops at maximum count · count 0 or missing rejected at validation · loop variables updated across iterations · nested loop |
-| `IterationNodeTests` | Component | sequential preserves order · concurrency 4 preserves output order · empty array → empty outputs · item failure policy · resume after restart does not re-run finished items |
+| `IterationNodeTests` | Component | sequential preserves order · concurrency 4 preserves output order · empty array → empty outputs · item failure policy (resume: `IterationExecutorTests`) |
 | `ParallelNodeTests` | Unit (lockstep) | all branches run · join waits for all · one branch failing triggers the node's error policy |
-| `ContainerConformance` | Conformance | `TCK-NODE` for each |
+| `LoopNodeConformance`, `IterationNodeConformance`, `ParallelNodeConformance` | Conformance | `TCK-NODE` for each |
+| `IterationExecutorTests` | Unit | a resumed parent asks for the same children (the coordinator re-attaches, WP-6.2) · outputs collected in order with null for a failed item · body versions |
 | `ContainerGoldenGraphs` | Unit | compiled graph descriptions match golden files |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`

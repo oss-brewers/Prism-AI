@@ -84,12 +84,14 @@ internal sealed class WorkflowRunService(
             throw new InvalidOperationException($"No definition source is registered for runs of the kind {workflow.Kind}.");
         }
 
-        var document = await source.FindAsync(workflow, workspace, cancellationToken).ConfigureAwait(false)
+        // The body of an Iteration runs as a child run of its own, named by its canvas's version and the container's id.
+        var (versionHash, container) = ItemBodies.Parse(workflow.VersionHash);
+        var document = await source.FindAsync(workflow with { VersionHash = versionHash }, workspace, cancellationToken).ConfigureAwait(false)
             ?? throw new KeyNotFoundException($"There is no definition '{workflow.DefinitionId}' of the kind {workflow.Kind}.");
         var hash = CanvasSerializer.DefinitionHash(document);
-        if (!string.Equals(hash, workflow.VersionHash, StringComparison.Ordinal))
+        if (!string.Equals(hash, versionHash, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"The definition '{workflow.DefinitionId}' is now {hash}, not the version {workflow.VersionHash} the run was started with.");
+            throw new InvalidOperationException($"The definition '{workflow.DefinitionId}' is now {hash}, not the version {versionHash} the run was started with.");
         }
 
         // The environment's values are resolved for each execution and kept in memory, never in the run's state.
@@ -100,7 +102,10 @@ internal sealed class WorkflowRunService(
         var depth = await DepthAsync(run, workspace, cancellationToken).ConfigureAwait(false);
 
         // A workflow is owned by one run at a time, so every execution compiles its own.
-        return _compiler.CompileForRun(document, workspace, services, new RunActivationContext(run, workspace, environment) { Depth = depth }).Workflow;
+        var context = new RunActivationContext(run, workspace, environment) { Depth = depth, Workflow = workflow };
+        return container is null
+            ? _compiler.CompileForRun(document, workspace, services, context).Workflow
+            : _compiler.CompileItemBody(document, container, workspace, services, context).Workflow;
     }
 
     /// <inheritdoc />

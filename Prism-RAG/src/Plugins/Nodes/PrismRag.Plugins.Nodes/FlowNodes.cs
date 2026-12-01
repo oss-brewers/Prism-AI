@@ -319,9 +319,13 @@ public sealed class SwitchNodeFactory() : FlowNodeFactory(new NodeDescriptor
             ? cases.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object)
             : [];
 
-    private static ConditionNode? Condition(JsonElement item)
+    private static ConditionNode? Condition(JsonElement item) =>
+        item.TryGetProperty("condition", out var condition) ? ConditionOf(condition) : null;
+
+    /// <summary>A condition or group of conditions as written in a configuration, or null when it is not one; the Loop's <c>until</c> is read the same way.</summary>
+    public static ConditionNode? ConditionOf(JsonElement condition)
     {
-        if (!item.TryGetProperty("condition", out var condition) || condition.ValueKind != JsonValueKind.Object)
+        if (condition.ValueKind != JsonValueKind.Object)
         {
             return null;
         }

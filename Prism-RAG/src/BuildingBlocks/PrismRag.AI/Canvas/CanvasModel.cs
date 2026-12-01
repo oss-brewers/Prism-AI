@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PrismRag.Abstractions.Agents;
 
 namespace PrismRag.AI.Canvas;
 
@@ -59,6 +60,15 @@ public sealed record CanvasEdge(string From, string To)
 {
     /// <summary>The default output port, which an edge without a port leaves from.</summary>
     public const string DefaultPort = "default";
+
+    /// <summary>
+    /// Whether a port is one a container uses inside itself, such as a Loop's start of its next round: such a port has a
+    /// colon, which the ports of a canvas's edges never have. An activation on it does not end a body.
+    /// </summary>
+    public static bool IsContainerPort(string? port) => port is not null && port.Contains(':', StringComparison.Ordinal);
+
+    /// <summary>Whether an activation ends the node it comes from: it is on a port other than a container's own.</summary>
+    public static bool Ends(NodeActivation? activation) => activation is not null && !IsContainerPort(activation.Port);
 
     /// <summary>The output port of <see cref="From"/>; null for its default port.</summary>
     public string? Port { get; init; }

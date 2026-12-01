@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PrismRag.Abstractions.Agents;
 
 namespace PrismRag.AI.Canvas;
@@ -28,8 +29,26 @@ public static class ReferenceValidator
             }
 
             var visible = tree.Visible(node.Id);
-            var check = new Check(document, catalog, tree, node, container, visible, mode, issues);
-            check.Walk(ErrorPolicy.WithoutPolicy(node.Config), factory.Descriptor.ConfigSchema.Root, "config");
+            var config = ErrorPolicy.WithoutPolicy(node.Config);
+            var bodySettings = node.Body is not null && catalog.FindContainer(node.Type) is { } compiler ? compiler.BodySettings : [];
+            if (bodySettings.Count == 0 || config.ValueKind != JsonValueKind.Object)
+            {
+                new Check(document, catalog, tree, node, container, visible, mode, issues).Walk(config, factory.Descriptor.ConfigSchema.Root, "config");
+                continue;
+            }
+
+            // The settings read inside the body see what the body's nodes see, and the body's own nodes besides.
+            var own = new JsonObject();
+            var inner = new JsonObject();
+            foreach (var property in config.EnumerateObject())
+            {
+                (bodySettings.Contains(property.Name) ? inner : own)[property.Name] = JsonNode.Parse(property.Value.GetRawText());
+            }
+
+            var insideVisible = new HashSet<string>(visible, StringComparer.Ordinal);
+            insideVisible.UnionWith(node.Body!.Nodes.Select(inside => inside.Id));
+            new Check(document, catalog, tree, node, container, visible, mode, issues).Walk(JsonSerializer.SerializeToElement(own), factory.Descriptor.ConfigSchema.Root, "config");
+            new Check(document, catalog, tree, node, node, insideVisible, mode, issues).Walk(JsonSerializer.SerializeToElement(inner), factory.Descriptor.ConfigSchema.Root, "config");
         }
 
         return issues;
@@ -257,7 +276,8 @@ public static class ReferenceValidator
 
             // Begin writes the values of its form as outputs of their fields' names, besides those its type declares.
             var output = factory.Descriptor.OutputValues.FirstOrDefault(value => value.Name == reference.Name)
-                ?? (source.Type == PipelineNodeTypes.Begin && BeginInputForm.Fields(document).FirstOrDefault(field => field.Name == reference.Name) is { } field ? new NodeValue(field.Name, BeginInputForm.ValueTypeOf(field.Type)) : null);
+                ?? (source.Type == PipelineNodeTypes.Begin && BeginInputForm.Fields(document).FirstOrDefault(field => field.Name == reference.Name) is { } field ? new NodeValue(field.Name, BeginInputForm.ValueTypeOf(field.Type)) : null)
+                ?? (source.Body is not null ? ContainerOutput(source, factory.Descriptor, reference.Name) : null);
             if (output is null)
             {
                 Add(CanvasIssueCodes.ReferenceOutputMissing, $"{path}: {reference} names an output the node '{source.Id}' ({source.Type}) does not have; it has {Outputs(factory.Descriptor)}.");
@@ -277,6 +297,23 @@ public static class ReferenceValidator
 
         private static string Outputs(NodeDescriptor descriptor) =>
             descriptor.OutputValues.Count == 0 ? "none" : string.Join(", ", descriptor.OutputValues.Select(value => $"'{value.Name}'"));
+
+        // What a container writes besides what its type declares: the named values of its "outputs" (an array of each
+        // item's value for an Iteration), and a Loop's variables.
+        private static NodeValue? ContainerOutput(CanvasNode source, NodeDescriptor descriptor, string? name)
+        {
+            if (name is null)
+            {
+                return null;
+            }
+
+            if (ItemOutputExecutor.Outputs(source.Config).Any(output => output.Name == name))
+            {
+                return new NodeValue(name, descriptor.BodyScope == VariableScopes.Item ? NodeValueTypes.Array : NodeValueTypes.Any);
+            }
+
+            return descriptor.BodyScope == VariableScopes.Loop && ConfiguredLoopVariable(source, name) is { } type ? new NodeValue(name, type) : null;
+        }
 
         // A loop variable the loop's own configuration declares: "variables": [{ "name": …, "type": … }].
         private static string? ConfiguredLoopVariable(CanvasNode loop, string? name)

@@ -1,5 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
+using PrismRag.AI.Canvas;
 using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Sdk;
 
@@ -7,7 +10,7 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Nodes;
 
-/// <summary>The built-in nodes of agent canvases (design document 04, section 5.3): flow and data, and the Agent, Categorize and Retrieval nodes.</summary>
+/// <summary>The built-in nodes of agent canvases (design document 04, section 5.3): flow and data; the Agent, Categorize and Retrieval nodes; and the Loop, Iteration and Parallel containers.</summary>
 public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas nodes", PortId.WorkflowNode)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
@@ -30,6 +33,12 @@ public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas n
             .AddNodeFactory<VariableAggregatorNodeFactory>()
             .AddNodeFactory<AgentNodeFactory>()
             .AddNodeFactory<CategorizeNodeFactory>()
-            .AddNodeFactory<RetrievalNodeFactory>();
+            .AddNodeFactory<RetrievalNodeFactory>()
+            .AddNodeFactory<LoopNodeFactory>()
+            .AddNodeFactory<IterationNodeFactory>()
+            .AddNodeFactory<ParallelNodeFactory>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, LoopContainerCompiler>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, IterationContainerCompiler>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, ParallelContainerCompiler>());
     }
 }

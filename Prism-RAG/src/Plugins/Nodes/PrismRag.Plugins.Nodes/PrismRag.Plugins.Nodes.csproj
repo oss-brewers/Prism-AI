@@ -2,7 +2,7 @@
 
   <!--
     The built-in nodes of agent canvases (plugin nodes.builtin): Begin, Message, Await response, Switch, Text, Variable
-    assigner and Variable aggregator (WP-6.5); Agent, Categorize and Retrieval (WP-6.6). Each is a factory, an executor
+    assigner and Variable aggregator (WP-6.5); Agent, Categorize and Retrieval (WP-6.6); the Loop, Iteration and Parallel containers and their compilers (WP-6.7). Each is a factory, an executor
     on the AI runtime's NodeExecutor, and the JSON Schema of its configuration.
   -->
 
