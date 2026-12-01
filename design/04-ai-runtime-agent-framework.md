@@ -155,7 +155,7 @@ Selected per agent from node settings and the model's context window:
 |---|---|
 | Message window size *N* | `SlidingWindowCompactionStrategy` keeping the last *N* turns |
 | Automatic (default for Agent nodes with tools) | `PipelineCompactionStrategy`: reduce tool results → summarise oldest turns → sliding window → truncate, triggered at 80 % of the context window |
-| Off | None; requests that exceed the window fail with a specific problem code |
+| Off | None; a request that exceeds the window, counted with the model's token counter, fails with `agent.context_exceeded` (`ContextWindowGuard`) |
 
 ## 4. Canvas definition language
 
@@ -458,13 +458,13 @@ Events are persisted before they are delivered, which gives resumable streams (`
 | Aspect | Design |
 |---|---|
 | Catalogue | `IAgentToolProvider` plugins describe tools; the Agents module exposes them at `/catalog/tools` with JSON Schemas for UI forms |
-| Activation | For each Agent node the factory calls `CreateToolsAsync` with a `ToolActivationContext` (workspace, run, node configuration, resolved credentials, guarded `HttpClient`, sandbox) and receives `AITool`s |
+| Activation | For each Agent node the factory calls `CreateToolsAsync` with a `ToolActivationContext` (workspace, run, node configuration, resolved credentials, guarded `HttpClient`, sandbox) and receives `AITool`s. The node asks for them through `IAgentToolSource` in `PrismRag.AI`, which the tool framework implements; each call is limited to the node's tool timeout |
 | Credentials | Stored through `ISecretStore`; revealed only into the activation context for the duration of the run; never placed in prompts, state, events or logs |
 | Outbound HTTP | All tools use an `HttpClient` whose primary handler resolves the destination and rejects private, loopback, link-local and metadata addresses unless allow-listed, re-checking after redirects (NFR-SEC-010) |
 | Results | Treated as untrusted data: delimited in the prompt, size-capped, reduced by `ToolResultCompactionStrategy` when large |
 | Approval | A tool is wrapped as approval-required when its descriptor or the node says so. The pending call becomes an `approval.requested` event; the reply resumes the run with approve or reject |
 | Retrieval as a tool | `tools.retrieval` exposes dataset search as an `AIFunction` whose results are registered with the run's citation registry |
-| Sub-agents | Another agent definition wrapped with `AsAIFunction()`; budgets and depth are enforced by the run context |
+| Sub-agents | Another agent's published version as an `AIFunction` (`SubAgentBinder`) whose call runs it as a child run (`ChildRunSubAgentInvoker`) and returns its content. A run at the depth limit is given no sub-agent; an activation makes at most 10 calls; the child's tokens count as the node's. An agent is a canvas, not a framework agent, so `AsAIFunction()` does not apply |
 | Loop protection | A guard stops repeated identical tool calls (same name and arguments) after a configurable count and returns an explanatory tool result to the model |
 
 ## 9. Model Context Protocol
@@ -542,6 +542,6 @@ If a member differs at a later version, the adapter in `PrismRag.AI` absorbs the
 
 | Finding | Consequence for the design |
 |---|---|
-| The compaction provider and its strategies are marked experimental (diagnostic `MAAI001`) although they ship in a stable package | `PrismRag.AI` reaches compaction only through an interface of its own; the suppression lives in that one adapter file. Sections 1 and 3.4 name the framework types, but no module or node may reference them directly |
+| The compaction provider and its strategies are marked experimental (diagnostic `MAAI001`) although they ship in a stable package | `PrismRag.AI` reaches compaction only through an interface of its own (`CompactionSelector.ProviderFor`, WP-6.6); the suppression lives in that one adapter file. Sections 1 and 3.4 name the framework types, but no module or node may reference them directly |
 | An executor may yield only the output types it has declared | `NodeExecutor` declares its yielded types when it configures its protocol, and the canvas compiler derives them from the node's output ports (section 5) |
 | Workflow state is private to the executor that wrote it unless a scope name is given; a read without one returns the default value silently | `VariableStore` always reads and writes under a named scope for the run, and takes the scope as a required argument (section 5) |

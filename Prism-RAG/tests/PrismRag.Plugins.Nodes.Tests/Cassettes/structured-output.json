@@ -1,0 +1,37 @@
+{
+  "description": "An agent extracts a support ticket's fields into JSON; its first answer misses a required field and is repaired once.",
+  "config": {
+    "systemPrompt": "Extract the ticket's product, severity and a one-line summary.",
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "product": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "summary": { "type": "string" }
+      },
+      "required": ["product", "severity", "summary"]
+    },
+    "history": false
+  },
+  "query": "Since this morning the mobile app crashes for every user as soon as they open the invoices screen.",
+  "turns": [
+    {
+      "match": ["crashes for every user", "Extract the ticket's product"],
+      "answer": ["{\"product\":\"mobile app\",\"summary\":\"The app crashes on opening the invoices screen.\"}"]
+    },
+    {
+      "match": ["does not match the JSON Schema", "severity"],
+      "answer": [
+        "{\"product\":\"mobile app\",\"severity\":\"high\",",
+        "\"summary\":\"The app crashes for every user on opening the invoices screen.\"}"
+      ]
+    }
+  ],
+  "expected": {
+    "structured": {
+      "product": "mobile app",
+      "severity": "high",
+      "summary": "The app crashes for every user on opening the invoices screen."
+    }
+  }
+}

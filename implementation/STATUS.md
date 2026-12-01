@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 2 | 0 | 0 | 13 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 3 | 0 | 0 | 12 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **59** | **0** | **0** | **54** |
+| **Total** |  | **131** | **18** | **60** | **0** | **0** | **53** |
 <!-- summary:end -->
 
 ## Work packages
@@ -156,7 +156,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Done | 2026-11-30 | 2026-12-01 | The WP-6.3 commit on master; agents pass the authorization matrix and the isolation suite; see the record |
 | 6.4 | Sessions and run API | L | 6.2, 6.3 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.4 commit on master; an API client starts, observes, answers and cancels runs of a published agent; see the record |
 | 6.5 | Nodes: flow and data | L | 6.1 | Done | 2026-12-01 | 2026-12-01 | The WP-6.5 commit on master; the seven nodes run in agent canvases of a running host, Begin's form and modes included; see the record |
-| 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | Not started |  |  |  |
+| 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | In review | 2026-12-01 |  | Complete; waits for WP-4.8. The WP-6.6 commit on master; agents answer with tools, sub-agents, structured output and cited knowledge; see the record |
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | Not started |  |  |  |
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | Not started |  |  |  |
 | 6.9 | MCP client | L | 6.8 | Not started |  |  |  |
@@ -1170,6 +1170,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.6 — Nodes: Agent, Categorize, Retrieval
+
+**State on 2026-12-01:** complete; waits for WP-4.8, which is in review. An Agent node answers with its prompts, tools (through `IAgentToolSource`, which WP-6.8 implements), other agents as child runs, its datasets and the run's retrieved sources, with citations and structured output; Categorize routes by a chat model's or a rerank model's choice; Retrieval hands on passages in the knowledge format.
+
+| Delivered | Where |
+|---|---|
+| `AgentNodeFactory`, `CategorizeNodeFactory` and `RetrievalNodeFactory` in the plugin `nodes.builtin`, with `ModelCalls` (the gateway in a scope of the activation, failures as node failures with stable codes) | `src/Plugins/Nodes/PrismRag.Plugins.Nodes/ModelNodes.cs` |
+| `CompactionSelector` (`ProviderFor`) and `ContextWindowGuard`; `StructuredOutputHandler`; `CitationRegistry` and `AgentCitationHandler`; `SubAgentBinder`, `ISubAgentDirectory`, `ISubAgentInvoker` and `ChildRunSubAgentInvoker`; `IAgentToolSource` and `ToolTimeouts`; `AgentSpec.ResponseFormat`; `KnowledgeContextProvider.Source` made public | `src/BuildingBlocks/PrismRag.AI/Agents`, `Context` |
+| `SubAgentDirectory`: an agent's published version, for sub-agent calls | `src/Modules/Agents/PrismRag.Agents/Application/AgentCanvas.cs` |
+| Design 04 sections 3.4, 8 and 14; the plan; the traceability matrix | `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AgentNodeExecutorTests`, `CategorizeNodeTests`, `RetrievalNodeTests` (Unit, lockstep), `AgentNodeConformance`, `CategorizeNodeConformance`, `RetrievalNodeConformance` (Conformance), `AgentNodeCassetteTests` (Component, three sessions) in `PrismRag.Plugins.Nodes.Tests`: its 100 tests pass, with `ModelNodeEdgeTests` beside them; `CompactionSelectorTests`, `AgentPartsTests` (Unit), `LongSessionCompactionTests` and `SubAgentBinderTests` (Component) in `PrismRag.AI.Tests`: 30 pass |
+| `verify`, every tier, the coverage gate | All pass: 3,531 unit, 745 component, 1,211 conformance, 163 integration, 19 end-to-end, 15 security and 8 browser tests, and the release check (`ModelNodeEdgeTests`, added after the full runs, passes in its project's tiers). Coverage: `PrismRag.Plugins.Nodes` 99.19 % of lines and 94.35 % of branches, `PrismRag.AI` 96.7 % and 91.67 %, `PrismRag.Agents` 97.29 % and 93.09 %; changed lines 97.66 % |
+| Done when | `LongSessionCompactionTests`: 200 turns never send the model more than its window, counted with the `cl100k_base` tokenizer (FR-AGT-056's acceptance criterion) |
+
+**Found on the way.** The fallback token counter counts high on purpose, so a window guard counting with it refused requests the framework's compaction had already brought within the window; the guard now applies only when compaction is off, as design 04 section 3.4 has it. Citations were first written with the contract's member names; the node now writes them in the camel case of its other outputs.
 
 ### WP-6.5 — Nodes: flow and data
 
@@ -2481,3 +2500,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.5 | `<Node>NodeConformance` for each node | For each but Await response | The kit runs a node and waits for the node after it; a node that suspends does not go on, which `AwaitResponseNodeTests` tests in lockstep |
 | 2026-12-01 | 6.5 | Text: merge by template | Merge is the text rendered, references and Liquid included | A merge's template is the text's own |
 | 2026-12-01 | 6.5 | (not in the plan) | The plugin is enabled in the hosts' development settings and the Compose profiles | A node plugin reads nothing until it is enabled, like every plugin |
+| 2026-12-01 | 6.6 | `SubAgentBinder`: other agent versions through `AsAIFunction()` | Each sub-agent an `AIFunction` made by `AIFunctionFactory` whose call runs the agent's published version as a child run (`ChildRunSubAgentInvoker`) | A Prism-RAG agent is a canvas run by the run service, not a framework agent, so there is no `AIAgent` to wrap; a child run keeps its depth, its trace and its tokens |
+| 2026-12-01 | 6.6 | `AgentNodeCassetteTests`: recorded real-model sessions | Sessions written by hand in the shape a model answers in, replayed by matching what each request must hold | No model account was available to record from, as in WP-5.9 |
+| 2026-12-01 | 6.6 | (not in the plan) | `IAgentToolSource` in `PrismRag.AI`: the node asks it for its tools; WP-6.8's tool framework implements it, and until then a node that names a tool fails with `agent.unavailable` | The tool activation context (credentials, guarded client, sandbox) is WP-6.8's |
+| 2026-12-01 | 6.6 | Categorize: a decision model scores each category | The decision model is a rerank model: the text is the query and each category's name, description and examples a document | The model gateway has no other model that gives a probability per candidate |
+| 2026-12-01 | 6.6 | (not in the plan) | The Agent node takes `history` (whether the session's turns come before its message, on by default) and `toolSettings` (each tool's settings by name) | The plan's configuration names neither, and both are needed to build the request |

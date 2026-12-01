@@ -12,6 +12,7 @@ internal static class NodesHarness
     [
         new BeginNodeFactory(), new MessageNodeFactory(), new AwaitResponseNodeFactory(), new SwitchNodeFactory(),
         new TextNodeFactory(), new VariableAssignerNodeFactory(), new VariableAggregatorNodeFactory(),
+        new AgentNodeFactory(), new CategorizeNodeFactory(), new RetrievalNodeFactory(),
     ]);
 
     public static string Canvas(object[] nodes, object[] edges, object? variables = null) =>
@@ -24,11 +25,11 @@ internal static class NodesHarness
     public static object Edge(string from, string to, string? port = null) => port is null ? new { from, to } : new { from, to, port };
 
     /// <summary>Runs a canvas from an input; each request the run asks is answered by the function, or left unanswered when it gives null.</summary>
-    public static async Task<RunResult> RunAsync(string canvas, AgentRunInput? input = null, Func<JsonElement, JsonElement?>? reply = null)
+    public static async Task<RunResult> RunAsync(string canvas, AgentRunInput? input = null, Func<JsonElement, JsonElement?>? reply = null, IServiceProvider? services = null)
     {
         var workspace = WorkspaceId.New();
         var document = CanvasSerializer.Deserialize(canvas);
-        var compiled = new CanvasCompiler(Catalog).CompileForRun(document, workspace, NoServices.Instance, new RunActivationContext(RunId.New(), workspace, EnvironmentVariables.Empty));
+        var compiled = new CanvasCompiler(Catalog).CompileForRun(document, workspace, services ?? NoServices.Instance, new RunActivationContext(RunId.New(), workspace, EnvironmentVariables.Empty));
         var events = new List<WorkflowEvent>();
         await using var run = await InProcessExecution.Lockstep.RunStreamingAsync(compiled.Workflow, (input ?? new AgentRunInput()).ToJson(), cancellationToken: TestContext.Current.CancellationToken);
         await foreach (var workflowEvent in run.WatchStreamAsync(TestContext.Current.CancellationToken))

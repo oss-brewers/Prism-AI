@@ -48,6 +48,7 @@ public static class AgentsModule
         services.AddScoped<Sessions>();
         services.AddScoped<Attachments>();
         services.TryAddScoped<PrismRag.AI.Conversations.IAgentSessionStore, AgentSessionStore>();
+        services.TryAddScoped<PrismRag.AI.Agents.ISubAgentDirectory, Application.SubAgentDirectory>();
         services.AddIntegrationEventHandler<RunCompleted, RunCompletedRecorder, AgentsDbContext>(RunCompletedRecorder.Consumer);
         services.AddSingleton<RunHistoryRetentionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<RunHistoryRetentionJob>());

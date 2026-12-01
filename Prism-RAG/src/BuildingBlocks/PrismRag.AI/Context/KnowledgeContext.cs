@@ -248,7 +248,14 @@ public sealed class KnowledgeContextProvider : AIContextProvider
         return default;
     }
 
-    private static SuppliedSource Source(int id, RankedChunk chunk) => new(id, chunk.Text)
+    /// <summary>A retrieved chunk as the numbered source a model is given and its citations are checked against.</summary>
+    public static SuppliedSource Source(int id, RankedChunk chunk)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        return Sourced(id, chunk);
+    }
+
+    private static SuppliedSource Sourced(int id, RankedChunk chunk) => new(id, chunk.Text)
     {
         Kind = chunk.Kind is "web" ? "web" : "corpus",
         ChunkId = chunk.Id,

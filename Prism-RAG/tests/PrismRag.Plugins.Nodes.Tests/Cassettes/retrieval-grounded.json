@@ -1,0 +1,32 @@
+{
+  "description": "An agent answers from its dataset's passages and cites the one it used.",
+  "config": {
+    "systemPrompt": "Answer from the knowledge below, and cite it.",
+    "datasets": ["{dataset}"],
+    "citations": true,
+    "history": false
+  },
+  "query": "How many days of annual leave does a new employee get?",
+  "chunks": [
+    {
+      "text": "New employees receive 25 days of paid annual leave per calendar year, pro rata in their first year.",
+      "document": "Employee handbook",
+      "page": 12
+    },
+    {
+      "text": "Parental leave is described in the separate family policy.",
+      "document": "Employee handbook",
+      "page": 14
+    }
+  ],
+  "turns": [
+    {
+      "match": ["25 days of paid annual leave", "<source id=\"1\"", "How many days of annual leave"],
+      "answer": ["A new employee gets 25 days of paid annual leave a year, ", "pro rata in the first year [1]."]
+    }
+  ],
+  "expected": {
+    "content": "A new employee gets 25 days of paid annual leave a year, pro rata in the first year [1].",
+    "citedSources": [1]
+  }
+}

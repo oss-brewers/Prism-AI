@@ -40,6 +40,9 @@ public sealed record AgentSpec(string Name)
 
     /// <summary>The most rounds of tool calls in one run.</summary>
     public int MaximumIterations { get; init; } = DefaultMaximumIterations;
+
+    /// <summary>The shape its answers take, such as a JSON Schema (<see cref="StructuredOutputHandler"/>); the model's own when none is given.</summary>
+    public ChatResponseFormat? ResponseFormat { get; init; }
 }
 
 /// <summary>
@@ -75,6 +78,7 @@ public sealed class AgentFactory(ILoggerFactory? loggerFactory = null)
                 FrequencyPenalty = generation.FrequencyPenalty,
                 MaxOutputTokens = generation.MaxOutputTokens,
                 Tools = spec.Tools.Count > 0 ? [.. spec.Tools] : null,
+                ResponseFormat = spec.ResponseFormat,
             },
             AIContextProviders = spec.ContextProviders.Count > 0 ? [.. spec.ContextProviders] : null,
             ChatHistoryProvider = spec.History,

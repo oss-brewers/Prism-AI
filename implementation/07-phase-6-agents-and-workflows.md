@@ -230,30 +230,31 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 **Requirements:** FR-AGT-011, 012, 016, 056; design 04 §3, §5.3 · **Size:** XL
 
-**Code** — `PrismRag.Plugins.Nodes`, `PrismRag.AI`
+**Code** — `PrismRag.Plugins.Nodes` (plugin `nodes.builtin`), `PrismRag.AI`, `PrismRag.Agents` (`SubAgentDirectory`)
 
 | Type | Responsibility |
 |---|---|
-| `AgentNodeFactory` + `AgentNodeExecutor` | Builds `AgentSpec` from config (model, parameters, system and user prompt templates, tools, MCP tools, sub-agents, datasets, memory, window size, max reflection rounds, retries and delay, tool timeout, citations, structured output schema); calls `AgentFactory`; `RunStreamingAsync`; forwards updates as events; outputs `content`, `structured`, `usage`, `references` |
-| `CompactionSelector` | Design 04 §3.4: sliding window for an explicit window size; automatic pipeline strategy at 80 % of the context window; off |
+| `AgentNodeFactory` + `AgentNodeExecutor` | Builds `AgentSpec` from config (model, parameters, system and user prompt templates, tools, MCP tools, sub-agents, datasets, memory, window size, max reflection rounds, retries and delay, tool timeout, citations, structured output schema); calls `AgentFactory`; `RunStreamingAsync`; forwards updates as events; outputs `content`, `structured`, `usage`, `references`. Tools come from `IAgentToolSource` (`PrismRag.AI`), which WP-6.8's tool framework implements; a node that names a tool where none is registered fails with `agent.unavailable` |
+| `CompactionSelector` + `ContextWindowGuard` | Design 04 §3.4: sliding window for an explicit window size; automatic pipeline strategy at 80 % of the input budget (the window less the answer's tokens); off, where `ContextWindowGuard` refuses a request over the window with `agent.context_exceeded`. Nodes reach it through `CompactionSelector.ProviderFor` only (design 04 §14) |
 | `StructuredOutputHandler` | JSON Schema response format; one repair retry on invalid JSON; error on second failure |
-| `AgentCitationHandler` | Applies `ICitationService` to the final content against the run's citation registry when citations are on |
+| `AgentCitationHandler` + `CitationRegistry` | Applies `ICitationService` to the final content when citations are on: against the node's own datasets' passages, or else the run's citation registry, kept in the run's state, where Retrieval nodes number their sources across the run |
 | `CategorizeNodeFactory` + executor | Chat model: structured output choosing one category name from the list with descriptions and examples; decision model: probability per category in batches of ≤ 16 with a 30 s overall limit, highest score wins, ties by order, all-zero → default; output `category_name` and scores |
 | `RetrievalNodeFactory` + executor | Query reference; datasets (memories in Phase 7); all retrieval settings; outputs `formalized_content` (source blocks) and `results`; registers sources for citations |
-| `SubAgentBinder` | Other agent versions as `AIFunction`s through `AsAIFunction()` with depth and budget limits |
+| `SubAgentBinder` + `ChildRunSubAgentInvoker` | Other agents' published versions (`ISubAgentDirectory`) as `AIFunction`s, each call a child run through `IChildRunCoordinator`, its answer the child's content; none bound at the depth limit, at most 10 calls per activation, the child's tokens added to the node's |
 
 **Tests** — `PrismRag.Plugins.Nodes.Tests`, `PrismRag.AI.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `AgentNodeConformance`, `CategorizeNodeConformance`, `RetrievalNodeConformance` | Conformance | derive `TCK-NODE` |
+| `AgentPartsTests` | Unit | structured output parsed with or without a fence, problems listed · a tool over its time limit cancelled and the model told · the registry numbers sources across the run |
 | `AgentNodeExecutorTests` | Unit (scripted chat client) | prompts rendered with references · content streamed as events · tool call round trip produces tool events · max reflection rounds stops the loop with a final answer · retry on transient model error with delay · structured output parsed into `structured` · invalid JSON repaired once · citations attached from registry · usage aggregated |
 | `CompactionSelectorTests` | Unit | window size N → sliding window · automatic triggers at threshold · off → error when over window |
 | `LongSessionCompactionTests` | Component | 200 scripted turns never exceed the model window (asserted on received token counts) |
 | `CategorizeNodeTests` | Unit | chat model picks category → matching port · unknown category from model → default · decision model: highest score, tie by order, all zero → default, more than 16 categories batched, timeout → node error |
 | `RetrievalNodeTests` | Unit | settings passed to `IRetrievalService` · formatted content matches the knowledge format · empty result → empty outputs, not an error |
 | `SubAgentBinderTests` | Component | sub-agent invoked as a tool and its answer returned · depth limit blocks recursion · sub-agent usage attributed to the parent run |
-| `AgentNodeCassetteTests` | Component (replay) | recorded real-model sessions for three canonical flows (tool use, structured output, retrieval-grounded answer) |
+| `AgentNodeCassetteTests` | Component (replay) | sessions for three canonical flows (tool use, structured output, retrieval-grounded answer), written by hand in the shape a model answers in until a model account records them (see the deviations) |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-conformance`, `test-component`
 

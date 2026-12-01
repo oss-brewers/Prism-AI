@@ -147,7 +147,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `ReferenceParserTests`, `ReferenceResolverTests`, `TemplateRendererTests`, `SecretHandlingTests`, `VariablePickerTests` |
 | FR-AGT-004…007 | 6.3 | `AgentTests`, `AgentCommandsTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
 | FR-AGT-010, 013…015, 023, 026, 027 | 6.5 (6.1: conditions) | `ConditionEvaluatorTests`, `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests`, `FlowIntegrationTests` |
-| FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests` |
+| FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests`, `CompactionSelectorTests`, `SubAgentBinderTests`, `AgentNodeCassetteTests` |
 | FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `LoopNodeTests`, `ParallelNodeTests` |
 | FR-AGT-020 | 6.10 | `CodeNodeTests`, `ContainerSandboxConformance` |
 | FR-AGT-021, 030 | 6.8 | `HttpRequestNodeTests`, `<Tool>Conformance` |

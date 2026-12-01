@@ -75,3 +75,56 @@ public sealed class VariableAssignerNodeConformance(VariableAssignerNodeFixture 
 
 [Trait("Category", "Conformance")]
 public sealed class VariableAggregatorNodeConformance(VariableAggregatorNodeFixture fixture) : NodeFactoryConformanceTests<VariableAggregatorNodeFixture>(fixture), IClassFixture<VariableAggregatorNodeFixture>;
+
+/// <summary>What the model node fixtures share: a gateway whose chat model echoes, a decision model and a retrieval service.</summary>
+public abstract class ModelNodeFixture : NodeFactoryFixture
+{
+    private readonly Microsoft.Extensions.DependencyInjection.ServiceProvider _services = ModelServices.Build(
+        new FakeModels(new PrismRag.Testing.Models.ScriptedChatClient { EchoWhenUnscripted = true }, FakeReranker.Fixed(0.9, 0.1)),
+        collection => Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<PrismRag.Retrieval.Contracts.IRetrievalService>(collection, new FakeRetrieval(FakeRetrieval.Chunk("Oslo is the capital."))));
+
+    public override IServiceProvider Services => _services;
+
+    public override async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        await base.DisposeAsync();
+        GC.SuppressFinalize(this);
+    }
+}
+
+public sealed class AgentNodeFixture : ModelNodeFixture
+{
+    public override IWorkflowNodeFactory Factory { get; } = new AgentNodeFactory();
+
+    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { systemPrompt = "Be brief.", userPrompt = "Hello", history = false, maxReflectionRounds = 3 });
+
+    public override JsonElement? InvalidConfig => JsonSerializer.SerializeToElement(new { model = 1, maxReflectionRounds = 0, compaction = "sometimes" });
+}
+
+public sealed class CategorizeNodeFixture : ModelNodeFixture
+{
+    public override IWorkflowNodeFactory Factory { get; } = new CategorizeNodeFactory();
+
+    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { query = "An invoice", decisionModel = "judge@main@local", categories = new[] { new { name = "billing" }, new { name = "support" } } });
+
+    public override JsonElement? InvalidConfig => JsonSerializer.SerializeToElement(new { categories = "billing" });
+}
+
+public sealed class RetrievalNodeFixture : ModelNodeFixture
+{
+    public override IWorkflowNodeFactory Factory { get; } = new RetrievalNodeFactory();
+
+    public override JsonElement ValidConfig { get; } = JsonSerializer.SerializeToElement(new { query = "Capital?", datasets = new[] { PrismRag.SharedKernel.Ids.DatasetId.New().ToString() } });
+
+    public override JsonElement? InvalidConfig => JsonSerializer.SerializeToElement(new { datasets = 3, settings = "all" });
+}
+
+[Trait("Category", "Conformance")]
+public sealed class AgentNodeConformance(AgentNodeFixture fixture) : NodeFactoryConformanceTests<AgentNodeFixture>(fixture), IClassFixture<AgentNodeFixture>;
+
+[Trait("Category", "Conformance")]
+public sealed class CategorizeNodeConformance(CategorizeNodeFixture fixture) : NodeFactoryConformanceTests<CategorizeNodeFixture>(fixture), IClassFixture<CategorizeNodeFixture>;
+
+[Trait("Category", "Conformance")]
+public sealed class RetrievalNodeConformance(RetrievalNodeFixture fixture) : NodeFactoryConformanceTests<RetrievalNodeFixture>(fixture), IClassFixture<RetrievalNodeFixture>;

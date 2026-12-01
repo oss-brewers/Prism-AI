@@ -7,8 +7,8 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Nodes;
 
-/// <summary>The built-in flow and data nodes of agent canvases (design document 04, section 5.3).</summary>
-public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Flow and data nodes", PortId.WorkflowNode)
+/// <summary>The built-in nodes of agent canvases (design document 04, section 5.3): flow and data, and the Agent, Categorize and Retrieval nodes.</summary>
+public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas nodes", PortId.WorkflowNode)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "nodes.builtin";
@@ -27,6 +27,9 @@ public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Flow and data 
             .AddNodeFactory<SwitchNodeFactory>()
             .AddNodeFactory<TextNodeFactory>()
             .AddNodeFactory<VariableAssignerNodeFactory>()
-            .AddNodeFactory<VariableAggregatorNodeFactory>();
+            .AddNodeFactory<VariableAggregatorNodeFactory>()
+            .AddNodeFactory<AgentNodeFactory>()
+            .AddNodeFactory<CategorizeNodeFactory>()
+            .AddNodeFactory<RetrievalNodeFactory>();
     }
 }

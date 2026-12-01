@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Agents;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
+using PrismRag.AI.Agents;
 using PrismRag.AI.Canvas;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Tenancy;
@@ -321,5 +322,26 @@ internal sealed class AgentDefinitionSource(IServiceScopeFactory scopes, DebugCa
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             return definition is null ? null : CanvasSerializer.Deserialize(definition);
         }
+    }
+}
+
+/// <summary>
+/// The agents an Agent node may call as tools (FR-AGT-011): an agent of the run's workspace, not deleted, by the
+/// version it has published. A sub-agent always runs its published version; a draft is never called.
+/// </summary>
+internal sealed class SubAgentDirectory(AgentsDbContext context) : ISubAgentDirectory
+{
+    public async Task<SubAgentRef?> FindAsync(string agentId, CancellationToken cancellationToken)
+    {
+        if (!AgentId.TryParse(agentId, out var id) || await Agents.FindAsync(context, id, cancellationToken).ConfigureAwait(false) is not { PublishedVersion: { } number } agent)
+        {
+            return null;
+        }
+
+        var hash = await context.Versions.AsNoTracking()
+            .Where(version => version.AgentId == id && version.Number == number)
+            .Select(version => version.DefinitionHash)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return hash is null ? null : new SubAgentRef(id.ToString(), agent.Name, agent.Description ?? string.Empty, new WorkflowRef(id.ToString(), hash, RunKind.Agent));
     }
 }

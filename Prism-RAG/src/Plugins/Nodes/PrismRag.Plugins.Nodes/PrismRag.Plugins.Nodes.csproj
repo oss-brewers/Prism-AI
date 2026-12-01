@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The built-in flow and data nodes of agent canvases (plugin nodes.builtin, WP-6.5): Begin, Message, Await response,
-    Switch, Text, Variable assigner and Variable aggregator. Each is a factory, an executor on the AI runtime's
-    NodeExecutor, and the JSON Schema of its configuration.
+    The built-in nodes of agent canvases (plugin nodes.builtin): Begin, Message, Await response, Switch, Text, Variable
+    assigner and Variable aggregator (WP-6.5); Agent, Categorize and Retrieval (WP-6.6). Each is a factory, an executor
+    on the AI runtime's NodeExecutor, and the JSON Schema of its configuration.
   -->
 
   <ItemGroup>
