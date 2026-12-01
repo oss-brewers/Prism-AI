@@ -45,7 +45,7 @@ public static class SolutionRoot
     public static string Combine(string relative) => Path.GetFullPath(Path.Combine(_root.Value, relative));
 }
 
-/// <summary>The golden form of parsed documents: canonical JSON with the volatile values scrubbed.</summary>
+/// <summary>The golden form of parsed documents: canonical JSON with the volatile values scrubbed and positions rounded.</summary>
 public static class ParsedDocumentGolden
 {
     /// <summary>The environment variable that rewrites the golden files instead of comparing them.</summary>
@@ -66,7 +66,38 @@ public static class ParsedDocumentGolden
             }
         }
 
+        RoundPositions(node);
         return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).ReplaceLineEndings("\n") + "\n";
+    }
+
+    // A position's edges to a hundredth of a point: text measured on another platform's graphics library lands a few
+    // ten-thousandths away, which no reader of a position can see.
+    private static void RoundPositions(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject value:
+                foreach (var (name, child) in value.ToList())
+                {
+                    if (name is "left" or "top" or "right" or "bottom" && child is JsonValue number && number.TryGetValue<double>(out var edge))
+                    {
+                        value[name] = Math.Round(edge, 2, MidpointRounding.AwayFromZero);
+                    }
+                    else
+                    {
+                        RoundPositions(child);
+                    }
+                }
+
+                break;
+            case JsonArray items:
+                foreach (var item in items)
+                {
+                    RoundPositions(item);
+                }
+
+                break;
+        }
     }
 }
 
@@ -88,7 +119,8 @@ public abstract class DocumentParserFixture : ConformanceFixture
 
 /// <summary>
 /// <c>TCK-PARSER</c> (design document 03, section 12): what every document parser must do. Each fixture file parses to
-/// its golden document, compared as canonical JSON with the volatile values (image keys) scrubbed; blocks are in
+/// its golden document, compared as canonical JSON with the volatile values (image keys) scrubbed and positions rounded
+/// to a hundredth of a point; blocks are in
 /// reading order; positions lie inside their pages; progress is reported; cancellation is honoured; malformed input
 /// fails with <see cref="PermanentPortException"/>, never with another exception. A golden file is written, not
 /// compared, when the environment variable <c>PRISMRAG_UPDATE_GOLDEN</c> is <c>1</c>; it is then reviewed and
