@@ -30,6 +30,8 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<SessionMessage> Messages => Set<SessionMessage>();
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
+
+    public DbSet<ToolCredential> ToolCredentials => Set<ToolCredential>();
 }
 
 /// <summary>The agents, and the sessions, that are not deleted.</summary>
@@ -145,6 +147,21 @@ internal sealed class AttachmentConfiguration : IEntityTypeConfiguration<Attachm
         builder.Property(attachment => attachment.BlobKey).HasMaxLength(1024);
         builder.HasIndex(attachment => new { attachment.OwnerKind, attachment.OwnerId });
         builder.HasIndex(attachment => attachment.ExpiresAt).HasFilter("expires_at IS NOT NULL");
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class ToolCredentialConfiguration : IEntityTypeConfiguration<ToolCredential>
+{
+    public void Configure(EntityTypeBuilder<ToolCredential> builder)
+    {
+        builder.ToTable("tool_credentials");
+        builder.HasKey(credential => credential.Id);
+        builder.Property(credential => credential.Id).ValueGeneratedNever();
+        builder.Property(credential => credential.Name).HasMaxLength(ToolCredential.MaximumNameLength);
+        builder.Property(credential => credential.Kind).HasMaxLength(ToolCredential.MaximumKindLength);
+        builder.Property(credential => credential.SecretRef).HasMaxLength(512);
+        builder.HasIndex(credential => new { credential.WorkspaceId, credential.Name }).IsUnique();
     }
 }
 

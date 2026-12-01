@@ -208,6 +208,7 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
         new NodeValue("usage", NodeValueTypes.Object, "The model tokens, its sub-agents' included."),
         new NodeValue("references", NodeValueTypes.Object, "The answer's citations and the sources they point to."),
     ],
+    RequestPorts = [NodeRequestKinds.Approval],
     UiHints = new Dictionary<string, string>(StringComparer.Ordinal) { ["icon"] = "agent" }.ToFrozenDictionary(StringComparer.Ordinal),
 })
 {
@@ -267,11 +268,15 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             _time = services.GetService<TimeProvider>() ?? TimeProvider.System;
         }
 
+        private const string StateScope = "agent";
+
+        private static readonly JsonSerializerOptions _json = AIJsonUtilities.DefaultOptions;
+
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             try
             {
-                return await RunAsync(execution, cancellationToken).ConfigureAwait(false);
+                return await RunAsync(execution, reply: null, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception failure) when (ModelCalls.AsNodeFailure(failure) is { } nodeFailure)
             {
@@ -279,7 +284,20 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             }
         }
 
-        private async Task<NodeResult> RunAsync(NodeExecution execution, CancellationToken cancellationToken)
+        // A reply to the approval of tool calls: the conversation goes on from where it waited, the calls approved or rejected.
+        protected override async ValueTask<NodeResult> ResumeAsync(NodeExecution execution, JsonElement reply, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await RunAsync(execution, reply, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception failure) when (ModelCalls.AsNodeFailure(failure) is { } nodeFailure)
+            {
+                throw nodeFailure;
+            }
+        }
+
+        private async Task<NodeResult> RunAsync(NodeExecution execution, JsonElement? reply, CancellationToken cancellationToken)
         {
             var config = execution.Inputs;
             await using var scope = ModelCalls.Scope(_services);
@@ -299,8 +317,10 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             using var guard = compacting.Mode == CompactionMode.Off ? new ContextWindowGuard(client, CompactionSelector.InputBudget(window, answerBudget), counter.Count) : null;
             var guarded = (IChatClient?)guard ?? client;
 
+            var known = await CitationRegistry.ReadAsync(execution.Context, cancellationToken).ConfigureAwait(false);
+            var collected = RunSourceCollector.After(known);
             var binder = await SubAgentsAsync(execution, provider, config, cancellationToken).ConfigureAwait(false);
-            var tools = new List<AITool>(await ToolsAsync(execution, provider, config, cancellationToken).ConfigureAwait(false));
+            var tools = new List<AITool>(await ToolsAsync(execution, provider, config, collected, cancellationToken).ConfigureAwait(false));
             if (binder is not null)
             {
                 tools.AddRange(binder.Tools);
@@ -322,14 +342,54 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             };
             var agent = (provider.GetService<AgentFactory>() ?? new AgentFactory(provider.GetService<ILoggerFactory>())).Create(guarded, spec);
 
-            var messages = new List<ChatMessage>();
-            if (ModelCalls.Flag(config, "history", fallback: true))
+            List<ChatMessage> messages;
+            var content = string.Empty;
+            var usage = new NodeUsage(0, 0);
+            if (reply is { } answer)
             {
-                messages.AddRange(await HistoryAsync(execution, cancellationToken).ConfigureAwait(false));
+                // The conversation as it was when the node asked, with the approval of the calls it waited on.
+                var stored = await execution.Context.ReadStateAsync<JsonElement>(NodeId, StateScope, cancellationToken).ConfigureAwait(false);
+                messages = stored.GetProperty("messages").Deserialize<List<ChatMessage>>(_json)!;
+                content = stored.GetProperty("content").GetString()!;
+                usage = new NodeUsage(stored.GetProperty("inputTokens").GetInt64(), stored.GetProperty("outputTokens").GetInt64());
+                var approved = answer.TryGetProperty("approved", out var flag) && flag.ValueKind == JsonValueKind.True;
+                var reason = answer.TryGetProperty("reason", out var why) && why.ValueKind == JsonValueKind.String ? why.GetString() : null;
+                var waiting = messages.SelectMany(message => message.Contents).OfType<ToolApprovalRequestContent>()
+                    .Where(request => !messages.SelectMany(message => message.Contents).OfType<ToolApprovalResponseContent>().Any(response => response.RequestId == request.RequestId))
+                    .ToList();
+                messages.Add(new ChatMessage(ChatRole.User, [.. waiting.Select(request => (AIContent)request.CreateResponse(approved, reason))]));
+            }
+            else
+            {
+                messages = [];
+                if (ModelCalls.Flag(config, "history", fallback: true))
+                {
+                    messages.AddRange(await HistoryAsync(execution, cancellationToken).ConfigureAwait(false));
+                }
+
+                messages.Add(new ChatMessage(ChatRole.User, Text(config, "userPrompt") is { Length: > 0 } prompt ? prompt : await ModelCalls.QueryAsync(execution, "userPrompt", cancellationToken).ConfigureAwait(false)));
             }
 
-            messages.Add(new ChatMessage(ChatRole.User, Text(config, "userPrompt") is { Length: > 0 } prompt ? prompt : await ModelCalls.QueryAsync(execution, "userPrompt", cancellationToken).ConfigureAwait(false)));
-            var (content, usage) = await AnswerAsync(agent, messages, execution, config, cancellationToken).ConfigureAwait(false);
+            var turn = await AnswerAsync(agent, messages, execution, config, cancellationToken).ConfigureAwait(false);
+            content += turn.Content;
+            usage = ModelCalls.Add(usage, turn.Usage);
+            await CitationRegistry.AddAsync(execution.Context, collected.Sources, cancellationToken).ConfigureAwait(false);
+            if (turn.Approvals.Count > 0)
+            {
+                // A tool call needs a person's approval: the run waits with the conversation kept in its state.
+                messages.AddRange(turn.Messages);
+                await execution.Context.QueueStateUpdateAsync(NodeId, JsonSerializer.SerializeToElement(new
+                {
+                    messages = JsonSerializer.SerializeToElement(messages, _json),
+                    content,
+                    inputTokens = usage.InputTokens,
+                    outputTokens = usage.OutputTokens,
+                }), StateScope, cancellationToken).ConfigureAwait(false);
+                return await execution.AskAsync(NodeRequestKinds.Approval, JsonSerializer.SerializeToElement(new
+                {
+                    tools = turn.Approvals.Select(request => request.ToolCall is FunctionCallContent call ? (object)new { name = call.Name, arguments = call.Arguments } : new { name = request.ToolCall.CallId, arguments = (object?)null }),
+                }), cancellationToken).ConfigureAwait(false);
+            }
 
             JsonElement? value = null;
             if (structured is not null)
@@ -339,15 +399,16 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
                 {
                     messages.Add(new ChatMessage(ChatRole.Assistant, content));
                     messages.Add(new ChatMessage(ChatRole.User, StructuredOutputHandler.RepairPrompt(problems)));
-                    (content, var more) = await AnswerAsync(agent, messages, execution, config, cancellationToken).ConfigureAwait(false);
-                    usage = ModelCalls.Add(usage, more);
+                    var again = await AnswerAsync(agent, messages, execution, config, cancellationToken).ConfigureAwait(false);
+                    content = again.Content;
+                    usage = ModelCalls.Add(usage, again.Usage);
                     (parsed, problems) = structured.Parse(content);
                 }
 
                 value = parsed ?? throw new NodeFailedException(StructuredOutputHandler.InvalidCode, $"The model's answer does not match the output schema after a repair: {problems[0]}");
             }
 
-            var sources = knowledge?.Supplied is { Count: > 0 } own ? own : await CitationRegistry.ReadAsync(execution.Context, cancellationToken).ConfigureAwait(false);
+            var sources = knowledge?.Supplied is { Count: > 0 } own ? own : [.. known, .. collected.Sources];
             var citations = ModelCalls.Flag(config, "citations", fallback: false) && sources.Count > 0
                 ? await new AgentCitationHandler(provider.GetRequiredService<ICitationService>()).AttachAsync(content, sources, enabled: true, knowledge?.Prepared?.EmbeddingModel, cancellationToken).ConfigureAwait(false)
                 : new CitedAnswer(content, [], []);
@@ -362,8 +423,11 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             { Usage = total };
         }
 
+        // One answer of the model: its text, its tokens, the messages it added and the tool calls it waits to have approved.
+        private sealed record Turn(string Content, NodeUsage Usage, IReadOnlyList<ChatMessage> Messages, IReadOnlyList<ToolApprovalRequestContent> Approvals);
+
         // The model's answer, streamed as the run's events, tried again after a failure that may pass while nothing was streamed.
-        private async Task<(string Content, NodeUsage Usage)> AnswerAsync(AIAgent agent, IReadOnlyList<ChatMessage> messages, NodeExecution execution, JsonElement config, CancellationToken cancellationToken)
+        private async Task<Turn> AnswerAsync(AIAgent agent, IReadOnlyList<ChatMessage> messages, NodeExecution execution, JsonElement config, CancellationToken cancellationToken)
         {
             var retries = Math.Clamp(ModelCalls.Integer(config, "retries", 0), 0, ErrorPolicy.MaximumRetries);
             var delay = TimeSpan.FromMilliseconds(Math.Max(0, ModelCalls.Integer(config, "retryDelayMs", 0)));
@@ -374,10 +438,12 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
                 {
                     var text = new StringBuilder();
                     var usage = new NodeUsage(0, 0);
+                    var updates = new List<AgentResponseUpdate>();
                     var session = await agent.CreateSessionAsync(cancellationToken).ConfigureAwait(false);
                     await foreach (var update in agent.RunStreamingAsync(messages, session, cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         streamed = true;
+                        updates.Add(update);
                         text.Append(update.Text);
                         foreach (var used in update.Contents.OfType<UsageContent>())
                         {
@@ -387,7 +453,8 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
                         await execution.Context.AddEventAsync(new AgentResponseUpdateEvent(Id, update), cancellationToken).ConfigureAwait(false);
                     }
 
-                    return (text.ToString(), usage);
+                    var approvals = updates.SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().ToList();
+                    return new Turn(text.ToString(), usage, approvals.Count > 0 ? updates.ToAgentResponse().Messages.ToList() : [], approvals);
                 }
                 catch (Exception failure) when (!streamed && attempt < retries && ModelCalls.IsTransient(failure) && !cancellationToken.IsCancellationRequested)
                 {
@@ -399,7 +466,7 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             }
         }
 
-        private async Task<IReadOnlyList<AITool>> ToolsAsync(NodeExecution execution, IServiceProvider provider, JsonElement config, CancellationToken cancellationToken)
+        private async Task<IReadOnlyList<AITool>> ToolsAsync(NodeExecution execution, IServiceProvider provider, JsonElement config, RunSourceCollector sources, CancellationToken cancellationToken)
         {
             var settings = config.TryGetProperty("toolSettings", out var given) && given.ValueKind == JsonValueKind.Object ? given : ModelCalls.EmptyObject;
             var configured = ModelCalls.Texts(config, "tools")
@@ -416,7 +483,8 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             }
 
             var source = provider.GetService<IAgentToolSource>() ?? throw new NodeFailedException(ModelCalls.UnavailableCode, "The node names tools, and this host has no tool framework to make them.");
-            return await source.CreateAsync(new AgentToolRequest(ModelCalls.Workspace(execution), execution.Run?.Run, NodeId, configured), cancellationToken).ConfigureAwait(false);
+            var user = await execution.Variables.GetAsync(VariableScopes.System, "user_id", cancellationToken).ConfigureAwait(false) is { ValueKind: JsonValueKind.String } named && UserId.TryParse(named.GetString(), out var id) ? id : (UserId?)null;
+            return await source.CreateAsync(new AgentToolRequest(ModelCalls.Workspace(execution), execution.Run?.Run, NodeId, configured) { User = user, Sources = sources }, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task<BoundAgents?> SubAgentsAsync(NodeExecution execution, IServiceProvider provider, JsonElement config, CancellationToken cancellationToken)

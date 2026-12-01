@@ -12,7 +12,11 @@ namespace PrismRag.Conformance;
 /// <param name="Path">The path, without the query.</param>
 /// <param name="Body">The body as text.</param>
 /// <param name="Headers">The headers, by name in any case.</param>
-public sealed record ScriptedHttpRequest(string Method, string Path, string Body, IReadOnlyDictionary<string, string> Headers);
+public sealed record ScriptedHttpRequest(string Method, string Path, string Body, IReadOnlyDictionary<string, string> Headers)
+{
+    /// <summary>The query string, with its leading '?', or empty.</summary>
+    public string Query { get; init; } = string.Empty;
+}
 
 /// <summary>A response the scripted server gives.</summary>
 /// <param name="Status">The status code.</param>
@@ -51,7 +55,7 @@ public sealed class ProviderHttpScript : IDisposable
 
             var headers = message.Headers?.ToDictionary(header => header.Key, header => string.Join(',', header.Value.ToArray()), StringComparer.OrdinalIgnoreCase)
                 ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            _requests.Enqueue(new ScriptedHttpRequest(message.Method, message.AbsolutePath, message.Body ?? string.Empty, headers));
+            _requests.Enqueue(new ScriptedHttpRequest(message.Method, message.AbsolutePath, message.Body ?? string.Empty, headers) { Query = Uri.TryCreate(message.Url, UriKind.Absolute, out var url) ? url.Query : string.Empty });
             var response = _responses.TryGetValue(message.AbsolutePath, out var queue) && queue.TryDequeue(out var next)
                 ? next
                 : new ScriptedHttpResponse(500, $"{{\"error\":{{\"message\":\"Nothing is scripted for {message.AbsolutePath}.\"}}}}");

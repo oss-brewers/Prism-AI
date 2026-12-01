@@ -61,6 +61,12 @@ public abstract class ToolActivationContext
 
     /// <summary>Returns the credential of the given kind that was resolved for this tool, or null when none was set.</summary>
     public abstract ValueTask<string?> GetCredentialAsync(string kind, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A service of the activation, such as the run's citation sources a retrieval tool registers its results with;
+    /// null when the platform offers none of the type.
+    /// </summary>
+    public virtual object? GetService(Type serviceType) => null;
 }
 
 /// <summary>

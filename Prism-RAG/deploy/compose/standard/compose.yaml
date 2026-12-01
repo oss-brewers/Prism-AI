@@ -47,6 +47,11 @@ x-prismrag-env: &prismrag-env
   PrismRag__Plugins__Load__Enabled__15: models.ollama
   PrismRag__Plugins__Load__Enabled__16: workflowhost.inprocess
   PrismRag__Plugins__Load__Enabled__17: nodes.builtin
+  PrismRag__Plugins__Load__Enabled__18: tools.retrieval
+  PrismRag__Plugins__Load__Enabled__19: tools.http
+  PrismRag__Plugins__Load__Enabled__20: tools.web
+  PrismRag__Plugins__Load__Enabled__21: tools.scholar
+  PrismRag__Plugins__Load__Enabled__22: tools.email
   PrismRag__Plugins__SearchIndex__Provider: ${PRISMRAG_SEARCH_PROVIDER:-postgres}
   PrismRag__Plugins__SearchIndex__Options__Endpoint: ${PRISMRAG_SEARCH_ENDPOINT:-http://qdrant:6334}
   PrismRag__Plugins__JobQueue__Provider: postgres

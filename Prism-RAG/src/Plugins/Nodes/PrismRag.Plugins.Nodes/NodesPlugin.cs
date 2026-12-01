@@ -11,7 +11,7 @@ using PrismRag.Plugins.Sdk;
 namespace PrismRag.Plugins.Nodes;
 
 /// <summary>The built-in nodes of agent canvases (design document 04, section 5.3): flow and data; the Agent, Categorize and Retrieval nodes; and the Loop, Iteration and Parallel containers.</summary>
-public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas nodes", PortId.WorkflowNode)
+public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas nodes", PortId.WorkflowNode, PortId.AgentTool)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "nodes.builtin";
@@ -36,7 +36,9 @@ public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas n
             .AddNodeFactory<RetrievalNodeFactory>()
             .AddNodeFactory<LoopNodeFactory>()
             .AddNodeFactory<IterationNodeFactory>()
-            .AddNodeFactory<ParallelNodeFactory>();
+            .AddNodeFactory<ParallelNodeFactory>()
+            .AddNodeFactory<ToolNodeFactory>()
+            .AddToolProvider<BuiltInToolProvider>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, LoopContainerCompiler>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, IterationContainerCompiler>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, ParallelContainerCompiler>());

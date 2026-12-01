@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The HTTP request node (plugin tools.http, WP-6.8): calls through the guarded client, with templated settings, a
+    timeout and a size cap.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -296,19 +296,19 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | Project | Type | Responsibility |
 |---|---|---|
 | `PrismRag.Conformance` | `AgentToolConformanceTests<TFixture>` (`TCK-TOOL`), `WebSearchConformanceTests<TFixture>` (`TCK-WEBSEARCH`) | Schema validity, argument validation, SSRF guard use, no credential in results |
-| `PrismRag.Agents` | `ToolCatalog`, `ToolActivator` | Descriptor registry; builds `ToolActivationContext` (workspace, run, node config, revealed credentials, guarded `HttpClient`, sandbox handle) |
-| | `ToolCredential` aggregate + endpoints `/tool-credentials` | Named credentials per workspace; `SecretRef` |
-| | `ApprovalToolWrapper` | Wraps `AIFunction`s that require approval; integrates with pending requests |
+| `PrismRag.Agents` | `ToolCatalog`, `ToolActivator` | Descriptor registry; `ToolActivator` is the `IAgentToolSource` of WP-6.6: builds `ToolActivationContext` (workspace, run, user, node config, revealed credentials, guarded `HttpClient`, sandbox handle, the node's source collector and the scope's services through `GetService`) |
+| | `ToolCredential` aggregate + endpoints `/tool-credentials` | Named credentials per workspace (table `tool_credentials`, row-level security, migration `ToolCredentials`); the value in the secret store by `SecretRef`, never returned; listed with `Read`, changed with `ManageIntegrations`; a tool's settings name them as `credential` or `credentials: { kind: name }` |
+| | `ApprovalToolWrapper` | Wraps `AIFunction`s that require approval as `ApprovalRequiredAIFunction`; the Agent node suspends on `ToolApprovalRequestContent` with an approval request, keeps its conversation in the run's state, and resumes with the reply as `ToolApprovalResponseContent` |
 | | `ToolLoopGuard` | Detects repeated identical calls; returns an explanatory result after the limit |
 | | `ToolResultPolicy` | Size cap, delimiting as data, redaction of credential values |
-| `PrismRag.Infrastructure/Http` | `GuardedHttpClientFactory` | SSRF-guarded clients for all tool, node and connector outbound calls (extends WP-2.8) |
-| `PrismRag.Plugins.Tools.Retrieval` | `RetrievalToolProvider` | Dataset search as an `AIFunction`; registers sources in the citation registry |
+| `PrismRag.Infrastructure/Http` | `IGuardedHttpClientFactory`, `GuardedHttpClientFactory`, `OutboundHttpOptions` (`PrismRag:Http:Outbound`), `CappedContent` | SSRF-guarded clients for all tool, node and connector outbound calls (extends WP-2.8): every connection, a redirect's included, checked at connection time; timeout, redirect limit, size cap |
+| `PrismRag.Plugins.Tools.Retrieval` | `RetrievalToolProvider` (`search_datasets`) | Dataset search as an `AIFunction`; registers sources with the node's `RunSourceCollector`, which the node adds to the citation registry |
 | `PrismRag.Plugins.Tools.Http` | `HttpRequestNodeFactory` + executor | Method, URL, headers, query, body templates; timeout; retries; response parsing (JSON, text); size cap |
 | `PrismRag.Plugins.Tools.Web` | `WebSearchToolProvider`, `WebFetchToolProvider` | Search through `IWebSearchProvider`; fetch and extract main content through `HtmlParser` |
-| `PrismRag.Plugins.WebSearch.<A>`, `.<B>` | Two `IWebSearchProvider`s (one key-less) | Result mapping, error mapping |
-| `PrismRag.Plugins.Tools.Scholar` | Wikipedia, arXiv, PubMed, GitHub search tools | Public APIs with recorded fixtures |
+| `PrismRag.Plugins.WebSearch.SearXng`, `.Brave` | Two `IWebSearchProvider`s: SearXNG (key-less, a deployment's instance) and the Brave Search API (a key) | Result mapping, error mapping; a key revealed for one search travels in `WebSearchRequest.ApiKey` |
+| `PrismRag.Plugins.Tools.Scholar` | Wikipedia, arXiv, PubMed, GitHub search tools | Public APIs over scripted answers in their formats; `baseUrl` setting for a mirror |
 | `PrismRag.Plugins.Tools.Email` | `SendEmailToolProvider` | SMTP credential; marked side-effect and approval-required by default |
-| `PrismRag.Plugins.Nodes` | `ToolNodeFactory`; `time` and `calculator` tools | Direct tool step; trivial built-ins |
+| `PrismRag.Plugins.Nodes` | `ToolNodeFactory`; `current_time` and `calculator` tools (`BuiltInToolProvider`) | Direct tool step, with approval; trivial built-ins |
 
 **Tests**
 

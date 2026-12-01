@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 4 | 0 | 0 | 11 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 5 | 0 | 0 | 10 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **61** | **0** | **0** | **52** |
+| **Total** |  | **131** | **18** | **62** | **0** | **0** | **51** |
 <!-- summary:end -->
 
 ## Work packages
@@ -158,7 +158,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.5 | Nodes: flow and data | L | 6.1 | Done | 2026-12-01 | 2026-12-01 | The WP-6.5 commit on master; the seven nodes run in agent canvases of a running host, Begin's form and modes included; see the record |
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | In review | 2026-12-01 |  | Complete; waits for WP-4.8. The WP-6.6 commit on master; agents answer with tools, sub-agents, structured output and cited knowledge; see the record |
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.7 commit on master; loops, iterations as child runs and parallel branches run in agent canvases; see the record |
-| 6.8 | Tool framework and built-in tools | XL | 6.6 | Not started |  |  |  |
+| 6.8 | Tool framework and built-in tools | XL | 6.6 | In review | 2026-12-01 |  | Complete; waits for WP-6.6. The WP-6.8 commit on master; agents call guarded tools with credentials, approvals and citations, and the SSRF and injection sets pass; see the record |
 | 6.9 | MCP client | L | 6.8 | Not started |  |  |  |
 | 6.10 | Code sandbox | L | 6.8 | Not started |  |  |  |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | Not started |  |  |  |
@@ -1170,6 +1170,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.8 — Tool framework and built-in tools
+
+**State on 2026-12-01:** complete; waits for WP-6.6, which waits for WP-4.8. Agents call tools made with the run's context and the workspace's credentials, through clients that refuse private addresses; a tool with an effect waits for a person's approval; dataset search is cited like a Retrieval node; the HTTP request node and the Tool node call out from a canvas.
+
+| Delivered | Where |
+|---|---|
+| `IGuardedHttpClientFactory` and `GuardedHttpClientFactory` (`PrismRag:Http:Outbound`: allowed hosts, timeout, redirects, size), `CappedContent` | `src/BuildingBlocks/PrismRag.Infrastructure/Http` |
+| `ToolCatalog`, `ToolActivator` (the `IAgentToolSource` of WP-6.6), `ToolCredentials` and the routes `/tool-credentials`, `ApprovalToolWrapper`, `ToolLoopGuard`, `ToolResultPolicy`; `ToolCredential` and its table with row-level security, migration `ToolCredentials` | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| The Agent node's approval of tool calls: it suspends on a call that needs approval and resumes with the reply; tools register their sources with `RunSourceCollector`; `ToolActivationContext.GetService`; `WebSearchRequest.ApiKey` | `src/Plugins/Nodes`, `src/BuildingBlocks/PrismRag.AI/Agents`, `src/BuildingBlocks/PrismRag.Abstractions*` |
+| The plugins `tools.retrieval` (`search_datasets`), `tools.http` (the HTTP request node), `tools.web` (`web_search`, `web_fetch`), `tools.scholar` (`wikipedia_search`, `arxiv_search`, `pubmed_search`, `github_search`), `tools.email` (`send_email`), `websearch.searxng` and `websearch.brave`; `ToolNodeFactory`, `current_time` and `calculator` in `nodes.builtin`; the tool plugins enabled in the development settings and both Compose profiles | `src/Plugins/Tools`, `src/Plugins/WebSearch`, `src/Plugins/Nodes`, `build/Plugins.props`, `deploy/compose` |
+| `AgentToolConformanceTests<TFixture>` (`TCK-TOOL`) and `WebSearchConformanceTests<TFixture>` (`TCK-WEBSEARCH`) | `tests/PrismRag.Conformance` |
+| The OpenAPI description and both clients; the isolation seeder of `tool_credentials` and the matrix of its routes; design 04 section 8; the plan; the traceability matrix | `openapi`, `src/Clients`, `tests/PrismRag.Security.Tests`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | Six `<Tool>Conformance` and `SearXngConformance`, `BraveConformance` (Conformance), `HttpRequestNodeTests` (Unit, a scripted service), `SsrfToolSetTests` and `PromptInjectionToolTests` (Security), `RetrievalToolTests` (Component) in `PrismRag.Plugins.Tools.Tests`: its 58 tests pass; `ToolActivatorTests` (Component), `ToolLoopGuardTests` and `ToolResultPolicyTests` (Unit) in `PrismRag.Agents.Tests`: 12 pass; `ApprovalToolWrapperTests` (Component) and `ToolNodeTests` (Unit) in `PrismRag.Plugins.Nodes.Tests`: 17 pass; the security tier, with the new route and table, passes |
+| Done when | Exit criterion 4's sets pass: `SsrfToolSetTests` (private, loopback, link-local, metadata, encoded, a redirect, a name that resolves to loopback) and `PromptInjectionToolTests` |
+| `verify`, every tier, the coverage gate | All pass: 3,626 unit, 758 component, 1,263 conformance, 163 integration, 19 end-to-end, 28 security and 8 browser tests, the notices and the release check. The full component run first failed 7: the Nodes plugin's host, whose manifest lacked the AgentTool port (6), and a child-run cancellation test under load (1); after the fix both pass, in the plugin's tiers and alone. The plugins' edge and registration tests, added after the full runs, pass in their project's tiers. Coverage: the tool plugins and the search providers from 96.61 to 100 % of lines and 70 to 91.67 % of branches, `PrismRag.Agents` 96.42 % and 92.43 %, `PrismRag.AI` 96.3 % and 91.39 %, `PrismRag.Plugins.Nodes` 98.41 % and 92.82 %; changed lines 96.24 % |
+
+**Found on the way.** `nodes.builtin` now registers tools as well as nodes, and its manifest must declare both ports, or the host refuses it. The end-to-end images built before the new plugins existed refused to start once the profiles enabled them; they were removed and rebuilt. The pipeline's run of WP-6.7 reached its 90-minute limit in the conformance tier, after the unit and component tiers passed on Linux; the limit is now 180 minutes (a WP-0.2 commit).
 
 ### WP-6.7 — Nodes: Iteration, Loop, Parallel
 
@@ -2530,3 +2551,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.7 | `IterationNodeTests`: resume after restart does not re-run finished items | `IterationExecutorTests`: a resumed parent asks the coordinator for the same children; that the coordinator re-attaches to finished ones is WP-6.2's `ChildRunCoordinatorTests` | The API host's test host cannot restart a run mid-way |
 | 2026-12-01 | 6.7 | (not in the plan) | The child run of an item gets the parent's system and conversation variables and node outputs in its input; a conversation variable its body sets stays in the child run | A child run has a workflow state of its own |
 | 2026-12-01 | 6.7 | Loop: maximum count 10 by default, and a count of 0 or none rejected | `maxCount` is required, from 1 to 100; 10 is the editor's default | The plan's test asks for a missing count to be refused |
+| 2026-12-01 | 6.8 | `PrismRag.Plugins.WebSearch.<A>`, `.<B>` | `PrismRag.Plugins.WebSearch.SearXng` (key-less) and `.Brave` (a key), with their own named HTTP clients | The plan names none; SearXNG is a deployment's own instance, Brave Search a public API with a key; both are reached over plain HTTP, with no client library |
+| 2026-12-01 | 6.8 | `PrismRag.Plugins.Tools.Scholar`: public APIs with recorded fixtures | Scripted answers written in each API's documented format | No live call is made from the test machine, as in WP-5.9 and WP-6.6 |
+| 2026-12-01 | 6.8 | `ToolActivatorTests`: a missing credential is a node validation error | It fails the node's activation with `tool.credential_missing` | The checklist checks a canvas's tools by name; their settings, which name the credentials, are free-form until WP-6.15's editor gives them a form |
+| 2026-12-01 | 6.8 | `SsrfToolSetTests`: rebinding | A host name that resolves to loopback (`localhost`) | The guard checks the address it connects to, resolved at connection time; a public name that a test could rebind needs a DNS server the tests do not have |
+| 2026-12-01 | 6.8 | (not in the plan) | `ToolActivationContext.GetService`, `WebSearchRequest.ApiKey`, `AgentToolRequest.Sources` and `User`, `RunSourceCollector` | A retrieval tool needs the retrieval service and the node's sources; a keyed search provider needs the key the tool was given |

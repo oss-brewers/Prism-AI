@@ -8,6 +8,7 @@ using PrismRag.AI.Canvas;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 
@@ -53,6 +54,13 @@ public static class AgentsModule
         services.AddSingleton<RunHistoryRetentionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<RunHistoryRetentionJob>());
         services.AddEndpointModule<RunEndpointModule>();
+
+        // The tool framework (WP-6.8): the catalogue, the credentials, and the activator that makes an Agent node's tools.
+        services.AddGuardedHttp(configuration);
+        services.TryAddSingleton<ToolCatalog>();
+        services.AddScoped<ToolCredentials>();
+        services.TryAddScoped<PrismRag.AI.Agents.IAgentToolSource, ToolActivator>();
+        services.AddEndpointModule<ToolEndpointModule>();
         return services;
     }
 }

@@ -253,3 +253,59 @@ internal sealed class Attachment : IWorkspaceOwned
         ExpiresAt = null;
     }
 }
+
+/// <summary>
+/// A named credential of a workspace for tools (FR-TOOL-002, NFR-SEC-004): its value is in the secret store, revealed
+/// only into a tool's activation context for a run, and never placed in prompts, state, events or logs.
+/// </summary>
+internal sealed class ToolCredential : IWorkspaceOwned
+{
+    public const int MaximumNameLength = 100;
+
+    public const int MaximumKindLength = 50;
+
+    public ToolCredential(Guid id, WorkspaceId workspaceId, string name, string kind, string secretRef, UserId createdBy, DateTimeOffset now)
+    {
+        Id = id;
+        WorkspaceId = workspaceId;
+        Name = name;
+        Kind = kind;
+        SecretRef = secretRef;
+        CreatedBy = createdBy;
+        CreatedAt = Agent.Stored(now);
+        UpdatedAt = CreatedAt;
+    }
+
+    private ToolCredential()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public WorkspaceId WorkspaceId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public string Kind { get; private set; } = string.Empty;
+
+    /// <summary>The reference of the value in the secret store.</summary>
+    public string SecretRef { get; private set; } = string.Empty;
+
+    public UserId CreatedBy { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public void Rename(string name, DateTimeOffset now)
+    {
+        Name = name;
+        UpdatedAt = Agent.Stored(now);
+    }
+
+    public void Replace(string secretRef, DateTimeOffset now)
+    {
+        SecretRef = secretRef;
+        UpdatedAt = Agent.Stored(now);
+    }
+}

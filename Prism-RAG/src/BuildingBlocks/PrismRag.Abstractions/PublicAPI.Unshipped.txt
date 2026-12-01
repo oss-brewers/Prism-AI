@@ -3120,3 +3120,5 @@ virtual PrismRag.Abstractions.Search.Filter.PrintMembers(System.Text.StringBuild
 ~override PrismRag.Abstractions.Storage.BlobPrefix.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.Equals(object obj) -> bool
 ~override PrismRag.Abstractions.Storage.ByteRange.ToString() -> string
+PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.get -> string?
+PrismRag.Abstractions.Retrieval.WebSearchRequest.ApiKey.init -> void

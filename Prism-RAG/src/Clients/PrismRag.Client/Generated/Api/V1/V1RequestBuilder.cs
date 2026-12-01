@@ -27,6 +27,7 @@ using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
 using PrismRag.Client.Generated.Api.V1.System;
+using PrismRag.Client.Generated.Api.V1.ToolCredentials;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
 using System.IO;
@@ -164,6 +165,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System
         {
             get => new global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The toolCredentials property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder ToolCredentials
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The workspaces property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.WorkspacesRequestBuilder Workspaces

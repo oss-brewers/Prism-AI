@@ -6,6 +6,21 @@ namespace PrismRag.Agents.Contracts;
 /// <summary>The stable codes of the Agents module's errors.</summary>
 public static class AgentsErrors
 {
+    /// <summary>No such tool credential in the workspace.</summary>
+    public const string ToolCredentialNotFound = "tool_credential.not_found";
+
+    /// <summary>A field of a tool credential is wrong; <c>errors</c> names it.</summary>
+    public const string ToolCredentialInvalid = "tool_credential.invalid";
+
+    /// <summary>Another tool credential of the workspace has the name.</summary>
+    public const string ToolCredentialNameTaken = "tool_credential.name_taken";
+
+    /// <summary>A tool needs a credential its settings do not name, or name one of another kind.</summary>
+    public const string ToolCredentialMissing = "tool.credential_missing";
+
+    /// <summary>A node names a tool no plugin provides.</summary>
+    public const string ToolUnknown = "tool.unknown";
+
     /// <summary>No such agent in the workspace, or the caller cannot see it.</summary>
     public const string AgentNotFound = "agent.not_found";
 
@@ -438,3 +453,27 @@ public sealed record AttachmentDto(Guid Id, string Name, string MediaType, long 
 /// <param name="Parser">The parser that read it.</param>
 /// <param name="Text">Its text.</param>
 public sealed record AttachmentTextDto(Guid Id, string Parser, string Text);
+
+/// <summary>A named credential of the workspace that tools use (FR-TOOL-002), such as a search API's key. Its value is never returned.</summary>
+/// <param name="Id">The credential.</param>
+/// <param name="Name">Its name, which a tool's settings give.</param>
+/// <param name="Kind">The kind of credential, such as <c>api-key</c> or <c>smtp</c>.</param>
+/// <param name="CreatedAt">When it was created.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record ToolCredentialDto(Guid Id, string Name, string Kind, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+
+/// <summary>A tool credential to create.</summary>
+/// <param name="Name">Its name, unique in the workspace.</param>
+/// <param name="Kind">Its kind.</param>
+/// <param name="Value">The secret, which is stored encrypted and never returned.</param>
+public sealed record CreateToolCredentialRequest(string Name, string Kind, string Value);
+
+/// <summary>A change of a tool credential: a new name, a new value, or both.</summary>
+public sealed record UpdateToolCredentialRequest
+{
+    /// <summary>A new name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>A new value, which replaces the stored one.</summary>
+    public string? Value { get; init; }
+}

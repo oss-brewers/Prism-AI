@@ -10,7 +10,14 @@ namespace PrismRag.AI.Agents;
 /// <param name="Run">The run, when there is one.</param>
 /// <param name="NodeId">The node.</param>
 /// <param name="Tools">The configured tools: catalogue tools and MCP tools, each an object with at least a <c>name</c>.</param>
-public sealed record AgentToolRequest(WorkspaceId Workspace, RunId? Run, string NodeId, IReadOnlyList<JsonElement> Tools);
+public sealed record AgentToolRequest(WorkspaceId Workspace, RunId? Run, string NodeId, IReadOnlyList<JsonElement> Tools)
+{
+    /// <summary>The user the run acts for, when there is one.</summary>
+    public UserId? User { get; init; }
+
+    /// <summary>Where the tools register the sources they retrieve, for the node's citations.</summary>
+    public RunSourceCollector? Sources { get; init; }
+}
 
 /// <summary>
 /// Creates the tools an Agent node is configured with (design document 04, section 8). The tool framework of WP-6.8

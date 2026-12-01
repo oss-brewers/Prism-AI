@@ -148,6 +148,9 @@ public sealed record WebSearchRequest(string Query)
 
     /// <summary>The reference to the API key.</summary>
     public SecretRef? Credential { get; init; }
+
+    /// <summary>A key the caller revealed for this one search, such as a tool's credential; used in place of <see cref="Credential"/>.</summary>
+    public string? ApiKey { get; init; }
 }
 
 /// <summary>One result of a web search.</summary>

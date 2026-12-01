@@ -45,6 +45,21 @@ public static class CitationRegistry
         return added;
     }
 
+    /// <summary>Registers sources already numbered, such as those a tool collected during an Agent node's run, after those registered.</summary>
+    public static async ValueTask AddAsync(IWorkflowContext context, IReadOnlyList<SuppliedSource> sources, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(sources);
+        if (sources.Count == 0)
+        {
+            return;
+        }
+
+        var known = await ReadAsync(context, cancellationToken).ConfigureAwait(false);
+        var all = known.Concat(sources.Where(source => known.All(found => found.Id != source.Id))).Select(Entry.From).ToList();
+        await context.QueueStateUpdateAsync(StateKey, JsonSerializer.SerializeToElement(all, _options), NodeExecutor.RunScope, cancellationToken).ConfigureAwait(false);
+    }
+
     // A source as the run's state keeps it: without its vector, which is not needed to cite it again.
     private sealed record Entry(int Id, string Text, string Kind, string? ChunkId, string? Document, string? DocumentName, string? Dataset, IReadOnlyList<int> Pages, double? Score, Uri? SourceUrl)
     {
@@ -83,5 +98,49 @@ public sealed class AgentCitationHandler(ICitationService citations)
         }
 
         return await citations.AttributeAsync(answer, sources, new CitationOptions { EmbeddingModel = embeddingModel }, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// The sources the tools of one Agent node activation retrieve (FR-AGT-012), numbered after those the run already has, so
+/// that a model may cite them as it cites a Retrieval node's: a retrieval tool adds its results, and the node registers
+/// them in the run when it is done.
+/// </summary>
+/// <param name="next">The number of the first source it gives.</param>
+public sealed class RunSourceCollector(int next = 1)
+{
+    private readonly Lock _gate = new();
+    private readonly List<SuppliedSource> _sources = [];
+    private int _next = Math.Max(1, next);
+
+    /// <summary>The sources collected so far, in their numbers' order.</summary>
+    public IReadOnlyList<SuppliedSource> Sources
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _sources];
+            }
+        }
+    }
+
+    /// <summary>A collector numbering after the sources given.</summary>
+    public static RunSourceCollector After(IReadOnlyList<SuppliedSource> known)
+    {
+        ArgumentNullException.ThrowIfNull(known);
+        return new RunSourceCollector(known.Count == 0 ? 1 : known.Max(source => source.Id) + 1);
+    }
+
+    /// <summary>Numbers retrieved chunks and keeps them; returns them numbered.</summary>
+    public IReadOnlyList<SuppliedSource> Add(IReadOnlyList<RankedChunk> chunks)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        lock (_gate)
+        {
+            var added = chunks.Select(chunk => Context.KnowledgeContextProvider.Source(_next++, chunk)).ToList();
+            _sources.AddRange(added);
+            return added;
+        }
     }
 }

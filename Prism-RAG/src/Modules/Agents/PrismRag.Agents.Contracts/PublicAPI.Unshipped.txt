@@ -701,3 +701,57 @@ static PrismRag.Agents.Contracts.TraceEntryDto.operator !=(PrismRag.Agents.Contr
 static PrismRag.Agents.Contracts.TraceEntryDto.operator ==(PrismRag.Agents.Contracts.TraceEntryDto? left, PrismRag.Agents.Contracts.TraceEntryDto? right) -> bool
 static PrismRag.Agents.Contracts.UpdateAgentRequest.operator !=(PrismRag.Agents.Contracts.UpdateAgentRequest? left, PrismRag.Agents.Contracts.UpdateAgentRequest? right) -> bool
 static PrismRag.Agents.Contracts.UpdateAgentRequest.operator ==(PrismRag.Agents.Contracts.UpdateAgentRequest? left, PrismRag.Agents.Contracts.UpdateAgentRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateToolCredentialRequest
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateToolCredentialRequest!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.CreateToolCredentialRequest(string! Name, string! Kind, string! Value) -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Deconstruct(out string! Name, out string! Kind, out string! Value) -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Equals(PrismRag.Agents.Contracts.CreateToolCredentialRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Kind.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Kind.init -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Name.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Name.init -> void
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Value.get -> string!
+PrismRag.Agents.Contracts.CreateToolCredentialRequest.Value.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto
+PrismRag.Agents.Contracts.ToolCredentialDto.<Clone>$() -> PrismRag.Agents.Contracts.ToolCredentialDto!
+PrismRag.Agents.Contracts.ToolCredentialDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.ToolCredentialDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Deconstruct(out System.Guid Id, out string! Name, out string! Kind, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Equals(PrismRag.Agents.Contracts.ToolCredentialDto? other) -> bool
+PrismRag.Agents.Contracts.ToolCredentialDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.ToolCredentialDto.Id.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Kind.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialDto.Kind.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.Name.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialDto.Name.init -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.ToolCredentialDto(System.Guid Id, string! Name, string! Kind, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.ToolCredentialDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.ToolCredentialDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateToolCredentialRequest!
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Equals(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Name.get -> string?
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Name.init -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.UpdateToolCredentialRequest() -> void
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Value.get -> string?
+PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Value.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialInvalid = "tool_credential.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialMissing = "tool.credential_missing" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialNameTaken = "tool_credential.name_taken" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialNotFound = "tool_credential.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ToolUnknown = "tool.unknown" -> string!
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateToolCredentialRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.ToolCredentialDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ToolCredentialDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ToolCredentialDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateToolCredentialRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateToolCredentialRequest.operator !=(PrismRag.Agents.Contracts.CreateToolCredentialRequest? left, PrismRag.Agents.Contracts.CreateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateToolCredentialRequest.operator ==(PrismRag.Agents.Contracts.CreateToolCredentialRequest? left, PrismRag.Agents.Contracts.CreateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialDto.operator !=(PrismRag.Agents.Contracts.ToolCredentialDto? left, PrismRag.Agents.Contracts.ToolCredentialDto? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialDto.operator ==(PrismRag.Agents.Contracts.ToolCredentialDto? left, PrismRag.Agents.Contracts.ToolCredentialDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator !=(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateToolCredentialRequest.operator ==(PrismRag.Agents.Contracts.UpdateToolCredentialRequest? left, PrismRag.Agents.Contracts.UpdateToolCredentialRequest? right) -> bool

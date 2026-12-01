@@ -53,6 +53,14 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
     <!-- The flow and data nodes of agent canvases (WP-6.5). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <!-- The tools and the HTTP request node (WP-6.8); the web search providers read nothing until they are configured. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
     <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>

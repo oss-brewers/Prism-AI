@@ -400,3 +400,4 @@ const PrismRag.Abstractions.Agents.NodeRequestKinds.Approval = "approval" -> str
 static PrismRag.Abstractions.Agents.NodeRequestKinds.PortId(string! kind, string! nodeId) -> string!
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.get -> string?
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.init -> void
+virtual PrismRag.Abstractions.Agents.ToolActivationContext.GetService(System.Type! serviceType) -> object?
