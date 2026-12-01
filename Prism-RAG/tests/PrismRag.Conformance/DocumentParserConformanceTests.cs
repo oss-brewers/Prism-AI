@@ -70,8 +70,59 @@ public static class ParsedDocumentGolden
         return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).ReplaceLineEndings("\n") + "\n";
     }
 
-    // A position's edges to a hundredth of a point: text measured on another platform's graphics library lands a few
-    // ten-thousandths away, which no reader of a position can see.
+    /// <summary>How far a position's edge may lie from its golden value, in points.</summary>
+    public const double EdgeTolerance = 0.05;
+
+    /// <summary>
+    /// The first place two canonical documents differ, as its JSON path and both values, or null when they match. A
+    /// position's edges match within <see cref="EdgeTolerance"/>: text measured on another platform's graphics library
+    /// lands a few thousandths of a point away, which no reader of a position can see, and rounding alone would still
+    /// split two such values across a boundary.
+    /// </summary>
+    public static string? Difference(string actual, string expected) => Difference(JsonNode.Parse(actual), JsonNode.Parse(expected), "$", null);
+
+    private static string? Difference(JsonNode? actual, JsonNode? expected, string path, string? name)
+    {
+        switch (actual, expected)
+        {
+            case (JsonObject left, JsonObject right):
+                foreach (var key in left.Select(pair => pair.Key).Union(right.Select(pair => pair.Key), StringComparer.Ordinal))
+                {
+                    if (!left.ContainsKey(key) || !right.ContainsKey(key))
+                    {
+                        return $"{path}.{key} is {(left.ContainsKey(key) ? "extra" : "missing")}";
+                    }
+
+                    if (Difference(left[key], right[key], $"{path}.{key}", key) is { } found)
+                    {
+                        return found;
+                    }
+                }
+
+                return null;
+            case (JsonArray left, JsonArray right):
+                if (left.Count != right.Count)
+                {
+                    return $"{path} has {left.Count} items, not {right.Count}";
+                }
+
+                for (var i = 0; i < left.Count; i++)
+                {
+                    if (Difference(left[i], right[i], $"{path}[{i}]", null) is { } found)
+                    {
+                        return found;
+                    }
+                }
+
+                return null;
+            case (JsonValue left, JsonValue right) when name is "left" or "top" or "right" or "bottom" && left.TryGetValue<double>(out var a) && right.TryGetValue<double>(out var b):
+                return Math.Abs(a - b) <= EdgeTolerance ? null : $"{path} is {a}, not {b}";
+            default:
+                return JsonNode.DeepEquals(actual, expected) ? null : $"{path} is {actual?.ToJsonString() ?? "null"}, not {expected?.ToJsonString() ?? "null"}";
+        }
+    }
+
+    // A position's edges to a hundredth of a point, so that a golden file written on one platform reads the same on another.
     private static void RoundPositions(JsonNode? node)
     {
         switch (node)
@@ -119,8 +170,8 @@ public abstract class DocumentParserFixture : ConformanceFixture
 
 /// <summary>
 /// <c>TCK-PARSER</c> (design document 03, section 12): what every document parser must do. Each fixture file parses to
-/// its golden document, compared as canonical JSON with the volatile values (image keys) scrubbed and positions rounded
-/// to a hundredth of a point; blocks are in
+/// its golden document, compared as canonical JSON with the volatile values (image keys) scrubbed and a position's edges
+/// within a twentieth of a point; blocks are in
 /// reading order; positions lie inside their pages; progress is reported; cancellation is honoured; malformed input
 /// fails with <see cref="PermanentPortException"/>, never with another exception. A golden file is written, not
 /// compared, when the environment variable <c>PRISMRAG_UPDATE_GOLDEN</c> is <c>1</c>; it is then reviewed and
@@ -146,7 +197,8 @@ public abstract class DocumentParserConformanceTests<TFixture>(TFixture fixture)
             }
 
             File.Exists(file.GoldenPath).Should().BeTrue($"the golden file of {file.Name} exists; set {ParsedDocumentGolden.UpdateVariable}=1 to write it");
-            actual.Should().Be(ParsedDocumentGolden.Canonical(await File.ReadAllTextAsync(file.GoldenPath, Cancellation)), $"{file.Name} parses to its golden document");
+            var expected = ParsedDocumentGolden.Canonical(await File.ReadAllTextAsync(file.GoldenPath, Cancellation));
+            ParsedDocumentGolden.Difference(actual, expected).Should().BeNull($"{file.Name} parses to its golden document");
         }
     }
 
