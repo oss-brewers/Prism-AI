@@ -23196,7 +23196,7 @@
                 "type": "null"
               },
               {
-                "description": "The parser settings, and the page ranges, it reads with in place of its dataset\u0027s from its next parse on (FR-ING-008):\r\neach one given replaces its dataset\u0027s, and settings with none given clear the overrides.",
+                "description": "The parser settings, and the page ranges, it reads with in place of its dataset\u0027s from its next parse on (FR-ING-008):\neach one given replaces its dataset\u0027s, and settings with none given clear the overrides.",
                 "$ref": "#/components/schemas/ParserSettings"
               }
             ]

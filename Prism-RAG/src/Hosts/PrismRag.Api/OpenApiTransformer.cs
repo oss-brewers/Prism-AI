@@ -66,6 +66,18 @@ internal sealed class PrismRagOpenApiTransformer : IOpenApiDocumentTransformer
         var visited = new HashSet<OpenApiSchema>(ReferenceEqualityComparer.Instance);
         void Schema(IOpenApiSchema? candidate)
         {
+            // A reference carries a description of its own, such as that of a nullable property (oneOf null and $ref).
+            if (candidate is OpenApiSchemaReference reference)
+            {
+                // Only a description that holds a carriage return is set: setting one moves it after the $ref.
+                if (reference.Description is { } own && own.Contains('\r', StringComparison.Ordinal))
+                {
+                    reference.Description = Normalised(own);
+                }
+
+                return;
+            }
+
             if (candidate is not OpenApiSchema schema || !visited.Add(schema))
             {
                 return;
