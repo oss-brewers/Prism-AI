@@ -46,7 +46,7 @@ jobs:
         shell: bash
         working-directory: .
         run: |
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia*             /opt/hostedtoolcache/Python /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/Java_*             /usr/lib/jvm /usr/share/miniconda /usr/local/share/chromium /opt/microsoft/msedge /opt/az /usr/share/az_* || true
           docker system prune --all --force || true
           df -h
 
@@ -82,8 +82,12 @@ jobs:
       - name: Layout assets
         run: ./build.ps1 layout-assets
 
+      # The disk is reported every two minutes while ci-pr runs, so that the log shows what fills it.
       - name: ci-pr
-        run: ./build.ps1 ci-pr -Configuration Release
+        shell: bash
+        run: |
+          ( while sleep 120; do echo "::group::disk $(date -u +%H:%M)"; df -h / | tail -1; sudo du -xsh "$GITHUB_WORKSPACE"/Prism-RAG/artifacts "$GITHUB_WORKSPACE"/Prism-RAG/src "$GITHUB_WORKSPACE"/Prism-RAG/tests "$GITHUB_WORKSPACE"/.nuget /tmp /var/lib/docker 2>/dev/null; echo "::endgroup::"; done ) &
+          pwsh -NoProfile -File ./build.ps1 ci-pr -Configuration Release
         env:
           # The commit to measure changed-line coverage against: the base of a pull request, or the commit
           # that master pointed to before this push.
