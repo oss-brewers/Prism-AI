@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
+using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Operations;
 
 namespace PrismRag.Abstractions.Sandbox;
@@ -45,6 +46,12 @@ public sealed record SandboxDescriptor
 
     /// <summary>The most memory one execution may use, in bytes.</summary>
     public long MaximumMemoryBytes { get; init; } = 512L * 1024 * 1024;
+
+    /// <summary>
+    /// The settings an administrator gives it, as a JSON Schema the admin console renders as a form. A property the
+    /// schema marks <c>writeOnly</c> is a secret: it is kept in the secret store and never shown again.
+    /// </summary>
+    public JsonSchemaDocument SettingsSchema { get; init; } = JsonSchemaDocument.Empty;
 }
 
 /// <summary>A file passed into or collected from a sandbox.</summary>
@@ -73,6 +80,12 @@ public sealed record SandboxRequest(string Language, string Code)
 
     /// <summary>True to let the code reach the network, where the sandbox allows that at all.</summary>
     public bool AllowNetwork { get; init; }
+
+    /// <summary>
+    /// The settings the administrator saved for the sandbox, by the names of its <see cref="SandboxDescriptor.SettingsSchema"/>,
+    /// each as text (a number or a boolean in its JSON form), secrets revealed. <see cref="ISandboxAccess"/> fills them in.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Settings { get; init; } = FrozenDictionary<string, string>.Empty;
 }
 
 /// <summary>What running the code produced.</summary>
@@ -108,4 +121,14 @@ public interface ICodeSandbox
 
     /// <summary>Says whether the sandbox can run code now.</summary>
     Task<HealthReport> CheckHealthAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The sandbox the operator selected (FR-TOOL-021), with the settings saved for it applied to every request; code nodes
+/// and code tools ask for it each time, so that a change of provider needs no change to an agent.
+/// </summary>
+public interface ISandboxAccess
+{
+    /// <summary>The selected sandbox, or null when none is selected and code cannot run (FR-TOOL-022).</summary>
+    Task<ICodeSandbox?> GetAsync(CancellationToken cancellationToken);
 }

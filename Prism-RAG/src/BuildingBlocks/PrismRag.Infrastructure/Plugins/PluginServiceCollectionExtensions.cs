@@ -67,6 +67,9 @@ public static class PluginServiceCollectionExtensions
             return provider.GetService<Security.SecretRedactor>() is { } redactor ? new Security.RedactingSecretStore(store, redactor) : store;
         });
 
+        // The sandbox is chosen at run time by a platform administrator, with the deployment's selection as the default.
+        Sandbox.SandboxServiceCollectionExtensions.AddSandboxAccess(services);
+
         services.AddSingleton<PluginStartupValidator>();
         services.AddHostedService(provider => provider.GetRequiredService<PluginStartupValidator>());
         return services;

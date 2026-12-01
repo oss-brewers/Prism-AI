@@ -2860,6 +2860,307 @@
         }
       }
     },
+    "/api/v1/admin/sandbox/providers": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "ListSandboxProviders",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SandboxProviderResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sandbox": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "GetSandboxConfiguration",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfigurationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "SaveSandboxConfiguration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSandboxConfigurationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfigurationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sandbox:test": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "TestSandbox",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSandboxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxTestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/model-providers": {
       "get": {
         "tags": [
@@ -23605,6 +23906,128 @@
         "additionalProperties": false,
         "description": "A run\u0027s trace: its node activations in the order they started."
       },
+      "SandboxConfigurationResponse": {
+        "required": [
+          "provider",
+          "source",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The selected provider\u0027s key, or null when code cannot run."
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the selection comes from: \u0060settings\u0060 (an administrator\u0027s), \u0060configuration\u0060 (the deployment\u0027s) or \u0060none\u0060."
+          },
+          "settings": {
+            "description": "The saved settings; a secret\u0027s value is string SandboxConfiguration.SecretMask."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The sandbox that runs code, and its settings."
+      },
+      "SandboxProviderResponse": {
+        "required": [
+          "key",
+          "pluginId",
+          "displayName",
+          "languages",
+          "capabilities",
+          "schema",
+          "selected"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key that selects it."
+          },
+          "pluginId": {
+            "type": "string",
+            "description": "The plugin that provides it."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The languages it runs."
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What it lets code do: \u0060fileInput\u0060, \u0060fileOutput\u0060, \u0060networkAccess\u0060, \u0060packageInstall\u0060."
+          },
+          "schema": {
+            "description": "Its settings, as a JSON Schema; a \u0060writeOnly\u0060 property is a secret."
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "Whether it is the one that runs code now."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A sandbox provider an administrator can select (FR-ADM-004)."
+      },
+      "SandboxTestResponse": {
+        "required": [
+          "succeeded",
+          "provider",
+          "language",
+          "output",
+          "error",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "boolean",
+            "description": "Whether it ran and printed what it should."
+          },
+          "provider": {
+            "type": "string",
+            "description": "The provider tested."
+          },
+          "language": {
+            "type": "string",
+            "description": "The script\u0027s language."
+          },
+          "output": {
+            "type": "string",
+            "description": "What it printed."
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it did not succeed, or null."
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How long it took, in milliseconds.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The result of running a trivial script in a sandbox."
+      },
       "SaveDraftRequest": {
         "required": [
           "canvas"
@@ -23617,6 +24040,23 @@
         },
         "additionalProperties": false,
         "description": "A draft to save; the agent\u0027s draft is replaced by it (FR-AGT-004)."
+      },
+      "SaveSandboxConfigurationRequest": {
+        "required": [
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "The provider\u0027s key."
+          },
+          "settings": {
+            "description": "The settings as a JSON object; a secret given as string SandboxConfiguration.SecretMask keeps its saved value."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A new selection: a provider\u0027s key, or \u0060none\u0060, or empty for the deployment\u0027s configuration, and its settings."
       },
       "SearchMigrationRequest": {
         "required": [
@@ -24152,6 +24592,30 @@
         },
         "additionalProperties": false,
         "description": "A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011)."
+      },
+      "TestSandboxRequest": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A provider to test instead of the saved one."
+          },
+          "settings": {
+            "description": "Its settings; a secret given as string SandboxConfiguration.SecretMask takes its saved value."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The language of the trivial script, or null for the provider\u0027s first."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What to test: the saved selection when nothing is given, or a provider and settings not saved yet."
       },
       "ToolCatalogItem": {
         "required": [
@@ -25258,6 +25722,7 @@
     "canvas.reference_scope",
     "canvas.reference_type_mismatch",
     "canvas.reference_unknown",
+    "canvas.sandbox_missing",
     "canvas.template_invalid",
     "canvas.tool_missing",
     "canvas.variable_invalid",
@@ -25311,6 +25776,9 @@
     "rate_limit.exceeded",
     "request.too_large",
     "resource.not_found",
+    "sandbox.invalid",
+    "sandbox.not_configured",
+    "sandbox.unknown_provider",
     "search.invalid",
     "search.same_store",
     "search.unknown_target",

@@ -56,6 +56,8 @@
     <PackageVersion Include="Microsoft.Extensions.VectorData.Abstractions" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="ModelContextProtocol" Version="$(McpVersion)" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
+    <!-- The container sandbox's client of the Docker Engine API (WP-6.10); the version Testcontainers resolves. -->
+    <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
     <PackageVersion Include="Microsoft.ML.Tokenizers" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TokenizersVersion)" />

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Agents;
+using PrismRag.Abstractions.Sandbox;
 using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Domain;
 using PrismRag.Agents.Infrastructure;
@@ -81,6 +82,9 @@ internal static class CanvasResources
 
     public const string Credential = "credential";
 
+    /// <summary>A node whose type runs code in the sandbox; its value is the type.</summary>
+    public const string Sandbox = "sandbox";
+
     /// <summary>One reference: the node, the kind of resource, and the value.</summary>
     public sealed record Reference(string NodeId, string Kind, string Value);
 
@@ -109,6 +113,10 @@ internal static class CanvasResources
             if (catalog.Find(node.Type, CanvasKind.Agent) is { } factory)
             {
                 Values(node.Config, factory.Descriptor.ConfigSchema.Root, (kind, value) => found.Add(new Reference(node.Id, kind, value)));
+                if (factory.Descriptor.RequiresSandbox)
+                {
+                    found.Add(new Reference(node.Id, Sandbox, node.Type));
+                }
             }
 
             if (node.Body is { } body)
@@ -231,7 +239,7 @@ internal static class CanvasResources
 /// workspace, every dataset exists and the caller may read it, and every tool is in the catalogue. Credentials are the
 /// tool credentials of WP-6.8, which checks them.
 /// </summary>
-internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools) : ICanvasResourceChecker
+internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver models, IDatasetDirectory datasets, IEnumerable<IAgentToolProvider> tools, ISandboxAccess? sandboxes = null) : ICanvasResourceChecker
 {
     /// <summary>A reference the workspace cannot satisfy, and why.</summary>
     public sealed record Problem(CanvasResources.Reference Reference, string Code, string Message);
@@ -260,12 +268,23 @@ internal sealed class CanvasResourceChecker(NodeCatalog catalog, IModelResolver 
             .Select(reference => new Problem(reference, CanvasIssueCodes.DatasetMissing, $"The dataset '{reference.Value}' does not exist, or you cannot read it.")));
 
         var known = KnownTools();
-        problems.AddRange(references.Where(reference => reference.Kind == CanvasResources.Tool && !known.Contains(reference.Value))
+        problems.AddRange(references.Where(reference => reference.Kind == CanvasResources.Tool && !known.ContainsKey(reference.Value))
             .Select(reference => new Problem(reference, CanvasIssueCodes.ToolMissing, $"The tool '{reference.Value}' is not in the catalogue; enable the plugin that provides it.")));
+
+        // A node or a tool that runs code needs the operator's sandbox (FR-TOOL-022).
+        var coded = references.Where(reference => reference.Kind == CanvasResources.Sandbox
+            || (reference.Kind == CanvasResources.Tool && known.TryGetValue(reference.Value, out var tool) && tool.RequiresSandbox)).ToList();
+        if (coded.Count > 0 && (sandboxes is null || await sandboxes.GetAsync(cancellationToken).ConfigureAwait(false) is null))
+        {
+            problems.AddRange(coded.Select(reference => new Problem(reference, CanvasIssueCodes.SandboxMissing,
+                $"'{reference.Value}' runs code, and no code sandbox is configured: a platform administrator selects one under Administration, Sandbox.")));
+        }
+
         return problems;
     }
 
-    private HashSet<string> KnownTools() => tools.SelectMany(provider => provider.Describe()).Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
+    private Dictionary<string, ToolDescriptor> KnownTools() =>
+        tools.SelectMany(provider => provider.Describe()).GroupBy(tool => tool.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
     // Why a model cannot be used, or null when it can.
     private async Task<string?> ModelProblemAsync(string text, CancellationToken cancellationToken)

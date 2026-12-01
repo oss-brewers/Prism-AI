@@ -120,6 +120,15 @@ public sealed record NodeDescriptor
     /// </summary>
     public IReadOnlyList<string> RequestPorts { get; init; } = [];
 
+    /// <summary>True when the node runs code in the operator's sandbox; a canvas with one is not valid without a sandbox (FR-TOOL-022).</summary>
+    public bool RequiresSandbox { get; init; }
+
+    /// <summary>
+    /// The property of the configuration that declares further output values, besides <see cref="OutputValues"/>: an
+    /// array of <c>{ "name": …, "type": … }</c>, such as the outputs of a Code node; null when there are none.
+    /// </summary>
+    public string? ConfiguredValues { get; init; }
+
     /// <summary>
     /// False when the node has an effect that must not happen twice, such as sending an email: after a recovery it asks
     /// for confirmation through an approval request instead of repeating it (design document 04, section 6.4).

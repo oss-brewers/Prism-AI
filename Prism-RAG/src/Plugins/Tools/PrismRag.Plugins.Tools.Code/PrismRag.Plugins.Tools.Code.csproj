@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Code node and the code execution tool (plugin tools.code, WP-6.10): Python or JavaScript in the operator's
+    sandbox, with declared inputs and outputs, and the files it leaves kept as the run's attachments.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

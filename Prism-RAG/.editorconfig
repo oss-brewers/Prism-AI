@@ -139,6 +139,11 @@ dotnet_diagnostic.EXTEXP0001.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure/Http/GuardedHttp.cs]
 dotnet_diagnostic.EXTEXP0001.severity = none
 
+# EXTEXP0001: the remote sandbox's client drops the hosts' standard resilience, which would run the code again; the only
+# way to drop it is an evaluation API.
+[src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/RemoteSandbox.cs]
+dotnet_diagnostic.EXTEXP0001.severity = none
+
 [src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]
 # A health check written by a plugin may throw anything; whatever it throws is recorded as an unhealthy report.
 dotnet_diagnostic.CA1031.severity = none

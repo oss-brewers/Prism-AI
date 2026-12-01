@@ -369,11 +369,15 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Project | Type | Responsibility |
 |---|---|---|
+| `PrismRag.Abstractions` | `ISandboxAccess`; `SandboxDescriptor.SettingsSchema`; `SandboxRequest.Settings` | The operator's sandbox with its saved settings; a provider's settings as a schema |
+| `PrismRag.Abstractions.Agents` | `NodeDescriptor.RequiresSandbox`, `ConfiguredValues`; `ToolDescriptor.RequiresSandbox` | What runs code; the outputs a node declares in its configuration |
+| `PrismRag.Infrastructure` | `SandboxAccess : ISandboxAccess`; settings `sandbox.provider`, `sandbox.settings` | The selection (the runtime setting, else the deployment's configuration) with the settings, secrets revealed, applied to each request |
+| `PrismRag.Agents` | `CanvasResourceChecker`; `ToolActivator` | `canvas.sandbox_missing` on a node or tool that runs code when no sandbox is configured; only a tool that runs code is handed the sandbox |
 | `PrismRag.Conformance` | `CodeSandboxConformanceTests<TFixture>` (`TCK-SANDBOX`) | Result capture, limits, isolation, file exchange |
 | `PrismRag.Plugins.Sandbox.Container` | `ContainerSandbox : ICodeSandbox` | Short-lived containers from digest-pinned language images; no network by default; read-only root; non-root; CPU, memory, process and time limits; input and output files through a temporary volume; warm pool |
 | `PrismRag.Plugins.Sandbox.Remote` | `RemoteSandbox : ICodeSandbox` + **remote sandbox protocol** | `POST /execute` (code, language, limits, file references) → result |
 | `PrismRag.Plugins.Tools.Code` | `CodeNodeFactory` + executor; `CodeExecutionToolProvider` | Declared inputs and outputs; result mapping; attachments for produced files |
-| `PrismRag.Platform` | Sandbox settings endpoints `/admin/sandbox` (providers, schema, config, `:test`) | Provider selection and configuration from plugin schemas |
+| `PrismRag.Platform` | `SandboxAdministration`; endpoints `GET /admin/sandbox/providers` (each with its schema), `GET` and `PUT /admin/sandbox`, `POST /admin/sandbox:test` | Provider selection and configuration from plugin schemas; `writeOnly` settings in the secret store |
 
 **Tests**
 
@@ -381,7 +385,8 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 |---|---|---|
 | `ContainerSandboxConformance`, `RemoteSandboxConformance` | Conformance | derive `TCK-SANDBOX` (remote against a fake executor) |
 | `SandboxEscapeTests` | Security (container provider) | reading host files fails · outbound network fails · internal service address fails · fork bomb contained by process limit · memory bomb killed · infinite loop killed at time limit · output flood truncated · runs as non-root |
-| `CodeNodeTests` | Component (fake sandbox) | inputs passed · outputs mapped by name · error output → error policy · produced file becomes an attachment · no sandbox configured → validation issue with guidance |
+| `CodeNodeTests` | Component (fake sandbox) | inputs passed · outputs mapped by name · error output → error policy · produced file becomes an attachment · input files read from the workspace only · no sandbox configured → failure with guidance · the code tool |
+| `SandboxRequirementTests` | Component | no sandbox configured → checklist issue with guidance on a node and a tool that run code · only a tool that runs code is handed the sandbox |
 | `SandboxAdminTests` | Component | provider list and schema · save configuration · test runs a trivial script · only platform admin |
 
 **Coverage:** plugins ≥ 80 % line · **Verify:** `test-conformance`, `test-security`

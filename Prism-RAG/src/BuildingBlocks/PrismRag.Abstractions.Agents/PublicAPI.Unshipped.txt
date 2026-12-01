@@ -401,3 +401,9 @@ static PrismRag.Abstractions.Agents.NodeRequestKinds.PortId(string! kind, string
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.get -> string?
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.init -> void
 virtual PrismRag.Abstractions.Agents.ToolActivationContext.GetService(System.Type! serviceType) -> object?
+PrismRag.Abstractions.Agents.NodeDescriptor.RequiresSandbox.get -> bool
+PrismRag.Abstractions.Agents.NodeDescriptor.RequiresSandbox.init -> void
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.get -> bool
+PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.init -> void
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.init -> void

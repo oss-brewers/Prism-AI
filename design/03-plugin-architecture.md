@@ -561,9 +561,14 @@ namespace PrismRag.Abstractions.Sandbox;
 
 public interface ICodeSandbox
 {
-    SandboxDescriptor Descriptor { get; }        // languages, limits, capabilities
-    Task<SandboxResult> ExecuteAsync(SandboxRequest request, CancellationToken ct);   // code, language, inputs, files, limits → stdout, stderr, result, files, exit status
+    SandboxDescriptor Descriptor { get; }        // languages, limits, capabilities, settings schema
+    Task<SandboxResult> ExecuteAsync(SandboxRequest request, CancellationToken ct);   // code, language, inputs, files, limits, settings → stdout, stderr, result, files, exit status
     Task<HealthReport> CheckHealthAsync(CancellationToken ct);
+}
+
+public interface ISandboxAccess                  // the operator's selection, its settings applied (WP-6.10)
+{
+    Task<ICodeSandbox?> GetAsync(CancellationToken ct);   // null: no sandbox, code cannot run (FR-TOOL-022)
 }
 ```
 

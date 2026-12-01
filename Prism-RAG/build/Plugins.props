@@ -61,6 +61,10 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
     <!-- The tools of the MCP servers a workspace registers (WP-6.9). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/PrismRag.Plugins.Tools.Mcp.csproj" />
+    <!-- The Code node and tool, and the sandboxes they run in (WP-6.10); a sandbox runs code only once an administrator selects it. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Tools/PrismRag.Plugins.Tools.Code/PrismRag.Plugins.Tools.Code.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Container/PrismRag.Plugins.Sandbox.Container.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
     <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->

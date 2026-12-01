@@ -44,6 +44,10 @@ public static class PlatformModule
         services.AddScoped<IOperationTracker>(provider => provider.GetRequiredService<OperationTracker>());
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<PlatformEndpointModule>();
+
+        // The code sandbox's configuration (WP-6.10).
+        services.AddSingleton<SandboxAdministration>();
+        services.AddEndpointModule<SandboxEndpointModule>();
         return services;
     }
 }

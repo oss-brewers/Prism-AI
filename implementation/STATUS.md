@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 6 | 0 | 0 | 9 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 7 | 0 | 0 | 8 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **63** | **0** | **0** | **50** |
+| **Total** |  | **131** | **18** | **64** | **0** | **0** | **49** |
 <!-- summary:end -->
 
 ## Work packages
@@ -160,7 +160,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.7 commit on master; loops, iterations as child runs and parallel branches run in agent canvases; see the record |
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | In review | 2026-12-01 |  | Complete; waits for WP-6.6. The WP-6.8 commit on master; agents call guarded tools with credentials, approvals and citations, and the SSRF and injection sets pass; see the record |
 | 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
-| 6.10 | Code sandbox | L | 6.8 | Not started |  |  |  |
+| 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | Not started |  |  |  |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | Not started |  |  |  |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | Not started |  |  |  |
@@ -1170,6 +1170,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.10 — Code sandbox
+
+**State on 2026-12-01:** complete; waits for WP-6.8, which waits for WP-6.6. A platform administrator selects the code sandbox, edits its settings from its schema and tests it; Code nodes and the `execute_code` tool run Python and JavaScript there, with declared inputs and outputs and the files they leave kept as the run's attachments. Without a sandbox the checklist, the node and the tool say why.
+
+| Delivered | Where |
+|---|---|
+| `ISandboxAccess`, `SandboxDescriptor.SettingsSchema`, `SandboxRequest.Settings`; `NodeDescriptor.RequiresSandbox` and `ConfiguredValues`, `ToolDescriptor.RequiresSandbox` | `src/BuildingBlocks/PrismRag.Abstractions*` |
+| `SandboxAccess` and the settings `sandbox.provider`, `sandbox.settings` | `src/BuildingBlocks/PrismRag.Infrastructure/Sandbox` |
+| `SandboxAdministration` and the routes `/admin/sandbox`, `/admin/sandbox/providers`, `/admin/sandbox:test` | `src/Modules/Platform` |
+| `canvas.sandbox_missing` in the checklist; the sandbox handed only to a tool that runs code; the reference validator reads `ConfiguredValues` | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.AI/Canvas` |
+| The plugins `sandbox.container` (Docker Engine API, digest-pinned Python and Node.js images, no network, read-only root, no capabilities, `nobody`, limits, a warm pool), `sandbox.remote` (the remote sandbox protocol) and `tools.code` (`CodeNodeFactory`, `CodeExecutionToolProvider`); enabled in the development settings and both Compose profiles, none selected | `src/Plugins/Sandbox`, `src/Plugins/Tools/PrismRag.Plugins.Tools.Code`, `build/Plugins.props`, `deploy/compose` |
+| `CodeSandboxConformanceTests<TFixture>` (`TCK-SANDBOX`) | `tests/PrismRag.Conformance` |
+| The OpenAPI description and both clients; design 03 section 7.7 and design 04 section 10; the plan; the traceability matrix | `openapi`, `src/Clients`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ContainerSandboxConformance` (Docker) and `RemoteSandboxConformance` (a fake executor), `SandboxEscapeTests` (Security: host files, outbound network, internal addresses, fork bomb, memory bomb, infinite loop, output flood, `nobody` with no capabilities, a read-only root and no host variables), `CodeNodeTests`, `SandboxAdminTests`, `RemoteSandboxEdgeTests` (Component) and `CodeRunsTests` (Unit) in `PrismRag.Plugins.Sandbox.Tests`: 65 pass; `SandboxRequirementTests` (Component) in `PrismRag.Agents.Tests` and `SettingsSchemaCheckTests` (Unit) in `PrismRag.Platform.Tests` pass |
+| Done when | Exit criterion 3 holds for both sandbox providers (`TCK-SANDBOX`), and the escape set passes |
+| `verify`, every tier, the coverage gate | All pass: 3,693 unit, 787 component, 1,294 conformance, 163 integration, 19 end-to-end, 36 security and 8 browser tests, the notices and the release check. The first full component run failed five Ingestion tests under load (two- and three-minute waits); the project's 74 component tests pass alone, and the next full run passed. Coverage: `PrismRag.Platform` 98.25 % of lines and 90.72 % of branches, `PrismRag.Agents` 97.33 % and 92.75 %, `sandbox.container` 87.02 % and 75.71 %, `sandbox.remote` 98.35 % and 90.62 %, `tools.code` 100 % and 79.03 %; changed lines 93.86 % |
+
+**Found on the way.** The tool activator handed the sandbox to every tool after the first that asked for one; it now hands it only to a tool that runs code. The development settings selected a sandbox provider no plugin registers.
 
 ### WP-6.9 — MCP client
 
@@ -2582,3 +2604,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.9 | (not in the plan) | The guarded outbound client of WP-6.8 drops the hosts' standard resilience handler | It sent a tool's POST again after a failure, and cut every attempt at 10 seconds, under the tool's own timeout |
 | 2026-12-01 | 6.9 | `McpToolProviderTests`: an approval-required tool suspends | The tool is wrapped for approval; the Agent node's suspension on a wrapped tool is WP-6.8's `ApprovalToolWrapperTests` | The suspension belongs to the node, not to the tool |
 | 2026-12-01 | 6.9 | An in-process MCP test server | `McpTestServer` in `PrismRag.Testing.ApiHost`, with sessions, on loopback; the Agents host allows `127.0.0.1` in `PrismRag:Http:Outbound:AllowedHosts` | The outbound guard refuses loopback otherwise |
+| 2026-12-01 | 6.10 | `/admin/sandbox` endpoints read and write a provider's configuration | The selection and settings are two platform settings, `sandbox.provider` and `sandbox.settings` (a `writeOnly` setting in the secret store); `ISandboxAccess`, in the plugin contract and implemented in `PrismRag.Infrastructure`, gives code nodes and tools the selected sandbox with the settings applied through `SandboxRequest.Settings`; `SandboxDescriptor.SettingsSchema` is the provider's schema | The deployment's port selection is fixed at start-up, and FR-ADM-004 asks for a selection an administrator changes at run time, on every host |
+| 2026-12-01 | 6.10 | `CodeNodeTests`: no sandbox configured → validation issue with guidance | The checklist's resource check reports `canvas.sandbox_missing` on a node or a tool that declares `RequiresSandbox` (`SandboxRequirementTests`); the node itself fails with `code.sandbox_unavailable` and the same guidance (`CodeNodeTests`) | A node type's `Validate` cannot ask for the sandbox, which is a runtime setting; the checklist's resource check can |
+| 2026-12-01 | 6.10 | (not in the plan) | `NodeDescriptor.ConfiguredValues`: the configuration property that declares further output values, which the reference validator reads | A Code node's outputs are those its configuration declares |
+| 2026-12-01 | 6.10 | `RemoteSandbox`: file references | Files travel inline, base64 | The executor runs on other infrastructure, which cannot read the platform's blob store |
+| 2026-12-01 | 6.10 | Language images pinned by digest | `python:3.13-slim` and `node:22-slim` pinned by the digests of their multi-platform indexes, overridable in the settings | — |
+| 2026-12-01 | 6.10 | (not in the plan) | The development settings selected a sandbox provider `memory`, which no plugin registers; they now select `none` | The start-up check refuses a selected provider that is not registered |

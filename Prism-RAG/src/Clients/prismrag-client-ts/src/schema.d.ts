@@ -483,6 +483,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sandbox/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSandboxProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSandboxConfiguration"];
+        put: operations["SaveSandboxConfiguration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sandbox:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TestSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/model-providers": {
         parameters: {
             query?: never;
@@ -5059,10 +5107,61 @@ export interface components {
             /** @description The activations. */
             nodes: components["schemas"]["TraceEntryDto"][];
         };
+        /** @description The sandbox that runs code, and its settings. */
+        SandboxConfigurationResponse: {
+            /** @description The selected provider's key, or null when code cannot run. */
+            provider: null | string;
+            /** @description Where the selection comes from: `settings` (an administrator's), `configuration` (the deployment's) or `none`. */
+            source: string;
+            /** @description The saved settings; a secret's value is string SandboxConfiguration.SecretMask. */
+            settings: unknown;
+        };
+        /** @description A sandbox provider an administrator can select (FR-ADM-004). */
+        SandboxProviderResponse: {
+            /** @description The key that selects it. */
+            key: string;
+            /** @description The plugin that provides it. */
+            pluginId: string;
+            /** @description Its name. */
+            displayName: string;
+            /** @description The languages it runs. */
+            languages: string[];
+            /** @description What it lets code do: `fileInput`, `fileOutput`, `networkAccess`, `packageInstall`. */
+            capabilities: string[];
+            /** @description Its settings, as a JSON Schema; a `writeOnly` property is a secret. */
+            schema: unknown;
+            /** @description Whether it is the one that runs code now. */
+            selected: boolean;
+        };
+        /** @description The result of running a trivial script in a sandbox. */
+        SandboxTestResponse: {
+            /** @description Whether it ran and printed what it should. */
+            succeeded: boolean;
+            /** @description The provider tested. */
+            provider: string;
+            /** @description The script's language. */
+            language: string;
+            /** @description What it printed. */
+            output: string;
+            /** @description Why it did not succeed, or null. */
+            error: null | string;
+            /**
+             * Format: double
+             * @description How long it took, in milliseconds.
+             */
+            durationMs: number | string;
+        };
         /** @description A draft to save; the agent's draft is replaced by it (FR-AGT-004). */
         SaveDraftRequest: {
             /** @description The canvas document. */
             canvas: unknown;
+        };
+        /** @description A new selection: a provider's key, or `none`, or empty for the deployment's configuration, and its settings. */
+        SaveSandboxConfigurationRequest: {
+            /** @description The provider's key. */
+            provider: string;
+            /** @description The settings as a JSON object; a secret given as string SandboxConfiguration.SecretMask keeps its saved value. */
+            settings?: unknown;
         };
         /** @description Copies every record of the search store the hosts use into another (design document 03, section 13.1). */
         SearchMigrationRequest: {
@@ -5266,6 +5365,15 @@ export interface components {
             formats: string[];
             /** @description A document it suits, and what becomes of it. */
             example: string;
+        };
+        /** @description What to test: the saved selection when nothing is given, or a provider and settings not saved yet. */
+        TestSandboxRequest: {
+            /** @description A provider to test instead of the saved one. */
+            provider?: null | string;
+            /** @description Its settings; a secret given as string SandboxConfiguration.SecretMask takes its saved value. */
+            settings?: unknown;
+            /** @description The language of the trivial script, or null for the provider's first. */
+            language?: null | string;
         };
         /** @description A tool of the catalogue an agent node can be given (FR-TOOL-001). */
         ToolCatalogItem: {
@@ -8059,6 +8167,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditVerification"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListSandboxProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxProviderResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSandboxConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxConfigurationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SaveSandboxConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSandboxConfigurationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxConfigurationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    TestSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSandboxRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxTestResponse"];
                 };
             };
             /** @description Bad Request */

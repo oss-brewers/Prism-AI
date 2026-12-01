@@ -32,6 +32,9 @@ public sealed record ToolDescriptor
 
     /// <summary>True when a call waits for a person to approve it unless the agent is configured otherwise.</summary>
     public bool RequiresApprovalByDefault { get; init; }
+
+    /// <summary>True when the tool runs code in the operator's sandbox, and is unavailable without one (FR-TOOL-022).</summary>
+    public bool RequiresSandbox { get; init; }
 }
 
 /// <summary>

@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
+using PrismRag.Abstractions.Sandbox;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
 using PrismRag.AI.Agents;
@@ -240,5 +241,105 @@ public sealed class ToolResultPolicyTests
         ToolActivator.CredentialName(null, "api-key").Should().BeNull();
         ToolActivator.CredentialName(JsonSerializer.SerializeToElement(new { credentials = 3 }), "api-key").Should().BeNull();
         new ToolCatalog([]).All.Should().BeEmpty();
+    }
+}
+
+/// <summary>Code that needs the operator's sandbox (FR-TOOL-022): the checklist says when none is configured, and only a tool that runs code is handed one.</summary>
+[Trait("Category", "Component")]
+[Collection(AgentsDatabaseCollection.Name)]
+public sealed class SandboxRequirementTests(AgentsHost fixture) : IClassFixture<AgentsHost>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_code_node_and_a_code_tool__are_flagged_when_no_sandbox_is_configured__and_pass_when_one_is()
+    {
+        var catalog = new NodeCatalog([new StubAgentNodeFactory(), new CodeTypeFactory()]);
+        var document = CanvasSerializer.Deserialize(JsonSerializer.Serialize(new
+        {
+            schemaVersion = "1.0",
+            kind = "agent",
+            nodes = new object[]
+            {
+                new { id = "run", type = CodeTypeFactory.TypeId, config = new { } },
+                new { id = "ask", type = StubAgentNodeFactory.TypeId, config = new { tools = new[] { CodeTools.ToolName, StubToolProvider.ToolName } } },
+            },
+            edges = new[] { new { from = "run", to = "ask" } },
+        }));
+
+        var (without, with) = await InScopeAsync<(IReadOnlyList<CanvasResourceChecker.Problem>, IReadOnlyList<CanvasResourceChecker.Problem>)>(async services =>
+        {
+            CanvasResourceChecker Checker(ISandboxAccess access) => new(catalog, services.GetRequiredService<PrismRag.Models.Contracts.IModelResolver>(), services.GetRequiredService<PrismRag.Retrieval.Contracts.IDatasetDirectory>(), [new CodeTools(), new StubToolProvider()], access);
+            return (await Checker(new NoSandbox()).ProblemsAsync(document, Cancellation), await Checker(services.GetRequiredService<ISandboxAccess>()).ProblemsAsync(document, Cancellation));
+        });
+
+        without.Where(problem => problem.Code == CanvasIssueCodes.SandboxMissing).Select(problem => (problem.Reference.NodeId, problem.Reference.Value)).Should()
+            .BeEquivalentTo([("run", CodeTypeFactory.TypeId), ("ask", CodeTools.ToolName)]);
+        without.Should().Contain(problem => problem.Message.Contains("Administration, Sandbox"));
+        with.Should().NotContain(problem => problem.Code == CanvasIssueCodes.SandboxMissing, "the test host selects a sandbox");
+    }
+
+    [Fact]
+    public async Task Only_a_tool_that_runs_code__is_handed_the_operators_sandbox()
+    {
+        var provider = new CodeTools();
+        var request = new AgentToolRequest(WorkspaceId.Parse(fixture.Team), RunId.New(), "agent",
+            [JsonSerializer.SerializeToElement(new { name = CodeTools.ToolName }), JsonSerializer.SerializeToElement(new { name = CodeTools.PlainName })]);
+
+        await InScopeAsync(async services =>
+        {
+            var activator = new ToolActivator(new ToolCatalog([provider]), services.GetRequiredService<ToolCredentials>(), services.GetRequiredService<IGuardedHttpClientFactory>(), services, services.GetRequiredService<ISandboxAccess>());
+            return await activator.CreateAsync(request, Cancellation);
+        });
+
+        provider.Sandboxes.Should().Equal(true, false);
+    }
+
+    private async Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team), fixture.OwnerUser, WorkspaceRole.Owner))
+        {
+            await using var scope = fixture.Host.App.Services.CreateAsyncScope();
+            return await work(scope.ServiceProvider);
+        }
+    }
+
+    private sealed class NoSandbox : ISandboxAccess
+    {
+        public Task<ICodeSandbox?> GetAsync(CancellationToken cancellationToken) => Task.FromResult<ICodeSandbox?>(null);
+    }
+
+    // A node type that runs code.
+    private sealed class CodeTypeFactory : IWorkflowNodeFactory
+    {
+        public const string TypeId = "test.code";
+
+        public NodeDescriptor Descriptor { get; } = new() { TypeId = TypeId, DisplayName = "Test code", Category = NodeCategory.Agent, RequiresSandbox = true };
+
+        public ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph) => ValidationOutcome.Valid;
+
+        public Microsoft.Agents.AI.Workflows.ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context) => throw new NotSupportedException();
+    }
+
+    // A tool that runs code and one that does not; each records whether its context had a sandbox.
+    private sealed class CodeTools : IAgentToolProvider
+    {
+        public const string ToolName = "run_snippet";
+
+        public const string PlainName = "plain_tool";
+
+        public List<bool> Sandboxes { get; } = [];
+
+        public IReadOnlyList<ToolDescriptor> Describe() =>
+        [
+            new ToolDescriptor { Name = ToolName, Description = "Runs code.", RequiresSandbox = true },
+            new ToolDescriptor { Name = PlainName, Description = "Runs nothing." },
+        ];
+
+        public ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken cancellationToken)
+        {
+            Sandboxes.Add(context.Sandbox is not null);
+            return ValueTask.FromResult<IReadOnlyList<AITool>>([AIFunctionFactory.Create(() => "x", new AIFunctionFactoryOptions { Name = Sandboxes.Count == 1 ? ToolName : PlainName })]);
+        }
     }
 }

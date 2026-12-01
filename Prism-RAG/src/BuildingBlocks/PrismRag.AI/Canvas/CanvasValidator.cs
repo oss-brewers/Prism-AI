@@ -114,6 +114,9 @@ public static class CanvasIssueCodes
     /// <summary>A tool a node names is not in the catalogue.</summary>
     public const string ToolMissing = "canvas.tool_missing";
 
+    /// <summary>A node or a tool runs code, and no code sandbox is configured (FR-TOOL-022).</summary>
+    public const string SandboxMissing = "canvas.sandbox_missing";
+
     /// <summary>A credential an environment variable or a tool names does not exist.</summary>
     public const string CredentialMissing = "canvas.credential_missing";
 

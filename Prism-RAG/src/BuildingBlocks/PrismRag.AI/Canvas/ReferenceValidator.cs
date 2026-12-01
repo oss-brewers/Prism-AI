@@ -277,7 +277,8 @@ public static class ReferenceValidator
             // Begin writes the values of its form as outputs of their fields' names, besides those its type declares.
             var output = factory.Descriptor.OutputValues.FirstOrDefault(value => value.Name == reference.Name)
                 ?? (source.Type == PipelineNodeTypes.Begin && BeginInputForm.Fields(document).FirstOrDefault(field => field.Name == reference.Name) is { } field ? new NodeValue(field.Name, BeginInputForm.ValueTypeOf(field.Type)) : null)
-                ?? (source.Body is not null ? ContainerOutput(source, factory.Descriptor, reference.Name) : null);
+                ?? (source.Body is not null ? ContainerOutput(source, factory.Descriptor, reference.Name) : null)
+                ?? (factory.Descriptor.ConfiguredValues is { } list && Declared(source, list, reference.Name) is { } declared ? new NodeValue(reference.Name!, declared) : null);
             if (output is null)
             {
                 Add(CanvasIssueCodes.ReferenceOutputMissing, $"{path}: {reference} names an output the node '{source.Id}' ({source.Type}) does not have; it has {Outputs(factory.Descriptor)}.");
@@ -316,9 +317,12 @@ public static class ReferenceValidator
         }
 
         // A loop variable the loop's own configuration declares: "variables": [{ "name": …, "type": … }].
-        private static string? ConfiguredLoopVariable(CanvasNode loop, string? name)
+        private static string? ConfiguredLoopVariable(CanvasNode loop, string? name) => Declared(loop, "variables", name);
+
+        // The type of a value a node's configuration declares in a list of { "name": …, "type": … }, or null.
+        private static string? Declared(CanvasNode node, string list, string? name)
         {
-            if (name is null || loop.Config.ValueKind != JsonValueKind.Object || !loop.Config.TryGetProperty("variables", out var variables) || variables.ValueKind != JsonValueKind.Array)
+            if (name is null || node.Config.ValueKind != JsonValueKind.Object || !node.Config.TryGetProperty(list, out var variables) || variables.ValueKind != JsonValueKind.Array)
             {
                 return null;
             }

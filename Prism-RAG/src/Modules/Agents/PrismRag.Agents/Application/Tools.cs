@@ -184,13 +184,15 @@ internal sealed class ToolCatalog(IEnumerable<IAgentToolProvider> providers)
 /// redacted (<see cref="ToolResultPolicy"/>), its repeated identical calls stopped (<see cref="ToolLoopGuard"/>), and
 /// a call that needs approval suspended for it (<see cref="ApprovalToolWrapper"/>).
 /// </summary>
-internal sealed class ToolActivator(ToolCatalog catalog, ToolCredentials credentials, IGuardedHttpClientFactory http, IServiceProvider services, ICodeSandbox? sandbox = null) : IAgentToolSource
+internal sealed class ToolActivator(ToolCatalog catalog, ToolCredentials credentials, IGuardedHttpClientFactory http, IServiceProvider services, ISandboxAccess? sandboxes = null) : IAgentToolSource
 {
     public async ValueTask<IReadOnlyList<AITool>> CreateAsync(AgentToolRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var guard = new ToolLoopGuard();
         var tools = new List<AITool>();
+        ICodeSandbox? sandbox = null;
+        var sandboxAsked = false;
         foreach (var configured in request.Tools)
         {
             if (configured.TryGetProperty("server", out var server) && server.ValueKind == JsonValueKind.String)
@@ -207,7 +209,14 @@ internal sealed class ToolActivator(ToolCatalog catalog, ToolCredentials credent
 
             var settings = configured.TryGetProperty("settings", out var given) && given.ValueKind == JsonValueKind.Object ? given : (JsonElement?)null;
             var revealed = new ConcurrentDictionary<string, string>(await RevealAsync(tool.Descriptor, settings, cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
-            var context = new Activation(request, settings, http, name, revealed, credentials, services, sandbox);
+            // The operator's sandbox, asked for once, by the first tool that runs code.
+            if (tool.Descriptor.RequiresSandbox && !sandboxAsked)
+            {
+                sandbox = sandboxes is null ? null : await sandboxes.GetAsync(cancellationToken).ConfigureAwait(false);
+                sandboxAsked = true;
+            }
+
+            var context = new Activation(request, settings, http, name, revealed, credentials, services, tool.Descriptor.RequiresSandbox ? sandbox : null);
             var made = await tool.Provider.CreateToolsAsync(context, cancellationToken).ConfigureAwait(false);
             foreach (var function in made.OfType<AIFunction>().Where(function => function.Name == name))
             {

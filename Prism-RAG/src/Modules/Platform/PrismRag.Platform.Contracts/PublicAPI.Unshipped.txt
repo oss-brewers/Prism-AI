@@ -189,3 +189,100 @@ static PrismRag.Platform.Contracts.SettingKey<T>.operator !=(PrismRag.Platform.C
 static PrismRag.Platform.Contracts.SettingKey<T>.operator ==(PrismRag.Platform.Contracts.SettingKey<T>? left, PrismRag.Platform.Contracts.SettingKey<T>? right) -> bool
 static PrismRag.Platform.Contracts.SettingResponse.operator !=(PrismRag.Platform.Contracts.SettingResponse? left, PrismRag.Platform.Contracts.SettingResponse? right) -> bool
 static PrismRag.Platform.Contracts.SettingResponse.operator ==(PrismRag.Platform.Contracts.SettingResponse? left, PrismRag.Platform.Contracts.SettingResponse? right) -> bool
+PrismRag.Platform.Contracts.SandboxConfiguration
+PrismRag.Platform.Contracts.SandboxConfigurationResponse
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.<Clone>$() -> PrismRag.Platform.Contracts.SandboxConfigurationResponse!
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Deconstruct(out string? Provider, out string! Source, out System.Text.Json.JsonElement Settings) -> void
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Equals(PrismRag.Platform.Contracts.SandboxConfigurationResponse? other) -> bool
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Provider.get -> string?
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Provider.init -> void
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.SandboxConfigurationResponse(string? Provider, string! Source, System.Text.Json.JsonElement Settings) -> void
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Settings.get -> System.Text.Json.JsonElement
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Settings.init -> void
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Source.get -> string!
+PrismRag.Platform.Contracts.SandboxConfigurationResponse.Source.init -> void
+PrismRag.Platform.Contracts.SandboxErrorCodes
+PrismRag.Platform.Contracts.SandboxProviderResponse
+PrismRag.Platform.Contracts.SandboxProviderResponse.<Clone>$() -> PrismRag.Platform.Contracts.SandboxProviderResponse!
+PrismRag.Platform.Contracts.SandboxProviderResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.SandboxProviderResponse.Capabilities.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.Deconstruct(out string! Key, out string! PluginId, out string! DisplayName, out System.Collections.Generic.IReadOnlyList<string!>! Languages, out System.Collections.Generic.IReadOnlyList<string!>! Capabilities, out System.Text.Json.JsonElement Schema, out bool Selected) -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.DisplayName.get -> string!
+PrismRag.Platform.Contracts.SandboxProviderResponse.DisplayName.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.Equals(PrismRag.Platform.Contracts.SandboxProviderResponse? other) -> bool
+PrismRag.Platform.Contracts.SandboxProviderResponse.Key.get -> string!
+PrismRag.Platform.Contracts.SandboxProviderResponse.Key.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.Languages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.SandboxProviderResponse.Languages.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.PluginId.get -> string!
+PrismRag.Platform.Contracts.SandboxProviderResponse.PluginId.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.SandboxProviderResponse(string! Key, string! PluginId, string! DisplayName, System.Collections.Generic.IReadOnlyList<string!>! Languages, System.Collections.Generic.IReadOnlyList<string!>! Capabilities, System.Text.Json.JsonElement Schema, bool Selected) -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.Schema.get -> System.Text.Json.JsonElement
+PrismRag.Platform.Contracts.SandboxProviderResponse.Schema.init -> void
+PrismRag.Platform.Contracts.SandboxProviderResponse.Selected.get -> bool
+PrismRag.Platform.Contracts.SandboxProviderResponse.Selected.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse
+PrismRag.Platform.Contracts.SandboxTestResponse.<Clone>$() -> PrismRag.Platform.Contracts.SandboxTestResponse!
+PrismRag.Platform.Contracts.SandboxTestResponse.Deconstruct(out bool Succeeded, out string! Provider, out string! Language, out string! Output, out string? Error, out double DurationMs) -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.DurationMs.get -> double
+PrismRag.Platform.Contracts.SandboxTestResponse.DurationMs.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.Equals(PrismRag.Platform.Contracts.SandboxTestResponse? other) -> bool
+PrismRag.Platform.Contracts.SandboxTestResponse.Error.get -> string?
+PrismRag.Platform.Contracts.SandboxTestResponse.Error.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.Language.get -> string!
+PrismRag.Platform.Contracts.SandboxTestResponse.Language.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.Output.get -> string!
+PrismRag.Platform.Contracts.SandboxTestResponse.Output.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.Provider.get -> string!
+PrismRag.Platform.Contracts.SandboxTestResponse.Provider.init -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.SandboxTestResponse(bool Succeeded, string! Provider, string! Language, string! Output, string? Error, double DurationMs) -> void
+PrismRag.Platform.Contracts.SandboxTestResponse.Succeeded.get -> bool
+PrismRag.Platform.Contracts.SandboxTestResponse.Succeeded.init -> void
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.<Clone>$() -> PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest!
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Deconstruct(out string! Provider) -> void
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Equals(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? other) -> bool
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Provider.get -> string!
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Provider.init -> void
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.SaveSandboxConfigurationRequest(string! Provider) -> void
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Settings.get -> System.Text.Json.JsonElement?
+PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Settings.init -> void
+PrismRag.Platform.Contracts.TestSandboxRequest
+PrismRag.Platform.Contracts.TestSandboxRequest.<Clone>$() -> PrismRag.Platform.Contracts.TestSandboxRequest!
+PrismRag.Platform.Contracts.TestSandboxRequest.Equals(PrismRag.Platform.Contracts.TestSandboxRequest? other) -> bool
+PrismRag.Platform.Contracts.TestSandboxRequest.Language.get -> string?
+PrismRag.Platform.Contracts.TestSandboxRequest.Language.init -> void
+PrismRag.Platform.Contracts.TestSandboxRequest.Provider.get -> string?
+PrismRag.Platform.Contracts.TestSandboxRequest.Provider.init -> void
+PrismRag.Platform.Contracts.TestSandboxRequest.Settings.get -> System.Text.Json.JsonElement?
+PrismRag.Platform.Contracts.TestSandboxRequest.Settings.init -> void
+PrismRag.Platform.Contracts.TestSandboxRequest.TestSandboxRequest() -> void
+const PrismRag.Platform.Contracts.SandboxConfiguration.SecretMask = "********" -> string!
+const PrismRag.Platform.Contracts.SandboxErrorCodes.Invalid = "sandbox.invalid" -> string!
+const PrismRag.Platform.Contracts.SandboxErrorCodes.NotConfigured = "sandbox.not_configured" -> string!
+const PrismRag.Platform.Contracts.SandboxErrorCodes.UnknownProvider = "sandbox.unknown_provider" -> string!
+override PrismRag.Platform.Contracts.SandboxConfigurationResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SandboxConfigurationResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SandboxConfigurationResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SandboxProviderResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SandboxProviderResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SandboxProviderResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SandboxTestResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SandboxTestResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SandboxTestResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.ToString() -> string!
+override PrismRag.Platform.Contracts.TestSandboxRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.TestSandboxRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.TestSandboxRequest.ToString() -> string!
+static PrismRag.Platform.Contracts.SandboxConfigurationResponse.operator !=(PrismRag.Platform.Contracts.SandboxConfigurationResponse? left, PrismRag.Platform.Contracts.SandboxConfigurationResponse? right) -> bool
+static PrismRag.Platform.Contracts.SandboxConfigurationResponse.operator ==(PrismRag.Platform.Contracts.SandboxConfigurationResponse? left, PrismRag.Platform.Contracts.SandboxConfigurationResponse? right) -> bool
+static PrismRag.Platform.Contracts.SandboxProviderResponse.operator !=(PrismRag.Platform.Contracts.SandboxProviderResponse? left, PrismRag.Platform.Contracts.SandboxProviderResponse? right) -> bool
+static PrismRag.Platform.Contracts.SandboxProviderResponse.operator ==(PrismRag.Platform.Contracts.SandboxProviderResponse? left, PrismRag.Platform.Contracts.SandboxProviderResponse? right) -> bool
+static PrismRag.Platform.Contracts.SandboxTestResponse.operator !=(PrismRag.Platform.Contracts.SandboxTestResponse? left, PrismRag.Platform.Contracts.SandboxTestResponse? right) -> bool
+static PrismRag.Platform.Contracts.SandboxTestResponse.operator ==(PrismRag.Platform.Contracts.SandboxTestResponse? left, PrismRag.Platform.Contracts.SandboxTestResponse? right) -> bool
+static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator !=(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? left, PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? right) -> bool
+static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator ==(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? left, PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? right) -> bool
+static PrismRag.Platform.Contracts.TestSandboxRequest.operator !=(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool
+static PrismRag.Platform.Contracts.TestSandboxRequest.operator ==(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool

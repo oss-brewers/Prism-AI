@@ -162,7 +162,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-TOOL-001, 002, 004, 005 | 6.8 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests`, `ToolLoopGuardTests`, `RetrievalToolTests`, `ToolNodeTests` |
 | FR-TOOL-003 | Unscheduled | — |
 | FR-TOOL-010, 011 | 6.9 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests`, `McpImportExportTests`, `McpToolConformance` |
-| FR-TOOL-020…022 | 6.10 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests` |
+| FR-TOOL-020…022 | 6.10 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests`, `SandboxRequirementTests`, `CodeNodeTests` |
 | FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillSearchTests` |
 | FR-MEM-001…009 | 7.8 | `MemoryTests`, `MemoryExtractionTests`, `ForgettingPolicyTests`, `MemorySearchTests`, `MemoryEndpointsTests`, `MemoryCrossSessionE2E` |
 
