@@ -398,3 +398,5 @@ PrismRag.Abstractions.Agents.NodeRequestKinds
 const PrismRag.Abstractions.Agents.NodeRequestKinds.Input = "input" -> string!
 const PrismRag.Abstractions.Agents.NodeRequestKinds.Approval = "approval" -> string!
 static PrismRag.Abstractions.Agents.NodeRequestKinds.PortId(string! kind, string! nodeId) -> string!
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.get -> string?
+PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredOutputs.init -> void

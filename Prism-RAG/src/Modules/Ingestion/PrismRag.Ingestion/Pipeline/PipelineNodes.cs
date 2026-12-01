@@ -57,7 +57,7 @@ internal abstract class PipelineNodeFactory(string typeId, string displayName, N
 /// Begin (design document 05, section 3): reads the run's input, starts the document's target generation
 /// (<c>building</c>) and leaves the hand-off with the source's handle for the stages after it.
 /// </summary>
-internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Begin, "Begin", NodeCategory.Shared, PipelineNodeSchemas.Begin)
+internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Begin, "Begin", NodeCategory.Ingestion, PipelineNodeSchemas.Begin)
 {
     public override ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context)
     {

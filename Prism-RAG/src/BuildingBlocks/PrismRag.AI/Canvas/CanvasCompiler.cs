@@ -195,8 +195,8 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             foreach (var node in graph.Nodes)
             {
                 var executorId = ExecutorId(node);
-                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(catalog.Find(node.Type)!.Descriptor)));
-                var binding = catalog.Find(node.Type)!.CreateExecutor(context.FindNode(node.Id)!, new BuildContext(workspace, executorId, context, nodeServices));
+                var nodeServices = new NodeServices(services, run, new CanvasNodePlacement(document, node.Id, placement.Loop, placement.Item), new NodeRequestPorts(RequestKinds(catalog.Find(node.Type, document.Kind)!.Descriptor)));
+                var binding = catalog.Find(node.Type, document.Kind)!.CreateExecutor(context.FindNode(node.Id)!, new BuildContext(workspace, executorId, context, nodeServices));
                 if (binding.Id != executorId)
                 {
                     throw new InvalidOperationException($"The factory of '{node.Type}' made an executor with the id '{binding.Id}'; it must be '{executorId}', so that checkpoints can be traced back to the node.");
@@ -218,7 +218,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
 
                 // A request port of each kind the node may ask with: the node sends its question there, addressed to
                 // it, and the port hands the reply back (design document 04, section 6.2).
-                foreach (var kind in RequestKinds(catalog.Find(node.Type)!.Descriptor).Order(StringComparer.Ordinal))
+                foreach (var kind in RequestKinds(catalog.Find(node.Type, document.Kind)!.Descriptor).Order(StringComparer.Ordinal))
                 {
                     var port = RequestPort.Create<JsonElement, JsonElement>(NodeRequestKinds.PortId(kind, node.Id)).BindAsExecutor();
                     builder.AddEdge<JsonElement>(bindings[node.Id], port, question => question.ValueKind == JsonValueKind.Object);
@@ -230,7 +230,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             var exits = new Dictionary<string, ExecutorBinding>(bindings, StringComparer.Ordinal);
             foreach (var node in graph.Nodes.Where(node => node.Body is not null))
             {
-                var factory = catalog.Find(node.Type)!;
+                var factory = catalog.Find(node.Type, document.Kind)!;
                 var inner = factory.Descriptor.BodyScope switch
                 {
                     VariableScopes.Loop => placement with { Loop = node.Id },
@@ -254,7 +254,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             {
                 var source = graph.Nodes.First(node => node.Id == group.Key);
                 var plain = group.All(edge => edge.SourcePort == CanvasEdge.DefaultPort)
-                    && catalog.Find(source.Type)!.Descriptor.Outputs.Count == 0
+                    && catalog.Find(source.Type, document.Kind)!.Descriptor is { Outputs.Count: 0, ConfiguredOutputs: null }
                     && ErrorPolicy.FromConfig(source.Config).Action != ErrorAction.Branch;
                 foreach (var edge in group)
                 {

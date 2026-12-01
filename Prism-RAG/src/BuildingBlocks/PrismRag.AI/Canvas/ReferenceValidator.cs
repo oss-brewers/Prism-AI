@@ -22,7 +22,7 @@ public static class ReferenceValidator
         var mode = BeginMode(document);
         foreach (var (node, graph, container) in tree.All)
         {
-            if (catalog.Find(node.Type) is not { } factory)
+            if (catalog.Find(node.Type, document.Kind) is not { } factory)
             {
                 continue;
             }
@@ -212,7 +212,7 @@ public static class ReferenceValidator
         {
             var scope = reference.Root;
             var holder = container;
-            while (holder is not null && catalog.Find(holder.Type)?.Descriptor.BodyScope != scope)
+            while (holder is not null && catalog.Find(holder.Type, document.Kind)?.Descriptor.BodyScope != scope)
             {
                 holder = tree.ContainerOf(holder.Id);
             }
@@ -223,7 +223,7 @@ public static class ReferenceValidator
                 return null;
             }
 
-            var descriptor = catalog.Find(holder.Type)!.Descriptor;
+            var descriptor = catalog.Find(holder.Type, document.Kind)!.Descriptor;
             if (scope == VariableScopes.Item)
             {
                 var item = descriptor.BodyValues.FirstOrDefault(value => value.Name == VariableScopes.ItemKey);
@@ -250,12 +250,14 @@ public static class ReferenceValidator
             }
 
             var source = tree.All.First(entry => entry.Node.Id == reference.Root).Node;
-            if (catalog.Find(source.Type) is not { } factory)
+            if (catalog.Find(source.Type, document.Kind) is not { } factory)
             {
                 return null;
             }
 
-            var output = factory.Descriptor.OutputValues.FirstOrDefault(value => value.Name == reference.Name);
+            // Begin writes the values of its form as outputs of their fields' names, besides those its type declares.
+            var output = factory.Descriptor.OutputValues.FirstOrDefault(value => value.Name == reference.Name)
+                ?? (source.Type == PipelineNodeTypes.Begin && BeginInputForm.Fields(document).FirstOrDefault(field => field.Name == reference.Name) is { } field ? new NodeValue(field.Name, BeginInputForm.ValueTypeOf(field.Type)) : null);
             if (output is null)
             {
                 Add(CanvasIssueCodes.ReferenceOutputMissing, $"{path}: {reference} names an output the node '{source.Id}' ({source.Type}) does not have; it has {Outputs(factory.Descriptor)}.");

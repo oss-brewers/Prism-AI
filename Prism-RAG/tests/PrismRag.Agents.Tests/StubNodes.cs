@@ -7,8 +7,7 @@ using PrismRag.AI.Canvas;
 namespace PrismRag.Agents.Tests;
 
 /// <summary>
-/// A Begin that takes the agent modes and a form, standing in for the agent Begin of WP-6.5: the shared Begin the
-/// Ingestion module registers has no configuration. It seeds <c>sys</c> and <c>conv</c> from the run's input and writes
+/// A Begin of agent canvases that takes the agent modes and a form, standing in for the Begin of WP-6.5. It seeds <c>sys</c> and <c>conv</c> from the run's input and writes
 /// what it was given as its outputs.
 /// </summary>
 internal sealed class StubBeginFactory : IWorkflowNodeFactory
@@ -17,7 +16,7 @@ internal sealed class StubBeginFactory : IWorkflowNodeFactory
     {
         TypeId = "begin",
         DisplayName = "Begin",
-        Category = NodeCategory.Shared,
+        Category = NodeCategory.Agent,
         ConfigSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"mode":{"type":"string"},"inputs":{"type":"array"}}}"""),
         Outputs = [new NodePort("default", "message")],
         OutputValues = [new NodeValue("query"), new NodeValue("inputs"), new NodeValue("files"), new NodeValue("history"), new NodeValue("turns"), new NodeValue("conv")],

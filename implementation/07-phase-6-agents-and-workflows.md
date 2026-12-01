@@ -196,23 +196,23 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 **Requirements:** FR-AGT-010, 013…015, 023, 026, 027 · **Size:** L
 
-**Code** — `PrismRag.Plugins.Nodes` (one factory + executor + config record + JSON Schema per node)
+**Code** — `PrismRag.Plugins.Nodes` (plugin `nodes.builtin`: one factory + executor + JSON Schema per node; enabled in the hosts' settings and the Compose profiles)
 
 | Node | Key behaviour |
 |---|---|
-| `begin` | Modes conversational, task, webhook; input form field types (text, paragraph, dropdown, number, boolean, file, JSON); seeds `sys` and `conv`; greeting metadata. The catalogue takes one factory per type, so it becomes one with the Ingestion module's shared Begin, which takes no configuration: until then an agent's Begin fails its schema check and no agent publishes in a running host (WP-6.3's tests use a stub) |
-| `message` | Template render; streams as content events; attachments; optional memory-save hook (no-op until Phase 7) |
+| `begin` | Modes conversational, task, webhook (the `modes` UI hint); input form field types (text, paragraph, dropdown, number, boolean, file, JSON) checked and coerced by `BeginInputForm`; seeds `sys` and `conv`; writes the form's values, `query`, `files`, `mode` and `greeting`. Of the Agent category: the catalogue takes a factory per type and canvas kind, and the Ingestion module's Begin is of the Ingestion category |
+| `message` | Template render; streams as content events in pieces of at most 64 characters; attachments as `attachment` events; `saveToMemory` (no-op until Phase 7) |
 | `await-response` | Builds `InputRequest` (free text or form schema); `RequestPort` binding; writes reply to outputs |
-| `switch` | Ordered cases through `ConditionEvaluator`; one port per case plus `default` |
-| `text` | Split by delimiter(s) → array; merge by template |
-| `variable-assigner` | Set, append, add, subtract, clear on `conv` and `loop` variables with type checks |
-| `variable-aggregator` | First non-empty of alternative branch outputs into one output |
+| `switch` | Ordered cases through `ConditionEvaluator`; one port per case plus `default` (`NodeDescriptor.ConfiguredOutputs`) |
+| `text` | Split by delimiter(s) → `items`; merge: the template rendered → `text` |
+| `variable-assigner` | Set, append, add, subtract, clear on `conv.<name>` and `loop.<name>` variables with type checks |
+| `variable-aggregator` | First non-empty of its `sources` (references to alternative branch outputs) → `value` |
 
 **Tests** — `PrismRag.Plugins.Nodes.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Node>NodeConformance` (each) | Conformance | derives `TCK-NODE` |
+| `<Node>NodeConformance` (each but Await response, which suspends where the kit's workflow expects it to go on) | Conformance | derives `TCK-NODE` |
 | `BeginNodeTests` | Unit | each field type validated and coerced · optional fields · unknown input rejected · mode metadata exposed |
 | `MessageNodeTests` | Unit | renders references · streams deltas · attachment event emitted |
 | `AwaitResponseNodeTests` | Unit (lockstep) | suspends with request payload · form reply validated against schema · reply written to outputs |

@@ -517,7 +517,7 @@ public interface IAgentToolProvider
 
 public interface IWorkflowNodeFactory
 {
-    NodeDescriptor Descriptor { get; }           // type id, category (Agent | Ingestion | Shared), config schema, input/output ports, UI hints
+    NodeDescriptor Descriptor { get; }           // type id, category (Agent | Ingestion | Shared), config schema, input/output ports (ConfiguredOutputs: ports a config array names), UI hints; a type has one factory, or one for agent canvases and one for pipelines
     ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph);
     ExecutorBinding CreateExecutor(NodeDefinition node, NodeBuildContext context);
 }

@@ -260,7 +260,7 @@ public sealed class CanvasValidator(NodeCatalog catalog)
                 issues.Add(Error(node.Id, CanvasIssueCodes.BeginInBody, "Begin starts the canvas; it cannot be inside a container's body."));
             }
 
-            if (catalog.Find(node.Type) is not { } factory)
+            if ((catalog.Find(node.Type, document.Kind) ?? catalog.Find(node.Type)) is not { } factory)
             {
                 issues.Add(Error(node.Id, CanvasIssueCodes.NodeTypeUnknown, $"The node type '{node.Type}' is not in the catalogue; enable the plugin that provides it."));
                 continue;
@@ -293,7 +293,7 @@ public sealed class CanvasValidator(NodeCatalog catalog)
                 continue;
             }
 
-            if (catalog.Find(source.Type) is { } factory && edge.Port is { } port && port != CanvasEdge.DefaultPort && factory.Descriptor.Outputs.All(output => output.Name != port))
+            if (catalog.Find(source.Type, document.Kind) is { } factory && edge.Port is { } port && port != CanvasEdge.DefaultPort && !OutputPorts(factory.Descriptor, source.Config).Contains(port))
             {
                 if (port != ErrorPolicy.ErrorPort)
                 {
@@ -305,6 +305,21 @@ public sealed class CanvasValidator(NodeCatalog catalog)
                 }
             }
         }
+    }
+
+    /// <summary>The output ports of a node: those its type declares, and those its configuration names when its type says where.</summary>
+    public static IReadOnlySet<string> OutputPorts(NodeDescriptor descriptor, JsonElement config)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+        var ports = descriptor.Outputs.Select(output => output.Name).ToHashSet(StringComparer.Ordinal);
+        if (descriptor.ConfiguredOutputs is { } property && config.ValueKind == JsonValueKind.Object && config.TryGetProperty(property, out var items) && items.ValueKind == JsonValueKind.Array)
+        {
+            ports.UnionWith(items.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.Object && item.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetProperty("name").GetString()!));
+        }
+
+        return ports;
     }
 
     private static void CheckPolicy(CanvasNode node, CanvasGraph graph, List<ValidationIssue> issues)
@@ -355,7 +370,7 @@ public sealed class CanvasValidator(NodeCatalog catalog)
                 .Select(inner => Error(inner.Id, CanvasIssueCodes.NodeUnreachable, $"The node '{inner.Id}' cannot be reached from the entry of the body of '{node.Id}'.")));
         }
 
-        if (catalog.Find(node.Type)?.Descriptor.BodyScope != VariableScopes.Loop && Cycle(body.Nodes, body.Edges) is { } cycle)
+        if (catalog.Find(node.Type, document.Kind)?.Descriptor.BodyScope != VariableScopes.Loop && Cycle(body.Nodes, body.Edges) is { } cycle)
         {
             issues.Add(Error(cycle[0], CanvasIssueCodes.Cycle, $"The nodes {string.Join(" → ", cycle)} form a cycle in the body of '{node.Id}'; a cycle is allowed only inside a Loop body."));
         }

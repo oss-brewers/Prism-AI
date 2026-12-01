@@ -105,7 +105,7 @@ internal static class CanvasResources
     {
         foreach (var node in graph.Nodes)
         {
-            if (catalog.Find(node.Type) is { } factory)
+            if (catalog.Find(node.Type, CanvasKind.Agent) is { } factory)
             {
                 Values(node.Config, factory.Descriptor.ConfigSchema.Root, (kind, value) => found.Add(new Reference(node.Id, kind, value)));
             }
@@ -169,7 +169,7 @@ internal static class CanvasResources
 
         foreach (var node in nodes.OfType<JsonObject>())
         {
-            if (node["type"]?.GetValue<string>() is { } type && catalog.Find(type) is { } factory && node["config"] is JsonNode config)
+            if (node["type"]?.GetValue<string>() is { } type && catalog.Find(type, CanvasKind.Agent) is { } factory && node["config"] is JsonNode config)
             {
                 node["config"] = MapValue(config, factory.Descriptor.ConfigSchema.Root, kind, map);
             }

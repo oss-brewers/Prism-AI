@@ -81,6 +81,7 @@ services:
       PrismRag__Plugins__Load__Enabled__11: models.openai-compatible
       PrismRag__Plugins__Load__Enabled__12: models.ollama
       PrismRag__Plugins__Load__Enabled__13: workflowhost.inprocess
+      PrismRag__Plugins__Load__Enabled__14: nodes.builtin
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres

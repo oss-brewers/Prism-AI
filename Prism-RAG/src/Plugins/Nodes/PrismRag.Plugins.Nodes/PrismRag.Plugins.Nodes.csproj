@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in flow and data nodes of agent canvases (plugin nodes.builtin, WP-6.5): Begin, Message, Await response,
+    Switch, Text, Variable assigner and Variable aggregator. Each is a factory, an executor on the AI runtime's
+    NodeExecutor, and the JSON Schema of its configuration.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
+  </ItemGroup>
+
+</Project>

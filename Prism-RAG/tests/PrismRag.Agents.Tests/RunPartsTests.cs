@@ -47,7 +47,7 @@ public sealed class RunPartsTests
         BeginInputForm.Check(fields, Json("""{"text":"t","paragraph":"p","file":"f","number":1.5,"flag":false,"choice":"b","data":{"any":[1]}}""")).Should().BeEmpty();
         BeginInputForm.Check(fields, Json("""{"text":null}""")).Should().BeEmpty();
         BeginInputForm.Check(fields, default).Should().BeEmpty();
-        BeginInputForm.Check(fields, Json("""{"text":1,"paragraph":true,"file":[],"number":"1","flag":"no","choice":"c"}""")).Select(failure => failure.Key)
+        BeginInputForm.Check(fields, Json("""{"text":[],"paragraph":{},"file":[],"number":"one","flag":"no","choice":"c"}""")).Select(failure => failure.Key)
             .Should().Equal("inputs.text", "inputs.paragraph", "inputs.file", "inputs.number", "inputs.flag", "inputs.choice");
         BeginInputForm.Check(fields, Json("[1]")).Should().ContainSingle().Which.Key.Should().Be("inputs");
     }

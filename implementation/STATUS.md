@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 2 | 2 | 0 | 0 | 14 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 2 | 0 | 0 | 13 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **17** | **59** | **0** | **0** | **55** |
+| **Total** |  | **131** | **18** | **59** | **0** | **0** | **54** |
 <!-- summary:end -->
 
 ## Work packages
@@ -155,7 +155,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.2 | Run service completion: suspend, resume, approvals, child runs | XL | 3.6, 6.1 | In review | 2026-11-30 |  | Complete; waits for WP-3.6. The WP-6.2 commit on master; exit criterion 2 holds with scripted nodes; see the record |
 | 6.3 | Agent definitions, versions, publishing and templates | L | 6.1 | Done | 2026-11-30 | 2026-12-01 | The WP-6.3 commit on master; agents pass the authorization matrix and the isolation suite; see the record |
 | 6.4 | Sessions and run API | L | 6.2, 6.3 | In review | 2026-12-01 |  | Complete; waits for WP-6.2. The WP-6.4 commit on master; an API client starts, observes, answers and cancels runs of a published agent; see the record |
-| 6.5 | Nodes: flow and data | L | 6.1 | Not started |  |  |  |
+| 6.5 | Nodes: flow and data | L | 6.1 | Done | 2026-12-01 | 2026-12-01 | The WP-6.5 commit on master; the seven nodes run in agent canvases of a running host, Begin's form and modes included; see the record |
 | 6.6 | Nodes: Agent, Categorize, Retrieval | XL | 6.5, 4.8 | Not started |  |  |  |
 | 6.7 | Nodes: Iteration, Loop, Parallel | L | 6.2, 6.5 | Not started |  |  |  |
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | Not started |  |  |  |
@@ -1170,6 +1170,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.5 — Nodes: flow and data
+
+**State on 2026-12-01:** done. Begin, Message, Await response, Switch, Text, Variable assigner and Variable aggregator run in agent canvases; the plugin `nodes.builtin` is compiled into the hosts and enabled in their development settings and both Compose profiles, so an agent with Begin's modes publishes and runs in a running host (WP-6.3's limitation is lifted).
+
+| Delivered | Where |
+|---|---|
+| The plugin `nodes.builtin`: `BeginNodeFactory`, `MessageNodeFactory`, `AwaitResponseNodeFactory`, `SwitchNodeFactory`, `TextNodeFactory`, `VariableAssignerNodeFactory`, `VariableAggregatorNodeFactory` on `FlowNodeFactory`; compiled into the hosts and enabled in their development settings and the Compose profiles | `src/Plugins/Nodes/PrismRag.Plugins.Nodes`, `build/Plugins.props`, `deploy/compose` |
+| `NodeCatalog.Find(type, kind)`: a type has one factory, or one for agent canvases and one for pipelines; the Ingestion module's Begin is of the Ingestion category | `src/BuildingBlocks/PrismRag.AI/Canvas`, `src/Modules/Ingestion` |
+| `NodeDescriptor.ConfiguredOutputs` (the ports a configuration array names), in the validator and the compiler; the reference validator takes Begin's form fields as its outputs; `BeginInputForm.FieldsOf` and `Coerce` | `src/BuildingBlocks/PrismRag.Abstractions.Agents`, `src/BuildingBlocks/PrismRag.AI/Canvas` |
+| Design 03 section 6, design 04 section 4; the plan; the traceability matrix | `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests` (Unit, lockstep), six `<Node>NodeConformance` (Conformance), `FlowIntegrationTests` (Component): the 50 tests, with `NodeEdgeTests` beside them, of `PrismRag.Plugins.Nodes.Tests` pass |
+| `verify`, every tier, the coverage gate | All pass: 3,479 unit (one run of `FileSystemBlobStoreTests.Put__a_stream_that_fails_midway…` failed and passes in two runs alone), 736 component, 1,199 conformance, 163 integration, 19 end-to-end, 15 security and 8 browser tests, and the release check. Two end-to-end runs failed before a test ran: the registry reset the connection while the API image's base was fetched; the third built the images and passed. Coverage: `PrismRag.Plugins.Nodes` 100 % of lines and 94.77 % of branches in the reports made after its last edit; `PrismRag.Ingestion` 97.15 % and 90.04 %, `PrismRag.AI` 96.46 % and 91.81 %, `PrismRag.Agents` 97.98 % and 93.98 %; changed lines 98.64 %. The local gate read 87.5 % of the plugin's branches because reports of tiers run before that edit carried its earlier line numbers; a run of every tier, as the pipeline makes, replaces them |
+
+**Found on the way.** Images built before the plugin existed refused to start once the Compose profiles enabled it ("nodes.builtin is not compiled into this host"); the end-to-end fixture rebuilds them only when they are missing, so the stale ones were removed. Switch took a case without a name, which no edge could leave by; it is refused. The OpenAPI description committed from Windows carries a carriage return in one description, which the pipeline's Linux run does not generate (fixed in a WP-0.2 commit).
 
 ### WP-6.4 — Sessions and run API
 
@@ -2457,3 +2475,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.4 | (not in the plan) | An attachment is the request's body, its name in the query; it is the uploader's, the session of the run that takes it keeps it, and an untaken one expires after a day | A run takes files by id; a file in a session is the session user's |
 | 2026-12-01 | 6.4 | (not in the plan) | A run is its session's user's; whoever may edit the agent sees and cancels every run, and runs its draft or one node | Runs hold what users asked |
 | 2026-12-01 | 6.4 | History budget | A run's `sys.history` keeps to `PrismRag:Agents:HistoryTokenBudget` (4,000) counted at four characters a token | The model's tokenizer is the agent node's (WP-6.6), which reads the history through `IAgentSessionStore` |
+| 2026-12-01 | 6.5 | One factory per node type; Begin becomes one with the Ingestion module's | A type has one factory, or one of the Agent category and one of the Ingestion category; `NodeCatalog.Find(type, kind)` | The pipeline's Begin starts a document's generation, which only the Ingestion module may do, and the agent's seeds `sys` and `conv`: one factory could not do both |
+| 2026-12-01 | 6.5 | (not in the plan) | `NodeDescriptor.ConfiguredOutputs` | Switch's ports are its cases, which the validator and the compiler did not know |
+| 2026-12-01 | 6.5 | `BeginNodeTests`: each field type coerced | `BeginInputForm.Coerce` in `PrismRag.AI`, which the start of a run uses too: a number or a boolean may come as text, and text as a number or a boolean | A run is refused before it starts for what Begin would refuse |
+| 2026-12-01 | 6.5 | `<Node>NodeConformance` for each node | For each but Await response | The kit runs a node and waits for the node after it; a node that suspends does not go on, which `AwaitResponseNodeTests` tests in lockstep |
+| 2026-12-01 | 6.5 | Text: merge by template | Merge is the text rendered, references and Liquid included | A merge's template is the text's own |
+| 2026-12-01 | 6.5 | (not in the plan) | The plugin is enabled in the hosts' development settings and the Compose profiles | A node plugin reads nothing until it is enabled, like every plugin |

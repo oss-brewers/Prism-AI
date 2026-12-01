@@ -31,26 +31,38 @@ public static class PipelineNodeTypes
     public static IReadOnlySet<string> Chunkers { get; } = new HashSet<string>(StringComparer.Ordinal) { TokenChunker, TitleChunker };
 }
 
-/// <summary>The node factories the plugins registered, by node type id (design document 04, section 4).</summary>
+/// <summary>
+/// The node factories the plugins registered, by node type id (design document 04, section 4). A type has one factory,
+/// or two: one for agent canvases and one for pipelines, such as Begin, which starts both but does different work in
+/// each. A canvas finds a node's factory by the node's type and the canvas's kind.
+/// </summary>
 public sealed class NodeCatalog
 {
-    private readonly FrozenDictionary<string, IWorkflowNodeFactory> _factories;
+    private readonly FrozenDictionary<string, IWorkflowNodeFactory[]> _factories;
     private readonly FrozenDictionary<string, IContainerNodeCompiler> _containers;
+    private readonly IWorkflowNodeFactory[] _all;
 
     /// <summary>Creates the catalogue.</summary>
     /// <param name="factories">The node factories.</param>
     /// <param name="containers">The compilers of the container node types, each for a type a factory declares.</param>
-    /// <exception cref="ArgumentException">Two factories or two container compilers declare the same type id, or a container compiler's type has no factory.</exception>
+    /// <exception cref="ArgumentException">
+    /// Two factories declare the same type id other than one for agent canvases and one for pipelines, two container
+    /// compilers declare the same type id, or a container compiler's type has no factory.
+    /// </exception>
     public NodeCatalog(IEnumerable<IWorkflowNodeFactory> factories, IEnumerable<IContainerNodeCompiler>? containers = null)
     {
         ArgumentNullException.ThrowIfNull(factories);
-        var all = factories.ToList();
-        if (all.GroupBy(factory => factory.Descriptor.TypeId, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
+        _all = [.. factories];
+        foreach (var group in _all.GroupBy(factory => factory.Descriptor.TypeId, StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
-            throw new ArgumentException($"Two node factories declare the type '{duplicate.Key}'.", nameof(factories));
+            var categories = group.Select(factory => factory.Descriptor.Category).ToList();
+            if (categories.Count != 2 || !categories.Contains(NodeCategory.Agent) || !categories.Contains(NodeCategory.Ingestion))
+            {
+                throw new ArgumentException($"Two node factories declare the type '{group.Key}'.", nameof(factories));
+            }
         }
 
-        _factories = all.ToFrozenDictionary(factory => factory.Descriptor.TypeId, StringComparer.Ordinal);
+        _factories = _all.GroupBy(factory => factory.Descriptor.TypeId, StringComparer.Ordinal).ToFrozenDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
         var compilers = (containers ?? []).ToList();
         if (compilers.GroupBy(compiler => compiler.TypeId, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } twice)
         {
@@ -66,16 +78,21 @@ public sealed class NodeCatalog
     }
 
     /// <summary>Every factory.</summary>
-    public IEnumerable<IWorkflowNodeFactory> Factories => _factories.Values;
+    public IEnumerable<IWorkflowNodeFactory> Factories => _all;
 
-    /// <summary>The factory of a type, or null.</summary>
-    public IWorkflowNodeFactory? Find(string typeId) => _factories.GetValueOrDefault(typeId);
+    /// <summary>The factory of a type, or null; of a type with one for each kind of canvas, the agent canvases'.</summary>
+    public IWorkflowNodeFactory? Find(string typeId) =>
+        _factories.TryGetValue(typeId, out var found) ? found.FirstOrDefault(factory => factory.Descriptor.Category != NodeCategory.Ingestion) ?? found[0] : null;
+
+    /// <summary>The factory of a type that a canvas of the kind may use, or null.</summary>
+    public IWorkflowNodeFactory? Find(string typeId, CanvasKind kind) =>
+        _factories.TryGetValue(typeId, out var found) ? found.FirstOrDefault(factory => Allows(kind, factory.Descriptor.Category)) : null;
 
     /// <summary>The compiler of a container type, or null when the type is not a container.</summary>
     public IContainerNodeCompiler? FindContainer(string typeId) => _containers.GetValueOrDefault(typeId);
 
     /// <summary>The factories a canvas of the kind may use: those of its category and the shared ones.</summary>
-    public IEnumerable<IWorkflowNodeFactory> For(CanvasKind kind) => _factories.Values.Where(factory => Allows(kind, factory.Descriptor.Category));
+    public IEnumerable<IWorkflowNodeFactory> For(CanvasKind kind) => _all.Where(factory => Allows(kind, factory.Descriptor.Category));
 
     /// <summary>True when a canvas of the kind may use a node of the category.</summary>
     public static bool Allows(CanvasKind kind, NodeCategory category) =>

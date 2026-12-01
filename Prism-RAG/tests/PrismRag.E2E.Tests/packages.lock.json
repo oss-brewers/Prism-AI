@@ -896,6 +896,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Models.RerankHttp": "[0.1.0, )",
+          "PrismRag.Plugins.Nodes": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",
@@ -1167,6 +1168,13 @@
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.nodes": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.parsing.docling": {
         "type": "Project",
         "dependencies": {
@@ -1362,6 +1370,7 @@
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAICompatible": "[0.1.0, )",
           "PrismRag.Plugins.Models.RerankHttp": "[0.1.0, )",
+          "PrismRag.Plugins.Nodes": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Docling": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.DocumentIntelligence": "[0.1.0, )",
           "PrismRag.Plugins.Parsing.Email": "[0.1.0, )",

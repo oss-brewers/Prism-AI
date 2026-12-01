@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Agents.AI.Workflows;
+using PrismRag.Abstractions.Agents;
 using PrismRag.AI.Conversations;
 
 namespace PrismRag.AI.Canvas;
@@ -71,8 +72,13 @@ public static class BeginInputForm
     public static IReadOnlyList<BeginInputField> Fields(CanvasDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var begin = document.Nodes.FirstOrDefault(node => node.Type == PipelineNodeTypes.Begin);
-        if (begin is null || begin.Config.ValueKind != JsonValueKind.Object || !begin.Config.TryGetProperty("inputs", out var inputs) || inputs.ValueKind != JsonValueKind.Array)
+        return document.Nodes.FirstOrDefault(node => node.Type == PipelineNodeTypes.Begin) is { } begin ? FieldsOf(begin.Config) : [];
+    }
+
+    /// <summary>The fields of a Begin's configuration, in order; none when it has no form.</summary>
+    public static IReadOnlyList<BeginInputField> FieldsOf(JsonElement config)
+    {
+        if (config.ValueKind != JsonValueKind.Object || !config.TryGetProperty("inputs", out var inputs) || inputs.ValueKind != JsonValueKind.Array)
         {
             return [];
         }
@@ -89,16 +95,23 @@ public static class BeginInputForm
     }
 
     /// <summary>What is wrong with the values, as (<c>inputs.&lt;name&gt;</c>, message) pairs; none when they fit the form.</summary>
-    public static IReadOnlyList<KeyValuePair<string, string>> Check(IReadOnlyList<BeginInputField> fields, JsonElement values)
+    public static IReadOnlyList<KeyValuePair<string, string>> Check(IReadOnlyList<BeginInputField> fields, JsonElement values) => Coerce(fields, values).Failures;
+
+    /// <summary>
+    /// The values as the form's types: a number or a boolean may come as text, and text as a number or a boolean; with
+    /// what is wrong, as (<c>inputs.&lt;name&gt;</c>, message) pairs. A field without a value is left out.
+    /// </summary>
+    public static (JsonElement Values, IReadOnlyList<KeyValuePair<string, string>> Failures) Coerce(IReadOnlyList<BeginInputField> fields, JsonElement values)
     {
         ArgumentNullException.ThrowIfNull(fields);
-        var failures = new List<KeyValuePair<string, string>>();
-        var given = values.ValueKind == JsonValueKind.Object ? values.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.Ordinal) : [];
+        var coerced = new System.Text.Json.Nodes.JsonObject();
         if (values.ValueKind is not (JsonValueKind.Object or JsonValueKind.Undefined or JsonValueKind.Null))
         {
-            return [new("inputs", "The inputs are an object of the form's fields.")];
+            return (JsonSerializer.SerializeToElement(coerced), [new("inputs", "The inputs are an object of the form's fields.")]);
         }
 
+        var failures = new List<KeyValuePair<string, string>>();
+        var given = values.ValueKind == JsonValueKind.Object ? values.EnumerateObject().ToDictionary(property => property.Name, property => property.Value, StringComparer.Ordinal) : [];
         foreach (var unknown in given.Keys.Where(name => fields.All(field => field.Name != name)))
         {
             failures.Add(new($"inputs.{unknown}", $"The form has no field '{unknown}'."));
@@ -116,24 +129,60 @@ public static class BeginInputForm
                 continue;
             }
 
-            if (Problem(field, value) is { } problem)
+            if (As(field, value) is { } converted)
             {
-                failures.Add(new($"inputs.{field.Name}", problem));
+                coerced[field.Name] = System.Text.Json.Nodes.JsonNode.Parse(converted.GetRawText());
+            }
+            else
+            {
+                failures.Add(new($"inputs.{field.Name}", Expected(field)));
             }
         }
 
-        return failures;
+        return (JsonSerializer.SerializeToElement(coerced), failures);
     }
 
-    private static string? Problem(BeginInputField field, JsonElement value) => field.Type switch
+    /// <summary>The type a field's value has as a variable (<see cref="NodeValueTypes"/>).</summary>
+    public static string ValueTypeOf(string fieldType) => fieldType switch
     {
-        "text" or "paragraph" or "file" => value.ValueKind == JsonValueKind.String ? null : $"'{field.Name}' is text.",
-        "number" => value.ValueKind == JsonValueKind.Number ? null : $"'{field.Name}' is a number.",
-        "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False ? null : $"'{field.Name}' is true or false.",
-        "dropdown" => value.ValueKind == JsonValueKind.String && field.Options.Contains(value.GetString()!, StringComparer.Ordinal)
-            ? null
-            : string.Create(CultureInfo.InvariantCulture, $"'{field.Name}' is one of {string.Join(", ", field.Options)}."),
-        _ => null,
+        "number" => NodeValueTypes.Number,
+        "boolean" => NodeValueTypes.Boolean,
+        "json" => NodeValueTypes.Any,
+        _ => NodeValueTypes.String,
+    };
+
+    // The value as the field's type, or null when it cannot be one.
+    private static JsonElement? As(BeginInputField field, JsonElement value) => field.Type switch
+    {
+        "text" or "paragraph" => value.ValueKind switch
+        {
+            JsonValueKind.String => value,
+            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => JsonSerializer.SerializeToElement(value.GetRawText()),
+            _ => null,
+        },
+        "file" => value.ValueKind == JsonValueKind.String ? value : null,
+        "number" => value.ValueKind switch
+        {
+            JsonValueKind.Number => value,
+            JsonValueKind.String when decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) => JsonSerializer.SerializeToElement(number),
+            _ => null,
+        },
+        "boolean" => value.ValueKind switch
+        {
+            JsonValueKind.True or JsonValueKind.False => value,
+            JsonValueKind.String when bool.TryParse(value.GetString(), out var flag) => JsonSerializer.SerializeToElement(flag),
+            _ => null,
+        },
+        "dropdown" => value.ValueKind == JsonValueKind.String && field.Options.Contains(value.GetString()!, StringComparer.Ordinal) ? value : null,
+        _ => value,
+    };
+
+    private static string Expected(BeginInputField field) => field.Type switch
+    {
+        "number" => $"'{field.Name}' is a number.",
+        "boolean" => $"'{field.Name}' is true or false.",
+        "dropdown" => string.Create(CultureInfo.InvariantCulture, $"'{field.Name}' is one of {string.Join(", ", field.Options)}."),
+        _ => $"'{field.Name}' is text.",
     };
 }
 

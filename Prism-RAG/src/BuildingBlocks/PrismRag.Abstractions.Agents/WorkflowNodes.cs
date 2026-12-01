@@ -95,6 +95,13 @@ public sealed record NodeDescriptor
     /// <summary>Its output ports.</summary>
     public IReadOnlyList<NodePort> Outputs { get; init; } = [];
 
+    /// <summary>
+    /// The property of the configuration that names further output ports: an array of objects whose <c>name</c> is a
+    /// port, such as the cases of a Switch or the categories of a Categorize node; null when the ports are only
+    /// <see cref="Outputs"/>.
+    /// </summary>
+    public string? ConfiguredOutputs { get; init; }
+
     /// <summary>The named values it writes when it finishes, which later nodes reference as <c>{{nodeId.name}}</c>.</summary>
     public IReadOnlyList<NodeValue> OutputValues { get; init; } = [];
 

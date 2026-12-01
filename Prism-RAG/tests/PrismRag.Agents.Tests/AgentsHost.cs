@@ -71,14 +71,9 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         }
     }
 
-    // The shared Begin of the Ingestion module takes no configuration; the stub takes the agent modes.
+    // The Begin of agent canvases is the stub's; the pipelines keep the Ingestion module's.
     private static void Stubs(IServiceCollection services)
     {
-        foreach (var begin in services.Where(descriptor => descriptor.ServiceType == typeof(IWorkflowNodeFactory) && descriptor.ImplementationType?.Name == "BeginNodeFactory").ToList())
-        {
-            services.Remove(begin);
-        }
-
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubBeginFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubAgentNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, StubLoopFactory>());
