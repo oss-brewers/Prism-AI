@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { visitorHeader, visitorId } from '@/api/publicAssistant';
 import { origin } from '@/test/api';
@@ -133,5 +133,16 @@ describe('visitorId', () => {
     expect(visitorId(broken)).not.toBe(visitorId(broken));
     kept.set('prismrag.visitor', 'not valid!');
     expect(visitorId(storage)).not.toBe('not valid!');
+  });
+
+  it('makes an id where the page is not a secure context, which has no randomUUID', () => {
+    const randomUUID = vi.spyOn(globalThis.crypto, 'randomUUID').mockImplementation(() => {
+      throw new TypeError('globalThis.crypto.randomUUID is not a function');
+    });
+    try {
+      expect(visitorId({ getItem: () => null, setItem: () => undefined })).toMatch(/^[0-9a-f]{32}$/);
+    } finally {
+      randomUUID.mockRestore();
+    }
   });
 });

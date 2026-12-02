@@ -221,7 +221,14 @@ internal sealed class EmbedTokenAuthenticationHandler(IOptionsMonitor<Authentica
             return AuthenticateResult.NoResult();
         }
 
-        var grant = await dispatcher.QueryAsync(new ValidateEmbedTokenQuery(presented, Request.Headers.Origin.ToString(), $"{Request.Scheme}://{Request.Host}"), Context.RequestAborted).ConfigureAwait(false);
+        // A browser sends no Origin on a GET to its own origin, as the public page in a widget's frame makes: the
+        // request's Sec-Fetch-Site says it came from the platform's own origin, and a request from elsewhere always
+        // carries its Origin.
+        var self = $"{Request.Scheme}://{Request.Host}";
+        var origin = Request.Headers.Origin.ToString() is { Length: > 0 } sent
+            ? sent
+            : string.Equals(Request.Headers["Sec-Fetch-Site"].ToString(), "same-origin", StringComparison.OrdinalIgnoreCase) ? self : string.Empty;
+        var grant = await dispatcher.QueryAsync(new ValidateEmbedTokenQuery(presented, origin, self), Context.RequestAborted).ConfigureAwait(false);
         if (grant.IsFailure)
         {
             CredentialSchemes.Refuse(Context, grant.Error);

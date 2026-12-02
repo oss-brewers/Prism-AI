@@ -31,7 +31,14 @@ public sealed class WidgetFixture : IAsyncLifetime
             new ApiTestHostOptions { OnPort = true, WebRoot = ShellFixture.WebRoot(), Settings = ScriptedCompletions.Settings, Plugins = ScriptedCompletions.Plugins, Configure = Script.Configure },
             TestContext.Current.CancellationToken);
         _playwright = await Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        // The sites that embed the widget are public names the test serves, and the host listens on this machine: the
+        // browser's checks of local network access would refuse a public page what it loads from here. A platform is
+        // served from a public address, where the checks do not apply.
+        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        {
+            Headless = true,
+            Args = ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights"],
+        });
     }
 
     public async ValueTask DisposeAsync()
@@ -98,7 +105,8 @@ public sealed class WidgetScriptTests(WidgetFixture fixture) : IClassFixture<Wid
         };
         await blocked.GotoAsync($"{Elsewhere}/");
         await Assertions.Expect(blocked.Locator("iframe[data-prismrag-widget]")).ToHaveCountAsync(1);
-        (await refused.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellation)).Should().Contain(Elsewhere);
+        // The browser's message names the origins the policy allows: the shop's, not this page's.
+        (await refused.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellation)).Should().Contain($"frame-ancestors 'self' {Shop}");
         await Assertions.Expect(blocked.FrameLocator("iframe[data-prismrag-widget]").GetByRole(AriaRole.Heading, new() { Name = "Chat with Shop helper" })).ToHaveCountAsync(0);
     }
 

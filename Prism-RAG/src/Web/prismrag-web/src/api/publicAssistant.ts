@@ -23,7 +23,12 @@ const visitorKey = 'prismrag.visitor';
 
 /** The visitor's id, kept in the browser so that their conversations are theirs on each visit; a new one without storage. */
 export function visitorId(storage: Pick<Storage, 'getItem' | 'setItem'> = globalThis.localStorage): string {
-  const fresh = (): string => globalThis.crypto.randomUUID().replaceAll('-', '');
+  // Random bytes, not randomUUID: a widget framed by a page served over plain HTTP is not a secure context, where
+  // randomUUID does not exist and getRandomValues does.
+  const fresh = (): string =>
+    Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
   try {
     const kept = storage.getItem(visitorKey);
     if (kept && /^[A-Za-z0-9_-]{1,64}$/.test(kept)) {

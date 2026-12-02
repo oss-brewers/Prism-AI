@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using PrismRag.Abstractions.Documents;
 using PrismRag.Client;
+using PrismRag.Conversations.Application;
 using PrismRag.Conversations.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -150,10 +152,15 @@ public sealed class PublicAssistantEndpointsTests : IClassFixture<CompletionsHos
         using var second = Visitor(token, "visitor-two");
         using var elsewhere = Visitor(token, "visitor-one", "https://evil.example.com");
         using var nameless = Visitor(token, null);
+        // The public page in a widget's frame reads from the platform's own origin, and a browser sends no Origin then.
+        using var framed = Visitor(token, "visitor-one", origin: null, fetchSite: "same-origin");
+        using var unsaid = Visitor(token, "visitor-one", origin: null);
 
         var (described, description) = await SendAsync(first, HttpMethod.Get, $"api/v1/public/assistants/{assistant}");
         var (otherAssistant, _) = await SendAsync(first, HttpMethod.Get, $"api/v1/public/assistants/{other}");
         var (wrongOrigin, _) = await SendAsync(elsewhere, HttpMethod.Get, $"api/v1/public/assistants/{assistant}");
+        var (fromFrame, _) = await SendAsync(framed, HttpMethod.Get, $"api/v1/public/assistants/{assistant}");
+        var (fromNowhere, _) = await SendAsync(unsaid, HttpMethod.Get, $"api/v1/public/assistants/{assistant}");
         _fixture.Answer("We open at nine.");
         var (asked, answer) = await SendAsync(first, HttpMethod.Post, $"api/v1/public/assistants/{assistant}/completions", new { question = "When do you open?", stream = false });
         var conversation = answer.GetProperty("conversation").GetProperty("id").GetString();
@@ -174,6 +181,8 @@ public sealed class PublicAssistantEndpointsTests : IClassFixture<CompletionsHos
         description.GetProperty("greeting").GetString().Should().Be("Hello!");
         otherAssistant.Should().Be(HttpStatusCode.NotFound, "a token opens its own assistant only");
         wrongOrigin.Should().Be(HttpStatusCode.NotFound, "a token is used from its origins only");
+        fromFrame.Should().Be(HttpStatusCode.OK, "a same-origin request of the platform's own page is admitted without an Origin");
+        fromNowhere.Should().Be(HttpStatusCode.NotFound, "a request that says nothing of where it comes from is not");
         asked.Should().Be(HttpStatusCode.OK, answer.ToString());
         answer.GetProperty("answer").GetProperty("content").GetString().Should().Be("We open at nine.");
         firstList.EnumerateArray().Select(item => item.GetProperty("id").GetString()).Should().Equal(conversation);
@@ -218,11 +227,20 @@ public sealed class PublicAssistantEndpointsTests : IClassFixture<CompletionsHos
         return body.GetProperty("token").GetString()!;
     }
 
-    private PrismRagClient Visitor(string token, string? visitor, string origin = Origin)
+    private PrismRagClient Visitor(string token, string? visitor, string? origin = Origin, string? fetchSite = null)
     {
         var client = _fixture.Connect();
         client.Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        client.Http.DefaultRequestHeaders.TryAddWithoutValidation("Origin", origin);
+        if (origin is not null)
+        {
+            client.Http.DefaultRequestHeaders.TryAddWithoutValidation("Origin", origin);
+        }
+
+        if (fetchSite is not null)
+        {
+            client.Http.DefaultRequestHeaders.TryAddWithoutValidation("Sec-Fetch-Site", fetchSite);
+        }
+
         if (visitor is not null)
         {
             client.Http.DefaultRequestHeaders.Add(PublicVisitors.Header, visitor);
@@ -288,4 +306,56 @@ public sealed class FeedbackExportTests : IClassFixture<CompletionsHost>, IDispo
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
         return text;
     }
+}
+
+/// <summary>The text an attached document gives a question, and the cells of the feedback export.</summary>
+[Trait("Category", "Unit")]
+public sealed class AttachmentTextAndExportCellTests
+{
+    [Fact]
+    public void A_documents_text__is_its_blocks_text__a_blank_line_between_them__and_nothing_from_blocks_without_text()
+    {
+        var document = new ParsedDocument
+        {
+            Info = new DocumentInfo { SourceFormat = "pdf", ParserId = "pdf.layout", ParserVersion = "1.0.0" },
+            Blocks =
+            [
+                new HeadingBlock(1, "Report") { Order = 0 },
+                new ParagraphBlock("Revenue grew.") { Order = 1 },
+                new ListItemBlock(0, false, "A point") { Order = 2 },
+                new CodeBlock("csharp", "var x = 1;") { Order = 3 },
+                new MediaSegmentBlock(TimeSpan.Zero, TimeSpan.FromSeconds(2), null, "Welcome.") { Order = 4 },
+                new FormulaBlock("E = mc^2", "E equals m c squared") { Order = 5 },
+                new FormulaBlock("a^2") { Order = 6 },
+                new FigureBlock("img1", "Figure 1") { Order = 7 },
+                new FigureBlock("img2", null, "A chart.") { Order = 8 },
+                new FigureBlock("img3", null, null, "Scanned words") { Order = 9 },
+                new FigureBlock("img4") { Order = 10 },
+                new TableBlock("<table></table>", [], "Table 1") { Order = 11 },
+                new TableBlock("<table><tr><td>2</td></tr></table>", []) { Order = 12 },
+                new HeaderFooterBlock(true, "Confidential") { Order = 13 },
+                new ParagraphBlock("   ") { Order = 14 },
+            ],
+        };
+
+        ChatAttachments.TextOf(document).Split("\n\n").Should().Equal(
+            "Report", "Revenue grew.", "A point", "var x = 1;", "Welcome.", "E equals m c squared", "a^2", "Figure 1", "A chart.", "Scanned words",
+            "Table 1\n<table></table>", "<table><tr><td>2</td></tr></table>");
+    }
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("plain", "plain")]
+    [InlineData("a, b", "\"a, b\"")]
+    [InlineData("say \"hi\"", "\"say \"\"hi\"\"\"")]
+    [InlineData("two\nlines", "\"two\nlines\"")]
+    [InlineData("=SUM(A1)", "'=SUM(A1)")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@cmd", "'@cmd")]
+    [InlineData("\tx", "'\tx")]
+    [InlineData("\rx", "\"'\rx\"")]
+    public void An_export_cell__is_quoted_when_it_must_be__and_never_read_as_a_formula(string? value, string cell) =>
+        FeedbackExport.Cell(value).Should().Be(cell);
 }
