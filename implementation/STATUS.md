@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 7 | 1 | 0 | 7 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 8 | 0 | 0 | 7 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **64** | **1** | **0** | **48** |
+| **Total** |  | **131** | **18** | **65** | **0** | **0** | **48** |
 <!-- summary:end -->
 
 ## Work packages
@@ -161,7 +161,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | In review | 2026-12-01 |  | Complete; waits for WP-6.6. The WP-6.8 commit on master; agents call guarded tools with credentials, approvals and citations, and the SSRF and injection sets pass; see the record |
 | 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
 | 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
-| 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In progress | 2026-12-01 |  |  |
+| 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | Not started |  |  |  |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | Not started |  |  |  |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
@@ -1187,9 +1187,9 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `WebhookSecurityValidatorTests` (Unit), `WebhookEndpointTests`, `WebhookRotationTests` (Component) and `WebhookAbuseTests` (Security) in `PrismRag.Agents.Tests`: 14 pass; `PublicAgentEndpointsTests` (Component): 4 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS |
+| `verify`, every tier, the coverage gate | All pass: 3,703 unit, 802 component, 1,295 conformance, 163 integration, 19 end-to-end, 38 security and 8 browser tests, the notices and the release check. The first component run, beside other test runs on the machine, failed a PDF layout set (its fonts were not installed in that checkout) and Ingestion tests that waited for a database connection; the second failed two URL imports whose local server did not answer within 10 seconds, which pass alone. Coverage: `PrismRag.Agents` 96.82 % of lines and 90.8 % of branches, `PrismRag.Identity` 97.3 % and 93.01 %, `PrismRag.Ingestion` 97.44 % and 90.28 %, `parsing.markitdown` 99.13 % and 89.66 %, `tools.scholar` 100 % and 87.78 %; changed lines 95 % |
 
-**Found on the way.** The coverage gate failed on units this package did not touch, each a hair from its threshold: `PrismRag.Ingestion` at 89.96 % of branches here, and on the pipeline's Linux runner `parsing.markitdown` at 76.54 % of lines and `tools.scholar` at 69.32 % of branches. Tests were added for the search maintenance job handler, the Scholar tools' answers of odd shapes and the MarkItDown plugin's registration. That last showed the MarkItDown plugin registered nothing without a program or a server, which the plugin host refuses for a plugin that declares a port; it now always registers `MarkItDownParser`, unavailable until one is configured, as the Docling parser is. A file-system blob test failed once on Windows because a scanner held a temporary file for a moment; the store now tries the delete of a temporary file a few times. A build stalled for hours on the shared compiler server; the gate now builds with node reuse and the shared compiler off.
+**Found on the way.** The coverage gate failed on units this package did not touch, each a hair from its threshold: `PrismRag.Ingestion` at 89.96 % of branches here, and on the pipeline's Linux runner `parsing.markitdown` at 76.54 % of lines and `tools.scholar` at 69.32 % of branches. Tests were added for the search maintenance job handler, the Scholar tools' answers of odd shapes and the MarkItDown plugin's registration. That last showed the MarkItDown plugin registered nothing without a program or a server, which the plugin host refuses for a plugin that declares a port; it now always registers `MarkItDownParser`, unavailable until one is configured, as the Docling parser is. A file-system blob test failed once on Windows because a scanner held a temporary file for a moment; the store now tries the delete of a temporary file a few times. A local build stalled for hours on a shared compiler server that had stopped answering; the server was stopped, and the build went through.
 
 ### WP-6.10 — Code sandbox
 
