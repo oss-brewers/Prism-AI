@@ -370,7 +370,7 @@ public sealed class ImportFromUrlTests(KnowledgeHost fixture) : IClassFixture<Kn
     [Fact]
     public async Task A_server_too_slow__or_not_there__is_reported__and_a_folder_or_dataset_that_is_not_there_is_refused()
     {
-        _server.Given(Request.Create().WithPath("/slow").UsingGet()).RespondWith(Response.Create().WithDelay(TimeSpan.FromSeconds(15)).WithHeader("Content-Type", "text/plain").WithBody("late"));
+        _server.Given(Request.Create().WithPath("/slow").UsingGet()).RespondWith(Response.Create().WithDelay(TimeSpan.FromSeconds(45)).WithHeader("Content-Type", "text/plain").WithBody("late"));
         _server.Given(Request.Create().WithPath("/note.txt").UsingGet()).RespondWith(Response.Create().WithHeader("Content-Type", "text/plain").WithBody($"note {IdFactory.System.NewGuid():N}"));
         using var owner = await fixture.OwnerAsync();
         var closed = WireMockServer.Start();

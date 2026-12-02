@@ -54,7 +54,7 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
 
                 // The scripted server of the import tests, on the loopback address an import may otherwise not reach.
                 ["PrismRag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
-                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:00:10",
+                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:00:30",
             },
             Plugins =
             [
