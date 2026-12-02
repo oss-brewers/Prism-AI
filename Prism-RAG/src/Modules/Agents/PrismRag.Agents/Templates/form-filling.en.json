@@ -1,0 +1,80 @@
+{
+  "slug": "form-filling",
+  "locale": "en",
+  "title": "Form filling",
+  "description": "Asks the user for the details a request needs, then drafts the request from them.",
+  "category": "support",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "I can file a leave request for you."
+        }
+      },
+      {
+        "id": "details",
+        "type": "await-response",
+        "name": "Details",
+        "config": {
+          "prompt": "Which dates, and what kind of leave?",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "title": "From"
+              },
+              "to": {
+                "type": "string",
+                "title": "To"
+              },
+              "kind": {
+                "type": "string",
+                "title": "Kind",
+                "enum": ["annual", "sick", "unpaid"]
+              }
+            },
+            "required": ["from", "to", "kind"]
+          }
+        }
+      },
+      {
+        "id": "drafter",
+        "type": "agent",
+        "name": "Drafter",
+        "config": {
+          "systemPrompt": "You draft short, polite leave requests for a manager to approve.",
+          "userPrompt": "Request: {{sys.query}}\nDetails: {{details.answer}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Draft",
+        "config": {
+          "text": "{{drafter.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "details"
+      },
+      {
+        "from": "details",
+        "to": "drafter"
+      },
+      {
+        "from": "drafter",
+        "to": "reply"
+      }
+    ]
+  }
+}

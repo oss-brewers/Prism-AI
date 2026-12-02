@@ -7,6 +7,7 @@ Invoke-Target -Name 'ci-pr' -Context $Context
 Invoke-TargetSequence -Context $Context -Steps @(
     @{ Name = 'test-conformance'; Context = (Copy-Context $Context @{ Changed = $false }) },
     @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $false }) },
+    @{ Name = 'test-chaos' },
     @{ Name = 'test-ui' },
     @{ Name = 'test-eval' },
     @{ Name = 'test-eval'; Context = (Copy-Context $Context @{ Project = 'qdrant' }) },

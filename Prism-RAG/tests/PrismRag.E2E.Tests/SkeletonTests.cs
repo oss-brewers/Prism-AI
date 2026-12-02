@@ -36,6 +36,7 @@ public sealed class SkeletonFixture : IAsyncLifetime
     }
 }
 
+[Trait("Category", "E2E")]
 [Trait("Smoke", "true")]
 public sealed class SkeletonTests(SkeletonFixture fixture) : IClassFixture<SkeletonFixture>
 {

@@ -1,0 +1,63 @@
+{
+  "slug": "translator",
+  "locale": "en",
+  "title": "Translation",
+  "description": "Translates a text into the language you choose, keeping its tone and formatting.",
+  "category": "writing",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "task",
+          "inputs": [
+            {
+              "name": "text",
+              "label": "Text",
+              "type": "paragraph",
+              "required": true
+            },
+            {
+              "name": "language",
+              "label": "Into",
+              "type": "dropdown",
+              "options": ["English", "French", "German", "Spanish", "Japanese", "Chinese"],
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "translator",
+        "type": "agent",
+        "name": "Translator",
+        "config": {
+          "systemPrompt": "You translate faithfully, keeping the tone, the formatting and any names as they are. Answer with the translation alone.",
+          "userPrompt": "Translate into {{begin.language}}:\n\n{{begin.text}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Translation",
+        "config": {
+          "text": "{{translator.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "translator"
+      },
+      {
+        "from": "translator",
+        "to": "reply"
+      }
+    ]
+  }
+}

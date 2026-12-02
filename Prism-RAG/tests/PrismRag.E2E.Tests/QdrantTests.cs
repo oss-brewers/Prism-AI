@@ -52,6 +52,7 @@ public sealed class QdrantApplicationFixture : IAsyncLifetime
 /// FR-EXT-008: the end-to-end suite with <c>SearchIndex:Provider=qdrant</c>. The hosts are ready with the Qdrant plugin and its
 /// health check, and a document uploaded through the public API is parsed by the worker into Qdrant and found by retrieval.
 /// </summary>
+[Trait("Category", "E2E")]
 public sealed class EndToEndOnQdrantTests(QdrantApplicationFixture fixture) : IClassFixture<QdrantApplicationFixture>
 {
     private const string Email = "admin@example.com";

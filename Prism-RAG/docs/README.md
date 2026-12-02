@@ -32,7 +32,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 | [Operating](operate/README.md) | Configuration, deployment, database, monitoring, hardening, scaling, troubleshooting | Operators, administrators |
 | [Contributing](contributing/README.md) | Repository layout, the build, tests and quality gates, conventions, how the plan is executed | Contributors |
 | [Prism AI Suite](Prism-AI/README.md) | Prism-RAG and Prism Flowline together: the suite's architecture, its offering, and Flowline as Prism-RAG's workflow host | Evaluators, architects, decision-makers |
-| Reference | [Glossary](reference/glossary.md) and [FAQ](reference/faq.md) | Everyone |
+| Reference | [Glossary](reference/glossary.md), [FAQ](reference/faq.md) and the [node reference](reference/nodes.md) | Everyone; the node reference for whoever builds agents and pipelines |
 | [What works today](current-status.md) | What is built, what is next, and how to check progress yourself | Everyone |
 
 ### Every page
@@ -47,7 +47,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 - **Operating**: [Index](operate/README.md) · [Configuration](operate/configuration.md) · [Deployment profiles](operate/deployment-profiles.md) · [Database and migrations](operate/database-and-migrations.md) · [Monitoring and health](operate/monitoring-and-health.md) · [Security hardening](operate/security-hardening.md) · [Scaling and resilience](operate/scaling-and-resilience.md) · [Troubleshooting](operate/troubleshooting.md)
 - **Contributing**: [Index](contributing/README.md) · [Repository layout](contributing/repository-layout.md) · [Building and testing](contributing/building-and-testing.md) · [Quality gates](contributing/quality-gates.md) · [Specifications and work packages](contributing/specifications-and-work-packages.md) · [Coding conventions](contributing/coding-conventions.md) · [Writing these docs](contributing/writing-docs.md)
 - **Prism AI Suite**: [Index](Prism-AI/README.md) · [Suite architecture](Prism-AI/suite-architecture.md) · [The offering](Prism-AI/offering.md) · [Flowline as Prism-RAG's workflow host](Prism-AI/flowline-as-workflow-host.md)
-- **Reference**: [Glossary](reference/glossary.md) · [FAQ](reference/faq.md)
+- **Reference**: [Glossary](reference/glossary.md) · [FAQ](reference/faq.md) · [Node reference](reference/nodes.md)
 
 </details>
 

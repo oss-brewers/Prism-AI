@@ -128,6 +128,7 @@ internal static class Journey
 /// 120 s with the migrator done before the application started, journey J1's first answer with a citation, data kept
 /// across <c>down</c> and <c>up</c>, and containers that run as a user other than root on a read-only file system.
 /// </summary>
+[Trait("Category", "E2E")]
 [Collection(ComposeDeployment.Name)]
 public sealed class ComposeMinimalSmokeTests(ComposeFixture fixture)
 {
@@ -194,6 +195,7 @@ public sealed class ComposeMinimalSmokeTests(ComposeFixture fixture)
 }
 
 /// <summary>NFR-PERF start-up: the application is ready within 30 s of its container starting.</summary>
+[Trait("Category", "E2E")]
 [Collection(ComposeDeployment.Name)]
 public sealed class StartupTimeTests(ComposeFixture fixture)
 {
@@ -233,6 +235,7 @@ public sealed class StartupTimeTests(ComposeFixture fixture)
 /// model provider, a dataset with a parsed document, retrieval testing, an assistant, and a streamed answer with a
 /// citation in a stored conversation.
 /// </summary>
+[Trait("Category", "E2E")]
 [Collection(ComposeDeployment.Name)]
 public sealed class JourneyJ1Tests(ComposeFixture fixture)
 {

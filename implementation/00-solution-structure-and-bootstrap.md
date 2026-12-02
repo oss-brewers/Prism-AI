@@ -353,6 +353,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-integration` | … `Category=Integration` |
 | `test-e2e` | … `Category=E2E` (`-Smoke` for the pull-request subset) |
 | `test-security` | … `Category=Security` |
+| `test-chaos` | … `Category=Chaos`: hosts killed and restarted during runs (WP-6.17); part of the nightly pipeline |
 | `test-ui` | Builds the web client, installs Chromium, runs `Category=UI` (Playwright for .NET against the API host serving the build); part of the nightly pipeline |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
 | `test-build` | Runs the tests of the build scripts in `tests/build` with Pester, which is downloaded at a pinned version into `artifacts/tools` |
@@ -372,7 +373,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `status` | Regenerates the summary and table structure of `implementation/STATUS.md` from the phase files (`-Check` fails when the tracker is stale or breaks a tracking rule) |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check`. A step whose target does not exist yet is skipped with a notice naming the work package that delivers it |
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `scan` |
-| `ci-nightly` | `ci-pr` + full conformance, full end-to-end, `test-ui`, `test-eval`, `bench`, `mutation` |
+| `ci-nightly` | `ci-pr` + full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` |
 
 Test invocation convention (inside the scripts): `dotnet test --solution PrismRag.slnx --filter-trait "Category=<tier>" --coverage --coverage-output-format cobertura --results-directory artifacts/test/<tier> --report-trx`. If the runner's option names differ at the pinned versions, only the scripts change.
 

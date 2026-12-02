@@ -1,6 +1,6 @@
 # Tools, MCP and sandbox
 
-**Level:** Intermediate → Advanced · **Status:** Designed — the tool framework, built-in tools and tool credentials arrive with WP-6.8, the MCP client with WP-6.9, and the code sandbox with WP-6.10 (release R3); the Execute SQL tool with WP-8.10 (R4); skills with WP-10.6 (R5). The sandbox port exists in the code (WP-0.4), with a fake provider used only by tests (WP-0.7); no real sandbox and no tool can be used yet.
+**Level:** Intermediate → Advanced · **Status:** Partly available — the tool framework, the built-in tools and tool credentials (WP-6.8), the MCP client (WP-6.9), the code sandbox (WP-6.10) and their settings pages (WP-6.16) are built, in review, release R3; the Execute SQL tool arrives with WP-8.10 (R4), skills with WP-10.6 (R5).
 
 ## In short
 
@@ -20,7 +20,7 @@
 
 ## Built-in tools
 
-*Designed — WP-6.8 (R3), unless noted.*
+*Available — WP-6.8 (in review), unless noted.* Their names in an Agent node's settings: `search_datasets`, `web_search`, `web_fetch`, `send_email`, `execute_code`; the HTTP request and Code steps are nodes of their own (see the [node reference](../reference/nodes.md)).
 
 | Tool | What it does |
 |---|---|
@@ -53,9 +53,9 @@ Further tools (financial data, translation, weather, scholarly search, crawlers)
 
 ## MCP client
 
-*Designed — WP-6.9 (R3).*
+*Available — WP-6.9, WP-6.16 (in review).*
 
-Register external MCP servers per workspace from **Settings → MCP servers** (FR-TOOL-010):
+Register external MCP servers per workspace from **MCP servers** in the navigation (`/settings/mcp`, FR-TOOL-010): give a name, the transport, the address (or, for stdio, the command and its arguments) and, if the server needs one, an authorization header, then **Register**. **Test** connects and lists the server's tools. Secrets go in **Tool credentials** (`/settings/credentials`), where a value is written or replaced but never shown again.
 
 | Setting | Options |
 |---|---|
@@ -68,7 +68,7 @@ You can list, **test**, import and export server definitions, and see each serve
 
 ## Code sandbox
 
-*Designed — WP-6.10 (R3). An operator task: see also [Administration](administration.md#designed-not-yet-built) and [Security hardening](../operate/security-hardening.md).*
+*Available — WP-6.10 (in review). An operator task: see also [Administration](administration.md#designed-not-yet-built) and [Security hardening](../operate/security-hardening.md).*
 
 Code nodes, the code-execution tool and the calculation tool of agentic retrieval run code through the sandbox port; nothing written by a user or a model runs in a Prism-RAG process (FR-TOOL-020).
 
@@ -89,6 +89,21 @@ Code nodes, the code-execution tool and the calculation tool of agentic retrieva
 | Hosted sandbox services, SSH host | Optional plugins | P3; no work package yet |
 
 The operator selects the provider with `PrismRag:Plugins:Sandbox:Provider` (or leaves it unset or `none`), and from R3 configures and tests it in the admin console (`/admin/sandbox`, FR-ADM-004); switching provider needs no agent change.
+
+**Setting it up.** Enable the provider's plugin and select it, for example for containers:
+
+```json
+{
+  "PrismRag": {
+    "Plugins": {
+      "Load": { "Enabled": [ "sandbox.container" ] },
+      "Sandbox": { "Provider": "container" }
+    }
+  }
+}
+```
+
+The container provider needs a container runtime the host can reach; the remote provider needs the executor's address and its key. A platform administrator can also choose the provider, give its settings and test it from `/api/v1/admin/sandbox`; a test runs a small program in each language and reports what happened.
 
 **When no sandbox is configured**, Code nodes and code tools are unavailable and the UI says why (FR-TOOL-022), following the rule that a fixable configuration gap is explained rather than hidden.
 

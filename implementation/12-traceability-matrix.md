@@ -216,7 +216,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario`, `ScaleTenancyScenario` |
 | NFR-SCALE-007 | 6.2 | `SuspendedRunScaleTests` |
 | NFR-AVAIL-001 | 9.9 | 72-hour soak report |
-| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, chaos scenarios |
+| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 6.17, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, `DurableRunChaosTests` (the chaos tier, `test-chaos`), chaos scenarios |
 | NFR-AVAIL-004, 007 | 9.12 | `UpgradeTests`, `RestoreDrillTests` |
 | NFR-AVAIL-005 | 0.10 | `GracefulShutdownTests` |
 | NFR-AVAIL-006, 009 | 2.8, 1.4, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, chaos scenarios |

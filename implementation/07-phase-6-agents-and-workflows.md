@@ -607,10 +607,10 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | Item | Content |
 |---|---|
 | `src/Modules/Agents/PrismRag.Agents/Templates/*.json` | At least 12 templates: knowledge Q&A, customer support with routing, research with web search, SQL assistant (placeholder until Phase 8 node), document summariser, report generator, multi-agent supervisor, translation, form-filling with await-response, webhook-triggered classifier, iteration over files, reflection loop |
-| `TemplateSeeder` | Idempotent seeding with locale variants |
+| Seeding | The migrator's seed `agent-templates` of WP-6.3: idempotent, one row per slug and locale, refreshed on every run |
 | `tests/PrismRag.E2E.Tests/Templates` | `TemplateRegressionTests`: every template instantiated, validated (empty error checklist) and run with scripted models and fake tools to its expected final message |
-| `tests/PrismRag.E2E.Tests/Chaos` | `DurableRunChaosTests`: kill API host during a streamed run (observer reconnects, run completes on a worker); kill worker during a detached run; restart all hosts while runs are suspended |
-| Documentation | Canvas guide, node reference generated from descriptors, tool reference, webhook guide, sandbox setup |
+| `tests/PrismRag.E2E.Tests/Chaos` | `DurableRunChaosTests`: kill API host during a streamed run (observer reconnects, run completes on a worker); kill worker during a detached run (a webhook's run, which starts on the API host that took the call: that host is killed first, so that a worker holds the run, then the worker); restart all hosts while runs are suspended. The replicas are API test hosts in process on one database (`ApiTestHostOptions.Database`), and a replica is killed through the built-in workflow host's `Kill`, which stops its executions where they are and releases no lease. The target `test-chaos` runs `Category=Chaos`, in `ci-nightly`; the end-to-end project carries no assembly category, and each class states its tier |
+| Documentation | Canvas guide, node reference generated from descriptors (`NodeReference.Render` in `PrismRag.AI`; `docs/reference/nodes.md`, written by `NodeReferenceDocTests` with `PRISMRAG_UPDATE_DOCS=1`), tool reference, webhook guide, sandbox setup |
 
 **Tests**
 

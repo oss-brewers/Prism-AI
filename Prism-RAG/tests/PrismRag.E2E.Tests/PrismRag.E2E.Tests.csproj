@@ -5,8 +5,12 @@
     and a real PostgreSQL container, and the tests call the public endpoints. They need Docker.
   -->
 
+  <!--
+    The project holds two tiers: the end-to-end journeys (Category=E2E) and the chaos tier (Category=Chaos, WP-6.17),
+    which kills hosts during runs. Each class states its tier, so the assembly carries none.
+  -->
   <PropertyGroup>
-    <DefaultTestCategory>E2E</DefaultTestCategory>
+    <DefaultTestCategory></DefaultTestCategory>
   </PropertyGroup>
 
   <!--
@@ -31,6 +35,11 @@
     <!-- The Compose deployment's tests: the client, and the scripted model endpoint built on the evaluation's extractive model. -->
     <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
     <ProjectReference Include="../PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
+    <!-- The templates' regression tests: the API host in process, with the node types and tools the templates use. -->
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
   </ItemGroup>
 
 </Project>

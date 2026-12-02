@@ -51,6 +51,7 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `test-integration` | `Category=Integration`: cross-module flows on real infrastructure in containers | `-Project` |
 | `test-e2e` | `Category=E2E`: journeys through the public API on the Aspire application model | `-Smoke` runs the subset marked `Smoke=true` |
 | `test-security` | `Category=Security`: the isolation suite and the authorization matrix | `-Project` |
+| `test-chaos` | `Category=Chaos`: replicas of the API host and workers on one database, killed and restarted while runs go on | `-Project` |
 | `test-ui` | Builds the web client, installs Chromium (with its system libraries on Linux), runs `Category=UI` against the API host serving the build | |
 | `test-build` | The Pester tests of the build scripts (`tests/build/*.Tests.ps1`), with Pester 5.7.1 downloaded into `artifacts/tools` | |
 | `arch` | `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` (both also run in `test-unit`) | |
@@ -66,7 +67,7 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `pack` | NuGet packages of the test toolkit and the conformance kits into `artifacts/packages` | |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check` | |
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `pack`, `scan` | |
-| `ci-nightly` | `ci-pr`, then full conformance, full end-to-end, `test-ui`, `test-eval`, `bench`, `mutation` | |
+| `ci-nightly` | `ci-pr`, then full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` | |
 
 Not runnable yet (marked `-` in the listing):
 

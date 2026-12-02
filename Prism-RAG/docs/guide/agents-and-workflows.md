@@ -1,6 +1,6 @@
 # Agents and workflows
 
-**Level:** Beginner → Advanced · **Status:** Designed — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines arrive with Phase 6, WP-6.1 to WP-6.18 (release R3); Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets with WP-8.10 (R4); memory nodes with WP-7.8 (R4). The canvas library was validated by the WP-0.8 prototype (in review). Nothing on this page can be used yet.
+**Level:** Beginner → Advanced · **Status:** Partly available — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines are built (Phase 6, WP-6.1 to WP-6.17, in review, release R3); Prism Flowline as the workflow host waits for WP-6.18; Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets arrive with WP-8.10 (R4), memory nodes with WP-7.8 (R4).
 
 ## In short
 
@@ -25,7 +25,7 @@ The same canvas builds **custom ingestion pipelines**, which control how documen
 
 ## Building an agent
 
-*Designed — WP-6.3, WP-6.15, WP-6.16 (R3).*
+*Available — WP-6.3, WP-6.15, WP-6.16, WP-6.17 (in review).*
 
 1. **Create** from blank or from a **template** (FR-AGT-002). At least 12 templates ship: knowledge Q&A, customer support with routing, research with web search, SQL assistant, document summariser, report generator, multi-agent supervisor, translation, form-filling with await-response, webhook-triggered classifier, iteration over files, reflection loop.
 2. **Edit on the canvas** (FR-AGT-001): add, connect, configure, group, duplicate and delete nodes; pan, zoom, auto-layout, undo and redo, copy and paste, keyboard shortcuts, a minimap. A 100-node graph stays interactive.
@@ -35,9 +35,34 @@ The same canvas builds **custom ingestion pipelines**, which control how documen
 
 Example, from journey J3: pick *Customer support*; edit the Begin greeting; point the Retrieval node at the product-manual dataset; add a Categorize node routing *product question*, *order status* and *other*; for *order status* add an HTTP request node calling the order API with a stored credential and an Agent node that phrases the result; test; debug the failing branch alone; publish version 1; embed it in the help centre and connect a Teams channel. A week later, edits to the draft do not touch production until version 2 is published.
 
+### On the canvas
+
+Open an agent from **Agents**, or make one from the **template gallery** (Agents → Start from a template). The editor has three columns: the **palette** of node types, the **canvas**, and the panels **Configure**, **Checklist**, **Versions**, **Run** and **Trace**.
+
+| To | Do |
+|---|---|
+| Add a node | Choose it in the palette. With *Connect a new node from the selected one* ticked, it is connected after the node in focus. Or drag a connection from an output port onto empty canvas: the menu offers only the types that may follow that port |
+| Connect | Drag from an output port (on the right of a card) to a node's input (on the left). A connection that would close a cycle, enter Begin, join two containers' bodies or mix kinds of value is refused, and the status line says why |
+| Configure | Double-click a node, or press **Enter** on it. Text fields take references: type `{{` or `/` for the variable picker, which offers only what the node may read |
+| Arrange | **Arrange** lays the graph out from left to right; **Zoom to fit** shows it whole |
+
+| Keys (on the canvas) | Action |
+|---|---|
+| Arrow keys | Move the focus to the nearest node in that direction |
+| Alt + arrow (with Shift, four times as far) | Move the node in focus |
+| C, arrows, Enter | Connect from the node in focus to the node chosen; Escape cancels |
+| Enter | Configure the node in focus |
+| Delete | Delete the selection, with its edges |
+| Ctrl + D, Ctrl + C, Ctrl + V | Duplicate, copy, paste (references among the copies follow their new ids) |
+| Ctrl + Z, Ctrl + Shift + Z | Undo, redo |
+
+The draft is **saved as you work**, with the draft's version tag: if someone else saved it meanwhile, the editor asks whether to reload theirs or overwrite it with yours. Publishing a version or opening the agent to the public does not count as someone else's change. Every node type, with its ports, outputs and settings, is listed in the [node reference](../reference/nodes.md), which is generated from the catalogue.
+
 Agents can be **exported and imported** as versioned JSON; import maps or reports missing models, datasets, tools and credentials, and an export never contains a secret (FR-AGT-005). Agents have tags and categories for filtering (FR-AGT-006, P2) and a [sharing scope](workspaces-and-accounts.md#key-ideas); a shared agent uses its owner's model configuration, so members can run it without configuring providers (FR-AGT-007).
 
 ## Node catalogue
+
+The exact ports, outputs and settings of each type are in the [node reference](../reference/nodes.md).
 
 | Node | What it does | Release |
 |---|---|---|
@@ -71,15 +96,17 @@ Agents can be **exported and imported** as versioned JSON; import maps or report
 
 ## Testing and debugging
 
-*Designed — WP-6.4, WP-6.16 (R3).*
+*Available — WP-6.4, WP-6.16 (in review).*
 
 - **Test run** from the editor (FR-AGT-040): the executing node is highlighted live, and each node shows its inputs, outputs, duration, token usage and errors. Test runs use the draft.
 - **Debug a single node** with inputs you supply, in isolation (FR-AGT-041).
 - **Run history** per agent (FR-AGT-050): status, duration, usage, inputs, outputs and the full node trace; a past run can be replayed in the trace viewer. Retention is configurable.
 
+In the editor, the **Run** panel runs the draft: type a message, or fill in Begin's form, and the answer streams in while each card shows *Running*, *Done*, *Failed* or *Waiting* with its duration and tokens. When the run asks a question it shows the question, as text or a form; when a tool needs approval it shows the call, to approve or reject. **Stop** cancels the run. The **Trace** panel lists the nodes in the order they ran, with their inputs, outputs, tool calls and errors; select a node and choose *Debug … alone* to run it with values you give as JSON. **Runs** (from the editor's toolbar or the agent list) lists past runs and opens each one's trace.
+
 ## Runs
 
-*Designed — WP-6.2, WP-6.4 (R3).*
+*Available — WP-6.2, WP-6.4 (in review).*
 
 ```mermaid
 stateDiagram-v2
@@ -118,7 +145,7 @@ Exceeding a limit fails the run with a specific error; an infinite loop stops at
 
 ## Publishing and triggers
 
-*Designed — WP-6.11 (R3); scheduled trigger WP-8.10 (R4).*
+*Available — WP-6.11, WP-6.12, WP-6.16 (in review); scheduled trigger WP-8.10 (R4), chat channels R4.*
 
 | Way in | Behaviour as designed |
 |---|---|
@@ -142,9 +169,13 @@ Exceeding a limit fails the run with a specific error; an infinite loop stops at
 
 Webhook calls are limited to 120 a minute per webhook (design 07 §6).
 
+To set one up, open the agent's **Triggers** page, choose the methods, the security scheme and the answer mode, and create it. Copy the address and the secret at once: the secret is shown only then, and again only after **Rotate secret**, which asks first and stops the old secret working. **Show calls** lists the latest calls with their status and outcome.
+
+To embed a published agent, choose **Embed** in the editor's toolbar: open it to the public, list the origins of the pages that will embed it, and issue a token. The snippet it gives loads the widget script with `data-agent` and the token; the token is shown once and can be revoked from the same dialog. The public page itself is `/public/agents/{agentId}?token=…`.
+
 ## Ingestion pipelines
 
-*Designed — WP-6.13 (R3).*
+*Available — WP-6.13, WP-6.15, WP-6.16 (in review).*
 
 A **custom pipeline** is a canvas of kind `pipeline` that replaces a built-in template for a dataset. Its graph must be **Begin → Parser → Chunker → Transformer? → Compiler? → Indexer**: exactly one Parser, one Chunker and one Indexer, and at most one Transformer and one Compiler (FR-ING-020). An invalid graph is refused at save with a checklist.
 

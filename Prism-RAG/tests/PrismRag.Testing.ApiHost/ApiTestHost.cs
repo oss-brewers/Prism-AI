@@ -46,6 +46,12 @@ public sealed class ApiTestHostOptions
     /// instead of the in-memory one.
     /// </summary>
     public bool PostgresSearch { get; init; }
+
+    /// <summary>
+    /// A database another host made and migrated, to start on instead of a new one: one more replica of the same
+    /// deployment, or the deployment started again after all its hosts stopped.
+    /// </summary>
+    public string? Database { get; init; }
 }
 
 /// <summary>
@@ -89,9 +95,14 @@ public sealed class ApiTestHost : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(server);
         options ??= new ApiTestHostOptions();
-        var database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
-        if (options.PostgresSearch)
+        var database = options.Database;
+        if (database is null)
+        {
+            database = await server.CreateDatabaseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await MigrateAsync(database, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (options.PostgresSearch && options.Database is null)
         {
             await InstallPostgresSearchAsync(database, cancellationToken).ConfigureAwait(false);
         }

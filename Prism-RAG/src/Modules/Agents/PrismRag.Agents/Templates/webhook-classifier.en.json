@@ -1,0 +1,77 @@
+{
+  "slug": "webhook-classifier",
+  "locale": "en",
+  "title": "Webhook-triggered classifier",
+  "description": "Classifies what a webhook sends, such as a support ticket, and answers with its category.",
+  "category": "automation",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "webhook"
+        }
+      },
+      {
+        "id": "classify",
+        "type": "categorize",
+        "name": "Classify",
+        "config": {
+          "query": "{{sys.query}}",
+          "categories": [
+            {
+              "name": "bug",
+              "description": "Something does not work as it should"
+            },
+            {
+              "name": "question",
+              "description": "The sender asks how to do something"
+            },
+            {
+              "name": "feature",
+              "description": "The sender asks for something new"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Category",
+        "config": {
+          "text": "{{classify.category_name}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "classify"
+      },
+      {
+        "from": "classify",
+        "to": "reply",
+        "port": "bug"
+      },
+      {
+        "from": "classify",
+        "to": "reply",
+        "port": "question"
+      },
+      {
+        "from": "classify",
+        "to": "reply",
+        "port": "feature"
+      },
+      {
+        "from": "classify",
+        "to": "reply",
+        "port": "default"
+      }
+    ]
+  }
+}

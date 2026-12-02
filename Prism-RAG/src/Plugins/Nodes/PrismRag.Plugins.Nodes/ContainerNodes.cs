@@ -97,6 +97,7 @@ public sealed class LoopNodeFactory() : FlowNodeFactory(new NodeDescriptor
         """),
     Outputs = [new NodePort(CanvasEdge.DefaultPort, "message")],
     OutputValues = [new NodeValue("count", NodeValueTypes.Number, "The rounds the loop ran.")],
+    ConfiguredValues = "variables",
     BodyScope = VariableScopes.Loop,
     BodyValues = [new NodeValue(IndexVariable, NodeValueTypes.Number, "The round, from 0.")],
     UiHints = new Dictionary<string, string>(StringComparer.Ordinal) { ["icon"] = "loop", ["container"] = "true" }.ToFrozenDictionary(StringComparer.Ordinal),

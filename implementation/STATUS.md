@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 13 | 0 | 0 | 2 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 13 | 1 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **70** | **0** | **0** | **43** |
+| **Total** |  | **131** | **18** | **70** | **1** | **1** | **41** |
 <!-- summary:end -->
 
 ## Work packages
@@ -167,8 +167,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.15 commits on master; agents and pipelines are edited on a canvas; see the record |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In review | 2026-12-02 |  | Complete; waits for WP-6.4 and WP-6.15. The WP-6.16 commits on master; runs, traces, triggers, embedding and tool settings in the web client; see the record |
-| 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
-| 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Not started |  |  |  |
+| 6.17 | Agent templates and phase checks | L | all | In progress | 2026-12-02 |  |  |
+| 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Blocked | 2026-12-02 |  | One condition of ADR-028 (third point) does not hold for Flowline 1.0.0, and the probe's report waits for the owner (P7); see the record |
 
 ### Phase 7 — Knowledge Depth (R4)
 
@@ -1170,6 +1170,32 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.18 — Prism Flowline workflow host
+
+**State on 2026-12-02:** blocked. The work package is built only if the report of WP-3.14 shows that the conditions of ADR-028, third point, hold. One does not: with Flowline 1.0.0, agent updates are streamed but not stored, a request port suspends but cannot be answered, and a re-claimed instance replays its graph from its input. The report waits for the owner's review (P7 in `todo.md`), and the changes it names are Flowline's to make. By the plan, a provider whose conditions are not yet met when the rest of the phase is done moves to R4 with a row in the deviations log; that row is written, and the move of FR-EXT-010 in the product and plan documents waits for the owner's decision on the report.
+
+### WP-6.17 — Agent templates and phase checks
+
+**State on 2026-12-02:** complete; waits for WP-6.15 and WP-6.16, which are in review. Twelve templates ship and each is made into an agent, validates with an empty error checklist and runs to its final message; the node reference is generated from the descriptors; runs survive the loss of the API host, of a worker and of every host at once; the guides cover the canvas, runs and traces, webhooks, embedding, tools, MCP servers and the sandbox.
+
+| Delivered | Where |
+|---|---|
+| Eleven new templates (customer support with routing, research with web search, SQL assistant, document summariser, report generator, multi-agent supervisor, translator, form filling with Await response, webhook-triggered classifier, iteration over files, reflection loop) and Knowledge Q&A completed with its prompts | `src/Modules/Agents/PrismRag.Agents/Templates` |
+| `TemplateRegressionTests`: the gallery offers the twelve; each is made, validated and run with scripted models to its final message, replying where it asks | `tests/PrismRag.E2E.Tests/Templates` |
+| `NodeReference.Render` and the generated `docs/reference/nodes.md`; `NodeReferenceDocTests` compares the page with the catalogue and writes it with `PRISMRAG_UPDATE_DOCS=1` | `src/BuildingBlocks/PrismRag.AI/Canvas`, `docs/reference`, `tests/PrismRag.Api.Tests` |
+| `DurableRunChaosTests` (Category=Chaos): the API host killed during a streamed run, a worker killed during a run no one is attached to, every host restarted while runs wait for a person; `JourneyJ3OnFlowlineTests`, skipped with its reason | `tests/PrismRag.E2E.Tests/Chaos` |
+| The target `test-chaos`, in `ci-nightly`; `ApiTestHostOptions.Database` for a second replica on one database; the end-to-end project's classes state their tier | `build.ps1`, `build/targets`, `tests/PrismRag.Testing.ApiHost`, `tests/PrismRag.E2E.Tests` |
+| The Loop's descriptor names its variables as the values it writes (`configuredValues`) | `src/Plugins/Nodes/PrismRag.Plugins.Nodes/ContainerNodes.cs` |
+| The guides: agents and workflows (the canvas, runs and traces, webhooks, embedding), tools, MCP and the sandbox (tool names, the MCP page, the sandbox's settings); the documentation index; building and testing | `docs/` |
+| The plan; document 00; the traceability matrix | `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `TemplateRegressionTests` (E2E): 13 pass; `DurableRunChaosTests` (Chaos): 3 pass; `JourneyJ3OnFlowlineTests`: skipped, WP-6.18 is blocked; `NodeReferenceDocTests` (Unit): 2 pass; the security suites (SSRF, sandbox escape, prompt injection) in the security tier of the gate |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_617 |
+
+**Found on the way.** The reflection loop's template read its draft through an `outputs` setting the Loop does not have; a Loop writes its variables, so the reply reads `{{refine.draft}}`, and the Loop's descriptor now says so, which the canvas's variable picker and the node reference show. A webhook's run is not a detached run of the run service: it starts on the API host that took the call, and only a child run starts detached, so the chaos scenario of a worker killed during a detached run first kills that API host, so that a worker holds the run. A host stopped as an operator stops it, with runs waiting for a person, loses nothing: both runs resume on a host started afterwards.
 
 ### WP-6.16 — Run, trace and settings UI
 
@@ -2766,3 +2792,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.16 | (not in the plan) | The strings of the canvas and the agents' pages are loaded with their routes, and the shell imports `ErrorState` from its own module | The new pages took the scripts the browser loads before the shell renders past their budget of 250 kB; they are 232 kB now |
 | 2026-12-02 | 6.16 | (not in the plan) | An autosave refused as stale reads the server's draft and, when its definition hash is the one the editor last saved, saves again with the new tag | Publishing a version or opening an agent to the public moves the agent's row, whose tag the draft carries, without changing the draft |
 | 2026-12-02 | 6.16 | `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests`; `JourneyJ3Tests`, `PublicPagesTests` | In `features/agents/TriggersPage.test.tsx`, `features/settings/ToolSettingsPages.test.tsx` and `tests/PrismRag.UI.E2E/AgentJourneyTests.cs`, with tests of the other pages beside them | Named after what they test |
+| 2026-12-02 | 6.17 | `TemplateSeeder`: idempotent seeding with locale variants | The migrator's seed `agent-templates` of WP-6.3 seeds the gallery; no seeder of its own | It already adds and refreshes each slug and locale on every run, once per deployment |
+| 2026-12-02 | 6.17 | `DurableRunChaosTests`: hosts killed | The replicas are API test hosts in process on one database (`ApiTestHostOptions.Database`), and a replica is killed through the built-in workflow host's `Kill`, not as a process of the application model | A killed replica stops where it is and releases no lease, as a dying process does, and a held model call puts the kill inside a node every time; a process of the application model cannot be stopped at a chosen node |
+| 2026-12-02 | 6.17 | "kill worker during a detached run" | A webhook's run: the API host that took the call is killed first, so that a worker holds the run, and then the worker | Only a child run starts detached; a webhook's run starts on the API host that took the call, and no worker takes it while that host lives |
+| 2026-12-02 | 6.17 | The chaos tier | The target `test-chaos` runs `Category=Chaos` in `ci-nightly`; the end-to-end project carries no assembly category and each of its classes states its tier | A class's trait adds to the assembly's, so the chaos tests would also have run in the end-to-end tier |
+| 2026-12-02 | 6.17 | "run once per shipped workflow host"; `JourneyJ3OnFlowlineTests` | On the built-in host only; the Flowline journey is skipped with its reason | The Flowline host (WP-6.18) is blocked |
+| 2026-12-02 | 6.17 | (not in the plan) | The Loop's descriptor declares its variables as the values it writes (`configuredValues: variables`) | The validator already accepted `{{loop.variable}}` after a Loop, but the catalogue did not say so, so neither the variable picker nor the node reference offered it |
+| 2026-12-02 | 6.18 | Built in Phase 6, release R3 | Blocked; by the plan's own rule the provider moves to R4, and the owner decides when reviewing the probe's report (P7) | One condition of ADR-028, third point, does not hold for Flowline 1.0.0, and the changes it needs are Flowline's |

@@ -95,6 +95,7 @@ public sealed class StandardComposeDeployment : ICollectionFixture<StandardCompo
 /// in the worker container; the <c>layout</c> job installs the model pack, which the worker's parser host reads; and the
 /// <c>qdrant</c> profile serves search.
 /// </summary>
+[Trait("Category", "E2E")]
 [Collection(StandardComposeDeployment.Name)]
 public sealed class ComposeStandardSmokeTests(StandardComposeFixture fixture)
 {

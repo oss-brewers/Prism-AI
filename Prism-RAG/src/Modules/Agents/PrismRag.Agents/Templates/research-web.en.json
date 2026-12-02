@@ -1,0 +1,50 @@
+{
+  "slug": "research-web",
+  "locale": "en",
+  "title": "Research with web search",
+  "description": "Searches the web, reads the pages it finds and writes a short report with its sources.",
+  "category": "research",
+  "canvas": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Begin",
+        "config": {
+          "mode": "conversational",
+          "greeting": "What should I research?"
+        }
+      },
+      {
+        "id": "researcher",
+        "type": "agent",
+        "name": "Researcher",
+        "config": {
+          "systemPrompt": "You research a question on the web. Search, read the most relevant pages, and answer in a short report that names its sources.",
+          "userPrompt": "{{sys.query}}",
+          "tools": ["web_search", "web_fetch"]
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Reply",
+        "config": {
+          "text": "{{researcher.content}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "researcher"
+      },
+      {
+        "from": "researcher",
+        "to": "reply"
+      }
+    ]
+  }
+}
