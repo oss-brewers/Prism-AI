@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 10 | 1 | 0 | 4 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 0 | 0 | 4 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **67** | **1** | **0** | **45** |
+| **Total** |  | **131** | **18** | **68** | **0** | **0** | **45** |
 <!-- summary:end -->
 
 ## Work packages
@@ -164,7 +164,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In review | 2026-12-02 |  | Complete; waits for WP-6.4. The WP-6.12 commit on master; the OpenAI-compatible API answers with published agents and raw models and embeds texts; see the record |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
-| 6.14 | Chat attachments and assistant publishing | M | 6.11 | In progress | 2026-12-02 |  |  |
+| 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
 | 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
@@ -1186,8 +1186,8 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Check | Result |
 |---|---|
-| The listed tests of the plan | `AttachmentContextProviderTests` (Unit): 4 pass; `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `FeedbackExportTests` (Component): 5 pass; `PublicChatPage` (web unit): 4 pass; `WidgetScriptTests` (UI): WIDGET_RESULT |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_614 |
+| The listed tests of the plan | `AttachmentContextProviderTests` (Unit): 4 pass; `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `FeedbackExportTests` (Component): 5 pass; `PublicChatPage` (web unit): 4 pass; `WidgetScriptTests` (UI): 1 passes |
+| `verify`, every tier, the coverage gate | All pass: 3,730 unit, 827 component, 1,258 conformance (37 skipped), 163 integration (1 skipped), 20 end-to-end, 39 security and 9 browser tests, the notices, the release check and the OpenAPI check. The component tier, run beside browser journeys on the machine, failed database containers' clean-up and the URL import test of `PrismRag.Knowledge`, whose scripted server did not answer within the host's timeout; `PrismRag.Ingestion.Tests` (86) and `PrismRag.Knowledge.Tests` (74) pass alone, and the import tests' timeout is now thirty seconds. Coverage: `PrismRag.Conversations` 95.06 % of lines and 91.76 % of branches, `PrismRag.Identity` 97.2 % and 92.18 %, `PrismRag.AI` 96.69 % and 91.39 %; changed lines 94.71 % |
 
 **Found on the way.** The widget's frame calls the API from the platform's origin, not from the page that embeds it, so the origin check admits the platform's own origin and the browser, through `frame-ancestors`, keeps the frame to the allowed pages. An image attached for a model without vision is refused before the model is called, so the question costs nothing. The widget's journey in a browser found two faults that the component tests could not: the visitor's id came from `crypto.randomUUID`, which a frame inside a page served over plain HTTP lacks, as it is not a secure context, so it now comes from `getRandomValues`; and a browser sends no `Origin` on a GET to its own origin, so the public page's first read was refused, and a request without `Origin` whose `Sec-Fetch-Site` is `same-origin` is now taken as the platform's own. The journey's browser leaves out its checks of local network access, which refuse a public test site a script from this machine; a platform is served from a public address.
 
