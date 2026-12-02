@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 8 | 0 | 0 | 7 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 10 | 0 | 0 | 5 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **65** | **0** | **0** | **48** |
+| **Total** |  | **131** | **18** | **67** | **0** | **0** | **46** |
 <!-- summary:end -->
 
 ## Work packages
@@ -162,8 +162,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
 | 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
-| 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In progress | 2026-12-02 |  |  |
-| 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In progress | 2026-12-02 |  |  |
+| 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In review | 2026-12-02 |  | Complete; waits for WP-6.4. The WP-6.12 commit on master; the OpenAI-compatible API answers with published agents and raw models and embeds texts; see the record |
+| 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
@@ -1187,9 +1187,9 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `PipelineTests`, `PipelineValidationTests` (Unit): 8 pass; `PipelineEndpointTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests` (Component): 6 pass; `CustomPipelineEndToEndTests` (Integration): 1 passes |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_613 |
+| `verify`, every tier, the coverage gate | All pass, in one run for WP-6.12 and WP-6.13: 3,713 unit, 822 component, 1,258 conformance (37 skipped), 163 integration (1 skipped), 20 end-to-end, 39 security and 8 browser tests, the notices, the release check and the OpenAPI check. A URL import test of `PrismRag.Knowledge` failed once in the component run, its local server not answering while the other tiers loaded the machine; the project's component tests pass alone (74). Coverage: `PrismRag.Ingestion` 97.08 % of lines and 90.61 % of branches, `PrismRag.Knowledge` 95.05 % and 90.66 %, `PrismRag.AI` 96.74 % and 91.36 %; changed lines 94.54 % |
 
-**Found on the way.** The worker hashed the canvas of the template's built-in pipeline while the definition source found the pinned version's, and the run service refused the run; both now resolve the canvas through `PipelineDefinitionSource.ResolveAsync`.
+**Found on the way.** The coverage gate first failed on the branches of `PrismRag.Ingestion` (88 %): the test run was an asynchronous iterator, whose state machine the coverage tool counts as many branches, and its reports of earlier runs were merged with the new ones. The run now passes each event to a callback, tests were added for the pipeline service and the test run's outputs, and every tier was run again. The worker hashed the canvas of the template's built-in pipeline while the definition source found the pinned version's, and the run service refused the run; both now resolve the canvas through `PipelineDefinitionSource.ResolveAsync`.
 
 ### WP-6.12 — OpenAI-compatible API for agents and raw models
 
@@ -1207,7 +1207,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `AgentCompletionAdapterTests` (Component, `PrismRag.Agents.Tests`): 5 pass; `RawModelCompletionTests`, `EmbeddingsEndpointTests` (Component) and `OpenAIClientAgentCompatibilityTests` (E2E) in `PrismRag.Api.Tests`, with the earlier OpenAI-compatible classes: 30 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_612 |
+| `verify`, every tier, the coverage gate | All pass, in one run for WP-6.12 and WP-6.13: 3,713 unit, 822 component, 1,258 conformance (37 skipped), 163 integration (1 skipped), 20 end-to-end, 39 security and 8 browser tests, the notices, the release check and the OpenAPI check. A URL import test of `PrismRag.Knowledge` failed once in the component run, its local server not answering while the other tiers loaded the machine; the project's component tests pass alone (74). Coverage: `PrismRag.Agents` 96.83 % of lines and 90.55 % of branches, `PrismRag.Models` 98.78 % and 90.61 %, `PrismRag.Api` 93.89 % and 78.49 %; changed lines 94.54 % |
 
 ### WP-6.11 — Webhook triggers, publishing and embed endpoints
 
