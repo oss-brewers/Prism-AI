@@ -161,9 +161,7 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
                         yield return new PipelineTestEvent("stage.failed", runEvent.NodeId);
                         break;
                     case RunEventTypes.RunFailed or RunEventTypes.RunCancelled or RunEventTypes.RunExpired:
-                        failure = runEvent.Data.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String ? detail.GetString()
-                            : runEvent.Data.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String ? title.GetString()
-                            : "The test run failed.";
+                        failure = FailureOf(runEvent.Data);
                         break;
                 }
             }
@@ -265,7 +263,13 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
         }
     }
 
-    private static string KindOf(Block block) => block switch
+    /// <summary>What a run's failure event says: its detail, or its title.</summary>
+    internal static string FailureOf(JsonElement data) =>
+        data.ValueKind == JsonValueKind.Object && data.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String ? detail.GetString()!
+        : data.ValueKind == JsonValueKind.Object && data.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String ? title.GetString()!
+        : "The test run failed.";
+
+    internal static string KindOf(Block block) => block switch
     {
         HeadingBlock => "heading",
         ParagraphBlock => "paragraph",
@@ -275,7 +279,7 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
         _ => "other",
     };
 
-    private static string? TextOf(Block block) => block switch
+    internal static string? TextOf(Block block) => block switch
     {
         HeadingBlock heading => heading.Text,
         ParagraphBlock paragraph => paragraph.Text,
@@ -287,7 +291,7 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
 
     private static readonly Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider _mediaTypes = new();
 
-    private static string MediaTypeOf(string fileName) => _mediaTypes.TryGetContentType(fileName, out var type) ? type : "application/octet-stream";
+    internal static string MediaTypeOf(string fileName) => _mediaTypes.TryGetContentType(fileName, out var type) ? type : "application/octet-stream";
 }
 
 /// <summary>A test run ready to start: its workspace, its sample's document id, its canvas and its input.</summary>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.AI.Canvas;
@@ -485,5 +486,122 @@ public sealed class CustomPipelineEndToEndTests
         var texts = records.Select(record => (string?)record.Fields[IndexFields.Text] ?? string.Empty).ToList();
         texts.Should().HaveCountGreaterThan(1, "the title chunker cuts the document at its headings, where the token chunker would keep it whole");
         texts.Should().Contain(text => text.Contains("Five days may be carried over.", StringComparison.Ordinal) && !text.Contains("Book travel", StringComparison.Ordinal));
+    }
+}
+
+[Trait("Category", "Component")]
+public sealed class PipelineServiceTests
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_pipeline_that_is_not_there__is_not_found_by_every_operation__and_a_caller_without_a_user_is_refused()
+    {
+        await using var host = await IngestionApiHost.StartAsync(realPipeline: true);
+        using var owner = await host.OwnerAsync();
+        var (_, me) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/me");
+        var user = UserId.Parse(me.GetProperty("id").GetString()!);
+        var team = WorkspaceId.Parse(host.Team);
+        var missing = IdFactory.System.NewGuid();
+        var canvas = JsonDocument.Parse(PipelineCanvases.Line()).RootElement;
+
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(team, user, WorkspaceRole.Owner))
+        {
+            await using var scope = host.Host.App.Services.CreateAsyncScope();
+            var pipelines = scope.ServiceProvider.GetRequiredService<PrismRag.Ingestion.Application.Pipelines>();
+            var tests = scope.ServiceProvider.GetRequiredService<PrismRag.Ingestion.Application.PipelineTestRuns>();
+            var directory = scope.ServiceProvider.GetRequiredService<PrismRag.Knowledge.Contracts.IPipelineVersionDirectory>();
+
+            var results = new[]
+            {
+                (await pipelines.GetAsync(missing, Cancellation)).IsFailure,
+                (await pipelines.UpdateAsync(missing, new UpdatePipelineRequest { Name = "x" }, Cancellation)).IsFailure,
+                (await pipelines.DeleteAsync(missing, Cancellation)).IsFailure,
+                (await pipelines.GetDraftAsync(missing, Cancellation)).IsFailure,
+                (await pipelines.SaveDraftAsync(missing, new SavePipelineDraftRequest(canvas), Cancellation)).IsFailure,
+                (await pipelines.ValidateAsync(missing, Cancellation)).IsFailure,
+                (await pipelines.PublishAsync(missing, new PublishPipelineRequest(), Cancellation)).IsFailure,
+                (await pipelines.VersionsAsync(missing, Cancellation)).IsFailure,
+                (await pipelines.VersionAsync(missing, 1, Cancellation)).IsFailure,
+                (await pipelines.ExportAsync(missing, null, Cancellation)).IsFailure,
+                (await tests.PrepareAsync(missing, null, "a.md", new MemoryStream([1]), Cancellation)).IsFailure,
+            };
+            var badScope = await pipelines.CreateAsync(new CreatePipelineRequest("Scoped") { SharingScope = "everyone" }, Cancellation);
+            var badCanvas = await pipelines.CreateAsync(new CreatePipelineRequest("Bad") { Canvas = JsonDocument.Parse("""{"nodes":"no"}""").RootElement }, Cancellation);
+            var created = (await pipelines.CreateAsync(new CreatePipelineRequest("Edited"), Cancellation)).Value;
+            var id = Guid.Parse(created.Id);
+            var badUpdateScope = await pipelines.UpdateAsync(id, new UpdatePipelineRequest { SharingScope = "everyone" }, Cancellation);
+            var badUpdateName = await pipelines.UpdateAsync(id, new UpdatePipelineRequest { Name = new string('n', 300) }, Cancellation);
+            var badDraft = await pipelines.SaveDraftAsync(id, new SavePipelineDraftRequest(JsonDocument.Parse("""{"nodes":1}""").RootElement), Cancellation);
+            var badImport = await pipelines.ImportAsync(new PipelineExport(PipelineExport.CurrentFormat, "x", null, JsonDocument.Parse("""{"kind":"agent","schemaVersion":"1.0","nodes":[],"edges":[]}""").RootElement, []), Cancellation);
+            var tooLong = await pipelines.ImportAsync(new PipelineExport(PipelineExport.CurrentFormat, new string('n', 300), null, canvas, []), Cancellation);
+
+            results.Should().AllSatisfy(failed => failed.Should().BeTrue());
+            (await directory.SelectableAsync(missing, Cancellation)).Should().BeFalse();
+            badScope.IsFailure.Should().BeTrue();
+            badCanvas.IsFailure.Should().BeTrue();
+            badUpdateScope.IsFailure.Should().BeTrue();
+            badUpdateName.IsFailure.Should().BeTrue();
+            badDraft.IsFailure.Should().BeTrue();
+            badImport.Error.Code.Should().Be(PipelineErrors.ImportInvalid);
+            tooLong.IsFailure.Should().BeTrue();
+        }
+
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(team))
+        {
+            await using var scope = host.Host.App.Services.CreateAsyncScope();
+            var pipelines = scope.ServiceProvider.GetRequiredService<PrismRag.Ingestion.Application.Pipelines>();
+            var created = await pipelines.CreateAsync(new CreatePipelineRequest("No user"), Cancellation);
+
+            created.IsFailure.Should().BeTrue("a pipeline is made by a member");
+        }
+
+        await using (var unscoped = host.Host.App.Services.CreateAsyncScope())
+        {
+            var tests = unscoped.ServiceProvider.GetRequiredService<PrismRag.Ingestion.Application.PipelineTestRuns>();
+            (await tests.PrepareAsync(missing, null, "a.md", new MemoryStream([1]), Cancellation)).IsFailure.Should().BeTrue("a test runs in a workspace");
+        }
+    }
+}
+
+[Trait("Category", "Unit")]
+public sealed class PipelineTestOutputTests
+{
+    [Fact]
+    public void Each_block__has_its_kind_and_its_text__in_a_test_runs_output()
+    {
+        Block[] blocks =
+        [
+            new HeadingBlock(1, "Title") { Order = 0 },
+            new ParagraphBlock("Body") { Order = 0 },
+            new ListItemBlock(0, false, "Item") { Order = 0 },
+            new TableBlock("<table/>", [], "Caption") { Order = 0 },
+            new TableBlock("<table>rows</table>", []) { Order = 0 },
+            new FigureBlock("img-1", "A chart") { Order = 0 },
+            new FigureBlock("img-2", null, "Described") { Order = 0 },
+            new FormulaBlock("x^2") { Order = 0 },
+        ];
+
+        blocks.Select(PrismRag.Ingestion.Application.PipelineTestRuns.KindOf).Should().Equal("heading", "paragraph", "list_item", "table", "table", "figure", "figure", "other");
+        blocks.Select(PrismRag.Ingestion.Application.PipelineTestRuns.TextOf).Should().Equal("Title", "Body", "Item", "Caption", "<table>rows</table>", "A chart", "Described", null);
+    }
+
+    [Fact]
+    public void A_failed_run__says_its_detail__or_its_title__or_that_it_failed()
+    {
+        static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
+
+        PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("""{"detail":"No parser.","title":"Failed"}""")).Should().Be("No parser.");
+        PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("""{"title":"The run was cancelled."}""")).Should().Be("The run was cancelled.");
+        PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("""{"detail":1}""")).Should().Be("The test run failed.");
+        PrismRag.Ingestion.Application.PipelineTestRuns.FailureOf(Json("[]")).Should().Be("The test run failed.");
+    }
+
+    [Fact]
+    public void A_samples_media_type__follows_its_extension()
+    {
+        PrismRag.Ingestion.Application.PipelineTestRuns.MediaTypeOf("notes.md").Should().Be("text/markdown");
+        PrismRag.Ingestion.Application.PipelineTestRuns.MediaTypeOf("report.pdf").Should().Be("application/pdf");
+        PrismRag.Ingestion.Application.PipelineTestRuns.MediaTypeOf("blob.unknownext").Should().Be("application/octet-stream");
     }
 }
