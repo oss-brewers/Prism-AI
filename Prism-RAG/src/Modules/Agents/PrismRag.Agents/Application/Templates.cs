@@ -136,7 +136,12 @@ internal sealed class NodeCatalogHandler(NodeCatalog catalog) : IQueryHandler<No
         [.. descriptor.BodyValues.Select(value => new NodeValueDto(value.Name, value.Type, value.Description))],
         descriptor.RequestPorts,
         descriptor.Repeatable,
-        descriptor.UiHints);
+        descriptor.UiHints)
+    {
+        Inputs = [.. descriptor.Inputs.Select(port => new NodePortDto(port.Name, port.DataType) { AllowsMultiple = port.AllowsMultiple })],
+        ConfiguredOutputs = descriptor.ConfiguredOutputs,
+        ConfiguredValues = descriptor.ConfiguredValues,
+    };
 }
 
 /// <summary>The tools of the catalogue (FR-TOOL-001): every tool the enabled plugins provide.</summary>

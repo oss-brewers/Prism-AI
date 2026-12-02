@@ -284,7 +284,11 @@ public sealed record AgentTemplateDto(string Slug, string Title, string? Descrip
 /// <summary>A connection point of a node type.</summary>
 /// <param name="Name">Its name.</param>
 /// <param name="DataType">What flows through it.</param>
-public sealed record NodePortDto(string Name, string DataType);
+public sealed record NodePortDto(string Name, string DataType)
+{
+    /// <summary>For an input, whether several edges may enter it; an input that does not takes one edge.</summary>
+    public bool AllowsMultiple { get; init; }
+}
 
 /// <summary>A named value a node type writes, or a variable a container gives its body.</summary>
 /// <param name="Name">Its name.</param>
@@ -317,7 +321,26 @@ public sealed record NodeCatalogItem(
     IReadOnlyList<NodeValueDto> BodyValues,
     IReadOnlyList<string> RequestPorts,
     bool Repeatable,
-    IReadOnlyDictionary<string, string> UiHints);
+    IReadOnlyDictionary<string, string> UiHints)
+{
+    /// <summary>
+    /// Its input ports, when it declares them; a node type that declares none takes any number of edges into its one
+    /// input, as most do.
+    /// </summary>
+    public IReadOnlyList<NodePortDto> Inputs { get; init; } = [];
+
+    /// <summary>
+    /// The property of its configuration whose items' names are further output ports, such as the cases of a Switch;
+    /// null when its ports are only <see cref="Outputs"/>.
+    /// </summary>
+    public string? ConfiguredOutputs { get; init; }
+
+    /// <summary>
+    /// The property of its configuration that declares further output values as <c>{ name, type }</c> items, such as a
+    /// Code node's outputs; null when there are none.
+    /// </summary>
+    public string? ConfiguredValues { get; init; }
+}
 
 /// <summary>A tool of the catalogue an agent node can be given (FR-TOOL-001).</summary>
 /// <param name="Name">Its name.</param>

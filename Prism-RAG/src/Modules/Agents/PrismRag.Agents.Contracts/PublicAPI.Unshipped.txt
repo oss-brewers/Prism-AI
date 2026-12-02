@@ -1157,3 +1157,11 @@ static PrismRag.Agents.Contracts.AgentCompletionRun.operator !=(PrismRag.Agents.
 static PrismRag.Agents.Contracts.AgentCompletionRun.operator ==(PrismRag.Agents.Contracts.AgentCompletionRun? left, PrismRag.Agents.Contracts.AgentCompletionRun? right) -> bool
 static PrismRag.Agents.Contracts.RunnableAgentDto.operator !=(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool
 static PrismRag.Agents.Contracts.RunnableAgentDto.operator ==(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredOutputs.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredOutputs.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredValues.get -> string?
+PrismRag.Agents.Contracts.NodeCatalogItem.ConfiguredValues.init -> void
+PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.NodePortDto!>!
+PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.init -> void
+PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.get -> bool
+PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.init -> void

@@ -5011,6 +5011,21 @@ export interface components {
             uiHints: {
                 [key: string]: string;
             };
+            /**
+             * @description Its input ports, when it declares them; a node type that declares none takes any number of edges into its one
+             *     input, as most do.
+             */
+            inputs?: components["schemas"]["NodePortDto"][];
+            /**
+             * @description The property of its configuration whose items' names are further output ports, such as the cases of a Switch;
+             *     null when its ports are only IReadOnlyList&lt;NodePortDto&gt; NodeCatalogItem.Outputs.
+             */
+            configuredOutputs?: null | string;
+            /**
+             * @description The property of its configuration that declares further output values as `{ name, type }` items, such as a
+             *     Code node's outputs; null when there are none.
+             */
+            configuredValues?: null | string;
         };
         /** @description A connection point of a node type. */
         NodePortDto: {
@@ -5018,6 +5033,8 @@ export interface components {
             name: string;
             /** @description What flows through it. */
             dataType: string;
+            /** @description For an input, whether several edges may enter it; an input that does not takes one edge. */
+            allowsMultiple?: boolean;
         };
         /** @description A named value a node type writes, or a variable a container gives its body. */
         NodeValueDto: {

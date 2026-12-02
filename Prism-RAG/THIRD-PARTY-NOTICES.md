@@ -237,11 +237,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | xunit.v3.extensibility.core | 4.0.3 | Apache-2.0 |
 | YamlDotNet | 18.1.0 | MIT |
 
-### npm packages (235)
+### npm packages (256)
 
 | Package | Version | Licence |
 |---|---|---|
 | @babel/runtime | 7.29.15 | MIT |
+| @dagrejs/dagre | 3.1.3 | MIT |
+| @dagrejs/graphlib | 4.0.6 | MIT |
 | @emotion/hash | 0.9.2 | MIT |
 | @floating-ui/core | 1.8.0 | MIT |
 | @floating-ui/devtools | 0.2.3 | MIT |
@@ -333,6 +335,12 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @swc/helpers | 0.5.24 | Apache-2.0 |
 | @tanstack/query-core | 5.108.4 | MIT |
 | @tanstack/react-query | 5.108.4 | MIT |
+| @types/d3-color | 3.1.3 | MIT |
+| @types/d3-drag | 3.0.7 | MIT |
+| @types/d3-interpolate | 3.0.4 | MIT |
+| @types/d3-selection | 3.0.13 | MIT |
+| @types/d3-transition | 3.0.9 | MIT |
+| @types/d3-zoom | 3.0.9 | MIT |
 | @types/debug | 4.1.13 | MIT |
 | @types/estree | 1.0.10 | MIT |
 | @types/estree-jsx | 1.0.5 | MIT |
@@ -346,15 +354,27 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | @types/unist | 3.0.3 | MIT |
 | @ungap/structured-clone | 1.4.0 | ISC |
 | @x0k/json-schema-merge | 1.2.0 | MIT |
+| @xyflow/react | 13.0.3 | MIT |
+| @xyflow/system | 1.0.1 | MIT |
 | bail | 2.0.2 | MIT |
 | ccount | 2.0.1 | MIT |
 | character-entities | 2.0.2 | MIT |
 | character-entities-html4 | 2.1.0 | MIT |
 | character-entities-legacy | 3.0.0 | MIT |
 | character-reference-invalid | 2.0.1 | MIT |
+| classcat | 5.0.5 | MIT |
 | comma-separated-tokens | 2.0.3 | MIT |
 | cookie-es | 3.1.1 | MIT |
 | csstype | 3.2.4 | MIT |
+| d3-color | 3.1.1 | ISC |
+| d3-dispatch | 3.0.2 | ISC |
+| d3-drag | 3.0.1 | ISC |
+| d3-ease | 3.0.2 | BSD-3-Clause |
+| d3-interpolate | 3.0.2 | ISC |
+| d3-selection | 3.0.1 | ISC |
+| d3-timer | 3.0.2 | ISC |
+| d3-transition | 3.0.2 | ISC |
+| d3-zoom | 3.0.1 | ISC |
 | debug | 4.4.3 | MIT |
 | decode-named-character-reference | 1.3.0 | MIT |
 | dequal | 2.0.3 | MIT |
@@ -440,6 +460,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | pdfjs-dist | 6.5.438 | Apache-2.0 |
 | property-information | 7.2.0 | MIT |
 | react | 19.3.1 | MIT |
+| react-compiler-runtime | 1.0.0 | MIT |
 | react-dom | 19.3.1 | MIT |
 | react-i18next | 18.0.3 | MIT |
 | react-is | 18.3.1 | MIT |

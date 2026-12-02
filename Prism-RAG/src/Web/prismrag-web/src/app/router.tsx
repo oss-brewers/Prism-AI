@@ -158,6 +158,20 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
             return { Component: ChatPage };
           },
         },
+        {
+          path: 'agents/:agentId',
+          lazy: async () => {
+            const { AgentEditorPage } = await import('@/features/agents/AgentEditorPage');
+            return { Component: AgentEditorPage };
+          },
+        },
+        {
+          path: 'pipelines/:pipelineId',
+          lazy: async () => {
+            const { PipelineEditorPage } = await import('@/features/pipelines/PipelineEditorPage');
+            return { Component: PipelineEditorPage };
+          },
+        },
         ...(flags.administration
           ? [
               {

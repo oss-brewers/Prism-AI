@@ -1,0 +1,182 @@
+{
+  "canvas": {
+    "label": "Canvas of {{name}}",
+    "role": "workflow canvas",
+    "minimap": "Overview of the canvas"
+  },
+  "card": {
+    "label": "{{title}}, {{type}}",
+    "container": "{{title}}, container",
+    "unknown": "Unknown node type {{type}}: its plugin is not enabled",
+    "tools_one": "{{count}} tool",
+    "tools_other": "{{count}} tools",
+    "datasets_one": "{{count}} dataset",
+    "datasets_other": "{{count}} datasets"
+  },
+  "palette": {
+    "title": "Add a node",
+    "after": "Add a node after this port",
+    "filter": "Filter node types",
+    "follow": "Connect a new node from the selected one",
+    "none": "No node type can go here.",
+    "cancel": "Cancel"
+  },
+  "variables": {
+    "title": "Variables"
+  },
+  "conditions": {
+    "title": "Cases",
+    "case": "Case {{name}}",
+    "name": "Case name (its port)",
+    "logic": "Holds when",
+    "and": "all conditions hold",
+    "or": "any condition holds",
+    "removeCase": "Remove case",
+    "left": "Value",
+    "operator": "Comparison",
+    "right": "Compared with",
+    "removeCondition": "Remove condition",
+    "addCondition": "Add condition",
+    "addCase": "Add case",
+    "operators": {
+      "equals": "equals",
+      "notEquals": "does not equal",
+      "greaterThan": "is greater than",
+      "greaterThanOrEqual": "is at least",
+      "lessThan": "is less than",
+      "lessThanOrEqual": "is at most",
+      "contains": "contains",
+      "notContains": "does not contain",
+      "startsWith": "starts with",
+      "endsWith": "ends with",
+      "isEmpty": "is empty",
+      "notEmpty": "is not empty"
+    }
+  },
+  "tools": {
+    "title": "Tools",
+    "catalogue": "Tools of the platform",
+    "withEffects": "{{name}} (changes things outside the run)",
+    "mcp": "MCP servers",
+    "server": "All tools of {{name}}",
+    "noServers": "The workspace registers no MCP server."
+  },
+  "output": {
+    "title": "Structured output",
+    "hint": "A JSON Schema the answer must follow; leave it empty for text.",
+    "invalid": "This is not valid JSON.",
+    "notSchema": "Write a JSON Schema object with a type."
+  },
+  "headings": {
+    "title": "Heading rules",
+    "sets": {
+      "markdown": "Markdown headings",
+      "decimal": "Decimal numbering (1, 1.1, 1.1.1)",
+      "roman": "Roman numbering",
+      "structure": "Document structure"
+    },
+    "custom": "Rule set {{name}}",
+    "name": "Rule set name",
+    "level": "Level {{level}} pattern",
+    "invalid": "This is not a valid regular expression.",
+    "addLevel": "Add level",
+    "remove": "Remove rule set",
+    "add": "Add rule set"
+  },
+  "checklist": {
+    "title": "Checklist",
+    "check": "Check again",
+    "clean": "Nothing to fix.",
+    "error": "Error",
+    "warning": "Warning"
+  },
+  "versions": {
+    "title": "Versions",
+    "notes": "What changed",
+    "same": "The draft is the same as the latest version.",
+    "diff": "Since the latest version: {{added}} nodes added, {{removed}} removed, {{changed}} changed, {{edges}} connections changed.",
+    "blocked": "Fix the errors of the checklist to publish.",
+    "publish": "Publish",
+    "number": "Version {{number}}",
+    "inUse": "In use",
+    "view": "Compare with the draft",
+    "restore": "Restore",
+    "restoreTitle": "Restore version {{number}}?",
+    "restoreText": "The draft is replaced by this version. The other versions are kept.",
+    "restoreConfirm": "Restore",
+    "cancel": "Cancel"
+  },
+  "config": {
+    "title": "Configuration of {{name}}",
+    "none": "Select a node and press Enter, or double-click it, to configure it.",
+    "close": "Close",
+    "id": "Id: {{id}}",
+    "name": "Name",
+    "onError": "On failure",
+    "errorActions": {
+      "fail": "Fail the run",
+      "default": "Use a default",
+      "branch": "Go on by the error port"
+    },
+    "retries": "Retries",
+    "apply": "Apply"
+  },
+  "announce": {
+    "added": "Added {{name}}.",
+    "connected": "Connected {{source}} to {{target}}.",
+    "disconnected": "Removed the connection.",
+    "removed": "Deleted {{name}}.",
+    "removedMany": "Deleted {{name}} nodes.",
+    "pasted": "Pasted {{count}} nodes.",
+    "copied": "Copied {{count}} nodes.",
+    "configured": "Changed the configuration of {{name}}.",
+    "renamed": "Renamed the node {{name}}.",
+    "moved": "Moved {{name}}.",
+    "arranged": "Arranged the canvas.",
+    "focused": "{{name}}.",
+    "connecting": "Connecting from {{name}}. Choose a target with the arrow keys and press Enter, or Escape to cancel.",
+    "connectCancelled": "Connecting cancelled.",
+    "undone": "Undone.",
+    "redone": "Redone.",
+    "refused": {
+      "missing": "There is no such node.",
+      "self": "A node cannot connect to itself.",
+      "scope": "{{source}} and {{target}} are not in the same container.",
+      "begin": "Nothing connects into Begin.",
+      "port": "{{source}} has no such port.",
+      "duplicate": "{{source}} and {{target}} are already connected.",
+      "type": "{{target}} does not take what {{source}} gives.",
+      "single-input": "{{target}} takes one connection, and has one.",
+      "cycle": "Connecting {{source}} to {{target}} would make a cycle; repeat with a Loop.",
+      "exhausted": "The canvas already has its {{type}}."
+    }
+  },
+  "toolbar": {
+    "label": "Canvas actions",
+    "undo": "Undo",
+    "redo": "Redo",
+    "arrange": "Arrange",
+    "fit": "Zoom to fit"
+  },
+  "sync": {
+    "saved": "All changes saved",
+    "pending": "Unsaved changes",
+    "saving": "Saving…",
+    "conflict": "Not saved: the draft changed elsewhere",
+    "offline": "Offline: changes are kept and saved when you are back",
+    "failed": "Not saved",
+    "conflictText": "Someone else saved this draft after you opened it. Reload theirs, dropping your unsaved changes, or overwrite it with yours.",
+    "reload": "Reload",
+    "overwrite": "Overwrite"
+  },
+  "panels": {
+    "configure": "Configure",
+    "checklist": "Checklist",
+    "versions": "Versions"
+  },
+  "editor": {
+    "loading": "Loading the canvas",
+    "failed": "The canvas could not be loaded.",
+    "notFound": "There is no such canvas, or you cannot see it."
+  }
+}

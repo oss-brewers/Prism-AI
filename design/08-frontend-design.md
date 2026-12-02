@@ -109,7 +109,7 @@ The canvas for agents and ingestion pipelines is built on `@xyflow/react`. A pro
 |---|---|
 | Editor state | A Zustand store holds the canvas document (nodes, edges, variables, layout), selection, clipboard and an undo/redo history of document patches; the server's canvas format is the store's serialised form |
 | Graph editing | Add from the palette or from an output handle's contextual menu (only node types valid at that position), connect, delete, duplicate, group, copy/paste, multi-select, undo/redo, automatic layout with `@dagrejs/dagre`, minimap, zoom to fit |
-| Node rendering | One React component per node family, generated from the node's `NodeDescriptor` (title, key settings, handles), with custom components for agent, switch, categorize and container nodes |
+| Node rendering | One React component per node family, generated from the node's `NodeDescriptor` (title, key settings, handles), with custom components for agent, switch, categorize and container nodes. The catalogue route gives each type's inputs, outputs and configured ports (a Switch's cases, a Categorize node's categories), so a node has a handle per port and a connection is checked before it is made: same graph, a port the node has, no edge into Begin, matching kinds of value, one edge into an input that takes one, and no cycle outside a Loop |
 | Containers | Loop, Iteration and Parallel nodes are parent nodes whose bodies are child nodes constrained to the parent's extent |
 | Configuration panel | A form generated from the node's JSON Schema with custom widgets (model selector, dataset selector, prompt editor with variable picker, condition builder, tool selector, code editor); custom panels for complex nodes |
 | Variable picker | Typing `/` or `{{` lists system, conversation, environment and upstream node outputs with types; only type-compatible variables are offered |
@@ -117,7 +117,7 @@ The canvas for agents and ingestion pipelines is built on `@xyflow/react`. A pro
 | Draft sync | Debounced autosave with the entity tag; a conflict prompts to reload or overwrite |
 | Run overlay | During a test run, nodes show state (running, done, failed, waiting), duration and token usage; selecting a node shows its inputs, outputs and events from the trace |
 | Pipelines | The same canvas with the pipeline palette and cardinality rules (one Parser, one chunker, one Indexer) enforced in the add menu |
-| Keyboard | Arrow-key node navigation, keyboard connect mode, delete, duplicate, undo/redo, open configuration; documented shortcuts |
+| Keyboard | Arrow-key node navigation, keyboard connect mode, delete, duplicate, copy/paste, undo/redo, open configuration (Enter); documented shortcuts. A node added from the palette follows the node in focus, connected from it, which builds a chain without a pointer |
 | Performance | Only visible nodes render; node components are memoised; store selectors are narrow so that dragging one node does not re-render others (NFR-PERF-020) |
 
 ### 4.4 Shared components

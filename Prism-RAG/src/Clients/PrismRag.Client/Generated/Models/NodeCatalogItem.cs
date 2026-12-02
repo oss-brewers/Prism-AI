@@ -45,6 +45,22 @@ namespace PrismRag.Client.Generated.Models
 #else
         public UntypedNode ConfigSchema { get; set; }
 #endif
+        /// <summary>The property of its configuration whose items&apos; names are further output ports, such as the cases of a Switch;null when its ports are only IReadOnlyList&amp;lt;NodePortDto&amp;gt; NodeCatalogItem.Outputs.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ConfiguredOutputs { get; set; }
+#nullable restore
+#else
+        public string ConfiguredOutputs { get; set; }
+#endif
+        /// <summary>The property of its configuration that declares further output values as `{ name, type }` items, such as aCode node&apos;s outputs; null when there are none.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ConfiguredValues { get; set; }
+#nullable restore
+#else
+        public string ConfiguredValues { get; set; }
+#endif
         /// <summary>What it does.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -60,6 +76,14 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string DisplayName { get; set; }
+#endif
+        /// <summary>Its input ports, when it declares them; a node type that declares none takes any number of edges into its oneinput, as most do.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::PrismRag.Client.Generated.Models.NodePortDto>? Inputs { get; set; }
+#nullable restore
+#else
+        public List<global::PrismRag.Client.Generated.Models.NodePortDto> Inputs { get; set; }
 #endif
         /// <summary>Its output ports.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -125,8 +149,11 @@ namespace PrismRag.Client.Generated.Models
                 { "bodyValues", n => { BodyValues = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodeValueDto>(global::PrismRag.Client.Generated.Models.NodeValueDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "category", n => { Category = n.GetStringValue(); } },
                 { "configSchema", n => { ConfigSchema = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "configuredOutputs", n => { ConfiguredOutputs = n.GetStringValue(); } },
+                { "configuredValues", n => { ConfiguredValues = n.GetStringValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "displayName", n => { DisplayName = n.GetStringValue(); } },
+                { "inputs", n => { Inputs = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodePortDto>(global::PrismRag.Client.Generated.Models.NodePortDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "outputValues", n => { OutputValues = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodeValueDto>(global::PrismRag.Client.Generated.Models.NodeValueDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "outputs", n => { Outputs = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodePortDto>(global::PrismRag.Client.Generated.Models.NodePortDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "repeatable", n => { Repeatable = n.GetBoolValue(); } },
@@ -146,8 +173,11 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodeValueDto>("bodyValues", BodyValues);
             writer.WriteStringValue("category", Category);
             writer.WriteObjectValue<UntypedNode>("configSchema", ConfigSchema);
+            writer.WriteStringValue("configuredOutputs", ConfiguredOutputs);
+            writer.WriteStringValue("configuredValues", ConfiguredValues);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("displayName", DisplayName);
+            writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodePortDto>("inputs", Inputs);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodePortDto>("outputs", Outputs);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.NodeValueDto>("outputValues", OutputValues);
             writer.WriteBoolValue("repeatable", Repeatable);

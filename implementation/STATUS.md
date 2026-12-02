@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 0 | 0 | 4 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 1 | 0 | 3 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **68** | **0** | **0** | **45** |
+| **Total** |  | **131** | **18** | **68** | **1** | **0** | **44** |
 <!-- summary:end -->
 
 ## Work packages
@@ -165,7 +165,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In review | 2026-12-02 |  | Complete; waits for WP-6.4. The WP-6.12 commit on master; the OpenAI-compatible API answers with published agents and raw models and embeds texts; see the record |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
-| 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
+| 6.15 | Canvas editor | XL | 6.3, 0.8 | In progress | 2026-12-02 |  |  |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
 | 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
 | 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.15 — Canvas editor
+
+**State on 2026-12-02:** complete; waits for WP-6.3, which waits for WP-6.2. Agents and custom pipelines are edited on a canvas in the web client: nodes added from a palette or from a port's menu, connected by pointer or keyboard, configured in a panel generated from their schema or a panel of their own, checked by the server's checklist, saved as the person works, published and restored.
+
+| Delivered | Where |
+|---|---|
+| `canvasStore` (patch-based undo and redo that restores exact documents, one step per drag, clipboard with remapped ids and references, containers that keep their children below their header), `canvasSerializer`, `checkConnection`, `autoLayout`, the keyboard model | `src/Web/prismrag-web/src/canvas` |
+| `FlowCanvas`, `NodeCard` (custom cards for Agent, Switch, Categorize and containers; a render-count probe), `NodePalette`, `NodeConfigPanel` with `VariablePicker`, `ConditionBuilder`, `ToolSelector`, `StructuredOutputEditor` and `HeadingRuleEditor`, `ChecklistPanel`, `VersionsPanel`, `useDraftSync`, `CanvasEditor` | the same folder |
+| `AgentEditorPage` at `/agents/:agentId`, `PipelineEditorPage` at `/pipelines/:pipelineId`; the agents' and pipelines' API hooks | `src/features/agents`, `src/features/pipelines`, `src/api` |
+| The node catalogue's `inputs`, `configuredOutputs` and `configuredValues`; the OpenAPI description and both clients | `src/Modules/Agents`, `openapi`, `src/Clients` |
+| `@xyflow/react` 13.0.3 and `@dagrejs/dagre` 3.1.3 in the web client, as pinned; the third-party notices | `src/Web/prismrag-web/package.json`, `THIRD-PARTY-NOTICES.md` |
+| Design 08 section 4.3; the plan; the traceability matrix | `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests`, `VariablePickerTests`, `DraftSyncTests`, `ChecklistPanelTests`, `VersionsPanelTests` (Vitest): 64 pass; `CanvasEditingTests` (2), `CanvasPerformanceTests`, `CanvasAccessibilityTests` (UI): 4 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_615 |
+
+**Found on the way.** The canvas was first drawn with an empty store and the draft loaded after, so the graph library fitted the view to no nodes and, rendering the visible ones only, showed a few of a hundred: opening one took eight seconds. The canvas is now drawn once the draft is in the store, and a hundred nodes open well within two. In jsdom the minimap's scale is not a number and it renders without end; the unit tests leave it out, and the browser journeys show it. A removed node or edge came back at the end of the list on undo, which changed the order of the document; it now comes back where it stood.
 
 ### WP-6.14 — Chat attachments and assistant publishing
 
@@ -2713,3 +2733,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.14 | (not in the plan) | An embed token admits the platform's own origin as well as its allowed ones, and the public page is sent with `frame-ancestors` set to the token's allowed origins | The widget's frame calls the API from the platform's origin, not the embedding page's; the browser keeps the frame to the allowed pages |
 | 2026-12-02 | 6.14 | Widget loader built as a separate library bundle | A plain script, `public/embed/v1.js`, copied into the build as it is | It has no dependencies and no build step to gain from; it is served without a content hash at a stable address |
 | 2026-12-02 | 6.14 | `AssistantPublishSettings`; `FeedbackExportQuery` | `AssistantPublishing` with `AssistantPublishSettingsDto` (`assistants.is_public`); `FeedbackExport` and `GET /assistants/{id}/feedback:export` | Services, as the webhooks' and the pipelines' are |
+| 2026-12-02 | 6.15 | Typed handles with connection validation (type mismatch, a second edge into a single-input handle) | The node catalogue's items carry each type's `inputs` (with `allowsMultiple`), `configuredOutputs` and `configuredValues`, which the catalogue route did not return; a type that declares no input takes any value and any number of edges | The canvas draws a handle per port a node has, including a Switch's cases, and checks a connection before making it; it needs the descriptor's ports to do either |
+| 2026-12-02 | 6.15 | `useDraftSync`: autosave with the entity tag, conflict prompt | A pipeline's draft is saved without an entity tag, the last save winning; the conflict prompt applies to an agent's draft, which carries the agent's | A pipeline row has no concurrency token (WP-6.13); giving it one is a migration of its own |
+| 2026-12-02 | 6.15 | (not in the plan) | The palette's Add connects the new node from the node in focus, by its default port, unless the person unticks it | The keyboard's way to build a chain of nodes: add, add, add, each after the last |
+| 2026-12-02 | 6.15 | `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests`, `VariablePickerTests`, `DraftSyncTests`, `ChecklistPanelTests`, `VersionsPanelTests` | The Vitest files `CanvasState.test.ts`, `canvasSerializer.test.ts`, `FlowCanvas.test.tsx`, `NodePalette.test.tsx`, `NodeConfigPanel.test.tsx`, `VariablePicker.test.tsx`, `DraftSync.test.ts` and `Panels.test.tsx` (the checklist and versions panels) under `src/canvas`; the browser journeys in `CanvasJourneyTests.cs` | The web client's tests are named after what they test, as its other tests are |
+| 2026-12-02 | 6.15 | Container header (WP-0.8 report, section 6.2) | Children keep `extent: 'parent'`, and the store keeps each child below the header when it is added, moved or dragged | One rule in the store, which the keyboard's moves and the pointer's drags both pass through |

@@ -530,20 +530,21 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | `FlowCanvas` | The graph surface: custom node and edge types, typed handles with connection validation, parent nodes for containers with child confinement, selection, pan/zoom, minimap, zoom to fit, automatic layout through `@dagrejs/dagre`, keyboard operation (arrow-key focus, keyboard connect mode, delete, duplicate) |
 | `canvasStore` (Zustand) | Canvas document (nodes, edges, variables, layout) as the single source of truth; selection; clipboard; patch-based undo/redo; dirty tracking; narrow selectors so that dragging one node re-renders only that node and its edges |
 | `canvasSerializer` | Store ↔ server canvas document (`schemaVersion`, nodes, edges, variables, layout); stable node ids; round-trip without loss |
-| `NodePalette` | Catalogue-driven; contextual add menu from an output handle offering only valid node types; pipeline cardinality rules |
+| `NodePalette` | Catalogue-driven; contextual add menu from an output handle offering only valid node types; pipeline cardinality rules; a node added from the palette follows the node in focus, connected from it, unless the person unticks it |
 | `NodeCard` components | Generated from `NodeDescriptor`; custom cards for agent, switch, categorize and container nodes; memoised |
 | `NodeConfigPanel` | `SchemaForm` with UI hints; custom panels: prompt editor with variable picker, condition builder, tool selector (catalogue + MCP), structured-output schema editor, heading-rule editor (pipelines) |
 | `VariablePicker` | `/` and `{{` triggers; scoped, type-filtered suggestions |
 | `ChecklistPanel` | Server validation results; click to focus node |
-| `useDraftSync` | Debounced autosave with entity tag; conflict resolution prompt; edits queued while offline |
+| `useDraftSync` | Debounced autosave with entity tag; conflict resolution prompt; edits queued while offline. A pipeline's draft has no entity tag (WP-6.13), so the last save wins there |
 | `VersionsPanel` | List, view, restore, publish with notes and diff summary |
 | `AgentEditorPage`, `PipelineEditorPage` | Compose the above |
+| `NodeCatalogItem` (Agents contracts) | Also carries each type's `inputs`, `configuredOutputs` and `configuredValues`, from which the canvas draws the handles of a node and checks a connection |
 
 **Tests**
 
 | Project | Test class | Tier | Cases |
 |---|---|---|---|
-| `prismrag-web` (Vitest) | `CanvasStateTests` | Unit | add, connect, delete, duplicate · undo and redo restore exact documents · copy/paste remaps ids · container membership maintained · invalid connection (type mismatch, second edge into a single-input handle, cycle outside a loop) rejected |
+| `prismrag-web` (Vitest, `src/canvas`) | `CanvasStateTests` (`CanvasState.test.ts`) | Unit | add, connect, delete, duplicate · undo and redo restore exact documents · copy/paste remaps ids · container membership maintained · invalid connection (type mismatch, second edge into a single-input handle, cycle outside a loop) rejected |
 | | `CanvasSerializerTests` | Unit | store → document → store round-trip is lossless for every fixture canvas · node ids stable · layout kept separate from semantics · unknown node type preserved, not dropped |
 | | `FlowCanvasTests` | Unit | custom node renders handles from the descriptor · keyboard connect mode creates an edge · delete key removes the selection · child node cannot leave its parent · dragging one node does not re-render others (render-count probe) |
 | | `NodePaletteTests` | Unit | contextual menu offers only valid types · second Parser not offered in a pipeline |

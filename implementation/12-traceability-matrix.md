@@ -142,10 +142,10 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
 | FR-CHAT-021 | 4.8, 4.10 | `CompletionEventProjectorTests` (the output sanitizer), `PromptInjectionBaselineTests`, `MarkdownViewTests`, `ChatStoreTests` |
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
-| FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests` |
+| FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests`, `CanvasAccessibilityTests`, `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests` |
 | FR-AGT-002 | 6.3, 6.17 | `CatalogTests`, `AgentCommandsTests`, `AgentTemplatesSeedTests`, `TemplateRegressionTests` |
 | FR-AGT-003 | 6.1, 6.15 | `ReferenceValidatorTests`, `VariableStoreTests`, `ReferenceParserTests`, `ReferenceResolverTests`, `TemplateRendererTests`, `SecretHandlingTests`, `VariablePickerTests` |
-| FR-AGT-004…007 | 6.3 | `AgentTests`, `AgentCommandsTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests` |
+| FR-AGT-004…007 | 6.3, 6.15 | `AgentTests`, `AgentCommandsTests`, `DraftTests`, `PublishTests`, `ImportExportTests`, `SharingTests`; the editor's `DraftSyncTests`, `ChecklistPanelTests`, `VersionsPanelTests` |
 | FR-AGT-010, 013…015, 023, 026, 027 | 6.5 (6.1: conditions) | `ConditionEvaluatorTests`, `BeginNodeTests`, `MessageNodeTests`, `AwaitResponseNodeTests`, `SwitchNodeTests`, `TextNodeTests`, `VariableAssignerNodeTests`, `VariableAggregatorNodeTests`, `FlowIntegrationTests` |
 | FR-AGT-011, 012, 016, 056 | 6.6 | `AgentNodeExecutorTests`, `RetrievalNodeTests`, `CategorizeNodeTests`, `LongSessionCompactionTests`, `CompactionSelectorTests`, `SubAgentBinderTests`, `AgentNodeCassetteTests` |
 | FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `IterationExecutorTests`, `LoopNodeTests`, `ParallelNodeTests`, `ContainerGoldenGraphs` |
@@ -209,7 +209,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PERF-011 | 5.3 | `PdfLayoutThroughputBench` |
 | NFR-PERF-012 | 3.2 | `StreamingUploadMemoryTests` |
 | NFR-PERF-013 | 2.3, 9.9 | `RateLimitingChatClientTests`, load scenario *Ingestion backlog* |
-| NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests` |
+| NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests`; the render-count probe of `FlowCanvasTests` |
 | NFR-PERF-021 | 9.9 | Browser load measurement in the UI performance run |
 | NFR-PERF-022 | 5.12 | `ViewerPerformanceTests` |
 | NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | Load scenarios *Horizontal scale*, *Fairness*, *Burst*, *Streams* |

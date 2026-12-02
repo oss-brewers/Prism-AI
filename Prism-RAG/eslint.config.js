@@ -73,6 +73,16 @@ export default defineConfig(
     },
   },
 
+  // The canvas is one focusable element with the application role that handles its own keys: the editor owns the
+  // keyboard (WP-0.8 report, section 5.2), and jsx-a11y counts the role as non-interactive.
+  {
+    files: [`${webApp}/src/canvas/FlowCanvas.tsx`],
+    rules: {
+      'jsx-a11y/no-noninteractive-element-interactions': 'off',
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['application'] }],
+    },
+  },
+
   // The TypeScript API client: the one place that talks to the network.
   {
     files: [`${apiClient}/src/**/*.ts`],
