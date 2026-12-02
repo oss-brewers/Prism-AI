@@ -163,7 +163,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In progress | 2026-12-02 |  |  |
-| 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | Not started |  |  |  |
+| 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In progress | 2026-12-02 |  |  |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.13 — Custom ingestion pipelines
+
+**State on 2026-12-02:** complete; waits for WP-6.3, which waits for WP-6.2. A workspace builds ingestion pipelines on the canvas, checks and publishes them as immutable numbered versions, tests a draft or a version on a sample file without touching a dataset, exports and imports them, and pins a dataset to a published version it may read.
+
+| Delivered | Where |
+|---|---|
+| `IngestionPipeline` and `IngestionPipelineVersion`, tables `pipelines` and `pipeline_versions` with row-level security, migration `Pipelines` | `src/Modules/Ingestion/Domain`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `Pipelines`, `PipelineCanvas` (checklist with the models the nodes name), `PipelineRefResolver`, `PipelineVersionDirectory`; the routes `/pipelines…` | `src/Modules/Ingestion/Application`, `src/Modules/Ingestion/Endpoints` |
+| `PipelineTestRuns`, `PipelineTestCanvases`, `PipelineTestSample`: Begin given the sample, a sink Indexer, the outputs read back, the run's blobs removed | `src/Modules/Ingestion` |
+| `TitleChunkerNodeFactory`; the chunker-after-chunker rule of the validator | `src/Modules/Ingestion/Pipeline`, `src/BuildingBlocks/PrismRag.AI/Canvas` |
+| `IPipelineVersionDirectory` and `pipelineVersionId` on creating and updating a dataset; `PipelineDefinitionSource.ResolveAsync` and `BuiltInPipelineResolver.Custom` for a pinned version's runs | `src/Modules/Knowledge`, `src/Modules/Ingestion` |
+| The OpenAPI description and both clients; the isolation seeders of `pipelines` and `pipeline_versions` and the matrix of the routes; design 02 section 2 and design 05 section 3; the plan; the traceability matrix | `openapi`, `src/Clients`, `tests/PrismRag.Security.Tests`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PipelineTests`, `PipelineValidationTests` (Unit): 8 pass; `PipelineEndpointTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests` (Component): 6 pass; `CustomPipelineEndToEndTests` (Integration): 1 passes |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_613 |
+
+**Found on the way.** The worker hashed the canvas of the template's built-in pipeline while the definition source found the pinned version's, and the run service refused the run; both now resolve the canvas through `PipelineDefinitionSource.ResolveAsync`.
 
 ### WP-6.12 — OpenAI-compatible API for agents and raw models
 
@@ -2663,3 +2683,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.12 | (not in the plan) | An agent through the OpenAI-compatible API needs the key scope `agents:run` as well as `chat:use`; `/models` lists no agent for a key without it; an agent with no published version is answered as one that is not there | As the run routes ask of a key; the OpenAI clients read a missing model as 404 |
 | 2026-12-02 | 6.12 | `EmbeddingsEndpointTests`: key scope required | The embeddings route takes the scope `chat:use`, as the other OpenAI-compatible routes do; `encoding_format: "base64"` is answered, as the official clients ask for it by default | Embedding is a use of a model, as a chat is |
 | 2026-12-02 | 6.12 | `AgentCompletionAdapterTests` in `PrismRag.Api.Tests/OpenAICompat` | In `PrismRag.Agents.Tests`, whose host has the scripted nodes (`test.say`, `test.ask`); the official client's test of an agent stays in `PrismRag.Api.Tests`, with an agent of the built-in Message node | A run that waits needs a node that asks |
+| 2026-12-02 | 6.13 | `Pipeline` (aggregate) → `PipelineVersion` | `IngestionPipeline` → `IngestionPipelineVersion`, tables `pipelines` and `pipeline_versions` | `PrismRag.Ingestion.Pipeline` is the namespace of the pipeline nodes (design 05, section 3); a type of the same name in the module would be read as the namespace |
+| 2026-12-02 | 6.13 | `Dataset` update (Knowledge): parsing mode may reference a `PipelineVersionId` | `pipelineVersionId` on creating and updating a dataset, checked through `IPipelineVersionDirectory`, a port of the Knowledge contracts that the Ingestion module implements; the empty id unpins, and a change of template keeps the pin | Knowledge may not depend on Ingestion, which depends on it (design 01, the module graph) |
+| 2026-12-02 | 6.13 | `PipelineTestRunService`: per-stage outputs from temporary blobs; temporary blobs expire | `PipelineTestRuns`: the outputs are read from the stage results of the run, under a document id of the sample's own, and the sample, the results and the hand-off are removed when the run ends | Nothing is left to expire; a run that a crash cuts short leaves its blobs under a document id no dataset has |
+| 2026-12-02 | 6.13 | (not in the plan) | `TitleChunkerNodeFactory`: the node type `chunker.title`, which the validator knew and no factory made | The plan's end-to-end pipeline has a Title chunker |
+| 2026-12-02 | 6.13 | Commands and queries … (same shapes as agents) | A service, `Pipelines`, as the webhooks of WP-6.11; a draft is saved without `If-Match` | One editor of a pipeline at a time is the case the canvas editor of WP-6.15 serves; it may add the entity tag |

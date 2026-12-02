@@ -81,6 +81,12 @@ internal sealed record StageHandoff
 
     public IReadOnlyList<StageWarning> Warnings { get; init; } = [];
 
+    /// <summary>
+    /// A test run of a pipeline (FR-ING-031): the document stands in for a sample, and the Indexer writes nothing to a
+    /// dataset; it leaves this hand-off where the test run reads the stages' outputs back.
+    /// </summary>
+    public bool Test { get; init; }
+
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
     /// <summary>The hand-off of the workflow, as the stage before left it.</summary>
@@ -407,6 +413,20 @@ internal static class BuiltInPipelineResolver
         return settings;
     }
 
+    /// <summary>
+    /// A custom pipeline's canvas (FR-DS-006): each node keeps the settings it was published with, and a node that has
+    /// none takes the dataset's, as a built-in pipeline's node does.
+    /// </summary>
+    public static CanvasDocument Custom(CanvasDocument document, EffectiveConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(configuration);
+        return document with
+        {
+            Nodes = [.. document.Nodes.Select(node => node.Config.ValueKind == JsonValueKind.Object && node.Config.EnumerateObject().Any() ? node : node with { Config = Settings(node.Type, configuration.Mode) ?? node.Config })],
+        };
+    }
+
     private static JsonElement? Settings(string nodeType, ParsingMode mode)
     {
         JsonObject? settings = nodeType switch
@@ -422,5 +442,46 @@ internal static class BuiltInPipelineResolver
             _ => null,
         };
         return settings is null ? null : JsonSerializer.SerializeToElement(settings);
+    }
+}
+
+/// <summary>
+/// The sample of a test run of a pipeline (FR-ING-031): stored under a document id of its own that no dataset has, so that
+/// every stage result the run makes is under that id and goes with it; the Indexer leaves the hand-off beside the sample.
+/// </summary>
+internal static class PipelineTestSample
+{
+    /// <summary>How hand-offs are written for the test run to read.</summary>
+    public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
+
+    /// <summary>The prefix of the temporary blobs of a test run: <c>pipeline-test-{document}-</c>.</summary>
+    public static string Prefix(DocumentId document) => $"pipeline-test-{document}-";
+
+    /// <summary>The sample's file: <c>tmp/pipeline-test-{document}-sample-{name}</c>.</summary>
+    public static BlobKey SampleKey(WorkspaceId workspace, DocumentId document, string fileName) =>
+        BlobKey.Temporary(workspace, Prefix(document) + "sample-" + fileName);
+
+    /// <summary>The hand-off the sink Indexer leaves: <c>tmp/pipeline-test-{document}-handoff.json</c>.</summary>
+    public static BlobKey HandoffKey(WorkspaceId workspace, DocumentId document) =>
+        BlobKey.Temporary(workspace, Prefix(document) + "handoff.json");
+
+    /// <summary>The hand-off Begin leaves for a sample described by a test run's input.</summary>
+    public static StageHandoff Read(JsonElement sample, DateTimeOffset now)
+    {
+        string Text(string name) => sample.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : throw new PermanentPortException($"The test run's sample has no {name}.");
+        return new StageHandoff
+        {
+            Document = DocumentId.Parse(Text("document")),
+            Generation = 1,
+            ConfigHash = "test",
+            Source = Text("source"),
+            FileName = Text("fileName"),
+            MediaType = Text("mediaType"),
+            SizeBytes = sample.TryGetProperty("sizeBytes", out var size) && size.ValueKind == JsonValueKind.Number ? size.GetInt64() : 0,
+            ContentHash = Text("contentHash"),
+            StartedAt = now,
+            Trigger = "test",
+            Test = true,
+        };
     }
 }

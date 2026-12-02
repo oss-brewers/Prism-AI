@@ -9,7 +9,7 @@ Each module in `01-architecture-overview.md` section 6 is a bounded context that
 | **Identity** | `User`; `Workspace` → `Membership`, `Invitation`; `ApiKey`; `EmbedToken` | One personal workspace per user. A workspace always has exactly one owner. Key and token secrets exist only as hashes. |
 | **Models** | `ProviderInstance` → `InstanceModel`; `DefaultModels`; `ModelGroup` → members | Instance name unique per workspace and provider. A default model must be enabled and have the capability. |
 | **Knowledge** | `Dataset`; `Document` → `DocumentGeneration`; `Folder`; `File`; `Blob`; `TagSet` | Dataset name unique per owner. A document has at most one active generation. A blob is deleted only at reference count zero. The embedding model is immutable while incompatible chunks exist. |
-| **Ingestion** | `Pipeline` → `PipelineVersion`; `IngestionRun` → `StageRun` | Published versions are immutable. At most one non-terminal run per document. |
+| **Ingestion** | `IngestionPipeline` → `IngestionPipelineVersion`; `IngestionRun` → `StageRun` | Published versions are immutable. At most one non-terminal run per document. |
 | **Compilation** | `TemplateGroup` → `Template`; `Artifact`; `CompileBacklogItem` | Artifact identity is (dataset, kind, slug). Manual edits are flagged and survive unrelated compiles. |
 | **Retrieval** | `EvaluationSet` → `EvaluationCase`; `EvaluationRun` | Stateless services otherwise. |
 | **Conversations** | `Assistant`; `Conversation` → `Message` → `Reference`, `Feedback`; `SearchApp` | Messages are append-only except deletion of a whole exchange. |

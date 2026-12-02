@@ -72,6 +72,13 @@ internal sealed class BeginNodeFactory() : PipelineNodeFactory(PipelineNodeTypes
         {
             var context = execution.Context;
             var input = await context.ReadStateAsync<JsonElement>(RunInputExecutor.StateKey, RunInputExecutor.StateScope, cancellationToken).ConfigureAwait(false);
+            if (input.ValueKind == JsonValueKind.Object && input.TryGetProperty("test", out var sample) && sample.ValueKind == JsonValueKind.Object)
+            {
+                // A test run's sample is no document of a dataset: nothing of a dataset is touched (FR-ING-031).
+                await PipelineTestSample.Read(sample, (services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow()).WriteAsync(context, cancellationToken).ConfigureAwait(false);
+                return NodeResult.Default;
+            }
+
             if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("document", out var documentValue) || !DocumentId.TryParse(documentValue.GetString(), out var documentId))
             {
                 throw new PermanentPortException("The run names no document to ingest.");
@@ -244,8 +251,21 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
 /// name, and stores the chunks as JSON lines; chunks of the same parsed document, chunker and settings are reused. The
 /// counts and the chunker's warnings go on in the hand-off.
 /// </summary>
-internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.TokenChunker, "Token chunker", NodeCategory.Ingestion, PipelineNodeSchemas.Chunker)
+internal class ChunkerNodeFactory : PipelineNodeFactory
 {
+    private readonly string _defaultChunker;
+
+    public ChunkerNodeFactory()
+        : this(PipelineNodeTypes.TokenChunker, "Token chunker", "token")
+    {
+    }
+
+    protected ChunkerNodeFactory(string typeId, string displayName, string defaultChunker)
+        : base(typeId, displayName, NodeCategory.Ingestion, PipelineNodeSchemas.Chunker)
+    {
+        _defaultChunker = defaultChunker;
+    }
+
     /// <summary>The file name of the chunks' stage result.</summary>
     public const string ResultName = "chunks.jsonl";
 
@@ -255,7 +275,7 @@ internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(context);
-        return new ChunkerExecutor(context.ExecutorId, node, context.Services);
+        return new ChunkerExecutor(context.ExecutorId, node, context.Services, _defaultChunker);
     }
 
     /// <summary>The chunks of a stage result.</summary>
@@ -268,7 +288,7 @@ internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
         }
     }
 
-    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
+    private sealed class ChunkerExecutor(string executorId, NodeDefinition node, IServiceProvider services, string defaultChunker) : NodeExecutor(executorId, node.Id, timeProvider: services.GetService<TimeProvider>())
     {
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
@@ -281,7 +301,7 @@ internal sealed class ChunkerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
             var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
             var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
-            var chunkerId = Text(node.Config, "chunker") ?? "token";
+            var chunkerId = Text(node.Config, "chunker") ?? defaultChunker;
             var chunker = services.GetServices<IChunker>().FirstOrDefault(candidate => candidate.Descriptor.Id == chunkerId)
                 ?? throw new PermanentPortException($"There is no chunker '{chunkerId}'.");
             var settings = Settings(node.Config);
@@ -385,6 +405,15 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
             await using var scope = services.CreateAsyncScope();
             var provider = scope.ServiceProvider;
+            if (handoff.Test)
+            {
+                // A test run's Indexer is a sink: it leaves the hand-off for the test run to read the outputs from, and indexes nothing.
+                var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
+                using var written = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(handoff, PipelineTestSample.Json));
+                await provider.GetRequiredService<IBlobStore>().PutAsync(PipelineTestSample.HandoffKey(workspace, handoff.Document), written, new BlobPutOptions { ContentType = "application/json" }, cancellationToken).ConfigureAwait(false);
+                return NodeResult.Default;
+            }
+
             var lifecycle = provider.GetRequiredService<IDocumentLifecycle>();
             var document = await lifecycle.IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
                 ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
@@ -460,3 +489,6 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
         }
     }
 }
+
+/// <summary>The Title chunker stage (design document 05, section 8.2): the chunker stage with the title chunker unless its settings name another.</summary>
+internal sealed class TitleChunkerNodeFactory() : ChunkerNodeFactory(PipelineNodeTypes.TitleChunker, "Title chunker", "title");

@@ -754,6 +754,45 @@ internal sealed class McpServerSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>Pipelines for the security tests (Ingestion).</summary>
+internal static class PipelineSeeds
+{
+    public static async Task<(string Id, string Name)> PipelineAsync(Caller creator, WorkspaceId workspace, string sharing = "private")
+    {
+        var name = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/pipelines", new { name, sharingScope = sharing }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
+    }
+}
+
+/// <summary>A pipeline of the workspace (Ingestion), reached at <c>/api/v1/pipelines/{pipelineId}</c>; its name is the secret.</summary>
+internal sealed class PipelineSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionPipeline, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await PipelineSeeds.PipelineAsync(owner, workspace);
+        return new IsolationSeed(name, "pipelineId", id);
+    }
+}
+
+/// <summary>A published version of a pipeline of the workspace (Ingestion); its notes are the secret.</summary>
+internal sealed class PipelineVersionSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Ingestion.Domain.IngestionPipelineVersion, PrismRag.Ingestion", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (pipeline, _) = await PipelineSeeds.PipelineAsync(owner, workspace);
+        var notes = $"notes-{IdFactory.System.NewGuid():N}";
+        using var published = await owner.SendAsync(HttpMethod.Post, $"/api/v1/pipelines/{pipeline}:publish", new { notes }, workspace);
+        published.StatusCode.Should().Be(HttpStatusCode.Created, await published.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return new IsolationSeed(notes);
+    }
+}
+
 /// <summary>A webhook of an agent of the workspace (Agents); the name of its token header is the secret.</summary>
 internal sealed class AgentWebhookSeeder : IIsolationSeeder
 {
@@ -790,7 +829,7 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

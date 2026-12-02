@@ -141,8 +141,6 @@ PrismRag.Knowledge.Contracts.CreateDatasetRequest
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.CreateDatasetRequest!
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Chunker.init -> void
-PrismRag.Knowledge.Contracts.CreateDatasetRequest.CreateDatasetRequest(string! Name, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null, PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment = null) -> void
-PrismRag.Knowledge.Contracts.CreateDatasetRequest.Deconstruct(out string! Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer, out PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment) -> void
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Description.get -> string?
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.Description.init -> void
 PrismRag.Knowledge.Contracts.CreateDatasetRequest.EmbeddingModel.get -> string?
@@ -936,7 +934,6 @@ PrismRag.Knowledge.Contracts.UpdateDatasetRequest
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.UpdateDatasetRequest!
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Chunker.get -> PrismRag.Knowledge.Contracts.ChunkerSettings?
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Chunker.init -> void
-PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Deconstruct(out string? Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer, out PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment) -> void
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Description.get -> string?
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Description.init -> void
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.EmbeddingModel.get -> string?
@@ -958,7 +955,6 @@ PrismRag.Knowledge.Contracts.UpdateDatasetRequest.SharingScope.get -> string?
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.SharingScope.init -> void
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Template.get -> string?
 PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Template.init -> void
-PrismRag.Knowledge.Contracts.UpdateDatasetRequest.UpdateDatasetRequest(string? Name = null, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null, PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment = null) -> void
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest.<Clone>$() -> PrismRag.Knowledge.Contracts.UpdateDocumentRequest!
 PrismRag.Knowledge.Contracts.UpdateDocumentRequest.Deconstruct(out string? Name, out bool? Enabled, out PrismRag.Knowledge.Contracts.ParserSettings? Overrides) -> void
@@ -1393,3 +1389,14 @@ static PrismRag.Knowledge.Contracts.UploadSessionDto.operator ==(PrismRag.Knowle
 static PrismRag.Knowledge.Contracts.VisionSettings.operator !=(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
 static PrismRag.Knowledge.Contracts.VisionSettings.operator ==(PrismRag.Knowledge.Contracts.VisionSettings? left, PrismRag.Knowledge.Contracts.VisionSettings? right) -> bool
 PrismRag.Knowledge.Contracts.IDatasetCatalog.ReadableByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Knowledge.Contracts.SearchableDataset!>!>!
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.CreateDatasetRequest(string! Name, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null, PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment = null, System.Guid? PipelineVersionId = null) -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.Deconstruct(out string! Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer, out PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment, out System.Guid? PipelineVersionId) -> void
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.PipelineVersionId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.CreateDatasetRequest.PipelineVersionId.init -> void
+PrismRag.Knowledge.Contracts.IPipelineVersionDirectory
+PrismRag.Knowledge.Contracts.IPipelineVersionDirectory.SelectableAsync(System.Guid versionId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.Deconstruct(out string? Name, out string? Description, out string? Language, out string? SharingScope, out string? EmbeddingModel, out int? Priority, out string? Template, out PrismRag.Knowledge.Contracts.ParserSettings? Parser, out PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker, out PrismRag.Knowledge.Contracts.IndexerSettings? Indexer, out PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment, out System.Guid? PipelineVersionId) -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.PipelineVersionId.get -> System.Guid?
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.PipelineVersionId.init -> void
+PrismRag.Knowledge.Contracts.UpdateDatasetRequest.UpdateDatasetRequest(string? Name = null, string? Description = null, string? Language = null, string? SharingScope = null, string? EmbeddingModel = null, int? Priority = null, string? Template = null, PrismRag.Knowledge.Contracts.ParserSettings? Parser = null, PrismRag.Knowledge.Contracts.ChunkerSettings? Chunker = null, PrismRag.Knowledge.Contracts.IndexerSettings? Indexer = null, PrismRag.Knowledge.Contracts.EnrichmentSettings? Enrichment = null, System.Guid? PipelineVersionId = null) -> void
+const PrismRag.Knowledge.Contracts.KnowledgeErrors.PipelineVersionNotFound = "dataset.pipeline_version_not_found" -> string!

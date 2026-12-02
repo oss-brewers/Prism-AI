@@ -266,7 +266,7 @@ public sealed class IngestionEventProjectorTests
     public async Task A_definition_that_is_not_an_ingestion_runs__is_not_found(string definition)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
-        var source = new PipelineDefinitionSource(new BuiltInPipelineCatalog(), services.GetRequiredService<IServiceScopeFactory>());
+        var source = new PipelineDefinitionSource(new BuiltInPipelineCatalog(), services.GetRequiredService<IServiceScopeFactory>(), new PipelineTestCanvases(TimeProvider.System));
 
         (await source.FindAsync(new WorkflowRef(definition, "hash", RunKind.Pipeline), WorkspaceId.New(), TestContext.Current.CancellationToken)).Should().BeNull();
         source.Kind.Should().Be(RunKind.Pipeline);

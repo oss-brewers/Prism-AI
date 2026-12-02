@@ -42,6 +42,7 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, BeginNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ParserNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, ChunkerNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TitleChunkerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TransformerNodeFactory>());
         // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
@@ -81,6 +82,14 @@ public static class IngestionModule
         services.AddSetting(IngestionSettings.LogRetentionDays);
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<IngestionEndpointModule>();
+
+        // Custom pipelines (WP-6.13): their drafts, versions and test runs, and the versions datasets pin.
+        services.AddScoped<Pipelines>();
+        services.AddScoped<PipelineTestRuns>();
+        services.TryAddSingleton<PipelineTestCanvases>();
+        services.AddScoped<IResourceRefResolver, PipelineRefResolver>();
+        services.AddScoped<PrismRag.Knowledge.Contracts.IPipelineVersionDirectory, PipelineVersionDirectory>();
+        services.AddEndpointModule<PipelineEndpointModule>();
         return services;
     }
 }

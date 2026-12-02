@@ -298,8 +298,11 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
             await using var scope = services.CreateAsyncScope();
             var provider = scope.ServiceProvider;
             var workspace = WorkspaceScope.CurrentWorkspace!.Value;
-            var document = await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
-                ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
+            // A test run's sample belongs to no dataset (FR-ING-031).
+            var dataset = handoff.Test
+                ? default
+                : (await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
+                    ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.")).Dataset;
             var models = provider.GetRequiredService<IModelResolver>();
             var cache = provider.GetRequiredService<IEnrichmentCache>();
             var enrichers = provider.GetServices<IChunkEnricher>().ToList();
@@ -330,7 +333,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
                     {
                     }
 
-                    using var enrichment = new IngestionEnrichmentContext(workspace, document.Dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
+                    using var enrichment = new IngestionEnrichmentContext(workspace, dataset, handoff.Document, handoff.FileName, handoff.StartedAt ?? DateTimeOffset.UnixEpoch, id, model?.ToString() ?? "default", settings, chat, cache);
                     if (enricher.Descriptor.WholeDocument)
                     {
                         await enricher.EnrichAsync(enrichment, targets, cancellationToken).ConfigureAwait(false);

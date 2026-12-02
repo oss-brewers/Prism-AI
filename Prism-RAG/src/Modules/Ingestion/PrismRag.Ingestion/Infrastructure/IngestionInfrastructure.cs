@@ -51,6 +51,10 @@ internal sealed class IngestionDbContext(DbContextOptions<IngestionDbContext> op
 
     public DbSet<IngestionMessage> Messages => Set<IngestionMessage>();
 
+    public DbSet<IngestionPipeline> Pipelines => Set<IngestionPipeline>();
+
+    public DbSet<IngestionPipelineVersion> PipelineVersions => Set<IngestionPipelineVersion>();
+
     /// <summary>The next version of a run's change.</summary>
     public async Task<long> NextVersionAsync(CancellationToken cancellationToken) =>
         (await Database.SqlQueryRaw<long>($"SELECT nextval('{ProgressSequence}') AS \"Value\"").ToListAsync(cancellationToken).ConfigureAwait(false))[0];

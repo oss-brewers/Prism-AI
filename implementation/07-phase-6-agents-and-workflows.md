@@ -463,19 +463,22 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Type | Responsibility |
 |---|---|
-| `Pipeline` (aggregate, `IShareable`) → `PipelineVersion` | Draft, checklist, publish immutable versions, sharing scope |
-| Commands and queries | Create, save draft, validate, publish, list versions, export, import (same shapes as agents) |
-| `PipelineTestRunService` | Runs a draft or version on an uploaded sample with a sink Indexer; returns per-stage outputs (parsed blocks, chunks, enrichment) from temporary blobs; no dataset writes |
-| `Dataset` update (Knowledge) | Parsing mode may reference a `PipelineVersionId`; pinned until changed |
-| Endpoints | `/pipelines…` (CRUD, draft, validate, publish, versions, export, import), `POST /pipelines/{id}:test` (SSE with stage events), `GET /pipelines?type=builtin` |
+| `IngestionPipeline` (aggregate, `IShareable`) → `IngestionPipelineVersion`; tables `pipelines`, `pipeline_versions` with row-level security | Draft, checklist, publish immutable numbered versions, sharing scope; a deleted pipeline keeps its versions for the datasets that pin them |
+| `Pipelines` (service), `PipelineCanvas`, `PipelineRefResolver` | Create, save draft, validate, publish, list versions, export, import (same shapes as agents); the checklist adds every model the nodes name that the workspace cannot use |
+| `PipelineTestRuns`, `PipelineTestCanvases`, `PipelineTestSample` | Runs a draft or version on an uploaded sample with Begin given the sample and a sink Indexer; returns per-stage outputs (parsed blocks, chunks, enrichment) read from the run's stage results; removes the sample, the results and the hand-off when the run ends; no dataset writes |
+| `TitleChunkerNodeFactory` | The node type `chunker.title`: the chunker stage with the title chunker |
+| `IPipelineVersionDirectory` (Knowledge contracts), `PipelineVersionDirectory` (Ingestion); `Dataset` update (Knowledge) | Parsing mode may reference a `PipelineVersionId` (`pipelineVersionId` on create and update; the empty id unpins); only a published version of a pipeline the caller may read is selectable; pinned until changed |
+| `BuiltInPipelineCatalog.RefFor`, `PipelineDefinitionSource`, `BuiltInPipelineResolver.Custom` | A pinned version runs as `pipeline:{versionId}`; its nodes keep their settings, and a node without settings takes the dataset's |
+| Endpoints | `/pipelines…` (CRUD, draft, validate, publish, versions, export, import), `POST /pipelines/{id}:test?name=…&version=…` (the sample as the body; SSE with stage events and a final `test.completed`), `GET /pipelines?type=builtin` |
 
 **Tests** — `PrismRag.Ingestion.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `PipelineTests` | Unit | publish requires an empty error checklist · versions immutable |
-| `PipelineValidationTests` | Unit | cardinality rules as checklist items · chunker-to-chunker connection rejected |
-| `PipelineTestRunTests` | Component | stage outputs returned · index unchanged (record count equal before and after) · temporary blobs expire |
+| `PipelineValidationTests` | Unit | cardinality rules as checklist items · chunker-to-chunker connection rejected · a custom pipeline's node settings kept |
+| `PipelineEndpointTests` | Component | create, edit, validate, publish, list, export, import, delete · import reports missing models and node types |
+| `PipelineTestRunTests` | Component | stage outputs returned · index unchanged (record count equal before and after) · temporary blobs removed when the run ends · a version tested · a draft with errors refused |
 | `DatasetPipelinePinningTests` | Component | dataset keeps using the pinned version after a new publish · only published versions selectable · shared pipeline selectable by members |
 | `CustomPipelineEndToEndTests` | Integration | Begin → Parser → Title chunker → Transformer → Indexer on a fixture document |
 

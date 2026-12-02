@@ -117,7 +117,9 @@ internal sealed record StageHandoff
 
 **Built-in pipelines.** One per template (`general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`), stored as embedded canvas documents whose node configuration is filled from the dataset's parsing settings by `BuiltInPipelineResolver`. They are read-only and versioned with the product. `general` and `one` arrive first (WP-3.11); each of the others arrives with its chunker. A pipeline run's definition is named by its ingestion run (`ingestion:{runId}`), so that any replica resolves it again from the database.
 
-**Test runs.** A test run executes the same workflow with an `Indexer` replaced by a sink that writes stage outputs to temporary blobs and returns them to the caller; nothing touches the dataset (FR-ING-031).
+**Custom pipelines.** A workspace builds its own pipelines on the canvas (`IngestionPipeline`, table `pipelines`), and publishes them as immutable numbered versions (`pipeline_versions`). A dataset's parsing mode pins a version by its id (FR-DS-006): the Knowledge module asks `IPipelineVersionDirectory`, which the Ingestion module implements, whether the caller may select it, and its runs name the pipeline `pipeline:{versionId}`. The version's nodes keep the settings they were published with; a node without settings takes the dataset's, as a built-in pipeline's node does.
+
+**Test runs.** A test run executes the same workflow on a sample file, its canvas kept in memory for an hour under `pipeline-test:{hash}`: Begin is given the sample instead of a document, under a document id no dataset has, and the `Indexer` is a sink that leaves the hand-off in a temporary blob instead of writing records. The stages' outputs (the parsed blocks, the chunks, the enrichment) are read back from the stage results the run made and returned to the caller, and the sample, the stage results and the hand-off are removed when the run ends; nothing touches the dataset (FR-ING-031).
 
 ## 4. The parsed document model
 

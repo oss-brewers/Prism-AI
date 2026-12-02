@@ -20,6 +20,9 @@ public static class KnowledgeErrors
     /// <summary>No built-in template has the id given (FR-CHUNK-010).</summary>
     public const string TemplateUnknown = "dataset.template_unknown";
 
+    /// <summary>No published version of a custom pipeline the caller may use has the id given (FR-DS-006).</summary>
+    public const string PipelineVersionNotFound = "dataset.pipeline_version_not_found";
+
     /// <summary>The embedding model cannot change to the one asked for: the dataset has chunks, and the model fails the compatibility check (FR-DS-003).</summary>
     public const string EmbeddingModelLocked = "dataset.embedding_model_locked";
 
@@ -172,6 +175,7 @@ public sealed record DatasetDto(
 /// <param name="Chunker">Settings of the template's chunker to change.</param>
 /// <param name="Indexer">Settings of the template's indexer to change.</param>
 /// <param name="Enrichment">How the chunks are enriched; none when not given.</param>
+/// <param name="PipelineVersionId">A published version of a custom pipeline to parse with, instead of the template's built-in one (FR-DS-006).</param>
 public sealed record CreateDatasetRequest(
     string Name,
     string? Description = null,
@@ -183,7 +187,8 @@ public sealed record CreateDatasetRequest(
     ParserSettings? Parser = null,
     ChunkerSettings? Chunker = null,
     IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null);
+    EnrichmentSettings? Enrichment = null,
+    Guid? PipelineVersionId = null);
 
 /// <summary>A change to a dataset; a field left out is kept.</summary>
 /// <param name="Name">A new name.</param>
@@ -197,6 +202,7 @@ public sealed record CreateDatasetRequest(
 /// <param name="Chunker">New chunker settings.</param>
 /// <param name="Indexer">New indexer settings.</param>
 /// <param name="Enrichment">New enrichment settings.</param>
+/// <param name="PipelineVersionId">A published version of a custom pipeline to parse with from now on; the empty id goes back to the template's built-in pipeline.</param>
 public sealed record UpdateDatasetRequest(
     string? Name = null,
     string? Description = null,
@@ -208,7 +214,8 @@ public sealed record UpdateDatasetRequest(
     ParserSettings? Parser = null,
     ChunkerSettings? Chunker = null,
     IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null);
+    EnrichmentSettings? Enrichment = null,
+    Guid? PipelineVersionId = null);
 
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>
@@ -962,3 +969,13 @@ public sealed record ImportUrlRequest(Uri Url, Guid? FolderId = null, IReadOnlyL
 /// <param name="File">The file.</param>
 /// <param name="Documents">The documents linked to it.</param>
 public sealed record ImportUrlResponse(FileDto File, IReadOnlyList<DocumentDto> Documents);
+
+/// <summary>
+/// The published versions of custom pipelines a dataset may pin (FR-DS-006, FR-ING-030, 033): a version of a pipeline of
+/// the current workspace that the caller may read. The Ingestion module implements it; without it no version is selectable.
+/// </summary>
+public interface IPipelineVersionDirectory
+{
+    /// <summary>Whether the version exists, is published, and is of a pipeline the caller may read.</summary>
+    Task<bool> SelectableAsync(Guid versionId, CancellationToken cancellationToken);
+}

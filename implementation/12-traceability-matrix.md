@@ -80,7 +80,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ING-013 | 5.5 | `ImageAssetStoreTests` |
 | FR-ING-014 | 1.4, 3.10 | `FairShareLeaseTests`, `FairnessTests` |
 | FR-ING-020, 021 | 3.5, 3.11, 5.8 | `CanvasValidatorTests`, `BuiltInPipelinesGoldenTests`, `BuiltInPipelinesTests`, `ParserStageExecutorTests`, `ChunkerStageExecutorTests`, `ParserNodeConformance` |
-| FR-ING-030…033 | 6.13 | `PipelineTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests`, `CustomPipelineEndToEndTests` |
+| FR-ING-030…033 | 6.13 | `PipelineTests`, `PipelineValidationTests`, `PipelineEndpointTests`, `PipelineTestRunTests`, `DatasetPipelinePinningTests`, `CustomPipelineEndToEndTests` |
 | FR-PARSE-001, 002 | 3.7, 3.8, 5.4, 5.5 | `<Parser>Conformance` (per format), `CharsetTests` |
 | FR-PARSE-010 | 5.2, 5.3 | `PdfLayoutParserConformance`, `PdfLayoutQualityTests` |
 | FR-PARSE-011 | 3.8 | `PdfTextParserConformance`, `PdfTextThroughputBench` |

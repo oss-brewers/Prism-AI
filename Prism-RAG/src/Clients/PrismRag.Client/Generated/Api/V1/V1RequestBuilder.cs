@@ -27,6 +27,7 @@ using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.ModelProviders;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests;
 using PrismRag.Client.Generated.Api.V1.Operations;
+using PrismRag.Client.Generated.Api.V1.Pipelines;
 using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
@@ -169,6 +170,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder Operations
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The pipelines property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder Pipelines
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Pipelines.PipelinesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The providerInstances property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.ProviderInstancesRequestBuilder ProviderInstances

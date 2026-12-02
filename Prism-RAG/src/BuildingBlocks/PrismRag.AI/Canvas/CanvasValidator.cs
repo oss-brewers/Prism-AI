@@ -469,6 +469,12 @@ public sealed class CanvasValidator(NodeCatalog catalog)
             }
         }
 
+        var chunkers = document.Nodes.Where(node => PipelineNodeTypes.Chunkers.Contains(node.Type)).Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var edge in document.Edges.Where(edge => chunkers.Contains(edge.From) && chunkers.Contains(edge.To)))
+        {
+            issues.Add(Error(edge.To, CanvasIssueCodes.PipelineOrder, "A chunker cannot follow another chunker: the chunks of a document are made once."));
+        }
+
         foreach (var indexer in document.Nodes.Where(node => node.Type == PipelineNodeTypes.Indexer))
         {
             if (document.Edges.Any(edge => edge.From == indexer.Id))

@@ -195,6 +195,52 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
     }
 
     [Fact]
+    public async Task Pipeline_routes__answer_every_principal_as_the_role_matrix_predicts_for_a_shared_pipeline()
+    {
+        var failures = new List<string>();
+        var routes = _host.Routes.Where(route => route.Security is PermissionEndpoint { ResourceKind: "pipeline" }).ToList();
+        routes.Should().NotBeEmpty();
+        foreach (var route in routes)
+        {
+            var permission = ((PermissionEndpoint)route.Security!).Permission;
+            foreach (var method in route.Methods)
+            {
+                foreach (var principal in new[] { "anonymous", "stranger", "key", "viewer", "editor", "admin", "owner" })
+                {
+                    // A pipeline of its own for every call, shared with its workspace and owned by the workspace's owner.
+                    var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
+                    var (pipeline, _) = await PipelineSeeds.PipelineAsync(_owner, team, "workspace");
+                    var path = RouteValue().Replace(route.Pattern.Replace("{pipelineId}", pipeline, StringComparison.Ordinal), match => match.Groups["name"].Value switch
+                    {
+                        "number" => "1",
+                        _ => "x",
+                    });
+                    var caller = principal switch
+                    {
+                        "anonymous" => _anonymous,
+                        "stranger" => _stranger,
+                        "key" => await _host.KeyAsync(_owner, team, WrongScope(route)),
+                        "viewer" => _viewer,
+                        "editor" => _editor,
+                        "admin" => _admin,
+                        _ => _owner,
+                    };
+
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, workspace: team);
+                    var code = await SecurityHost.CodeOfAsync(response);
+                    var expected = ExpectedForSharedResource(principal, permission);
+                    if (!Matches(expected, response.StatusCode, code))
+                    {
+                        failures.Add($"{method} {route.Pattern} as {principal}: expected {expected}, got {(int)response.StatusCode} {code}");
+                    }
+                }
+            }
+        }
+
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_private_dataset__does_not_exist_for_any_member_but_its_owner()
     {
         var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));

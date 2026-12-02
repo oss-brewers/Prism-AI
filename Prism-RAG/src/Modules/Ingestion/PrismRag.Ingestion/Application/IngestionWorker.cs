@@ -63,10 +63,13 @@ internal sealed class BuiltInPipelineCatalog : IPipelineCatalog
 {
     public const string Prefix = "builtin:";
 
+    /// <summary>The prefix of the reference of a custom pipeline's version.</summary>
+    public const string CustomPrefix = "pipeline:";
+
     public string RefFor(EffectiveConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        return Prefix + configuration.Mode.Template;
+        return configuration.Mode.PipelineVersionId is { } version ? CustomPrefix + version.ToString("D") : Prefix + configuration.Mode.Template;
     }
 
     public CanvasDocument? Resolve(EffectiveConfiguration configuration) => Pipeline.BuiltInPipelineResolver.Resolve(configuration);
@@ -77,7 +80,7 @@ internal sealed class BuiltInPipelineCatalog : IPipelineCatalog
 /// (<c>ingestion:&lt;run&gt;</c>), whose document's configuration gives the pipeline again on any replica, after a
 /// restart too.
 /// </summary>
-internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog, IServiceScopeFactory scopes) : IRunDefinitionSource
+internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog, IServiceScopeFactory scopes, PipelineTestCanvases tests) : IRunDefinitionSource
 {
     public const string Prefix = "ingestion:";
 
@@ -89,6 +92,11 @@ internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog, IServic
     public async ValueTask<CanvasDocument?> FindAsync(WorkflowRef workflow, WorkspaceId workspace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(workflow);
+        if (tests.Find(workflow.DefinitionId) is { } test)
+        {
+            return test;
+        }
+
         if (!workflow.DefinitionId.StartsWith(Prefix, StringComparison.Ordinal) || !Guid.TryParse(workflow.DefinitionId.AsSpan(Prefix.Length), out var id))
         {
             return null;
@@ -98,7 +106,32 @@ internal sealed class PipelineDefinitionSource(IPipelineCatalog catalog, IServic
         var document = await scope.ServiceProvider.GetRequiredService<IngestionDbContext>().Runs.AsNoTracking()
             .Where(run => run.Id == id).Select(run => (DocumentId?)run.DocumentId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var found = document is { } named ? await scope.ServiceProvider.GetRequiredService<IDocumentLifecycle>().FindAsync(named, cancellationToken).ConfigureAwait(false) : null;
-        return found is null ? null : catalog.Resolve(EffectiveConfiguration.From(found.ParsingMode));
+        if (found is null)
+        {
+            return null;
+        }
+
+        return await ResolveAsync(catalog, scope.ServiceProvider.GetRequiredService<IngestionDbContext>(), EffectiveConfiguration.From(found.ParsingMode), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The canvas of a configuration: the version of a custom pipeline it pins, whatever was published after it, or the
+    /// catalogue's pipeline of its template. The worker and this source resolve it alike, so that the hash a run starts
+    /// with is the hash of the canvas found again.
+    /// </summary>
+    public static async Task<CanvasDocument?> ResolveAsync(IPipelineCatalog catalog, IngestionDbContext context, EffectiveConfiguration configuration, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (configuration.Mode.PipelineVersionId is not { } version)
+        {
+            return catalog.Resolve(configuration);
+        }
+
+        var definition = await context.PipelineVersions.AsNoTracking()
+            .Where(candidate => candidate.Id == version).Select(candidate => candidate.Definition).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return definition is null ? null : Pipeline.BuiltInPipelineResolver.Custom(CanvasSerializer.Deserialize(definition), configuration);
     }
 }
 /// <summary>
@@ -200,7 +233,7 @@ internal sealed class IngestionJobHandler(
 
         var configuration = EffectiveConfiguration.From(document.ParsingMode);
         var pipelineRef = pipelines.RefFor(configuration);
-        var canvas = pipelines.Resolve(configuration);
+        var canvas = await PipelineDefinitionSource.ResolveAsync(pipelines, Context, configuration, cancellationToken).ConfigureAwait(false);
         var totalStages = canvas?.Nodes.Count ?? 1;
         var stages = IngestionEventProjector.StagesOf(canvas);
         var workflow = new WorkflowRef(PipelineDefinitionSource.DefinitionOf(run.Id), canvas is null ? "none" : CanvasSerializer.DefinitionHash(canvas), RunKind.Pipeline);
