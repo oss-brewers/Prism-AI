@@ -1,9 +1,9 @@
-import type { components } from '@prismrag/client';
+import { streamEvents, type components, type ServerEvent } from '@prismrag/client';
 
 import type { CanvasDocument, ChecklistItem } from '@/canvas/document';
 import type { DraftSource, VersionSummary } from '@/canvas/draftSource';
 
-import { api, useSessionStore } from './client';
+import { api, streamHeaders, useSessionStore } from './client';
 import { useApiQuery } from './hooks';
 
 type Schemas = components['schemas'];
@@ -50,11 +50,11 @@ export function pipelineDraftSource(pipeline: string): DraftSource {
     kind: 'pipeline',
     load: async () => {
       const { data } = await api.GET('/api/v1/pipelines/{pipelineId}/draft', path);
-      return { canvas: data?.canvas as CanvasDocument, checklist: checklistOf(data?.checklist) };
+      return { canvas: data?.canvas as CanvasDocument, hash: data?.hash, checklist: checklistOf(data?.checklist) };
     },
     save: async (canvas) => {
       const { data } = await api.PUT('/api/v1/pipelines/{pipelineId}/draft', { ...path, body: { canvas } });
-      return { checklist: checklistOf(data?.checklist) };
+      return { hash: data?.hash, checklist: checklistOf(data?.checklist) };
     },
     validate: async () => checklistOf((await api.POST('/api/v1/pipelines/{pipelineId}:validate', path)).data),
     versions: async () => ((await api.GET('/api/v1/pipelines/{pipelineId}/versions', path)).data ?? []).map(versionOf),
@@ -76,4 +76,44 @@ export function pipelineDraftSource(pipeline: string): DraftSource {
       return versionOf(data);
     },
   };
+}
+
+/** What one stage of a test run made (FR-ING-031). */
+export interface PipelineTestStage {
+  readonly nodeId: string;
+  readonly stage: string;
+  readonly output: unknown;
+}
+
+/** The result of a test run: each stage's output, or why it failed. Nothing is written to a dataset. */
+export interface PipelineTestResult {
+  readonly status: string;
+  readonly stages: readonly PipelineTestStage[];
+  readonly error?: string | null;
+}
+
+/** An event of a test run: a stage beginning or ending, with its node, or the run's result. */
+export type PipelineTestEvent = Partial<PipelineTestResult> & { readonly nodeId?: string | null };
+
+/** Follows a pipeline's test run on a sample file (FR-ING-031): the draft's, or a published version's. */
+export async function* streamPipelineTest(
+  pipeline: string,
+  sample: File,
+  signal: AbortSignal,
+  version?: number,
+): AsyncGenerator<ServerEvent<PipelineTestEvent>> {
+  const query = new URLSearchParams({
+    name: sample.name,
+    ...(version === undefined ? {} : { version: String(version) }),
+  });
+  const post = new Request(
+    `${globalThis.location.origin}/api/v1/pipelines/${encodeURIComponent(pipeline)}:test?${query.toString()}`,
+    {
+      method: 'POST',
+      headers: await streamHeaders('application/octet-stream'),
+      body: sample,
+      credentials: 'include',
+    },
+  );
+  yield* streamEvents<PipelineTestEvent>(post, { signal, retries: 0 });
 }

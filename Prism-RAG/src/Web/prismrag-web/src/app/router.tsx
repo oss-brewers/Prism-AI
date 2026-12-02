@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, redirect, type LoaderFunctionArgs, type RouteObject } from 'react-router';
 
 import { queryKeys, readSession, type Profile } from '@/api/hooks';
+import { loadNamespaces } from '@/i18n/i18n';
 
 import { AppShell, RouteError } from './AppShell';
 import { HomePage } from './HomePage';
@@ -79,6 +80,16 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     { path: '/forgot-password', lazy: auth('ForgotPasswordPage'), errorElement: <RouteError /> },
     { path: '/reset-password', lazy: auth('ResetPasswordPage'), errorElement: <RouteError /> },
     { path: '/accept-invitation', lazy: auth('AcceptInvitationPage'), errorElement: <RouteError /> },
+    // The public page of an agent, which an embed token opens without a session (FR-AGT-053).
+    {
+      path: '/public/agents/:agentId',
+      lazy: async () => {
+        await loadNamespaces('canvas', 'agents');
+        const { PublicAgentPage } = await import('@/features/public/PublicAgentPage');
+        return { Component: PublicAgentPage };
+      },
+      errorElement: <RouteError />,
+    },
     // The public page of an assistant, which an embed token opens without a session (FR-CHAT-019).
     {
       path: '/public/assistants/:assistantId',
@@ -159,15 +170,65 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'agents',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { AgentListPage } = await import('@/features/agents/AgentListPage');
+            return { Component: AgentListPage };
+          },
+        },
+        {
+          path: 'agents/templates',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { TemplateGalleryPage } = await import('@/features/agents/AgentListPage');
+            return { Component: TemplateGalleryPage };
+          },
+        },
+        {
           path: 'agents/:agentId',
           lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
             const { AgentEditorPage } = await import('@/features/agents/AgentEditorPage');
             return { Component: AgentEditorPage };
           },
         },
         {
+          path: 'agents/:agentId/runs/:runId?',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { RunHistoryPage } = await import('@/features/agents/RunHistoryPage');
+            return { Component: RunHistoryPage };
+          },
+        },
+        {
+          path: 'agents/:agentId/triggers',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { TriggersPage } = await import('@/features/agents/TriggersPage');
+            return { Component: TriggersPage };
+          },
+        },
+        {
+          path: 'settings/mcp',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { McpServersPage } = await import('@/features/settings/ToolSettingsPages');
+            return { Component: McpServersPage };
+          },
+        },
+        {
+          path: 'settings/credentials',
+          lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
+            const { ToolCredentialsPage } = await import('@/features/settings/ToolSettingsPages');
+            return { Component: ToolCredentialsPage };
+          },
+        },
+        {
           path: 'pipelines/:pipelineId',
           lazy: async () => {
+            await loadNamespaces('canvas', 'agents');
             const { PipelineEditorPage } = await import('@/features/pipelines/PipelineEditorPage');
             return { Component: PipelineEditorPage };
           },

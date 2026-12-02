@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Deque.AxeCore.Playwright" />
+    <PackageReference Include="WireMock.Net.Minimal" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +24,7 @@
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
   </ItemGroup>
 
 </Project>

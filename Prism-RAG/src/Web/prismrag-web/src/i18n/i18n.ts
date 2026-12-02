@@ -1,8 +1,9 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import type agentsStrings from './locales/en/agents.json';
 import auth from './locales/en/auth.json';
-import canvas from './locales/en/canvas.json';
+import type canvasStrings from './locales/en/canvas.json';
 import chat from './locales/en/chat.json';
 import common from './locales/en/common.json';
 import datasets from './locales/en/datasets.json';
@@ -13,7 +14,24 @@ import settings from './locales/en/settings.json';
 export const defaultNamespace = 'common';
 
 /** Every user-visible string lives in a resource file, one per feature. English is the source language. */
-export const resources = { en: { common, auth, settings, models, datasets, chat, files, canvas } } as const;
+export const resources = { en: { common, auth, settings, models, datasets, chat, files } } as const;
+
+/**
+ * The namespaces of the features whose strings arrive with their code, not with the shell, so that the scripts the
+ * browser loads before the shell renders stay within their budget: the canvas and the agents' pages.
+ */
+export const lazyNamespaces = {
+  canvas: () => import('./locales/en/canvas.json'),
+  agents: () => import('./locales/en/agents.json'),
+} as const;
+
+export type LazyNamespace = keyof typeof lazyNamespaces;
+
+/** Every namespace's strings, those loaded on demand included, as the typed keys see them. */
+export type Resources = (typeof resources)['en'] & {
+  readonly canvas: typeof canvasStrings;
+  readonly agents: typeof agentsStrings;
+};
 
 export const i18n = i18next.createInstance();
 
@@ -22,7 +40,7 @@ void i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: defaultNamespace,
-  ns: ['common', 'auth', 'settings', 'models', 'datasets', 'chat', 'files', 'canvas'],
+  ns: ['common', 'auth', 'settings', 'models', 'datasets', 'chat', 'files'],
   resources,
   initAsync: false,
   // React escapes text content itself.
@@ -43,4 +61,16 @@ export function pseudoLocalise(value: unknown): unknown {
   }
 
   return value;
+}
+
+/** Loads the strings of features loaded on demand, once; a route loads them with its page. */
+export async function loadNamespaces(...names: readonly LazyNamespace[]): Promise<void> {
+  await Promise.all(
+    names.map(async (name) => {
+      if (!i18n.hasResourceBundle('en', name)) {
+        const strings = await lazyNamespaces[name]();
+        i18n.addResourceBundle('en', name, strings.default);
+      }
+    }),
+  );
 }

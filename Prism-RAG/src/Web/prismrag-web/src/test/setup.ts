@@ -4,7 +4,16 @@ import * as domMatchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 
+import { i18n } from '@/i18n/i18n';
+import agents from '@/i18n/locales/en/agents.json';
+import canvas from '@/i18n/locales/en/canvas.json';
+
 import { server } from './server';
+
+// The strings the application loads with a feature's code are there from the start in the tests, which render
+// pages without their routes.
+i18n.addResourceBundle('en', 'canvas', canvas);
+i18n.addResourceBundle('en', 'agents', agents);
 
 // The document matchers are added to this module's own expect. The package's vitest entry imports vitest itself, which
 // can resolve to another instance of it than the tests', and then a test that runs first in a worker has no matchers.

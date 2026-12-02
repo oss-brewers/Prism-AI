@@ -13,7 +13,7 @@ import {
 } from '@fluentui/react-components';
 import { useQuery } from '@tanstack/react-query';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNodeCatalogue } from '@/api/agents';
@@ -56,16 +56,31 @@ const useStyles = makeStyles({
   },
 });
 
-type Panel = 'configure' | 'checklist' | 'versions';
+type Panel = string;
+
+/** A panel a page adds beside the editor's own, such as an agent's test run. */
+export interface EditorPanel {
+  readonly value: string;
+  readonly label: string;
+  readonly render: () => ReactNode;
+}
+
+/** What a page adds to the editor: panels beside its own, and actions in its toolbar. */
+export interface EditorExtensions {
+  readonly panels?: readonly EditorPanel[];
+  readonly actions?: ReactNode;
+}
 
 function Toolbar({
   title,
   status,
   store,
+  actions,
 }: {
   readonly title: string;
   readonly status: SyncStatus;
   readonly store: CanvasStore;
+  readonly actions?: ReactNode;
 }) {
   const styles = useStyles();
   const { t } = useTranslation('canvas');
@@ -104,6 +119,7 @@ function Toolbar({
         {t('toolbar.arrange')}
       </Button>
       <Button onClick={() => void flow.fitView({ duration: 200 })}>{t('toolbar.fit')}</Button>
+      {actions}
     </div>
   );
 }
@@ -113,25 +129,31 @@ function Workspace({
   title,
   queryKey,
   initialEtag,
+  initialHash,
+  extensions,
 }: {
   readonly source: DraftSource;
   readonly title: string;
   readonly queryKey: readonly unknown[];
   readonly initialEtag: string | undefined;
+  readonly initialHash: string | undefined;
+  readonly extensions: EditorExtensions;
 }) {
   const styles = useStyles();
   const { t } = useTranslation('canvas');
   const store = useCanvasStoreApi();
   const flow = useReactFlow();
-  const sync = useDraftSync(store, source, initialEtag);
+  const sync = useDraftSync(store, source, initialEtag, undefined, initialHash);
   const configuring = useCanvas((state) => state.configuringId);
+  const configureRequests = useCanvas((state) => state.configureRequests);
   const [panel, setPanel] = useState<Panel>('checklist');
 
+  // Each request to configure a node shows its panel, the node already in it included.
   useEffect(() => {
-    if (configuring !== null) {
+    if (configureRequests > 0 && store.getState().configuringId !== null) {
       setPanel('configure');
     }
-  }, [configuring]);
+  }, [configureRequests, store]);
 
   const validate = async () => {
     await sync.flush();
@@ -144,7 +166,7 @@ function Workspace({
       const draft = await source.restore(number);
       store.getState().load(documentToCanvas(draft.canvas, catalogue));
       store.getState().setIssues(draft.checklist);
-      sync.adopt(draft.etag);
+      sync.adopt(draft.etag, draft.hash);
     } else {
       store.getState().load(documentToCanvas(await source.version(number), catalogue));
       store.getState().markDirty();
@@ -161,7 +183,7 @@ function Workspace({
 
   return (
     <div className={styles.page}>
-      <Toolbar title={title} status={sync.status} store={store} />
+      <Toolbar title={title} status={sync.status} store={store} actions={extensions.actions} />
       {sync.status === 'conflict' ? (
         <MessageBar intent="warning">
           <MessageBarBody>{t('sync.conflictText')}</MessageBarBody>
@@ -182,12 +204,17 @@ function Workspace({
           <TabList
             selectedValue={panel}
             onTabSelect={(_, data) => {
-              setPanel(data.value as Panel);
+              setPanel(String(data.value));
             }}
           >
             <Tab value="configure">{t('panels.configure')}</Tab>
             <Tab value="checklist">{t('panels.checklist')}</Tab>
             <Tab value="versions">{t('panels.versions')}</Tab>
+            {(extensions.panels ?? []).map((extra) => (
+              <Tab key={extra.value} value={extra.value}>
+                {extra.label}
+              </Tab>
+            ))}
           </TabList>
           {panel === 'configure' ? (
             configuring === null ? (
@@ -223,6 +250,12 @@ function Workspace({
               onRestore={restore}
             />
           ) : null}
+          {/* A page's panels stay mounted while hidden, so that a run in progress goes on when another tab is shown. */}
+          {(extensions.panels ?? []).map((extra) => (
+            <div key={extra.value} hidden={extra.value !== panel}>
+              {extra.render()}
+            </div>
+          ))}
         </aside>
       </div>
     </div>
@@ -234,6 +267,8 @@ interface CanvasEditorProps {
   readonly title: string;
   /** The key of the canvas's server state, under which its draft and versions are cached. */
   readonly queryKey: readonly unknown[];
+  /** What the page adds: panels beside the editor's own and actions in its toolbar. */
+  readonly extensions?: EditorExtensions;
 }
 
 /**
@@ -241,7 +276,7 @@ interface CanvasEditorProps {
  * surface and, beside it, the selected node's configuration, the checklist and the versions. The draft is loaded once
  * with the catalogue of its kind and saved as the person works.
  */
-export function CanvasEditor({ source, title, queryKey }: CanvasEditorProps) {
+export function CanvasEditor({ source, title, queryKey, extensions = {} }: CanvasEditorProps) {
   const { t } = useTranslation('canvas');
   const catalogue = useNodeCatalogue(source.kind);
   const draft = useQuery({
@@ -273,7 +308,14 @@ export function CanvasEditor({ source, title, queryKey }: CanvasEditorProps) {
   return (
     <CanvasStoreProvider value={store}>
       <ReactFlowProvider>
-        <Workspace source={source} title={title} queryKey={queryKey} initialEtag={draft.data.etag} />
+        <Workspace
+          source={source}
+          title={title}
+          queryKey={queryKey}
+          initialEtag={draft.data.etag}
+          initialHash={draft.data.hash}
+          extensions={extensions}
+        />
       </ReactFlowProvider>
     </CanvasStoreProvider>
   );

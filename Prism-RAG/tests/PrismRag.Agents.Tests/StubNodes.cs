@@ -73,7 +73,10 @@ internal sealed class StubAgentNodeFactory : IWorkflowNodeFactory
               "prompt":{"type":"string"}
             }}
             """),
+        Inputs = [new NodePort("in", "message", IsRequired: false, AllowsMultiple: true)],
         Outputs = [new NodePort("default", "message")],
+        ConfiguredOutputs = "routes",
+        ConfiguredValues = "extras",
         OutputValues = [new NodeValue("content", NodeValueTypes.String, "The answer.")],
     };
 

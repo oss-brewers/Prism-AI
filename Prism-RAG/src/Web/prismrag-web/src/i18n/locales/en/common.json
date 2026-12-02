@@ -16,8 +16,11 @@
     "signOut": "Sign out",
     "theme": "Dark theme",
     "models": "Model providers",
+    "mcp": "MCP servers",
+    "credentials": "Tool credentials",
     "datasets": "Datasets",
     "chat": "Chat",
+    "agents": "Agents",
     "status": "System status",
     "files": "Files"
   },

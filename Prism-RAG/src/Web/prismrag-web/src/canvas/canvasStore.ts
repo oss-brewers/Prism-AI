@@ -15,6 +15,7 @@ import {
   type CanvasVariables,
   type ChecklistItem,
   type LinkEdge,
+  type NodeRunState,
   type NodeType,
   type StepNode,
 } from './document';
@@ -58,6 +59,8 @@ export interface CanvasState extends CanvasContent {
   readonly connectingFrom: string | null;
   /** The node whose configuration panel is open. */
   readonly configuringId: string | null;
+  /** Counts the requests to open a configuration, so that the panel is shown again for the node already in it. */
+  readonly configureRequests: number;
   readonly clipboard: Clipboard | null;
   readonly announcement: Announcement | null;
   readonly undoStack: readonly Patch[];
@@ -67,6 +70,8 @@ export interface CanvasState extends CanvasContent {
   readonly savedRevision: number;
   /** The server's checklist, shown as a list and as markers on the nodes. */
   readonly issues: readonly ChecklistItem[];
+  /** Where each node of the run being watched stands, which the cards show (the run overlay). */
+  readonly runStates: Readonly<Record<string, NodeRunState>>;
 
   load: (content: CanvasContent, catalogue?: ReadonlyMap<string, NodeType>) => void;
   setCatalogue: (catalogue: ReadonlyMap<string, NodeType>) => void;
@@ -95,6 +100,7 @@ export interface CanvasState extends CanvasContent {
   /** Marks the canvas as changed, so that it is saved: after a version is loaded in place of the draft. */
   markDirty: () => void;
   setIssues: (issues: readonly ChecklistItem[]) => void;
+  setRunStates: (states: Readonly<Record<string, NodeRunState>>) => void;
   announce: (key: string, values?: Readonly<Record<string, string>>) => void;
   /** The canvas as the server's document. */
   document: () => CanvasDocument;
@@ -382,6 +388,7 @@ export function createCanvasStore(
       focusedId: null,
       connectingFrom: null,
       configuringId: null,
+      configureRequests: 0,
       clipboard: null,
       announcement: null,
       undoStack: [],
@@ -389,6 +396,7 @@ export function createCanvasStore(
       revision: 0,
       savedRevision: 0,
       issues: [],
+      runStates: {},
 
       load: (next, nextCatalogue) => {
         dragStarts.clear();
@@ -701,7 +709,7 @@ export function createCanvasStore(
       },
 
       openConfig: (id) => {
-        set({ configuringId: id });
+        set((state) => ({ configuringId: id, configureRequests: state.configureRequests + 1 }));
       },
 
       undo: () => {
@@ -740,6 +748,10 @@ export function createCanvasStore(
 
       setIssues: (issues) => {
         set({ issues });
+      },
+
+      setRunStates: (runStates) => {
+        set({ runStates });
       },
 
       announce: (key, values) => {

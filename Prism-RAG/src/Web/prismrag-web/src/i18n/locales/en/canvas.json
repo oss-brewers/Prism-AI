@@ -178,5 +178,14 @@
     "loading": "Loading the canvas",
     "failed": "The canvas could not be loaded.",
     "notFound": "There is no such canvas, or you cannot see it."
+  },
+  "run": {
+    "running": "Running",
+    "done": "Done",
+    "failed": "Failed",
+    "waiting": "Waiting",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens"
   }
 }

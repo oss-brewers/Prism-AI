@@ -1,6 +1,6 @@
 import { streamEvents, type components, type ServerEvent } from '@prismrag/client';
 
-import { api, refreshAntiforgery, useSessionStore } from './client';
+import { api, streamHeaders, useSessionStore } from './client';
 import { useApiMutation, useApiQuery } from './hooks';
 
 type Schemas = components['schemas'];
@@ -258,19 +258,8 @@ export interface CompletionStreamOptions {
   readonly retries?: number;
 }
 
-async function headers(): Promise<Headers> {
-  const { workspace, antiforgery } = useSessionStore.getState();
-  const token = antiforgery ?? (await refreshAntiforgery());
-  const sent = new Headers({ 'Content-Type': 'application/json' });
-  if (workspace) {
-    sent.set('X-Workspace-Id', workspace);
-  }
-
-  if (token) {
-    sent.set('X-CSRF-TOKEN', token);
-  }
-
-  return sent;
+function headers(): Promise<Headers> {
+  return streamHeaders();
 }
 
 /**

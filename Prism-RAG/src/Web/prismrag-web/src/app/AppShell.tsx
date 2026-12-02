@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
 
 import { messageOf, useSession, useSignOut } from '@/api/hooks';
-import { ErrorState } from '@/components';
+// From its own module: the components' index brings forms that only the lazily loaded pages use.
+import { ErrorState } from '@/components/ErrorState';
 import { WorkspaceSwitcher } from '@/features/settings/WorkspaceSwitcher';
 
 import { useTheme } from './theme';
@@ -39,10 +40,13 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
         <NavLink to="/datasets">{t('nav.datasets')}</NavLink>
         <NavLink to="/files">{t('nav.files')}</NavLink>
         <NavLink to="/chat">{t('nav.chat')}</NavLink>
+        <NavLink to="/agents">{t('nav.agents')}</NavLink>
         <NavLink to="/profile">{t('nav.profile')}</NavLink>
         <NavLink to="/members">{t('nav.members')}</NavLink>
         <NavLink to="/api-keys">{t('nav.apiKeys')}</NavLink>
         <NavLink to="/settings/models">{t('nav.models')}</NavLink>
+        <NavLink to="/settings/mcp">{t('nav.mcp')}</NavLink>
+        <NavLink to="/settings/credentials">{t('nav.credentials')}</NavLink>
         {flags.administration && session.data?.isPlatformAdmin ? (
           <>
             <NavLink to="/admin" end>

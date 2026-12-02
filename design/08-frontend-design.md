@@ -70,7 +70,7 @@ src/Web/prismrag-web/
 | `/channels`, `/channels/:id` | channels | R4 |
 | `/settings/profile`, `/settings/members`, `/settings/models`, `/settings/api-keys`, `/settings/mcp`, `/settings/credentials`, `/settings/usage` | settings | R1–R3 |
 | `/admin/users`, `/admin/workspaces`, `/admin/status`, `/admin/settings`, `/admin/plugins`, `/admin/sandbox`, `/admin/quotas`, `/admin/audit`, `/admin/jobs` | admin (platform administrators only) | R3 |
-| `/share/chat/:token`, `/share/agent/:token`, `/share/search/:token` | public | R3–R4 |
+| `/public/assistants/:assistantId?token=…`, `/public/agents/:agentId?token=…`, `/share/search/:token` | public | R3–R4 |
 
 Route guards are loader functions: unauthenticated users are redirected to sign-in; admin routes require the platform-admin flag from `/me`; feature routes are hidden when the corresponding feature flag is off. The server enforces the same rules — guards are for navigation only.
 

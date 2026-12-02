@@ -20,8 +20,10 @@ function offline(error: unknown): boolean {
 
 /**
  * Keeps an editor's draft on the server (design 08, section 4.3): a change is saved once the person pauses, with the
- * entity tag of the draft it was made on. A save the server refuses as stale (412) stops the saving and asks the person
- * to reload the server's draft or overwrite it with theirs. While the browser is offline the changes stay in the editor
+ * entity tag of the draft it was made on. A save the server refuses as stale (412) reads the server's draft: when what
+ * it does is what this editor last saved, only its row moved on, as a publish moves it, and the save is made again with
+ * the new tag; otherwise the saving stops and the person is asked to reload the server's draft or overwrite it with
+ * theirs. While the browser is offline the changes stay in the editor
  * and are saved when it is back.
  */
 export function useDraftSync(
@@ -29,16 +31,34 @@ export function useDraftSync(
   source: DraftSource,
   initialEtag: string | undefined,
   delayMs = autosaveDelayMs,
+  initialHash?: string,
 ) {
   const [status, setStatus] = useState<SyncStatus>('saved');
   const etag = useRef(initialEtag);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saving = useRef(false);
   const blocked = useRef(false);
+  /** The definition hash of the draft this editor last loaded or saved. */
+  const hash = useRef(initialHash);
 
   useEffect(() => {
     etag.current = initialEtag;
   }, [initialEtag]);
+
+  /** Whether a stale tag is the draft's row moving on without its definition, as a publish does; the new tag is then taken. */
+  const caughtUp = useCallback(async (): Promise<boolean> => {
+    if (hash.current === undefined) {
+      return false;
+    }
+
+    const server = await source.load();
+    if (server.hash !== hash.current) {
+      return false;
+    }
+
+    etag.current = server.etag;
+    return true;
+  }, [source]);
 
   const save = useCallback(async (): Promise<void> => {
     if (saving.current || blocked.current) {
@@ -55,8 +75,20 @@ export function useDraftSync(
     let wentOffline = false;
     setStatus('saving');
     try {
-      const saved = await source.save(store.getState().document(), etag.current);
+      const document = store.getState().document();
+      let saved;
+      try {
+        saved = await source.save(document, etag.current);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 412 && (await caughtUp()))) {
+          throw error;
+        }
+
+        saved = await source.save(document, etag.current);
+      }
+
       etag.current = saved.etag ?? etag.current;
+      hash.current = saved.hash ?? hash.current;
       store.getState().markSaved(revision);
       store.getState().setIssues(saved.checklist);
       setStatus(store.getState().revision === revision ? 'saved' : 'pending');
@@ -81,7 +113,7 @@ export function useDraftSync(
       clearTimeout(timer.current);
       timer.current = setTimeout(() => void save(), delayMs);
     }
-  }, [delayMs, source, store]);
+  }, [caughtUp, delayMs, source, store]);
 
   useEffect(() => {
     const unsubscribe = store.subscribe((state, previous) => {
@@ -110,6 +142,7 @@ export function useDraftSync(
   const reload = useCallback(async () => {
     const draft = await source.load();
     etag.current = draft.etag;
+    hash.current = draft.hash;
     store.getState().load(documentToCanvas(draft.canvas, store.getState().catalogue));
     store.getState().setIssues(draft.checklist);
     blocked.current = false;
@@ -131,8 +164,9 @@ export function useDraftSync(
   }, [save]);
 
   /** Takes the entity tag of a draft the server replaced, as a restore of a version does. */
-  const adopt = useCallback((tag: string | undefined) => {
+  const adopt = useCallback((tag: string | undefined, definition?: string) => {
     etag.current = tag;
+    hash.current = definition ?? hash.current;
     blocked.current = false;
     setStatus('saved');
   }, []);

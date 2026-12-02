@@ -15,6 +15,8 @@ export interface VersionSummary {
 export interface LoadedDraft {
   readonly canvas: CanvasDocument;
   readonly etag?: string | undefined;
+  /** The definition hash of the draft, which tells whether what it does changed. */
+  readonly hash?: string | undefined;
   readonly checklist: readonly ChecklistItem[];
 }
 
@@ -28,7 +30,11 @@ export interface DraftSource {
   save: (
     canvas: CanvasDocument,
     etag: string | undefined,
-  ) => Promise<{ readonly etag?: string | undefined; readonly checklist: readonly ChecklistItem[] }>;
+  ) => Promise<{
+    readonly etag?: string | undefined;
+    readonly hash?: string | undefined;
+    readonly checklist: readonly ChecklistItem[];
+  }>;
   validate: () => Promise<readonly ChecklistItem[]>;
   versions: () => Promise<readonly VersionSummary[]>;
   version: (number: number) => Promise<CanvasDocument>;

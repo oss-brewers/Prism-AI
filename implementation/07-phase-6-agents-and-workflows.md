@@ -571,7 +571,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | Item | Responsibility |
 |---|---|
 | `RunPanel` | Begin input form; streamed messages; input and approval prompts; stop |
-| `RunOverlay` | Node state badges on the canvas (running, done, failed, waiting), duration and usage |
+| `RunOverlay` | Node state badges on the canvas (running, done, failed, waiting), duration and usage: the run panel writes each node's state to the canvas store, and each card draws its own |
 | `TracePanel` | Node tree with inputs, outputs, events; tool call details; errors |
 | `DebugNodeDialog` | Supply inputs; show outputs and events |
 | `RunHistoryPage` | Filterable list; open a past run in the trace viewer |
@@ -579,7 +579,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | `EmbedDialog` | Token issue, allowed origins, snippet |
 | `AgentListPage`, `TemplateGalleryPage` | Tags, search; create from template |
 | `McpServersPage`, `ToolCredentialsPage` | Register and test servers; manage credentials |
-| `PublicAgentPage`, `PublicChatPage` | Public shells used by the widget |
+| `PublicAgentPage`, `PublicChatPage` | Public shells used by the widget: `/public/agents/:agentId` and `/public/assistants/:assistantId`, opened by the embed token in the address |
 | `PipelineTestRunPanel` | Sample upload; per-stage inspectors |
 
 **Tests**
@@ -589,7 +589,7 @@ The editor is built on `@xyflow/react`, following the patterns recorded by WP-0.
 | `prismrag-web` (Vitest) | `RunPanelTests` | Unit (fake event source) | form from Begin inputs · streamed content · input request shows a form and posts the reply · approval prompt approve/reject · stop |
 | | `TracePanelTests` | Unit | tree built from events · failed node highlighted with error · tool call arguments and result summarised |
 | | `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests` | Unit | secret shown once · rotate confirms · snippet reflects settings · test server lists tools |
-| `PrismRag.UI.E2E` | `JourneyJ3Tests` | UI | journey J3 end to end with scripted models and a fake order API |
+| `PrismRag.UI.E2E` | `JourneyJ3Tests` | UI | journey J3 with scripted models and a fake order API, from the Knowledge Q&A template: the greeting and reply edited, an HTTP request node added, a test run whose order branch fails, the trace, the node debugged alone and fixed, version 1 published and embedded, the draft edited while version 1 stays in production |
 | | `PublicPagesTests` | UI | public agent page with an embed token; accessibility audit |
 
 **Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`

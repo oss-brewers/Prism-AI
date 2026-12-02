@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 1 | 0 | 3 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 2 | 0 | 2 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **68** | **1** | **0** | **44** |
+| **Total** |  | **131** | **18** | **68** | **2** | **0** | **43** |
 <!-- summary:end -->
 
 ## Work packages
@@ -166,7 +166,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | In progress | 2026-12-02 |  |  |
-| 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
+| 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In progress | 2026-12-02 |  |  |
 | 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
 | 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Not started |  |  |  |
 
@@ -1170,6 +1170,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.16 — Run, trace and settings UI
+
+**State on 2026-12-02:** complete; waits for WP-6.4 and WP-6.15. An agent is run as a test beside its canvas, with the answer streamed, the questions it asks and the tools it would call answered, and its nodes' states on the cards; the trace shows each node with its timing, tokens, tools and failure, and a node runs alone; the runs are listed; webhooks, embedding, MCP servers and tool credentials are managed; a published agent has its public page; a pipeline is tested on a sample file.
+
+| Delivered | Where |
+|---|---|
+| `RunPanel` (Begin's message or form, streamed answer, input and approval prompts, stop), the run overlay (`runStates` of the canvas store, each card's badge), `TracePanel`, `DebugNodeDialog`, `RunHistoryPage` at `/agents/:agentId/runs/:runId?` | `src/Web/prismrag-web/src/features/agents`, `src/canvas` |
+| `TriggersPage` at `/agents/:agentId/triggers`, `EmbedDialog`, `AgentListPage` at `/agents`, `TemplateGalleryPage` at `/agents/templates` | `src/features/agents` |
+| `McpServersPage` at `/settings/mcp`, `ToolCredentialsPage` at `/settings/credentials` | `src/features/settings/ToolSettingsPages.tsx` |
+| `PublicAgentPage` at `/public/agents/:agentId`; the widget loader's `data-agent` | `src/features/public`, `public/embed/v1.js` |
+| `PipelineTestRunPanel` beside a pipeline's canvas | `src/features/pipelines` |
+| The API of runs, triggers, publishing, MCP servers and credentials; the run state and Begin's form shared by the run panel and the public page; the editor's panels and actions of a page | `src/api`, `src/lib`, `src/canvas/CanvasEditor.tsx` |
+| Design 08 section 3; the plan; the traceability matrix | `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `RunPanelTests`, `TracePanelTests`, `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests` (Vitest), with the tests of the other pages: 40 pass; `JourneyJ3Tests`, `PublicPagesTests` (UI): 2 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_616 |
+
+**Found on the way.** The journey found three faults that the unit tests could not. A node already being configured did not bring its panel back when it was opened again from another tab; each request to configure now counts. Publishing a version moved the agent's row, so the next autosave was refused as stale and shown as a conflict; a stale save whose draft the server still has as this editor saved it is now made again with the new tag. And the shell's scripts had grown past their budget, chiefly because the shell imported a component from the components' index, which brought forms only the lazily loaded pages use. A failed call to a server that answers 500 is retried by the outbound client before the node fails, so the journey's order API answers 404 for the failing order.
 
 ### WP-6.15 — Canvas editor
 
@@ -2738,3 +2759,10 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.15 | (not in the plan) | The palette's Add connects the new node from the node in focus, by its default port, unless the person unticks it | The keyboard's way to build a chain of nodes: add, add, add, each after the last |
 | 2026-12-02 | 6.15 | `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests`, `VariablePickerTests`, `DraftSyncTests`, `ChecklistPanelTests`, `VersionsPanelTests` | The Vitest files `CanvasState.test.ts`, `canvasSerializer.test.ts`, `FlowCanvas.test.tsx`, `NodePalette.test.tsx`, `NodeConfigPanel.test.tsx`, `VariablePicker.test.tsx`, `DraftSync.test.ts` and `Panels.test.tsx` (the checklist and versions panels) under `src/canvas`; the browser journeys in `CanvasJourneyTests.cs` | The web client's tests are named after what they test, as its other tests are |
 | 2026-12-02 | 6.15 | Container header (WP-0.8 report, section 6.2) | Children keep `extent: 'parent'`, and the store keeps each child below the header when it is added, moved or dragged | One rule in the store, which the keyboard's moves and the pointer's drags both pass through |
+| 2026-12-02 | 6.16 | `JourneyJ3Tests`: journey J3 end to end with scripted models and a fake order API | The journey starts from the Knowledge Q&A template, edits Begin's greeting and the reply, adds an HTTP request node to the fake order API, runs a test whose order branch fails, reads the trace, debugs the node alone, fixes it, publishes version 1, embeds it and edits the draft while version 1 stays in production. It does not point Retrieval at a dataset, add the Categorize routing or attach a credential | The customer support template arrives with WP-6.17, the dataset and category lists are arrays the generated form edits without a selector of their own, and a credential is attached through an environment variable, which the canvas has no editor for yet; the API journey of WP-6.17 covers them. The Teams channel is Phase 7's |
+| 2026-12-02 | 6.16 | `RunOverlay` | The run's node states are held by the canvas store (`runStates`) and drawn by each card's badge; the run panel writes them | One store owns the canvas; a card reads its own node's state through a narrow selector |
+| 2026-12-02 | 6.16 | `PublicAgentPage` | At `/public/agents/:agentId?token=…`, as WP-6.14's public chat page is at `/public/assistants/:assistantId`; the widget loader frames it with `data-agent` | The public pages of a platform share one prefix, which the host sends with `frame-ancestors` |
+| 2026-12-02 | 6.16 | (not in the plan) | The run state of an agent's events (`lib/runState.ts`) and Begin's form (`lib/beginForm.ts`) are shared by the run panel and the public agent page | A feature may not import another's code |
+| 2026-12-02 | 6.16 | (not in the plan) | The strings of the canvas and the agents' pages are loaded with their routes, and the shell imports `ErrorState` from its own module | The new pages took the scripts the browser loads before the shell renders past their budget of 250 kB; they are 232 kB now |
+| 2026-12-02 | 6.16 | (not in the plan) | An autosave refused as stale reads the server's draft and, when its definition hash is the one the editor last saved, saves again with the new tag | Publishing a version or opening an agent to the public moves the agent's row, whose tag the draft carries, without changing the draft |
+| 2026-12-02 | 6.16 | `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests`; `JourneyJ3Tests`, `PublicPagesTests` | In `features/agents/TriggersPage.test.tsx`, `features/settings/ToolSettingsPages.test.tsx` and `tests/PrismRag.UI.E2E/AgentJourneyTests.cs`, with tests of the other pages beside them | Named after what they test |

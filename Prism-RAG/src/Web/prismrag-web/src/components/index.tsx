@@ -8,9 +8,6 @@ import {
   DialogTitle,
   Field,
   Input,
-  MessageBar,
-  MessageBarBody,
-  MessageBarTitle,
   Table,
   TableBody,
   TableCell,
@@ -27,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 export { ModelSelector, canDo, type SelectableModel } from './ModelSelector';
 export { RetrievalOptions, inputsOf, optionProblems, settingsOf, type RetrievalOptionInputs } from './RetrievalOptions';
 export { validation } from './validation';
+export { ErrorState } from './ErrorState';
 
 interface ConfirmDialogProps {
   readonly open: boolean;
@@ -118,18 +116,6 @@ export function EmptyState({ title, children }: { readonly title: string; readon
       <Text weight="semibold">{title}</Text>
       {children}
     </div>
-  );
-}
-
-/** What a page shows when it could not load, with the message of the error. */
-export function ErrorState({ title, message }: { readonly title: string; readonly message: string }) {
-  return (
-    <MessageBar intent="error">
-      <MessageBarBody>
-        <MessageBarTitle>{title}</MessageBarTitle>
-        {message}
-      </MessageBarBody>
-    </MessageBar>
   );
 }
 

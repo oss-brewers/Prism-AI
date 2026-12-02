@@ -110,6 +110,52 @@ describe('useDraftSync', () => {
     expect(hook.result.current.status).toBe('saved');
   });
 
+  it('saves again with the new tag when only the draft row moved on, as a publish moves it', async () => {
+    let refuse = true;
+    const save = vi.fn(async (_canvas: CanvasDocument, etag: string | undefined) => {
+      if (refuse) {
+        refuse = false;
+        return Promise.reject(new ApiError(412, 'concurrency.stale', 'Stale.'));
+      }
+
+      return Promise.resolve({ etag: `${etag ?? ''}+`, hash: 'h1', checklist: [] });
+    });
+    const load = vi.fn(async () => Promise.resolve({ canvas: supportAgent, etag: '"v2"', hash: 'h1', checklist: [] }));
+    const store = createCanvasStore(documentToCanvas(supportAgent, agentCatalogue), agentCatalogue);
+    const source = sourceOf(save, load);
+    const hook = renderHook(() => useDraftSync(store, source, '"v1"', delay, 'h1'));
+
+    act(() => {
+      store.getState().moveBy('kb', 16, 0);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(delay);
+    });
+
+    expect(save).toHaveBeenLastCalledWith(expect.anything(), '"v2"');
+    expect(hook.result.current.status).toBe('saved');
+  });
+
+  it('asks the person when the draft changed elsewhere, even with a definition it knew', async () => {
+    const save = vi.fn(async () => Promise.reject(new ApiError(412, 'concurrency.stale', 'Stale.')));
+    const load = vi.fn(async () =>
+      Promise.resolve({ canvas: loopAgent, etag: '"v3"', hash: 'h-other', checklist: [] }),
+    );
+    const store = createCanvasStore(documentToCanvas(supportAgent, agentCatalogue), agentCatalogue);
+    const source = sourceOf(save, load);
+    const hook = renderHook(() => useDraftSync(store, source, '"v1"', delay, 'h1'));
+
+    act(() => {
+      store.getState().moveBy('kb', 16, 0);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(delay);
+    });
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.status).toBe('conflict');
+  });
+
   it('overwrites the server draft with the editor one, with the server tag read again', async () => {
     let refuse = true;
     const save = vi.fn(async (_canvas: CanvasDocument, etag: string | undefined) => {

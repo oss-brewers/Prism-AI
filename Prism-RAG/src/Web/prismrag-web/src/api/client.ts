@@ -56,3 +56,22 @@ export async function refreshAntiforgery(): Promise<string | undefined> {
   useSessionStore.getState().setAntiforgery(data?.token);
   return data?.token;
 }
+
+/**
+ * The headers of a request the client sends itself, as a stream of server events is: JSON, the workspace switched to
+ * and the anti-forgery token of the session.
+ */
+export async function streamHeaders(contentType = 'application/json'): Promise<Headers> {
+  const { workspace, antiforgery } = useSessionStore.getState();
+  const token = antiforgery ?? (await refreshAntiforgery());
+  const sent = new Headers({ 'Content-Type': contentType });
+  if (workspace) {
+    sent.set('X-Workspace-Id', workspace);
+  }
+
+  if (token) {
+    sent.set('X-CSRF-TOKEN', token);
+  }
+
+  return sent;
+}

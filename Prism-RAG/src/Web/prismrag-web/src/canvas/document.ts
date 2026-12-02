@@ -92,6 +92,16 @@ export interface LinkData extends Record<string, unknown> {
 
 export type LinkEdge = Edge<LinkData>;
 
+/** Where a node of a run stands, as the run overlay shows it on the canvas (FR-AGT-040). */
+export interface NodeRunState {
+  readonly status: 'running' | 'done' | 'failed' | 'waiting';
+  readonly durationMs?: number | undefined;
+  readonly inputTokens?: number | undefined;
+  readonly outputTokens?: number | undefined;
+  readonly port?: string | undefined;
+  readonly error?: string | undefined;
+}
+
 /** The default output port, which an edge without a port leaves from. */
 export const defaultPort = 'default';
 

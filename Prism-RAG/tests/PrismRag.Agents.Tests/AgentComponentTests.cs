@@ -410,6 +410,10 @@ public sealed class CatalogTests(AgentsHost fixture) : IClassFixture<AgentsHost>
         stub.GetProperty("category").GetString().Should().Be("agent");
         stub.GetProperty("configSchema").GetProperty("properties").GetProperty("model").GetProperty("x-prismrag-resource").GetString().Should().Be("model");
         stub.GetProperty("outputValues")[0].GetProperty("name").GetString().Should().Be("content");
+        stub.GetProperty("inputs")[0].GetProperty("name").GetString().Should().Be("in");
+        stub.GetProperty("inputs")[0].GetProperty("allowsMultiple").GetBoolean().Should().BeTrue("the canvas checks a second edge into an input against it");
+        stub.GetProperty("configuredOutputs").GetString().Should().Be("routes");
+        stub.GetProperty("configuredValues").GetString().Should().Be("extras");
         all.EnumerateArray().Select(item => item.GetProperty("typeId").GetString()).Should().Contain(["begin", "parser"]);
         agent.EnumerateArray().Select(item => item.GetProperty("typeId").GetString()).Should().Contain(["begin", StubAgentNodeFactory.TypeId]).And.NotContain("parser");
         wrong.Should().Be(HttpStatusCode.BadRequest);

@@ -153,15 +153,15 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-021, 030 | 6.8 | `HttpRequestNodeTests`, `<Tool>Conformance` |
 | FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleRunnerTests` |
 | FR-AGT-029 | 7.8 | `MemoryNodesConformance` |
-| FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events) | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `RespondTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests` |
+| FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events), 6.16 | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `RespondTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests`; the web client's `RunPanelTests`, `TracePanelTests`, `TriggersPageTests`; `JourneyJ3Tests` |
 | FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |
 | FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
 | FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests`, `NodeErrorPolicyTests`, `CanvasCompilerRoutingTests` |
-| FR-AGT-051, 053 | 6.11 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `WebhookRotationTests`, `WebhookAbuseTests`, `PublicAgentEndpointsTests` |
+| FR-AGT-051, 053 | 6.11, 6.16 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `WebhookRotationTests`, `WebhookAbuseTests`, `PublicAgentEndpointsTests`; `EmbedDialogTests`, `PublicPagesTests` |
 | FR-AGT-055 | 6.6, 8.10 | `SubAgentBinderTests`, `MultiAgentPresetTests` |
-| FR-TOOL-001, 002, 004, 005 | 6.8 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests`, `ToolLoopGuardTests`, `RetrievalToolTests`, `ToolNodeTests` |
+| FR-TOOL-001, 002, 004, 005 | 6.8, 6.16 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests`, `ToolLoopGuardTests`, `RetrievalToolTests`, `ToolNodeTests`; the tool credentials page's tests |
 | FR-TOOL-003 | Unscheduled | — |
-| FR-TOOL-010, 011 | 6.9 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests`, `McpImportExportTests`, `McpToolConformance` |
+| FR-TOOL-010, 011 | 6.9, 6.16 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests`, `McpImportExportTests`, `McpToolConformance`; `McpServersPageTests` |
 | FR-TOOL-020…022 | 6.10 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests`, `SandboxRequirementTests`, `CodeNodeTests` |
 | FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillSearchTests` |
 | FR-MEM-001…009 | 7.8 | `MemoryTests`, `MemoryExtractionTests`, `ForgettingPolicyTests`, `MemorySearchTests`, `MemoryEndpointsTests`, `MemoryCrossSessionE2E` |

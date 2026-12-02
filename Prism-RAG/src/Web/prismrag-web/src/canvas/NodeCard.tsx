@@ -78,7 +78,41 @@ const useStyles = makeStyles({
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   },
   unknown: { color: tokens.colorPaletteRedForeground1 },
+  badge: {
+    display: 'flex',
+    gap: tokens.spacingHorizontalXS,
+    padding: `0 ${tokens.spacingHorizontalS} ${tokens.spacingVerticalXXS}`,
+    color: tokens.colorNeutralForeground2,
+  },
+  running: { color: tokens.colorBrandForeground1 },
+  done: { color: tokens.colorPaletteGreenForeground1 },
+  failed: { color: tokens.colorPaletteRedForeground1 },
+  waiting: { color: tokens.colorPaletteMarigoldForeground1 },
 });
+
+/**
+ * Where the node stands in the run being watched (the run overlay, FR-AGT-040): running, done, failed or waiting,
+ * with how long it took and the model tokens it used.
+ */
+function RunBadge({ id }: { readonly id: string }) {
+  const styles = useStyles();
+  const { t } = useTranslation('canvas');
+  const run = useCanvas((state) => state.runStates[id]);
+  if (!run) {
+    return null;
+  }
+
+  const tokens = (run.inputTokens ?? 0) + (run.outputTokens ?? 0);
+  return (
+    <div className={styles.badge} data-run-status={run.status} role="status">
+      <span className={styles[run.status]}>{t(`run.${run.status}`)}</span>
+      {run.durationMs === undefined ? null : (
+        <span>{t('run.duration', { ms: String(Math.round(run.durationMs)) })}</span>
+      )}
+      {tokens > 0 ? <span>{t('run.tokens', { count: tokens })}</span> : null}
+    </div>
+  );
+}
 
 function severityOf(state: CanvasState, id: string): 'error' | 'warning' | undefined {
   let found: 'warning' | undefined;
@@ -221,6 +255,7 @@ export const StepCard = memo(function StepCard({ id, data, selected }: NodeProps
           ))}
         </ul>
       ) : null}
+      <RunBadge id={id} />
       <Outputs ports={ports} />
     </div>
   );
@@ -257,6 +292,7 @@ export const ContainerCard = memo(function ContainerCard({ id, data, selected }:
         <span>{title}</span>
         <span className={styles.type}>{id}</span>
       </div>
+      <RunBadge id={id} />
       <Outputs ports={ports} />
     </div>
   );
