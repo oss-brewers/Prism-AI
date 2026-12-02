@@ -98,12 +98,15 @@ internal sealed class PipelineEndpointModule : IEndpointModule
         response.ContentType = "text/event-stream";
         response.Headers.CacheControl = "no-cache";
         response.Headers["X-Accel-Buffering"] = "no";
-        await foreach (var testEvent in tests.RunAsync(prepared.Value, context.RequestAborted).ConfigureAwait(false))
-        {
-            var data = testEvent.Result is { } result ? JsonSerializer.Serialize(result, _json) : JsonSerializer.Serialize(new { nodeId = testEvent.NodeId }, _json);
-            await response.WriteAsync($"event: {testEvent.Type}\ndata: {data}\n\n", context.RequestAborted).ConfigureAwait(false);
-            await response.Body.FlushAsync(context.RequestAborted).ConfigureAwait(false);
-        }
+        await tests.RunAsync(
+            prepared.Value,
+            async testEvent =>
+            {
+                var data = testEvent.Result is { } result ? JsonSerializer.Serialize(result, _json) : JsonSerializer.Serialize(new { nodeId = testEvent.NodeId }, _json);
+                await response.WriteAsync($"event: {testEvent.Type}\ndata: {data}\n\n", context.RequestAborted).ConfigureAwait(false);
+                await response.Body.FlushAsync(context.RequestAborted).ConfigureAwait(false);
+            },
+            context.RequestAborted).ConfigureAwait(false);
 
         return Results.Empty;
     }

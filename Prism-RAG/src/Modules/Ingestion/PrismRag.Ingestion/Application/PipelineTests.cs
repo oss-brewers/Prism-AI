@@ -149,35 +149,45 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
         }));
     }
 
-    /// <summary>Runs a prepared test: its stages' events as they come, then its result; its blobs are removed at the end.</summary>
-    public async IAsyncEnumerable<PipelineTestEvent> RunAsync(PreparedTest test, [EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>Runs a prepared test: each of its stages' events as it comes, then its result; its blobs are removed at the end.</summary>
+    public async Task RunAsync(PreparedTest test, Func<PipelineTestEvent, Task> emit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(test);
+        ArgumentNullException.ThrowIfNull(emit);
         var hash = canvases.Add(test.Canvas);
         var request = new RunRequest(test.Workspace, new WorkflowRef(PipelineTestCanvases.Prefix + hash, hash, RunKind.Pipeline), test.Input) { Run = RunId.New(_ids), Trigger = "test" };
-        string? failure = null;
+        var failure = new StrongBox<string?>();
         try
         {
             await foreach (var runEvent in runs.StartAsync(request, cancellationToken).ConfigureAwait(false))
             {
-                if (_stageEvents.TryGetValue(runEvent.Type, out var name))
-                {
-                    yield return new PipelineTestEvent(name, runEvent.NodeId);
-                }
-                else if (_endings.Contains(runEvent.Type))
-                {
-                    failure = FailureOf(runEvent.Data);
-                }
+                await OnEventAsync(runEvent, emit, failure).ConfigureAwait(false);
             }
 
-            yield return new PipelineTestEvent("test.completed", null, failure is null
-                ? await ResultAsync(test, cancellationToken).ConfigureAwait(false)
-                : new PipelineTestResultDto("failed", [], failure));
+            await emit(new PipelineTestEvent("test.completed", null, failure.Value is { } why
+                ? new PipelineTestResultDto("failed", [], why)
+                : await ResultAsync(test, cancellationToken).ConfigureAwait(false))).ConfigureAwait(false);
         }
         finally
         {
             await RemoveAsync(test, CancellationToken.None).ConfigureAwait(false);
         }
+    }
+
+    // A stage's event is passed on; an event that ends the run without its outputs says why.
+    private static Task OnEventAsync(RunEvent runEvent, Func<PipelineTestEvent, Task> emit, StrongBox<string?> failure)
+    {
+        if (_stageEvents.TryGetValue(runEvent.Type, out var name))
+        {
+            return emit(new PipelineTestEvent(name, runEvent.NodeId));
+        }
+
+        if (_endings.Contains(runEvent.Type))
+        {
+            failure.Value = FailureOf(runEvent.Data);
+        }
+
+        return Task.CompletedTask;
     }
 
     // The outputs of the stages, read from the stage results the hand-off names.
@@ -247,21 +257,10 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
     // Every blob of the run: the stage results and images under the sample's document id, the sample and the hand-off.
     private async Task RemoveAsync(PreparedTest test, CancellationToken cancellationToken)
     {
-        var keys = new List<BlobKey>();
-        await foreach (var blob in blobs.ListAsync(BlobPrefix.ForDocument(test.Workspace, test.Sample), cancellationToken).ConfigureAwait(false))
-        {
-            keys.Add(blob.Key);
-        }
-
-        await foreach (var blob in blobs.ListAsync(BlobPrefix.Temporary(test.Workspace), cancellationToken).ConfigureAwait(false))
-        {
-            if (blob.Key.Value.Contains("/" + PipelineTestSample.Prefix(test.Sample), StringComparison.Ordinal))
-            {
-                keys.Add(blob.Key);
-            }
-        }
-
-        foreach (var key in keys)
+        var results = await blobs.ListAsync(BlobPrefix.ForDocument(test.Workspace, test.Sample), cancellationToken).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var temporary = await blobs.ListAsync(BlobPrefix.Temporary(test.Workspace), cancellationToken).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var prefix = "/" + PipelineTestSample.Prefix(test.Sample);
+        foreach (var key in results.Select(blob => blob.Key).Concat(temporary.Where(blob => blob.Key.Value.Contains(prefix, StringComparison.Ordinal)).Select(blob => blob.Key)))
         {
             await blobs.DeleteAsync(key, cancellationToken).ConfigureAwait(false);
         }
