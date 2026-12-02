@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 11 | 2 | 0 | 2 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 13 | 0 | 0 | 2 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **68** | **2** | **0** | **43** |
+| **Total** |  | **131** | **18** | **70** | **0** | **0** | **43** |
 <!-- summary:end -->
 
 ## Work packages
@@ -165,8 +165,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In review | 2026-12-02 |  | Complete; waits for WP-6.4. The WP-6.12 commit on master; the OpenAI-compatible API answers with published agents and raw models and embeds texts; see the record |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
-| 6.15 | Canvas editor | XL | 6.3, 0.8 | In progress | 2026-12-02 |  |  |
-| 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In progress | 2026-12-02 |  |  |
+| 6.15 | Canvas editor | XL | 6.3, 0.8 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.15 commits on master; agents and pipelines are edited on a canvas; see the record |
+| 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In review | 2026-12-02 |  | Complete; waits for WP-6.4 and WP-6.15. The WP-6.16 commits on master; runs, traces, triggers, embedding and tool settings in the web client; see the record |
 | 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
 | 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Not started |  |  |  |
 
@@ -1188,7 +1188,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `RunPanelTests`, `TracePanelTests`, `TriggersPageTests`, `EmbedDialogTests`, `McpServersPageTests` (Vitest), with the tests of the other pages: 40 pass; `JourneyJ3Tests`, `PublicPagesTests` (UI): 2 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_616 |
+| `verify`, every tier, the coverage gate | Green on 941a6b2 with the record's two tests: unit 3,730, component 827, conformance 1,258 (37 skipped), integration 163 (1 skipped), end-to-end 20, security 39, UI 15, web 294 and 15; the architecture tests and the framework probe pass in the unit tier. Coverage of the web client 91.5 % line, 79.0 % branch; changed lines since 940e16d 90.8 % (2,157 of 2,376). The component tier ran again alone after 42 database timeouts while other suites loaded the machine, and the UI tier after a frame rate of 22.6 and one timeout under the same load; both are green alone. The changed lines first came to 88.4 %: the API of runs was mocked by every panel's test, so `agentRuns.test.ts` now calls it against the mock server |
 
 **Found on the way.** The journey found three faults that the unit tests could not. A node already being configured did not bring its panel back when it was opened again from another tab; each request to configure now counts. Publishing a version moved the agent's row, so the next autosave was refused as stale and shown as a conflict; a stale save whose draft the server still has as this editor saved it is now made again with the new tag. And the shell's scripts had grown past their budget, chiefly because the shell imported a component from the components' index, which brought forms only the lazily loaded pages use. A failed call to a server that answers 500 is retried by the outbound client before the node fails, so the journey's order API answers 404 for the failing order.
 
@@ -1208,7 +1208,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests`, `VariablePickerTests`, `DraftSyncTests`, `ChecklistPanelTests`, `VersionsPanelTests` (Vitest): 64 pass; `CanvasEditingTests` (2), `CanvasPerformanceTests`, `CanvasAccessibilityTests` (UI): 4 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_615 |
+| `verify`, every tier, the coverage gate | Green on 941a6b2 with the record's two tests: unit 3,730, component 827, conformance 1,258 (37 skipped), integration 163 (1 skipped), end-to-end 20, security 39, UI 15, web 294 and 15; the architecture tests and the framework probe pass in the unit tier. Coverage of the web client 91.5 % line, 79.0 % branch; changed lines since 940e16d 90.8 % (2,157 of 2,376). The component tier ran again alone after 42 database timeouts while other suites loaded the machine, and the UI tier after a frame rate of 22.6 and one timeout under the same load; both are green alone. The automatic layout was stubbed in every canvas test, so `layout.test.ts` now runs the real one |
 
 **Found on the way.** The canvas was first drawn with an empty store and the draft loaded after, so the graph library fitted the view to no nodes and, rendering the visible ones only, showed a few of a hundred: opening one took eight seconds. The canvas is now drawn once the draft is in the store, and a hundred nodes open well within two. In jsdom the minimap's scale is not a number and it renders without end; the unit tests leave it out, and the browser journeys show it. A removed node or edge came back at the end of the list on undo, which changed the order of the document; it now comes back where it stood.
 
