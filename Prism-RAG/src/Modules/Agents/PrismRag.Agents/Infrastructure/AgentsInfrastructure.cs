@@ -34,6 +34,10 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<ToolCredential> ToolCredentials => Set<ToolCredential>();
 
     public DbSet<McpServer> McpServers => Set<McpServer>();
+
+    public DbSet<AgentWebhook> Webhooks => Set<AgentWebhook>();
+
+    public DbSet<WebhookCall> WebhookCalls => Set<WebhookCall>();
 }
 
 /// <summary>The agents, and the sessions, that are not deleted.</summary>
@@ -164,6 +168,46 @@ internal sealed class ToolCredentialConfiguration : IEntityTypeConfiguration<Too
         builder.Property(credential => credential.Kind).HasMaxLength(ToolCredential.MaximumKindLength);
         builder.Property(credential => credential.SecretRef).HasMaxLength(512);
         builder.HasIndex(credential => new { credential.WorkspaceId, credential.Name }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class AgentWebhookConfiguration : IEntityTypeConfiguration<AgentWebhook>
+{
+    public void Configure(EntityTypeBuilder<AgentWebhook> builder)
+    {
+        builder.ToTable("agent_webhooks");
+        builder.HasKey(webhook => webhook.Id);
+        builder.Property(webhook => webhook.Id).ValueGeneratedNever();
+        builder.Property(webhook => webhook.PathToken).HasMaxLength(64);
+        builder.Property(webhook => webhook.Methods).HasColumnType("jsonb");
+        builder.Property(webhook => webhook.Security).HasMaxLength(10);
+        builder.Property(webhook => webhook.Header).HasMaxLength(100);
+        builder.Property(webhook => webhook.Username).HasMaxLength(200);
+        builder.Property(webhook => webhook.Issuer).HasMaxLength(500);
+        builder.Property(webhook => webhook.Audience).HasMaxLength(500);
+        builder.Property(webhook => webhook.SecretRef).HasMaxLength(512);
+        builder.Property(webhook => webhook.IpAllowList).HasColumnType("jsonb");
+        builder.Property(webhook => webhook.Schema).HasColumnType("jsonb");
+        builder.Property(webhook => webhook.ResponseMode).HasMaxLength(10);
+        builder.HasIndex(webhook => new { webhook.AgentId, webhook.PathToken }).IsUnique();
+        builder.HasOne<Agent>().WithMany().HasForeignKey(webhook => webhook.AgentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class WebhookCallConfiguration : IEntityTypeConfiguration<WebhookCall>
+{
+    public void Configure(EntityTypeBuilder<WebhookCall> builder)
+    {
+        // The table is partitioned by month and made by the migration's own statement; the key holds the partition key.
+        builder.ToTable("webhook_calls");
+        builder.HasKey(call => new { call.Id, call.At });
+        builder.Property(call => call.Id).HasDefaultValueSql("nextval('webhook_calls_sequence')").ValueGeneratedOnAdd();
+        builder.Property(call => call.Method).HasMaxLength(10);
+        builder.Property(call => call.Source).HasMaxLength(64);
+        builder.Property(call => call.Outcome).HasMaxLength(20);
+        builder.HasIndex(call => new { call.WebhookId, call.At });
     }
 }
 

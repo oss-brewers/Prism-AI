@@ -233,6 +233,27 @@ internal sealed class ValidateEmbedTokenHandler(IdentityDbContext context, IEmbe
             && token.WorkspaceId == payload.Workspace
             && token.IsUsable(now)
             && token.Admits(query.Origin);
-        return valid ? new EmbedGrant(token!.WorkspaceId, token.ResourceKind, token.ResourceId) : CredentialErrors.EmbedTokenInvalid;
+        return valid ? new EmbedGrant(token!.WorkspaceId, token.ResourceKind, token.ResourceId) { TokenId = token.Id } : CredentialErrors.EmbedTokenInvalid;
+    }
+}
+
+/// <summary>The embed tokens of a resource, for the module that owns it, through the commands above.</summary>
+internal sealed class EmbedTokens(IDispatcher dispatcher, IdentityDbContext context) : IEmbedTokens
+{
+    public Task<Result<IssuedEmbedTokenResponse>> IssueAsync(UserId user, WorkspaceId workspace, IssueEmbedTokenRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return dispatcher.SendAsync(new IssueEmbedTokenCommand(user, workspace, request.ResourceKind, request.ResourceId, request.AllowedOrigins, request.ExpiresAt), cancellationToken);
+    }
+
+    public async Task<Result<bool>> RevokeAsync(UserId user, WorkspaceId workspace, string resourceKind, string resourceId, Guid token, CancellationToken cancellationToken)
+    {
+        // A token of another resource is, to this one, a token that does not exist.
+        if (!await context.EmbedTokens.AsNoTracking().AnyAsync(candidate => candidate.Id == token && candidate.WorkspaceId == workspace && candidate.ResourceKind == resourceKind && candidate.ResourceId == resourceId, cancellationToken).ConfigureAwait(false))
+        {
+            return CredentialErrors.EmbedTokenNotFound;
+        }
+
+        return await dispatcher.SendAsync(new RevokeEmbedTokenCommand(user, workspace, token), cancellationToken).ConfigureAwait(false);
     }
 }

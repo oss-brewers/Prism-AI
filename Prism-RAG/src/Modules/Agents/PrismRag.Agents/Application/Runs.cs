@@ -20,6 +20,15 @@ namespace PrismRag.Agents.Application;
 /// <summary>A run that was started: its id, its session, and its events from the first.</summary>
 internal sealed record StartedRun(RunId Run, Guid Session, IAsyncEnumerable<RunEvent> Events);
 
+/// <summary>
+/// Who starts a run that no member starts (WP-6.11): a webhook's call or an embed's visitor. The run is the agent owner's,
+/// in a session kept apart by <paramref name="ExternalUser"/>, of the published version only.
+/// </summary>
+/// <param name="User">The user the run is recorded under: the agent's owner.</param>
+/// <param name="ExternalUser">Whose session it is: <c>webhook:{id}</c> or <c>embed:{token}</c>.</param>
+/// <param name="Trigger">The trigger the run records.</param>
+internal sealed record RunActor(UserId User, string ExternalUser, string Trigger);
+
 /// <summary>The triggers an agent run records, from which its mode is read.</summary>
 internal static class RunTriggers
 {
@@ -28,6 +37,10 @@ internal static class RunTriggers
     public const string Test = "test";
 
     public const string Debug = "debug";
+
+    public const string Webhook = "webhook";
+
+    public const string Embed = "embed";
 
     public static string ModeOf(string? trigger) => trigger switch
     {
@@ -83,13 +96,20 @@ internal sealed class AgentRuns(
     private readonly IdFactory _ids = new(timeProvider);
 
     /// <summary>Starts a run (FR-AGT-040): checks the mode and Begin's form, continues or begins the session, records the user's message, and starts it.</summary>
-    public async Task<Result<StartedRun>> StartAsync(WorkspaceId workspaceId, AgentId agentId, StartRunRequest request, CancellationToken cancellationToken)
+    public async Task<Result<StartedRun>> StartAsync(WorkspaceId workspaceId, AgentId agentId, StartRunRequest request, CancellationToken cancellationToken, RunActor? actor = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (workspace.User is not { } user)
+        if ((actor?.User ?? workspace.User) is not { } user)
         {
             return Error.Forbidden(PermissionErrorCodes.Forbidden, "An agent is run by a user.");
         }
+
+        if (actor is not null && request.Mode is { Length: > 0 } and not "published")
+        {
+            return new ValidationError("mode", "A webhook or an embed runs the published version only.");
+        }
+
+        var external = actor?.ExternalUser;
 
         if (await Agents.FindAsync(context, agentId, cancellationToken).ConfigureAwait(false) is not { } agent)
         {
@@ -103,7 +123,15 @@ internal sealed class AgentRuns(
         }
 
         var (document, hash, trigger) = definition.Value;
-        var failures = BeginInputForm.Check(BeginInputForm.Fields(document), request.Inputs ?? Agents.EmptyObject);
+        // A webhook's body holds what its caller sends: Begin takes the fields it declares, and the rest is the caller's.
+        var fields = BeginInputForm.Fields(document);
+        if (actor?.Trigger == RunTriggers.Webhook && request.Inputs is { ValueKind: JsonValueKind.Object } body)
+        {
+            var declared = fields.Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
+            request = request with { Inputs = JsonSerializer.SerializeToElement(body.EnumerateObject().Where(property => declared.Contains(property.Name)).ToDictionary(property => property.Name, property => property.Value)) };
+        }
+
+        var failures = BeginInputForm.Check(fields, request.Inputs ?? Agents.EmptyObject);
         if (failures.Count > 0)
         {
             return new ValidationError(failures, AgentsErrors.InputsInvalid);
@@ -112,7 +140,7 @@ internal sealed class AgentRuns(
         AgentSession session;
         if (request.Session is { } sessionId)
         {
-            if (await context.Sessions.Live().FirstOrDefaultAsync(found => found.Id == sessionId && found.AgentId == agentId && found.UserId == user, cancellationToken).ConfigureAwait(false) is not { } found)
+            if (await context.Sessions.Live().FirstOrDefaultAsync(found => found.Id == sessionId && found.AgentId == agentId && found.UserId == user && found.ExternalUser == external, cancellationToken).ConfigureAwait(false) is not { } found)
             {
                 return Sessions.NotFound;
             }
@@ -122,6 +150,7 @@ internal sealed class AgentRuns(
         else
         {
             session = new AgentSession(_ids.NewGuid(), workspaceId, agentId, user, AgentSession.TitleOf(request.Query, agent.Name), timeProvider.GetUtcNow());
+            session.External(external);
             context.Sessions.Add(session);
         }
 
@@ -160,7 +189,7 @@ internal sealed class AgentRuns(
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var started = await PrimeAsync(
-            runs.StartAsync(new RunRequest(workspaceId, new WorkflowRef(agentId.ToString(), hash, RunKind.Agent), input.ToJson()) { Run = run, Session = session.Id, Trigger = trigger }, cancellationToken),
+            runs.StartAsync(new RunRequest(workspaceId, new WorkflowRef(agentId.ToString(), hash, RunKind.Agent), input.ToJson()) { Run = run, Session = session.Id, Trigger = actor?.Trigger ?? trigger }, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         return started.IsFailure ? started.Error : new StartedRun(run, session.Id, started.Value ?? EmptyAsync());
     }
@@ -173,9 +202,9 @@ internal sealed class AgentRuns(
     }
 
     /// <summary>Answers a request the run waits for (FR-AGT-049, 050); the run resumes, and its events stream from there.</summary>
-    public async Task<Result<IAsyncEnumerable<RunEvent>>> ReplyAsync(AgentId agentId, RunId run, string requestId, JsonElement payload, CancellationToken cancellationToken)
+    public async Task<Result<IAsyncEnumerable<RunEvent>>> ReplyAsync(AgentId agentId, RunId run, string requestId, JsonElement payload, CancellationToken cancellationToken, RunActor? actor = null)
     {
-        var found = await OwnAsync(agentId, run, cancellationToken).ConfigureAwait(false);
+        var found = actor is null ? await OwnAsync(agentId, run, cancellationToken).ConfigureAwait(false) : await ExternalAsync(agentId, run, actor, cancellationToken).ConfigureAwait(false);
         if (found.IsFailure)
         {
             return found.Error;
@@ -493,6 +522,13 @@ internal sealed class AgentRuns(
             ? found
             : Error.Forbidden(AgentsErrors.RunNotYours, "Someone else started this run; only they answer it.");
     }
+
+    // A run of the agent in a session of the external caller's.
+    private async Task<Result<RunSummary>> ExternalAsync(AgentId agentId, RunId run, RunActor actor, CancellationToken cancellationToken) =>
+        await queries.GetAsync(run, cancellationToken).ConfigureAwait(false) is { Kind: RunKind.Agent, Session: { } session } found && found.DefinitionId == agentId.ToString()
+        && await context.Sessions.AnyAsync(candidate => candidate.Id == session && candidate.ExternalUser == actor.ExternalUser, cancellationToken).ConfigureAwait(false)
+            ? found
+            : _runNotFound;
 
     private async Task<bool> IsOwnAsync(RunSummary run, CancellationToken cancellationToken) =>
         run.Session is { } session && workspace.User is { } user

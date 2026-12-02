@@ -608,3 +608,8 @@ static PrismRag.Identity.Contracts.WorkspaceDeletionRequested.operator !=(PrismR
 static PrismRag.Identity.Contracts.WorkspaceDeletionRequested.operator ==(PrismRag.Identity.Contracts.WorkspaceDeletionRequested? left, PrismRag.Identity.Contracts.WorkspaceDeletionRequested? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceResponse.operator !=(PrismRag.Identity.Contracts.WorkspaceResponse? left, PrismRag.Identity.Contracts.WorkspaceResponse? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceResponse.operator ==(PrismRag.Identity.Contracts.WorkspaceResponse? left, PrismRag.Identity.Contracts.WorkspaceResponse? right) -> bool
+PrismRag.Identity.Contracts.EmbedGrant.TokenId.get -> System.Guid?
+PrismRag.Identity.Contracts.EmbedGrant.TokenId.init -> void
+PrismRag.Identity.Contracts.IEmbedTokens
+PrismRag.Identity.Contracts.IEmbedTokens.IssueAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Identity.Contracts.IssueEmbedTokenRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Identity.Contracts.IssuedEmbedTokenResponse!>>!
+PrismRag.Identity.Contracts.IEmbedTokens.RevokeAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! resourceKind, string! resourceId, System.Guid token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<bool>>!

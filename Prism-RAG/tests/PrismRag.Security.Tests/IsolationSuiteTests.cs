@@ -754,11 +754,43 @@ internal sealed class McpServerSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A webhook of an agent of the workspace (Agents); the name of its token header is the secret.</summary>
+internal sealed class AgentWebhookSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentWebhook, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
+        var header = $"X-Iso-{IdFactory.System.NewGuid():N}";
+        using var created = await owner.SendAsync(HttpMethod.Post, $"/api/v1/agents/{agent}/webhooks", new { security = "token", header }, workspace);
+        var text = await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, text);
+        return new IsolationSeed(header);
+    }
+}
+
+/// <summary>A logged call of a webhook of the workspace (Agents); its source is the secret, written as the table's owner.</summary>
+internal sealed class WebhookCallSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.WebhookCall, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"call-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO webhook_calls (at, workspace_id, webhook_id, method, source, status, outcome, latency_ms) VALUES (now(), @workspace, gen_random_uuid(), 'POST', @secret, 202, 'accepted', 1)",
+            ("workspace", workspace.Value), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

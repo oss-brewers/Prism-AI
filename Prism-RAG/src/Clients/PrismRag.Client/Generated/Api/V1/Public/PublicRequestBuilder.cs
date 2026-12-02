@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Public.Agents;
 using PrismRag.Client.Generated.Api.V1.Public.Documents;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,11 @@ namespace PrismRag.Client.Generated.Api.V1.Public
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class PublicRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The agents property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Public.Agents.AgentsRequestBuilder Agents
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Public.Agents.AgentsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The documents property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Public.Documents.DocumentsRequestBuilder Documents
         {

@@ -485,7 +485,7 @@ public sealed class EmbedTokenTests(PostgresFixture server) : IAsyncLifetime
         var response = await _api.Bearer(token.Token, Origin).GetAsync("/api/v1/public/probe/assistant/a1");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<EmbedGrant>(Cancellation)).Should().Be(new EmbedGrant(workspace, "assistant", "a1"));
+        (await response.Content.ReadFromJsonAsync<EmbedGrant>(Cancellation)).Should().Be(new EmbedGrant(workspace, "assistant", "a1") { TokenId = token.Id });
         token.Token.Should().StartWith("pet_");
     }
 

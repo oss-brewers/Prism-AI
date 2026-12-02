@@ -66,9 +66,11 @@ public static class RequestProtection
     {
         var context = invocation.HttpContext;
 
-        // Cross-site request forgery rides on cookies; a request with a key or a token in its header carries no cookie to ride on.
+        // Cross-site request forgery rides on cookies; a request with a key or a token in its header carries no cookie to ride on,
+        // and the public embed routes act on an embed token alone, never on a cookie's authority.
         var credential = context.User.FindFirstValue(PrismRagClaimTypes.Credential);
-        if (credential is not (CredentialKinds.ApiKey or CredentialKinds.EmbedToken) && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+        if (credential is not (CredentialKinds.ApiKey or CredentialKinds.EmbedToken) && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)
+            && !context.Request.Path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase))
         {
             try
             {

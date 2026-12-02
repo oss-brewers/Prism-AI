@@ -26,6 +26,9 @@ public enum EndpointClass
 
     /// <summary>The public embed endpoints: limited per token and client address.</summary>
     PublicEmbed,
+
+    /// <summary>The agent webhooks (WP-6.11): limited per client address and webhook path.</summary>
+    Webhook,
 }
 
 /// <summary>The class a route belongs to, when it is not the management API's.</summary>
@@ -72,6 +75,9 @@ public static class ApiSettings
     /// <summary>Requests a minute per embed token and client address on the public embed routes.</summary>
     public static readonly SettingKey<int> PublicEmbedPerMinute = new("ratelimit.public_embed_per_minute", 30, SettingScope.Platform, "Requests a minute per embed token and client address on the public embed routes.", PositiveLimit);
 
+    /// <summary>Requests a minute per client address and webhook on the agent webhooks.</summary>
+    public static readonly SettingKey<int> WebhookPerMinute = new("ratelimit.webhook_per_minute", 120, SettingScope.Platform, "Requests a minute per client address and webhook on the agent webhooks.", PositiveLimit);
+
     /// <summary>The largest request body of the management API, in bytes.</summary>
     public static readonly SettingKey<long> ManagementBodyLimit = new("requests.management_body_bytes", 1024 * 1024, SettingScope.Platform, "The largest request body of the management API, in bytes.", value => value is >= 1024 and <= 100 * 1024 * 1024 ? null : "Choose from 1 KiB to 100 MiB.");
 
@@ -113,6 +119,7 @@ public sealed class RateLimitingMiddleware : IMiddleware
         {
             EndpointClass.Authentication => address,
             EndpointClass.PublicEmbed => context.Request.Headers.Authorization.ToString().GetHashCode(StringComparison.Ordinal).ToString(CultureInfo.InvariantCulture) + "@" + address,
+            EndpointClass.Webhook => context.Request.Path.Value + "@" + address,
             _ => context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.UserId) ?? address,
         };
 
@@ -147,6 +154,7 @@ public sealed class RateLimitingMiddleware : IMiddleware
         var path = context.Request.Path;
         return path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
             : path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
+            : path.StartsWithSegments("/api/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
             : EndpointClass.Management;
     }
 
@@ -154,6 +162,7 @@ public sealed class RateLimitingMiddleware : IMiddleware
     {
         EndpointClass.Authentication => ApiSettings.AuthenticationPerMinute,
         EndpointClass.PublicEmbed => ApiSettings.PublicEmbedPerMinute,
+        EndpointClass.Webhook => ApiSettings.WebhookPerMinute,
         _ => ApiSettings.ManagementPerMinute,
     };
 
@@ -241,6 +250,7 @@ public static class ApiConventionExtensions
         services.AddSetting(ApiSettings.AuthenticationPerMinute);
         services.AddSetting(ApiSettings.ManagementPerMinute);
         services.AddSetting(ApiSettings.PublicEmbedPerMinute);
+        services.AddSetting(ApiSettings.WebhookPerMinute);
         services.AddSetting(ApiSettings.ManagementBodyLimit);
         services.TryAddSingleton<IdempotencyEndpointFilter>();
         services.TryAddSingleton<RateLimitingMiddleware>();

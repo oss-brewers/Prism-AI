@@ -66,6 +66,14 @@ public static class AgentsModule
         services.AddOptions<PrismRag.AI.Agents.McpOptions>().BindConfiguration(PrismRag.AI.Agents.McpOptions.Section);
         services.AddScoped<McpServers>();
         services.TryAddScoped<PrismRag.AI.Agents.IMcpServerDirectory, McpServerDirectory>();
+
+        // Webhooks, publishing and embed tokens (WP-6.11).
+        services.AddOptions<WebhookOptions>().BindConfiguration(WebhookOptions.Section);
+        services.AddSingleton<WebhookSecurityValidator>();
+        services.AddSingleton<WebhookReceiver>();
+        services.AddScoped<Webhooks>();
+        services.AddScoped<Publishing>();
+        services.AddEndpointModule<PublishingEndpointModule>();
         return services;
     }
 }

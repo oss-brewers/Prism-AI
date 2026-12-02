@@ -97,7 +97,7 @@ internal sealed class RunEndpointModule : IEndpointModule
             return answered.IsFailure ? answered.Error.ToProblem() : Results.Ok(answered.Value);
         }
 
-        await StreamAsync(context, run.Events).ConfigureAwait(false);
+        await StreamAsync(context, run.Events, aborted).ConfigureAwait(false);
         if (!aborted.IsCancellationRequested)
         {
             await runs.RecordAsync(run.Run, CancellationToken.None).ConfigureAwait(false);
@@ -122,7 +122,7 @@ internal sealed class RunEndpointModule : IEndpointModule
             return observed.Error.ToProblem();
         }
 
-        await StreamAsync(context, observed.Value).ConfigureAwait(false);
+        await StreamAsync(context, observed.Value, context.RequestAborted).ConfigureAwait(false);
         return Results.Empty;
     }
 
@@ -144,7 +144,7 @@ internal sealed class RunEndpointModule : IEndpointModule
             return resumed.Error.ToProblem();
         }
 
-        await StreamAsync(context, resumed.Value).ConfigureAwait(false);
+        await StreamAsync(context, resumed.Value, context.RequestAborted).ConfigureAwait(false);
         if (!context.RequestAborted.IsCancellationRequested)
         {
             await runs.RecordAsync(run, CancellationToken.None).ConfigureAwait(false);
@@ -195,14 +195,14 @@ internal sealed class RunEndpointModule : IEndpointModule
     private static async Task<IResult> DeleteAttachmentAsync(string agentId, Guid attachmentId, Attachments attachments, HttpContext context) =>
         (await attachments.DeleteAsync(Agent(agentId), attachmentId, context.RequestAborted).ConfigureAwait(false)).Match(_ => Results.NoContent(), error => error.ToProblem());
 
-    private static async Task StreamAsync(HttpContext context, IAsyncEnumerable<RunEvent> events)
+    internal static async Task StreamAsync(HttpContext context, IAsyncEnumerable<RunEvent> events, CancellationToken cancellationToken)
     {
         context.Response.Headers["X-Accel-Buffering"] = "no";
         try
         {
-            await EventStreams.WriteAsync(context, SerializedAsync(events), heartbeat: null, context.RequestAborted).ConfigureAwait(false);
+            await EventStreams.WriteAsync(context, SerializedAsync(events), heartbeat: null, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // The client left; the run goes on, and the client may observe it again.
         }

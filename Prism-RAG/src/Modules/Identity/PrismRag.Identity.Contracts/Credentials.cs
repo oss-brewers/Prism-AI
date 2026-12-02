@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Identity.Contracts;
@@ -55,8 +56,14 @@ public sealed record EmbedGrant(WorkspaceId Workspace, string ResourceKind, stri
         return principal.FindFirst(PrismRagClaimTypes.Credential)?.Value == CredentialKinds.EmbedToken && separator > 0
             && WorkspaceId.TryParse(principal.FindFirst(PrismRagClaimTypes.Workspace)?.Value, out var workspace)
             ? new EmbedGrant(workspace, resource![..separator], resource[(separator + 1)..])
+            {
+                TokenId = Guid.TryParse(principal.FindFirst(PrismRagClaimTypes.CredentialId)?.Value, out var token) ? token : null,
+            }
             : null;
     }
+
+    /// <summary>The id of the token, which keeps the sessions its visitors start apart from others'.</summary>
+    public Guid? TokenId { get; init; }
 
     /// <summary>Whether the grant opens the given resource, and no other.</summary>
     public bool Opens(string resourceKind, string resourceId) =>
@@ -74,6 +81,19 @@ public interface IEmbedResourceDatasets
 
     /// <summary>The datasets of the resource, in the current workspace; none when it does not exist.</summary>
     Task<IReadOnlyList<DatasetId>> DatasetsAsync(string resourceId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Issues and revokes the embed tokens of a resource for the module that owns it (WP-6.11), which checks first that the
+/// resource is published and that the caller may edit it.
+/// </summary>
+public interface IEmbedTokens
+{
+    /// <summary>Issues a token for one resource of the workspace; editors and above may.</summary>
+    Task<Result<IssuedEmbedTokenResponse>> IssueAsync(UserId user, WorkspaceId workspace, IssueEmbedTokenRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Revokes a token of the workspace that opens the resource named; false when it has none such.</summary>
+    Task<Result<bool>> RevokeAsync(UserId user, WorkspaceId workspace, string resourceKind, string resourceId, Guid token, CancellationToken cancellationToken);
 }
 
 /// <summary>The stable codes of the credential errors.</summary>

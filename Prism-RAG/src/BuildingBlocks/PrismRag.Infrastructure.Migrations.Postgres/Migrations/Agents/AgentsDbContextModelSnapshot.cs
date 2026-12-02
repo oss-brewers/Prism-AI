@@ -53,6 +53,14 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                         .HasColumnType("character varying(64)")
                         .HasColumnName("draft_hash");
 
+                    b.Property<bool>("ExposeInputs")
+                        .HasColumnType("boolean")
+                        .HasColumnName("expose_inputs");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -314,6 +322,121 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                         .HasDatabaseName("ix_agent_versions_agent_id_number");
 
                     b.ToTable("agent_versions", (string)null);
+                });
+
+            modelBuilder.Entity("PrismRag.Agents.Domain.AgentWebhook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AgentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agent_id");
+
+                    b.Property<string>("Audience")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("audience");
+
+                    b.Property<int>("BodyLimitBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_limit_bytes");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("FinalTimeoutSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("final_timeout_seconds");
+
+                    b.Property<string>("Header")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("header");
+
+                    b.Property<string>("IpAllowList")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ip_allow_list");
+
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("issuer");
+
+                    b.Property<string>("Methods")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("methods");
+
+                    b.Property<string>("PathToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("path_token");
+
+                    b.Property<string>("ResponseMode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("response_mode");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<DateTimeOffset>("RotatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rotated_at");
+
+                    b.Property<string>("Schema")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("schema");
+
+                    b.Property<string>("SecretRef")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("secret_ref");
+
+                    b.Property<string>("Security")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("security");
+
+                    b.Property<int>("ToleranceSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("tolerance_seconds");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("username");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_agent_webhooks");
+
+                    b.HasIndex("AgentId", "PathToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_agent_webhooks_agent_id_path_token");
+
+                    b.ToTable("agent_webhooks", (string)null);
                 });
 
             modelBuilder.Entity("PrismRag.Agents.Domain.Attachment", b =>
@@ -587,6 +710,65 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                     b.ToTable("tool_credentials", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Agents.Domain.WebhookCall", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("nextval('webhook_calls_sequence')");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<long>("LatencyMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("latency_ms");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("WebhookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("webhook_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id", "At")
+                        .HasName("pk_webhook_calls");
+
+                    b.HasIndex("WebhookId", "At")
+                        .HasDatabaseName("ix_webhook_calls_webhook_id_at");
+
+                    b.ToTable("webhook_calls", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Infrastructure.Messaging.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -703,6 +885,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Agents
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_agent_versions_agents_agent_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Agents.Domain.AgentWebhook", b =>
+                {
+                    b.HasOne("PrismRag.Agents.Domain.Agent", null)
+                        .WithMany()
+                        .HasForeignKey("AgentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_agent_webhooks_agents_agent_id");
                 });
 
             modelBuilder.Entity("PrismRag.Agents.Domain.SessionMessage", b =>

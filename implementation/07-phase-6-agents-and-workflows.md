@@ -407,10 +407,11 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `WebhookSecurityValidator` | Constant-time comparisons; timestamp window; client address only through trusted proxies |
 | `WebhookEndpoint` | `/api/v1/hooks/agents/{agentId}/{pathToken}` for allowed methods; schema validation (`application/json`); multipart → 501; accepted mode → 202 with run id (detached run); final mode → waits up to the limit then returns outputs or 202 |
 | `WebhookCallLog` | Partitioned log with outcome and latency |
-| `RotateWebhookCredentialCommand`, `RevokeWebhookCredentialCommand` | Rotation |
-| `PublishSettings` | Published flag, allowed origins, input-form exposure |
-| Public endpoints | `/api/v1/public/agents/{id}` (metadata, inputs), `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments` — embed-token authenticated |
-| `EmbedTokenEndpoints` | Issue and revoke tokens for an agent |
+| `Webhooks`; routes `/agents/{agentId}/webhooks` (list, create), `/{webhookId}` (get, update, revoke), `:rotate`, `/calls` | Settings, rotation and revocation; the secret shown once |
+| `WebhookReceiver`, `RunActor` | The checks in order; the run as the agent's owner in a session of the webhook's; accepted and final modes; the call logged |
+| `Publishing`; routes `/agents/{agentId}/publishing`, `/embed-tokens` | Public flag and input-form exposure (`agents.is_public`, `expose_inputs`); tokens issued through `IEmbedTokens` (Identity contracts), their origins the token's own |
+| Public endpoints | `/api/v1/public/agents/{id}` (metadata, inputs), `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments` — embed-token authenticated, runs in a session of the token's |
+| `ApiSettings.WebhookPerMinute` | The route class `Webhook`: calls a minute per client address and webhook |
 
 **Tests** — `PrismRag.Agents.Tests`, `PrismRag.Security.Tests`
 
@@ -419,7 +420,7 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | `WebhookSecurityValidatorTests` | Unit | each scheme: valid passes, invalid fails · HMAC with stale timestamp rejected · replay inside the window with the same signature rejected by nonce cache · IP allow-list uses the forwarded address only from trusted proxies |
 | `WebhookEndpointTests` | Component | method not allowed → 405 · schema violation → 400 with fields · multipart → 501 · accepted mode returns 202 and runs detached · final mode returns outputs · final mode timeout → 202 · body over limit → 413 · call logged |
 | `WebhookRotationTests` | Component | rotated secret takes effect; old secret rejected · revoked webhook → 404 |
-| `PublicAgentEndpointsTests` | Component | embed token runs its agent · token for another agent rejected · origin not allowed rejected · management endpoints reject embed tokens · rate limit per token |
+| `PublicAgentEndpointsTests` | Component | embed token runs its agent, in a session of its own, and answers its requests · token for another agent rejected · origin not allowed rejected · management endpoints reject embed tokens · revoked token rejected · publishing needs a published version, a token a public agent · rate limit per token |
 | `WebhookAbuseTests` | Security | signature brute-force rate-limited · error responses do not reveal which check failed |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-security`

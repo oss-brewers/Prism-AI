@@ -165,7 +165,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     var path = RouteValue().Replace(route.Pattern.Replace("{agentId}", agent, StringComparison.Ordinal), match => match.Groups["name"].Value switch
                     {
                         "number" => "1",
-                        "sessionId" or "attachmentId" => Guid.Empty.ToString(),
+                        "sessionId" or "attachmentId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch
@@ -384,7 +384,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "workspaceId" => workspace.ToString(),
             "userId" => _viewer.User.ToString(),
             "invitationId" => invitation.ToString(),
-            "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" or "credentialId" or "serverId" => Guid.Empty.ToString(),
+            "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" or "credentialId" or "serverId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
             _ => "x",

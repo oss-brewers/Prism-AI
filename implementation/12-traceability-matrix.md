@@ -157,7 +157,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |
 | FR-AGT-045 | 6.8, 6.2 | `ApprovalToolWrapperTests` |
 | FR-AGT-047 | 6.1 | `ErrorPolicyExecutorTests`, `NodeErrorPolicyTests`, `CanvasCompilerRoutingTests` |
-| FR-AGT-051, 053 | 6.11 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `PublicAgentEndpointsTests` |
+| FR-AGT-051, 053 | 6.11 | `WebhookSecurityValidatorTests`, `WebhookEndpointTests`, `WebhookRotationTests`, `WebhookAbuseTests`, `PublicAgentEndpointsTests` |
 | FR-AGT-055 | 6.6, 8.10 | `SubAgentBinderTests`, `MultiAgentPresetTests` |
 | FR-TOOL-001, 002, 004, 005 | 6.8 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests`, `ToolLoopGuardTests`, `RetrievalToolTests`, `ToolNodeTests` |
 | FR-TOOL-003 | Unscheduled | — |

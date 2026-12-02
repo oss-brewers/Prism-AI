@@ -71,6 +71,7 @@ public static class IdentityModule
         // API keys and embed tokens (WP-1.9). The default scheme sends each request to the scheme of its credential.
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddSingleton<IEmbedTokenCodec, DataProtectionEmbedTokenCodec>();
+        services.AddScoped<IEmbedTokens, EmbedTokens>();
         services.AddAuthentication(authentication =>
             {
                 authentication.DefaultScheme = CredentialSchemes.Default;

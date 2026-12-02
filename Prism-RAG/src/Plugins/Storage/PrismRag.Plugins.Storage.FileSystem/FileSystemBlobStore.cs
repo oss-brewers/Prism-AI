@@ -380,15 +380,21 @@ internal sealed class FileSystemBlobStore : IBlobStore
 
     private static PermanentPortException Corrupt(string path) => new($"The blob file '{path}' is damaged: its trailer is missing or does not match its length.");
 
+    // On Windows a scanner can hold a file it has just seen written for a moment, so the delete is tried a few times.
     private static void TryDelete(string path)
     {
-        try
+        for (var attempt = 1; attempt <= 5; attempt++)
         {
-            File.Delete(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // A temporary file that cannot be removed now is ignored by every read and listing.
+            try
+            {
+                File.Delete(path);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // A temporary file that cannot be removed now is ignored by every read and listing.
+                Thread.Sleep(10 * attempt);
+            }
         }
     }
 

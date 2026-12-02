@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.MarkItDown/PrismRag.Plugins.Parsing.MarkItDown.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
   </ItemGroup>
 

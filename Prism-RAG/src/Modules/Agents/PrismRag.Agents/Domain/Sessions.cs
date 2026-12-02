@@ -37,8 +37,11 @@ internal sealed class AgentSession : IWorkspaceOwned
 
     public UserId UserId { get; private set; }
 
-    /// <summary>Who the session is for when an embed or a channel started it (WP-8); null for a member's own.</summary>
+    /// <summary>Who the session is for when an embed, a webhook or a channel started it; null for a member's own.</summary>
     public string? ExternalUser { get; private set; }
+
+    /// <summary>Marks whom the session is for, when no member started it.</summary>
+    public void External(string? externalUser) => ExternalUser = externalUser;
 
     public string Title { get; private set; } = string.Empty;
 

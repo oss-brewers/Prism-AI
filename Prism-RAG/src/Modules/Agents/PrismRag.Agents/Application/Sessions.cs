@@ -51,7 +51,7 @@ internal sealed class Sessions(AgentsDbContext context, IWorkspaceContext worksp
 
     public async Task<IReadOnlyList<SessionDto>> ListAsync(AgentId agentId, CancellationToken cancellationToken)
     {
-        var sessions = await context.Sessions.AsNoTracking().Live().Where(session => session.AgentId == agentId && session.UserId == workspace.User)
+        var sessions = await context.Sessions.AsNoTracking().Live().Where(session => session.AgentId == agentId && session.UserId == workspace.User && session.ExternalUser == null)
             .OrderByDescending(session => session.UpdatedAt).Take(200).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. sessions.Select(Dto)];
     }
@@ -139,10 +139,10 @@ internal sealed class Attachments(AgentsDbContext context, IWorkspaceContext wor
 {
     public static Error NotFound { get; } = Error.NotFound(AgentsErrors.AttachmentNotFound, "There is no attachment of this id that is yours.");
 
-    public async Task<Result<AttachmentDto>> UploadAsync(WorkspaceId workspaceId, AgentId agentId, string name, string? mediaType, Stream content, CancellationToken cancellationToken)
+    public async Task<Result<AttachmentDto>> UploadAsync(WorkspaceId workspaceId, AgentId agentId, string name, string? mediaType, Stream content, CancellationToken cancellationToken, UserId? uploader = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        if (workspace.User is not { } user)
+        if ((uploader ?? workspace.User) is not { } user)
         {
             return Error.Forbidden(PermissionErrorCodes.Forbidden, "An attachment is a user's.");
         }

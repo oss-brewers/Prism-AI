@@ -17,6 +17,7 @@ using PrismRag.Client.Generated.Api.V1.FilesImport;
 using PrismRag.Client.Generated.Api.V1.FilesLink;
 using PrismRag.Client.Generated.Api.V1.FilesMove;
 using PrismRag.Client.Generated.Api.V1.Folders;
+using PrismRag.Client.Generated.Api.V1.Hooks;
 using PrismRag.Client.Generated.Api.V1.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Invitations;
 using PrismRag.Client.Generated.Api.V1.McpServers;
@@ -118,6 +119,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Folders.FoldersRequestBuilder Folders
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Folders.FoldersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The hooks property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Hooks.HooksRequestBuilder Hooks
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Hooks.HooksRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The ingestionRuns property</summary>
         public global::PrismRag.Client.Generated.Api.V1.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns

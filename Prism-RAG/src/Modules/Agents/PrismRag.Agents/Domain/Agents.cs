@@ -58,6 +58,12 @@ internal sealed class Agent : AggregateRoot<AgentId>, IWorkspaceOwned, IShareabl
     /// <summary>The number the next published version takes.</summary>
     public int NextVersion { get; private set; } = 1;
 
+    /// <summary>Whether its public page, widget and embed tokens are open (FR-AGT-053).</summary>
+    public bool IsPublic { get; private set; }
+
+    /// <summary>Whether its public page shows Begin's input form.</summary>
+    public bool ExposeInputs { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -168,6 +174,14 @@ internal sealed class Agent : AggregateRoot<AgentId>, IWorkspaceOwned, IShareabl
 
     /// <summary>Deletes the agent: it is gone from every query.</summary>
     public void Delete(DateTimeOffset now) => DeletedAt ??= Stored(now);
+
+    /// <summary>Opens or closes it to the public.</summary>
+    public void Publishing(bool isPublic, bool exposeInputs, DateTimeOffset now)
+    {
+        IsPublic = isPublic;
+        ExposeInputs = exposeInputs;
+        UpdatedAt = Stored(now);
+    }
 
     // PostgreSQL keeps a time to the microsecond, so that what a change answers equals what is read back later.
     internal static DateTimeOffset Stored(DateTimeOffset time) => new(time.Ticks - (time.Ticks % 10), time.Offset);

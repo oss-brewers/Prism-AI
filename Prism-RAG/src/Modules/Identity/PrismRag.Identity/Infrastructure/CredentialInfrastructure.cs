@@ -234,6 +234,11 @@ internal sealed class EmbedTokenAuthenticationHandler(IOptionsMonitor<Authentica
             new(PrismRagClaimTypes.Workspace, grant.Value.Workspace.ToString()),
             new(PrismRagClaimTypes.EmbedResource, $"{grant.Value.ResourceKind}:{grant.Value.ResourceId}"),
         ];
+        if (grant.Value.TokenId is { } id)
+        {
+            claims.Add(new(PrismRagClaimTypes.CredentialId, id.ToString()));
+        }
+
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, CredentialSchemes.EmbedToken)), Scheme.Name));
     }
 

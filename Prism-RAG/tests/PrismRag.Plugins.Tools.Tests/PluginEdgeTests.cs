@@ -124,6 +124,47 @@ public sealed class PluginEdgeTests : IDisposable
     }
 
     [Fact]
+    public async Task The_reference_searches__read_answers_of_odd_shapes__as_far_as_they_go()
+    {
+        var context = new EdgeContext(EdgeContext.Json(new { baseUrl = _script.Address.ToString() }), _client);
+        var provider = new ScholarToolProvider();
+        _script.Enqueue("/w/api.php", new ScriptedHttpResponse(200, """{"query":{"pages":[]}}"""));
+        _script.Enqueue("/w/api.php", new ScriptedHttpResponse(200, """{"query":{"pages":{"2":{"index":2,"title":"Second"},"1":{"extract":"No title"},"3":{"index":1,"title":"First page"}}}}"""));
+        _script.Enqueue("/api/query", new ScriptedHttpResponse(200, """<feed xmlns="http://www.w3.org/2005/Atom"><entry><author/><summary>  spaced   out </summary></entry></feed>""", "application/atom+xml"));
+        _script.Enqueue("/entrez/eutils/esearch.fcgi", new ScriptedHttpResponse(200, """{"other":{}}"""));
+        _script.Enqueue("/entrez/eutils/esearch.fcgi", new ScriptedHttpResponse(200, """{"esearchresult":{"idlist":["7","8"]}}"""));
+        _script.Enqueue("/entrez/eutils/esummary.fcgi", new ScriptedHttpResponse(200, """{"result":{"7":{"uid":"7","title":"Seven","source":"J Sev","pubdate":"2024"}}}"""));
+        _script.Enqueue("/entrez/eutils/esearch.fcgi", new ScriptedHttpResponse(200, """{"esearchresult":{"idlist":["9"]}}"""));
+        _script.Enqueue("/entrez/eutils/esummary.fcgi", new ScriptedHttpResponse(200, """{"header":{}}"""));
+        _script.Enqueue("/search/repositories", new ScriptedHttpResponse(200, """{"items":{}}"""));
+        _script.Enqueue("/search/repositories", new ScriptedHttpResponse(200, """{"items":[{"full_name":"a/b","stargazers_count":"many"},{"full_name":"c/d","stargazers_count":12,"description":"Kept"}]}"""));
+        _script.Enqueue("/api/query", new ScriptedHttpResponse(200, "<feed", "application/atom+xml"));
+
+        var pagesNotAnObject = await InvokeAsync(provider, context, "wikipedia_search", new() { ["query"] = "x" });
+        var pages = await InvokeAsync(provider, context, "wikipedia_search", new() { ["query"] = "x" });
+        var arxiv = await InvokeAsync(provider, context, "arxiv_search", new() { ["query"] = "x" });
+        var noSearchResult = await InvokeAsync(provider, context, "pubmed_search", new() { ["query"] = "x" });
+        var pubmed = await InvokeAsync(provider, context, "pubmed_search", new() { ["query"] = "x" });
+        var noSummary = await InvokeAsync(provider, context, "pubmed_search", new() { ["query"] = "x" });
+        var itemsNotAnArray = await InvokeAsync(provider, context, "github_search", new() { ["query"] = "x" });
+        var github = await InvokeAsync(provider, context, "github_search", new() { ["query"] = "x" });
+        var badAtom = await InvokeAsync(provider, context, "arxiv_search", new() { ["query"] = "x" });
+        var blank = await ScholarToolProvider.SearchAsync(context, "arxiv_search", _script.Address, "  ", Cancellation);
+
+        pagesNotAnObject.Should().Be("[]");
+        pages.IndexOf("First page", StringComparison.Ordinal).Should().BeLessThan(pages.IndexOf("Second", StringComparison.Ordinal), "pages come in the order the search ranked them");
+        pages.Should().Contain("No title", "a page without an index comes last");
+        arxiv.Should().Contain("\"summary\":\"spaced out\"").And.Contain("\"authors\":[]").And.Contain("\"title\":null");
+        noSearchResult.Should().Be("[]");
+        pubmed.Should().Contain("\"journal\":\"J Sev\"").And.Contain("pubmed.ncbi.nlm.nih.gov/7/").And.NotContain("\"8\"");
+        noSummary.Should().Be("[]");
+        itemsNotAnArray.Should().Be("[]");
+        github.Should().Contain("\"stars\":0").And.Contain("\"stars\":12");
+        badAtom.Should().StartWith("The search failed");
+        blank.Should().Be("Give something to search for.");
+    }
+
+    [Fact]
     public async Task Web_search__says_when_no_provider_is_configured__and_a_keyless_one_is_given_no_key()
     {
         var keyless = new FakeSearch();

@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 7 | 0 | 0 | 8 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 7 | 1 | 0 | 7 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **64** | **0** | **0** | **49** |
+| **Total** |  | **131** | **18** | **64** | **1** | **0** | **48** |
 <!-- summary:end -->
 
 ## Work packages
@@ -161,7 +161,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.8 | Tool framework and built-in tools | XL | 6.6 | In review | 2026-12-01 |  | Complete; waits for WP-6.6. The WP-6.8 commit on master; agents call guarded tools with credentials, approvals and citations, and the SSRF and injection sets pass; see the record |
 | 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
 | 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
-| 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | Not started |  |  |  |
+| 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In progress | 2026-12-01 |  |  |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | Not started |  |  |  |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | Not started |  |  |  |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.11 — Webhook triggers, publishing and embed endpoints
+
+**State on 2026-12-02:** complete; waits for WP-6.4, which waits for WP-6.2. An agent's published version runs from a webhook's call, under the scheme its owner chose, or from a page that embeds it with an embed token; either run is the owner's, in a session of the caller's own.
+
+| Delivered | Where |
+|---|---|
+| `AgentWebhook` and its table `agent_webhooks`, `WebhookCall` and the table `webhook_calls` (partitioned by month, an append-only row), both with row-level security; `agents.is_public` and `agents.expose_inputs`; migration `Webhooks` | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `Webhooks` (create, update, rotate, revoke, calls; secrets in the secret store and shown once), `WebhookSecurityValidator` (token, basic, HMAC-SHA256 with a timestamp, HS256 JWT; allow-list with trusted proxies; replays refused), `WebhookReceiver` (the checks in order, accepted and final modes, every call logged), `RunActor` | `src/Modules/Agents/Application` |
+| `Publishing` and the routes `/agents/{agentId}/publishing`, `/embed-tokens`; the public routes `/api/v1/public/agents/{agentId}`, `…/runs`, `…/runs/{runId}/responses`, `…/attachments` | `src/Modules/Agents` |
+| `IEmbedTokens` and `EmbedGrant.TokenId` | `src/Modules/Identity` |
+| The route class `Webhook` and `ratelimit.webhook_per_minute`; the anti-forgery check passes over `/api/v1/public` | `src/BuildingBlocks/PrismRag.Infrastructure/Api` |
+| The OpenAPI description and both clients; the isolation seeders of `agent_webhooks` and `webhook_calls` and the matrix of the new routes; design 04 section 6.4; the plan; the traceability matrix | `openapi`, `src/Clients`, `tests/PrismRag.Security.Tests`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `WebhookSecurityValidatorTests` (Unit), `WebhookEndpointTests`, `WebhookRotationTests` (Component) and `WebhookAbuseTests` (Security) in `PrismRag.Agents.Tests`: 14 pass; `PublicAgentEndpointsTests` (Component): 4 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS |
+
+**Found on the way.** The coverage gate failed on units this package did not touch, each a hair from its threshold: `PrismRag.Ingestion` at 89.96 % of branches here, and on the pipeline's Linux runner `parsing.markitdown` at 76.54 % of lines and `tools.scholar` at 69.32 % of branches. Tests were added for the search maintenance job handler, the Scholar tools' answers of odd shapes and the MarkItDown plugin's registration. That last showed the MarkItDown plugin registered nothing without a program or a server, which the plugin host refuses for a plugin that declares a port; it now always registers `MarkItDownParser`, unavailable until one is configured, as the Docling parser is. A file-system blob test failed once on Windows because a scanner held a temporary file for a moment; the store now tries the delete of a temporary file a few times. A build stalled for hours on the shared compiler server; the gate now builds with node reuse and the shared compiler off.
 
 ### WP-6.10 — Code sandbox
 
@@ -2610,3 +2630,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.10 | `RemoteSandbox`: file references | Files travel inline, base64 | The executor runs on other infrastructure, which cannot read the platform's blob store |
 | 2026-12-01 | 6.10 | Language images pinned by digest | `python:3.13-slim` and `node:22-slim` pinned by the digests of their multi-platform indexes, overridable in the settings | — |
 | 2026-12-01 | 6.10 | (not in the plan) | The development settings selected a sandbox provider `memory`, which no plugin registers; they now select `none` | The start-up check refuses a selected provider that is not registered |
+| 2026-12-01 | 6.11 | `RotateWebhookCredentialCommand`, `RevokeWebhookCredentialCommand`; `WebhookEndpoint`; `WebhookCallLog`; `EmbedTokenEndpoints` | `Webhooks` (create, update, rotate, revoke, calls), `WebhookReceiver`, the partitioned table `webhook_calls` (`WebhookCall`, an append-only row), and `Publishing` with the routes `/agents/{agentId}/webhooks…`, `/publishing`, `/embed-tokens` | As in WP-6.4, the module's services hold the work; a call's answer depends on what the receiver checked in order |
+| 2026-12-01 | 6.11 | (not in the plan) | A webhook's or an embed's run is the agent owner's, in a session marked `webhook:{id}` or `embed:{token}` (`AgentSession.ExternalUser`, `RunActor`), of the published version only; the owner's own session list leaves them out | A run is a user's, and neither a webhook's caller nor an embed's visitor is a member |
+| 2026-12-01 | 6.11 | (not in the plan) | A webhook's body is the run's query, as JSON; Begin takes the fields it declares from it, and ignores the rest | The caller's body is not shaped by the agent's form |
+| 2026-12-01 | 6.11 | `PublishSettings`: published flag, allowed origins, input-form exposure | `agents.is_public` and `agents.expose_inputs`; the allowed origins are each embed token's, as FR-ID-031's tokens already hold them | A token names its origins; a second list on the agent would have to agree with every token |
+| 2026-12-01 | 6.11 | (not in the plan) | `IEmbedTokens` in the Identity contracts issues and revokes the tokens of a resource for the module that owns it; `EmbedGrant.TokenId` and the embed principal's credential id claim | The Agents module checks that the agent is public before a token is issued, and keeps each token's visitors in sessions of their own |
+| 2026-12-01 | 6.11 | Replay rejected by nonce cache | An HMAC signature, or a JWT's `jti`, is remembered in the replica's memory for its window | A replay sent to another replica inside the window passes there; the window is the scheme's tolerance (300 s by default) |
+| 2026-12-01 | 6.11 | (not in the plan) | The route class `Webhook`, limited by `ratelimit.webhook_per_minute` (120, design 07 section 6) per client address and webhook path | Signature guessing is limited per webhook, and one caller's guessing does not limit another's |
+| 2026-12-01 | 6.11 | (not in the plan) | The webhook routes take neither the anti-forgery check nor the HTTPS check of the management API: no cookie rides on them, and their callers are servers | TLS is the deployment's, at its proxy |
+| 2026-12-01 | 6.11 | `PublicAgentEndpointsTests`: token for another agent rejected | A token for another agent, for an agent no longer public, or no valid token at all (missing, revoked, expired, or from an origin it does not allow) answers 404 `agent.not_public` | As the public document images do: whether the agent exists is not said, and the isolation suite reads a 401 on a public route as a leak | A caller is not told that an agent it may not open exists; the isolation suite admits only 403 and 404 to a route that names another workspace's resource |
+| 2026-12-01 | 6.11 | (not in the plan) | The anti-forgery check passes over `/api/v1/public/*` | Those routes act on an embed token in a header alone, never on a cookie's authority; a cookie caller without a token is answered 404 there, as a cross-site request would be |

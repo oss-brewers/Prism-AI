@@ -5,11 +5,14 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Attachments;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Draft;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Publishing;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Runs;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Tags;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Versions;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Webhooks;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -34,10 +37,20 @@ namespace PrismRag.Client.Generated.Api.V1.Agents.Item
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Draft.DraftRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The embedTokens property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens.EmbedTokensRequestBuilder EmbedTokens
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens.EmbedTokensRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The nodes property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes.NodesRequestBuilder Nodes
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes.NodesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The publishing property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Publishing.PublishingRequestBuilder Publishing
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Publishing.PublishingRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The runs property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Runs.RunsRequestBuilder Runs
@@ -58,6 +71,11 @@ namespace PrismRag.Client.Generated.Api.V1.Agents.Item
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Versions.VersionsRequestBuilder Versions
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Versions.VersionsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The webhooks property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Webhooks.WebhooksRequestBuilder Webhooks
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Webhooks.WebhooksRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Agents.Item.WithAgentItemRequestBuilder"/> and sets the default values.

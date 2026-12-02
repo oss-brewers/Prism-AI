@@ -30,6 +30,30 @@ public static class AgentsErrors
     /// <summary>Another MCP server of the workspace has the name.</summary>
     public const string McpServerNameTaken = "mcp_server.name_taken";
 
+    /// <summary>No such webhook of the agent.</summary>
+    public const string WebhookNotFound = "webhook.not_found";
+
+    /// <summary>The webhook's settings are not valid.</summary>
+    public const string WebhookInvalid = "webhook.invalid";
+
+    /// <summary>A call to a webhook did not pass its security; which check failed is not said.</summary>
+    public const string WebhookUnauthorized = "webhook.unauthorized";
+
+    /// <summary>A call to a webhook with a method it does not allow.</summary>
+    public const string WebhookMethodNotAllowed = "webhook.method_not_allowed";
+
+    /// <summary>A call to a webhook with a multipart body, which webhooks do not take.</summary>
+    public const string WebhookMultipartUnsupported = "webhook.multipart_unsupported";
+
+    /// <summary>A call to a webhook with a body over its limit.</summary>
+    public const string WebhookPayloadTooLarge = "webhook.payload_too_large";
+
+    /// <summary>A call to a webhook whose body is not JSON, or does not match the webhook's schema.</summary>
+    public const string WebhookBodyInvalid = "webhook.body_invalid";
+
+    /// <summary>The agent is not published for the public, so its public routes and embed tokens are closed.</summary>
+    public const string NotPublic = "agent.not_public";
+
     /// <summary>No such agent in the workspace, or the caller cannot see it.</summary>
     public const string AgentNotFound = "agent.not_found";
 
@@ -570,4 +594,167 @@ public sealed record ImportMcpServersRequest(System.Text.Json.JsonElement Docume
 /// <param name="Created">The names registered.</param>
 /// <param name="Skipped">The names skipped, with the reason.</param>
 public sealed record McpImportResultDto(IReadOnlyList<string> Created, IReadOnlyDictionary<string, string> Skipped);
+
+/// <summary>The security schemes of a webhook (FR-AGT-051).</summary>
+public static class WebhookSecuritySchemes
+{
+    /// <summary>No check beyond the path's token.</summary>
+    public const string None = "none";
+
+    /// <summary>A header carries the secret.</summary>
+    public const string Token = "token";
+
+    /// <summary>HTTP basic authentication with the webhook's user name and the secret.</summary>
+    public const string Basic = "basic";
+
+    /// <summary>An HMAC-SHA256 of <c>{timestamp}.{body}</c> keyed by the secret, with the timestamp within the tolerance.</summary>
+    public const string Hmac = "hmac";
+
+    /// <summary>A bearer JWT signed with HS256 by the secret, with its expiry and, when set, its issuer and audience.</summary>
+    public const string Jwt = "jwt";
+
+    /// <summary>Every scheme.</summary>
+    public static IReadOnlyList<string> All { get; } = [None, Token, Basic, Hmac, Jwt];
+}
+
+/// <summary>The response modes of a webhook.</summary>
+public static class WebhookResponseModes
+{
+    /// <summary>Answer 202 with the run's id at once; the run goes on alone.</summary>
+    public const string Accepted = "accepted";
+
+    /// <summary>Wait for the run, up to the webhook's limit, and answer its outputs; 202 when it takes longer.</summary>
+    public const string Final = "final";
+}
+
+/// <summary>A new webhook of an agent; the secret is made by the platform and shown once.</summary>
+public sealed record CreateWebhookRequest
+{
+    /// <summary>The methods it takes; POST when none are given.</summary>
+    public IReadOnlyList<string>? Methods { get; init; }
+
+    /// <summary>Its security scheme (<see cref="WebhookSecuritySchemes"/>); <c>hmac</c> when none is given.</summary>
+    public string? Security { get; init; }
+
+    /// <summary>The header of the token scheme, or of the HMAC signature; <c>X-Webhook-Token</c> or <c>X-Signature</c> when none is given.</summary>
+    public string? Header { get; init; }
+
+    /// <summary>The user name of the basic scheme.</summary>
+    public string? Username { get; init; }
+
+    /// <summary>How far an HMAC timestamp may lie from the platform's clock, in seconds; 300 when none is given.</summary>
+    public int? ToleranceSeconds { get; init; }
+
+    /// <summary>The issuer a JWT must name, if any.</summary>
+    public string? Issuer { get; init; }
+
+    /// <summary>The audience a JWT must name, if any.</summary>
+    public string? Audience { get; init; }
+
+    /// <summary>The addresses and ranges (CIDR) calls may come from; any when none are given.</summary>
+    public IReadOnlyList<string>? IpAllowList { get; init; }
+
+    /// <summary>A JSON Schema the body must meet: its required properties and their types.</summary>
+    public JsonElement? Schema { get; init; }
+
+    /// <summary>Its response mode (<see cref="WebhookResponseModes"/>); <c>accepted</c> when none is given.</summary>
+    public string? ResponseMode { get; init; }
+
+    /// <summary>The largest body it takes, in bytes; 1 MiB when none is given.</summary>
+    public int? BodyLimitBytes { get; init; }
+
+    /// <summary>How long the final mode waits for the run, in seconds; 30 when none is given.</summary>
+    public int? FinalTimeoutSeconds { get; init; }
+}
+
+/// <summary>A change of a webhook's settings; what is not given stays.</summary>
+public sealed record UpdateWebhookRequest
+{
+    /// <summary>The methods it takes.</summary>
+    public IReadOnlyList<string>? Methods { get; init; }
+
+    /// <summary>The header of the token or HMAC scheme.</summary>
+    public string? Header { get; init; }
+
+    /// <summary>The user name of the basic scheme.</summary>
+    public string? Username { get; init; }
+
+    /// <summary>The HMAC timestamp tolerance, in seconds.</summary>
+    public int? ToleranceSeconds { get; init; }
+
+    /// <summary>The issuer a JWT must name.</summary>
+    public string? Issuer { get; init; }
+
+    /// <summary>The audience a JWT must name.</summary>
+    public string? Audience { get; init; }
+
+    /// <summary>The addresses and ranges calls may come from.</summary>
+    public IReadOnlyList<string>? IpAllowList { get; init; }
+
+    /// <summary>The schema the body must meet.</summary>
+    public JsonElement? Schema { get; init; }
+
+    /// <summary>The response mode.</summary>
+    public string? ResponseMode { get; init; }
+
+    /// <summary>The largest body, in bytes.</summary>
+    public int? BodyLimitBytes { get; init; }
+
+    /// <summary>How long the final mode waits, in seconds.</summary>
+    public int? FinalTimeoutSeconds { get; init; }
+}
+
+/// <summary>A webhook of an agent; its secret is never shown again after it is made or rotated.</summary>
+/// <param name="Id">The webhook's id.</param>
+/// <param name="AgentId">The agent it starts.</param>
+/// <param name="Path">The path that calls it, under the API's address.</param>
+/// <param name="Methods">The methods it takes.</param>
+/// <param name="Security">Its security scheme.</param>
+/// <param name="Header">The header of the token or HMAC scheme.</param>
+/// <param name="Username">The user name of the basic scheme.</param>
+/// <param name="ToleranceSeconds">The HMAC timestamp tolerance.</param>
+/// <param name="Issuer">The issuer a JWT must name.</param>
+/// <param name="Audience">The audience a JWT must name.</param>
+/// <param name="IpAllowList">The addresses calls may come from.</param>
+/// <param name="Schema">The schema the body must meet.</param>
+/// <param name="ResponseMode">Its response mode.</param>
+/// <param name="BodyLimitBytes">The largest body.</param>
+/// <param name="FinalTimeoutSeconds">How long the final mode waits.</param>
+/// <param name="CreatedAt">When it was made.</param>
+/// <param name="RotatedAt">When its secret was last made.</param>
+public sealed record WebhookDto(Guid Id, AgentId AgentId, string Path, IReadOnlyList<string> Methods, string Security, string? Header, string? Username, int ToleranceSeconds, string? Issuer, string? Audience,
+    IReadOnlyList<string> IpAllowList, JsonElement? Schema, string ResponseMode, int BodyLimitBytes, int FinalTimeoutSeconds, DateTimeOffset CreatedAt, DateTimeOffset RotatedAt);
+
+/// <summary>A webhook just made or rotated, with its secret: the only time it is shown.</summary>
+/// <param name="Webhook">The webhook.</param>
+/// <param name="Secret">Its secret; null for the scheme <c>none</c>.</param>
+public sealed record WebhookSecretDto(WebhookDto Webhook, string? Secret);
+
+/// <summary>A call of a webhook, as its log keeps it.</summary>
+/// <param name="At">When it came.</param>
+/// <param name="Method">Its method.</param>
+/// <param name="Source">The address it came from.</param>
+/// <param name="Status">The status it was answered with.</param>
+/// <param name="Outcome">What happened: <c>accepted</c>, <c>completed</c>, <c>unauthorized</c>, <c>invalid</c>, <c>refused</c> or <c>failed</c>.</param>
+/// <param name="RunId">The run it started, if any.</param>
+/// <param name="LatencyMs">How long the answer took.</param>
+public sealed record WebhookCallDto(DateTimeOffset At, string Method, string Source, int Status, string Outcome, RunId? RunId, long LatencyMs);
+
+/// <summary>How an agent is published for the public (FR-AGT-053).</summary>
+/// <param name="Public">Whether its public page, widget and embed tokens are open; it needs a published version.</param>
+/// <param name="ExposeInputs">Whether the page shows Begin's input form.</param>
+public sealed record PublishSettingsDto(bool Public, bool ExposeInputs);
+
+/// <summary>A published agent as its public page shows it.</summary>
+/// <param name="Id">The agent's id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Description">Its description.</param>
+/// <param name="Kind">Its kind.</param>
+/// <param name="Inputs">Begin's input form, when the agent exposes it: its fields as Begin declares them.</param>
+public sealed record PublicAgentDto(AgentId Id, string Name, string? Description, string Kind, JsonElement? Inputs);
+
+/// <summary>A request to issue an embed token for an agent.</summary>
+/// <param name="AllowedOrigins">The origins of the pages that embed it.</param>
+/// <param name="ExpiresAt">When the token stops working.</param>
+public sealed record IssueAgentEmbedTokenRequest(IReadOnlyList<string> AllowedOrigins, DateTimeOffset ExpiresAt);
 

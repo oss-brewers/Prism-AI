@@ -909,3 +909,215 @@ static PrismRag.Agents.Contracts.McpToolSettingsDto.operator !=(PrismRag.Agents.
 static PrismRag.Agents.Contracts.McpToolSettingsDto.operator ==(PrismRag.Agents.Contracts.McpToolSettingsDto? left, PrismRag.Agents.Contracts.McpToolSettingsDto? right) -> bool
 static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator !=(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool
 static PrismRag.Agents.Contracts.UpdateMcpServerRequest.operator ==(PrismRag.Agents.Contracts.UpdateMcpServerRequest? left, PrismRag.Agents.Contracts.UpdateMcpServerRequest? right) -> bool
+PrismRag.Agents.Contracts.CreateWebhookRequest
+PrismRag.Agents.Contracts.CreateWebhookRequest.<Clone>$() -> PrismRag.Agents.Contracts.CreateWebhookRequest!
+PrismRag.Agents.Contracts.CreateWebhookRequest.Audience.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Audience.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.BodyLimitBytes.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.CreateWebhookRequest() -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Equals(PrismRag.Agents.Contracts.CreateWebhookRequest? other) -> bool
+PrismRag.Agents.Contracts.CreateWebhookRequest.FinalTimeoutSeconds.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Header.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Header.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateWebhookRequest.IpAllowList.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Issuer.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Issuer.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Methods.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.ResponseMode.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.ResponseMode.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Schema.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Security.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Security.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.ToleranceSeconds.get -> int?
+PrismRag.Agents.Contracts.CreateWebhookRequest.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.CreateWebhookRequest.Username.get -> string?
+PrismRag.Agents.Contracts.CreateWebhookRequest.Username.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.<Clone>$() -> PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest!
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.AllowedOrigins.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Equals(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? other) -> bool
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ExpiresAt.init -> void
+PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.IssueAgentEmbedTokenRequest(System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Agents.Contracts.PublicAgentDto
+PrismRag.Agents.Contracts.PublicAgentDto.<Clone>$() -> PrismRag.Agents.Contracts.PublicAgentDto!
+PrismRag.Agents.Contracts.PublicAgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out string? Description, out string! Kind, out System.Text.Json.JsonElement? Inputs) -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Description.get -> string?
+PrismRag.Agents.Contracts.PublicAgentDto.Description.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Equals(PrismRag.Agents.Contracts.PublicAgentDto? other) -> bool
+PrismRag.Agents.Contracts.PublicAgentDto.Id.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.PublicAgentDto.Id.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.PublicAgentDto.Inputs.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Kind.get -> string!
+PrismRag.Agents.Contracts.PublicAgentDto.Kind.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.Name.get -> string!
+PrismRag.Agents.Contracts.PublicAgentDto.Name.init -> void
+PrismRag.Agents.Contracts.PublicAgentDto.PublicAgentDto(PrismRag.SharedKernel.Ids.AgentId Id, string! Name, string? Description, string! Kind, System.Text.Json.JsonElement? Inputs) -> void
+PrismRag.Agents.Contracts.PublishSettingsDto
+PrismRag.Agents.Contracts.PublishSettingsDto.<Clone>$() -> PrismRag.Agents.Contracts.PublishSettingsDto!
+PrismRag.Agents.Contracts.PublishSettingsDto.Deconstruct(out bool Public, out bool ExposeInputs) -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.Equals(PrismRag.Agents.Contracts.PublishSettingsDto? other) -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.ExposeInputs.get -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.ExposeInputs.init -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.Public.get -> bool
+PrismRag.Agents.Contracts.PublishSettingsDto.Public.init -> void
+PrismRag.Agents.Contracts.PublishSettingsDto.PublishSettingsDto(bool Public, bool ExposeInputs) -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest
+PrismRag.Agents.Contracts.UpdateWebhookRequest.<Clone>$() -> PrismRag.Agents.Contracts.UpdateWebhookRequest!
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Audience.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Audience.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.BodyLimitBytes.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Equals(PrismRag.Agents.Contracts.UpdateWebhookRequest? other) -> bool
+PrismRag.Agents.Contracts.UpdateWebhookRequest.FinalTimeoutSeconds.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Header.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Header.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.IpAllowList.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Issuer.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Issuer.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Methods.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ResponseMode.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ResponseMode.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Schema.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ToleranceSeconds.get -> int?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.UpdateWebhookRequest() -> void
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Username.get -> string?
+PrismRag.Agents.Contracts.UpdateWebhookRequest.Username.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto
+PrismRag.Agents.Contracts.WebhookCallDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookCallDto!
+PrismRag.Agents.Contracts.WebhookCallDto.At.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookCallDto.At.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Deconstruct(out System.DateTimeOffset At, out string! Method, out string! Source, out int Status, out string! Outcome, out PrismRag.SharedKernel.Ids.RunId? RunId, out long LatencyMs) -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Equals(PrismRag.Agents.Contracts.WebhookCallDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookCallDto.LatencyMs.get -> long
+PrismRag.Agents.Contracts.WebhookCallDto.LatencyMs.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Method.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Method.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Outcome.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Outcome.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.RunId.get -> PrismRag.SharedKernel.Ids.RunId?
+PrismRag.Agents.Contracts.WebhookCallDto.RunId.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Source.get -> string!
+PrismRag.Agents.Contracts.WebhookCallDto.Source.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.Status.get -> int
+PrismRag.Agents.Contracts.WebhookCallDto.Status.init -> void
+PrismRag.Agents.Contracts.WebhookCallDto.WebhookCallDto(System.DateTimeOffset At, string! Method, string! Source, int Status, string! Outcome, PrismRag.SharedKernel.Ids.RunId? RunId, long LatencyMs) -> void
+PrismRag.Agents.Contracts.WebhookDto
+PrismRag.Agents.Contracts.WebhookDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookDto!
+PrismRag.Agents.Contracts.WebhookDto.AgentId.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.WebhookDto.AgentId.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Audience.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Audience.init -> void
+PrismRag.Agents.Contracts.WebhookDto.BodyLimitBytes.get -> int
+PrismRag.Agents.Contracts.WebhookDto.BodyLimitBytes.init -> void
+PrismRag.Agents.Contracts.WebhookDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Deconstruct(out System.Guid Id, out PrismRag.SharedKernel.Ids.AgentId AgentId, out string! Path, out System.Collections.Generic.IReadOnlyList<string!>! Methods, out string! Security, out string? Header, out string? Username, out int ToleranceSeconds, out string? Issuer, out string? Audience, out System.Collections.Generic.IReadOnlyList<string!>! IpAllowList, out System.Text.Json.JsonElement? Schema, out string! ResponseMode, out int BodyLimitBytes, out int FinalTimeoutSeconds, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset RotatedAt) -> void
+PrismRag.Agents.Contracts.WebhookDto.Equals(PrismRag.Agents.Contracts.WebhookDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookDto.FinalTimeoutSeconds.get -> int
+PrismRag.Agents.Contracts.WebhookDto.FinalTimeoutSeconds.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Header.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Header.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.WebhookDto.Id.init -> void
+PrismRag.Agents.Contracts.WebhookDto.IpAllowList.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.WebhookDto.IpAllowList.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Issuer.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Issuer.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Methods.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.WebhookDto.Methods.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Path.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.Path.init -> void
+PrismRag.Agents.Contracts.WebhookDto.ResponseMode.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.ResponseMode.init -> void
+PrismRag.Agents.Contracts.WebhookDto.RotatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.WebhookDto.RotatedAt.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Schema.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.WebhookDto.Schema.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Security.get -> string!
+PrismRag.Agents.Contracts.WebhookDto.Security.init -> void
+PrismRag.Agents.Contracts.WebhookDto.ToleranceSeconds.get -> int
+PrismRag.Agents.Contracts.WebhookDto.ToleranceSeconds.init -> void
+PrismRag.Agents.Contracts.WebhookDto.Username.get -> string?
+PrismRag.Agents.Contracts.WebhookDto.Username.init -> void
+PrismRag.Agents.Contracts.WebhookDto.WebhookDto(System.Guid Id, PrismRag.SharedKernel.Ids.AgentId AgentId, string! Path, System.Collections.Generic.IReadOnlyList<string!>! Methods, string! Security, string? Header, string? Username, int ToleranceSeconds, string? Issuer, string? Audience, System.Collections.Generic.IReadOnlyList<string!>! IpAllowList, System.Text.Json.JsonElement? Schema, string! ResponseMode, int BodyLimitBytes, int FinalTimeoutSeconds, System.DateTimeOffset CreatedAt, System.DateTimeOffset RotatedAt) -> void
+PrismRag.Agents.Contracts.WebhookResponseModes
+PrismRag.Agents.Contracts.WebhookSecretDto
+PrismRag.Agents.Contracts.WebhookSecretDto.<Clone>$() -> PrismRag.Agents.Contracts.WebhookSecretDto!
+PrismRag.Agents.Contracts.WebhookSecretDto.Deconstruct(out PrismRag.Agents.Contracts.WebhookDto! Webhook, out string? Secret) -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.Equals(PrismRag.Agents.Contracts.WebhookSecretDto? other) -> bool
+PrismRag.Agents.Contracts.WebhookSecretDto.Secret.get -> string?
+PrismRag.Agents.Contracts.WebhookSecretDto.Secret.init -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.Webhook.get -> PrismRag.Agents.Contracts.WebhookDto!
+PrismRag.Agents.Contracts.WebhookSecretDto.Webhook.init -> void
+PrismRag.Agents.Contracts.WebhookSecretDto.WebhookSecretDto(PrismRag.Agents.Contracts.WebhookDto! Webhook, string? Secret) -> void
+PrismRag.Agents.Contracts.WebhookSecuritySchemes
+const PrismRag.Agents.Contracts.AgentsErrors.NotPublic = "agent.not_public" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookBodyInvalid = "webhook.body_invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookInvalid = "webhook.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookMethodNotAllowed = "webhook.method_not_allowed" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookMultipartUnsupported = "webhook.multipart_unsupported" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookNotFound = "webhook.not_found" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookPayloadTooLarge = "webhook.payload_too_large" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.WebhookUnauthorized = "webhook.unauthorized" -> string!
+const PrismRag.Agents.Contracts.WebhookResponseModes.Accepted = "accepted" -> string!
+const PrismRag.Agents.Contracts.WebhookResponseModes.Final = "final" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Basic = "basic" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Hmac = "hmac" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Jwt = "jwt" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.None = "none" -> string!
+const PrismRag.Agents.Contracts.WebhookSecuritySchemes.Token = "token" -> string!
+override PrismRag.Agents.Contracts.CreateWebhookRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.CreateWebhookRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.CreateWebhookRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.PublicAgentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.PublicAgentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.PublicAgentDto.ToString() -> string!
+override PrismRag.Agents.Contracts.PublishSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.PublishSettingsDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.PublishSettingsDto.ToString() -> string!
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.UpdateWebhookRequest.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookCallDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookCallDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookCallDto.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookDto.ToString() -> string!
+override PrismRag.Agents.Contracts.WebhookSecretDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.WebhookSecretDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.WebhookSecretDto.ToString() -> string!
+static PrismRag.Agents.Contracts.CreateWebhookRequest.operator !=(PrismRag.Agents.Contracts.CreateWebhookRequest? left, PrismRag.Agents.Contracts.CreateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.CreateWebhookRequest.operator ==(PrismRag.Agents.Contracts.CreateWebhookRequest? left, PrismRag.Agents.Contracts.CreateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.operator !=(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? left, PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? right) -> bool
+static PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest.operator ==(PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? left, PrismRag.Agents.Contracts.IssueAgentEmbedTokenRequest? right) -> bool
+static PrismRag.Agents.Contracts.PublicAgentDto.operator !=(PrismRag.Agents.Contracts.PublicAgentDto? left, PrismRag.Agents.Contracts.PublicAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.PublicAgentDto.operator ==(PrismRag.Agents.Contracts.PublicAgentDto? left, PrismRag.Agents.Contracts.PublicAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.PublishSettingsDto.operator !=(PrismRag.Agents.Contracts.PublishSettingsDto? left, PrismRag.Agents.Contracts.PublishSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.PublishSettingsDto.operator ==(PrismRag.Agents.Contracts.PublishSettingsDto? left, PrismRag.Agents.Contracts.PublishSettingsDto? right) -> bool
+static PrismRag.Agents.Contracts.UpdateWebhookRequest.operator !=(PrismRag.Agents.Contracts.UpdateWebhookRequest? left, PrismRag.Agents.Contracts.UpdateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.UpdateWebhookRequest.operator ==(PrismRag.Agents.Contracts.UpdateWebhookRequest? left, PrismRag.Agents.Contracts.UpdateWebhookRequest? right) -> bool
+static PrismRag.Agents.Contracts.WebhookCallDto.operator !=(PrismRag.Agents.Contracts.WebhookCallDto? left, PrismRag.Agents.Contracts.WebhookCallDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookCallDto.operator ==(PrismRag.Agents.Contracts.WebhookCallDto? left, PrismRag.Agents.Contracts.WebhookCallDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookDto.operator !=(PrismRag.Agents.Contracts.WebhookDto? left, PrismRag.Agents.Contracts.WebhookDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookDto.operator ==(PrismRag.Agents.Contracts.WebhookDto? left, PrismRag.Agents.Contracts.WebhookDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecretDto.operator !=(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecretDto.operator ==(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
+static PrismRag.Agents.Contracts.WebhookSecuritySchemes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
