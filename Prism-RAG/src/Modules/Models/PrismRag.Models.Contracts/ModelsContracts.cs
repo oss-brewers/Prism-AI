@@ -177,3 +177,13 @@ public sealed record UsableModelResponse(
     IReadOnlyList<string> Capabilities,
     int? ContextWindow,
     int? EmbeddingDimensions);
+
+/// <summary>
+/// The models of the current workspace a caller may name (FR-API-010): enabled, on an instance whose provider is
+/// installed. The OpenAI-compatible API lists them; the Models module implements it.
+/// </summary>
+public interface IModelDirectory
+{
+    /// <summary>The usable models of the current workspace that can do what is asked (<c>chat</c>, <c>embedding</c>…), or every one when nothing is.</summary>
+    Task<IReadOnlyList<UsableModelResponse>> UsableAsync(string? capability, CancellationToken cancellationToken);
+}

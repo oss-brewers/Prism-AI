@@ -1121,3 +1121,39 @@ static PrismRag.Agents.Contracts.WebhookDto.operator ==(PrismRag.Agents.Contract
 static PrismRag.Agents.Contracts.WebhookSecretDto.operator !=(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
 static PrismRag.Agents.Contracts.WebhookSecretDto.operator ==(PrismRag.Agents.Contracts.WebhookSecretDto? left, PrismRag.Agents.Contracts.WebhookSecretDto? right) -> bool
 static PrismRag.Agents.Contracts.WebhookSecuritySchemes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Agents.Contracts.AgentCompletionRun
+PrismRag.Agents.Contracts.AgentCompletionRun.<Clone>$() -> PrismRag.Agents.Contracts.AgentCompletionRun!
+PrismRag.Agents.Contracts.AgentCompletionRun.AgentCompletionRun(PrismRag.SharedKernel.Ids.RunId Run, System.Guid Session, System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Deconstruct(out PrismRag.SharedKernel.Ids.RunId Run, out System.Guid Session, out System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>! Events) -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Equals(PrismRag.Agents.Contracts.AgentCompletionRun? other) -> bool
+PrismRag.Agents.Contracts.AgentCompletionRun.Events.get -> System.Collections.Generic.IAsyncEnumerable<PrismRag.Agents.Contracts.RunEventDto!>!
+PrismRag.Agents.Contracts.AgentCompletionRun.Events.init -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Run.get -> PrismRag.SharedKernel.Ids.RunId
+PrismRag.Agents.Contracts.AgentCompletionRun.Run.init -> void
+PrismRag.Agents.Contracts.AgentCompletionRun.Session.get -> System.Guid
+PrismRag.Agents.Contracts.AgentCompletionRun.Session.init -> void
+PrismRag.Agents.Contracts.IAgentCompletions
+PrismRag.Agents.Contracts.IAgentCompletions.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Agents.Contracts.RunnableAgentDto!>!>!
+PrismRag.Agents.Contracts.IAgentCompletions.RecordAsync(PrismRag.SharedKernel.Ids.RunId run, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Agents.Contracts.IAgentCompletions.StartAsync(PrismRag.SharedKernel.Ids.AgentId agent, string! query, System.Guid? session, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Agents.Contracts.AgentCompletionRun!>>!
+PrismRag.Agents.Contracts.RunnableAgentDto
+PrismRag.Agents.Contracts.RunnableAgentDto.<Clone>$() -> PrismRag.Agents.Contracts.RunnableAgentDto!
+PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.RunnableAgentDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Deconstruct(out PrismRag.SharedKernel.Ids.AgentId Id, out string! Name, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Equals(PrismRag.Agents.Contracts.RunnableAgentDto? other) -> bool
+PrismRag.Agents.Contracts.RunnableAgentDto.Id.get -> PrismRag.SharedKernel.Ids.AgentId
+PrismRag.Agents.Contracts.RunnableAgentDto.Id.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.Name.get -> string!
+PrismRag.Agents.Contracts.RunnableAgentDto.Name.init -> void
+PrismRag.Agents.Contracts.RunnableAgentDto.RunnableAgentDto(PrismRag.SharedKernel.Ids.AgentId Id, string! Name, System.DateTimeOffset CreatedAt) -> void
+override PrismRag.Agents.Contracts.AgentCompletionRun.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentCompletionRun.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentCompletionRun.ToString() -> string!
+override PrismRag.Agents.Contracts.RunnableAgentDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.RunnableAgentDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.RunnableAgentDto.ToString() -> string!
+static PrismRag.Agents.Contracts.AgentCompletionRun.operator !=(PrismRag.Agents.Contracts.AgentCompletionRun? left, PrismRag.Agents.Contracts.AgentCompletionRun? right) -> bool
+static PrismRag.Agents.Contracts.AgentCompletionRun.operator ==(PrismRag.Agents.Contracts.AgentCompletionRun? left, PrismRag.Agents.Contracts.AgentCompletionRun? right) -> bool
+static PrismRag.Agents.Contracts.RunnableAgentDto.operator !=(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool
+static PrismRag.Agents.Contracts.RunnableAgentDto.operator ==(PrismRag.Agents.Contracts.RunnableAgentDto? left, PrismRag.Agents.Contracts.RunnableAgentDto? right) -> bool

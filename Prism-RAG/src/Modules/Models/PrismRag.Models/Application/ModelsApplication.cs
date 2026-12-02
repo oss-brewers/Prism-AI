@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Security;
+using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Domain;
@@ -435,6 +436,21 @@ internal sealed class ResetDefaultModelHandler(ModelsDbContext context) : IComma
         }
 
         return true;
+    }
+}
+
+/// <summary>The usable models of the current workspace, for the OpenAI-compatible API (FR-API-010).</summary>
+internal sealed class ModelDirectory(IDispatcher dispatcher, IWorkspaceContext workspace) : IModelDirectory
+{
+    public async Task<IReadOnlyList<UsableModelResponse>> UsableAsync(string? capability, CancellationToken cancellationToken)
+    {
+        if (workspace.Current is not { } current)
+        {
+            return [];
+        }
+
+        var usable = await dispatcher.QueryAsync(new ListUsableModelsQuery(current, capability), cancellationToken).ConfigureAwait(false);
+        return usable.IsSuccess ? usable.Value : [];
     }
 }
 

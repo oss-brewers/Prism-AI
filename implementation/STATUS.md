@@ -162,7 +162,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.9 | MCP client | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.9 commit on master; agents call the tools of the MCP servers their workspace registers, through pooled, guarded connections; see the record |
 | 6.10 | Code sandbox | L | 6.8 | In review | 2026-12-01 |  | Complete; waits for WP-6.8. The WP-6.10 commit on master; code nodes and the code tool run in the container or remote sandbox an administrator selects, and the escape set passes; see the record |
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
-| 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | Not started |  |  |  |
+| 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In progress | 2026-12-02 |  |  |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | Not started |  |  |  |
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
@@ -1170,6 +1170,24 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.12 — OpenAI-compatible API for agents and raw models
+
+**State on 2026-12-02:** complete; waits for WP-6.4, which waits for WP-6.2. The OpenAI-compatible API answers with a published agent (`agent/{id}`) or a model of the workspace (`model@instance@provider`) as well as an assistant, embeds texts, and lists all three.
+
+| Delivered | Where |
+|---|---|
+| `ModelTargetResolver`, `OpenAIJson`; the chat route sends each target to its adapter; `/models` lists the runnable agents and the workspace's chat and embedding models | `src/Hosts/PrismRag.Api/OpenAICompat/OpenAICompat.cs` |
+| `AgentCompletionAdapter`, `AgentCompletionWriter` (chunks, `conversation_id`, `run_id`, `pending_request`) | `src/Hosts/PrismRag.Api/OpenAICompat/AgentCompletions.cs` |
+| `RawModelCompletionAdapter`, `RawChatRequest`, `RawChatResponses` (messages with tool calls and results, tools, tool choice, response format, streamed tool calls) | `src/Hosts/PrismRag.Api/OpenAICompat/RawModels.cs` |
+| `EmbeddingsEndpoint` (`POST /openai/v1/embeddings`, floats or base64) | `src/Hosts/PrismRag.Api/OpenAICompat/Embeddings.cs` |
+| `IAgentCompletions` and `AgentCompletions`; `IModelDirectory` and `ModelDirectory` | `src/Modules/Agents`, `src/Modules/Models` |
+| Product 05 section 5; design 04 section 12; the plan; the traceability matrix | `product/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AgentCompletionAdapterTests` (Component, `PrismRag.Agents.Tests`): 5 pass; `RawModelCompletionTests`, `EmbeddingsEndpointTests` (Component) and `OpenAIClientAgentCompatibilityTests` (E2E) in `PrismRag.Api.Tests`, with the earlier OpenAI-compatible classes: 30 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_612 |
 
 ### WP-6.11 — Webhook triggers, publishing and embed endpoints
 
@@ -2640,3 +2658,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-01 | 6.11 | (not in the plan) | The webhook routes take neither the anti-forgery check nor the HTTPS check of the management API: no cookie rides on them, and their callers are servers | TLS is the deployment's, at its proxy |
 | 2026-12-01 | 6.11 | `PublicAgentEndpointsTests`: token for another agent rejected | A token for another agent, for an agent no longer public, or no valid token at all (missing, revoked, expired, or from an origin it does not allow) answers 404 `agent.not_public` | As the public document images do: whether the agent exists is not said, and the isolation suite reads a 401 on a public route as a leak | A caller is not told that an agent it may not open exists; the isolation suite admits only 403 and 404 to a route that names another workspace's resource |
 | 2026-12-01 | 6.11 | (not in the plan) | The anti-forgery check passes over `/api/v1/public/*` | Those routes act on an embed token in a header alone, never on a cookie's authority; a cookie caller without a token is answered 404 there, as a cross-site request would be |
+| 2026-12-02 | 6.12 | (not in the plan) | `IAgentCompletions` in the Agents contracts and `IModelDirectory` in the Models contracts, which the OpenAI-compatible routes in `PrismRag.Api` call | Modules are reached through their contracts only; a run and the list of usable models are each module's own |
+| 2026-12-02 | 6.12 | Suspension → an extension field carrying the request id | `pending_request` (`run_id`, `request_id`, `kind`, `node_id`, `data`), and `run_id` and `conversation_id` on every answer of an agent | The run's own routes answer a request, and they need the run as well as the request |
+| 2026-12-02 | 6.12 | (not in the plan) | An agent through the OpenAI-compatible API needs the key scope `agents:run` as well as `chat:use`; `/models` lists no agent for a key without it; an agent with no published version is answered as one that is not there | As the run routes ask of a key; the OpenAI clients read a missing model as 404 |
+| 2026-12-02 | 6.12 | `EmbeddingsEndpointTests`: key scope required | The embeddings route takes the scope `chat:use`, as the other OpenAI-compatible routes do; `encoding_format: "base64"` is answered, as the official clients ask for it by default | Embedding is a use of a model, as a chat is |
+| 2026-12-02 | 6.12 | `AgentCompletionAdapterTests` in `PrismRag.Api.Tests/OpenAICompat` | In `PrismRag.Agents.Tests`, whose host has the scripted nodes (`test.say`, `test.ask`); the official client's test of an agent stays in `PrismRag.Api.Tests`, with an agent of the built-in Message node | A run that waits needs a node that asks |

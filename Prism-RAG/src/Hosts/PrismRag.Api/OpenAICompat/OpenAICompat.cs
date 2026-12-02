@@ -4,9 +4,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using PrismRag.Agents.Contracts;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -15,8 +17,9 @@ namespace PrismRag.Api.OpenAICompat;
 
 /// <summary>
 /// The OpenAI-compatible API (FR-API-010, ADR-017) at <c>/openai/v1</c>: chat completions whose <c>model</c> names an
-/// assistant as <c>assistant/{id}</c>, and the list of the models the caller may use. The official OpenAI clients work
-/// against it unchanged; what the platform adds is carried in extension fields (product document 05, section 5).
+/// assistant as <c>assistant/{id}</c>, a published agent as <c>agent/{id}</c>, or a model of the workspace as
+/// <c>model@instance@provider</c>; embeddings; and the list of the models the caller may use. The official OpenAI clients
+/// work against it unchanged; what the platform adds is carried in extension fields (product document 05, section 5).
 /// </summary>
 internal static class OpenAICompatEndpoints
 {
@@ -37,6 +40,7 @@ internal static class OpenAICompatEndpoints
         group.AddEndpointFilter<RouteGroupBuilder, OpenAIErrorFilter>();
         group.MapPost("/chat/completions", ChatCompletionsEndpoint.HandleAsync).WithName("OpenAIChatCompletions").RequirePermission(Permission.Read, "chat:use");
         group.MapGet("/models", ModelsEndpoint.HandleAsync).WithName("OpenAIListModels").RequirePermission(Permission.Read, "chat:use");
+        group.MapPost("/embeddings", EmbeddingsEndpoint.HandleAsync).WithName("OpenAIEmbeddings").RequirePermission(Permission.Read, "chat:use");
         return endpoints;
     }
 }
@@ -125,7 +129,13 @@ internal static class OpenAIExtensions
     /// <summary>The values of the assistant's prompt variables.</summary>
     public const string Variables = "variables";
 
-    /// <summary>The extension fields, in the order they are listed.</summary>
+    /// <summary>In a response from an agent: the run that answered.</summary>
+    public const string RunId = "run_id";
+
+    /// <summary>In a response from an agent whose run waits for a person: the run and the request it waits on.</summary>
+    public const string PendingRequest = "pending_request";
+
+    /// <summary>The extension fields of a request, in the order they are listed.</summary>
     public static IReadOnlyList<string> Names { get; } = [ConversationId, Reference, ReferenceMetadata, MetadataCondition, Mode, Effort, Variables];
 
     /// <summary>The fields of the OpenAI request itself, which are accepted whether or not they mean anything to an assistant.</summary>
@@ -139,6 +149,120 @@ internal static class OpenAIExtensions
     };
 }
 
+/// <summary>What a request's <c>model</c> names.</summary>
+internal enum ModelTargetKind
+{
+    /// <summary><c>assistant/{id}</c>.</summary>
+    Assistant,
+
+    /// <summary><c>agent/{id}</c>, a published agent.</summary>
+    Agent,
+
+    /// <summary><c>model@instance@provider</c>, a model of the workspace called directly.</summary>
+    Model,
+}
+
+/// <summary>The target a request's <c>model</c> names, as the caller wrote it.</summary>
+internal sealed record ModelTarget(ModelTargetKind Kind, string Name)
+{
+    public AssistantId Assistant { get; init; }
+
+    public AgentId Agent { get; init; }
+
+    public ModelRef Model { get; init; }
+}
+
+/// <summary>Reads a request's <c>model</c>: <c>assistant/{id}</c>, <c>agent/{id}</c>, or a configured <c>model@instance@provider</c>.</summary>
+internal static class ModelTargetResolver
+{
+    /// <summary>The prefix of a model that names an agent.</summary>
+    public const string AgentPrefix = "agent/";
+
+    /// <summary>The target, or null when the text names none.</summary>
+    public static ModelTarget? Resolve(string? model)
+    {
+        if (string.IsNullOrEmpty(model))
+        {
+            return null;
+        }
+
+        if (model.StartsWith(OpenAICompatEndpoints.AssistantPrefix, StringComparison.Ordinal))
+        {
+            return AssistantId.TryParse(model[OpenAICompatEndpoints.AssistantPrefix.Length..], out var assistant) ? new ModelTarget(ModelTargetKind.Assistant, model) { Assistant = assistant } : null;
+        }
+
+        if (model.StartsWith(AgentPrefix, StringComparison.Ordinal))
+        {
+            return AgentId.TryParse(model[AgentPrefix.Length..], out var agent) ? new ModelTarget(ModelTargetKind.Agent, model) { Agent = agent } : null;
+        }
+
+        return ModelRef.TryParse(model, out var reference) ? new ModelTarget(ModelTargetKind.Model, model) { Model = reference } : null;
+    }
+}
+
+/// <summary>Reading the fields of an OpenAI request.</summary>
+internal static class OpenAIJson
+{
+    /// <summary>A text field, or null.</summary>
+    public static string? Text(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>Whether a field is <c>true</c>.</summary>
+    public static bool Flag(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+    /// <summary>A number field, or null.</summary>
+    public static double? Number(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
+
+    /// <summary>A whole-number field, or null.</summary>
+    public static int? Integer(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
+
+    /// <summary>An array field, or null.</summary>
+    public static JsonElement? Array(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array ? value : null;
+
+    /// <summary>The items of an array, or none when it is not one.</summary>
+    public static IEnumerable<JsonElement> Items(JsonElement? array) =>
+        array is { ValueKind: JsonValueKind.Array } items ? items.EnumerateArray() : [];
+
+    /// <summary>A message's text content, as a string or as an array of text parts.</summary>
+    public static string? Content(JsonElement message)
+    {
+        if (message.ValueKind != JsonValueKind.Object || !message.TryGetProperty("content", out var content))
+        {
+            return null;
+        }
+
+        if (content.ValueKind == JsonValueKind.String)
+        {
+            return content.GetString();
+        }
+
+        if (content.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var parts = content.EnumerateArray().Where(part => Text(part, "type") == "text").Select(part => Text(part, "text")).OfType<string>().ToList();
+        return parts.Count > 0 ? string.Concat(parts) : null;
+    }
+
+    /// <summary>The last of the messages, when it is the user's, as text.</summary>
+    public static string? LastUserText(JsonElement body)
+    {
+        var messages = Array(body, "messages");
+        if (messages is not { } list || list.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        var last = list[list.GetArrayLength() - 1];
+        return Text(last, "role") == "user" ? Content(last) : null;
+    }
+}
+
 /// <summary>A chat completion request, read and checked.</summary>
 internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, CompletionRequest Completion, bool Stream, bool IncludeUsage, bool Reference)
 {
@@ -150,27 +274,26 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
             return (null, OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, "The body is a JSON object."));
         }
 
-        var unknown = body.EnumerateObject().Select(property => property.Name).Where(name => !OpenAIExtensions.OpenAIFields.Contains(name) && !OpenAIExtensions.Names.Contains(name)).ToList();
-        if (unknown.Count > 0)
+        if (Unknown(body) is { } unknown)
         {
-            return (null, OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, $"Unknown field {string.Join(", ", unknown)}. The extension fields are {string.Join(", ", OpenAIExtensions.Names)}.", "unknown_field", unknown[0]));
+            return (null, unknown);
         }
 
-        var model = String(body, "model") ?? string.Empty;
+        var model = OpenAIJson.Text(body, "model") ?? string.Empty;
         if (!model.StartsWith(OpenAICompatEndpoints.AssistantPrefix, StringComparison.Ordinal)
             || !AssistantId.TryParse(model[OpenAICompatEndpoints.AssistantPrefix.Length..], out var assistant))
         {
             return (null, ModelNotFound(model));
         }
 
-        if (Integer(body, "n") is > 1)
+        if (OpenAIJson.Integer(body, "n") is > 1)
         {
             return (null, Invalid("An assistant gives one choice; n is 1.", "n"));
         }
 
         if (body.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0)
         {
-            return (null, Invalid("An assistant takes no tools; tools are for raw models, which arrive later.", "tools"));
+            return (null, Invalid("An assistant takes no tools; tools are for raw models.", "tools"));
         }
 
         if (!body.TryGetProperty("messages", out var messages) || messages.ValueKind != JsonValueKind.Array || messages.GetArrayLength() == 0)
@@ -181,8 +304,8 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
         var history = new List<CompletionHistoryMessage>();
         foreach (var message in messages.EnumerateArray())
         {
-            var role = String(message, "role");
-            var content = Content(message);
+            var role = OpenAIJson.Text(message, "role");
+            var content = OpenAIJson.Content(message);
             switch (role)
             {
                 case "system" or "developer":
@@ -201,7 +324,7 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
             return (null, Invalid("The last message is the user's question.", "messages"));
         }
 
-        var conversationText = String(body, OpenAIExtensions.ConversationId);
+        var conversationText = OpenAIJson.Text(body, OpenAIExtensions.ConversationId);
         ConversationId? conversation = null;
         if (conversationText is not null)
         {
@@ -232,53 +355,29 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
             History = conversation is null ? history[..^1] : null,
             Store = conversation is not null,
             Variables = variables,
-            Mode = String(body, OpenAIExtensions.Mode),
-            Stream = Boolean(body, "stream"),
-            Generation = new GenerationOverrides(Number(body, "temperature"), Number(body, "top_p"), Number(body, "presence_penalty"), Number(body, "frequency_penalty"), Integer(body, "max_completion_tokens") ?? Integer(body, "max_tokens")),
+            Mode = OpenAIJson.Text(body, OpenAIExtensions.Mode),
+            Stream = OpenAIJson.Flag(body, "stream"),
+            Generation = new GenerationOverrides(OpenAIJson.Number(body, "temperature"), OpenAIJson.Number(body, "top_p"), OpenAIJson.Number(body, "presence_penalty"), OpenAIJson.Number(body, "frequency_penalty"), OpenAIJson.Integer(body, "max_completion_tokens") ?? OpenAIJson.Integer(body, "max_tokens")),
         };
-        var includeUsage = body.TryGetProperty("stream_options", out var streamOptions) && streamOptions.ValueKind == JsonValueKind.Object && Boolean(streamOptions, "include_usage");
-        return (new OpenAIChatRequest(model, assistant, completion, completion.Stream, includeUsage, Boolean(body, OpenAIExtensions.Reference)), null);
+        var includeUsage = body.TryGetProperty("stream_options", out var streamOptions) && streamOptions.ValueKind == JsonValueKind.Object && OpenAIJson.Flag(streamOptions, "include_usage");
+        return (new OpenAIChatRequest(model, assistant, completion, completion.Stream, includeUsage, OpenAIJson.Flag(body, OpenAIExtensions.Reference)), null);
     }
 
-    /// <summary>The error of a model that is no assistant the caller has.</summary>
-    public static IResult ModelNotFound(string model) =>
-        OpenAIErrorWriter.Write(StatusCodes.Status404NotFound, $"The model '{model}' does not exist or you do not have access to it. A model is assistant/{{id}}; GET /openai/v1/models lists yours.", "model_not_found", "model");
-
-    private static IResult Invalid(string message, string param) => OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, message, CompletionErrors.Invalid, param);
-
-    private static string? String(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-    private static bool Boolean(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
-
-    private static double? Number(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
-
-    private static int? Integer(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
-
-    // Text content, as a string or as an array of text parts.
-    private static string? Content(JsonElement message)
+    /// <summary>The error of a field that is neither OpenAI's nor an extension, or null when there is none.</summary>
+    public static IResult? Unknown(JsonElement body)
     {
-        if (!message.TryGetProperty("content", out var content))
-        {
-            return null;
-        }
-
-        if (content.ValueKind == JsonValueKind.String)
-        {
-            return content.GetString();
-        }
-
-        if (content.ValueKind != JsonValueKind.Array)
-        {
-            return null;
-        }
-
-        var parts = content.EnumerateArray().Where(part => String(part, "type") == "text").Select(part => String(part, "text")).OfType<string>().ToList();
-        return parts.Count > 0 ? string.Concat(parts) : null;
+        var unknown = body.EnumerateObject().Select(property => property.Name).Where(name => !OpenAIExtensions.OpenAIFields.Contains(name) && !OpenAIExtensions.Names.Contains(name)).ToList();
+        return unknown.Count > 0
+            ? OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, $"Unknown field {string.Join(", ", unknown)}. The extension fields are {string.Join(", ", OpenAIExtensions.Names)}.", "unknown_field", unknown[0])
+            : null;
     }
+
+    /// <summary>The error of a model that is no assistant, agent or model the caller has.</summary>
+    public static IResult ModelNotFound(string model) =>
+        OpenAIErrorWriter.Write(StatusCodes.Status404NotFound, $"The model '{model}' does not exist or you do not have access to it. A model is assistant/{{id}}, agent/{{id}} or model@instance@provider; GET /openai/v1/models lists yours.", "model_not_found", "model");
+
+    /// <summary>The error of a request that is not right, naming the field.</summary>
+    public static IResult Invalid(string message, string param) => OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, message, CompletionErrors.Invalid, param);
 }
 
 /// <summary>
@@ -288,18 +387,26 @@ internal sealed record OpenAIChatRequest(string Model, AssistantId Assistant, Co
 /// </summary>
 internal static class ChatCompletionsEndpoint
 {
-    public static async Task<IResult> HandleAsync(HttpContext context, IAssistantCompletionService completions, ICitationService citations, IWorkspaceContext workspace, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(HttpContext context, IAssistantCompletionService completions, ICitationService citations, IAgentCompletions agents, IModelResolver models, IWorkspaceContext workspace, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        JsonElement body;
-        try
-        {
-            using var document = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: cancellationToken).ConfigureAwait(false);
-            body = document.RootElement.Clone();
-        }
-        catch (JsonException)
+        if (await ReadBodyAsync(context.Request, cancellationToken).ConfigureAwait(false) is not { } body)
         {
             return OpenAIErrorWriter.Write(StatusCodes.Status400BadRequest, "The body is not JSON.");
+        }
+
+        if (body.ValueKind == JsonValueKind.Object && OpenAIChatRequest.Unknown(body) is { } unknown)
+        {
+            return unknown;
+        }
+
+        var target = ModelTargetResolver.Resolve(OpenAIJson.Text(body, "model"));
+        switch (target?.Kind)
+        {
+            case ModelTargetKind.Agent:
+                return await AgentCompletionAdapter.HandleAsync(context, body, target, agents, timeProvider, cancellationToken).ConfigureAwait(false);
+            case ModelTargetKind.Model:
+                return await RawModelCompletionAdapter.HandleAsync(context, body, target, models, timeProvider, cancellationToken).ConfigureAwait(false);
         }
 
         var (request, error) = OpenAIChatRequest.Read(body);
@@ -325,6 +432,21 @@ internal static class ChatCompletionsEndpoint
 
         await writer.WriteAsync(context.Response, cancellationToken).ConfigureAwait(false);
         return Results.Empty;
+    }
+
+    /// <summary>The body as JSON, or null when it is not JSON.</summary>
+    public static async Task<JsonElement?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }
 
@@ -492,21 +614,36 @@ internal sealed partial class MarkerRewriter
     private static partial Regex PartialMarker();
 }
 
-/// <summary><c>GET /openai/v1/models</c>: the assistants the caller may chat with, as <c>assistant/{id}</c>.</summary>
+/// <summary>
+/// <c>GET /openai/v1/models</c>: the assistants the caller may chat with, as <c>assistant/{id}</c>; the published agents
+/// they may run, as <c>agent/{id}</c>; and the workspace's chat and embedding models, as <c>model@instance@provider</c>.
+/// </summary>
 internal static class ModelsEndpoint
 {
-    public static async Task<IResult> HandleAsync(IAssistantCompletionService completions, CancellationToken cancellationToken)
+    public static async Task<IResult> HandleAsync(IAssistantCompletionService completions, IAgentCompletions agents, IModelDirectory directory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(completions);
+        ArgumentNullException.ThrowIfNull(agents);
+        ArgumentNullException.ThrowIfNull(directory);
         var assistants = await completions.ListAssistantsAsync(cancellationToken).ConfigureAwait(false);
-        var data = new JsonArray([.. assistants.Select(assistant => (JsonNode)new JsonObject
-        {
-            ["id"] = OpenAICompatEndpoints.AssistantPrefix + assistant.Id,
-            ["object"] = "model",
-            ["created"] = assistant.CreatedAt.ToUnixTimeSeconds(),
-            ["owned_by"] = "prismrag",
-            ["name"] = assistant.Name,
-        })]);
+        var runnable = await agents.ListAsync(cancellationToken).ConfigureAwait(false);
+        var usable = await directory.UsableAsync(null, cancellationToken).ConfigureAwait(false);
+        var data = new JsonArray(
+        [
+            .. assistants.Select(assistant => (JsonNode)Model(OpenAICompatEndpoints.AssistantPrefix + assistant.Id, assistant.CreatedAt, "prismrag", assistant.Name)),
+            .. runnable.Select(agent => (JsonNode)Model(ModelTargetResolver.AgentPrefix + agent.Id, agent.CreatedAt, "prismrag", agent.Name)),
+            .. usable.Where(model => model.Capabilities.Contains("chat") || model.Capabilities.Contains("embedding"))
+                .Select(model => (JsonNode)Model(model.Reference, DateTimeOffset.UnixEpoch, model.ProviderId, model.Name)),
+        ]);
         return Results.Json(new JsonObject { ["object"] = "list", ["data"] = data });
     }
+
+    private static JsonObject Model(string id, DateTimeOffset created, string owner, string name) => new()
+    {
+        ["id"] = id,
+        ["object"] = "model",
+        ["created"] = created.ToUnixTimeSeconds(),
+        ["owned_by"] = owner,
+        ["name"] = name,
+    };
 }

@@ -436,17 +436,19 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 | Type | Responsibility |
 |---|---|
 | `ModelTargetResolver` | `assistant/{id}`, `agent/{id}`, or a configured `model@instance@provider` |
-| `AgentCompletionAdapter` | Maps a chat-completions call to a run of the published agent (last user message → `sys.query`; `conversation_id` → session); run events → chunks; suspension → a final assistant message describing the pending input with `finish_reason: "stop"` and an extension field carrying the request id |
-| `RawModelCompletionAdapter` | Direct pass-through to the gateway client including `tools` and `response_format` |
-| `EmbeddingsEndpoint` | `POST /openai/v1/embeddings` through the gateway generator |
+| `AgentCompletionAdapter`, `AgentCompletionWriter` | Maps a chat-completions call to a run of the published agent (last user message → `sys.query`; `conversation_id` → session); run events → chunks; suspension → a final assistant message describing the pending input with `finish_reason: "stop"` and the extension field `pending_request` carrying the run and the request id; `run_id` on every answer |
+| `IAgentCompletions` (Agents contracts), `AgentCompletions` (Agents) | The published agents the caller may run (scope `agents:run`), and runs of them as the run routes start them |
+| `RawModelCompletionAdapter`, `RawChatRequest`, `RawChatResponses` | Direct pass-through to the gateway client including `tools`, `tool_choice` and `response_format`; tool calls back to the caller; feature `openai.chat` |
+| `EmbeddingsEndpoint` | `POST /openai/v1/embeddings` through the gateway generator, floats or base64; feature `openai.embeddings`; scope `chat:use` |
+| `IModelDirectory` (Models contracts), `ModelDirectory` (Models); `ModelsEndpoint` | `/models` lists the workspace's chat and embedding models and the runnable agents beside the assistants |
 
 **Tests** — `PrismRag.Api.Tests/OpenAICompat`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `AgentCompletionAdapterTests` | Component | agent run streamed as chunks · session continued by `conversation_id` · suspended run surfaced with request id · unpublished agent → 404 |
-| `RawModelCompletionTests` | Component | tools round trip passes through · usage metered under the caller · model not enabled → 404 |
-| `EmbeddingsEndpointTests` | Component | shape, order, usage · key scope required |
+| `AgentCompletionAdapterTests` (`PrismRag.Agents.Tests`) | Component | agent run streamed as chunks · session continued by `conversation_id` · suspended run surfaced with request id · unpublished agent → 404 · key without `agents:run` → 403 · `/models` lists runnable agents |
+| `RawModelCompletionTests` | Component | tools round trip passes through · options and response format reach the model · usage metered under the caller · model not enabled → 404 |
+| `EmbeddingsEndpointTests` | Component | shape, order, usage · base64 · key scope required |
 | `OpenAIClientAgentCompatibilityTests` | E2E | official client streams an agent answer |
 
 **Coverage:** default thresholds · **Verify:** `test-component`, `test-e2e`

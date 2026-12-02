@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Agents.Contracts;
@@ -758,3 +759,32 @@ public sealed record PublicAgentDto(AgentId Id, string Name, string? Description
 /// <param name="ExpiresAt">When the token stops working.</param>
 public sealed record IssueAgentEmbedTokenRequest(IReadOnlyList<string> AllowedOrigins, DateTimeOffset ExpiresAt);
 
+
+/// <summary>An agent the caller may run through the OpenAI-compatible API: published, and one they can see.</summary>
+/// <param name="Id">The agent.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="CreatedAt">When it was made.</param>
+public sealed record RunnableAgentDto(AgentId Id, string Name, DateTimeOffset CreatedAt);
+
+/// <summary>A run of a published agent started for a chat completion.</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Session">The caller's session it belongs to, which a later completion continues.</param>
+/// <param name="Events">Its events, until it rests.</param>
+public sealed record AgentCompletionRun(RunId Run, Guid Session, IAsyncEnumerable<RunEventDto> Events);
+
+/// <summary>
+/// Published agents behind the OpenAI-compatible API (FR-API-010): the ones the caller may run, and runs of them as the
+/// run routes start them, the caller's own, of the published version, with the key scope <c>agents:run</c>. The Agents
+/// module implements it.
+/// </summary>
+public interface IAgentCompletions
+{
+    /// <summary>The published agents of the current workspace the caller may run; none for a key without <c>agents:run</c>.</summary>
+    Task<IReadOnlyList<RunnableAgentDto>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Starts a run of the agent's published version with the user's message, in the session given or a new one.</summary>
+    Task<Result<AgentCompletionRun>> StartAsync(AgentId agent, string query, Guid? session, CancellationToken cancellationToken);
+
+    /// <summary>Records a finished run's answer in its session, as the run routes do once a run rests.</summary>
+    Task RecordAsync(RunId run, CancellationToken cancellationToken);
+}

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Agents.Application;
+using PrismRag.Agents.Contracts;
 using PrismRag.Agents.Endpoints;
 using PrismRag.Agents.Infrastructure;
 using PrismRag.AI.Canvas;
@@ -46,6 +47,7 @@ public static class AgentsModule
             .ValidateOnStart();
         services.TryAddSingleton<DebugCanvases>();
         services.AddScoped<AgentRuns>();
+        services.AddScoped<IAgentCompletions, AgentCompletions>();
         services.AddScoped<Sessions>();
         services.AddScoped<Attachments>();
         services.TryAddScoped<PrismRag.AI.Conversations.IAgentSessionStore, AgentSessionStore>();

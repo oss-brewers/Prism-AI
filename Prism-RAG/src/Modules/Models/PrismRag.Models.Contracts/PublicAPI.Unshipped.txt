@@ -526,3 +526,5 @@ static PrismRag.Models.Contracts.UsageReportResponse.operator ==(PrismRag.Models
 static PrismRag.Models.Contracts.UsageTotals.operator !=(PrismRag.Models.Contracts.UsageTotals? left, PrismRag.Models.Contracts.UsageTotals? right) -> bool
 static PrismRag.Models.Contracts.UsageTotals.operator ==(PrismRag.Models.Contracts.UsageTotals? left, PrismRag.Models.Contracts.UsageTotals? right) -> bool
 ~override PrismRag.Models.Contracts.ModelRef.Equals(object obj) -> bool
+PrismRag.Models.Contracts.IModelDirectory
+PrismRag.Models.Contracts.IModelDirectory.UsableAsync(string? capability, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsableModelResponse!>!>!

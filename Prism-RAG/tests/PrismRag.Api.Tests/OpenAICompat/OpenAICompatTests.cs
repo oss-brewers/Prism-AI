@@ -6,8 +6,10 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using OpenAI;
 using OpenAI.Chat;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
@@ -45,14 +47,49 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
     /// <summary>An assistant of the owner's with a dataset, whose retrieval the script answers.</summary>
     public string KnowledgeAssistant { get; private set; } = string.Empty;
 
+    /// <summary>A published agent of the owner's that answers with a fixed text.</summary>
+    public string Agent { get; private set; } = string.Empty;
+
+    /// <summary>The owner's key, with <c>chat:use</c> and <c>agents:run</c>.</summary>
+    public string AgentKey { get; private set; } = string.Empty;
+
     /// <summary>The owner's key, with <c>chat:use</c>.</summary>
     public string Key { get; private set; } = string.Empty;
 
     public static string ChatModel => $"{ScriptedModelProvider.ChatModel}@main@{ScriptedModelProvider.ProviderId}";
 
+    /// <summary>The chat model of the instance that answers every prompt with itself, through the real gateway.</summary>
+    public static string EchoModel => $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}";
+
+    /// <summary>The embedding model of the scripted provider.</summary>
+    public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
+
+    /// <summary>What the gateway metered.</summary>
+    public RecordingUsageSink Usage { get; } = new();
+
+    /// <summary>The owner, whose key calls.</summary>
+    public UserId Owner { get; private set; }
+
     public async ValueTask InitializeAsync()
     {
-        _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions { Settings = ScriptedCompletions.Settings, Plugins = ScriptedCompletions.Plugins, Configure = Script.Configure }, TestContext.Current.CancellationToken);
+        var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
+        {
+            ["PrismRag:Models:Gateway:UsageFlushInterval"] = "00:00:00.050",
+            ["PrismRag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
+        };
+        _host = await ApiTestHost.StartAsync(
+            server,
+            new ApiTestHostOptions
+            {
+                Settings = settings,
+                Plugins = [.. ScriptedCompletions.Plugins, typeof(PrismRag.Plugins.Nodes.NodesPlugin).Assembly],
+                Configure = builder =>
+                {
+                    Script.Configure(builder);
+                    builder.Services.AddSingleton<IUsageSink>(Usage);
+                },
+            },
+            TestContext.Current.CancellationToken);
         using (var anonymous = Connect())
         {
             await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
@@ -62,11 +99,15 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
         Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "OpenAI team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
         owner.Workspace = Team;
         await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
+        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } });
+        Owner = UserId.Parse((await owner.Http.GetFromJsonAsync<JsonElement>(new Uri("api/v1/me", UriKind.Relative), TestContext.Current.CancellationToken)).GetProperty("id").GetString()!);
         await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/chat", new { model = ChatModel });
         await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         Assistant = (await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Helper" })).GetProperty("id").GetString()!;
         KnowledgeAssistant = (await SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Handbook", datasets = new[] { DatasetId.New().ToString() } })).GetProperty("id").GetString()!;
         Key = (await SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "openai", scopes = new[] { "chat:use" } })).GetProperty("secret").GetString()!;
+        AgentKey = (await SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "openai-agents", scopes = new[] { "chat:use", "agents:run" } })).GetProperty("secret").GetString()!;
+        Agent = await PublishedAgentAsync(owner, "Greeter", "Hello from the agent.");
     }
 
     public async ValueTask DisposeAsync()
@@ -123,6 +164,31 @@ public sealed class OpenAIHost(PostgresFixture server) : IAsyncLifetime
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue(text);
         return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    /// <summary>An agent whose published version answers with the text given.</summary>
+    public static async Task<string> PublishedAgentAsync(PrismRagClient owner, string name, string text)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        var agent = (await SendAsync(owner, HttpMethod.Post, "api/v1/agents", new { name })).GetProperty("id").GetString()!;
+        using var draft = await owner.Http.GetAsync(new Uri($"api/v1/agents/{agent}/draft", UriKind.Relative), TestContext.Current.CancellationToken);
+        var canvas = new
+        {
+            schemaVersion = "1.0",
+            kind = "agent",
+            variables = new { },
+            nodes = new object[] { new { id = "begin", type = "begin", config = new { mode = "conversational", inputs = Array.Empty<object>() } }, new { id = "say", type = "message", config = new { text } } },
+            edges = new[] { new { from = "begin", to = "say" } },
+        };
+        using var save = new HttpRequestMessage(HttpMethod.Put, new Uri($"api/v1/agents/{agent}/draft", UriKind.Relative)) { Content = JsonContent.Create(new { canvas }) };
+        save.Headers.IfMatch.Add(draft.Headers.ETag!);
+        using (var saved = await owner.Http.SendAsync(save, TestContext.Current.CancellationToken))
+        {
+            saved.IsSuccessStatusCode.Should().BeTrue(await saved.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        await SendAsync(owner, HttpMethod.Post, $"api/v1/agents/{agent}:publish", new { });
+        return agent;
     }
 
     /// <summary>Posts a chat completion request with the key and reads the answer.</summary>
@@ -363,7 +429,7 @@ public sealed class ChatCompletionsEndpointTests : IClassFixture<OpenAIHost>, ID
 public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<OpenAIHost>
 {
     [Fact]
-    public async Task The_list__has_the_callers_own_assistants_only()
+    public async Task The_list__has_the_callers_own_assistants__and_the_workspaces_chat_and_embedding_models()
     {
         using var member = await fixture.MemberAsync();
         await OpenAIHost.SendAsync(member, HttpMethod.Post, "api/v1/assistants", new { name = "Not yours" });
@@ -373,9 +439,13 @@ public sealed class ModelsEndpointTests(OpenAIHost fixture) : IClassFixture<Open
 
         list.GetProperty("object").GetString().Should().Be("list");
         var models = list.GetProperty("data").EnumerateArray().ToList();
-        models.Select(model => model.GetProperty("id").GetString()).Should().BeEquivalentTo($"assistant/{fixture.Assistant}", $"assistant/{fixture.KnowledgeAssistant}");
-        models.Should().OnlyContain(model => model.GetProperty("object").GetString() == "model" && model.GetProperty("owned_by").GetString() == "prismrag");
+        var assistants = models.Where(model => model.GetProperty("id").GetString()!.StartsWith("assistant/", StringComparison.Ordinal)).ToList();
+        assistants.Select(model => model.GetProperty("id").GetString()).Should().BeEquivalentTo($"assistant/{fixture.Assistant}", $"assistant/{fixture.KnowledgeAssistant}");
+        assistants.Should().OnlyContain(model => model.GetProperty("object").GetString() == "model" && model.GetProperty("owned_by").GetString() == "prismrag");
         models.Select(model => model.GetProperty("name").GetString()).Should().NotContain("Not yours");
+        models.Select(model => model.GetProperty("id").GetString()).Should().Contain([OpenAIHost.ChatModel, OpenAIHost.EmbeddingModel, OpenAIHost.EchoModel]);
+        models.Single(model => model.GetProperty("id").GetString() == OpenAIHost.ChatModel).GetProperty("owned_by").GetString().Should().Be(ScriptedModelProvider.ProviderId);
+        models.Should().NotContain(model => model.GetProperty("id").GetString()!.StartsWith("agent/", StringComparison.Ordinal), "the key has no agents:run");
     }
 }
 
@@ -395,9 +465,11 @@ public sealed class OpenAIClientCompatibilityTests : IClassFixture<OpenAIHost>, 
 
     public void Dispose() => _fixture.Script.Reset();
 
-    private ChatClient Client(string assistant) => new(
-        $"assistant/{assistant}",
-        new ApiKeyCredential(_fixture.Key),
+    private ChatClient Client(string assistant) => Client($"assistant/{assistant}", _fixture.Key);
+
+    private ChatClient Client(string model, string key) => new(
+        model,
+        new ApiKeyCredential(key),
         new OpenAIClientOptions
         {
             Endpoint = new Uri(_fixture.Host.Address, "openai/v1"),
@@ -439,5 +511,44 @@ public sealed class OpenAIClientCompatibilityTests : IClassFixture<OpenAIHost>, 
 
         text.ToString().Should().Be("You have twenty five days of annual leave [1].");
         finish.Should().Be(ChatFinishReason.Stop);
+    }
+}
+
+/// <summary>The official OpenAI .NET client against a published agent (FR-API-010).</summary>
+[Trait("Category", "E2E")]
+[Collection(OpenAIDatabaseCollection.Name)]
+public sealed class OpenAIClientAgentCompatibilityTests(OpenAIHost fixture) : IClassFixture<OpenAIHost>
+{
+    [Fact]
+    public async Task The_official_client__streams_an_agent_answer()
+    {
+        var client = new ChatClient(
+            $"agent/{fixture.Agent}",
+            new ApiKeyCredential(fixture.AgentKey),
+            new OpenAIClientOptions
+            {
+                Endpoint = new Uri(fixture.Host.Address, "openai/v1"),
+                Transport = new HttpClientPipelineTransport(fixture.Host.App.GetTestClient()),
+                RetryPolicy = new ClientRetryPolicy(0),
+            });
+        var text = new StringBuilder();
+        ChatFinishReason? finish = null;
+
+        await foreach (var update in client.CompleteChatStreamingAsync([new UserChatMessage("Hi")], cancellationToken: TestContext.Current.CancellationToken))
+        {
+            foreach (var part in update.ContentUpdate)
+            {
+                text.Append(part.Text);
+            }
+
+            finish = update.FinishReason ?? finish;
+        }
+
+        ChatCompletion whole = await client.CompleteChatAsync([new UserChatMessage("Again")], cancellationToken: TestContext.Current.CancellationToken);
+
+        text.ToString().Should().Be("Hello from the agent.");
+        finish.Should().Be(ChatFinishReason.Stop);
+        whole.Content[0].Text.Should().Be("Hello from the agent.");
+        whole.Model.Should().Be($"agent/{fixture.Agent}");
     }
 }

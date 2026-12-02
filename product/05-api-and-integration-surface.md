@@ -113,9 +113,9 @@ Streaming responses are `text/event-stream`. Each event has an `id` (monotonic w
 
 | Endpoint | Behaviour |
 |---|---|
-| `GET /openai/v1/models` | Lists configured chat and embedding models, plus `assistant/{id}` and `agent/{id}` entries the key can use. |
-| `POST /openai/v1/chat/completions` | `model` selects a raw model, an assistant or a published agent. Supports `stream`, `messages`, `temperature`, `top_p`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `tools` (raw models only), `response_format`. |
-| `POST /openai/v1/embeddings` | Embeds with a configured embedding model. |
+| `GET /openai/v1/models` | Lists configured chat and embedding models (`model@instance@provider`), plus `assistant/{id}` and `agent/{id}` entries the key can use. A key without `agents:run` sees no agents. |
+| `POST /openai/v1/chat/completions` | `model` selects a raw model (`model@instance@provider`), an assistant (`assistant/{id}`) or a published agent (`agent/{id}`). Supports `stream`, `messages`, `temperature`, `top_p`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `seed`, `stop`, `tools`, `tool_choice` and `parallel_tool_calls` (raw models only), `response_format`. An agent takes the last user message as its query and needs the scope `agents:run` as well as `chat:use`. |
+| `POST /openai/v1/embeddings` | Embeds one text or an array of texts with a configured embedding model, as floats or with `encoding_format: "base64"`. Scope `chat:use`. |
 
 **Extensions** (request, under `extra_body` in OpenAI clients):
 
@@ -128,7 +128,7 @@ Streaming responses are `text/event-stream`. Each event has an `id` (monotonic w
 | `mode`, `effort` | `naive` or `agentic`; effort level. |
 | `variables` | Values for the assistant's prompt variables. |
 
-**Extensions** (response): `reference` on the final message or final stream chunk, with the citation structure of section 4.1. Unknown request extension fields are rejected with a list of valid ones.
+**Extensions** (response): `reference` on the final message or final stream chunk, with the citation structure of section 4.1. From an agent, `conversation_id` (the session, which a later request continues) and `run_id`; and, when the run waits for a person, `pending_request` (`run_id`, `request_id`, `kind` `input` or `approval`, `node_id`, `data`), with a final message that says what it waits for and `finish_reason: "stop"`. The run's own routes answer the request. Unknown request extension fields are rejected with a list of valid ones.
 
 ## 6. MCP server tools
 
