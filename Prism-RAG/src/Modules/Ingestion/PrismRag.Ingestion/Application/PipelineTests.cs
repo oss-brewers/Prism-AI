@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -65,6 +66,16 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
 
     /// <summary>The most blocks and chunks a stage's output shows.</summary>
     public const int MaximumItems = 200;
+
+    // The run's events a test passes on, by the name it gives them; and the events that end a run without its outputs.
+    private static readonly FrozenDictionary<string, string> _stageEvents = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [RunEventTypes.NodeStarted] = "stage.started",
+        [RunEventTypes.NodeCompleted] = "stage.completed",
+        [RunEventTypes.NodeFailed] = "stage.failed",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    private static readonly FrozenSet<string> _endings = new[] { RunEventTypes.RunFailed, RunEventTypes.RunCancelled, RunEventTypes.RunExpired }.ToFrozenSet(StringComparer.Ordinal);
 
     private readonly IdFactory _ids = new(timeProvider);
 
@@ -149,20 +160,13 @@ internal sealed class PipelineTestRuns(Pipelines pipelines, IWorkflowRunService 
         {
             await foreach (var runEvent in runs.StartAsync(request, cancellationToken).ConfigureAwait(false))
             {
-                switch (runEvent.Type)
+                if (_stageEvents.TryGetValue(runEvent.Type, out var name))
                 {
-                    case RunEventTypes.NodeStarted:
-                        yield return new PipelineTestEvent("stage.started", runEvent.NodeId);
-                        break;
-                    case RunEventTypes.NodeCompleted:
-                        yield return new PipelineTestEvent("stage.completed", runEvent.NodeId);
-                        break;
-                    case RunEventTypes.NodeFailed:
-                        yield return new PipelineTestEvent("stage.failed", runEvent.NodeId);
-                        break;
-                    case RunEventTypes.RunFailed or RunEventTypes.RunCancelled or RunEventTypes.RunExpired:
-                        failure = FailureOf(runEvent.Data);
-                        break;
+                    yield return new PipelineTestEvent(name, runEvent.NodeId);
+                }
+                else if (_endings.Contains(runEvent.Type))
+                {
+                    failure = FailureOf(runEvent.Data);
                 }
             }
 
