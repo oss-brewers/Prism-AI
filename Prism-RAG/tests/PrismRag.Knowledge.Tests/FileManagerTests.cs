@@ -396,7 +396,7 @@ public sealed class ImportFromUrlTests(KnowledgeHost fixture) : IClassFixture<Kn
     [Fact]
     public async Task An_oversize_response__is_aborted__a_type_not_accepted_is_refused__and_a_failing_server_is_reported()
     {
-        _server.Given(Request.Create().WithPath("/large.txt").UsingGet()).RespondWith(Response.Create().WithHeader("Content-Type", "text/plain").WithBody(new string('x', (int)MaxFileBytes + 1024)));
+        _server.Given(Request.Create().WithPath("/large.txt").UsingGet()).RespondWith(Response.Create().WithHeader("Content-Type", "text/plain").WithBody(Enumerable.Repeat((byte)'x', (int)MaxFileBytes + 1024).ToArray()));
         _server.Given(Request.Create().WithPath("/tool.exe").UsingGet()).RespondWith(Response.Create().WithHeader("Content-Type", "application/x-msdownload").WithBody([(byte)'M', (byte)'Z', 0, 0, 3, 0]));
         _server.Given(Request.Create().WithPath("/broken").UsingGet()).RespondWith(Response.Create().WithStatusCode(503));
         using var owner = await fixture.OwnerAsync();
