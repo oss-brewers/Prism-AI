@@ -79,6 +79,15 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     { path: '/forgot-password', lazy: auth('ForgotPasswordPage'), errorElement: <RouteError /> },
     { path: '/reset-password', lazy: auth('ResetPasswordPage'), errorElement: <RouteError /> },
     { path: '/accept-invitation', lazy: auth('AcceptInvitationPage'), errorElement: <RouteError /> },
+    // The public page of an assistant, which an embed token opens without a session (FR-CHAT-019).
+    {
+      path: '/public/assistants/:assistantId',
+      lazy: async () => {
+        const { PublicChatPage } = await import('@/features/public/PublicChatPage');
+        return { Component: PublicChatPage };
+      },
+      errorElement: <RouteError />,
+    },
     {
       path: '/',
       element: <AppShell flags={flags} />,

@@ -91,6 +91,8 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
 
     public const int MaximumCommentLength = 2000;
 
+    public const int MaximumExternalUserLength = 200;
+
     /// <summary>The title of a conversation that has none yet.</summary>
     public const string Untitled = "New conversation";
 
@@ -132,6 +134,12 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
 
     public DateTimeOffset? LastMessageAt { get; private set; }
 
+    /// <summary>
+    /// Whom a conversation of a published assistant is for, when no member asks (FR-CHAT-019): <c>embed:{token}:{visitor}</c>
+    /// for a visitor of a page that embeds it. Its owner's own lists leave it out; null for a member's conversation.
+    /// </summary>
+    public string? ExternalUser { get; private set; }
+
     /// <summary>The messages that were loaded with the conversation, in order.</summary>
     public IReadOnlyList<Message> Messages => _messages;
 
@@ -149,6 +157,9 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
 
         return conversation;
     }
+
+    /// <summary>Marks the conversation as one of a visitor's, kept apart from its owner's own.</summary>
+    public void External(string? externalUser) => ExternalUser = externalUser;
 
     /// <summary>Adds a user's question; the one before it must have been answered.</summary>
     public Result<Message> AppendUser(Guid id, string content, DateTimeOffset now)

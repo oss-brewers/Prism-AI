@@ -166,6 +166,9 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>Whether its public page and widget are open to embed tokens (FR-CHAT-019).</summary>
+    public bool IsPublic { get; private set; }
+
     /// <summary>The blob key of its avatar, if it has one (FR-CHAT-001).</summary>
     public string? AvatarBlob { get; private set; }
 
@@ -204,6 +207,13 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
 
     /// <summary>Deletes the assistant: it is gone from every query.</summary>
     public void Delete(DateTimeOffset now) => DeletedAt ??= Stored(now);
+
+    /// <summary>Opens or closes its public page and widget.</summary>
+    public void Publishing(bool isPublic, DateTimeOffset now)
+    {
+        IsPublic = isPublic;
+        UpdatedAt = Stored(now);
+    }
 
     /// <summary>The request that would give an assistant these settings.</summary>
     public AssistantRequest ToRequest(string name) => new(name)

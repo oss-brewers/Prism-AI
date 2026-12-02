@@ -136,7 +136,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHAT-009, 010 | 4.8, 2.4, 4.10 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `CompletionEndpointTests`, `KnowledgeFormatterTests`, `AgentFactoryTests`, `MessageFitterTests`, `ChatStoreTests`, `StreamingTextTests`, `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
 | FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
-| FR-CHAT-013, 019 | 6.14 | `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `WidgetScriptTests` |
+| FR-CHAT-013, 019 | 6.14 | `AttachmentContextProviderTests`, `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `PublicChatPage` (web), `WidgetScriptTests` |
 | FR-CHAT-014 | 4.7, 4.8, 4.10 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate, edit and resend), `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-015 | 4.7, 6.14 | `ConversationTests`, `ConversationCommandsTests`, `ConversationHistoryProviderTests`, `FeedbackExportTests` |
 | FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |

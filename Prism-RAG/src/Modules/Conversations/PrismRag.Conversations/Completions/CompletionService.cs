@@ -28,7 +28,14 @@ namespace PrismRag.Conversations.Completions;
 /// <param name="Workspace">The workspace.</param>
 /// <param name="Assistant">The assistant.</param>
 /// <param name="Request">The request.</param>
-internal sealed record CompletionCommand(WorkspaceId Workspace, AssistantId Assistant, CompletionRequest Request);
+internal sealed record CompletionCommand(WorkspaceId Workspace, AssistantId Assistant, CompletionRequest Request)
+{
+    /// <summary>The user a visitor's question is answered as: the assistant's owner (FR-CHAT-019); the caller when null.</summary>
+    public UserId? Actor { get; init; }
+
+    /// <summary>The visitor the conversation is for, as <see cref="Domain.Conversation.ExternalUser"/> keeps it.</summary>
+    public string? ExternalUser { get; init; }
+}
 
 /// <summary>Asks the last question of a conversation again, in place of its last answer (FR-CHAT-014).</summary>
 internal sealed record RegenerateCommand(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, IReadOnlyDictionary<string, string>? Variables)
@@ -69,7 +76,7 @@ internal sealed partial class CompletionService(IServiceScopeFactory scopes, Com
     public async Task<Result<CompletionRun>> StartAsync(CompletionCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        if (workspace.User is not { } user)
+        if ((command.Actor ?? workspace.User) is not { } user)
         {
             return Assistants.NotFound;
         }
@@ -161,8 +168,9 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         {
             var started = Conversation.Start(conversationId, command.Workspace, assistant.Id, assistant.OwnerUserId, null, timeProvider.GetUtcNow());
             conversation = started.Value;
+            conversation.External(command.ExternalUser);
         }
-        else if (await Application.Conversations.FindAsync(_context, _workspace, assistant.Id, conversationId, withMessages: true, cancellationToken).ConfigureAwait(false) is { } found)
+        else if (await Application.Conversations.FindAsync(_context, _workspace, assistant.Id, conversationId, withMessages: true, cancellationToken, command.ExternalUser).ConfigureAwait(false) is { } found)
         {
             conversation = found;
         }
@@ -198,6 +206,27 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         try
         {
             descriptor = await models.DescribeAsync(model, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException failure)
+        {
+            return Refuse(failure.Error);
+        }
+
+        // The files attached for this question (FR-CHAT-013): documents as text within a budget, images for a model that reads them.
+        var attached = await ChatAttachments.ForQuestionAsync(services, assistant.Id, command.ExternalUser, request.Attachments, cancellationToken).ConfigureAwait(false);
+        if (attached.IsFailure)
+        {
+            return Refuse(attached.Error);
+        }
+
+        var images = AttachmentContextProvider.Images(attached.Value.Images, descriptor.Capabilities);
+        if (images.IsFailure)
+        {
+            return Refuse(images.Error);
+        }
+
+        try
+        {
             client = await models.GetChatClientAsync(model, new ModelUse(CompletionService.Feature, assistant.Id.ToString()) { Lane = ModelLane.Interactive }, cancellationToken).ConfigureAwait(false);
         }
         catch (ModelResolutionException failure)
@@ -206,6 +235,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
 
         using var ownedClient = client;
+
         var counter = services.GetRequiredService<ITokenCounterProvider>().For(descriptor);
         var window = descriptor.ContextWindow ?? options.DefaultContextWindow;
         var output = Math.Min(request.Generation?.MaxOutputTokens ?? assistant.Generation.MaxOutputTokens, descriptor.MaxOutputTokens ?? int.MaxValue);
@@ -234,9 +264,12 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         run.Add(CompletionEvents.Started, new CompletionEvent { Conversation = conversation.Id, Message = answerId, Mode = CompletionService.NaiveMode });
 
         // The knowledge, retrieved before the model is called, so that an empty result can stop early.
+        // The attached text shares the knowledge's budget: all of it without datasets, half of it with them.
+        var attachmentBudget = attached.Value.Texts.Count == 0 ? 0 : assistant.Datasets.Count > 0 ? allocation.Value.Knowledge / 2 : allocation.Value.Knowledge;
+        var attachments = new AttachmentContextProvider(attached.Value.Texts, attachmentBudget, counter.Count);
         var knowledge = new KnowledgeContextProvider(services.GetRequiredService<IRetrievalService>(), new KnowledgeSettings(assistant.Datasets, assistant.Retrieval), counter)
         {
-            Budget = allocation.Value.Knowledge,
+            Budget = allocation.Value.Knowledge - (attachments.Text is { } text ? counter.Count(text) : 0),
             PlacedInInstructions = true,
         };
         KnowledgeContext prepared;
@@ -265,7 +298,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
         else
         {
-            var generated = await GenerateAsync(assistant, client, counter, knowledge, declared, conversation.Id, history.Count == 0 ? null : allocation.Value.History, reader, question, cancellationToken).ConfigureAwait(false);
+            var generated = await GenerateAsync(assistant, client, counter, knowledge, attachments, declared, conversation.Id, history.Count == 0 ? null : allocation.Value.History, reader, new ChatMessage(ChatRole.User, [new TextContent(question), .. images.Value]), cancellationToken).ConfigureAwait(false);
             if (generated is { } failure)
             {
                 return Fail(failure);
@@ -287,13 +320,8 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         return stored.Value;
     }
 
-    private static Error? Check(CompletionRequest request)
+    private static ValidationError? Check(CompletionRequest request)
     {
-        if (request.Attachments is { Count: > 0 })
-        {
-            return Error.Unprocessable(CompletionErrors.AttachmentsUnsupported, "Attachments arrive with a later release.");
-        }
-
         var failures = new List<KeyValuePair<string, string>>();
         if (request.Generation is { } generation)
         {
@@ -354,7 +382,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             .Select(group => new CompletionDocument(group.Key, group.First().DocumentName ?? string.Empty, group.Count()))],
     };
 
-    private async Task<Error?> GenerateAsync(Assistant assistant, IChatClient client, ITokenCounter counter, KnowledgeContextProvider knowledge, IReadOnlyList<PromptVariableSpec> declared, ConversationId conversation, int? historyBudget, IConversationHistoryReader reader, string question, CancellationToken cancellationToken)
+    private async Task<Error?> GenerateAsync(Assistant assistant, IChatClient client, ITokenCounter counter, KnowledgeContextProvider knowledge, AttachmentContextProvider attachments, IReadOnlyList<PromptVariableSpec> declared, ConversationId conversation, int? historyBudget, IConversationHistoryReader reader, ChatMessage question, CancellationToken cancellationToken)
     {
         var generation = assistant.Generation;
         var overrides = command.Request.Generation;
@@ -366,7 +394,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
                 (float)(overrides?.PresencePenalty ?? generation.PresencePenalty),
                 (float)(overrides?.FrequencyPenalty ?? generation.FrequencyPenalty),
                 _reserved),
-            ContextProviders = [knowledge, new VariableContextProvider(assistant.SystemPrompt, declared, command.Request.Variables, () => knowledge.HasDatasets ? knowledge.Prepared?.Text : null)],
+            ContextProviders = [knowledge, new VariableContextProvider(assistant.SystemPrompt, declared, command.Request.Variables, () => knowledge.HasDatasets ? knowledge.Prepared?.Text : null), attachments],
             History = historyBudget is { } budget ? new ConversationHistoryProvider(reader, conversation, budget, text => counter.Count(text) + TokenCounterBase.PerMessage) : null,
             MaximumIterations = 1,
         };

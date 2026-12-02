@@ -21,6 +21,9 @@ internal static partial class StaticClient
 
     private const string EntryPage = "index.html";
 
+    /// <summary>The web client's public pages, which an embed token opens and a widget frames.</summary>
+    private const string PublicPages = "/public";
+
     /// <summary>The address prefixes of the API, the compatible APIs and the API description, which never fall back to the web client.</summary>
     private static readonly string[] _serverPrefixes = ["/api", "/openai", "/mcp", "/openapi"];
 
@@ -43,7 +46,16 @@ internal static partial class StaticClient
         app.MapGet("/" + EntryPage, context => WriteEntryPageAsync(context, template))
             .AllowAnonymousBecause("The web client's entry page is public; the pages it shows ask the API for a session.")
             .ExcludeFromDescription();
-        app.MapFallback("{*path:nonfile}", context => IsServerAddress(context.Request.Path) ? WriteNotFoundAsync(context) : WriteEntryPageAsync(context, template))
+        app.MapFallback("{*path:nonfile}", async context =>
+            {
+                if (IsServerAddress(context.Request.Path))
+                {
+                    await WriteNotFoundAsync(context).ConfigureAwait(false);
+                    return;
+                }
+
+                await WriteEntryPageAsync(context, template, await FrameAncestorsAsync(context).ConfigureAwait(false)).ConfigureAwait(false);
+            })
             .AllowAnonymousBecause("The web client's routes are public; the pages they show ask the API for a session.")
             .ExcludeFromDescription();
         return app;
@@ -61,7 +73,24 @@ internal static partial class StaticClient
         return Task.CompletedTask;
     }
 
-    private static Task WriteEntryPageAsync(HttpContext context, string template)
+    /// <summary>
+    /// Who may frame a page (FR-CHAT-019): a public page that an embed token opens, the origins the token allows, so that a
+    /// widget mounts on those origins and the browser refuses it on any other; every other page, no one.
+    /// </summary>
+    private static async Task<string> FrameAncestorsAsync(HttpContext context)
+    {
+        if (!context.Request.Path.StartsWithSegments(PublicPages, StringComparison.OrdinalIgnoreCase)
+            || context.Request.Query["token"].ToString() is not { Length: > 0 } token
+            || await context.RequestServices.GetRequiredService<PrismRag.Identity.Contracts.IEmbedTokens>().OriginsAsync(token, context.RequestAborted).ConfigureAwait(false) is not { Count: > 0 } origins)
+        {
+            return "'none'";
+        }
+
+        // An origin is written as the browser sends it; anything that could break out of the directive is left out.
+        return string.Join(' ', ["'self'", .. origins.Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out var address) && address.Scheme is "http" or "https" && origin.All(character => !char.IsWhiteSpace(character) && character is not (';' or ',' or '\'')))]);
+    }
+
+    private static Task WriteEntryPageAsync(HttpContext context, string template, string frameAncestors = "'none'")
     {
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
         var headers = context.Response.Headers;
@@ -76,7 +105,7 @@ internal static partial class StaticClient
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
-            "frame-ancestors 'none'");
+            $"frame-ancestors {frameAncestors}");
         headers.CacheControl = "no-cache";
         headers[HeaderNames.XContentTypeOptions] = "nosniff";
         context.Response.ContentType = "text/html; charset=utf-8";

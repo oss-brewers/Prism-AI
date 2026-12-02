@@ -273,7 +273,11 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     // An assistant of its own for every call, made by the editor: private to them (FR-ID-023).
                     var team = await SecurityHost.TeamAsync(_owner, "Team", (_admin, "admin"), (_editor, "editor"), (_viewer, "viewer"));
                     var (assistant, _) = await ConversationSeeds.AssistantAsync(_editor, team, integrations: _owner);
-                    var path = RouteValue().Replace(route.Pattern.Replace("{assistantId}", assistant, StringComparison.Ordinal), _ => "x");
+                    var path = RouteValue().Replace(route.Pattern.Replace("{assistantId}", assistant, StringComparison.Ordinal), match => match.Groups["name"].Value switch
+                    {
+                        "attachmentId" or "tokenId" => Guid.Empty.ToString(),
+                        _ => "x",
+                    });
                     var caller = principal switch
                     {
                         "anonymous" => _anonymous,

@@ -248,7 +248,7 @@ public sealed class CompletionServiceTests : IClassFixture<CompletionsHost>, IDi
         missing.Should().Be(HttpStatusCode.BadRequest, missingBody.ToString());
         missingBody.GetProperty("errors").TryGetProperty("variables.role", out _).Should().BeTrue();
         blank.Should().Be(HttpStatusCode.BadRequest);
-        attached.Should().Be(HttpStatusCode.UnprocessableEntity);
+        attached.Should().Be(HttpStatusCode.NotFound, "an attachment the caller did not upload is not there");
         mode.Should().Be(HttpStatusCode.BadRequest);
         nothing.Should().Be(HttpStatusCode.NotFound);
         noExchange.Should().Be(HttpStatusCode.BadRequest);

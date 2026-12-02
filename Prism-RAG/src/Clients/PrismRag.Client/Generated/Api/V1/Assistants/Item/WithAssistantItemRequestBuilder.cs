@@ -3,10 +3,14 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.Attachments;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.CompletionsCancel;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.EmbedTokens;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.FeedbackExport;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.Publishing;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -21,6 +25,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAssistantItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The attachments property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Attachments.AttachmentsRequestBuilder Attachments
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Attachments.AttachmentsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The avatar property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar.AvatarRequestBuilder Avatar
         {
@@ -40,6 +49,21 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.ConversationsRequestBuilder Conversations
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Conversations.ConversationsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The embedTokens property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.EmbedTokens.EmbedTokensRequestBuilder EmbedTokens
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.EmbedTokens.EmbedTokensRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The feedbackExport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.FeedbackExport.FeedbackExportRequestBuilder FeedbackExport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.FeedbackExport.FeedbackExportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The publishing property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Publishing.PublishingRequestBuilder Publishing
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Publishing.PublishingRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Assistants.Item.WithAssistantItemRequestBuilder"/> and sets the default values.

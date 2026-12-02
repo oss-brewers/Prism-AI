@@ -51,16 +51,25 @@ internal static class Conversations
     public static MessageDto ToDto(Message message) =>
         new(message.Id, message.Seq, message.Role, message.Content, message.Reasoning, message.Mode, message.Usage, message.FinishReason, message.Citations, message.References, message.Feedback, message.CreatedAt);
 
-    /// <summary>The caller's conversations with their own assistant; none when the assistant is not theirs.</summary>
-    public static IQueryable<Conversation> Own(ConversationsDbContext context, IWorkspaceContext workspace, AssistantId assistant) =>
-        workspace.User is { } user
-            ? context.Conversations.Where(conversation => conversation.AssistantId == assistant && conversation.OwnerUserId == user
-                && context.Assistants.Any(owner => owner.Id == assistant && owner.OwnerUserId == user && owner.DeletedAt == null))
-            : context.Conversations.Where(_ => false);
-
-    public static Task<Conversation?> FindAsync(ConversationsDbContext context, IWorkspaceContext workspace, AssistantId assistant, ConversationId conversation, bool withMessages, CancellationToken cancellationToken)
+    /// <summary>
+    /// The caller's conversations with their own assistant; none when the assistant is not theirs. Without an external user
+    /// they are the caller's own; with one, a visitor's of its public page (FR-CHAT-019), which the caller's own leave out.
+    /// </summary>
+    public static IQueryable<Conversation> Own(ConversationsDbContext context, IWorkspaceContext workspace, AssistantId assistant, string? externalUser = null)
     {
-        var own = Own(context, workspace, assistant).Where(found => found.Id == conversation);
+        if (workspace.User is not { } user)
+        {
+            return context.Conversations.Where(_ => false);
+        }
+
+        var own = context.Conversations.Where(conversation => conversation.AssistantId == assistant && conversation.OwnerUserId == user
+            && context.Assistants.Any(owner => owner.Id == assistant && owner.OwnerUserId == user && owner.DeletedAt == null));
+        return externalUser is null ? own.Where(conversation => conversation.ExternalUser == null) : own.Where(conversation => conversation.ExternalUser == externalUser);
+    }
+
+    public static Task<Conversation?> FindAsync(ConversationsDbContext context, IWorkspaceContext workspace, AssistantId assistant, ConversationId conversation, bool withMessages, CancellationToken cancellationToken, string? externalUser = null)
+    {
+        var own = Own(context, workspace, assistant, externalUser).Where(found => found.Id == conversation);
         return (withMessages ? own.Include(found => found.Messages.OrderBy(message => message.Seq)) : own).FirstOrDefaultAsync(cancellationToken);
     }
 }

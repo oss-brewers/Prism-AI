@@ -27,6 +27,9 @@ internal sealed class CompletionOptions
 
     /// <summary>The context window of a model that does not state one.</summary>
     public int DefaultContextWindow { get; set; } = 8192;
+
+    /// <summary>The largest file attached to a conversation (FR-CHAT-013).</summary>
+    public long MaximumAttachmentBytes { get; set; } = 20L * 1024 * 1024;
 }
 
 /// <summary>

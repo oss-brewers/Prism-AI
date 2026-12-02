@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 10 | 0 | 0 | 5 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 10 | 1 | 0 | 4 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **67** | **0** | **0** | **46** |
+| **Total** |  | **131** | **18** | **67** | **1** | **0** | **45** |
 <!-- summary:end -->
 
 ## Work packages
@@ -164,7 +164,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.11 | Webhook triggers, publishing and embed endpoints | L | 6.4 | In review | 2026-12-01 |  | Complete; waits for WP-6.4. The WP-6.11 commit on master; published agents run from webhooks under their schemes and from embed tokens on the public routes; see the record |
 | 6.12 | OpenAI-compatible API for agents and raw models | M | 6.4 | In review | 2026-12-02 |  | Complete; waits for WP-6.4. The WP-6.12 commit on master; the OpenAI-compatible API answers with published agents and raw models and embeds texts; see the record |
 | 6.13 | Custom ingestion pipelines | L | 6.3, 3.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.13 commits on master; pipelines are built, versioned, tested on a sample and pinned to datasets; see the record |
-| 6.14 | Chat attachments and assistant publishing | M | 6.11 | Not started |  |  |  |
+| 6.14 | Chat attachments and assistant publishing | M | 6.11 | In progress | 2026-12-02 |  |  |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | Not started |  |  |  |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | Not started |  |  |  |
 | 6.17 | Agent templates and phase checks | L | all | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-6.14 — Chat attachments and assistant publishing
+
+**State on 2026-12-02:** complete; waits for WP-6.11, which waits for WP-6.4. A question to an assistant may carry attached documents and images, answered from them without touching a dataset; an assistant is published as a public page, which a share link opens and a widget script frames on the pages its embed token allows; and an assistant's feedback is exported.
+
+| Delivered | Where |
+|---|---|
+| `AttachmentContextProvider`, `AttachedText`, `AttachedImage`: the text of the attachments fitted to the context budget, images to a model with vision only | `src/BuildingBlocks/PrismRag.AI/Context` |
+| `ChatAttachment`, table `chat_attachments` with row-level security, migration `ChatAttachments`; `ChatAttachments` (a document parsed when it is uploaded, an image kept); attachments on a completion | `src/Modules/Conversations`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| `AssistantPublishing` (`assistants.is_public`), assistant embed tokens, the public routes `/public/assistants/{id}…` for a visitor's own conversations, `FeedbackExport` | `src/Modules/Conversations/Application/Publishing.cs`, `Endpoints/PublishingEndpoints.cs` |
+| An embed token admits the platform's own origin; the public page is sent with `frame-ancestors` from the token's origins | `src/Modules/Identity`, `src/Hosts/PrismRag.Api/StaticClient.cs` |
+| `PublicChatPage` at `/public/assistants/:assistantId`; the widget loader `public/embed/v1.js` | `src/Web/prismrag-web` |
+| The OpenAPI description and both clients; the isolation seeder of `chat_attachments` and the matrix of the routes; design 07; the plan; the traceability matrix | `openapi`, `src/Clients`, `tests/PrismRag.Security.Tests`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `AttachmentContextProviderTests` (Unit): 4 pass; `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `FeedbackExportTests` (Component): 5 pass; `PublicChatPage` (web unit): 4 pass; `WidgetScriptTests` (UI): WIDGET_RESULT |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_614 |
+
+**Found on the way.** The widget's frame calls the API from the platform's origin, not from the page that embeds it, so the origin check admits the platform's own origin and the browser, through `frame-ancestors`, keeps the frame to the allowed pages. An image attached for a model without vision is refused before the model is called, so the question costs nothing.
 
 ### WP-6.13 — Custom ingestion pipelines
 
@@ -2688,3 +2708,8 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.13 | `PipelineTestRunService`: per-stage outputs from temporary blobs; temporary blobs expire | `PipelineTestRuns`: the outputs are read from the stage results of the run, under a document id of the sample's own, and the sample, the results and the hand-off are removed when the run ends | Nothing is left to expire; a run that a crash cuts short leaves its blobs under a document id no dataset has |
 | 2026-12-02 | 6.13 | (not in the plan) | `TitleChunkerNodeFactory`: the node type `chunker.title`, which the validator knew and no factory made | The plan's end-to-end pipeline has a Title chunker |
 | 2026-12-02 | 6.13 | Commands and queries … (same shapes as agents) | A service, `Pipelines`, as the webhooks of WP-6.11; a draft is saved without `If-Match` | One editor of a pipeline at a time is the case the canvas editor of WP-6.15 serves; it may add the entity tag |
+| 2026-12-02 | 6.14 | Attachment upload endpoints … uses `AttachmentService` | `ChatAttachments` in the Conversations module, table `chat_attachments`: a document is parsed when it is uploaded and its text kept, an image kept for a model with vision; `/assistants/{id}/attachments` | No shared attachment service exists; the agents' attachments (WP-6.4) are their module's own, and a question should not wait for a parse |
+| 2026-12-02 | 6.14 | Public endpoints … conversations keyed by an anonymous visitor id | The visitor sends an id of their own in `X-PrismRag-Visitor`; the conversation is the assistant owner's with `external_user` `embed:{token}:{visitor}`, left out of the owner's lists; `…/attachments` added | As an agent's embed runs are (WP-6.11) |
+| 2026-12-02 | 6.14 | (not in the plan) | An embed token admits the platform's own origin as well as its allowed ones, and the public page is sent with `frame-ancestors` set to the token's allowed origins | The widget's frame calls the API from the platform's origin, not the embedding page's; the browser keeps the frame to the allowed pages |
+| 2026-12-02 | 6.14 | Widget loader built as a separate library bundle | A plain script, `public/embed/v1.js`, copied into the build as it is | It has no dependencies and no build step to gain from; it is served without a content hash at a stable address |
+| 2026-12-02 | 6.14 | `AssistantPublishSettings`; `FeedbackExportQuery` | `AssistantPublishing` with `AssistantPublishSettingsDto` (`assistants.is_public`); `FeedbackExport` and `GET /assistants/{id}/feedback:export` | Services, as the webhooks' and the pipelines' are |

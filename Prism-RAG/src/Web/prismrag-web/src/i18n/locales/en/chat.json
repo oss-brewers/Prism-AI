@@ -149,5 +149,16 @@
     "open": "Open the document",
     "openAtPage": "Open the document at page {{page}}",
     "chunks": "The document's chunks"
+  },
+  "public": {
+    "title": "Chat with {{name}}",
+    "loading": "Opening the assistant…",
+    "unavailable": "This assistant is not available here. The link may have expired, or the page that embeds it is not allowed to.",
+    "questionLabel": "Your question",
+    "send": "Send",
+    "thinking": "Answering…",
+    "failed": "The answer failed. Try again.",
+    "you": "You",
+    "assistant": "Assistant"
   }
 }

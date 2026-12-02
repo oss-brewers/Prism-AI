@@ -563,3 +563,76 @@ static PrismRag.Conversations.Contracts.PromptVariable.operator !=(PrismRag.Conv
 static PrismRag.Conversations.Contracts.PromptVariable.operator ==(PrismRag.Conversations.Contracts.PromptVariable? left, PrismRag.Conversations.Contracts.PromptVariable? right) -> bool
 static PrismRag.Conversations.Contracts.RenameConversationRequest.operator !=(PrismRag.Conversations.Contracts.RenameConversationRequest? left, PrismRag.Conversations.Contracts.RenameConversationRequest? right) -> bool
 static PrismRag.Conversations.Contracts.RenameConversationRequest.operator ==(PrismRag.Conversations.Contracts.RenameConversationRequest? left, PrismRag.Conversations.Contracts.RenameConversationRequest? right) -> bool
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.<Clone>$() -> PrismRag.Conversations.Contracts.AssistantPublishSettingsDto!
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.AssistantPublishSettingsDto(bool Public) -> void
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.Deconstruct(out bool Public) -> void
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.Equals(PrismRag.Conversations.Contracts.AssistantPublishSettingsDto? other) -> bool
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.Public.get -> bool
+PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.Public.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto
+PrismRag.Conversations.Contracts.ChatAttachmentDto.<Clone>$() -> PrismRag.Conversations.Contracts.ChatAttachmentDto!
+PrismRag.Conversations.Contracts.ChatAttachmentDto.ChatAttachmentDto(System.Guid Id, string! Name, string! MediaType, long SizeBytes, string! Kind, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.ChatAttachmentDto.CreatedAt.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Deconstruct(out System.Guid Id, out string! Name, out string! MediaType, out long SizeBytes, out string! Kind, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Equals(PrismRag.Conversations.Contracts.ChatAttachmentDto? other) -> bool
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Id.get -> System.Guid
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Id.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Kind.get -> string!
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Kind.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.MediaType.get -> string!
+PrismRag.Conversations.Contracts.ChatAttachmentDto.MediaType.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Name.get -> string!
+PrismRag.Conversations.Contracts.ChatAttachmentDto.Name.init -> void
+PrismRag.Conversations.Contracts.ChatAttachmentDto.SizeBytes.get -> long
+PrismRag.Conversations.Contracts.ChatAttachmentDto.SizeBytes.init -> void
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.<Clone>$() -> PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest!
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.AllowedOrigins.init -> void
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.Equals(PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? other) -> bool
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.ExpiresAt.init -> void
+PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.IssueAssistantEmbedTokenRequest(System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto
+PrismRag.Conversations.Contracts.PublicAssistantDto.<Clone>$() -> PrismRag.Conversations.Contracts.PublicAssistantDto!
+PrismRag.Conversations.Contracts.PublicAssistantDto.Deconstruct(out PrismRag.SharedKernel.Ids.AssistantId Id, out string! Name, out string? Description, out string? Greeting) -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto.Description.get -> string?
+PrismRag.Conversations.Contracts.PublicAssistantDto.Description.init -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto.Equals(PrismRag.Conversations.Contracts.PublicAssistantDto? other) -> bool
+PrismRag.Conversations.Contracts.PublicAssistantDto.Greeting.get -> string?
+PrismRag.Conversations.Contracts.PublicAssistantDto.Greeting.init -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto.Id.get -> PrismRag.SharedKernel.Ids.AssistantId
+PrismRag.Conversations.Contracts.PublicAssistantDto.Id.init -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto.Name.get -> string!
+PrismRag.Conversations.Contracts.PublicAssistantDto.Name.init -> void
+PrismRag.Conversations.Contracts.PublicAssistantDto.PublicAssistantDto(PrismRag.SharedKernel.Ids.AssistantId Id, string! Name, string? Description, string? Greeting) -> void
+PrismRag.Conversations.Contracts.PublicVisitors
+const PrismRag.Conversations.Contracts.CompletionErrors.AttachmentNotFound = "completion.attachment_not_found" -> string!
+const PrismRag.Conversations.Contracts.CompletionErrors.AttachmentUnreadable = "completion.attachment_unreadable" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.NotPublic = "assistant.not_public" -> string!
+const PrismRag.Conversations.Contracts.ConversationsErrors.VisitorMissing = "assistant.visitor_missing" -> string!
+const PrismRag.Conversations.Contracts.PublicVisitors.Header = "X-PrismRag-Visitor" -> string!
+const PrismRag.Conversations.Contracts.PublicVisitors.MaximumLength = 64 -> int
+override PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.ChatAttachmentDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.ChatAttachmentDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.ChatAttachmentDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.PublicAssistantDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.PublicAssistantDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.PublicAssistantDto.ToString() -> string!
+static PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.operator !=(PrismRag.Conversations.Contracts.AssistantPublishSettingsDto? left, PrismRag.Conversations.Contracts.AssistantPublishSettingsDto? right) -> bool
+static PrismRag.Conversations.Contracts.AssistantPublishSettingsDto.operator ==(PrismRag.Conversations.Contracts.AssistantPublishSettingsDto? left, PrismRag.Conversations.Contracts.AssistantPublishSettingsDto? right) -> bool
+static PrismRag.Conversations.Contracts.ChatAttachmentDto.operator !=(PrismRag.Conversations.Contracts.ChatAttachmentDto? left, PrismRag.Conversations.Contracts.ChatAttachmentDto? right) -> bool
+static PrismRag.Conversations.Contracts.ChatAttachmentDto.operator ==(PrismRag.Conversations.Contracts.ChatAttachmentDto? left, PrismRag.Conversations.Contracts.ChatAttachmentDto? right) -> bool
+static PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.operator !=(PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? left, PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? right) -> bool
+static PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.operator ==(PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? left, PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? right) -> bool
+static PrismRag.Conversations.Contracts.PublicAssistantDto.operator !=(PrismRag.Conversations.Contracts.PublicAssistantDto? left, PrismRag.Conversations.Contracts.PublicAssistantDto? right) -> bool
+static PrismRag.Conversations.Contracts.PublicAssistantDto.operator ==(PrismRag.Conversations.Contracts.PublicAssistantDto? left, PrismRag.Conversations.Contracts.PublicAssistantDto? right) -> bool

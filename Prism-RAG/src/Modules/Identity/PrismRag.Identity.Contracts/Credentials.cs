@@ -89,6 +89,9 @@ public interface IEmbedResourceDatasets
 /// </summary>
 public interface IEmbedTokens
 {
+    /// <summary>The origins a usable token admits, for the frame-ancestors of the public page it opens; null for a token that is not usable.</summary>
+    Task<IReadOnlyList<string>?> OriginsAsync(string token, CancellationToken cancellationToken);
+
     /// <summary>Issues a token for one resource of the workspace; editors and above may.</summary>
     Task<Result<IssuedEmbedTokenResponse>> IssueAsync(UserId user, WorkspaceId workspace, IssueEmbedTokenRequest request, CancellationToken cancellationToken);
 

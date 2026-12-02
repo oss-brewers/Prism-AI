@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Public.Agents;
+using PrismRag.Client.Generated.Api.V1.Public.Assistants;
 using PrismRag.Client.Generated.Api.V1.Public.Documents;
 using System.Collections.Generic;
 using System.IO;
@@ -20,6 +21,11 @@ namespace PrismRag.Client.Generated.Api.V1.Public
         public global::PrismRag.Client.Generated.Api.V1.Public.Agents.AgentsRequestBuilder Agents
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Public.Agents.AgentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The assistants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Public.Assistants.AssistantsRequestBuilder Assistants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Public.Assistants.AssistantsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The documents property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Public.Documents.DocumentsRequestBuilder Documents

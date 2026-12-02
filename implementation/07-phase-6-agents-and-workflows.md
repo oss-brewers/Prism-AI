@@ -494,20 +494,22 @@ Pending requests, suspension and resumption are completed in the built-in workfl
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.AI/Context` | `AttachmentContextProvider` | Parsed text of conversation attachments within a budget; images passed as image content to vision-capable models |
-| `PrismRag.Conversations` | Attachment upload endpoints; `CompletionRequest.attachments` | Uses `AttachmentService` |
-| | `AssistantPublishSettings`; public endpoints `/api/v1/public/assistants/{id}` (info), `…/completions` (SSE), `…/conversations` | Embed-token authenticated; conversations keyed by an anonymous visitor id |
-| | `FeedbackExportQuery` | CSV export per assistant |
-| `prismrag-web/src/embed` | Widget loader | Dependency-free script built as a separate library bundle and served at `/embed/v1.js`; mounts an iframe to the public route; reads token, theme, locale and initial values from data attributes |
-| `prismrag-web/src/features/public` | `PublicChatPage` | Public route used by the widget and by share links; embed-token session only |
+| `PrismRag.AI/Context` | `AttachmentContextProvider`, `AttachedText`, `AttachedImage` | Parsed text of conversation attachments within a budget; images passed as image content to vision-capable models, refused for others (`chat.attachment_needs_vision`) |
+| `PrismRag.Conversations` | `ChatAttachment` (table `chat_attachments`), `ChatAttachments`; `/assistants/{id}/attachments` (upload, get); `CompletionRequest.attachments` | A document is parsed when it is uploaded and only its text kept; the attached text shares the knowledge budget |
+| | `AssistantPublishing`, `AssistantPublishSettingsDto` (`assistants.is_public`); `/assistants/{id}/publishing`, `/embed-tokens`; public endpoints `/api/v1/public/assistants/{id}` (info), `…/completions` (SSE), `…/conversations`, `…/attachments` | Embed-token authenticated; answered as the assistant's owner in conversations keyed by the token and an anonymous visitor id (`X-PrismRag-Visitor`, `conversations.external_user`) |
+| | `FeedbackExport`; `GET /assistants/{id}/feedback:export?from=&to=` | CSV export per assistant, cells never read as formulas |
+| `PrismRag.Identity`, `PrismRag.Api` | `IEmbedTokens.OriginsAsync`; `StaticClient` | The public page is sent with `frame-ancestors` set to its token's origins; a token admits the platform's own origin, from which its public page calls |
+| `prismrag-web/public/embed` | Widget loader `v1.js` | Dependency-free script served at `/embed/v1.js`; mounts an iframe to the public route; reads the assistant, token, theme, locale, title and size from data attributes |
+| `prismrag-web/src/features/public` | `PublicChatPage` | Public route `/public/assistants/:id?token=` used by the widget and by share links; embed-token session only |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `AttachmentContextProviderTests` | Unit | text attachment content supplied within budget · image to a vision model as image content · image to a non-vision model rejected with a clear error |
-| `ChatAttachmentTests` | Component | attached PDF answerable without touching any dataset |
-| `PublicAssistantEndpointsTests` | Component | embed token restricted to its assistant · origin check · visitor conversations isolated from each other |
+| `ChatAttachmentTests` | Component | attached PDF answerable without touching any dataset · image refused for a model without vision · unknown or unreadable attachments refused |
+| `PublicAssistantEndpointsTests` | Component | embed token restricted to its assistant · origin check · visitor conversations isolated from each other and from the owner's · revoked token refused |
+| `PublicChatPage` (`prismrag-web`) | Unit | opens with the token, greets, streams answers in the visitor's conversation · unavailable without a usable token · a failed answer said |
 | `FeedbackExportTests` | Component | export contains ratings and comments in range |
 | `WidgetScriptTests` | UI | widget mounts on an allowed origin and is blocked on another |
 

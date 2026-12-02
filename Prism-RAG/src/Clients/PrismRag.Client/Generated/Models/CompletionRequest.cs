@@ -13,7 +13,7 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CompletionRequest : IParsable
     {
-        /// <summary>Files attached to the question; refused until Phase 5.</summary>
+        /// <summary>The ids of files attached to the conversation for this question (FR-CHAT-013), uploaded to the assistant before.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Attachments { get; set; }

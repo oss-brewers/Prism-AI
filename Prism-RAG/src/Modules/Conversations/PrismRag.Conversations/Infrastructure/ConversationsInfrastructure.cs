@@ -29,6 +29,8 @@ internal sealed class ConversationsDbContext(DbContextOptions<ConversationsDbCon
 
     public DbSet<Message> Messages => Set<Message>();
 
+    public DbSet<ChatAttachment> Attachments => Set<ChatAttachment>();
+
     // The sources of an answer are kept as JSON with it; the convention that finds them through the message's list of
     // them would otherwise take them for an entity.
     protected override void ConfigureModule(ModelBuilder modelBuilder) => modelBuilder.Ignore<SourceRef>();
@@ -95,12 +97,32 @@ internal sealed class ConversationConfiguration : IEntityTypeConfiguration<Conve
         builder.Ignore(conversation => conversation.HasFirstExchange);
         builder.Property(conversation => conversation.Title).HasMaxLength(Conversation.MaximumTitleLength);
         builder.Property(conversation => conversation.SessionState).AsJson();
+        builder.Property(conversation => conversation.ExternalUser).HasMaxLength(Conversation.MaximumExternalUserLength);
         builder.HasMany(conversation => conversation.Messages).WithOne().HasForeignKey(message => message.ConversationId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(conversation => conversation.Messages).HasField("_messages").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasOne<Assistant>().WithMany().HasForeignKey(conversation => conversation.AssistantId).OnDelete(DeleteBehavior.Cascade);
 
         // A user's conversations with an assistant, the most recent first (FR-CHAT-014).
         builder.HasIndex(conversation => new { conversation.AssistantId, conversation.OwnerUserId, conversation.LastMessageAt });
+    }
+}
+
+/// <summary>The table <c>chat_attachments</c> (FR-CHAT-013).</summary>
+[EntityConfigurationFor(typeof(ConversationsDbContext))]
+internal sealed class ChatAttachmentConfiguration : IEntityTypeConfiguration<ChatAttachment>
+{
+    public void Configure(EntityTypeBuilder<ChatAttachment> builder)
+    {
+        builder.ToTable("chat_attachments");
+        builder.HasKey(attachment => attachment.Id);
+        builder.Property(attachment => attachment.Id).ValueGeneratedNever();
+        builder.Ignore(attachment => attachment.IsImage);
+        builder.Property(attachment => attachment.Name).HasMaxLength(ChatAttachment.MaximumNameLength);
+        builder.Property(attachment => attachment.MediaType).HasMaxLength(200);
+        builder.Property(attachment => attachment.BlobKey).HasMaxLength(1024);
+        builder.Property(attachment => attachment.ExternalUser).HasMaxLength(Conversation.MaximumExternalUserLength);
+        builder.HasOne<Assistant>().WithMany().HasForeignKey(attachment => attachment.AssistantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(attachment => new { attachment.AssistantId, attachment.CreatedBy });
     }
 }
 

@@ -221,7 +221,7 @@ internal sealed class EmbedTokenAuthenticationHandler(IOptionsMonitor<Authentica
             return AuthenticateResult.NoResult();
         }
 
-        var grant = await dispatcher.QueryAsync(new ValidateEmbedTokenQuery(presented, Request.Headers.Origin.ToString()), Context.RequestAborted).ConfigureAwait(false);
+        var grant = await dispatcher.QueryAsync(new ValidateEmbedTokenQuery(presented, Request.Headers.Origin.ToString(), $"{Request.Scheme}://{Request.Host}"), Context.RequestAborted).ConfigureAwait(false);
         if (grant.IsFailure)
         {
             CredentialSchemes.Refuse(Context, grant.Error);

@@ -46,6 +46,12 @@ public static class ConversationsModule
         services.AddScoped<IAssistantCompletionService, AssistantCompletionService>();
         services.AddEndpointModule<CompletionEndpointModule>();
         services.AddEndpointModule<ConversationsEndpointModule>();
+
+        // Attachments, feedback export and publishing (WP-6.14).
+        services.AddScoped<ChatAttachments>();
+        services.AddScoped<FeedbackExport>();
+        services.AddScoped<AssistantPublishing>();
+        services.AddEndpointModule<PublishingEndpointModule>();
         return services;
     }
 }

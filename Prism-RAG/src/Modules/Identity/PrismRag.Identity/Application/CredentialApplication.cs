@@ -18,8 +18,12 @@ internal sealed record IssueEmbedTokenCommand(UserId User, WorkspaceId Workspace
 
 internal sealed record RevokeEmbedTokenCommand(UserId User, WorkspaceId Workspace, Guid Token) : ICommand<bool>;
 
-/// <summary>Checks an embed token presented from an origin; the result is the resource it opens.</summary>
-internal sealed record ValidateEmbedTokenQuery(string Token, string? Origin) : IQuery<EmbedGrant>;
+/// <summary>
+/// Checks an embed token presented from an origin; the result is the resource it opens. A request from the platform's
+/// own origin (<paramref name="SelfOrigin"/>), as its public page in a widget's frame makes, is admitted too: the page's
+/// frame-ancestors keep the frame to the token's origins.
+/// </summary>
+internal sealed record ValidateEmbedTokenQuery(string Token, string? Origin, string? SelfOrigin = null) : IQuery<EmbedGrant>;
 
 /// <summary>What an embed token carries inside its signature.</summary>
 internal sealed record EmbedTokenPayload(Guid Id, WorkspaceId Workspace, string ResourceKind, string ResourceId, DateTimeOffset ExpiresAt);
@@ -232,14 +236,29 @@ internal sealed class ValidateEmbedTokenHandler(IdentityDbContext context, IEmbe
             && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(Tokens.Hash(query.Token)), System.Text.Encoding.ASCII.GetBytes(token.TokenHash))
             && token.WorkspaceId == payload.Workspace
             && token.IsUsable(now)
-            && token.Admits(query.Origin);
+            && (token.Admits(query.Origin) || (query.SelfOrigin is { Length: > 0 } self && string.Equals(query.Origin?.TrimEnd('/'), self, StringComparison.OrdinalIgnoreCase)));
         return valid ? new EmbedGrant(token!.WorkspaceId, token.ResourceKind, token.ResourceId) { TokenId = token.Id } : CredentialErrors.EmbedTokenInvalid;
     }
 }
 
 /// <summary>The embed tokens of a resource, for the module that owns it, through the commands above.</summary>
-internal sealed class EmbedTokens(IDispatcher dispatcher, IdentityDbContext context) : IEmbedTokens
+internal sealed class EmbedTokens(IDispatcher dispatcher, IdentityDbContext context, IEmbedTokenCodec codec, TimeProvider timeProvider) : IEmbedTokens
 {
+    public async Task<IReadOnlyList<string>?> OriginsAsync(string token, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(token) || codec.Open(token) is not { } payload)
+        {
+            return null;
+        }
+
+        var found = await context.EmbedTokens.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Id == payload.Id, cancellationToken).ConfigureAwait(false);
+        return found is not null
+            && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(Tokens.Hash(token)), System.Text.Encoding.ASCII.GetBytes(found.TokenHash))
+            && found.IsUsable(timeProvider.GetUtcNow())
+            ? [.. found.AllowedOrigins]
+            : null;
+    }
+
     public Task<Result<IssuedEmbedTokenResponse>> IssueAsync(UserId user, WorkspaceId workspace, IssueEmbedTokenRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

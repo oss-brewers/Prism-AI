@@ -25,6 +25,12 @@ public static class CompletionErrors
 
     /// <summary>Attachments arrive with Phase 5.</summary>
     public const string AttachmentsUnsupported = "completion.attachments_unsupported";
+
+    /// <summary>An attachment the question names is not the caller's, for this assistant (FR-CHAT-013).</summary>
+    public const string AttachmentNotFound = "completion.attachment_not_found";
+
+    /// <summary>An attached file is empty, too large, or of a format no parser reads.</summary>
+    public const string AttachmentUnreadable = "completion.attachment_unreadable";
 }
 
 /// <summary>The names of the chat completion events (product document 05, section 4.1).</summary>
@@ -80,7 +86,7 @@ public sealed record CompletionRequest(string? Question = null)
     /// <summary><c>naive</c>, the only mode before Phase 5.</summary>
     public string? Mode { get; init; }
 
-    /// <summary>Files attached to the question; refused until Phase 5.</summary>
+    /// <summary>The ids of files attached to the conversation for this question (FR-CHAT-013), uploaded to the assistant before.</summary>
     public IReadOnlyList<string>? Attachments { get; init; }
 
     /// <summary>
@@ -246,3 +252,12 @@ public sealed record MessageCompleted(WorkspaceId Workspace, AssistantId Assista
     /// <inheritdoc />
     public static string EventType => "conversations.message_completed";
 }
+
+/// <summary>A file attached to a conversation of an assistant (FR-CHAT-013).</summary>
+/// <param name="Id">Its id, which a question names in <c>attachments</c>.</param>
+/// <param name="Name">Its file name.</param>
+/// <param name="MediaType">Its media type.</param>
+/// <param name="SizeBytes">Its size.</param>
+/// <param name="Kind"><c>document</c>, whose text was read, or <c>image</c>.</param>
+/// <param name="CreatedAt">When it was attached.</param>
+public sealed record ChatAttachmentDto(Guid Id, string Name, string MediaType, long SizeBytes, string Kind, DateTimeOffset CreatedAt);

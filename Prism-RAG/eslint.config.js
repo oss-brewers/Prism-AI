@@ -79,6 +79,12 @@ export default defineConfig(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 
+  // The widget script, served as it is to the pages that embed an assistant: a plain browser script.
+  {
+    files: [`${webApp}/public/**/*.js`],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+  },
+
   // Build and tool configuration runs in Node.js.
   {
     files: ['**/*.config.{js,ts}', '**/scripts/**/*.{js,mjs}', 'build/**/*.js'],
