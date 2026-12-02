@@ -20,7 +20,9 @@ if ($reports.Count -eq 0) { throw 'No coverage reports found under artifacts/tes
 
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 
-$reportList = ($reports | ForEach-Object FullName) -join ';'
+# Paths relative to the solution root, where the tool runs: the list of every report must fit one command line.
+$root = Split-Path -Parent $Context.ArtifactsRoot
+$reportList = ($reports | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $_.FullName) }) -join ';'
 Invoke-Tool dotnet tool run reportgenerator -- "-reports:$reportList" "-targetdir:$target" '-reporttypes:Cobertura;Html;JsonSummary;MarkdownSummaryGithub' '-verbosity:Warning'
 
 Write-Host "Merged $($reports.Count) report(s) into artifacts/coverage (Cobertura.xml, index.html, Summary.json)."
