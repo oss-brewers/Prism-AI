@@ -183,7 +183,9 @@ public sealed class ScriptedKnowledge : IRetrievalService
     public Task<Result<RetrievalResponse>> RetrieveAsync(RetrievalRequest request, CancellationToken cancellationToken)
     {
         _requests.Enqueue(request);
-        return Task.FromResult(Failure is { } failure ? (Result<RetrievalResponse>)failure : new RetrievalResponse(Chunks, [], Chunks.Count, null));
+        var documents = Chunks.GroupBy(chunk => chunk.Document)
+            .Select(group => new DocumentAggregate(group.Key, group.First().DocumentName, group.First().Dataset, group.Count(), group.Max(chunk => chunk.Relevance))).ToList();
+        return Task.FromResult(Failure is { } failure ? (Result<RetrievalResponse>)failure : new RetrievalResponse(Chunks, documents, Chunks.Count, null));
     }
 
     /// <inheritdoc />

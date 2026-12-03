@@ -99,6 +99,15 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
       },
       errorElement: <RouteError />,
     },
+    // The public page of a search app, which an embed token opens without a session (FR-SRCH-004).
+    {
+      path: '/public/search-apps/:searchAppId',
+      lazy: async () => {
+        const { PublicSearchPage } = await import('@/features/search/SearchPages');
+        return { Component: PublicSearchPage };
+      },
+      errorElement: <RouteError />,
+    },
     {
       path: '/',
       element: <AppShell flags={flags} />,
@@ -189,6 +198,20 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
             await loadNamespaces('canvas', 'agents');
             const { AgentListPage } = await import('@/features/agents/AgentListPage');
             return { Component: AgentListPage };
+          },
+        },
+        {
+          path: 'search-apps',
+          lazy: async () => {
+            const { SearchAppListPage } = await import('@/features/search/SearchPages');
+            return { Component: SearchAppListPage };
+          },
+        },
+        {
+          path: 'search-apps/:searchAppId',
+          lazy: async () => {
+            const { SearchPage } = await import('@/features/search/SearchPages');
+            return { Component: SearchPage };
           },
         },
         {

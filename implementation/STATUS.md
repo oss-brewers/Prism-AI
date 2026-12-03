@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 8 | 0 | 0 | 3 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 8 | 1 | 0 | 2 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **79** | **0** | **1** | **33** |
+| **Total** |  | **131** | **18** | **79** | **1** | **1** | **32** |
 <!-- summary:end -->
 
 ## Work packages
@@ -182,7 +182,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3 to WP-7.5. The WP-7.4…7.7 commits on master; see the record |
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
-| 7.9 | Search apps | L | 5.10 | Not started |  |  |  |
+| 7.9 | Search apps | L | 5.10 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
 
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.9 — Search apps
+
+**State on 2026-12-03:** complete; waits for WP-5.10. A search app is a search page over chosen datasets: created, shared, changed and deleted like the other shareable resources; its search streams its sections one after another (the page of results grouped by document with their matches highlighted and every matching document for the filter; then, on the first page and each switched on its own, the summary of the top results as it is written, cited through the chat's citation pipeline, five related searches and a mind map of the query and the results' headings; a section that fails is reported and the next goes on); an app opened to the public is searched through its embed tokens from their origins only. The pages list the apps, set them, search them with a document filter, a preview and pages, and give the public page.
+
+| Delivered | Where |
+|---|---|
+| `SearchApp` (aggregate, `IShareable`: 1 to 32 datasets, retrieval settings, a chat model required by any generated feature, a temperature, the features, sharing, publishing); the migration `SearchApps` of `search_apps` under workspace row-level security | `src/Modules/Conversations/PrismRag.Conversations/Domain/SearchApps.cs`, `Infrastructure`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Conversations` |
+| `SearchApps` (the app, its publishing, its embed tokens, the public app a token opens); `SearchService` (`SearchPlan`, the results grouped, the summary streamed and cited, the related searches, the mind map); `SearchAppRefResolver`, `SearchAppEmbedDatasets` | `src/Modules/Conversations/PrismRag.Conversations/Application`, `Infrastructure` |
+| The routes `/search-apps` (CRUD), `…/{id}/search` (server-sent events), `…/{id}/publishing`, `…/{id}/embed-tokens`; `/public/search-apps/{id}`, `…/search`; the contracts (`SearchAppRequest`, `SearchAppDto`, `SearchFeatures`, `SearchQueryRequest`, `SearchEvent` and `SearchEvents`, the result and mind map records, `SearchAppErrors`, `SearchAppResources`) | `src/Modules/Conversations/PrismRag.Conversations/Endpoints/SearchAppEndpoints.cs`, `PrismRag.Conversations.Contracts/SearchAppContracts.cs` |
+| `SearchAppListPage`, `SearchSettingsPanel`, `SearchPage` and `SearchView` (results, document filter, preview, pages, summary, related searches, mind map), `PublicSearchPage`; `api/searchApps.ts`; the routes and the navigation link | `src/Web/prismrag-web/src` |
+| The isolation seeder of search apps and the authorisation matrix of their routes; the scripted retrieval of the test hosts answers the documents of its passages | `tests/PrismRag.Security.Tests`, `tests/PrismRag.Testing.ApiHost` |
+| The OpenAPI description and both clients; the retrieval guide and the API guide; the plan | `openapi`, `src/Clients`, `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `SearchAppTests` (Unit): 10 pass; `SearchServiceTests`, `SearchEndpointsTests` (Component): 8 pass; `SearchPageTests` with the list, public page and state tests (Vitest): 6 pass; the search app matrix and the isolation suite (Security) |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_79 |
+
+**Found on the way.** The scripted retrieval of the test hosts answered no documents with its passages, as the real one does; it now groups them.
 
 ### WP-7.8 — Memory
 
@@ -2980,6 +3000,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.8 | No product assembly but the Retrieval module searches the index (design 06, WP-4.3) | The Memory module searches its own `memory_d{n}` collections | Design 06, section 17 has the memory service run the hybrid search, and the Memory module may not depend on Retrieval; the architecture rule and design 06 were changed |
 | 2026-12-03 | 7.8 | `PrismRag.AI` references the Retrieval contracts besides the building blocks | It references the Memory contracts as well | `MemoryContextProvider` is in `PrismRag.AI` (design 04, section 3.2) and calls `IMemoryService`; the architecture rule was changed |
 | 2026-12-03 | 7.8 | (not in the plan) | `MemoryCollection` and the memory fields of `IndexFields` in `PrismRag.Abstractions`; `sys.session_id`; the columns `last_seq`, `locked` and `indexed_at` | The memory records need a collection description and named fields as chunks do; a memory node needs the session; a message needs its place, a memory whether it was ever written, and the extraction which records wait to be indexed |
+| 2026-12-03 | 7.9 | `SearchAppTests` cover settings and the search's parts | They also cover the checks of a search (`SearchService.Plan`), the grouping, and the parsing of the related searches and the mind map | The parts that need no model are tested apart from the scripted model |
+| 2026-12-03 | 7.9 | (not in the plan) | The search app routes in the authorisation matrix and the isolation suite; the scripted retrieval of the test hosts answers documents | Every shareable resource has its matrix; the document filter needs the documents of the passages |
+| 2026-12-03 | 7.9 | Generation settings of a search app | A temperature only | The features write short text and JSON; the other settings of a chat assistant do not apply |
 | 2026-12-03 | 7.4 | `TreeCompiler`: reuse chunk vectors | The chunks are embedded with the dataset's embedding model, which `CompilationContext.EmbeddingModel` hands the compiler | A compiler never reaches a store (design 03), and the search store offers no read of vectors by chunk; the vectors are those of the same model, at one embedding call per chunk a compilation |
 | 2026-12-03 | 7.4 | `ClaimExtractor` | A step of `TreeCompiler`, with `ClaimPrompts` | The claims are made from the tree's leaf groups and need nothing else of it |
 | 2026-12-03 | 7.4 | `CompilerGroundednessEval` (node summaries supported by their children ≥ 0.85, replayed judge) | Not written | It needs a real model's summaries and a judge; the platform reaches a model only through a provider plugin, as for WP-7.2's evaluation (D16 in `todo.md`) |

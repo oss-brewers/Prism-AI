@@ -14594,6 +14594,1004 @@
         }
       }
     },
+    "/api/v1/search-apps": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "ListSearchApps",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchAppDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "CreateSearchApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchAppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAppDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-apps/{searchAppId}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetSearchApp",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAppDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "UpdateSearchApp",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchAppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAppDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "DeleteSearchApp",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/search-apps/{searchAppId}/search": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "Search",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-apps/{searchAppId}/publishing": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetSearchAppPublishing",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAppPublishSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "SetSearchAppPublishing",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchAppPublishSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAppPublishSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-apps/{searchAppId}/embed-tokens": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "IssueSearchAppEmbedToken",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSearchAppEmbedTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedEmbedTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search-apps/{searchAppId}/embed-tokens/{tokenId}": {
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "RevokeSearchAppEmbedToken",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/public/search-apps/{searchAppId}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetPublicSearchApp",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSearchAppDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/search-apps/{searchAppId}/search": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "PublicSearch",
+        "parameters": [
+          {
+            "name": "searchAppId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agents": {
       "get": {
         "tags": [
@@ -28411,6 +29409,29 @@
         "additionalProperties": false,
         "description": "An embed token just issued: the only time it is shown."
       },
+      "IssueSearchAppEmbedTokenRequest": {
+        "required": [
+          "allowedOrigins",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "allowedOrigins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The origins of the pages that embed it."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the token stops working.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request to issue an embed token for a search app."
+      },
       "ItemBatchResponse": {
         "required": [
           "affected",
@@ -31842,6 +32863,39 @@
         "additionalProperties": false,
         "description": "A public assistant as its page and widget show it."
       },
+      "PublicSearchAppDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "features"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The app.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for."
+          },
+          "features": {
+            "description": "Its generated features.",
+            "$ref": "#/components/schemas/SearchFeatures"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A public search app as its page and widget show it."
+      },
       "PublishAgentRequest": {
         "type": "object",
         "properties": {
@@ -32845,6 +33899,736 @@
         "additionalProperties": false,
         "description": "A new selection: a provider\u0027s key, or \u0060none\u0060, or empty for the deployment\u0027s configuration, and its settings."
       },
+      "SearchAppDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "datasets",
+          "retrieval",
+          "chatModel",
+          "temperature",
+          "features",
+          "sharingScope",
+          "public",
+          "ownerUserId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for."
+          },
+          "datasets": {
+            "type": "array",
+            "description": "The datasets it searches."
+          },
+          "retrieval": {
+            "description": "Its retrieval settings.",
+            "$ref": "#/components/schemas/RetrievalSettings"
+          },
+          "chatModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chat model of its generated features."
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Their temperature.",
+            "format": "double"
+          },
+          "features": {
+            "description": "Its generated features.",
+            "$ref": "#/components/schemas/SearchFeatures"
+          },
+          "sharingScope": {
+            "type": "string",
+            "description": "\u0060private\u0060 or \u0060workspace\u0060."
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Whether its public page and widget are open to embed tokens."
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Who created it."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When its settings last changed.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A search app."
+      },
+      "SearchAppPublishSettingsDto": {
+        "required": [
+          "public"
+        ],
+        "type": "object",
+        "properties": {
+          "public": {
+            "type": "boolean",
+            "description": "True to open its page and widget to embed tokens."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Whether a search app is open to the public."
+      },
+      "SearchAppRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for."
+          },
+          "datasets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "The datasets it searches; at least one."
+          },
+          "retrieval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The retrieval settings: metadata filter, similarity threshold, keyword weight, rerank candidates and model, and the rest; the defaults when left out.",
+                "$ref": "#/components/schemas/RetrievalSettings"
+              }
+            ]
+          },
+          "chatModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chat model of the generated features, as \u0060model@instance@provider\u0060; required when a feature is on."
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The temperature of the generated features, from 0 to 2; 0.2 when left out.",
+            "format": "double"
+          },
+          "features": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The generated features; all off when left out.",
+                "$ref": "#/components/schemas/SearchFeatures"
+              }
+            ]
+          },
+          "sharingScope": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\u0060private\u0060 or \u0060workspace\u0060; a new app\u0027s is private and an app\u0027s own is kept when left out."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A search app as it is created or replaced (FR-SRCH-001, FR-SRCH-002)."
+      },
+      "SearchEvent": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "document",
+                "name",
+                "dataset",
+                "hits",
+                "bestScore",
+                "results"
+              ],
+              "type": "object",
+              "properties": {
+                "document": {
+                  "type": "string",
+                  "description": "The document."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "dataset": {
+                  "type": "string",
+                  "description": "Its dataset."
+                },
+                "hits": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "How many results are its chunks.",
+                  "format": "int32"
+                },
+                "bestScore": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "The best of their scores.",
+                  "format": "double"
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "required": [
+                      "chunkId",
+                      "document",
+                      "documentName",
+                      "dataset",
+                      "text",
+                      "highlighted",
+                      "pages",
+                      "positions",
+                      "score"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "chunkId": {
+                        "type": "string",
+                        "description": "The chunk."
+                      },
+                      "document": {
+                        "type": "string",
+                        "description": "Its document."
+                      },
+                      "documentName": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "The document\u0027s name."
+                      },
+                      "dataset": {
+                        "type": "string",
+                        "description": "Its dataset."
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "Its text."
+                      },
+                      "highlighted": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "Its text with the matches between \u0060\u0026lt;em\u0026gt;\u0060 and \u0060\u0026lt;/em\u0026gt;\u0060, every other markup character escaped; null without highlighting."
+                      },
+                      "pages": {
+                        "type": "array",
+                        "items": {
+                          "pattern": "^-?(?:0|[1-9]\\d*)$",
+                          "type": [
+                            "integer",
+                            "string"
+                          ],
+                          "format": "int32"
+                        },
+                        "description": "The pages it comes from."
+                      },
+                      "positions": {
+                        "description": "Where on them (JSON), for the preview at the matched position."
+                      },
+                      "score": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                        "type": [
+                          "number",
+                          "string"
+                        ],
+                        "description": "Its relevance.",
+                        "format": "double"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "A result of a search: a chunk, with its text highlighted where the query matched."
+                  },
+                  "description": "Its results on the page, the best first."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A document of a search\u0027s results."
+            },
+            "description": "The results of the page, grouped by document, the best document first (\u0060results\u0060)."
+          },
+          "allDocuments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "document",
+                "name",
+                "dataset",
+                "hits",
+                "bestScore",
+                "results"
+              ],
+              "type": "object",
+              "properties": {
+                "document": {
+                  "type": "string",
+                  "description": "The document."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "dataset": {
+                  "type": "string",
+                  "description": "Its dataset."
+                },
+                "hits": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "How many results are its chunks.",
+                  "format": "int32"
+                },
+                "bestScore": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "description": "The best of their scores.",
+                  "format": "double"
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "required": [
+                      "chunkId",
+                      "document",
+                      "documentName",
+                      "dataset",
+                      "text",
+                      "highlighted",
+                      "pages",
+                      "positions",
+                      "score"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "chunkId": {
+                        "type": "string",
+                        "description": "The chunk."
+                      },
+                      "document": {
+                        "type": "string",
+                        "description": "Its document."
+                      },
+                      "documentName": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "The document\u0027s name."
+                      },
+                      "dataset": {
+                        "type": "string",
+                        "description": "Its dataset."
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "Its text."
+                      },
+                      "highlighted": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "Its text with the matches between \u0060\u0026lt;em\u0026gt;\u0060 and \u0060\u0026lt;/em\u0026gt;\u0060, every other markup character escaped; null without highlighting."
+                      },
+                      "pages": {
+                        "type": "array",
+                        "items": {
+                          "pattern": "^-?(?:0|[1-9]\\d*)$",
+                          "type": [
+                            "integer",
+                            "string"
+                          ],
+                          "format": "int32"
+                        },
+                        "description": "The pages it comes from."
+                      },
+                      "positions": {
+                        "description": "Where on them (JSON), for the preview at the matched position."
+                      },
+                      "score": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                        "type": [
+                          "number",
+                          "string"
+                        ],
+                        "description": "Its relevance.",
+                        "format": "double"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "A result of a search: a chunk, with its text highlighted where the query matched."
+                  },
+                  "description": "Its results on the page, the best first."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A document of a search\u0027s results."
+            },
+            "description": "The documents of every page, for the document filter (\u0060results\u0060)."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many results matched (\u0060results\u0060).",
+            "format": "int32"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The page (\u0060results\u0060).",
+            "format": "int32"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A piece of the summary, or the whole summary with its \u0060[n]\u0060 markers (\u0060summary.delta\u0060, \u0060summary.completed\u0060)."
+          },
+          "citations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "start",
+                "end",
+                "sources"
+              ],
+              "type": "object",
+              "properties": {
+                "start": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset of its first character in the text without markers.",
+                  "format": "int32"
+                },
+                "end": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The offset after its last character.",
+                  "format": "int32"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The numbers of its sources, in ascending order."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A span of an answer\u0027s text and the sources that support it."
+            },
+            "description": "The summary\u0027s cited spans (\u0060summary.completed\u0060)."
+          },
+          "sources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "required": [
+                "id",
+                "kind",
+                "chunkId",
+                "document",
+                "documentName",
+                "dataset",
+                "pages",
+                "positions",
+                "score",
+                "sourceUrl",
+                "text"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "Its number.",
+                  "format": "int32"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Where it comes from: \u0060corpus\u0060 or the kind of a tool\u0027s result."
+                },
+                "chunkId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The chunk."
+                },
+                "document": {
+                  "type": "string",
+                  "description": "The chunk\u0027s document."
+                },
+                "documentName": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The document\u0027s name."
+                },
+                "dataset": {
+                  "type": "string",
+                  "description": "The chunk\u0027s dataset."
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "format": "int32"
+                  },
+                  "description": "The pages."
+                },
+                "positions": {
+                  "description": "Where on the pages (JSON)."
+                },
+                "score": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+                  "type": [
+                    "null",
+                    "number",
+                    "string"
+                  ],
+                  "description": "Its relevance when it was retrieved.",
+                  "format": "double"
+                },
+                "sourceUrl": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "Where it came from.",
+                  "format": "uri"
+                },
+                "text": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "description": "The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A source an answer cites."
+            },
+            "description": "The sources the summary cites (\u0060summary.completed\u0060)."
+          },
+          "queries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The related searches (\u0060related\u0060)."
+          },
+          "mindMap": {
+            "required": [
+              "label",
+              "children"
+            ],
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Its label."
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "label",
+                    "children"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "description": "Its label."
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "required": [
+                          "label",
+                          "children"
+                        ],
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "description": "Its label."
+                          },
+                          "children": {
+                            "description": "Its children."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "A node of a search\u0027s mind map."
+                      },
+                      "description": "Its children."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "A node of a search\u0027s mind map."
+                },
+                "description": "Its children."
+              }
+            },
+            "additionalProperties": false,
+            "description": "A node of a search\u0027s mind map."
+          },
+          "section": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The section that failed: \u0060summary\u0060, \u0060related\u0060 or \u0060mindmap\u0060 (\u0060section.failed\u0060)."
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it failed (\u0060section.failed\u0060)."
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What went wrong (\u0060section.failed\u0060)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An event of a search; each type carries the fields its section has."
+      },
+      "SearchFeatures": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "boolean",
+            "description": "An answer from the top results, with citations.",
+            "default": false
+          },
+          "related": {
+            "type": "boolean",
+            "description": "Five related searches.",
+            "default": false
+          },
+          "mindMap": {
+            "type": "boolean",
+            "description": "A mind map of the query and the results\u0027 headings.",
+            "default": false
+          },
+          "any": {
+            "type": "boolean",
+            "description": "Whether any feature is on, which needs a chat model."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The generated features of a search app (FR-SRCH-002), each on or off on its own."
+      },
       "SearchMigrationRequest": {
         "required": [
           "target"
@@ -32873,6 +34657,58 @@
         },
         "additionalProperties": false,
         "description": "A maintenance operation started; follow it at \u0060/api/v1/operations/{operationId}\u0060."
+      },
+      "SearchQueryRequest": {
+        "required": [
+          "query"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "What to look for."
+          },
+          "documents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Only the results of these documents."
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The page of results, from 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many results a page holds, 1 to 50; the app\u0027s top N when left out.",
+            "format": "int32"
+          },
+          "features": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The features to generate, which the app must have on; every feature it has on when left out. The first page only.",
+                "$ref": "#/components/schemas/SearchFeatures"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A search (FR-SRCH-003)."
       },
       "SearchRebuildRequest": {
         "type": "object",

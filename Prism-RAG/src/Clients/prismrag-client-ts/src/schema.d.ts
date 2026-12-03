@@ -2019,6 +2019,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search-apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSearchApps"];
+        put?: never;
+        post: operations["CreateSearchApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-apps/{searchAppId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSearchApp"];
+        put: operations["UpdateSearchApp"];
+        post?: never;
+        delete: operations["DeleteSearchApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-apps/{searchAppId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-apps/{searchAppId}/publishing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSearchAppPublishing"];
+        put: operations["SetSearchAppPublishing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-apps/{searchAppId}/embed-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IssueSearchAppEmbedToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-apps/{searchAppId}/embed-tokens/{tokenId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RevokeSearchAppEmbedToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/search-apps/{searchAppId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPublicSearchApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/search-apps/{searchAppId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents": {
         parameters: {
             query?: never;
@@ -5136,6 +5264,16 @@ export interface components {
              */
             expiresAt: string;
         };
+        /** @description A request to issue an embed token for a search app. */
+        IssueSearchAppEmbedTokenRequest: {
+            /** @description The origins of the pages that embed it. */
+            allowedOrigins: string[];
+            /**
+             * Format: date-time
+             * @description When the token stops working.
+             */
+            expiresAt: string;
+        };
         /** @description What a batch of files and folders did. */
         ItemBatchResponse: {
             /**
@@ -6468,6 +6606,20 @@ export interface components {
             /** @description What it says first. */
             greeting: null | string;
         };
+        /** @description A public search app as its page and widget show it. */
+        PublicSearchAppDto: {
+            /**
+             * Format: uuid
+             * @description The app.
+             */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description: null | string;
+            /** @description Its generated features. */
+            features: components["schemas"]["SearchFeatures"];
+        };
         /** @description A publish of the draft as the next version. */
         PublishAgentRequest: {
             /** @description What changed, for the versions list. */
@@ -6858,6 +7010,267 @@ export interface components {
             /** @description The settings as a JSON object; a secret given as string SandboxConfiguration.SecretMask keeps its saved value. */
             settings?: unknown;
         };
+        /** @description A search app. */
+        SearchAppDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description: null | string;
+            /** @description The datasets it searches. */
+            datasets: unknown[];
+            /** @description Its retrieval settings. */
+            retrieval: components["schemas"]["RetrievalSettings"];
+            /** @description The chat model of its generated features. */
+            chatModel: null | string;
+            /**
+             * Format: double
+             * @description Their temperature.
+             */
+            temperature: number | string;
+            /** @description Its generated features. */
+            features: components["schemas"]["SearchFeatures"];
+            /** @description `private` or `workspace`. */
+            sharingScope: string;
+            /** @description Whether its public page and widget are open to embed tokens. */
+            public: boolean;
+            /** @description Who created it. */
+            ownerUserId: string;
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When its settings last changed.
+             */
+            updatedAt: string;
+        };
+        /** @description Whether a search app is open to the public. */
+        SearchAppPublishSettingsDto: {
+            /** @description True to open its page and widget to embed tokens. */
+            public: boolean;
+        };
+        /** @description A search app as it is created or replaced (FR-SRCH-001, FR-SRCH-002). */
+        SearchAppRequest: {
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description?: null | string;
+            /** @description The datasets it searches; at least one. */
+            datasets?: null | unknown[];
+            retrieval?: null | components["schemas"]["RetrievalSettings"];
+            /** @description The chat model of the generated features, as `model@instance@provider`; required when a feature is on. */
+            chatModel?: null | string;
+            /**
+             * Format: double
+             * @description The temperature of the generated features, from 0 to 2; 0.2 when left out.
+             */
+            temperature?: null | number | string;
+            features?: null | components["schemas"]["SearchFeatures"];
+            /** @description `private` or `workspace`; a new app's is private and an app's own is kept when left out. */
+            sharingScope?: null | string;
+        };
+        /** @description An event of a search; each type carries the fields its section has. */
+        SearchEvent: {
+            /** @description The results of the page, grouped by document, the best document first (`results`). */
+            documents?: null | {
+                /** @description The document. */
+                document: string;
+                /** @description Its name. */
+                name: string;
+                /** @description Its dataset. */
+                dataset: string;
+                /**
+                 * Format: int32
+                 * @description How many results are its chunks.
+                 */
+                hits: number | string;
+                /**
+                 * Format: double
+                 * @description The best of their scores.
+                 */
+                bestScore: number | string;
+                /** @description Its results on the page, the best first. */
+                results: {
+                    /** @description The chunk. */
+                    chunkId: string;
+                    /** @description Its document. */
+                    document: string;
+                    /** @description The document's name. */
+                    documentName: null | string;
+                    /** @description Its dataset. */
+                    dataset: string;
+                    /** @description Its text. */
+                    text: string;
+                    /** @description Its text with the matches between `&lt;em&gt;` and `&lt;/em&gt;`, every other markup character escaped; null without highlighting. */
+                    highlighted: null | string;
+                    /** @description The pages it comes from. */
+                    pages: (number | string)[];
+                    /** @description Where on them (JSON), for the preview at the matched position. */
+                    positions: unknown;
+                    /**
+                     * Format: double
+                     * @description Its relevance.
+                     */
+                    score: number | string;
+                }[];
+            }[];
+            /** @description The documents of every page, for the document filter (`results`). */
+            allDocuments?: null | {
+                /** @description The document. */
+                document: string;
+                /** @description Its name. */
+                name: string;
+                /** @description Its dataset. */
+                dataset: string;
+                /**
+                 * Format: int32
+                 * @description How many results are its chunks.
+                 */
+                hits: number | string;
+                /**
+                 * Format: double
+                 * @description The best of their scores.
+                 */
+                bestScore: number | string;
+                /** @description Its results on the page, the best first. */
+                results: {
+                    /** @description The chunk. */
+                    chunkId: string;
+                    /** @description Its document. */
+                    document: string;
+                    /** @description The document's name. */
+                    documentName: null | string;
+                    /** @description Its dataset. */
+                    dataset: string;
+                    /** @description Its text. */
+                    text: string;
+                    /** @description Its text with the matches between `&lt;em&gt;` and `&lt;/em&gt;`, every other markup character escaped; null without highlighting. */
+                    highlighted: null | string;
+                    /** @description The pages it comes from. */
+                    pages: (number | string)[];
+                    /** @description Where on them (JSON), for the preview at the matched position. */
+                    positions: unknown;
+                    /**
+                     * Format: double
+                     * @description Its relevance.
+                     */
+                    score: number | string;
+                }[];
+            }[];
+            /**
+             * Format: int32
+             * @description How many results matched (`results`).
+             */
+            total?: null | number | string;
+            /**
+             * Format: int32
+             * @description The page (`results`).
+             */
+            page?: null | number | string;
+            /** @description A piece of the summary, or the whole summary with its `[n]` markers (`summary.delta`, `summary.completed`). */
+            text?: null | string;
+            /** @description The summary's cited spans (`summary.completed`). */
+            citations?: null | {
+                /**
+                 * Format: int32
+                 * @description The offset of its first character in the text without markers.
+                 */
+                start: number | string;
+                /**
+                 * Format: int32
+                 * @description The offset after its last character.
+                 */
+                end: number | string;
+                /** @description The numbers of its sources, in ascending order. */
+                sources: (number | string)[];
+            }[];
+            /** @description The sources the summary cites (`summary.completed`). */
+            sources?: null | {
+                /**
+                 * Format: int32
+                 * @description Its number.
+                 */
+                id: number | string;
+                /** @description Where it comes from: `corpus` or the kind of a tool's result. */
+                kind: string;
+                /** @description The chunk. */
+                chunkId: null | string;
+                /** @description The chunk's document. */
+                document: string;
+                /** @description The document's name. */
+                documentName: null | string;
+                /** @description The chunk's dataset. */
+                dataset: string;
+                /** @description The pages. */
+                pages: (number | string)[];
+                /** @description Where on the pages (JSON). */
+                positions: unknown;
+                /**
+                 * Format: double
+                 * @description Its relevance when it was retrieved.
+                 */
+                score: null | number | string;
+                /**
+                 * Format: uri
+                 * @description Where it came from.
+                 */
+                sourceUrl: null | string;
+                /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
+                text: null | string;
+            }[];
+            /** @description The related searches (`related`). */
+            queries?: null | string[];
+            /** @description A node of a search's mind map. */
+            mindMap?: {
+                /** @description Its label. */
+                label: string;
+                /** @description Its children. */
+                children: {
+                    /** @description Its label. */
+                    label: string;
+                    /** @description Its children. */
+                    children: {
+                        /** @description Its label. */
+                        label: string;
+                        /** @description Its children. */
+                        children: unknown;
+                    }[];
+                }[];
+            };
+            /** @description The section that failed: `summary`, `related` or `mindmap` (`section.failed`). */
+            section?: null | string;
+            /** @description Why it failed (`section.failed`). */
+            code?: null | string;
+            /** @description What went wrong (`section.failed`). */
+            detail?: null | string;
+        };
+        /** @description The generated features of a search app (FR-SRCH-002), each on or off on its own. */
+        SearchFeatures: {
+            /**
+             * @description An answer from the top results, with citations.
+             * @default false
+             */
+            summary: boolean;
+            /**
+             * @description Five related searches.
+             * @default false
+             */
+            related: boolean;
+            /**
+             * @description A mind map of the query and the results' headings.
+             * @default false
+             */
+            mindMap: boolean;
+            /** @description Whether any feature is on, which needs a chat model. */
+            any?: boolean;
+        };
         /** @description Copies every record of the search store the hosts use into another (design document 03, section 13.1). */
         SearchMigrationRequest: {
             /** @description The provider key of the store to copy into, such as `qdrant`; its plugin must be enabled. */
@@ -6870,6 +7283,24 @@ export interface components {
              * @description The operation.
              */
             operationId: string;
+        };
+        /** @description A search (FR-SRCH-003). */
+        SearchQueryRequest: {
+            /** @description What to look for. */
+            query: string;
+            /** @description Only the results of these documents. */
+            documents?: null | unknown[];
+            /**
+             * Format: int32
+             * @description The page of results, from 1.
+             */
+            page?: null | number | string;
+            /**
+             * Format: int32
+             * @description How many results a page holds, 1 to 50; the app's top N when left out.
+             */
+            pageSize?: null | number | string;
+            features?: null | components["schemas"]["SearchFeatures"];
         };
         /** @description Builds the search index again from the stage results and the embedding cache, every dataset or those named. */
         SearchRebuildRequest: {
@@ -19361,6 +19792,827 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatAttachmentDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListSearchApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateSearchApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchAppRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSearchApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateSearchApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchAppRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteSearchApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    Search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SearchEvent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetSearchAppPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppPublishSettingsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetSearchAppPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchAppPublishSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAppPublishSettingsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    IssueSearchAppEmbedToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueSearchAppEmbedTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedEmbedTokenResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RevokeSearchAppEmbedToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+                tokenId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetPublicSearchApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSearchAppDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    PublicSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                searchAppId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SearchEvent"];
                 };
             };
             /** @description Bad Request */

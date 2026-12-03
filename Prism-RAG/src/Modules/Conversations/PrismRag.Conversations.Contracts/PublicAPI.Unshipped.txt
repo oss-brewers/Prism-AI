@@ -686,3 +686,258 @@ static PrismRag.Conversations.Contracts.AgenticTemplateDto.operator !=(PrismRag.
 static PrismRag.Conversations.Contracts.AgenticTemplateDto.operator ==(PrismRag.Conversations.Contracts.AgenticTemplateDto? left, PrismRag.Conversations.Contracts.AgenticTemplateDto? right) -> bool
 static PrismRag.Conversations.Contracts.AgenticTemplateRequest.operator !=(PrismRag.Conversations.Contracts.AgenticTemplateRequest? left, PrismRag.Conversations.Contracts.AgenticTemplateRequest? right) -> bool
 static PrismRag.Conversations.Contracts.AgenticTemplateRequest.operator ==(PrismRag.Conversations.Contracts.AgenticTemplateRequest? left, PrismRag.Conversations.Contracts.AgenticTemplateRequest? right) -> bool
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.<Clone>$() -> PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest!
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.AllowedOrigins.init -> void
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.Equals(PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest? other) -> bool
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.ExpiresAt.init -> void
+PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.IssueSearchAppEmbedTokenRequest(System.Collections.Generic.IReadOnlyList<string!>! AllowedOrigins, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Conversations.Contracts.MindMapNodeDto
+PrismRag.Conversations.Contracts.MindMapNodeDto.<Clone>$() -> PrismRag.Conversations.Contracts.MindMapNodeDto!
+PrismRag.Conversations.Contracts.MindMapNodeDto.Children.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MindMapNodeDto!>!
+PrismRag.Conversations.Contracts.MindMapNodeDto.Children.init -> void
+PrismRag.Conversations.Contracts.MindMapNodeDto.Deconstruct(out string! Label, out System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MindMapNodeDto!>! Children) -> void
+PrismRag.Conversations.Contracts.MindMapNodeDto.Equals(PrismRag.Conversations.Contracts.MindMapNodeDto? other) -> bool
+PrismRag.Conversations.Contracts.MindMapNodeDto.Label.get -> string!
+PrismRag.Conversations.Contracts.MindMapNodeDto.Label.init -> void
+PrismRag.Conversations.Contracts.MindMapNodeDto.MindMapNodeDto(string! Label, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.MindMapNodeDto!>! Children) -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto
+PrismRag.Conversations.Contracts.PublicSearchAppDto.<Clone>$() -> PrismRag.Conversations.Contracts.PublicSearchAppDto!
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out PrismRag.Conversations.Contracts.SearchFeatures! Features) -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Description.get -> string?
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Description.init -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Equals(PrismRag.Conversations.Contracts.PublicSearchAppDto? other) -> bool
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Features.get -> PrismRag.Conversations.Contracts.SearchFeatures!
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Features.init -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Id.get -> System.Guid
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Id.init -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Name.get -> string!
+PrismRag.Conversations.Contracts.PublicSearchAppDto.Name.init -> void
+PrismRag.Conversations.Contracts.PublicSearchAppDto.PublicSearchAppDto(System.Guid Id, string! Name, string? Description, PrismRag.Conversations.Contracts.SearchFeatures! Features) -> void
+PrismRag.Conversations.Contracts.SearchAppDto
+PrismRag.Conversations.Contracts.SearchAppDto.<Clone>$() -> PrismRag.Conversations.Contracts.SearchAppDto!
+PrismRag.Conversations.Contracts.SearchAppDto.ChatModel.get -> string?
+PrismRag.Conversations.Contracts.SearchAppDto.ChatModel.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.SearchAppDto.CreatedAt.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Conversations.Contracts.SearchAppDto.Datasets.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, out PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, out string? ChatModel, out double Temperature, out PrismRag.Conversations.Contracts.SearchFeatures! Features, out string! SharingScope, out bool Public, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Description.get -> string?
+PrismRag.Conversations.Contracts.SearchAppDto.Description.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Equals(PrismRag.Conversations.Contracts.SearchAppDto? other) -> bool
+PrismRag.Conversations.Contracts.SearchAppDto.Features.get -> PrismRag.Conversations.Contracts.SearchFeatures!
+PrismRag.Conversations.Contracts.SearchAppDto.Features.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Id.get -> System.Guid
+PrismRag.Conversations.Contracts.SearchAppDto.Id.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Name.get -> string!
+PrismRag.Conversations.Contracts.SearchAppDto.Name.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Conversations.Contracts.SearchAppDto.OwnerUserId.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Public.get -> bool
+PrismRag.Conversations.Contracts.SearchAppDto.Public.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Retrieval.get -> PrismRag.Retrieval.Contracts.RetrievalSettings!
+PrismRag.Conversations.Contracts.SearchAppDto.Retrieval.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.SearchAppDto(System.Guid Id, string! Name, string? Description, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! Retrieval, string? ChatModel, double Temperature, PrismRag.Conversations.Contracts.SearchFeatures! Features, string! SharingScope, bool Public, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Conversations.Contracts.SearchAppDto.SharingScope.get -> string!
+PrismRag.Conversations.Contracts.SearchAppDto.SharingScope.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.Temperature.get -> double
+PrismRag.Conversations.Contracts.SearchAppDto.Temperature.init -> void
+PrismRag.Conversations.Contracts.SearchAppDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Conversations.Contracts.SearchAppDto.UpdatedAt.init -> void
+PrismRag.Conversations.Contracts.SearchAppErrors
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.<Clone>$() -> PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto!
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.Deconstruct(out bool Public) -> void
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.Equals(PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto? other) -> bool
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.Public.get -> bool
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.Public.init -> void
+PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.SearchAppPublishSettingsDto(bool Public) -> void
+PrismRag.Conversations.Contracts.SearchAppRequest
+PrismRag.Conversations.Contracts.SearchAppRequest.<Clone>$() -> PrismRag.Conversations.Contracts.SearchAppRequest!
+PrismRag.Conversations.Contracts.SearchAppRequest.ChatModel.get -> string?
+PrismRag.Conversations.Contracts.SearchAppRequest.ChatModel.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>?
+PrismRag.Conversations.Contracts.SearchAppRequest.Datasets.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Deconstruct(out string! Name) -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Description.get -> string?
+PrismRag.Conversations.Contracts.SearchAppRequest.Description.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Equals(PrismRag.Conversations.Contracts.SearchAppRequest? other) -> bool
+PrismRag.Conversations.Contracts.SearchAppRequest.Features.get -> PrismRag.Conversations.Contracts.SearchFeatures?
+PrismRag.Conversations.Contracts.SearchAppRequest.Features.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Name.get -> string!
+PrismRag.Conversations.Contracts.SearchAppRequest.Name.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Retrieval.get -> PrismRag.Retrieval.Contracts.RetrievalSettings?
+PrismRag.Conversations.Contracts.SearchAppRequest.Retrieval.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.SearchAppRequest(string! Name) -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.SharingScope.get -> string?
+PrismRag.Conversations.Contracts.SearchAppRequest.SharingScope.init -> void
+PrismRag.Conversations.Contracts.SearchAppRequest.Temperature.get -> double?
+PrismRag.Conversations.Contracts.SearchAppRequest.Temperature.init -> void
+PrismRag.Conversations.Contracts.SearchAppResources
+PrismRag.Conversations.Contracts.SearchDocumentDto
+PrismRag.Conversations.Contracts.SearchDocumentDto.<Clone>$() -> PrismRag.Conversations.Contracts.SearchDocumentDto!
+PrismRag.Conversations.Contracts.SearchDocumentDto.BestScore.get -> double
+PrismRag.Conversations.Contracts.SearchDocumentDto.BestScore.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Conversations.Contracts.SearchDocumentDto.Dataset.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! Name, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out int Hits, out double BestScore, out System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.SearchHitDto!>! Results) -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Conversations.Contracts.SearchDocumentDto.Document.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Equals(PrismRag.Conversations.Contracts.SearchDocumentDto? other) -> bool
+PrismRag.Conversations.Contracts.SearchDocumentDto.Hits.get -> int
+PrismRag.Conversations.Contracts.SearchDocumentDto.Hits.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Name.get -> string!
+PrismRag.Conversations.Contracts.SearchDocumentDto.Name.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.Results.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.SearchHitDto!>!
+PrismRag.Conversations.Contracts.SearchDocumentDto.Results.init -> void
+PrismRag.Conversations.Contracts.SearchDocumentDto.SearchDocumentDto(PrismRag.SharedKernel.Ids.DocumentId Document, string! Name, PrismRag.SharedKernel.Ids.DatasetId Dataset, int Hits, double BestScore, System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.SearchHitDto!>! Results) -> void
+PrismRag.Conversations.Contracts.SearchEvent
+PrismRag.Conversations.Contracts.SearchEvent.<Clone>$() -> PrismRag.Conversations.Contracts.SearchEvent!
+PrismRag.Conversations.Contracts.SearchEvent.AllDocuments.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.SearchDocumentDto!>?
+PrismRag.Conversations.Contracts.SearchEvent.AllDocuments.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Citations.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.CitationSpan!>?
+PrismRag.Conversations.Contracts.SearchEvent.Citations.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Code.get -> string?
+PrismRag.Conversations.Contracts.SearchEvent.Code.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Detail.get -> string?
+PrismRag.Conversations.Contracts.SearchEvent.Detail.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Conversations.Contracts.SearchDocumentDto!>?
+PrismRag.Conversations.Contracts.SearchEvent.Documents.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Equals(PrismRag.Conversations.Contracts.SearchEvent? other) -> bool
+PrismRag.Conversations.Contracts.SearchEvent.MindMap.get -> PrismRag.Conversations.Contracts.MindMapNodeDto?
+PrismRag.Conversations.Contracts.SearchEvent.MindMap.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Page.get -> int?
+PrismRag.Conversations.Contracts.SearchEvent.Page.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Queries.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Conversations.Contracts.SearchEvent.Queries.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.SearchEvent() -> void
+PrismRag.Conversations.Contracts.SearchEvent.Section.get -> string?
+PrismRag.Conversations.Contracts.SearchEvent.Section.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Sources.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.SourceRef!>?
+PrismRag.Conversations.Contracts.SearchEvent.Sources.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Text.get -> string?
+PrismRag.Conversations.Contracts.SearchEvent.Text.init -> void
+PrismRag.Conversations.Contracts.SearchEvent.Total.get -> int?
+PrismRag.Conversations.Contracts.SearchEvent.Total.init -> void
+PrismRag.Conversations.Contracts.SearchEvents
+PrismRag.Conversations.Contracts.SearchFeatures
+PrismRag.Conversations.Contracts.SearchFeatures.<Clone>$() -> PrismRag.Conversations.Contracts.SearchFeatures!
+PrismRag.Conversations.Contracts.SearchFeatures.Any.get -> bool
+PrismRag.Conversations.Contracts.SearchFeatures.Deconstruct(out bool Summary, out bool Related, out bool MindMap) -> void
+PrismRag.Conversations.Contracts.SearchFeatures.Equals(PrismRag.Conversations.Contracts.SearchFeatures? other) -> bool
+PrismRag.Conversations.Contracts.SearchFeatures.MindMap.get -> bool
+PrismRag.Conversations.Contracts.SearchFeatures.MindMap.init -> void
+PrismRag.Conversations.Contracts.SearchFeatures.Related.get -> bool
+PrismRag.Conversations.Contracts.SearchFeatures.Related.init -> void
+PrismRag.Conversations.Contracts.SearchFeatures.SearchFeatures(bool Summary = false, bool Related = false, bool MindMap = false) -> void
+PrismRag.Conversations.Contracts.SearchFeatures.Summary.get -> bool
+PrismRag.Conversations.Contracts.SearchFeatures.Summary.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto
+PrismRag.Conversations.Contracts.SearchHitDto.<Clone>$() -> PrismRag.Conversations.Contracts.SearchHitDto!
+PrismRag.Conversations.Contracts.SearchHitDto.ChunkId.get -> string!
+PrismRag.Conversations.Contracts.SearchHitDto.ChunkId.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId?
+PrismRag.Conversations.Contracts.SearchHitDto.Dataset.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Deconstruct(out string! ChunkId, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? DocumentName, out PrismRag.SharedKernel.Ids.DatasetId? Dataset, out string! Text, out string? Highlighted, out System.Collections.Generic.IReadOnlyList<int>! Pages, out object? Positions, out double Score) -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Conversations.Contracts.SearchHitDto.Document.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.DocumentName.get -> string?
+PrismRag.Conversations.Contracts.SearchHitDto.DocumentName.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Equals(PrismRag.Conversations.Contracts.SearchHitDto? other) -> bool
+PrismRag.Conversations.Contracts.SearchHitDto.Highlighted.get -> string?
+PrismRag.Conversations.Contracts.SearchHitDto.Highlighted.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Conversations.Contracts.SearchHitDto.Pages.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Positions.get -> object?
+PrismRag.Conversations.Contracts.SearchHitDto.Positions.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Score.get -> double
+PrismRag.Conversations.Contracts.SearchHitDto.Score.init -> void
+PrismRag.Conversations.Contracts.SearchHitDto.SearchHitDto(string! ChunkId, PrismRag.SharedKernel.Ids.DocumentId? Document, string? DocumentName, PrismRag.SharedKernel.Ids.DatasetId? Dataset, string! Text, string? Highlighted, System.Collections.Generic.IReadOnlyList<int>! Pages, object? Positions, double Score) -> void
+PrismRag.Conversations.Contracts.SearchHitDto.Text.get -> string!
+PrismRag.Conversations.Contracts.SearchHitDto.Text.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest
+PrismRag.Conversations.Contracts.SearchQueryRequest.<Clone>$() -> PrismRag.Conversations.Contracts.SearchQueryRequest!
+PrismRag.Conversations.Contracts.SearchQueryRequest.Deconstruct(out string! Query) -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
+PrismRag.Conversations.Contracts.SearchQueryRequest.Documents.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.Equals(PrismRag.Conversations.Contracts.SearchQueryRequest? other) -> bool
+PrismRag.Conversations.Contracts.SearchQueryRequest.Features.get -> PrismRag.Conversations.Contracts.SearchFeatures?
+PrismRag.Conversations.Contracts.SearchQueryRequest.Features.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.Page.get -> int?
+PrismRag.Conversations.Contracts.SearchQueryRequest.Page.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.PageSize.get -> int?
+PrismRag.Conversations.Contracts.SearchQueryRequest.PageSize.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.Query.get -> string!
+PrismRag.Conversations.Contracts.SearchQueryRequest.Query.init -> void
+PrismRag.Conversations.Contracts.SearchQueryRequest.SearchQueryRequest(string! Query) -> void
+const PrismRag.Conversations.Contracts.SearchAppErrors.Invalid = "search_app.invalid" -> string!
+const PrismRag.Conversations.Contracts.SearchAppErrors.NotFound = "search_app.not_found" -> string!
+const PrismRag.Conversations.Contracts.SearchAppErrors.NotPublic = "search_app.not_public" -> string!
+const PrismRag.Conversations.Contracts.SearchAppResources.RouteValue = "searchAppId" -> string!
+const PrismRag.Conversations.Contracts.SearchAppResources.SearchApp = "search_app" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.Done = "done" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.MindMap = "mindmap" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.Related = "related" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.Results = "results" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.SectionFailed = "section.failed" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.SummaryCompleted = "summary.completed" -> string!
+const PrismRag.Conversations.Contracts.SearchEvents.SummaryDelta = "summary.delta" -> string!
+override PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.MindMapNodeDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.MindMapNodeDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.MindMapNodeDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.PublicSearchAppDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.PublicSearchAppDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.PublicSearchAppDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchAppDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchAppDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchAppDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchAppRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchAppRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchAppRequest.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchDocumentDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchDocumentDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchDocumentDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchEvent.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchEvent.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchEvent.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchFeatures.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchFeatures.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchFeatures.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchHitDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchHitDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchHitDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.SearchQueryRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.SearchQueryRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.SearchQueryRequest.ToString() -> string!
+static PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.operator !=(PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest? left, PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest? right) -> bool
+static PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest.operator ==(PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest? left, PrismRag.Conversations.Contracts.IssueSearchAppEmbedTokenRequest? right) -> bool
+static PrismRag.Conversations.Contracts.MindMapNodeDto.operator !=(PrismRag.Conversations.Contracts.MindMapNodeDto? left, PrismRag.Conversations.Contracts.MindMapNodeDto? right) -> bool
+static PrismRag.Conversations.Contracts.MindMapNodeDto.operator ==(PrismRag.Conversations.Contracts.MindMapNodeDto? left, PrismRag.Conversations.Contracts.MindMapNodeDto? right) -> bool
+static PrismRag.Conversations.Contracts.PublicSearchAppDto.operator !=(PrismRag.Conversations.Contracts.PublicSearchAppDto? left, PrismRag.Conversations.Contracts.PublicSearchAppDto? right) -> bool
+static PrismRag.Conversations.Contracts.PublicSearchAppDto.operator ==(PrismRag.Conversations.Contracts.PublicSearchAppDto? left, PrismRag.Conversations.Contracts.PublicSearchAppDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppDto.operator !=(PrismRag.Conversations.Contracts.SearchAppDto? left, PrismRag.Conversations.Contracts.SearchAppDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppDto.operator ==(PrismRag.Conversations.Contracts.SearchAppDto? left, PrismRag.Conversations.Contracts.SearchAppDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.operator !=(PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto? left, PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto.operator ==(PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto? left, PrismRag.Conversations.Contracts.SearchAppPublishSettingsDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppRequest.operator !=(PrismRag.Conversations.Contracts.SearchAppRequest? left, PrismRag.Conversations.Contracts.SearchAppRequest? right) -> bool
+static PrismRag.Conversations.Contracts.SearchAppRequest.operator ==(PrismRag.Conversations.Contracts.SearchAppRequest? left, PrismRag.Conversations.Contracts.SearchAppRequest? right) -> bool
+static PrismRag.Conversations.Contracts.SearchDocumentDto.operator !=(PrismRag.Conversations.Contracts.SearchDocumentDto? left, PrismRag.Conversations.Contracts.SearchDocumentDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchDocumentDto.operator ==(PrismRag.Conversations.Contracts.SearchDocumentDto? left, PrismRag.Conversations.Contracts.SearchDocumentDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchEvent.operator !=(PrismRag.Conversations.Contracts.SearchEvent? left, PrismRag.Conversations.Contracts.SearchEvent? right) -> bool
+static PrismRag.Conversations.Contracts.SearchEvent.operator ==(PrismRag.Conversations.Contracts.SearchEvent? left, PrismRag.Conversations.Contracts.SearchEvent? right) -> bool
+static PrismRag.Conversations.Contracts.SearchFeatures.operator !=(PrismRag.Conversations.Contracts.SearchFeatures? left, PrismRag.Conversations.Contracts.SearchFeatures? right) -> bool
+static PrismRag.Conversations.Contracts.SearchFeatures.operator ==(PrismRag.Conversations.Contracts.SearchFeatures? left, PrismRag.Conversations.Contracts.SearchFeatures? right) -> bool
+static PrismRag.Conversations.Contracts.SearchHitDto.operator !=(PrismRag.Conversations.Contracts.SearchHitDto? left, PrismRag.Conversations.Contracts.SearchHitDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchHitDto.operator ==(PrismRag.Conversations.Contracts.SearchHitDto? left, PrismRag.Conversations.Contracts.SearchHitDto? right) -> bool
+static PrismRag.Conversations.Contracts.SearchQueryRequest.operator !=(PrismRag.Conversations.Contracts.SearchQueryRequest? left, PrismRag.Conversations.Contracts.SearchQueryRequest? right) -> bool
+static PrismRag.Conversations.Contracts.SearchQueryRequest.operator ==(PrismRag.Conversations.Contracts.SearchQueryRequest? left, PrismRag.Conversations.Contracts.SearchQueryRequest? right) -> bool

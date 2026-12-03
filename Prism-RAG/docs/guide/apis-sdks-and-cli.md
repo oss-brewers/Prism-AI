@@ -308,11 +308,11 @@ A **Responses-style** endpoint for agents (FR-API-011) and the Agent-to-Agent pr
 
 ## Embedding widgets
 
-*Designed — arrives with WP-6.14 for assistants and WP-6.11 for agents (release R3); search apps with WP-7.9 (R4).*
+*Designed — arrives with WP-6.14 for assistants and WP-6.11 for agents (release R3); search apps with WP-7.9 (R4, its public page and routes built).*
 
 A widget is a script tag plus a container element, or an iframe. The loader script is designed to be served at `/embed/v1.js`; it mounts an iframe to a public page and reads its token, theme, locale and initial values from data attributes. It supports theme tokens (colours, radius, font), locale, initial input values, a welcome message, attachment upload where the assistant allows it, citations with source preview, and an allowed-origin list. It authenticates only with an [embed token](workspaces-and-accounts.md#embed-tokens), which works only from the origins listed on it. Public conversations are keyed by an anonymous visitor id, so visitors do not see each other's conversations.
 
-Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/completions` (SSE), `…/conversations`; `/api/v1/public/agents/{id}`, `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments`.
+Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/completions` (SSE), `…/conversations`; `/api/v1/public/agents/{id}`, `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments`; `/api/v1/public/search-apps/{id}` (information), `…/search` (SSE).
 
 ## MCP server, external retrieval and outbound webhooks
 

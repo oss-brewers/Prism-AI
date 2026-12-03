@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Public.Agents;
 using PrismRag.Client.Generated.Api.V1.Public.Assistants;
 using PrismRag.Client.Generated.Api.V1.Public.Documents;
+using PrismRag.Client.Generated.Api.V1.Public.SearchApps;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -31,6 +32,11 @@ namespace PrismRag.Client.Generated.Api.V1.Public
         public global::PrismRag.Client.Generated.Api.V1.Public.Documents.DocumentsRequestBuilder Documents
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Public.Documents.DocumentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The searchApps property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Public.SearchApps.SearchAppsRequestBuilder SearchApps
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Public.SearchApps.SearchAppsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Public.PublicRequestBuilder"/> and sets the default values.

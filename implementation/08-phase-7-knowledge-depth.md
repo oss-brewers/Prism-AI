@@ -293,10 +293,10 @@
 
 | Type | Responsibility |
 |---|---|
-| `SearchApp` (aggregate, `IShareable`) | Datasets, retrieval settings, model and generation settings, feature switches (summary, related, mind map), publish settings |
-| `SearchService` | Retrieval → grouped results with highlights; optional streamed sections: summary with citations, related searches (5), query mind map |
+| `SearchApp` (aggregate, `IShareable`) | Datasets, retrieval settings, model and generation settings (a temperature), feature switches (summary, related, mind map), publish settings; `SearchApps` manages them, their publishing and embed tokens |
+| `SearchService` | Retrieval → grouped results with highlights; optional streamed sections: summary with citations, related searches (5), query mind map; a section that fails is reported and the next goes on |
 | Endpoints | `/search-apps` CRUD, `POST /search-apps/{id}/search` (SSE sections), public endpoints with embed tokens |
-| UI | `SearchAppListPage`, `SearchPage` (results, document filter, source preview, summary, related, mind map), `SearchSettingsPanel`, public page |
+| UI | `SearchAppListPage`, `SearchPage` (results, document filter, source preview, summary, related, mind map), `SearchSettingsPanel`, `PublicSearchPage`, in `features/search/SearchPages.tsx` |
 
 **Tests**
 

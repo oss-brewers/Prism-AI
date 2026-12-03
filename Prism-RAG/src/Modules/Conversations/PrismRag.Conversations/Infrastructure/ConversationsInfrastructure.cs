@@ -31,6 +31,8 @@ internal sealed class ConversationsDbContext(DbContextOptions<ConversationsDbCon
 
     public DbSet<ChatAttachment> Attachments => Set<ChatAttachment>();
 
+    public DbSet<SearchApp> SearchApps => Set<SearchApp>();
+
     // The sources of an answer are kept as JSON with it; the convention that finds them through the message's list of
     // them would otherwise take them for an entity.
     protected override void ConfigureModule(ModelBuilder modelBuilder) => modelBuilder.Ignore<SourceRef>();
@@ -180,5 +182,61 @@ internal sealed class AssistantRefResolver(ConversationsDbContext context) : IRe
             .Select(assistant => new { assistant.WorkspaceId, assistant.OwnerUserId })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null ? null : new ResourceRef(found.WorkspaceId, ConversationsResources.Assistant, id.ToString(), found.OwnerUserId, SharingScope.Private);
+    }
+}
+
+[EntityConfigurationFor(typeof(ConversationsDbContext))]
+internal sealed class SearchAppConfiguration : IEntityTypeConfiguration<SearchApp>
+{
+    public void Configure(EntityTypeBuilder<SearchApp> builder)
+    {
+        builder.ToTable("search_apps");
+        builder.HasKey(app => app.Id);
+        builder.Property(app => app.Id).ValueGeneratedNever();
+        builder.Ignore(app => app.DomainEvents);
+        builder.Property(app => app.Name).HasMaxLength(SearchApp.MaximumNameLength);
+        builder.Property(app => app.Description).HasMaxLength(SearchApp.MaximumDescriptionLength);
+        builder.Property(app => app.Datasets).AsJson().HasColumnName("dataset_ids");
+        builder.Property(app => app.Retrieval).AsJson();
+        builder.Property(app => app.ChatModel).HasMaxLength(500);
+        builder.Property(app => app.Features).AsJson();
+        builder.HasIndex(app => new { app.WorkspaceId, app.Name });
+    }
+}
+
+/// <summary>Finds the search app a route names, for the permission filter.</summary>
+internal sealed class SearchAppRefResolver(ConversationsDbContext context) : IResourceRefResolver
+{
+    string IResourceRefResolver.Kind => SearchAppResources.SearchApp;
+
+    public async ValueTask<ResourceRef?> ResolveAsync(HttpContext httpContext, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        if (!Guid.TryParse(httpContext.Request.RouteValues[SearchAppResources.RouteValue]?.ToString(), out var id))
+        {
+            return null;
+        }
+
+        var found = await context.SearchApps.Where(app => app.Id == id)
+            .Select(app => new { app.WorkspaceId, app.OwnerUserId, app.SharingScope })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return found is null ? null : new ResourceRef(found.WorkspaceId, SearchAppResources.SearchApp, id.ToString(), found.OwnerUserId, found.SharingScope);
+    }
+}
+
+/// <summary>The datasets a search app's embed tokens give its visitors to search.</summary>
+internal sealed class SearchAppEmbedDatasets(ConversationsDbContext context) : IEmbedResourceDatasets
+{
+    public string ResourceKind => SearchAppResources.SearchApp;
+
+    public async Task<IReadOnlyList<DatasetId>> DatasetsAsync(string resourceId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(resourceId, out var id))
+        {
+            return [];
+        }
+
+        var datasets = await context.SearchApps.Where(app => app.Id == id).Select(app => app.Datasets).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return datasets ?? [];
     }
 }

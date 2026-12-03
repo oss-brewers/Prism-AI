@@ -165,14 +165,16 @@ Its tools: pattern search over chunks, keyword-only search, semantic-only search
 
 ## Search apps
 
-*Designed — WP-7.9 (release R4).*
+*Built — WP-7.9 (in review, release R4).*
 
-A **search app** is a search page over chosen datasets for people who want documents rather than a chat (FR-SRCH-001…004):
+A **search app** is a search page over chosen datasets for people who want documents rather than a chat (FR-SRCH-001…004). From **Search apps** in the navigation, or `/api/v1/search-apps`:
 
-- **Configure**: datasets, metadata filter, similarity threshold, keyword weight, rerank candidates and rerank model; it has a sharing scope.
-- **Results** are grouped by document, with a document filter, highlights, a preview of the source at the matched position, and paging.
-- Optional generated features, each switched separately and using a chosen chat model: an **AI summary** of the results with citations, **related searches** (5 follow-up queries), and a **query mind map**.
-- A public share page and an embeddable widget protected by [embed tokens](workspaces-and-accounts.md#embed-tokens).
+- **Configure**: datasets (1 to 32), and every retrieval setting: metadata filter, similarity threshold, keyword weight, rerank candidates and rerank model, results per page (`topN`) and the rest; a sharing scope (private or workspace, as for memories and datasets).
+- **Results** are grouped by document, the document of the best result first, each result with its matches highlighted; a filter of the documents (every document that matched, with its number of matches), a preview of a result with its pages and a link to the document's chunks, and pages of results.
+- Optional generated features, each switched separately, with the app's chat model (required when any is on) and temperature (0.2 by default): an **AI summary** of the top eight results, streamed as it is written and cited through the same pipeline as chat answers (a marker that names no result given is dropped); **related searches**, five at most, none the query itself; and a **mind map** of the query and the headings of the results, three levels deep at most. They are written for the first page only, one after another; a feature that fails is reported (`section.failed`) and the next goes on. A search may ask for fewer features than the app has, never more.
+- **Public**: an app opened to the public gets embed tokens (`POST /search-apps/{id}/embed-tokens`), which open `/public/search-apps/{id}?token=…` and `POST /api/v1/public/search-apps/{id}/search`, from the token's origins only, for that one app.
+
+A search answers with server-sent events, one section after another: `results` (the page's documents with their results, every matching document for the filter, the total and the page), `summary.delta` and `summary.completed` (the text with `[n]` markers, its cited spans and its sources), `related`, `mindmap`, `section.failed` and `done`. A request that is out of range (no query, a page before the first, more than 50 results to a page, a feature the app does not have) is answered `400 search_app.invalid` before the stream begins. Members read and search the apps they can see; editors and above create them; a key needs `chat:use`.
 
 ## Reference
 
@@ -181,7 +183,7 @@ A **search app** is a search page over chosen datasets for people who want docum
 | Route | Purpose | Work package |
 |---|---|---|
 | `POST /retrieval` | Retrieve: question, dataset ids, document ids, settings, `includeTrace`; key scope `datasets:read` | WP-4.4 |
-| `/search-apps` (CRUD), `POST /search-apps/{id}/search` (SSE sections) | Search apps | WP-7.9 |
+| `/search-apps` (CRUD), `POST /search-apps/{id}/search` (SSE sections), `/search-apps/{id}/publishing`, `…/embed-tokens`; `/public/search-apps/{id}`, `…/search` | Search apps | WP-7.9 (built) |
 | `/datasets/{id}/evaluation-sets` | Evaluation sets, runs, results | WP-7.11 |
 
 Designed request (shape from design 06 §1.1; the exact schema arrives with the API description):

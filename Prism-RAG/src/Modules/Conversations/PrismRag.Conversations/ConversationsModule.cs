@@ -17,7 +17,7 @@ namespace PrismRag.Conversations;
 
 /// <summary>
 /// The Conversations module as a host sees it: assistants (WP-4.6), their conversations and messages (WP-4.7), and with
-/// the answers (WP-4.8). The API host registers its routes; the worker runs the title job.
+/// the answers (WP-4.8), and search apps (WP-7.9). The API host registers its routes; the worker runs the title job.
 /// </summary>
 public static class ConversationsModule
 {
@@ -58,6 +58,13 @@ public static class ConversationsModule
         services.AddScoped<FeedbackExport>();
         services.AddScoped<AssistantPublishing>();
         services.AddEndpointModule<PublishingEndpointModule>();
+
+        // Search apps (WP-7.9).
+        services.AddScoped<IResourceRefResolver, SearchAppRefResolver>();
+        services.AddScoped<PrismRag.Identity.Contracts.IEmbedResourceDatasets, SearchAppEmbedDatasets>();
+        services.AddScoped<SearchApps>();
+        services.AddScoped<SearchService>();
+        services.AddEndpointModule<SearchAppEndpointModule>();
         return services;
     }
 }
