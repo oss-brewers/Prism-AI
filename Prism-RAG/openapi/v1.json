@@ -29393,7 +29393,7 @@
               "null",
               "string"
             ],
-            "description": "\u0060private\u0060, the default, or \u0060workspace\u0060."
+            "description": "\u0060private\u0060 or \u0060workspace\u0060; a new memory\u0027s is private and a memory\u0027s own is kept when left out."
           }
         },
         "additionalProperties": false,

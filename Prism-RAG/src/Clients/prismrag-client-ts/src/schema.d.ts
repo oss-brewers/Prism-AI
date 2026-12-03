@@ -5555,7 +5555,7 @@ export interface components {
             /** @description `shared`, the default, or `per_user`. */
             isolation?: null | string;
             extraction?: null | components["schemas"]["MemoryExtractionRequest"];
-            /** @description `private`, the default, or `workspace`. */
+            /** @description `private` or `workspace`; a new memory's is private and a memory's own is kept when left out. */
             sharingScope?: null | string;
         };
         /** @description A search of a memory's items from the API. */

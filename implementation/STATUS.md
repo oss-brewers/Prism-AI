@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 7 | 1 | 0 | 3 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 8 | 0 | 0 | 3 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **78** | **1** | **1** | **33** |
+| **Total** |  | **131** | **18** | **79** | **0** | **1** | **33** |
 <!-- summary:end -->
 
 ## Work packages
@@ -181,7 +181,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.5 | Compilers: graph and timeline | L | 7.3 | In review | 2026-12-03 |  | Complete; waits for WP-7.3. The WP-7.4…7.7 commits on master; see the record |
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3 to WP-7.5. The WP-7.4…7.7 commits on master; see the record |
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
-| 7.8 | Memory | XL | 6.6 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
+| 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
 | 7.9 | Search apps | L | 5.10 | Not started |  |  |  |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
@@ -1190,7 +1190,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `MemoryTests`, `ForgettingPolicyTests` (Unit): 14 pass; `MemoryExtractionTests`, `MemorySearchTests`, `MemoryEndpointsTests` (Component): 19 pass; `MemoryCrossSessionE2E` (E2E): 1 passes; `MemoryContextProviderTests` in `PrismRag.AI.Tests` (Unit): 6 pass; `MemoryNodeTests` (Unit): 8 pass and `MemoryNodesConformance`, `MemoryWriteNodeConformance` (`TCK-NODE`): 8 pass, in `PrismRag.Plugins.Nodes.Tests`; `MemoryPagesTests` (Vitest): 9 pass; the memory matrix and the isolation suite (Security) |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_78 |
+| `verify`, every tier, the coverage gate | Green on 4e6b72f with the record's fixes: unit 3,939 (the architecture tests and the framework probe among them), component 926, conformance 1,353 (37 skipped), integration 166 (1 skipped), security 52, end-to-end 36 (1 skipped), chaos 3, UI 15, and the web tests (315); scan clean. The OpenAPI description had not been written again after the last change of `MemoryRequest`; the record writes it and both clients. The branch coverage of `PrismRag.Memory` was 84.7 %, under the 90 % of a core unit; `MemoryEdgeTests` (Component, 9 pass) covers a write to an unknown memory and each refusal of a message, a search with an unknown type, without text or of an unknown memory, every operation on an unknown memory, an embedding model that is not one, a smaller size limit that makes room at once, the paging of messages, a memory created without a user, and the instant of a hit in each form a store gives it. Coverage of `PrismRag.Memory` 97.6 % line, 90.2 % branch; 1,546 of the 1,601 changed lines covered (96.6 %). The migrator's tests (foreground threads left at exit), the parser host's cancelled parse, the reparse under load and the canvas performance and keyboard journeys failed under the load of the whole gate and passed run alone, as in earlier gates |
 
 **Found on the way.** A memory deleted while its extraction ran made the job fail on its next save, and the job then left a scripted answer for the next test; a job whose memory is gone now ends. A search of a memory that never held messages asked for a vector all the same; it now asks nothing. The test harness of agent canvases knew only the nodes of Phase 6.
 

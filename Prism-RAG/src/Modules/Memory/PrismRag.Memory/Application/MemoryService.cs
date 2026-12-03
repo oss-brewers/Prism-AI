@@ -203,7 +203,8 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
         })];
     }
 
-    private static DateTimeOffset? Instant(object? value) => value switch
+    /// <summary>The instant of a hit, in whichever form the search store gives it back; null when it is none.</summary>
+    internal static DateTimeOffset? Instant(object? value) => value switch
     {
         DateTimeOffset instant => instant,
         DateTime time => new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc)),

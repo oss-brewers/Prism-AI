@@ -61,7 +61,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
-        /// <summary>`private`, the default, or `workspace`.</summary>
+        /// <summary>`private` or `workspace`; a new memory&apos;s is private and a memory&apos;s own is kept when left out.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? SharingScope { get; set; }
