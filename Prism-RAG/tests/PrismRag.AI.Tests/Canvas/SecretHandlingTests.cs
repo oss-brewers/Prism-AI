@@ -14,7 +14,7 @@ namespace PrismRag.AI.Tests.Canvas;
 [Trait("Category", "Unit")]
 public sealed class SecretHandlingTests
 {
-    private const string Secret = "sk-live-9f8e7d6c5b4a";
+    private const string Secret = "sk-live-9f8e7d6c5b4a"; // secret-scan:ignore (a made-up key the tests prove is never shown)
     private const string Variables = """{"environment":[{"key":"API_KEY","secret":true},{"key":"REGION"}]}""";
 
     private readonly StubLog _log = new();

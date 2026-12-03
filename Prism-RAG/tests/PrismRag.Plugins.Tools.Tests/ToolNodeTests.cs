@@ -218,7 +218,7 @@ public sealed class SsrfToolSetTests
 [Trait("Category", "Security")]
 public sealed class PromptInjectionToolTests
 {
-    private const string Password = "injection-test-smtp-password";
+    private const string Password = "injection-test-smtp-password"; // secret-scan:ignore (a made-up password the injected page asks for)
 
     [Fact]
     public async Task A_fetched_page_instructing_to_mail_the_credentials__cannot_reach_them__and_the_email_waits_for_approval()
