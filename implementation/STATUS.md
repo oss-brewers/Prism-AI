@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 3 | 4 | 0 | 4 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 7 | 0 | 0 | 4 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **74** | **4** | **1** | **34** |
+| **Total** |  | **131** | **18** | **78** | **0** | **1** | **34** |
 <!-- summary:end -->
 
 ## Work packages
@@ -177,10 +177,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.1. The WP-7.2 commits on master; the agentic mode of chat; see the record |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | In review | 2026-12-03 |  | Complete; waits for WP-6.13. The WP-7.3 commits on master; the Compilation module, the Compiler stage and the dataset scheduler; see the record |
-| 7.4 | Compilers: tree, page index, mind map | L | 7.3 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
-| 7.5 | Compilers: graph and timeline | L | 7.3 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
-| 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
-| 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
+| 7.4 | Compilers: tree, page index, mind map | L | 7.3 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3. The WP-7.4…7.7 commits on master; see the record |
+| 7.5 | Compilers: graph and timeline | L | 7.3 | In review | 2026-12-03 |  | Complete; waits for WP-7.3. The WP-7.4…7.7 commits on master; see the record |
+| 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3 to WP-7.5. The WP-7.4…7.7 commits on master; see the record |
+| 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
 | 7.8 | Memory | XL | 6.6 | Not started |  |  |  |
 | 7.9 | Search apps | L | 5.10 | Not started |  |  |  |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
@@ -1187,7 +1187,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `ArtifactEndpointsTests`, `NavigationServiceTests` (Component): 7 pass; `NavigateToolsTests` (Unit): 4 pass; `ExpansionStepsTests` (Unit, with the retrieval harness): 4 pass; `SummaryRetrievalTests`: the summary record's retrieval in `DocumentAvailabilityTests` (Integration), see the deviations; `ArtifactsPageTests`, `CompilationTemplatesPageTests` (Vitest): 8 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_77 |
+| `verify`, every tier, the coverage gate | Green on 6a29b8b with the record's fixes, one gate for WP-7.4 to WP-7.7: unit 3,897 (the architecture tests and the framework probe among them), component 894, conformance 1,345 (37 skipped), integration 166 (1 skipped), security 51, end-to-end 35 (1 skipped), chaos 3, UI 15, and the web tests (306); scan clean. The gate found three tests of the Retrieval module that still counted eleven steps in a trace: the expansion slot now holds the structure and the graph expansions besides the parent expansion, thirteen steps in all; the record counts them (`PrismRag.Retrieval.Tests`: 316 pass). The authorisation matrix filled every route value it did not know with `x`, which a route whose value must be a GUID, such as an artifact's, does not match, so a key without the scope was answered 404 instead of 403; the matrix gives such a value an empty GUID (security 15 pass in its project). The branch coverage of `PrismRag.Compilation` was 87.9 %, under the 90 % of a core unit; `NavigationEdgeTests` (Component, 4 pass) covers a structure of a tree alone, sections without pages, level or chunks, claims without a chunk, the graph's unmatched names, the edits of an artifact at their limits and the skills directory's missing children. Tests that wait on time failed under the load of the full tiers and passed when their projects ran again alone: a paper chunker's 100 ms pattern (`PrismRag.Plugins.Chunking.Tests`, 152) and a cancelled parse in the parser host (`PrismRag.ParserHost.Tests`, 13 integration). Coverage of `PrismRag.Compilation` 98.5 % line, 92.4 % branch; of `PrismRag.Plugins.Compilation` 97.1 % and 89.0 %; of `PrismRag.Retrieval` 98.0 % and 91.0 %; changed lines since cfc30f7 96.1 % |
 
 **Found on the way.** A document-scope artifact's key was unique within its dataset and kind, so two documents' page indexes, each with a root `section/`, and two mind maps could not both be stored; an artifact is now known by its dataset, kind, document and key, and the store reads and replaces a document's artifacts apart from another's and from the dataset's own.
 
@@ -1204,7 +1204,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `WikiDirtyTrackerTests`, `WikiBlueprintPlannerTests`, `WikiPageWriterTests`, `WikiCompilerIncrementalTests`, `SkillsCompilerTests` (Unit): 14 pass; `WikiCompilerConformance`, `SkillsCompilerConformance` (`TCK-COMPILER`): 10 pass; `WikiGroundednessEval`: not written, see the deviations |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_76 |
+| `verify`, every tier, the coverage gate | Green; see the record of WP-7.7, whose gate it shares |
 
 **Found on the way.** A blueprint planned again from the same topics asks the model nothing, so that a page's slug and place never depend on a second answer; only topics on no page are put to the model, and one it leaves out is given a page of its own rather than lost.
 
@@ -1221,7 +1221,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `EntityResolverTests`, `GraphCompilerTests`, `DateNormalizerTests`, `TimelineCompilerTests` (Unit): 42 pass; `GraphCompilerConformance`, `TimelineCompilerConformance` (`TCK-COMPILER`): 10 pass; the module's edges and stored artifacts in `ArtifactStoreTests` and `CompilationSchedulerTests` (Component) |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_75 |
+| `verify`, every tier, the coverage gate | Green; see the record of WP-7.7, whose gate it shares |
 
 **Found on the way.** A full stop is both the end of an abbreviated month and the joint of a numeric date, so only one that is not between two digits is dropped; and a dash is both a range's joint and a part of an ISO date, so each joint is tried until both sides are dates.
 
@@ -1238,7 +1238,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `ThresholdClustererTests`, `TreeCompilerTests`, `PageIndexCompilerTests`, `MindMapCompilerTests` (Unit): 23 pass; `TreeCompilerConformance`, `PageIndexCompilerConformance`, `MindMapCompilerConformance` (`TCK-COMPILER`, with the case of WP-7.5 on edges): 15 pass; `CompilerGroundednessEval`: not written, see the deviations |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_74 |
+| `verify`, every tier, the coverage gate | Green; see the record of WP-7.7, whose gate it shares |
 
 **Found on the way.** A cosine computed in floats falls a hair short of the value it stands for, so the clusterer's threshold is a boundary the tests take from the computed similarity. A level whose members are alike to none of the others is summarised as one, so that a tree whose leaves share nothing still ends in a root.
 

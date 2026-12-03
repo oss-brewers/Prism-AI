@@ -135,7 +135,8 @@ public sealed class RetrievalPipelineTests
         scope.ServiceProvider.GetRequiredService<RetrievalPipeline>().Steps.Select(step => (step.Order, step.Id)).Should().Equal(
             (100, RetrievalSteps.Scope), (200, RetrievalSteps.Rewrite), (300, RetrievalSteps.Expansion), (400, RetrievalSteps.MetadataFilter),
             (500, RetrievalSteps.QueryAnalysis), (600, RetrievalSteps.Recall), (700, RetrievalSteps.GenerationGuard), (800, RetrievalSteps.Ranking),
-            (900, RetrievalSteps.ThresholdAndPage), (1000, RetrievalSteps.Expand), (1100, RetrievalSteps.ShapeResults));
+            (900, RetrievalSteps.ThresholdAndPage), (1000, RetrievalSteps.Expand), (1000, RetrievalSteps.StructureExpansion), (1000, RetrievalSteps.GraphExpansion),
+            (1100, RetrievalSteps.ShapeResults));
     }
 }
 
@@ -674,7 +675,7 @@ public sealed class RetrievalServiceTests
         var with = await harness.ResponseAsync("RX-4471", request => request with { IncludeTrace = true });
 
         without.Trace.Should().BeNull();
-        with.Trace!.Steps.Should().HaveCount(11);
+        with.Trace!.Steps.Should().HaveCount(13, "the expansion slot holds the parent, structure and graph expansions");
         with.Trace.Query.Should().Be("rx-4471");
     }
 

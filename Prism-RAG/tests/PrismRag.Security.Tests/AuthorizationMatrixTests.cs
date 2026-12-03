@@ -118,6 +118,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     {
                         "uploadId" => Guid.Empty.ToString(),
                         "number" => "1",
+                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch
@@ -166,6 +167,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     {
                         "number" => "1",
                         "sessionId" or "attachmentId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
+                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch
@@ -213,6 +215,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     var path = RouteValue().Replace(route.Pattern.Replace("{pipelineId}", pipeline, StringComparison.Ordinal), match => match.Groups["name"].Value switch
                     {
                         "number" => "1",
+                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch
@@ -276,6 +279,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
                     var path = RouteValue().Replace(route.Pattern.Replace("{assistantId}", assistant, StringComparison.Ordinal), match => match.Groups["name"].Value switch
                     {
                         "attachmentId" or "tokenId" => Guid.Empty.ToString(),
+                        _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
                         _ => "x",
                     });
                     var caller = principal switch
@@ -437,6 +441,7 @@ public sealed partial class AuthorizationMatrixTests(PostgresFixture server) : I
             "keyId" or "operationId" or "instanceId" or "fileId" or "folderId" or "credentialId" or "serverId" or "webhookId" or "tokenId" => Guid.Empty.ToString(),
             "token" => "not-a-token",
             "name" => ApiSettings.ManagementPerMinute.Name,
+            _ when match.Value.Contains(":guid", StringComparison.Ordinal) => Guid.Empty.ToString(),
             _ => "x",
         });
     }

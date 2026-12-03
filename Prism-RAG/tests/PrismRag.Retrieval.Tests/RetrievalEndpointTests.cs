@@ -124,7 +124,7 @@ public sealed class RetrievalEndpointTests(RetrievalApiHost fixture) : IClassFix
         first.GetProperty("relevance").GetDouble().Should().BePositive();
         first.GetProperty("keywordSimilarity").GetDouble().Should().BePositive();
         first.GetProperty("highlightedText").GetString().Should().Contain("<em>");
-        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(11);
+        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(13);
     }
 
     [Theory]
