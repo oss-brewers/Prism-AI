@@ -33,12 +33,12 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 3 — Knowledge and Ingestion | R1 | 15 | 3 | 12 | 0 | 0 | 0 |
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
-| 6 — Agents and Workflows | R3 | 18 | 3 | 13 | 1 | 1 | 0 |
+| 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **70** | **1** | **1** | **41** |
+| **Total** |  | **131** | **18** | **71** | **0** | **1** | **41** |
 <!-- summary:end -->
 
 ## Work packages
@@ -167,7 +167,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6.14 | Chat attachments and assistant publishing | M | 6.11 | In review | 2026-12-02 |  | Complete; waits for WP-6.11. The WP-6.14 commits on master; questions carry documents and images, and assistants are published as public pages and widgets; see the record |
 | 6.15 | Canvas editor | XL | 6.3, 0.8 | In review | 2026-12-02 |  | Complete; waits for WP-6.3. The WP-6.15 commits on master; agents and pipelines are edited on a canvas; see the record |
 | 6.16 | Run, trace and settings UI | L | 6.4, 6.15 | In review | 2026-12-02 |  | Complete; waits for WP-6.4 and WP-6.15. The WP-6.16 commits on master; runs, traces, triggers, embedding and tool settings in the web client; see the record |
-| 6.17 | Agent templates and phase checks | L | all | In progress | 2026-12-02 |  |  |
+| 6.17 | Agent templates and phase checks | L | all | In review | 2026-12-02 |  | Complete; waits for WP-6.15 and WP-6.16. The WP-6.17 commits on master; twelve templates, the generated node reference and the chaos tier; see the record |
 | 6.18 | Prism Flowline workflow host | XL | 3.14, 6.2, 6.4, 1.2, 1.4 | Blocked | 2026-12-02 |  | One condition of ADR-028 (third point) does not hold for Flowline 1.0.0, and the probe's report waits for the owner (P7); see the record |
 
 ### Phase 7 — Knowledge Depth (R4)
@@ -1193,7 +1193,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `TemplateRegressionTests` (E2E): 13 pass; `DurableRunChaosTests` (Chaos): 3 pass; `JourneyJ3OnFlowlineTests`: skipped, WP-6.18 is blocked; `NodeReferenceDocTests` (Unit): 2 pass; the security suites (SSRF, sandbox escape, prompt injection) in the security tier of the gate |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_617 |
+| `verify`, every tier, the coverage gate | Green on 96a12dc: unit 3,732, component 827, conformance 1,258 (37 skipped), integration 163 (1 skipped), end-to-end 33 (1 skipped: the Flowline journey), chaos 3, security 39, UI 15, and the web tests; the architecture tests and the framework probe pass in the unit tier. Two template renderer tests hit their 2-second limit under the load of the full tier and passed when `PrismRag.AI.Tests` ran again alone (418). Coverage of `PrismRag.AI` 96.8 % line, 91.5 % branch, of `PrismRag.Plugins.Nodes` 98.4 % and 92.8 %; changed lines since b3b13d4 98.5 % |
 
 **Found on the way.** The reflection loop's template read its draft through an `outputs` setting the Loop does not have; a Loop writes its variables, so the reply reads `{{refine.draft}}`, and the Loop's descriptor now says so, which the canvas's variable picker and the node reference show. A webhook's run is not a detached run of the run service: it starts on the API host that took the call, and only a child run starts detached, so the chaos scenario of a worker killed during a detached run first kills that API host, so that a worker holds the run. A host stopped as an operator stops it, with runs waiting for a person, loses nothing: both runs resume on a host started afterwards.
 
