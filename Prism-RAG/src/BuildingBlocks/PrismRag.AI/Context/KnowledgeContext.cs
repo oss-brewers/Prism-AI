@@ -75,6 +75,31 @@ public static partial class KnowledgeFormatter
         return prompt[..at] + (knowledge ?? string.Empty) + rest;
     }
 
+    /// <summary>The instruction before the result of a query over a table's rows.</summary>
+    public const string SqlInstruction = "The question was answered by a query over the rows of a table. Answer from its result, which is exact; show it as a table when it has several rows. The rows it was read from follow it as sources.";
+
+    /// <summary>
+    /// The knowledge of a question answered over a table's rows (FR-RET-040): the result in a <c>&lt;result&gt;</c>
+    /// block, then the rows it was read from as the sources to cite; escaped as the sources are.
+    /// </summary>
+    public static string Knowledge(SqlTable table, IReadOnlyList<SuppliedSource> rows)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(rows);
+        var body = new StringBuilder();
+        body.Append("| ").Append(string.Join(" | ", table.Columns.Select(Cell))).Append(" |\n");
+        body.Append('|').Append(string.Concat(table.Columns.Select(_ => " --- |"))).Append('\n');
+        foreach (var row in table.Rows)
+        {
+            body.Append("| ").Append(string.Join(" | ", row.Select(value => Cell(value ?? "null")))).Append(" |\n");
+        }
+
+        var result = SqlInstruction + "\n\n<result>\n" + Escape(body.ToString()) + "</result>";
+        return rows.Count == 0 ? result : result + "\n\n" + Knowledge(rows);
+    }
+
+    private static string Cell(string value) => value.Replace("|", "\\|", StringComparison.Ordinal).Replace('\n', ' ');
+
     private static string Escape(string text) => SourceTag().Replace(text, match => "&lt;" + match.Value[1..]);
 
     private static string Attribute(string value) =>
@@ -88,7 +113,7 @@ public static partial class KnowledgeFormatter
         return reader.ReadToEnd().Trim();
     }
 
-    [GeneratedRegex(@"<\s*/?\s*source", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"<\s*/?\s*(source|result)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SourceTag();
 }
 
@@ -109,11 +134,17 @@ public sealed record KnowledgeContext(string Question, IReadOnlyList<RankedChunk
     /// <summary>The embedding model of the datasets, which citations embed the answer with.</summary>
     public string? EmbeddingModel { get; init; }
 
+    /// <summary>The result of the query the question was answered with over a table's rows; null when it was retrieved for.</summary>
+    public SqlTable? Sql { get; init; }
+
+    /// <summary>Why the question was not answered over a table's rows, when it was tried; null otherwise.</summary>
+    public string? Note { get; init; }
+
     /// <summary>The knowledge of an assistant without datasets: nothing was retrieved.</summary>
     public static KnowledgeContext None(string question) => new(question, [], [], string.Empty, 0, 0);
 
     /// <summary>Whether retrieval found nothing for the question.</summary>
-    public bool IsEmpty => Sources.Count == 0;
+    public bool IsEmpty => Sources.Count == 0 && Sql is null;
 }
 
 /// <summary>Retrieval failed for the knowledge of an agent run; <see cref="Error"/> says why.</summary>
@@ -190,6 +221,12 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     /// <summary>The sources the model was given in the last run, which its citations are checked against.</summary>
     public IReadOnlyList<SuppliedSource> Supplied { get; private set; } = [];
 
+    /// <summary>
+    /// SQL answering, which a question about a Table-template dataset is answered with before retrieval is (design
+    /// document 06, section 15); none to retrieve only.
+    /// </summary>
+    public ISqlAnswerService? Sql { get; init; }
+
     /// <summary>Whether the provider has datasets to retrieve from.</summary>
     public bool HasDatasets => _settings.Datasets.Count > 0;
 
@@ -200,6 +237,26 @@ public sealed class KnowledgeContextProvider : AIContextProvider
         if (!HasDatasets)
         {
             return Prepared = KnowledgeContext.None(question);
+        }
+
+        string? note = null;
+        if (Sql is not null)
+        {
+            var outcome = await Sql.AnswerAsync(question, _settings.Datasets, _settings.Retrieval, cancellationToken).ConfigureAwait(false);
+            if (outcome.Answer is { } answer)
+            {
+                var rows = answer.Rows.Select((chunk, index) => Source(index + 1, chunk)).ToList();
+                var fittedRows = _fitter.FitPassages(rows, KnowledgeFormatter.Block, Budget);
+                Prepared = new KnowledgeContext(question, answer.Rows, fittedRows.Passages, KnowledgeFormatter.Knowledge(answer.Table, fittedRows.Passages), fittedRows.Dropped, answer.Table.Rows.Count)
+                {
+                    Sql = answer.Table,
+                };
+                Retrieved?.Invoke(Prepared);
+                return Prepared;
+            }
+
+            // A failed translation, check or run falls back to retrieval, with the reason (step 6).
+            note = outcome.Fallback;
         }
 
         var retrieved = await _retrieval.RetrieveAsync(new RetrievalRequest(question, _settings.Datasets) { Settings = _settings.Retrieval, History = history }, cancellationToken).ConfigureAwait(false);
@@ -214,6 +271,7 @@ public sealed class KnowledgeContextProvider : AIContextProvider
         Prepared = new KnowledgeContext(question, chunks, fitted.Passages, KnowledgeFormatter.Knowledge(fitted.Passages), fitted.Dropped, retrieved.Value.Total)
         {
             EmbeddingModel = retrieved.Value.EmbeddingModel,
+            Note = note,
         };
         Retrieved?.Invoke(Prepared);
         return Prepared;

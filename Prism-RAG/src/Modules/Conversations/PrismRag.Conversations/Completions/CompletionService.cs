@@ -317,6 +317,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         {
             Budget = allocation.Value.Knowledge - (attachments.Text is { } text ? counter.Count(text) : 0),
             PlacedInInstructions = true,
+            Sql = services.GetService<ISqlAnswerService>(),
         };
         KnowledgeContext prepared;
         if (knowledge.HasDatasets)
@@ -428,6 +429,8 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         Retrieved = knowledge.Retrieved.Count,
         Supplied = knowledge.Sources.Count,
         Total = knowledge.Total,
+        Table = knowledge.Sql,
+        Note = knowledge.Note,
         Documents = [.. knowledge.Sources.Where(source => source.Document is not null)
             .GroupBy(source => source.Document!.Value)
             .Select(group => new CompletionDocument(group.Key, group.First().DocumentName ?? string.Empty, group.Count()))],

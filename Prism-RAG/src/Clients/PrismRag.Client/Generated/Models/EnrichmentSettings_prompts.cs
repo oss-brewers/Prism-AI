@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// The dataset&apos;s own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`.
+    /// The dataset&apos;s own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`, `tags`.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EnrichmentSettings_prompts : IAdditionalDataHolder, IParsable

@@ -157,7 +157,7 @@ internal sealed class IngestionEnrichmentContext(
 internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNodeTypes.Transformer, "Transformer", NodeCategory.Ingestion, Schema)
 {
     /// <summary>The enrichers the settings may enable, in the order they run.</summary>
-    public static IReadOnlyList<string> Enrichers { get; } = ["keywords", "questions", "summary", "metadata"];
+    public static IReadOnlyList<string> Enrichers { get; } = ["keywords", "questions", "tags", "summary", "metadata"];
 
     /// <summary>The prefix of the features the gateway meters enrichment under, one per enricher.</summary>
     public const string FeaturePrefix = "ingestion.enrichment.";
@@ -178,6 +178,7 @@ internal sealed class TransformerNodeFactory() : PipelineNodeFactory(PipelineNod
           "concurrency":{"type":"integer","minimum":1,"maximum":8,"default":4},
           "keywords":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":30},"prompt":{"type":"string"}},"additionalProperties":false},
           "questions":{"type":"object","properties":{"count":{"type":"integer","minimum":0,"maximum":10},"prompt":{"type":"string"}},"additionalProperties":false},
+          "tags":{"type":"object","required":["tagSet"],"properties":{"tagSet":{"type":"string"},"count":{"type":"integer","minimum":1,"maximum":10},"prompt":{"type":"string"}},"additionalProperties":false},
           "summary":{"type":"object","properties":{"prompt":{"type":"string"},"documentPrompt":{"type":"string"},"concurrency":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":false},
           "metadata":{"type":"object","properties":{"fields":{"type":"array"},"builtIn":{"type":"array","items":{"type":"string"}},"samples":{"type":"integer","minimum":1,"maximum":32},"prompt":{"type":"string"}},"additionalProperties":false}
         },"additionalProperties":false}

@@ -95,7 +95,7 @@ public sealed class DatasetTests
             Questions: -1,
             MetadataFields: [new MetadataFieldDefinition("file_name", "text"), new MetadataFieldDefinition("2nd", "colour")],
             BuiltInMetadata: ["author"],
-            Prompts: new Dictionary<string, string> { ["tags"] = "Tag it." },
+            Prompts: new Dictionary<string, string> { ["sentiment"] = "Judge it." },
             Model: "gpt-4o"));
         var good = new EnrichmentSettings(Keywords: 5, Questions: 2, Summary: true, MetadataFields: [new MetadataFieldDefinition("department", "text", "Who wrote it", ["Finance"])], BuiltInMetadata: ["file_name"], Prompts: new Dictionary<string, string> { ["keywords"] = "Keywords: {{ chunks }}" }, Model: "gpt-4o@main@openai", Required: true);
         var accepted = ParsingModeDefaults.Resolve(null, null, null, null, enrichment: good);

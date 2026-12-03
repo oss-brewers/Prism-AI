@@ -20,6 +20,10 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagSource;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Tags;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsMerge;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -119,6 +123,26 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tags property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Tags.TagsRequestBuilder Tags
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Tags.TagsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tagsMerge property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsMerge.TagsMergeRequestBuilder TagsMerge
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsMerge.TagsMergeRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tagSource property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagSource.TagSourceRequestBuilder TagSource
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagSource.TagSourceRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The tagsRename property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename.TagsRenameRequestBuilder TagsRename
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.TagsRename.TagsRenameRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The uploads property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads.UploadsRequestBuilder Uploads

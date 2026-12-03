@@ -462,3 +462,52 @@ PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.get -> bool
 PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.init -> void
 PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.get -> int
 PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.init -> void
+PrismRag.Retrieval.Contracts.ISqlAnswerService
+PrismRag.Retrieval.Contracts.ISqlAnswerService.AnswerAsync(string! question, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! datasets, PrismRag.Retrieval.Contracts.RetrievalSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Retrieval.Contracts.SqlOutcome!>!
+PrismRag.Retrieval.Contracts.SqlAnswer
+PrismRag.Retrieval.Contracts.SqlAnswer.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlAnswer!
+PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Retrieval.Contracts.SqlAnswer.Dataset.init -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.Retrieval.Contracts.SqlTable! Table, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Equals(PrismRag.Retrieval.Contracts.SqlAnswer? other) -> bool
+PrismRag.Retrieval.Contracts.SqlAnswer.Rows.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>!
+PrismRag.Retrieval.Contracts.SqlAnswer.Rows.init -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.SqlAnswer(PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.Retrieval.Contracts.SqlTable! Table, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.RankedChunk!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlAnswer.Table.get -> PrismRag.Retrieval.Contracts.SqlTable!
+PrismRag.Retrieval.Contracts.SqlAnswer.Table.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome
+PrismRag.Retrieval.Contracts.SqlOutcome.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlOutcome!
+PrismRag.Retrieval.Contracts.SqlOutcome.Answer.get -> PrismRag.Retrieval.Contracts.SqlAnswer?
+PrismRag.Retrieval.Contracts.SqlOutcome.Answer.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.Deconstruct(out PrismRag.Retrieval.Contracts.SqlAnswer? Answer, out string? Fallback) -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.Equals(PrismRag.Retrieval.Contracts.SqlOutcome? other) -> bool
+PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.get -> string?
+PrismRag.Retrieval.Contracts.SqlOutcome.Fallback.init -> void
+PrismRag.Retrieval.Contracts.SqlOutcome.SqlOutcome(PrismRag.Retrieval.Contracts.SqlAnswer? Answer, string? Fallback) -> void
+PrismRag.Retrieval.Contracts.SqlTable
+PrismRag.Retrieval.Contracts.SqlTable.<Clone>$() -> PrismRag.Retrieval.Contracts.SqlTable!
+PrismRag.Retrieval.Contracts.SqlTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Retrieval.Contracts.SqlTable.Columns.init -> void
+PrismRag.Retrieval.Contracts.SqlTable.Deconstruct(out string! Statement, out System.Collections.Generic.IReadOnlyList<string!>! Columns, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlTable.Equals(PrismRag.Retrieval.Contracts.SqlTable? other) -> bool
+PrismRag.Retrieval.Contracts.SqlTable.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>!
+PrismRag.Retrieval.Contracts.SqlTable.Rows.init -> void
+PrismRag.Retrieval.Contracts.SqlTable.SqlTable(string! Statement, System.Collections.Generic.IReadOnlyList<string!>! Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string?>!>! Rows) -> void
+PrismRag.Retrieval.Contracts.SqlTable.Statement.get -> string!
+PrismRag.Retrieval.Contracts.SqlTable.Statement.init -> void
+override PrismRag.Retrieval.Contracts.SqlAnswer.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlAnswer.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlAnswer.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SqlOutcome.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlOutcome.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlOutcome.ToString() -> string!
+override PrismRag.Retrieval.Contracts.SqlTable.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.SqlTable.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.SqlTable.ToString() -> string!
+static PrismRag.Retrieval.Contracts.SqlAnswer.operator !=(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlAnswer.operator ==(PrismRag.Retrieval.Contracts.SqlAnswer? left, PrismRag.Retrieval.Contracts.SqlAnswer? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlOutcome.NotApplicable.get -> PrismRag.Retrieval.Contracts.SqlOutcome!
+static PrismRag.Retrieval.Contracts.SqlOutcome.operator !=(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlOutcome.operator ==(PrismRag.Retrieval.Contracts.SqlOutcome? left, PrismRag.Retrieval.Contracts.SqlOutcome? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlTable.operator !=(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool
+static PrismRag.Retrieval.Contracts.SqlTable.operator ==(PrismRag.Retrieval.Contracts.SqlTable? left, PrismRag.Retrieval.Contracts.SqlTable? right) -> bool

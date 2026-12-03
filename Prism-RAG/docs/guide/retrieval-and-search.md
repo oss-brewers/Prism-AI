@@ -136,9 +136,22 @@ The answer text is stored without markers, with citations as a separate structur
 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
-| **SQL question answering** (FR-RET-040) | For Table-template datasets, the question is translated into one read-only `SELECT` over the dataset's rows, validated, run with a 5-second timeout and a 200-row cap, and answered as a table with row citations; any failure falls back to hybrid retrieval | WP-7.10 (R4) |
+| **SQL question answering** (FR-RET-040) | For Table-template datasets, the question is translated into one read-only `SELECT` over the dataset's rows, validated, run with a 5-second timeout and a 200-row cap, and answered as a table with row citations; any failure falls back to hybrid retrieval | Built — WP-7.10 (R4), in chat; see below |
 | **Web search augmentation** (FR-RET-041) | Results from a configurable web-search plugin (at least two providers, one needing no key) become sources of kind `web`, numbered after corpus sources and cited separately | WP-6.8 (tool, R3), WP-7.11 (in chat, R4) |
 | **Regular-expression search** (FR-RET-018) | A pattern over chunk text within a scope, in document and reading order, capped (default 30 hits) | WP-7.1 (R4) |
+
+### SQL question answering
+
+*Built — WP-7.10 (R4), for chat assistants.*
+
+When an assistant's datasets include Table-template ones, a question is first tried as a query over their rows:
+
+1. **Describe.** The rows of the documents' active versions are a relation called `rows`, with a column for each field typed by its values (`numeric`, `boolean`, `timestamptz`, or `text`) and two more, `_document` and `_row`, that say where a row comes from. The query model (the assistant's `queryModel`, or the workspace's default chat model) is shown each dataset's columns with up to three sample values, and the question.
+2. **Translate.** It answers with the dataset, one `SELECT`, and, when the result does not keep `_document` and `_row` (a count or a sum), an *evidence* statement that selects the rows the result is computed from.
+3. **Check.** The statement must be one `SELECT` that reads only `rows` (or a subquery of it): no comment, dollar quoting or escape string, no second statement, no data-modifying or locking clause, no function of the system's (such as `pg_…`, `current_setting`, `set_config`, `dblink`, `nextval`) and no schema-qualified name. A row limit is put around it.
+4. **Run.** In a read-only transaction that stops after 5 seconds, at most 200 rows, under the workspace's row-level security.
+5. **Answer.** The model is given the result as a table and the rows it was read from (at most 20) as numbered sources, so its answer cites rows of the documents. The `retrieval.completed` event carries the result as `table` (`statement`, `columns`, `rows`).
+6. **Fall back.** A translation the model does not give, a statement the check refuses, or a run that fails or times out falls back to hybrid retrieval; `retrieval.completed` then carries the reason as `note`.
 
 ## Agentic retrieval
 

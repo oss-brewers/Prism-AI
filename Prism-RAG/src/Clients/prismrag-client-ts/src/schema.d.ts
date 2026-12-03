@@ -787,6 +787,86 @@ export interface paths {
         patch: operations["UpdateDataset"];
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/tag-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetTagSource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/tags:rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RenameTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/tags:merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MergeTags"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/tags/{tag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteTag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{datasetId}/stats": {
         parameters: {
             query?: never;
@@ -3725,6 +3805,17 @@ export interface components {
              */
             firstBroken: null | number | string;
         };
+        /** @description Auto-tags (FR-ENR-003): up to Count tags of the tag set of a tag-source dataset for each chunk. */
+        AutoTagSettings: {
+            /** @description The tag-source dataset whose tagged chunks are the examples (FR-DS-010). */
+            tagSource: string;
+            /**
+             * Format: int32
+             * @description The most tags a chunk is given, 1 to 10.
+             * @default 3
+             */
+            count: number | string;
+        };
         /** @description A request to create the first platform administrator of a new installation. */
         BootstrapRequest: {
             /** @description The one-time bootstrap code the host printed to its log. */
@@ -4035,6 +4126,17 @@ export interface components {
                  */
                 passages: number | string;
             }[];
+            /** @description The result of a statement over a Table-template dataset's rows. */
+            table?: {
+                /** @description The statement as it ran, its row limit injected. */
+                statement: string;
+                /** @description The result's columns. */
+                columns: string[];
+                /** @description Its rows, each value as text; null for a null. */
+                rows: string[][];
+            };
+            /** @description Why a question about a table was retrieved for instead (`retrieval.completed`). */
+            note?: null | string;
             /** @description The cited spans (`citations`). */
             citations?: null | {
                 /**
@@ -4552,6 +4654,8 @@ export interface components {
              * @description When it last changed.
              */
             updatedAt: string;
+            /** @description Whether it is a tag source, whose tagged chunks other datasets are tagged from (FR-DS-010). */
+            isTagSource?: boolean;
         };
         /** @description A dataset's counts (FR-DS-008). */
         DatasetStats: {
@@ -4794,7 +4898,7 @@ export interface components {
             metadataFields?: null | components["schemas"]["MetadataFieldDefinition"][];
             /** @description The built-in metadata filled without a model: `file_name`, `update_time`. */
             builtInMetadata?: null | string[];
-            /** @description The dataset's own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`. */
+            /** @description The dataset's own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`, `tags`. */
             prompts?: null | {
                 [key: string]: string;
             };
@@ -4805,6 +4909,7 @@ export interface components {
              * @default false
              */
             required: boolean;
+            autoTags?: null | components["schemas"]["AutoTagSettings"];
         };
         /** @description A file of the workspace's file manager (FR-FILE-001). */
         FileDto: {
@@ -5733,6 +5838,13 @@ export interface components {
             memory: string;
             /** @description The ids of the messages, in order. */
             messages: string[];
+        };
+        /** @description Tags merged into one, in every chunk that carries any of them. */
+        MergeTagsRequest: {
+            /** @description The tags merged. */
+            tags: string[];
+            /** @description The tag they become. */
+            into: string;
         };
         /** @description A message of a conversation (FR-CHAT-015). */
         MessageDto: {
@@ -6737,6 +6849,13 @@ export interface components {
             /** @description The title. */
             title: string;
         };
+        /** @description A tag renamed in every chunk that carries it. */
+        RenameTagRequest: {
+            /** @description The tag's name now. */
+            from: string;
+            /** @description Its new name. */
+            to: string;
+        };
         /** @description A new name for a version. */
         RenameVersionRequest: {
             /** @description The name; empty text removes it. */
@@ -7491,6 +7610,29 @@ export interface components {
             roles: string[];
             plugins: components["schemas"]["PluginInfo"][];
             telemetry: components["schemas"]["TelemetryInfo"];
+        };
+        /** @description How many chunks a change of a tag set touched. */
+        TagChangeResponse: {
+            /**
+             * Format: int64
+             * @description The chunks changed.
+             */
+            chunks: number | string;
+        };
+        /** @description A tag of a tag set with the number of chunks that carry it. */
+        TagCountDto: {
+            /** @description The tag. */
+            tag: string;
+            /**
+             * Format: int64
+             * @description How many chunks of the tag source and of the datasets that use it carry it.
+             */
+            count: number | string;
+        };
+        /** @description Whether a dataset is a tag source (FR-DS-010). */
+        TagSourceRequest: {
+            /** @description True to designate it. */
+            enabled: boolean;
         };
         TelemetryInfo: {
             exporting: boolean;
@@ -12499,6 +12641,354 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetTagSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCountDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RenameTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameTagRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagChangeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    MergeTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeTagsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagChangeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagChangeResponse"];
                 };
             };
             /** @description Bad Request */

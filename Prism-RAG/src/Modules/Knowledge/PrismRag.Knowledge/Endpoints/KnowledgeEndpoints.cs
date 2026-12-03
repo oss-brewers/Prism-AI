@@ -43,6 +43,22 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).RequireIfMatch().Audited("dataset.update", "dataset", DatasetRefResolver.RouteValue);
         datasets.MapDelete("/{datasetId}", DeleteAsync).WithName("DeleteDataset").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Delete, WriteScope, DatasetRefResolver.Kind).Audited("dataset.delete", "dataset", DatasetRefResolver.RouteValue);
+        // Tag sets (FR-DS-010): a tag source designated; its tags listed, renamed, merged and deleted across the datasets that use it.
+        datasets.MapPut("/{datasetId}/tag-source", async (string datasetId, TagSourceRequest request, TagSetService tags, HttpContext context) =>
+                (await tags.DesignateAsync(DatasetId.Parse(datasetId), request.Enabled, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("SetTagSource").Produces<DatasetDto>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.tag_source", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
+        datasets.MapGet("/{datasetId}/tags", async (string datasetId, TagSetService tags, HttpContext context) =>
+                (await tags.ListAsync(DatasetId.Parse(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("ListTags").Produces<IReadOnlyList<TagCountDto>>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPost("/{datasetId}/tags:rename", async (string datasetId, RenameTagRequest request, TagSetService tags, HttpContext context) =>
+                (await tags.RenameAsync(DatasetId.Parse(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("RenameTag").Produces<TagChangeResponse>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.tag_rename", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
+        datasets.MapPost("/{datasetId}/tags:merge", async (string datasetId, MergeTagsRequest request, TagSetService tags, HttpContext context) =>
+                (await tags.MergeAsync(DatasetId.Parse(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("MergeTags").Produces<TagChangeResponse>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.tag_merge", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
+        datasets.MapDelete("/{datasetId}/tags/{tag}", async (string datasetId, string tag, TagSetService tags, HttpContext context) =>
+                (await tags.DeleteAsync(DatasetId.Parse(datasetId), tag, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("DeleteTag").Produces<TagChangeResponse>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.tag_delete", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
         datasets.MapGet("/{datasetId}/stats", StatsAsync).WithName("GetDatasetStats").Produces<DatasetStats>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
 
         // A dataset's documents (FR-ING-001, 007, 009): adding, changing and removing them is editing the dataset.

@@ -380,6 +380,11 @@ internal static class BuiltInPipelineResolver
             settings["questions"] = With(new JsonObject { ["count"] = enrichment.Questions }, "questions");
         }
 
+        if (enrichment.AutoTags is { } autoTags)
+        {
+            settings["tags"] = With(new JsonObject { ["tagSet"] = autoTags.TagSource.Value.ToString(), ["count"] = autoTags.Count }, "tags");
+        }
+
         if (enrichment.Summary)
         {
             settings["summary"] = With(With(new JsonObject(), "summary"), "documentSummary", "documentPrompt");

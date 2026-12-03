@@ -34,6 +34,18 @@ public static class EnrichmentPrompts
         {{ chunks }}
         """;
 
+    /// <summary>Tags of each passage of a batch chosen from a tag set, as a JSON object of passage numbers to lists.</summary>
+    public const string Tags = """
+        Choose up to {{ topn }} tags for each passage below, only from this tag set, written exactly as it writes them:
+        {{ tags }}
+
+        Choose a tag only when the passage is about it; a passage may have none.
+        Answer with only a JSON object that maps the number of each passage to its list of tags, such as {"1": ["first tag", "second tag"]}.
+
+        Passages:
+        {{ chunks }}
+        """;
+
     /// <summary>The summary of a whole document, from its outline and its opening, as plain text.</summary>
     public const string DocumentSummary = """
         Summarise the document below in at most five sentences, in the language of the document. Use only what it says, and add no fact of your own.

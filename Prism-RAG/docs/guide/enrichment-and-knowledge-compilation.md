@@ -1,6 +1,6 @@
 # Enrichment and knowledge compilation
 
-**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Built — the framework of knowledge compilation (template groups, the Compiler stage, the dataset scheduler and the status) through the API (WP-7.3), the tree, page index and mind map compilers (WP-7.4), the graph and timeline compilers (WP-7.5), the wiki and skills compilers (WP-7.6), and the artifact pages, the compilation templates page, the navigation tools and the expansions of retrieval (WP-7.7). Designed — auto-tags with WP-7.10 (R4).
+**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Built — the framework of knowledge compilation (template groups, the Compiler stage, the dataset scheduler and the status) through the API (WP-7.3), the tree, page index and mind map compilers (WP-7.4), the graph and timeline compilers (WP-7.5), the wiki and skills compilers (WP-7.6), and the artifact pages, the compilation templates page, the navigation tools and the expansions of retrieval (WP-7.7). Built — auto-tags (WP-7.10, R4), through the API.
 
 ## In short
 
@@ -33,7 +33,7 @@ Both are optional, cost model calls, and are switched on per dataset.
 | **Auto-questions** | Up to *N* questions each chunk answers; stored and searchable | *N*: 0–10, default 0 (off); editable prompt | FR-ENR-002 |
 | **Contextual summary** | A concise, source-faithful summary situating the chunk in its document | On or off; editable prompt | FR-ENR-004 |
 | **Metadata extraction** | Fills the dataset's generated metadata fields for each document, respecting their type and allowed values | Fields configured in the dataset | FR-ENR-005 |
-| **Auto-tags** | Up to *N* tags per chunk from a referenced tag set | Tag-set dataset, *N* | FR-ENR-003 (R4) |
+| **Auto-tags** | Up to *N* tags per chunk from a referenced tag set | `autoTags`: the tag-set dataset and *N* (1–10, default 3); editable fallback prompt (`prompts.tags`) | FR-ENR-003 (R4) |
 
 ### Turning enrichment on
 
@@ -52,7 +52,9 @@ Configure generated fields per dataset (FR-DS-012): name, description, type and,
 
 ### Auto-tags
 
-A tag set is a dataset designated as a tag source (see [Datasets and documents](datasets-and-documents.md#tag-sets)). For each chunk, the nearest tagged examples in the tag set vote, weighted, on its tags; when they do not decide, a model call restricted to the tag list chooses. Tags also give **tag features** that retrieval adds to relevance (FR-RET-009). Assigned tags are always members of the tag set.
+A tag set is a dataset designated as a tag source (see [Datasets and documents](datasets-and-documents.md#tag-sets)). For each chunk, the eight tagged chunks of the tag set nearest it (by the tag set's own embedding model) vote on its tags, each by its similarity; the *N* heaviest are kept, with their weights, which sum to 1, as the chunk's **tag features**. A chunk that no tagged example is near is tagged by the chat model, which is shown the tag set's tags (up to 200, the most used first) and may choose only among them, all of equal weight; a word that is not a tag of the set is dropped. The tags join those a person gave the chunk. Assigned tags are always members of the tag set.
+
+At query time the same vote tags the question, for each tag set the datasets searched name, and ranking adds the similarity of the question's tags and the chunk's tag features to its relevance (FR-RET-009; see [the formulas](retrieval-and-search.md#formulas)). A tag set that cannot be read weighs nothing, and the retrieval trace says so.
 
 ## What gets embedded
 

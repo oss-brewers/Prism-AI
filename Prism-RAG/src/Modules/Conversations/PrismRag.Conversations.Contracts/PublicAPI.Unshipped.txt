@@ -941,3 +941,7 @@ static PrismRag.Conversations.Contracts.SearchHitDto.operator !=(PrismRag.Conver
 static PrismRag.Conversations.Contracts.SearchHitDto.operator ==(PrismRag.Conversations.Contracts.SearchHitDto? left, PrismRag.Conversations.Contracts.SearchHitDto? right) -> bool
 static PrismRag.Conversations.Contracts.SearchQueryRequest.operator !=(PrismRag.Conversations.Contracts.SearchQueryRequest? left, PrismRag.Conversations.Contracts.SearchQueryRequest? right) -> bool
 static PrismRag.Conversations.Contracts.SearchQueryRequest.operator ==(PrismRag.Conversations.Contracts.SearchQueryRequest? left, PrismRag.Conversations.Contracts.SearchQueryRequest? right) -> bool
+PrismRag.Conversations.Contracts.CompletionEvent.Note.get -> string?
+PrismRag.Conversations.Contracts.CompletionEvent.Note.init -> void
+PrismRag.Conversations.Contracts.CompletionEvent.Table.get -> PrismRag.Retrieval.Contracts.SqlTable?
+PrismRag.Conversations.Contracts.CompletionEvent.Table.init -> void

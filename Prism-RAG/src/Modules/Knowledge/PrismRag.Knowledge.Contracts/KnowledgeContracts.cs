@@ -103,9 +103,10 @@ public sealed record ParsingMode(string Template, Guid? PipelineVersionId, Parse
 /// <param name="Summary">Whether each chunk is given a contextual summary.</param>
 /// <param name="MetadataFields">The document metadata the model fills in; none when not given.</param>
 /// <param name="BuiltInMetadata">The built-in metadata filled without a model: <c>file_name</c>, <c>update_time</c>.</param>
-/// <param name="Prompts">The dataset's own prompts, by enricher: <c>keywords</c>, <c>questions</c>, <c>summary</c>, <c>documentSummary</c>, <c>metadata</c>.</param>
+/// <param name="Prompts">The dataset's own prompts, by enricher: <c>keywords</c>, <c>questions</c>, <c>summary</c>, <c>documentSummary</c>, <c>metadata</c>, <c>tags</c>.</param>
 /// <param name="Model">The chat model (<c>model@instance@provider</c>); the workspace's default chat model when not given.</param>
 /// <param name="Required">Whether a failed enrichment fails the document's run, instead of a warning.</param>
+/// <param name="AutoTags">The tags each chunk is given from a tag set (FR-ENR-003); none when not given.</param>
 public sealed record EnrichmentSettings(
     int Keywords = 0,
     int Questions = 0,
@@ -114,7 +115,67 @@ public sealed record EnrichmentSettings(
     IReadOnlyList<string>? BuiltInMetadata = null,
     IReadOnlyDictionary<string, string>? Prompts = null,
     string? Model = null,
-    bool Required = false);
+    bool Required = false,
+    AutoTagSettings? AutoTags = null);
+
+/// <summary>Auto-tags (FR-ENR-003): up to <paramref name="Count"/> tags of the tag set of a tag-source dataset for each chunk.</summary>
+/// <param name="TagSource">The tag-source dataset whose tagged chunks are the examples (FR-DS-010).</param>
+/// <param name="Count">The most tags a chunk is given, 1 to 10.</param>
+public sealed record AutoTagSettings(DatasetId TagSource, int Count = 3);
+
+/// <summary>A tag of a tag set with the number of chunks that carry it.</summary>
+/// <param name="Tag">The tag.</param>
+/// <param name="Count">How many chunks of the tag source and of the datasets that use it carry it.</param>
+public sealed record TagCountDto(string Tag, long Count);
+
+/// <summary>Whether a dataset is a tag source (FR-DS-010).</summary>
+/// <param name="Enabled">True to designate it.</param>
+public sealed record TagSourceRequest(bool Enabled);
+
+/// <summary>A tag renamed in every chunk that carries it.</summary>
+/// <param name="From">The tag's name now.</param>
+/// <param name="To">Its new name.</param>
+public sealed record RenameTagRequest(string From, string To);
+
+/// <summary>Tags merged into one, in every chunk that carries any of them.</summary>
+/// <param name="Tags">The tags merged.</param>
+/// <param name="Into">The tag they become.</param>
+public sealed record MergeTagsRequest(IReadOnlyList<string> Tags, string Into);
+
+/// <summary>How many chunks a change of a tag set touched.</summary>
+/// <param name="Chunks">The chunks changed.</param>
+public sealed record TagChangeResponse(long Chunks);
+
+/// <summary>A column of a dataset's rows (design document 06, section 15), as a statement over them names it.</summary>
+/// <param name="Name">Its name.</param>
+/// <param name="Type"><c>numeric</c>, <c>boolean</c>, <c>timestamptz</c> or <c>text</c>, as its values are.</param>
+/// <param name="Samples">A few of its values.</param>
+public sealed record RowColumn(string Name, string Type, IReadOnlyList<string> Samples);
+
+/// <summary>What a statement over a dataset's rows found.</summary>
+/// <param name="Columns">The columns of the result.</param>
+/// <param name="Rows">Its rows, each value as text; null for SQL null.</param>
+/// <param name="Sources">The document and row index each row came from, when the statement kept them (<c>_document</c>, <c>_row</c>).</param>
+public sealed record RowQueryResult(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string?>> Rows, IReadOnlyList<RowSource?> Sources);
+
+/// <summary>The record a row of a result came from.</summary>
+/// <param name="Document">The document.</param>
+/// <param name="RowIndex">The row's index in it.</param>
+public sealed record RowSource(DocumentId Document, int RowIndex);
+
+/// <summary>
+/// The relational projection of Table-template datasets (design document 06, section 15): the columns of a dataset's rows,
+/// and a checked statement run over the relation <c>rows</c> of its active rows, read-only, under a time limit and the
+/// caller's workspace.
+/// </summary>
+public interface IDatasetRowQueries
+{
+    /// <summary>The columns of a dataset's active rows, with their types and samples; none when it has no rows.</summary>
+    Task<IReadOnlyList<RowColumn>> ColumnsAsync(DatasetId dataset, CancellationToken cancellationToken);
+
+    /// <summary>Runs a statement over the relation <c>rows</c>, in a read-only transaction that stops after the timeout.</summary>
+    Task<Result<RowQueryResult>> QueryAsync(DatasetId dataset, string statement, TimeSpan timeout, CancellationToken cancellationToken);
+}
 
 /// <summary>A generated metadata field of a dataset (FR-DS-012).</summary>
 /// <param name="Name">The field's name, as filters name it: a letter or an underscore, then letters, digits or underscores.</param>
@@ -161,7 +222,11 @@ public sealed record DatasetDto(
     ParsingMode ParsingMode,
     DatasetStats Stats,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt)
+{
+    /// <summary>Whether it is a tag source, whose tagged chunks other datasets are tagged from (FR-DS-010).</summary>
+    public bool IsTagSource { get; init; }
+}
 
 /// <summary>A new dataset; a field left out takes its default.</summary>
 /// <param name="Name">Its name, at most 128 characters.</param>
@@ -639,6 +704,12 @@ public interface ITransitionSetProvider
 /// <param name="Priority">Its retrieval priority, a rank feature of its records.</param>
 public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
 {
+    /// <summary>The dataset's template, such as <c>table</c>.</summary>
+    public string Template { get; init; } = "general";
+
+    /// <summary>The tag-source dataset whose tag set its chunks and queries are tagged from; none when it uses none.</summary>
+    public DatasetId? TagSource { get; init; }
+
     /// <summary>The dataset's metadata fields, generated and built in, which metadata filters name (FR-RET-013).</summary>
     public IReadOnlyList<MetadataFieldDefinition> MetadataFields { get; init; } = [];
 }

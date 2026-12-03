@@ -190,11 +190,13 @@ internal static partial class EnrichmentRules
 
     public const int MaximumPromptLength = 4000;
 
+    public const int MaximumAutoTags = 10;
+
     public static IReadOnlyList<string> Types { get; } = ["text", "number", "date", "boolean", "list"];
 
     public static IReadOnlyList<string> BuiltIn { get; } = ["file_name", "update_time"];
 
-    public static IReadOnlyList<string> Prompts { get; } = ["keywords", "questions", "summary", "documentSummary", "metadata"];
+    public static IReadOnlyList<string> Prompts { get; } = ["keywords", "questions", "summary", "documentSummary", "metadata", "tags"];
 
     public static IEnumerable<KeyValuePair<string, string>> Check(EnrichmentSettings settings)
     {
@@ -229,6 +231,11 @@ internal static partial class EnrichmentRules
         if (settings.Model is { } model && !ModelRef.TryParse(model, out _))
         {
             yield return new("enrichment.model", "Name the chat model as model@instance@provider.");
+        }
+
+        if (settings.AutoTags is { } tags && (tags.TagSource.IsEmpty || tags.Count is < 1 or > MaximumAutoTags))
+        {
+            yield return new("enrichment.autoTags", $"Name the tag-source dataset and ask for 1 to {MaximumAutoTags} tags a chunk.");
         }
     }
 
@@ -318,6 +325,9 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>Whether its tagged chunks are a tag set that other datasets are tagged from (FR-DS-010).</summary>
+    public bool IsTagSource { get; private set; }
 
     /// <summary>A new, empty dataset; its name, description, language and priority are checked.</summary>
     public static Result<Dataset> Create(
@@ -447,6 +457,13 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
 
     /// <summary>Records the counts the ingestion and deletion of documents arrive at.</summary>
     public void RecordStats(DatasetStats stats) => Stats = stats;
+
+    /// <summary>Designates the dataset as a tag source, or no longer.</summary>
+    public void DesignateTagSource(bool enabled, DateTimeOffset now)
+    {
+        IsTagSource = enabled;
+        UpdatedAt = now;
+    }
 
     /// <summary>Counts uploaded documents, and records the upload for ingestion to start them when asked (FR-ING-003).</summary>
     public void RecordUpload(IReadOnlyList<DocumentId> documents, long bytes, bool autoParse, DateTimeOffset now)

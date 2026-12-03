@@ -332,6 +332,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasColumnType("character varying(500)")
                         .HasColumnName("embedding_model");
 
+                    b.Property<bool>("IsTagSource")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_tag_source");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(35)

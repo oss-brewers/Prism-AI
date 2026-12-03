@@ -220,6 +220,12 @@ public sealed record CompletionEvent
     /// <summary>The documents of the passages given (<c>retrieval.completed</c>).</summary>
     public IReadOnlyList<CompletionDocument>? Documents { get; init; }
 
+    /// <summary>The result of the query a question about a table was answered with (<c>retrieval.completed</c>; FR-RET-040).</summary>
+    public SqlTable? Table { get; init; }
+
+    /// <summary>Why a question about a table was retrieved for instead (<c>retrieval.completed</c>).</summary>
+    public string? Note { get; init; }
+
     /// <summary>The cited spans (<c>citations</c>).</summary>
     public IReadOnlyList<CitationSpan>? Citations { get; init; }
 

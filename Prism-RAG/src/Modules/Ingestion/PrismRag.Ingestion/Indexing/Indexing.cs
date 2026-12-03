@@ -436,7 +436,7 @@ internal static class IndexRecordMapper
             fields[IndexFields.Share] = share;
         }
 
-        foreach (var name in new[] { IndexFields.Keywords, IndexFields.Questions, IndexFields.Summary, IndexFields.Tags, IndexFields.Metadata })
+        foreach (var name in new[] { IndexFields.Keywords, IndexFields.Questions, IndexFields.Summary, IndexFields.Tags, IndexFields.TagFeatures, IndexFields.Metadata })
         {
             if (chunk.Fields.TryGetValue(name, out var value) && value is not null)
             {

@@ -6,7 +6,7 @@ using PrismRag.Plugins.Sdk;
 
 namespace PrismRag.Plugins.Enrichment;
 
-/// <summary>The built-in enrichers (design document 05, section 9; FR-ENR-001, 002, 004, 005): keywords, questions, contextual summaries and document metadata.</summary>
+/// <summary>The built-in enrichers (design document 05, section 9; FR-ENR-001…005): keywords, questions, tags from a tag set, contextual summaries and document metadata.</summary>
 public sealed class EnrichmentPlugin() : PrismRagPluginBase(PluginId, "Built-in enrichers", PortId.Enricher)
 {
     /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
@@ -19,6 +19,6 @@ public sealed class EnrichmentPlugin() : PrismRagPluginBase(PluginId, "Built-in 
     public override void Register(IPluginBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.AddEnricher<KeywordEnricher>().AddEnricher<QuestionEnricher>().AddEnricher<SummaryEnricher>().AddEnricher<MetadataEnricher>();
+        builder.AddEnricher<KeywordEnricher>().AddEnricher<QuestionEnricher>().AddEnricher<SummaryEnricher>().AddEnricher<MetadataEnricher>().AddEnricher<TagEnricher>();
     }
 }

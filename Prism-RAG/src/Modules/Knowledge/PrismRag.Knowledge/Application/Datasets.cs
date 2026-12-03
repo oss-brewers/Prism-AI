@@ -61,7 +61,8 @@ internal static class Datasets
         dataset.ParsingMode,
         dataset.Stats,
         dataset.CreatedAt,
-        dataset.UpdatedAt);
+        dataset.UpdatedAt)
+    { IsTagSource = dataset.IsTagSource };
 
     public static VersionedDataset Versioned(KnowledgeDbContext context, Dataset dataset) =>
         new(ToDto(dataset), ConcurrencyToken.Of(context, dataset) ?? 0);

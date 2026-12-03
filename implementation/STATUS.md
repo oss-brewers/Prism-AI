@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 9 | 0 | 0 | 2 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 9 | 1 | 0 | 1 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **80** | **0** | **1** | **32** |
+| **Total** |  | **131** | **18** | **80** | **1** | **1** | **31** |
 <!-- summary:end -->
 
 ## Work packages
@@ -183,7 +183,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
 | 7.9 | Search apps | L | 5.10 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.10; see the record |
-| 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
+| 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
 
 ### Phase 8 — Reach (R4)
@@ -1170,6 +1170,27 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.10 — Tag sets, auto-tagging and SQL question answering
+
+**State on 2026-12-03:** complete; waits for WP-5.8 and WP-5.9. A dataset is designated a tag set, and other datasets name it in their enrichment settings (`autoTags`: the tag set and 1 to 10 tags a chunk): the enrichment stage tags each chunk by the weighted vote of the tag set's nearest tagged chunks, or, when none is near, by the chat model choosing only among the tag set's tags, and writes `tags` and `tag_features`. The tags are listed with their counts, renamed, merged and deleted across the tag set and the datasets that use it, in the index and in the chunks' manual changes. A query is tagged by the same vote, and ranking adds the similarity of its tags and a chunk's tag features. A chat question about a Table dataset is translated by the query model into one `SELECT` over the relation `rows` (and, for an aggregate, an evidence statement for its rows), checked, run read-only with a 5-second timeout and a cap of 200 rows under row-level security, and answered from the result with the rows it was read from cited; a failure falls back to retrieval with the reason in `retrieval.completed`.
+
+| Delivered | Where |
+|---|---|
+| `TagSetService` (designate; list with counts; rename, merge, delete); the column `datasets.is_tag_source` (migration `TagSources`); `IsTagSource` on `DatasetDto`; `AutoTagSettings` in `EnrichmentSettings` (checked: `enrichment.autoTags`), the prompt `tags`; `Template` and `TagSource` on `SearchableDataset`; the routes `PUT /datasets/{id}/tag-source`, `GET /datasets/{id}/tags`, `POST …/tags:rename`, `…/tags:merge`, `DELETE …/tags/{tag}` | `src/Modules/Knowledge`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Knowledge` |
+| `IDatasetRowQueries` and `DatasetRowQueries` (the columns typed by the values of the active rows; a statement run over the relation `rows` in a read-only transaction with `statement_timeout`, at most 200 rows, `_document` and `_row` read as the rows' sources); `RowColumn`, `RowQueryResult`, `RowSource` | `src/Modules/Knowledge/PrismRag.Knowledge.Contracts`, `Application` |
+| `ITagExamples`, `TaggedExample`, `TagVote` | `src/BuildingBlocks/PrismRag.Abstractions/Documents/TagExamples.cs` |
+| `TagEnricher` (`tags`) in the plugin `enrichment.builtin`; the transformer node runs it after the questions and its schema takes it; the indexer writes a chunk's `tag_features` | `src/Plugins/Processing/PrismRag.Plugins.Enrichment`, `src/Modules/Ingestion` |
+| `TagExamples`, `QueryTagInference` and the ranking step's query tags; `SqlStatementValidator`; `SqlAnswerService` (`ISqlAnswerService`, `SqlAnswer`, `SqlOutcome`, `SqlTable`) | `src/Modules/Retrieval` |
+| `KnowledgeContextProvider.Sql`, the result as knowledge (`KnowledgeFormatter.Knowledge(SqlTable, …)`), `KnowledgeContext.Sql` and `Note`; the completion service asks SQL answering first, and `retrieval.completed` carries `table` and `note` | `src/BuildingBlocks/PrismRag.AI/Context`, `src/Modules/Conversations` |
+| The OpenAPI description and both clients; the datasets, enrichment and retrieval guides; design 02 and design 06, section 15; the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `TagSetServiceTests` (Component): 6 pass; `TagEnricherTests` (Unit): 11 pass; `QueryTagInferenceTests`, `TagExamplesTests` (Unit): 10 pass; `SqlStatementValidatorTests` (Unit) and `SqlStatementInjectionTests` (Security): 83 pass, with the validator at 100 % line and branch coverage; `SqlAnswerUnitTests` (Unit): 13 pass; `SqlKnowledgeTests` in `PrismRag.AI.Tests` (Unit): 5 pass; `SqlAnswerServiceTests` (Integration, through the completion service over PostgreSQL): 5 pass; the transformer's tags in `BuiltInPipelinesTests` |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_710 |
+
+**Found on the way.** The indexer wrote a chunk's tags but not its `tag_features`, so the rank feature of tags never had a chunk's weights; it writes them. The transformer node listed four enrichers and its schema refused any other key, so no dataset could have turned tagging on; it lists `tags`. A qualified column in the select list (`SELECT r.a FROM rows r`) was refused because its alias was only read later in the statement; the check reads the aliases first. The prompt of the translation was built with the platform's line ending, which made the cache key differ between Windows and Linux; it uses `\n`.
 
 ### WP-7.9 — Search apps
 
@@ -3003,6 +3024,13 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.9 | `SearchAppTests` cover settings and the search's parts | They also cover the checks of a search (`SearchService.Plan`), the grouping, and the parsing of the related searches and the mind map | The parts that need no model are tested apart from the scripted model |
 | 2026-12-03 | 7.9 | (not in the plan) | The search app routes in the authorisation matrix and the isolation suite; the scripted retrieval of the test hosts answers documents | Every shareable resource has its matrix; the document filter needs the documents of the passages |
 | 2026-12-03 | 7.9 | Generation settings of a search app | A temperature only | The features write short text and JSON; the other settings of a chat assistant do not apply |
+| 2026-12-03 | 7.10 | A per-dataset view of the typed columns (design 06, section 15, step 1) | The relation `rows`, a common table expression built around each statement, its columns typed by the values of the active rows | The hosts may not change the schema at run time, and a view per dataset would need it; the expression is rebuilt from the rows each time. Design 06 was changed |
+| 2026-12-03 | 7.10 | A read-only role runs the statement | A read-only transaction with a local `statement_timeout`, on the module's connection | The deployment has one application role, under row-level security; a transaction set read-only refuses every write, as the tests show. Design 06 was changed |
+| 2026-12-03 | 7.10 | `datasets.tag_set_dataset_id` (design 02) | `datasets.is_tag_source`, and the tag set a dataset is tagged from in its enrichment settings (`autoTags.tagSource`) | A tag set is designated on itself (FR-DS-010) and named by the datasets it tags with the count of their tags, which is enrichment; design 02 was changed |
+| 2026-12-03 | 7.10 | Each row of the answer cites its source record | Rows the result keeps cite themselves; for an aggregate, the model gives an evidence statement whose rows (at most 20) are cited | A count or a sum keeps no row to cite |
+| 2026-12-03 | 7.10 | `TagSetService` lists, renames, merges and deletes the tags of the tag source | Across the tag source and every dataset whose `autoTags` name it, in the index and in the chunks' manual changes | The tags of a tag set are those its datasets carry; a rename that missed them would split the set |
+| 2026-12-03 | 7.10 | The test classes of the plan | `SqlStatementValidatorTests` split into a Unit and a Security class; `SqlAnswerServiceTests` in `PrismRag.Conversations.Tests`, through the completion service; `SqlAnswerUnitTests`, `TagExamplesTests` and `SqlKnowledgeTests` besides | The integration test exercises the routing of the completion service as well; the plan was corrected |
+| 2026-12-03 | 7.10 | (not in the plan) | `ITagExamples`, `TagVote` in `PrismRag.Abstractions`; `IDatasetRowQueries` in the Knowledge contracts; `KnowledgeContextProvider.Sql`; `table` and `note` on `retrieval.completed` | The enricher is a plugin and may depend on the abstractions only; the rows live in the Knowledge module; the knowledge of an answer is made by the provider, and the client needs the result and the reason of a fallback |
 | 2026-12-03 | 7.4 | `TreeCompiler`: reuse chunk vectors | The chunks are embedded with the dataset's embedding model, which `CompilationContext.EmbeddingModel` hands the compiler | A compiler never reaches a store (design 03), and the search store offers no read of vectors by chunk; the vectors are those of the same model, at one embedding call per chunk a compilation |
 | 2026-12-03 | 7.4 | `ClaimExtractor` | A step of `TreeCompiler`, with `ClaimPrompts` | The claims are made from the tree's leaf groups and need nothing else of it |
 | 2026-12-03 | 7.4 | `CompilerGroundednessEval` (node summaries supported by their children ≥ 0.85, replayed judge) | Not written | It needs a real model's summaries and a judge; the platform reaches a model only through a provider plugin, as for WP-7.2's evaluation (D16 in `todo.md`) |

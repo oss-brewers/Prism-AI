@@ -3322,3 +3322,24 @@ const PrismRag.Abstractions.Search.IndexFields.SessionId = "session_id" -> strin
 const PrismRag.Abstractions.Search.IndexFields.ValidFrom = "valid_from" -> string!
 const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
 static PrismRag.Abstractions.Search.MemoryCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!
+PrismRag.Abstractions.Documents.ITagExamples
+PrismRag.Abstractions.Documents.ITagExamples.NearestAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, string! text, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>!>!
+PrismRag.Abstractions.Documents.ITagExamples.TagsAsync(PrismRag.SharedKernel.Ids.DatasetId tagSource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+PrismRag.Abstractions.Documents.TagVote
+PrismRag.Abstractions.Documents.TaggedExample
+PrismRag.Abstractions.Documents.TaggedExample.<Clone>$() -> PrismRag.Abstractions.Documents.TaggedExample!
+PrismRag.Abstractions.Documents.TaggedExample.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out double Similarity) -> void
+PrismRag.Abstractions.Documents.TaggedExample.Equals(PrismRag.Abstractions.Documents.TaggedExample? other) -> bool
+PrismRag.Abstractions.Documents.TaggedExample.Similarity.get -> double
+PrismRag.Abstractions.Documents.TaggedExample.Similarity.init -> void
+PrismRag.Abstractions.Documents.TaggedExample.TaggedExample(string! Text, System.Collections.Generic.IReadOnlyList<string!>! Tags, double Similarity) -> void
+PrismRag.Abstractions.Documents.TaggedExample.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Abstractions.Documents.TaggedExample.Tags.init -> void
+PrismRag.Abstractions.Documents.TaggedExample.Text.get -> string!
+PrismRag.Abstractions.Documents.TaggedExample.Text.init -> void
+override PrismRag.Abstractions.Documents.TaggedExample.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.TaggedExample.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.TaggedExample.ToString() -> string!
+static PrismRag.Abstractions.Documents.TagVote.Of(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>! examples, int count) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, double>>!
+static PrismRag.Abstractions.Documents.TaggedExample.operator !=(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
+static PrismRag.Abstractions.Documents.TaggedExample.operator ==(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool

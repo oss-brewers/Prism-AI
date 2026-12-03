@@ -173,9 +173,16 @@ Documents carry **metadata**: named fields such as `author` or `year` that you c
 
 ## Tag sets
 
-*Designed — WP-7.10 (release R4).*
+*Built — WP-7.10 (release R4), through the API.*
 
-A dataset can be designated as a **tag set**: other datasets reference it to tag their chunks automatically (see [auto-tags](enrichment-and-knowledge-compilation.md#auto-tags)). Tags can be listed with counts, renamed (every chunk carrying the tag is updated), merged and deleted (FR-DS-010).
+A dataset can be designated as a **tag set**: `PUT /datasets/{id}/tag-source` with `{"enabled": true}` (its `isTagSource` then says so). Its tagged chunks are the examples other datasets are tagged from: a dataset names it in its enrichment settings, `autoTags: {"tagSource": "<dataset id>", "count": 3}` (1 to 10 tags a chunk; see [auto-tags](enrichment-and-knowledge-compilation.md#auto-tags)). The tags are managed on the tag set, across it and every dataset that names it (FR-DS-010):
+
+- `GET /datasets/{id}/tags` lists them with the number of chunks that carry each, the most used first (at most 500).
+- `POST /datasets/{id}/tags:rename` with `{"from": "billing", "to": "payments"}` renames a tag in every chunk that carries it.
+- `POST /datasets/{id}/tags:merge` with `{"tags": ["shipping", "delivery"], "into": "logistics"}` makes several tags one; a chunk's weight of the new tag is the sum of theirs.
+- `DELETE /datasets/{id}/tags/{tag}` removes a tag from every chunk.
+
+Each change answers with the number of chunks it changed. It applies to the index at once and to the tags a person gave a chunk by hand, so a document parsed again keeps it. Listing needs read access to the tag set; changing it needs edit access.
 
 ## Reference
 
@@ -195,6 +202,7 @@ A dataset can be designated as a **tag set**: other datasets reference it to tag
 | `GET`, `PATCH /datasets/{id}/metadata`; `POST`, `PATCH`, `DELETE /datasets/{id}/metadata/fields[/{name}]`; `POST /datasets/{id}/embedding-model:check` | Metadata; embedding compatibility check (available) | WP-5.11 |
 | `GET`, `POST /files` (list, search, upload); `GET`, `PATCH`, `DELETE /files/{id}`; `…/content`; `…/preview`; `POST /files:import`, `:move`, `:delete`, `:link`; `POST /folders`; `PATCH`, `DELETE /folders/{id}` | File manager (available) | WP-5.12 |
 | `GET /datasets/{id}/edits` | The manual chunk changes of the dataset's documents, which applying its settings drops (available) | WP-5.12 |
+| `PUT /datasets/{id}/tag-source`; `GET /datasets/{id}/tags`; `POST /datasets/{id}/tags:rename`, `tags:merge`; `DELETE /datasets/{id}/tags/{tag}` | Tag sets (available) | WP-7.10 |
 
 ### Designed CLI (WP-3.13)
 

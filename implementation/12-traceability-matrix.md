@@ -57,7 +57,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-DS-007 | 3.10, 5.12 | `StartIngestionTests`, `DatasetSettingsPageTests` |
 | FR-DS-008 | 3.1, 3.12, 3.13 | `GenerationTests` (stats), `DatasetTests`, `DatasetSettingsPageTests` |
 | FR-DS-009 | 3.1 | `DatasetPurgeTests` |
-| FR-DS-010 | 7.10 | `TagSetServiceTests` |
+| FR-DS-010 | 7.10 | `TagSetServiceTests`, `TagExamplesTests` |
 | FR-DS-011, 012 | 5.11, 5.9 | `MetadataFieldCatalogTests`, `DocumentMetadataTests`, `MetadataEnricherTests` |
 | FR-DS-013 | Unscheduled | — |
 | FR-DS-014 | 3.10, 3.13 | `IngestionLogTests`, `IngestionLogPageTests` |
@@ -115,14 +115,14 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-KC-015, 016 | 7.6 | `WikiCompilerIncrementalTests`, `WikiPageWriterTests`, `SkillsCompilerTests` |
 | FR-KC-022, 030 | 7.7 | `ArtifactEndpointsTests`, `NavigationServiceTests`, `SummaryRetrievalTests`, `ExpansionStepsTests` |
 | FR-RET-001, 003, 004, 008, 011, 016, 017 | 4.3 | `RetrievalServiceTests`, `RecallStepTests`, `ThresholdAndPageStepTests`, `ScopeStepTests`, `GenerationGuardStepTests`, `HighlighterTests`, `DatasetCatalogTests`, `RetrievalOnPostgresTests` |
-| FR-RET-002, 006, 009 | 4.2 | `HybridRankerTests`, `WeightedSumFusionTests`, `ReciprocalRankFusionTests`, `RankFeatureScorerTests`, `KeywordSimilarityTests`, `FusionAgreesWithTheKitTests`, `RankingProperties` |
+| FR-RET-002, 006, 009 | 4.2, 7.10 (query tags) | `HybridRankerTests`, `WeightedSumFusionTests`, `ReciprocalRankFusionTests`, `RankFeatureScorerTests`, `KeywordSimilarityTests`, `FusionAgreesWithTheKitTests`, `RankingProperties`, `QueryTagInferenceTests` |
 | FR-RET-005, 010, 012…014 | 4.2 (rerank interface), 5.10 | `RerankInvokerTests`, `RerankRankingTests`, `MetadataFilterStepTests`, `MetadataConditionTranslatorTests`, `CrossLanguageStepTests`, `KeywordAnalysisStepTests`, `ParentExpansionStepTests`, `RetrievalSettingsTests`, `RetrievalFullPipelineTests`, `RetrievalOptionsTests` |
 | FR-RET-007 | 4.1 | `LexicalQueryBuilderTests`, `TermWeighterTests`, `QueryAnalyzerGoldenTests`, `QueryNormalizerTests`, `SynonymProviderTests`, `PhraseBuilderTests`, `QueryAnalyzerProperties` |
 | FR-RET-015 | 7.7 | `ExpansionStepsTests` |
 | FR-RET-018 | 7.1 | `ChunkReaderTests`, `AgenticToolTests` |
 | FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests`, `RetrieveCommandTests`, `RetrievalTestJourneyTests` |
 | FR-RET-021, 022 | 7.11 | `EvaluationSetTests` |
-| FR-RET-040 | 7.10 | `SqlStatementValidatorTests`, `SqlAnswerServiceTests` |
+| FR-RET-040 | 7.10 | `SqlStatementValidatorTests`, `SqlStatementInjectionTests`, `SqlAnswerUnitTests`, `SqlKnowledgeTests`, `SqlAnswerServiceTests` |
 | FR-RET-041 | 6.8, 7.11 | `<WebSearch>Conformance`, `WebSearchChatTests` |
 | FR-RET-050…054 | 7.1, 7.2 | `AgenticToolTests`, `RunScriptToolTests`, `AgenticToolsetBuilderTests`, `AgenticRetrievalToolConformance`, `AgenticRetrievalAgentTests`, `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateTests`, `AgenticEvaluation` |
 

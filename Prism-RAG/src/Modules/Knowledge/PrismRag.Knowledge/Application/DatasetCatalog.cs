@@ -25,7 +25,12 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
             .AsNoTracking()
             .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. found.Select(dataset => dataset.Searchable with { MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment) })];
+        return [.. found.Select(dataset => dataset.Searchable with
+        {
+            MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment),
+            Template = dataset.ParsingMode.Template,
+            TagSource = dataset.ParsingMode.Enrichment?.AutoTags?.TagSource,
+        })];
     }
 
     public async Task<IReadOnlyList<SearchableDataset>> ReadableByNameAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken)

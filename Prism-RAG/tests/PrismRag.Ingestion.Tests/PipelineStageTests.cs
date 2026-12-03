@@ -394,6 +394,23 @@ public sealed class BuiltInPipelinesTests
     }
 
     [Fact]
+    public void The_transformer__tags_from_the_tag_set_the_dataset_names__after_the_questions()
+    {
+        var source = DatasetId.New();
+        var enrichment = new EnrichmentSettings(Keywords: 2, Summary: true, Prompts: new Dictionary<string, string> { ["tags"] = "T {{ tags }}" }, AutoTags: new AutoTagSettings(source, 4));
+
+        var canvas = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Enrichment = enrichment }))!;
+        var config = canvas.Nodes.Single(node => node.Type == PipelineNodeTypes.Transformer).Config;
+
+        TransformerNodeFactory.Enabled(config).Select(entry => entry.Id).Should().Equal("keywords", "tags", "summary");
+        config.GetProperty("tags").GetProperty("tagSet").GetString().Should().Be(source.Value.ToString());
+        config.GetProperty("tags").GetProperty("count").GetInt32().Should().Be(4);
+        config.GetProperty("tags").GetProperty("prompt").GetString().Should().Be("T {{ tags }}");
+        var catalog = new NodeCatalog([new BeginNodeFactory(), new ParserNodeFactory(), new ChunkerNodeFactory(), new TransformerNodeFactory(), new IndexerNodeFactory()]);
+        new CanvasValidator(catalog).Validate(canvas).Where(issue => issue.Severity == IssueSeverity.Error).Should().BeEmpty("the node's schema takes the tags");
+    }
+
+    [Fact]
     public void A_dataset_without_children_or_roles__leaves_them_out()
     {
         var config = BuiltInPipelineResolver.Resolve(EffectiveConfiguration.From(Modes.General() with { Template = "table" }))!.Nodes.Single(node => node.Type == PipelineNodeTypes.TokenChunker).Config;

@@ -321,21 +321,25 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Knowledge` | `TagSetService` | Designate a tag-source dataset; list, rename, merge, delete tags with counts (propagated by `PatchAsync`) |
+| `PrismRag.Knowledge` | `TagSetService` | Designate a tag-source dataset (`datasets.is_tag_source`); list, rename, merge, delete tags with counts across the tag source and the datasets whose `autoTags` name it (propagated by `PatchAsync`, and to the chunks' manual changes) |
+| | `DatasetRowQueries` (`IDatasetRowQueries`) | The columns of a Table dataset's active rows typed by their values; a checked statement run over the relation `rows` (a common table expression) in a read-only transaction with a timeout and a row cap |
+| `PrismRag.Abstractions` | `ITagExamples`, `TaggedExample`, `TagVote` | The tag set as auto-tagging and query tagging read it; the weighted vote they share |
 | `PrismRag.Plugins.Enrichment` | `TagEnricher` | Nearest tagged examples → weighted vote → `tags` and `tag_features`; model fallback restricted to the tag list |
-| `PrismRag.Retrieval` | `QueryTagInference` | Query tag weights from nearest tagged examples; feeds `RankFeatureScorer` |
-| | `SqlAnswerService` | Schema description from the `dataset_rows` view; structured-output translation to one `SELECT`; `SqlStatementValidator` (single select, allowed view only, no forbidden functions, injected limit); read-only role, 5 s timeout, 200-row cap; row citations; fallback to hybrid retrieval |
-| `PrismRag.Conversations` | `CompletionService` update | Routes Table-template datasets through `SqlAnswerService` first |
+| `PrismRag.Retrieval` | `TagExamples`, `QueryTagInference` | Query tag weights from nearest tagged examples; feeds `RankFeatureScorer` through the ranking step |
+| | `SqlAnswerService` (`ISqlAnswerService`) | Schema description of the relation `rows`; structured-output translation to one `SELECT`, with an evidence statement for an aggregate; `SqlStatementValidator` (single select, `rows` only, no forbidden functions, injected limit); read-only transaction, 5 s timeout, 200-row cap; row citations; fallback to hybrid retrieval |
+| `PrismRag.AI` | `KnowledgeContextProvider.Sql` | Asks SQL answering before retrieval; the result and its rows become the knowledge, or the fallback's reason its note |
+| `PrismRag.Conversations` | `CompletionService` update | Routes Table-template datasets through `SqlAnswerService` first; `retrieval.completed` carries `table` and `note` |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `TagSetServiceTests` | Component | rename updates all chunks · merge sums counts · delete removes from chunks |
-| `TagEnricherTests` | Unit | assigned tags are members of the tag set · at most N · fallback used when no neighbours |
-| `QueryTagInferenceTests` | Unit | weights from neighbours · no tag set → empty |
-| `SqlStatementValidatorTests` | Unit, Security | plain select passes · two statements rejected · data-modifying statement rejected · other table or schema rejected · forbidden function rejected · comment and string tricks rejected · limit injected |
-| `SqlAnswerServiceTests` | Integration | "how many orders in 2025" returns the correct count from fixture rows with row citations · invalid translation falls back to retrieval with a trace note · row-level security prevents another workspace's rows |
+| `TagSetServiceTests` (`PrismRag.Knowledge.Tests`) | Component | rename updates all chunks · merge sums counts · delete removes from chunks |
+| `TagEnricherTests` (`PrismRag.Plugins.Enrichment.Tests`) | Unit | assigned tags are members of the tag set · at most N · fallback used when no neighbours |
+| `QueryTagInferenceTests`, `TagExamplesTests` (`PrismRag.Retrieval.Tests`) | Unit | weights from neighbours · no tag set → empty · a matching chunk ranks higher |
+| `SqlStatementValidatorTests` (Unit), `SqlStatementInjectionTests` (Security), in `PrismRag.Retrieval.Tests` | Unit, Security | plain select passes · two statements rejected · data-modifying statement rejected · other table or schema rejected · forbidden function rejected · comment and string tricks rejected · limit injected |
+| `SqlAnswerUnitTests` (`PrismRag.Retrieval.Tests`), `SqlKnowledgeTests` (`PrismRag.AI.Tests`) | Unit | each fallback reason · evidence rows cited · the result as knowledge |
+| `SqlAnswerServiceTests` (`PrismRag.Conversations.Tests`, through the completion service) | Integration | "how many orders in 2025" returns the correct count from fixture rows with row citations · invalid translation falls back to retrieval with a trace note · row-level security prevents another workspace's rows |
 
 **Coverage:** core thresholds; validator 100 % branch · **Verify:** `test-unit`, `test-integration`, `test-security`
 

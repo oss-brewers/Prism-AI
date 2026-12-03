@@ -41,6 +41,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Id { get; set; }
 #endif
+        /// <summary>Whether it is a tag source, whose tagged chunks other datasets are tagged from (FR-DS-010).</summary>
+        public bool? IsTagSource { get; set; }
         /// <summary>The primary language of its documents, such as `en`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -116,6 +118,7 @@ namespace PrismRag.Client.Generated.Models
                 { "embeddingDimensions", n => { EmbeddingDimensions = n.GetIntValue(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
+                { "isTagSource", n => { IsTagSource = n.GetBoolValue(); } },
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
@@ -138,6 +141,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteIntValue("embeddingDimensions", EmbeddingDimensions);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
             writer.WriteStringValue("id", Id);
+            writer.WriteBoolValue("isTagSource", IsTagSource);
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("ownerUserId", OwnerUserId);

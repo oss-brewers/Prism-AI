@@ -5260,6 +5260,447 @@
         }
       }
     },
+    "/api/v1/datasets/{datasetId}/tag-source": {
+      "put": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "SetTagSource",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/tags": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "ListTags",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagCountDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/tags:rename": {
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "RenameTag",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameTagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagChangeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/tags:merge": {
+      "post": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "MergeTags",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTagsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagChangeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/tags/{tag}": {
+      "delete": {
+        "tags": [
+          "Knowledge"
+        ],
+        "operationId": "DeleteTag",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagChangeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/datasets/{datasetId}/stats": {
       "get": {
         "tags": [
@@ -25566,6 +26007,30 @@
         "additionalProperties": false,
         "description": "What a verification of the hash chain found."
       },
+      "AutoTagSettings": {
+        "required": [
+          "tagSource"
+        ],
+        "type": "object",
+        "properties": {
+          "tagSource": {
+            "type": "string",
+            "description": "The tag-source dataset whose tagged chunks are the examples (FR-DS-010)."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The most tags a chunk is given, 1 to 10.",
+            "format": "int32",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "description": "Auto-tags (FR-ENR-003): up to Count tags of the tag set of a tag-source dataset for each chunk."
+      },
       "BootstrapRequest": {
         "required": [
           "code",
@@ -26372,6 +26837,46 @@
               "description": "A document the knowledge of an answer came from, with how many of its passages were given."
             },
             "description": "The documents of the passages given (\u0060retrieval.completed\u0060)."
+          },
+          "table": {
+            "required": [
+              "statement",
+              "columns",
+              "rows"
+            ],
+            "type": "object",
+            "properties": {
+              "statement": {
+                "type": "string",
+                "description": "The statement as it ran, its row limit injected."
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The result\u0027s columns."
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "description": "Its rows, each value as text; null for a null."
+              }
+            },
+            "additionalProperties": false,
+            "description": "The result of a statement over a Table-template dataset\u0027s rows."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why a question about a table was retrieved for instead (\u0060retrieval.completed\u0060)."
           },
           "citations": {
             "type": [
@@ -27780,6 +28285,10 @@
             "type": "string",
             "description": "When it last changed.",
             "format": "date-time"
+          },
+          "isTagSource": {
+            "type": "boolean",
+            "description": "Whether it is a tag source, whose tagged chunks other datasets are tagged from (FR-DS-010)."
           }
         },
         "additionalProperties": false,
@@ -28361,7 +28870,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The dataset\u0027s own prompts, by enricher: \u0060keywords\u0060, \u0060questions\u0060, \u0060summary\u0060, \u0060documentSummary\u0060, \u0060metadata\u0060."
+            "description": "The dataset\u0027s own prompts, by enricher: \u0060keywords\u0060, \u0060questions\u0060, \u0060summary\u0060, \u0060documentSummary\u0060, \u0060metadata\u0060, \u0060tags\u0060."
           },
           "model": {
             "type": [
@@ -28374,6 +28883,17 @@
             "type": "boolean",
             "description": "Whether a failed enrichment fails the document\u0027s run, instead of a warning.",
             "default": false
+          },
+          "autoTags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The tags each chunk is given from a tag set (FR-ENR-003); none when not given.",
+                "$ref": "#/components/schemas/AutoTagSettings"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -30514,6 +31034,28 @@
         },
         "additionalProperties": false,
         "description": "Messages written: they are kept at once, and their items are extracted in the background."
+      },
+      "MergeTagsRequest": {
+        "required": [
+          "tags",
+          "into"
+        ],
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tags merged."
+          },
+          "into": {
+            "type": "string",
+            "description": "The tag they become."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Tags merged into one, in every chunk that carries any of them."
       },
       "MessageDto": {
         "required": [
@@ -33207,6 +33749,25 @@
         "additionalProperties": false,
         "description": "A new title of a session."
       },
+      "RenameTagRequest": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The tag\u0027s name now."
+          },
+          "to": {
+            "type": "string",
+            "description": "Its new name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A tag renamed in every chunk that carries it."
+      },
       "RenameVersionRequest": {
         "required": [
           "name"
@@ -35204,6 +35765,63 @@
           }
         },
         "additionalProperties": false
+      },
+      "TagChangeResponse": {
+        "required": [
+          "chunks"
+        ],
+        "type": "object",
+        "properties": {
+          "chunks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The chunks changed.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "How many chunks a change of a tag set touched."
+      },
+      "TagCountDto": {
+        "required": [
+          "tag",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "The tag."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many chunks of the tag source and of the datasets that use it carry it.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A tag of a tag set with the number of chunks that carry it."
+      },
+      "TagSourceRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "True to designate it."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Whether a dataset is a tag source (FR-DS-010)."
       },
       "TelemetryInfo": {
         "required": [

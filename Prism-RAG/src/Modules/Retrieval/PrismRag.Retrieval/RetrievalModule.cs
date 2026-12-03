@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Retrieval.Analysis;
@@ -43,6 +44,9 @@ public static class RetrievalModule
         services.TryAddSingleton<CandidateTokenCache>();
         services.TryAddSingleton<HybridRanker>();
         services.TryAddSingleton<RerankInvoker>();
+        services.TryAddScoped<ITagExamples, TagExamples>();
+        services.TryAddScoped<QueryTagInference>();
+        services.TryAddScoped<ISqlAnswerService, Sql.SqlAnswerService>();
 
         // The pipeline and the service (WP-4.3). A plugin's steps are its IRetrievalStep singletons.
         services.TryAddSingleton(TimeProvider.System);

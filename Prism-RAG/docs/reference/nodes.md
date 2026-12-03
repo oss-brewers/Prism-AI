@@ -548,6 +548,7 @@ Changes conversation and loop variables.
 | `concurrency` | integer | no | default `4` |
 | `keywords` | object | no |  |
 | `questions` | object | no |  |
+| `tags` | object | no |  |
 | `summary` | object | no |  |
 | `metadata` | object | no |  |
 

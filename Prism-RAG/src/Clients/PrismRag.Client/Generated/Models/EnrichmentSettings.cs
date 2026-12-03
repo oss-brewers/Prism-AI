@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EnrichmentSettings : IParsable
     {
+        /// <summary>The autoTags property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AutoTagSettings? AutoTags { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AutoTagSettings AutoTags { get; set; }
+#endif
         /// <summary>The built-in metadata filled without a model: `file_name`, `update_time`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -39,7 +47,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Model { get; set; }
 #endif
-        /// <summary>The dataset&apos;s own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`.</summary>
+        /// <summary>The dataset&apos;s own prompts, by enricher: `keywords`, `questions`, `summary`, `documentSummary`, `metadata`, `tags`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public global::PrismRag.Client.Generated.Models.EnrichmentSettings_prompts? Prompts { get; set; }
@@ -81,6 +89,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "autoTags", n => { AutoTags = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AutoTagSettings>(global::PrismRag.Client.Generated.Models.AutoTagSettings.CreateFromDiscriminatorValue); } },
                 { "builtInMetadata", n => { BuiltInMetadata = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "keywords", n => { Keywords = n.GetIntValue(); } },
                 { "metadataFields", n => { MetadataFields = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.MetadataFieldDefinition>(global::PrismRag.Client.Generated.Models.MetadataFieldDefinition.CreateFromDiscriminatorValue)?.AsList(); } },
@@ -98,6 +107,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AutoTagSettings>("autoTags", AutoTags);
             writer.WriteCollectionOfPrimitiveValues<string>("builtInMetadata", BuiltInMetadata);
             writer.WriteIntValue("keywords", Keywords);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.MetadataFieldDefinition>("metadataFields", MetadataFields);

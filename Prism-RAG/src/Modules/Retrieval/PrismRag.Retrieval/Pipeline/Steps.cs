@@ -338,7 +338,7 @@ internal sealed class GenerationGuardStep : IBuiltInRetrievalStep
 /// paper rank lower); with a rerank model, the model's scores of the candidates replace the vector similarity, and a model
 /// that fails or takes too long leaves the hybrid scores, with a note.
 /// </summary>
-internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IModelResolver models) : IBuiltInRetrievalStep
+internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IModelResolver models, QueryTagInference tags) : IBuiltInRetrievalStep
 {
     /// <summary>The feature the rerank calls are metered under.</summary>
     public const string RerankFeature = "retrieval.rerank";
@@ -356,7 +356,8 @@ internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IM
             var priorities = run.Datasets.ToDictionary(dataset => dataset.Id, dataset => (double)dataset.Priority);
             var candidates = context.Candidates.Select(hit => new RankingCandidate(WithPriority(hit.Record, priorities))).ToList();
             var scores = await RerankAsync(run, context.Query, candidates, cancellationToken).ConfigureAwait(false);
-            run.Ranked = ranker.Rank(candidates, new RankingRequest(analysis, context.QueryVector, run.Settings.KeywordWeight, RerankScores: scores), analyzer);
+            var queryTags = candidates.Count == 0 ? null : await InferTagsAsync(run, context.Query, cancellationToken).ConfigureAwait(false);
+            run.Ranked = ranker.Rank(candidates, new RankingRequest(analysis, context.QueryVector, run.Settings.KeywordWeight, queryTags, scores), analyzer);
         }
         else
         {
@@ -364,6 +365,25 @@ internal sealed class RankingStep(HybridRanker ranker, RerankInvoker reranks, IM
         }
 
         await next(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The query's tags from the tag sets the datasets name; a tag set that cannot be read weighs nothing, with a note.
+    private async Task<IReadOnlyDictionary<string, double>?> InferTagsAsync(RetrievalRun run, string query, CancellationToken cancellationToken)
+    {
+        if (!run.Datasets.Any(dataset => dataset.TagSource is not null))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await tags.InferAsync(run.Datasets, query, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (QueryModelCalls.IsSkippable(failure))
+        {
+            run.Note($"The query's tags could not be inferred ({failure.GetType().Name}); tags did not weigh the results.");
+            return null;
+        }
     }
 
     // The rerank model's scores of the candidates, or null without one, or when it fails, with a note.

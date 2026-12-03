@@ -164,7 +164,7 @@ features(c)     = 10 × tagScore(q, c) + priority(dataset(c)) × share(c)
 relevance(q, c) = keywordWeight × keywordSim + (1 − keywordWeight) × semanticSim + features(c)
 ```
 
-Query tag weights are obtained by retrieving the nearest tagged examples for the query in the referenced tag set; when the dataset has no tag set they are empty.
+Query tag weights are obtained by retrieving the nearest tagged examples for the query in the referenced tag set (eight, by the tag set's embedding model, each voting with its similarity; the ten heaviest tags, normalised to sum to 1); when the dataset has no tag set they are empty. Datasets that name different tag sets each vote, and a tag keeps its heavier weight. A tag set that cannot be read weighs nothing, with a note in the trace (WP-7.10).
 
 ## 9. Threshold, order, page (step 900)
 
@@ -305,11 +305,11 @@ One plain-prose message in the user's language; every corpus- or web-backed stat
 
 For datasets using the Table template.
 
-1. **Relational projection.** In addition to index records, rows are written to `dataset_rows` (workspace, dataset, document id, generation, row index, `fields` jsonb with every column typed as the Table chunker inferred it), by the indexer before it activates the generation. A generation's rows replace what that generation had; the rows of the other generations go when the switch to the active one completes, and those of an abandoned generation go with it. A per-dataset view exposes typed columns from the inferred schema (WP-7.10). This projection lives in PostgreSQL regardless of the search store.
-2. **Translate.** A structured-output call receives the view's schema (column names, types, sample values) and the question, and returns one `SELECT` statement.
-3. **Validate.** Parse the statement; allow a single `SELECT` over the dataset's view only; forbid data-modifying or system functions; inject a row limit.
-4. **Execute** with a read-only role, statement timeout (5 s) and row cap (200), under row-level security.
-5. **Answer.** Return the table and a short model-written summary; each row cites its source record.
+1. **Relational projection.** In addition to index records, rows are written to `dataset_rows` (workspace, dataset, document id, generation, row index, `fields` jsonb with every column typed as the Table chunker inferred it), by the indexer before it activates the generation. A generation's rows replace what that generation had; the rows of the other generations go when the switch to the active one completes, and those of an abandoned generation go with it. A query reads them as the relation `rows`, a common table expression built around the statement: a column per field, typed by the values of the active rows (`numeric`, `boolean`, `timestamptz` when every value is one, `text` otherwise), besides `_document` and `_row`. The hosts create no view at run time, as they may not change the schema (WP-7.10). This projection lives in PostgreSQL regardless of the search store.
+2. **Translate.** A structured-output call receives the relation's schema (column names, types, up to three sample values) of each Table dataset asked and the question, and returns the dataset, one `SELECT` statement and, for a result that does not keep `_document` and `_row`, an evidence statement that selects the rows it is computed from.
+3. **Validate.** Tokenise the statement; allow a single `SELECT` that reads `rows` or subqueries of it only; refuse comments, dollar quoting and escape strings, data-modifying and locking clauses, system functions and schema-qualified names; inject a row limit.
+4. **Execute** in a read-only transaction with a statement timeout (5 s) and row cap (200), on the module's connection under row-level security (a read-only transaction rather than a role of its own, WP-7.10).
+5. **Answer.** The result is the knowledge of the answer, as a table, and the rows it was read from (at most 20) are its numbered sources; the model writes a short answer citing them. The `retrieval.completed` event carries the table.
 6. **Fallback.** On translation, validation or execution failure, fall back to hybrid retrieval and record the reason in the trace.
 
 ## 16. Search apps
