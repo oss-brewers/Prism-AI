@@ -175,4 +175,54 @@ public sealed class ChunkReaderTests
         unknown.Error.Message.Should().Contain("colour");
         none.IsFailure.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Every_read__refuses_no_datasets__a_hidden_one__and_datasets_of_different_models()
+    {
+        using var harness = new RetrievalHarness();
+        var other = DatasetId.New();
+        harness.Catalog.Datasets[other] = new SearchableDataset(other, harness.Workspace, "Other", "en", "other@main@scripted", RetrievalHarness.Dimensions, 0);
+        var hidden = new ChunkScope([DatasetId.New()]);
+
+        var none = await ReadAsync(harness, reader => reader.GrepAsync(new ChunkScope([]), "x", Cancellation));
+        var mixed = await ReadAsync(harness, reader => reader.GrepAsync(new ChunkScope([harness.Dataset, other]), "x", Cancellation));
+        var keywords = await ReadAsync(harness, reader => reader.SearchKeywordsAsync(hidden, "x", 5, Cancellation));
+        var semantic = await ReadAsync(harness, reader => reader.SearchSemanticAsync(hidden, "x", 5, Cancellation));
+        var listing = await ReadAsync(harness, reader => reader.ListAsync(hidden, harness.Document, ["a"], 1, Cancellation));
+        var metadata = await ReadAsync(harness, reader => reader.SearchMetadataAsync(hidden, [new MetadataCondition("year", "=")], "and", Cancellation));
+
+        none.Error.Code.Should().Be(RetrievalErrors.Invalid);
+        mixed.Error.Code.Should().Be(RetrievalErrors.EmbeddingModelsDiffer);
+        keywords.Error.Code.Should().Be(RetrievalErrors.DatasetNotFound);
+        semantic.Error.Code.Should().Be(RetrievalErrors.DatasetNotFound);
+        listing.Error.Code.Should().Be(RetrievalErrors.DatasetNotFound);
+        metadata.Error.Code.Should().Be(RetrievalErrors.DatasetNotFound);
+    }
+
+    [Fact]
+    public async Task A_query_without_terms__finds_nothing__and_a_long_chunk_is_shown_around_its_match()
+    {
+        using var harness = new RetrievalHarness();
+        var words = string.Join(" ", Enumerable.Range(0, 80).Select(index => $"word{index}"));
+        await harness.SeedAsync(new Seed("long", $"{words} the needle is here {words}", Ordinal: 1));
+
+        var keywords = await ReadAsync(harness, reader => reader.SearchKeywordsAsync(Scope(harness), "?!", 5, Cancellation));
+        var grep = await ReadAsync(harness, reader => reader.GrepAsync(Scope(harness), "needle", Cancellation));
+
+        keywords.Value.Should().BeEmpty();
+        var snippet = grep.Value.Single().Snippet;
+        snippet.Should().StartWith("…").And.EndWith("…").And.Contain("the needle is here");
+        snippet.Length.Should().BeLessThan(260);
+    }
+
+    [Fact]
+    public async Task A_pattern_that_runs_too_long_on_a_chunk__does_not_match_it()
+    {
+        using var harness = new RetrievalHarness(SearchCapabilities.Regex, settings: new Dictionary<string, string?> { ["PrismRag:Retrieval:Reading:RegexTimeoutMs"] = "1" });
+        await harness.SeedAsync(new Seed("slow", new string('a', 5000) + "!", Ordinal: 1), new Seed("quick", "b", Ordinal: 2));
+
+        var found = await ReadAsync(harness, reader => reader.GrepAsync(Scope(harness), "^(a|aa)+$|b", Cancellation));
+
+        found.Value.Select(hit => hit.Chunk.Id).Should().Equal("quick");
+    }
 }

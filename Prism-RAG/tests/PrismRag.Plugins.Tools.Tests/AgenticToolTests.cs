@@ -216,6 +216,139 @@ public sealed class AgenticToolTests
     }
 }
 
+/// <summary>The agentic tools' less common answers (WP-7.1).</summary>
+[Trait("Category", "Unit")]
+public sealed class AgenticToolEdgeTests
+{
+    private readonly DocumentId _document = DocumentId.New();
+    private readonly FakeChunkReader _reader = new();
+    private readonly RunSourceCollector _sources = new();
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private Dictionary<string, AIFunction> Tools() =>
+        new AgenticTools(_reader, [DatasetId.New()], null, _sources, new AgenticHandles()).Create().ToDictionary(tool => tool.Name);
+
+    private static async Task<string> CallAsync(AIFunction tool, IDictionary<string, object?> arguments) =>
+        (string)(await tool.InvokeAsync(new AIFunctionArguments(arguments), Cancellation))!;
+
+    private static ChunkHit Paged(string id, DocumentId document, params int[] pages) =>
+        new(new RankedChunk(id, "text", $"Text of {id}.", null, document, string.Empty, DatasetId.New(), pages, null, null, [], null, null, 0.5, 0, 0, 0), 0, $"Text of {id}.");
+
+    [Fact]
+    public async Task Nothing_found__and_passages_without_pages_or_a_name__are_said_plainly()
+    {
+        var tools = Tools();
+
+        var none = await CallAsync(tools[AgenticToolNames.Grep], new Dictionary<string, object?> { ["pattern"] = "x" });
+        var noDocuments = await CallAsync(tools[AgenticToolNames.Metadata], new Dictionary<string, object?> { ["conditions"] = new[] { new Dictionary<string, object?> { ["key"] = "year", ["operator"] = "empty" } } });
+        _reader.Hits.Add(Paged("a", _document));
+        _reader.Hits.Add(Paged("b", _document, 2, 3, 5));
+        var shown = await CallAsync(tools[AgenticToolNames.Grep], new Dictionary<string, object?> { ["pattern"] = "x" });
+
+        none.Should().Be("No passage matches the pattern.");
+        noDocuments.Should().Be("No document's metadata matches.");
+        shown.Should().Contain("[ref=1] Untitled document · doc d1 · chunk 1\n").And.Contain("[ref=2] Untitled document · doc d1 · pp. 2–5 · chunk 1");
+    }
+
+    [Theory]
+    [InlineData(RetrievalErrors.DatasetNotFound, "The datasets cannot be read.")]
+    [InlineData("store.down", "The read failed: The store is down.")]
+    public async Task A_failed_read__is_explained(string code, string said)
+    {
+        _reader.Failure = Error.DependencyFailed(code, "The store is down.");
+
+        var searched = await CallAsync(Tools()[AgenticToolNames.Keyword], new Dictionary<string, object?> { ["queries"] = "leave" });
+        var selected = await CallAsync(Tools()[AgenticToolNames.Metadata], new Dictionary<string, object?> { ["conditions"] = JsonSerializer.SerializeToElement(new[] { new { key = "year", @operator = "=", value = 1 } }) });
+
+        searched.Should().Be(said);
+        selected.Should().Be(said);
+    }
+
+    [Fact]
+    public async Task A_listing__of_refs_none_of_which_is_known__or_that_fails__says_so()
+    {
+        _reader.Hits.Add(FakeChunkReader.Hit("a", "Leave.", _document));
+        var tools = Tools();
+        await CallAsync(tools[AgenticToolNames.Grep], new Dictionary<string, object?> { ["pattern"] = "x" });
+
+        var unknown = await CallAsync(tools[AgenticToolNames.List], new Dictionary<string, object?> { ["doc_id"] = "d1", ["chunk_ids"] = new List<object?> { "x", 7 } });
+        _reader.Failure = Error.NotFound(RetrievalErrors.DocumentNotFound, "No.");
+        var failed = await CallAsync(tools[AgenticToolNames.List], new Dictionary<string, object?> { ["doc_id"] = "d1", ["chunk_ids"] = "1" });
+        var unscoped = await CallAsync(tools[AgenticToolNames.Semantic], new Dictionary<string, object?> { ["queries"] = new[] { "leave" }, ["doc_scope"] = new[] { "d5" } });
+
+        unknown.Should().Contain("No passage has ref x").And.Contain("No passage has ref 7").And.EndWith("Give refs of passages of this document.");
+        failed.Should().Be("A document in doc_scope is not one this search may read.");
+        unscoped.Should().Contain("There is no document d5");
+    }
+
+    [Fact]
+    public void Arguments__are_read_from_JSON_or_from_values()
+    {
+        var arguments = new AIFunctionArguments(new Dictionary<string, object?>
+        {
+            ["number"] = JsonSerializer.SerializeToElement(3),
+            ["boxed"] = 4,
+            ["empty"] = JsonSerializer.SerializeToElement((string?)null),
+            ["missing"] = null,
+            ["text"] = JsonSerializer.SerializeToElement("one"),
+            ["mixed"] = JsonSerializer.SerializeToElement(new object[] { "a", 2 }),
+            ["values"] = new object[] { JsonSerializer.SerializeToElement("b"), 3 },
+            ["single"] = 5,
+            ["notArray"] = JsonSerializer.SerializeToElement(new { key = "year" }),
+            ["objects"] = new[] { new Dictionary<string, object?> { ["key"] = "year", ["operator"] = "=" } },
+        });
+
+        ToolArguments.Text(arguments, "number").Should().Be("3");
+        ToolArguments.Text(arguments, "boxed").Should().Be("4");
+        ToolArguments.Text(arguments, "empty").Should().BeNull();
+        ToolArguments.Text(arguments, "missing").Should().BeNull();
+        ToolArguments.WholeNumber(arguments, "number").Should().Be(3);
+        ToolArguments.WholeNumber(arguments, "text").Should().BeNull();
+        ToolArguments.Texts(arguments, "text").Should().Equal("one");
+        ToolArguments.Texts(arguments, "mixed").Should().Equal("a", "2");
+        ToolArguments.Texts(arguments, "values").Should().Equal("b", "3");
+        ToolArguments.Texts(arguments, "single").Should().Equal("5");
+        ToolArguments.Texts(arguments, "empty").Should().BeNull();
+        ToolArguments.Texts(arguments, "missing").Should().BeNull();
+        ToolArguments.Conditions(arguments, "notArray").Should().BeEmpty();
+        ToolArguments.Conditions(arguments, "missing").Should().BeEmpty();
+        ToolArguments.Conditions(arguments, "objects").Should().ContainSingle().Which.Should().Be(new MetadataConditionArgument("year", "="));
+    }
+
+    [Fact]
+    public async Task The_provider__without_datasets_or_a_reader__answers_why__but_still_thinks_and_calculates()
+    {
+        var provider = new AgenticRetrievalToolProvider();
+
+        var tools = (await provider.CreateToolsAsync(new BareContext(null), Cancellation)).OfType<AIFunction>().ToDictionary(tool => tool.Name);
+        var unread = (await provider.CreateToolsAsync(new BareContext(JsonSerializer.SerializeToElement(new { datasets = new[] { DatasetId.New().ToString() } })), Cancellation)).OfType<AIFunction>().ToDictionary(tool => tool.Name);
+
+        (await CallAsync(tools[AgenticToolNames.Grep], new Dictionary<string, object?> { ["pattern"] = "x" })).Should().Be("No dataset is given to this tool.");
+        (await CallAsync(unread[AgenticToolNames.List], new Dictionary<string, object?>())).Should().Be("The datasets cannot be read from here.");
+        (await CallAsync(tools[AgenticToolNames.Think], new Dictionary<string, object?> { ["thought"] = "plan" })).Should().Be("Noted.");
+        (await CallAsync(tools[AgenticToolNames.Script], new Dictionary<string, object?> { ["code"] = "1 + 1" })).Should().Be("=> 2");
+        (await CallAsync(tools[AgenticToolNames.Think], new Dictionary<string, object?>())).Should().Be("Write down what you think.");
+    }
+
+    private sealed class BareContext(JsonElement? settings) : PrismRag.Abstractions.Agents.ToolActivationContext
+    {
+        public override WorkspaceId Workspace { get; } = WorkspaceId.New();
+
+        public override RunId? Run => null;
+
+        public override UserId? User => null;
+
+        public override JsonElement? Settings => settings;
+
+        public override HttpClient HttpClient => throw new InvalidOperationException();
+
+        public override PrismRag.Abstractions.Sandbox.ICodeSandbox? Sandbox => null;
+
+        public override ValueTask<string?> GetCredentialAsync(string kind, CancellationToken cancellationToken) => new((string?)null);
+    }
+}
+
 /// <summary><c>run_script</c>: calculations that cannot reach the host, the network or the documents (WP-7.1).</summary>
 [Trait("Category", "Unit")]
 [Trait("Category", "Security")]
@@ -268,6 +401,17 @@ public sealed class RunScriptToolTests
 
         result.Should().StartWith("line 0\nline 1\n").And.EndWith("…(output cut)");
         result.Length.Should().BeLessThan(RunScriptTool.MaximumOutput + 40);
+    }
+
+    [Fact]
+    public void Deep_recursion__a_long_script__a_cancelled_run__and_a_function_value__are_handled()
+    {
+        Run("function f(n) { return f(n + 1); } f(0);").Should().Contain("recursed too deeply");
+        Run(new string('1', RunScriptTool.MaximumCode + 1)).Should().Contain("longer than");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        RunScriptTool.Run("let n = 0; while (true) { n++; }", cancelled.Token).Should().Contain("was stopped");
+        Run("console.log(function named() {}); (function () {})").Should().Contain("function");
     }
 
     [Fact]

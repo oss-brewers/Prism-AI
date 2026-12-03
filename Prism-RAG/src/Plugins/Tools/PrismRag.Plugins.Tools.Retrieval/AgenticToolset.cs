@@ -177,7 +177,7 @@ public sealed class AgenticRetrievalToolProvider : IAgentToolProvider
         {
             var reason = datasets.Count == 0 ? "No dataset is given to this tool." : "The datasets cannot be read from here.";
             return new([.. _names.Select(name => name is AgenticToolNames.Think or AgenticToolNames.Script
-                ? (AITool)new AgenticTools(new UnavailableReader(), [], null, sources, new AgenticHandles()).Create().Single(tool => tool.Name == name)
+                ? (AITool)AgenticTools.Standalone().Single(tool => tool.Name == name)
                 : new SchemaFunction(name, AgenticTools.Descriptions[name], AgenticTools.Schemas[name], (_, _) => Task.FromResult(reason)))]);
         }
 
@@ -188,22 +188,6 @@ public sealed class AgenticRetrievalToolProvider : IAgentToolProvider
         settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty("datasets", out var items) && items.ValueKind == JsonValueKind.Array
             ? [.. items.EnumerateArray().Select(item => DatasetId.TryParse(item.GetString(), out var id) ? id : (DatasetId?)null).OfType<DatasetId>()]
             : [];
-
-    // The tools that read no chunk are made over a reader that is never called.
-    private sealed class UnavailableReader : IChunkReader
-    {
-        public ChunkSearchModes Modes => ChunkSearchModes.None;
-
-        public Task<SharedKernel.Result<IReadOnlyList<ChunkHit>>> GrepAsync(ChunkScope scope, string pattern, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-        public Task<SharedKernel.Result<IReadOnlyList<ChunkHit>>> SearchKeywordsAsync(ChunkScope scope, string query, int limit, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-        public Task<SharedKernel.Result<IReadOnlyList<ChunkHit>>> SearchSemanticAsync(ChunkScope scope, string query, int limit, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-        public Task<SharedKernel.Result<ChunkListing>> ListAsync(ChunkScope scope, DocumentId document, IReadOnlyList<string> chunks, int neighbours, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-        public Task<SharedKernel.Result<IReadOnlyList<DocumentMatch>>> SearchMetadataAsync(ChunkScope scope, IReadOnlyList<MetadataCondition> conditions, string logic, CancellationToken cancellationToken) => throw new InvalidOperationException();
-    }
 }
 
 /// <summary>

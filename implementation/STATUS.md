@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 1 | 0 | 10 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 1 | 0 | 0 | 10 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **71** | **1** | **1** | **40** |
+| **Total** |  | **131** | **18** | **72** | **0** | **1** | **40** |
 <!-- summary:end -->
 
 ## Work packages
@@ -174,7 +174,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In progress | 2026-12-03 |  |  |
+| 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | Not started |  |  |  |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | Not started |  |  |  |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
@@ -1185,8 +1185,8 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Check | Result |
 |---|---|
-| The listed tests of the plan | `ChunkReaderTests` (Component): 10 pass; `AgenticToolTests` (the plan's `GrepChunksToolTests`…`ListChunksToolTests`), `RunScriptToolTests` (Unit and Security), `AgenticToolsetBuilderTests` (Unit), `AgenticRetrievalToolConformance` (`TCK-TOOL`): the tools project's 115 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_71 |
+| The listed tests of the plan | `ChunkReaderTests` (Component): 13 pass; `AgenticToolTests` and `AgenticToolEdgeTests` (the plan's `GrepChunksToolTests`…`ListChunksToolTests`), `RunScriptToolTests` (Unit and Security), `AgenticToolsetBuilderTests` (Unit), `AgenticRetrievalToolConformance` (`TCK-TOOL`): the tools project's 122 pass |
+| `verify`, every tier, the coverage gate | Green on d973051 with the record's tests: unit 3,756, component 837, conformance 1,263 (37 skipped), integration 163 (1 skipped), security 50, end-to-end 33 (1 skipped), chaos 3, UI 15; scan clean. Five tests that wait on time failed under the load of the full tiers (an HTTP node's 60-second timeout, a child run, the oversize import, a cancelled parse, journey J3's failed order) and passed when their projects ran again alone. The changed lines first came to 87.9 % and the retrieval tools' branches to 69.7 %: the record adds `AgenticToolEdgeTests` and three reader tests, and the reader's records are marked as data contracts. Coverage of `PrismRag.Retrieval` 98.0 % line, 90.8 % branch; of `PrismRag.Plugins.Tools.Retrieval` 92.9 % and 81.3 %; changed lines since 9187c38 97.5 % |
 
 **Found on the way.** A tool built from a method takes its parameters' names from C#, which cannot spell `doc_scope` within the naming rules, and infers no bounds; the tools are written schema first, so that the model is given the shapes and limits of design 06, section 14.1, exactly. A model reads a passage again after finding it, so the source collector now gives a chunk the number it had, and a listing of a passage already cited does not cite it twice. Jint reports a script that does not parse as a thrown `SyntaxError`.
 

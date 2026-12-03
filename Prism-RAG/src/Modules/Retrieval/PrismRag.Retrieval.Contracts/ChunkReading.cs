@@ -5,6 +5,7 @@ namespace PrismRag.Retrieval.Contracts;
 
 /// <summary>The datasets, and optionally the documents among them, that a read of chunks is confined to.</summary>
 /// <param name="Datasets">The datasets, at least one, all of one embedding model.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ChunkScope(IReadOnlyList<DatasetId> Datasets)
 {
     /// <summary>The documents to read; null for every document of the datasets. Each must be one of theirs.</summary>
@@ -29,6 +30,7 @@ public enum ChunkSearchModes
 /// <param name="Chunk">The chunk, with its document, pages and the score of the search (or 0 for a listing).</param>
 /// <param name="Ordinal">Its position in its document's reading order.</param>
 /// <param name="Snippet">The text around what matched, or the start of the chunk.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ChunkHit(RankedChunk Chunk, int Ordinal, string Snippet);
 
 /// <summary>Chunks of one document in reading order, with how many chunks it has.</summary>
@@ -36,12 +38,14 @@ public sealed record ChunkHit(RankedChunk Chunk, int Ordinal, string Snippet);
 /// <param name="DocumentName">Its name.</param>
 /// <param name="Total">How many chunks the document has.</param>
 /// <param name="Chunks">The chunks asked for and their neighbours, in reading order, each once.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ChunkListing(DocumentId Document, string DocumentName, int Total, IReadOnlyList<ChunkHit> Chunks);
 
 /// <summary>A document whose metadata matched.</summary>
 /// <param name="Document">The document.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Chunks">How many of its chunks matched.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record DocumentMatch(DocumentId Document, string Name, int Chunks);
 
 /// <summary>

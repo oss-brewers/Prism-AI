@@ -222,10 +222,16 @@ public sealed class AgenticTools(IChunkReader reader, IReadOnlyList<DatasetId> d
 
         tools.Add(Function(AgenticToolNames.Metadata, (arguments, token) => SearchMetadataAsync(ToolArguments.Conditions(arguments, "conditions"), ToolArguments.Text(arguments, "logic"), token)));
         tools.Add(Function(AgenticToolNames.List, (arguments, token) => ListAsync(ToolArguments.Text(arguments, "doc_id"), ToolArguments.Texts(arguments, "chunk_ids") ?? [], ToolArguments.WholeNumber(arguments, "number_neighbors"), token)));
-        tools.Add(Function(AgenticToolNames.Think, (arguments, _) => Task.FromResult(Think(ToolArguments.Text(arguments, "thought")))));
-        tools.Add(Function(AgenticToolNames.Script, (arguments, token) => Task.FromResult(RunScriptTool.Run(ToolArguments.Text(arguments, "code") ?? string.Empty, token))));
+        tools.AddRange(Standalone());
         return tools;
     }
+
+    /// <summary><c>think</c> and <c>run_script</c>, which read no chunk.</summary>
+    public static IReadOnlyList<AIFunction> Standalone() =>
+    [
+        Function(AgenticToolNames.Think, (arguments, _) => Task.FromResult(Think(ToolArguments.Text(arguments, "thought")))),
+        Function(AgenticToolNames.Script, (arguments, token) => Task.FromResult(RunScriptTool.Run(ToolArguments.Text(arguments, "code") ?? string.Empty, token))),
+    ];
 
     private static SchemaFunction Function(string name, Func<AIFunctionArguments, CancellationToken, Task<string>> invoke) =>
         new(name, Descriptions[name], Schemas[name], invoke);
