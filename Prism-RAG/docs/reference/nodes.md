@@ -39,7 +39,9 @@ It is may wait for a person: approval.
 | `subAgents` | array | no | Agents it may call |
 | `datasets` | array | no | Datasets; names a dataset |
 | `retrieval` | object | no | Retrieval settings |
-| `memory` | array | no | Memories |
+| `memory` | array | no | Memories; names a memory |
+| `memoryTopN` | integer | no | Memories recalled |
+| `memorySave` | boolean | no | Save the exchange to the memories |
 | `history` | boolean | no | Include the conversation |
 | `compaction` | string | no | one of `automatic`, `window`, `off` |
 | `windowSize` | integer | no | Message window |
@@ -235,6 +237,50 @@ And one value per item of `variables`, by its name and type.
 | `maxCount` | integer | yes | Most rounds; default `10` |
 | `until` | object | no | Stop when |
 
+### Memory read (`memory-read`)
+
+Searches memories for what was said or learnt before.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `formalized_content` | string | The memories as a model is given them. |
+| `results` | array | The memories found, with their types and scores. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `memories` | array | yes | Memories; names a memory |
+| `query` | string | no | Text |
+| `types` | array | no | Types |
+| `topN` | integer | no | Results |
+| `endUser` | string | no | End user |
+
+### Memory write (`memory-write`)
+
+Saves a message to memories, which learn from it in the background.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `messages` | array | The ids of the messages kept. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `memories` | array | yes | Memories; names a memory |
+| `content` | string | yes | Text |
+| `role` | string | no | Said by; one of `user`, `assistant` |
+| `endUser` | string | no | End user |
+
 ### Message (`message`)
 
 Answers with a text, which may hold references, and files.
@@ -254,6 +300,7 @@ Answers with a text, which may hold references, and files.
 | `text` | string | yes | Text |
 | `attachments` | array | no | Files |
 | `saveToMemory` | boolean | no | Save to memory |
+| `memories` | array | no | Memories; names a memory |
 
 ### Parallel (`parallel`)
 
@@ -288,7 +335,9 @@ Searches datasets for the passages that answer a text.
 |---|---|---|---|
 | `query` | string | no | Text |
 | `datasets` | array | no | Datasets; names a dataset |
-| `memories` | array | no | Memories |
+| `source` | string | no | Search; one of `datasets`, `memory` |
+| `memories` | array | no | Memories; names a memory |
+| `memoryTypes` | array | no | Memory types |
 | `settings` | object | no | Retrieval settings |
 
 ### Switch (`switch`)

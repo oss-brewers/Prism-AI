@@ -97,6 +97,15 @@ internal sealed class CompilationDesignTimeFactory : IDesignTimeDbContextFactory
         (Compilation.Infrastructure.CompilationDbContext)ModuleContexts.Compilation(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the memory module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class MemoryDesignTimeFactory : IDesignTimeDbContextFactory<Memory.Infrastructure.MemoryDbContext>
+{
+    /// <inheritdoc />
+    public Memory.Infrastructure.MemoryDbContext CreateDbContext(string[] args) =>
+        (Memory.Infrastructure.MemoryDbContext)ModuleContexts.Memory(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -184,6 +193,16 @@ public static class ModuleContexts
         new Compilation.Infrastructure.CompilationDbContext(
             (DbContextOptions<Compilation.Infrastructure.CompilationDbContext>)new DbContextOptionsBuilder<Compilation.Infrastructure.CompilationDbContext>()
                 .UsePrismRagPostgres<Compilation.Infrastructure.CompilationDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the memory module's migrations are recorded under.</summary>
+    public const string MemoryModule = "memory";
+
+    /// <summary>The memory module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Memory(string connectionString) =>
+        new Memory.Infrastructure.MemoryDbContext(
+            (DbContextOptions<Memory.Infrastructure.MemoryDbContext>)new DbContextOptionsBuilder<Memory.Infrastructure.MemoryDbContext>()
+                .UsePrismRagPostgres<Memory.Infrastructure.MemoryDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>

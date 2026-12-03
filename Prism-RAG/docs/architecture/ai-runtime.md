@@ -78,7 +78,7 @@ Model selection: the model named on the resource; else the workspace default for
 | Context provider | Supplies | Used by |
 |---|---|---|
 | `KnowledgeContextProvider` | Runs the retrieval pipeline for the message, fits passages into the budget, returns numbered sources and citation instructions; records which passages were supplied | Chat assistants, Agent nodes with datasets (WP-4.8) |
-| `MemoryContextProvider` | Matching memory items; queues the exchange for storage and extraction | Agent nodes with memory (WP-7.8) |
+| `MemoryContextProvider` | Matching memory items, as `<memory>` blocks in the instructions; writes the exchange to the memories, which extract it in the background; a failed search or write leaves the run as it is | Agent nodes with memory (WP-7.8, built) |
 | `AttachmentContextProvider` | Parsed text of attached files within a budget | Runs with uploads |
 | `VariableContextProvider` | Resolved prompt variables | Assistants with variables |
 

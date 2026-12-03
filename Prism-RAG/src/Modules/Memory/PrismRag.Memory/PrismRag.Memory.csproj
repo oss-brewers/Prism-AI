@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Memory module (WP-7.8): memories with their raw messages and extracted items, the memory service that agents and
+    nodes write and search with, the background extraction and the forgetting policy. Everything here is internal except
+    MemoryModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Memory.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Memory.Contracts/PrismRag.Memory.Contracts.csproj" />
+    <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

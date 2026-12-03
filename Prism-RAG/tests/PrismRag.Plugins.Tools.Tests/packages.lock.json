@@ -1655,6 +1655,7 @@
           "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.Abstractions.Agents": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Memory.Contracts": "[0.1.0, )",
           "PrismRag.Retrieval.Contracts": "[0.1.0, )"
         }
       },
@@ -1670,6 +1671,7 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
           "PrismRag.Knowledge": "[0.1.0, )",
+          "PrismRag.Memory": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.ParserHost": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )",
@@ -1806,6 +1808,7 @@
           "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Ingestion": "[0.1.0, )",
           "PrismRag.Knowledge": "[0.1.0, )",
+          "PrismRag.Memory": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
           "PrismRag.Platform": "[0.1.0, )"
         }
@@ -1841,6 +1844,20 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "prismrag.memory": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Memory.Contracts": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.memory.contracts": {
+        "type": "Project",
+        "dependencies": {
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },

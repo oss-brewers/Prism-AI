@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 7 | 0 | 0 | 4 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 7 | 1 | 0 | 3 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **78** | **0** | **1** | **34** |
+| **Total** |  | **131** | **18** | **78** | **1** | **1** | **33** |
 <!-- summary:end -->
 
 ## Work packages
@@ -181,7 +181,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.5 | Compilers: graph and timeline | L | 7.3 | In review | 2026-12-03 |  | Complete; waits for WP-7.3. The WP-7.4…7.7 commits on master; see the record |
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3 to WP-7.5. The WP-7.4…7.7 commits on master; see the record |
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
-| 7.8 | Memory | XL | 6.6 | Not started |  |  |  |
+| 7.8 | Memory | XL | 6.6 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
 | 7.9 | Search apps | L | 5.10 | Not started |  |  |  |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
@@ -1170,6 +1170,29 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.8 — Memory
+
+**State on 2026-12-03:** complete; waits for WP-6.6. Agents remember: a memory keeps raw messages written by the Message node's *save to memory*, the Memory write node, an Agent node with memory and the API; a background job indexes them as the raw type and asks the memory's chat model, per type it keeps, for semantic, episodic and procedural items, which it stores once (a repeat of one kept for the same end user, once normalised or at least 0.9 similar, adds its sources instead); the oldest messages and items are forgotten when the memory is over its limit. A search (hybrid, top 5, no rerank) recalls items and raw messages that are not forgotten, of the types asked, per end user where the memory keeps them apart; an Agent node is given them as context and keeps the exchange after the run, so a preference stated in one session is used in the next. The pages list memories and show a memory's messages, its items (searched, edited, forgotten, traced to their source, deleted) and its settings. A memory has no avatar yet (decision D17 in `todo.md`).
+
+| Delivered | Where |
+|---|---|
+| The module: `Memory` (aggregate, `IShareable`: types with raw mandatory; embedding model and types fixed once it held messages, `409 memory.config_locked`; size limit from 64 KiB to `PrismRag:Memory:MaximumSizeLimitBytes`, 5 MiB by default; extraction temperature and prompts per type; isolation), `MemoryMessage`, `MemoryItem`; the migration `Initial` of `memories`, `memory_messages` and `memory_items`, each under workspace row-level security | `src/Modules/Memory/PrismRag.Memory/Domain`, `Infrastructure`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Memory` |
+| `IMemoryService` (`WriteAsync`, `SearchAsync`), `MemoryQuery`, `MemoryHit`, `MemoryMessageInput`, the DTOs, `MemoryTypes`, `MemoryIsolations`, `MemoryRoles`, `MemoryErrors`, `MemoryResources` | `src/Modules/Memory/PrismRag.Memory.Contracts` |
+| `MemoryService` (a write keeps the messages and queues the extraction in one transaction, again on a conflict; the search per memory, its filter of types, forgotten items, agent, session, end user and time); `MemoryIndex` (records in `memory_d{n}`, the memory's id as their dataset); `MemoryExtractionJob` (queue `memory`, one waiting per memory) and `MemoryExtractionJobHandler` (`ExtractionPrompts`, `ItemExtractor` with the JSON schema of the answer); `ForgettingPolicy` (FIFO); `Memories` and the routes; `MemoryOptions` | `src/Modules/Memory/PrismRag.Memory/Application`, `Endpoints` |
+| `MemoryCollection` and the memory fields of `IndexFields` (`end_user`, `agent_id`, `session_id`, `at`, `valid_from`, `valid_to`, `forgotten`) | `src/BuildingBlocks/PrismRag.Abstractions/Search` |
+| `MemoryContextProvider`, `MemorySettings`, `MemoryFormatter` | `src/BuildingBlocks/PrismRag.AI/Context` |
+| `memory-read`, `memory-write` (`MemoryCalls`); the Message node's `saveToMemory` with `memories`; the Retrieval node's `source: "memory"`, `memories`, `memoryTypes`; the Agent node's `memory`, `memoryTopN`, `memorySave`; Begin writes `sys.session_id` | `src/Plugins/Nodes/PrismRag.Plugins.Nodes` |
+| The module in the API host, the worker (queue `memory` in development and in both compose profiles), the migrator and the test hosts; the isolation seeders of its three entities; the authorisation matrix of the memory routes; the route filler of the matrices gives a `:guid` value a GUID | `src/Hosts`, `deploy/compose`, `tests/PrismRag.Security.Tests`, `tests/PrismRag.Testing.ApiHost` |
+| `MemoryListPage`, `MemoryDetailPage` (items, messages, configuration), `api/memories.ts`; the route `/memories` and the navigation link | `src/Web/prismrag-web/src` |
+| The OpenAPI description and both clients; the memory guide; the node reference; the architecture pages; design 02 section 4.9 and design 06 (the memory module searches its own collections); the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `MemoryTests`, `ForgettingPolicyTests` (Unit): 14 pass; `MemoryExtractionTests`, `MemorySearchTests`, `MemoryEndpointsTests` (Component): 19 pass; `MemoryCrossSessionE2E` (E2E): 1 passes; `MemoryContextProviderTests` in `PrismRag.AI.Tests` (Unit): 6 pass; `MemoryNodeTests` (Unit): 8 pass and `MemoryNodesConformance`, `MemoryWriteNodeConformance` (`TCK-NODE`): 8 pass, in `PrismRag.Plugins.Nodes.Tests`; `MemoryPagesTests` (Vitest): 9 pass; the memory matrix and the isolation suite (Security) |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_78 |
+
+**Found on the way.** A memory deleted while its extraction ran made the job fail on its next save, and the job then left a scripted answer for the next test; a job whose memory is gone now ends. A search of a memory that never held messages asked for a vector all the same; it now asks nothing. The test harness of agent canvases knew only the nodes of Phase 6.
 
 ### WP-7.7 — Artifact APIs, retrieval integration and UI
 
@@ -2952,6 +2975,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.3 | (not in the plan) | A document's compilation in the stage is recorded as a compile run of its kind | The status shows its last success, and a regeneration starts from the group and model of the kind's last run |
 | 2026-12-03 | 7.3 | (not in the plan) | `CompilerStageTests` in `PrismRag.Ingestion.Tests`; the stub compilers' kit instances | The stage executor is the Ingestion module's; the kit is shown to pass on a compiler of each scope until the compilers of WP-7.4 arrive |
 | 2026-12-03 | 7.4–7.7 | One work package a commit, each with its gate | WP-7.4 to WP-7.7 in one commit and one gate, each with its own record | They change the same files (the compiler's context, the module's store, the plugin, the guide and the plan); one gate of the four costs a quarter of four, and a split of shared files would commit states never built |
+| 2026-12-03 | 7.8 | A memory's avatar (FR-MEM-001; design 02, section 4.9, `avatar_blob`) | No avatar | No shareable resource but the chat assistants has one, and the assistant's would be repeated as it is; decision D17 in `todo.md`. Design 02 marks the column as not built |
+| 2026-12-03 | 7.8 | All tests in `PrismRag.Memory.Tests` | `MemoryContextProviderTests` in `PrismRag.AI.Tests`; `MemoryNodesConformance` with `MemoryWriteNodeConformance` and `MemoryNodeTests` in `PrismRag.Plugins.Nodes.Tests` | Beside the code they test and the kit's other node fixtures; the plan was corrected |
+| 2026-12-03 | 7.8 | No product assembly but the Retrieval module searches the index (design 06, WP-4.3) | The Memory module searches its own `memory_d{n}` collections | Design 06, section 17 has the memory service run the hybrid search, and the Memory module may not depend on Retrieval; the architecture rule and design 06 were changed |
+| 2026-12-03 | 7.8 | `PrismRag.AI` references the Retrieval contracts besides the building blocks | It references the Memory contracts as well | `MemoryContextProvider` is in `PrismRag.AI` (design 04, section 3.2) and calls `IMemoryService`; the architecture rule was changed |
+| 2026-12-03 | 7.8 | (not in the plan) | `MemoryCollection` and the memory fields of `IndexFields` in `PrismRag.Abstractions`; `sys.session_id`; the columns `last_seq`, `locked` and `indexed_at` | The memory records need a collection description and named fields as chunks do; a memory node needs the session; a message needs its place, a memory whether it was ever written, and the extraction which records wait to be indexed |
 | 2026-12-03 | 7.4 | `TreeCompiler`: reuse chunk vectors | The chunks are embedded with the dataset's embedding model, which `CompilationContext.EmbeddingModel` hands the compiler | A compiler never reaches a store (design 03), and the search store offers no read of vectors by chunk; the vectors are those of the same model, at one embedding call per chunk a compilation |
 | 2026-12-03 | 7.4 | `ClaimExtractor` | A step of `TreeCompiler`, with `ClaimPrompts` | The claims are made from the tree's leaf groups and need nothing else of it |
 | 2026-12-03 | 7.4 | `CompilerGroundednessEval` (node summaries supported by their children ≥ 0.85, replayed judge) | Not written | It needs a real model's summaries and a judge; the platform reaches a model only through a provider plugin, as for WP-7.2's evaluation (D16 in `todo.md`) |

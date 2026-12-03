@@ -886,6 +886,68 @@ internal sealed class CompilationCacheSeeder : IIsolationSeeder
             "INSERT INTO compilation_cache (workspace_id, key, value, created_at) VALUES (@workspace, @other::text, @secret, now())"));
 }
 
+/// <summary>The memory module's seeders: a memory shared with the workspace, and its rows, as the tables' owner.</summary>
+internal static class MemorySeeds
+{
+    public static async Task<(Guid Id, string Name)> MemoryAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var id = IdFactory.System.NewGuid();
+        var name = $"memory-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO memories (id, workspace_id, owner_user_id, sharing_scope, name, embedding_model, embedding_dimensions, types, size_limit_bytes, size_bytes, forgetting_policy, extraction, isolation, last_seq, locked, created_at, updated_at) "
+            + "VALUES (@id, @workspace, @owner, 1, @secret, 'embed@main@scripted', 8, ARRAY['raw','semantic'], 5242880, 0, 'fifo', '{}'::jsonb, 'shared', 0, false, now(), now())",
+            ("id", id), ("workspace", workspace.Value), ("owner", owner.User.Value), ("secret", name));
+        return (id, name);
+    }
+}
+
+/// <summary>A memory of the workspace (Memory), shared with it, reached at <c>/api/v1/memories/{memoryId}</c>; its name is the secret.</summary>
+internal sealed class MemorySeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.Memory, PrismRag.Memory", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await MemorySeeds.MemoryAsync(host, owner, workspace);
+        return new IsolationSeed(name, "memoryId", id.ToString());
+    }
+}
+
+/// <summary>A raw message of a memory of the workspace (Memory); its content is the secret.</summary>
+internal sealed class MemoryMessageSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.MemoryMessage, PrismRag.Memory", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (memory, _) = await MemorySeeds.MemoryAsync(host, owner, workspace);
+        var secret = $"memory-message-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO memory_messages (id, workspace_id, memory_id, seq, role, content, at, size_bytes) VALUES (@id, @workspace, @memory, 1, 'user', @secret, now(), 40)",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("memory", memory), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>An item of a memory of the workspace (Memory); its content is the secret.</summary>
+internal sealed class MemoryItemSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Memory.Domain.MemoryItem, PrismRag.Memory", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (memory, _) = await MemorySeeds.MemoryAsync(host, owner, workspace);
+        var secret = $"memory-item-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO memory_items (id, workspace_id, memory_id, type, content, source_message_ids, at, size_bytes, created_at, updated_at) VALUES (@id, @workspace, @memory, 'semantic', @secret, '{}', now(), 40, now(), now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("memory", memory), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>A pipeline of the workspace (Ingestion), reached at <c>/api/v1/pipelines/{pipelineId}</c>; its name is the secret.</summary>
 internal sealed class PipelineSeeder : IIsolationSeeder
 {
@@ -949,7 +1011,7 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

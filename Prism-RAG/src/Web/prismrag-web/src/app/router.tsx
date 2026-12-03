@@ -192,6 +192,22 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'memories',
+          lazy: async () => {
+            await loadNamespaces('agents');
+            const { MemoryListPage } = await import('@/features/agents/MemoryPages');
+            return { Component: MemoryListPage };
+          },
+        },
+        {
+          path: 'memories/:memoryId',
+          lazy: async () => {
+            await loadNamespaces('agents');
+            const { MemoryDetailPage } = await import('@/features/agents/MemoryPages');
+            return { Component: MemoryDetailPage };
+          },
+        },
+        {
           path: 'agents/templates',
           lazy: async () => {
             await loadNamespaces('canvas', 'agents');

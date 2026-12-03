@@ -17,6 +17,7 @@ using PrismRag.AI.Context;
 using PrismRag.AI.Runs;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Infrastructure.Text;
+using PrismRag.Memory.Contracts;
 using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -188,7 +189,9 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
           "subAgents":{"type":"array","title":"Agents it may call","items":{"type":"string"}},
           "datasets":{"type":"array","title":"Datasets","items":{"type":"string"},"x-prismrag-resource":"dataset"},
           "retrieval":{"type":"object","title":"Retrieval settings"},
-          "memory":{"type":"array","title":"Memories","items":{"type":"string"}},
+          "memory":{"type":"array","title":"Memories","items":{"type":"string"},"x-prismrag-resource":"memory"},
+          "memoryTopN":{"type":"integer","minimum":1,"maximum":50,"title":"Memories recalled"},
+          "memorySave":{"type":"boolean","title":"Save the exchange to the memories"},
           "history":{"type":"boolean","title":"Include the conversation"},
           "compaction":{"type":"string","enum":["automatic","window","off"]},
           "windowSize":{"type":"integer","minimum":1,"title":"Message window"},
@@ -329,6 +332,9 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
             var knowledge = ModelCalls.Datasets(config, "datasets") is { Count: > 0 } datasets
                 ? new KnowledgeContextProvider(provider.GetRequiredService<IRetrievalService>(), new KnowledgeSettings(datasets, ModelCalls.Retrieval(config, "retrieval")), counter)
                 : null;
+            var remembering = await MemoryCalls.SettingsAsync(execution, config, cancellationToken).ConfigureAwait(false) is { } memorySettings
+                ? new MemoryContextProvider(MemoryCalls.Service(provider), memorySettings)
+                : null;
             var compaction = CompactionSelector.ProviderFor(compacting, window, answerBudget, client, provider.GetService<ILoggerFactory>());
             var structured = config.TryGetProperty("outputSchema", out var schema) && schema.ValueKind == JsonValueKind.Object ? new StructuredOutputHandler(schema) : null;
             var spec = new AgentSpec(NodeId)
@@ -336,7 +342,7 @@ public sealed class AgentNodeFactory() : FlowNodeFactory(new NodeDescriptor
                 Instructions = Text(config, "systemPrompt") is { Length: > 0 } instructions ? instructions : null,
                 Generation = generation,
                 Tools = ToolTimeouts.Apply(tools, TimeSpan.FromMilliseconds(ModelCalls.Integer(config, "toolTimeoutMs", 0)), _time),
-                ContextProviders = [.. new AIContextProvider?[] { knowledge, compaction }.OfType<AIContextProvider>()],
+                ContextProviders = [.. new AIContextProvider?[] { knowledge, remembering, compaction }.OfType<AIContextProvider>()],
                 MaximumIterations = ModelCalls.Integer(config, "maxReflectionRounds", AgentSpec.DefaultMaximumIterations),
                 ResponseFormat = structured?.Format,
             };
@@ -819,8 +825,9 @@ public sealed class CategorizeNodeFactory() : FlowNodeFactory(new NodeDescriptor
 /// <summary>
 /// Retrieval (FR-AGT-012): searches the node's datasets for a text, with any retrieval settings, through the retrieval
 /// service. It writes <c>formalized_content</c>, the passages in the knowledge format a model is given, and
-/// <c>results</c>; it registers the passages as the run's sources, so that an Agent node after it can cite them. A
-/// search that finds nothing writes empty outputs and is not a failure.
+/// <c>results</c>; it registers the passages as the run's sources, so that an Agent node after it can cite them. With the
+/// source <c>memory</c> it searches memories instead (FR-MEM-007), for the run's end user, and writes what they hold in the
+/// same outputs. A search that finds nothing writes empty outputs and is not a failure.
 /// </summary>
 public sealed class RetrievalNodeFactory() : FlowNodeFactory(new NodeDescriptor
 {
@@ -832,7 +839,9 @@ public sealed class RetrievalNodeFactory() : FlowNodeFactory(new NodeDescriptor
         {"type":"object","properties":{
           "query":{"type":"string","title":"Text"},
           "datasets":{"type":"array","title":"Datasets","items":{"type":"string"},"x-prismrag-resource":"dataset"},
-          "memories":{"type":"array","title":"Memories","items":{"type":"string"}},
+          "source":{"type":"string","title":"Search","enum":["datasets","memory"]},
+          "memories":{"type":"array","title":"Memories","items":{"type":"string"},"x-prismrag-resource":"memory"},
+          "memoryTypes":{"type":"array","title":"Memory types","items":{"type":"string","enum":["raw","semantic","episodic","procedural"]}},
           "settings":{"type":"object","title":"Retrieval settings"}
         }}
         """),
@@ -845,13 +854,29 @@ public sealed class RetrievalNodeFactory() : FlowNodeFactory(new NodeDescriptor
     UiHints = new Dictionary<string, string>(StringComparer.Ordinal) { ["icon"] = "retrieval" }.ToFrozenDictionary(StringComparer.Ordinal),
 })
 {
+    /// <summary>The source that searches memories instead of datasets.</summary>
+    public const string MemorySource = "memory";
+
     /// <inheritdoc />
     public override ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return ModelCalls.RetrievalProblem(node.Config, "settings") is { } problem
-            ? ValidationOutcome.Invalid([new ValidationIssue("settings", problem)])
-            : ValidationOutcome.Valid;
+        var issues = new List<ValidationIssue>();
+        if (ModelCalls.RetrievalProblem(node.Config, "settings") is { } problem)
+        {
+            issues.Add(new ValidationIssue("settings", problem));
+        }
+
+        if (MemoryCalls.MemoriesProblem(node.Config, "memories") is { } memories)
+        {
+            issues.Add(new ValidationIssue("memories", memories));
+        }
+        else if (Text(node.Config, "source") == MemorySource && ModelCalls.Texts(node.Config, "memories").Count == 0)
+        {
+            issues.Add(new ValidationIssue("memories", "Choose the memories to search."));
+        }
+
+        return issues.Count == 0 ? ValidationOutcome.Valid : ValidationOutcome.Invalid([.. issues]);
     }
 
     /// <inheritdoc />
@@ -864,6 +889,11 @@ public sealed class RetrievalNodeFactory() : FlowNodeFactory(new NodeDescriptor
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             var config = execution.Inputs;
+            if (Text(config, "source") == MemorySource)
+            {
+                return await MemoryAsync(execution, config, cancellationToken).ConfigureAwait(false);
+            }
+
             var datasets = ModelCalls.Datasets(config, "datasets");
             var query = await ModelCalls.QueryAsync(execution, "query", cancellationToken).ConfigureAwait(false);
             if (datasets.Count == 0 || string.IsNullOrWhiteSpace(query))
@@ -900,6 +930,24 @@ public sealed class RetrievalNodeFactory() : FlowNodeFactory(new NodeDescriptor
                     score = source.Score,
                 }),
             });
+        }
+
+        // The memories searched instead of datasets (FR-MEM-007), with the retrieval settings' top N.
+        private async Task<NodeResult> MemoryAsync(NodeExecution execution, JsonElement config, CancellationToken cancellationToken)
+        {
+            var memories = MemoryCalls.Memories(config, "memories");
+            var query = await ModelCalls.QueryAsync(execution, "query", cancellationToken).ConfigureAwait(false);
+            if (memories.Count == 0 || string.IsNullOrWhiteSpace(query))
+            {
+                return Empty;
+            }
+
+            var (endUser, _, _) = await MemoryCalls.IdentityAsync(execution, cancellationToken).ConfigureAwait(false);
+            var types = ModelCalls.Texts(config, "memoryTypes");
+            var top = config.TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Object ? ModelCalls.Integer(settings, "topN", MemoryQuery.DefaultTopN) : MemoryQuery.DefaultTopN;
+            await using var scope = ModelCalls.Scope(_services);
+            var hits = await MemoryCalls.SearchAsync(MemoryCalls.Service(scope.ServiceProvider), new MemoryQuery(memories, query) { Types = types.Count == 0 ? null : types, EndUser = endUser, TopN = Math.Clamp(top, 1, 50) }, cancellationToken).ConfigureAwait(false);
+            return hits.Count == 0 ? Empty : NodeResult.WithOutputs(new { formalized_content = MemoryFormatter.Format(hits), results = MemoryCalls.Results(hits) });
         }
 
         private static NodeResult Empty => NodeResult.WithOutputs(new { formalized_content = string.Empty, results = Array.Empty<object>() });

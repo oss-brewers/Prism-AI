@@ -1,6 +1,6 @@
 # Agents and workflows
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines are built (Phase 6, WP-6.1 to WP-6.17, in review, release R3); Prism Flowline as the workflow host waits for WP-6.18; Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets arrive with WP-8.10 (R4), memory nodes with WP-7.8 (R4).
+**Level:** Beginner → Advanced · **Status:** Partly available — the canvas, nodes, runs, checkpoints, human-in-the-loop, publishing, webhooks, templates and custom ingestion pipelines are built (Phase 6, WP-6.1 to WP-6.17, in review, release R3); Prism Flowline as the workflow host waits for WP-6.18; Execute SQL, data and list operations, document generator, scheduled triggers and multi-agent presets arrive with WP-8.10 (R4); the memory nodes are built (WP-7.8, in review, R4).
 
 ## In short
 
@@ -86,7 +86,7 @@ The exact ports, outputs and settings of each type are in the [node reference](.
 | **Data operations** | Select, filter, rename, append and remove keys on objects and arrays (FR-AGT-024) | R4 |
 | **List operations** | Filter, sort, take first or last N, deduplicate (FR-AGT-025) | R4 |
 | **Document generator** | PDF, DOCX, XLSX, HTML, Markdown or TXT from content and a template, as a downloadable attachment (FR-AGT-028) | R4 |
-| **Memory read / write** | Search a memory; save messages to a memory (FR-AGT-029); see [Memory](memory.md) | R4 |
+| **Memory read / write** | Search memories; save a message to memories (FR-AGT-029); see [Memory](memory.md) | R4 (built, WP-7.8) |
 
 **Multi-agent** (FR-AGT-055, R4): an Agent node can call sub-agents as tools, hand off control, or run agents in sequence or concurrently; a supervisor delegating to two workers is one of the patterns. Sub-agents nest at most 3 deep.
 

@@ -255,17 +255,17 @@
 
 | Type | Responsibility |
 |---|---|
-| `Memory` (aggregate, `IShareable`) | Types (raw mandatory), embedding model and types locked once messages exist, size limit ≤ 5 MiB default cap, FIFO forgetting, extraction settings (temperature, prompts), isolation (shared, per user) |
+| `Memory` (aggregate, `IShareable`) | Types (raw mandatory), embedding model and types locked once messages exist, size limit ≤ 5 MiB default cap, FIFO forgetting, extraction settings (temperature, prompts), isolation (shared, per user). No avatar yet (deviation of WP-7.8) |
 | `MemoryMessage`, `MemoryItem` | Raw messages and extracted items with sources, end user, validity, forgotten flag, size |
 | `IMemoryService` (contract) | `WriteAsync` (returns immediately; enqueues extraction), `SearchAsync` (hybrid, filters by type, agent, session, user, time) |
-| `MemoryExtractionJobHandler` | Per enabled type: structured-output extraction from new messages with type-specific default prompts; de-duplication against existing items by similarity; index records in `memory_d{n}` |
+| `MemoryExtractionJobHandler` | Per enabled type: structured-output extraction from new messages with type-specific default prompts; de-duplication against existing items by similarity; index records in `memory_d{n}` (`MemoryCollection` and the memory fields of `IndexFields` in `PrismRag.Abstractions`); a memory deleted while its job runs ends the job |
 | `ForgettingPolicy` (FIFO) | Evicts oldest items and raw messages when over the size limit |
-| `MemoryContextProvider` (`PrismRag.AI`) | Design 04 §3.2 |
-| Nodes | `memory-read`, `memory-write`; Message node *save to memory*; Retrieval node source = memory |
-| Endpoints | `/memories` CRUD, `/memories/{id}/messages`, `/memories/{id}/items` (list, search, patch, forget, delete), `/memories/{id}/items/{itemId}/source` |
-| UI | `MemoryListPage`, `MemoryDetailPage` (messages, items, configuration) |
+| `MemoryContextProvider` (`PrismRag.AI`, which references `PrismRag.Memory.Contracts`) | Design 04 §3.2 |
+| Nodes | `memory-read`, `memory-write`; Message node *save to memory*; Retrieval node source = memory; the Agent node's `memory`; Begin writes `sys.session_id` |
+| Endpoints | `/memories` CRUD, `/memories/{id}/messages`, `/memories/{id}/items` (list, `search`, patch, `forget`, delete), `/memories/{id}/items/{itemId}/source` |
+| UI | `MemoryListPage`, `MemoryDetailPage` (messages, items, configuration), in `features/agents/MemoryPages.tsx` |
 
-**Tests** — `PrismRag.Memory.Tests`
+**Tests** — `PrismRag.Memory.Tests`; `MemoryContextProviderTests` in `PrismRag.AI.Tests` and the node tests in `PrismRag.Plugins.Nodes.Tests`, beside the code they test
 
 | Test class | Tier | Cases |
 |---|---|---|
@@ -274,7 +274,8 @@
 | `ForgettingPolicyTests` | Unit | oldest evicted first · stops when under limit · sizes accounted |
 | `MemorySearchTests` | Component | fact from session 1 recalled in session 2 · forgotten item excluded · per-user isolation · filters by type and time |
 | `MemoryContextProviderTests` | Unit | matching items supplied · exchange queued for storage after the run |
-| `MemoryNodesConformance` | Conformance | `TCK-NODE` |
+| `MemoryNodesConformance` | Conformance | `TCK-NODE` (with `MemoryWriteNodeConformance`) |
+| `MemoryNodeTests` | Unit | memory read and write · save to memory · Retrieval over memories · the Agent node's memory |
 | `MemoryEndpointsTests` | Component | CRUD, forget, edit · team member permissions per the sharing table |
 | `MemoryCrossSessionE2E` | E2E | agent learns a preference and uses it in a later session |
 

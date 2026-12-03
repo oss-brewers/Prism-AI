@@ -194,6 +194,27 @@ public static class IndexFields
 
     /// <summary>The sparse vector.</summary>
     public const string Sparse = "sparse";
+
+    /// <summary>The end user a memory record is about, for a memory that keeps each end user's items apart.</summary>
+    public const string EndUser = "end_user";
+
+    /// <summary>The agent whose run wrote a memory record.</summary>
+    public const string AgentId = "agent_id";
+
+    /// <summary>The session in which a memory record was written.</summary>
+    public const string SessionId = "session_id";
+
+    /// <summary>When what a memory record says happened, or was said.</summary>
+    public const string At = "at";
+
+    /// <summary>From when what a memory record says holds.</summary>
+    public const string ValidFrom = "valid_from";
+
+    /// <summary>Until when what a memory record says holds.</summary>
+    public const string ValidTo = "valid_to";
+
+    /// <summary>Whether a memory record was forgotten, which keeps it out of every search.</summary>
+    public const string Forgotten = "forgotten";
 }
 
 /// <summary>
@@ -567,6 +588,33 @@ public static class ChunkCollection
         FieldSpec.Keyword(IndexFields.SourceUrl),
         FieldSpec.Boolean(IndexFields.IsManual),
         FieldSpec.Keyword(IndexFields.ChunkId),
+        FieldSpec.DateTime(IndexFields.UpdatedAt),
+        FieldSpec.DenseVector(IndexFields.Vector, dimensions),
+    ]);
+}
+
+/// <summary>
+/// The collection of memory records for one vector dimension (design document 06, section 17): a memory's raw messages and
+/// the items extracted from them, each in the scope of its memory, whose id stands as the dataset. The kind is the type of
+/// memory (raw, semantic, episodic or procedural).
+/// </summary>
+public static class MemoryCollection
+{
+    /// <summary>The description of <see cref="CollectionName.Memory"/> for vectors of the given number of dimensions.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The number of dimensions is not positive.</exception>
+    public static CollectionSpec Spec(int dimensions) => new(CollectionName.Memory(dimensions),
+    [
+        FieldSpec.Keyword(IndexFields.Kind),
+        FieldSpec.Text(IndexFields.Text),
+        FieldSpec.Keyword(IndexFields.EndUser),
+        FieldSpec.Keyword(IndexFields.AgentId),
+        FieldSpec.Keyword(IndexFields.SessionId),
+        FieldSpec.DateTime(IndexFields.At),
+        FieldSpec.DateTime(IndexFields.ValidFrom),
+        FieldSpec.DateTime(IndexFields.ValidTo),
+        FieldSpec.Boolean(IndexFields.Forgotten),
+        FieldSpec.Boolean(IndexFields.Available),
+        FieldSpec.Keyword(IndexFields.Language),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
         FieldSpec.DenseVector(IndexFields.Vector, dimensions),
     ]);

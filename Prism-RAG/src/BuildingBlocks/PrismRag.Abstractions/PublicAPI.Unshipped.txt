@@ -3313,3 +3313,12 @@ static PrismRag.Abstractions.Documents.NavigatedDocument.operator !=(PrismRag.Ab
 static PrismRag.Abstractions.Documents.NavigatedDocument.operator ==(PrismRag.Abstractions.Documents.NavigatedDocument? left, PrismRag.Abstractions.Documents.NavigatedDocument? right) -> bool
 static PrismRag.Abstractions.Documents.StructureSection.operator !=(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
 static PrismRag.Abstractions.Documents.StructureSection.operator ==(PrismRag.Abstractions.Documents.StructureSection? left, PrismRag.Abstractions.Documents.StructureSection? right) -> bool
+PrismRag.Abstractions.Search.MemoryCollection
+const PrismRag.Abstractions.Search.IndexFields.AgentId = "agent_id" -> string!
+const PrismRag.Abstractions.Search.IndexFields.At = "at" -> string!
+const PrismRag.Abstractions.Search.IndexFields.EndUser = "end_user" -> string!
+const PrismRag.Abstractions.Search.IndexFields.Forgotten = "forgotten" -> string!
+const PrismRag.Abstractions.Search.IndexFields.SessionId = "session_id" -> string!
+const PrismRag.Abstractions.Search.IndexFields.ValidFrom = "valid_from" -> string!
+const PrismRag.Abstractions.Search.IndexFields.ValidTo = "valid_to" -> string!
+static PrismRag.Abstractions.Search.MemoryCollection.Spec(int dimensions) -> PrismRag.Abstractions.Search.CollectionSpec!

@@ -213,7 +213,7 @@ public interface IContextProviderFactory
 
 `ContextProviderActivationContext` gives `Workspace`, `User`, `Settings` (`JsonElement?`, the provider's settings on this agent) and `Services` (the run's services, for the provider's own dependencies).
 
-The platform's own providers are built into `PrismRag.AI` and the modules rather than registered as plugins: `KnowledgeContextProvider` (retrieval with citations, WP-4.8, R1), `MemoryContextProvider` (WP-7.8, R4), `AttachmentContextProvider` and `VariableContextProvider` (design 04 §3.2). The framework's `CompactionProvider`, `TodoProvider` and `AgentSkillsProvider` are used unchanged. How the agent factory will discover plugin-supplied factories and how an agent definition selects one by `Id` is not yet set out in a work package; treat this port as the least settled of the three.
+The platform's own providers are built into `PrismRag.AI` and the modules rather than registered as plugins: `KnowledgeContextProvider` (retrieval with citations, WP-4.8, R1), `MemoryContextProvider` (WP-7.8, R4, built), `AttachmentContextProvider` and `VariableContextProvider` (design 04 §3.2). The framework's `CompactionProvider`, `TodoProvider` and `AgentSkillsProvider` are used unchanged. How the agent factory will discover plugin-supplied factories and how an agent definition selects one by `Id` is not yet set out in a work package; treat this port as the least settled of the three.
 
 ## The workflow host port
 

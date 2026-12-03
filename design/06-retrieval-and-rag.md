@@ -38,7 +38,7 @@ public sealed class RetrievalContext
 }
 ```
 
-`IRetrievalService.RetrieveAsync(request)` is the only entry point; chat, agent nodes, tools, the MCP server, the external retrieval API and retrieval testing all call it. An architecture test holds it: no product assembly but the Retrieval module calls `ISearchIndex.SearchAsync`.
+`IRetrievalService.RetrieveAsync(request)` is the only entry point; chat, agent nodes, tools, the MCP server, the external retrieval API and retrieval testing all call it. An architecture test holds it: no product assembly but the Retrieval module calls `ISearchIndex.SearchAsync`, save the Memory module, which searches its own `memory_d{n}` collections and nothing else (section 17).
 
 The sketch is the module's view. A plugin step sees the stable `RetrievalContext` of `PrismRag.Abstractions.Retrieval` (workspace, question, scope, working query, filter, query vector, candidates and items); the module keeps the rest of the state of one retrieval (the request, the analysed query, the ranked results and the page) in a `RetrievalRun` under one key of the items. The built-in steps are scoped services of the module, a plugin's steps are its `IRetrievalStep` singletons, and a plugin step in the same slot as a built-in step runs after it.
 

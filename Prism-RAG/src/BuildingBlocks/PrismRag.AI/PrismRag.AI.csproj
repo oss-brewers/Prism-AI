@@ -22,6 +22,7 @@
     <ProjectReference Include="../PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
     <ProjectReference Include="../PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
+    <ProjectReference Include="../../Modules/Memory/PrismRag.Memory.Contracts/PrismRag.Memory.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

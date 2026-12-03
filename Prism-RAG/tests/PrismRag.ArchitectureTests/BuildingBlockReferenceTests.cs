@@ -19,7 +19,7 @@ public class BuildingBlockReferenceTests
         { "PrismRag.Plugins.Sdk", ["PrismRag.SharedKernel", "PrismRag.Abstractions", "PrismRag.Abstractions.Agents"] },
         {
             "PrismRag.AI",
-            ["PrismRag.SharedKernel", "PrismRag.Abstractions", "PrismRag.Abstractions.Agents", "PrismRag.Infrastructure", "PrismRag.Models.Contracts", "PrismRag.Retrieval.Contracts"]
+            ["PrismRag.SharedKernel", "PrismRag.Abstractions", "PrismRag.Abstractions.Agents", "PrismRag.Infrastructure", "PrismRag.Models.Contracts", "PrismRag.Retrieval.Contracts", "PrismRag.Memory.Contracts"]
         },
         { "PrismRag.ServiceDefaults", [] },
     };

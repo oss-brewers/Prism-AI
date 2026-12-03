@@ -11,6 +11,7 @@ using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
+using PrismRag.Memory;
 using PrismRag.Models;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
@@ -47,6 +48,7 @@ internal static partial class ApiHost
         builder.Services.AddConversationsModule();
         builder.Services.AddAgentsModule(builder.Configuration);
         builder.Services.AddCompilationModule(builder.Configuration);
+        builder.Services.AddMemoryModule(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.

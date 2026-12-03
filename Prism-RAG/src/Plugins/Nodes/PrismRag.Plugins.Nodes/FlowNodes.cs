@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.AI.Canvas;
+using PrismRag.Memory.Contracts;
 using ValidationIssue = PrismRag.Abstractions.Common.ValidationIssue;
 
 namespace PrismRag.Plugins.Nodes;
@@ -103,6 +104,7 @@ public sealed class BeginNodeFactory() : FlowNodeFactory(new NodeDescriptor
             {
                 ["query"] = JsonSerializer.SerializeToElement(input.Query ?? string.Empty),
                 ["user_id"] = JsonSerializer.SerializeToElement(input.UserId ?? string.Empty),
+                ["session_id"] = JsonSerializer.SerializeToElement(input.Session?.ToString() ?? string.Empty),
                 ["conversation_turns"] = JsonSerializer.SerializeToElement(input.ConversationTurns),
                 ["files"] = files,
                 ["history"] = JsonSerializer.SerializeToElement(input.History.Select(message => new { role = message.Role, content = message.Content })),
@@ -137,7 +139,8 @@ public sealed class BeginNodeFactory() : FlowNodeFactory(new NodeDescriptor
 
 /// <summary>
 /// Message (FR-AGT-013): renders its text and streams it as the answer's content, in pieces; hands the run's caller the
-/// files it names; writes the text as <c>text</c>. Saving the message to a memory arrives with the memories of Phase 7.
+/// files it names; writes the text as <c>text</c>. With <c>saveToMemory</c> it writes the exchange (the run's query and the
+/// text) to the memories it names, tagged with the run's end user, agent and session (FR-MEM-006).
 /// </summary>
 public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
 {
@@ -151,7 +154,8 @@ public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
           "attachments":{"type":"array","title":"Files","items":{"type":"object","properties":{
             "name":{"type":"string"},"mediaType":{"type":"string"},"blobKey":{"type":"string"},"sizeBytes":{"type":"integer"}},
             "required":["name","blobKey"]}},
-          "saveToMemory":{"type":"boolean","title":"Save to memory"}
+          "saveToMemory":{"type":"boolean","title":"Save to memory"},
+          "memories":{"type":"array","title":"Memories","items":{"type":"string"},"x-prismrag-resource":"memory"}
         },"required":["text"]}
         """),
     Outputs = [new NodePort(CanvasEdge.DefaultPort, "message")],
@@ -161,6 +165,20 @@ public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
 {
     /// <summary>The longest piece of text one content event carries.</summary>
     public const int PieceLength = 64;
+
+    /// <inheritdoc />
+    public override ValidationOutcome Validate(NodeDefinition node, GraphValidationContext graph)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (MemoryCalls.MemoriesProblem(node.Config, "memories") is { } problem)
+        {
+            return ValidationOutcome.Invalid([new ValidationIssue("memories", problem)]);
+        }
+
+        return node.Config.ValueKind == JsonValueKind.Object && node.Config.TryGetProperty("saveToMemory", out var save) && save.ValueKind == JsonValueKind.True && ModelCalls.Texts(node.Config, "memories").Count == 0
+            ? ValidationOutcome.Invalid([new ValidationIssue("memories", "Choose the memories to save the message to.")])
+            : ValidationOutcome.Valid;
+    }
 
     /// <inheritdoc />
     protected override NodeExecutor Create(string executorId, NodeDefinition node, IServiceProvider services) => new Executor(executorId, node, services);
@@ -188,6 +206,8 @@ public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
 
     private sealed class Executor(string executorId, NodeDefinition node, IServiceProvider services) : NodeExecutor(executorId, node, services)
     {
+        private readonly IServiceProvider _services = services;
+
         protected override async ValueTask<NodeResult> ExecuteAsync(NodeExecution execution, CancellationToken cancellationToken)
         {
             var text = execution.Inputs.TryGetProperty("text", out var value) ? value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText() : string.Empty;
@@ -203,6 +223,21 @@ public sealed class MessageNodeFactory() : FlowNodeFactory(new NodeDescriptor
                     var size = file.TryGetProperty("sizeBytes", out var bytes) && bytes.ValueKind == JsonValueKind.Number ? bytes.GetInt64() : 0;
                     await execution.Context.AddEventAsync(new NodeAttachmentEvent(NodeId, Text(file, "name")!, Text(file, "mediaType") ?? "application/octet-stream", Text(file, "blobKey")!, size), cancellationToken).ConfigureAwait(false);
                 }
+            }
+
+            if (ModelCalls.Flag(execution.Inputs, "saveToMemory", false) && MemoryCalls.Memories(execution.Inputs, "memories") is { Count: > 0 } memories && !string.IsNullOrWhiteSpace(text))
+            {
+                var (endUser, agent, session) = await MemoryCalls.IdentityAsync(execution, cancellationToken).ConfigureAwait(false);
+                var query = await execution.Variables.GetAsync(VariableScopes.System, "query", cancellationToken).ConfigureAwait(false) is { ValueKind: JsonValueKind.String } asked ? asked.GetString() : null;
+                var exchange = new List<MemoryMessageInput>();
+                if (!string.IsNullOrWhiteSpace(query))
+                {
+                    exchange.Add(new MemoryMessageInput(MemoryRoles.User, query) { EndUser = endUser, AgentId = agent, SessionId = session });
+                }
+
+                exchange.Add(new MemoryMessageInput(MemoryRoles.Assistant, text) { EndUser = endUser, AgentId = agent, SessionId = session });
+                await using var scope = ModelCalls.Scope(_services);
+                await MemoryCalls.WriteAsync(MemoryCalls.Service(scope.ServiceProvider), memories, exchange, cancellationToken).ConfigureAwait(false);
             }
 
             return NodeResult.WithOutputs(new { text });

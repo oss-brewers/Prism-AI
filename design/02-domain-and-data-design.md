@@ -191,9 +191,9 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 
 | Table | Key columns |
 |---|---|
-| `memories` ws | `owner_user_id`, `name`, `description`, `avatar_blob`, `embedding_model`, `embedding_dimensions`, `chat_model`, `types` text[], `size_limit_bytes`, `size_bytes`, `forgetting_policy`, `extraction` jsonb, `isolation` (shared, per_user), `sharing_scope` |
-| `memory_messages` ws | `memory_id`, `seq`, `agent_id`, `session_id`, `end_user`, `role`, `content`, `at`, `extracted_at`, `size_bytes` |
-| `memory_items` ws | `memory_id`, `type` (semantic, episodic, procedural), `content`, `source_message_ids`, `end_user`, `valid_from`, `valid_to`, `forgotten_at`, `size_bytes` |
+| `memories` ws | `owner_user_id`, `name`, `description`, `avatar_blob` (not built yet), `embedding_model`, `embedding_dimensions`, `chat_model`, `types` text[], `size_limit_bytes`, `size_bytes`, `forgetting_policy`, `extraction` jsonb, `isolation` (shared, per_user), `sharing_scope`, `last_seq`, `locked` (it ever held messages, which fixes its embedding model and types) |
+| `memory_messages` ws | `memory_id`, `seq`, `agent_id`, `session_id`, `end_user`, `role`, `content`, `at`, `extracted_at`, `indexed_at`, `size_bytes` |
+| `memory_items` ws | `memory_id`, `type` (semantic, episodic, procedural), `content`, `source_message_ids`, `end_user`, `agent_id`, `session_id`, `at`, `valid_from`, `valid_to`, `forgotten_at`, `indexed_at`, `size_bytes` |
 | `data_sources` ws | `connector_id`, `name`, `config` jsonb, `secret_ref`, `status`, `oauth_state` jsonb |
 | `data_source_links` ws | `data_source_id`, `dataset_id`, `scope` jsonb, `schedule` (cron or interval), `prune_schedule`, `auto_parse`, `status`, `next_sync_at`, `cursor` jsonb |
 | `sync_runs` ws | `link_id`, `kind` (sync, prune, rebuild), `status`, `counters` jsonb, `checkpoint` jsonb, `error`, `started_at`, `finished_at` |

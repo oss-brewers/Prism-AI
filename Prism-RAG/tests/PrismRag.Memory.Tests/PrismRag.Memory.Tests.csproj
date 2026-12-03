@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Memory module (WP-7.8): the memory's rules and the forgetting policy (Unit); the extraction with a scripted
+    model and the search, on PostgreSQL in a container with the in-memory search store (Component); the memory routes and
+    their permissions through the API host (Component); and an agent that learns a preference in one session and uses it
+    in the next, with the real nodes and a scripted model (E2E).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
+  </ItemGroup>
+
+</Project>

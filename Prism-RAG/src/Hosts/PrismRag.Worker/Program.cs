@@ -7,6 +7,7 @@ using PrismRag.Identity;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
+using PrismRag.Memory;
 using PrismRag.Models;
 using PrismRag.Platform;
 using PrismRag.Retrieval;
@@ -34,6 +35,7 @@ builder.Services.AddRetrievalModule(builder.Configuration);
 builder.Services.AddConversationsModule();
 builder.Services.AddAgentsModule(builder.Configuration);
 builder.Services.AddCompilationModule(builder.Configuration);
+builder.Services.AddMemoryModule(builder.Configuration);
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

@@ -2979,6 +2979,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListMemories"];
+        put?: never;
+        post: operations["CreateMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMemory"];
+        put: operations["UpdateMemory"];
+        post?: never;
+        delete: operations["DeleteMemory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListMemoryMessages"];
+        put?: never;
+        post: operations["WriteMemoryMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListMemoryItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/items/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SearchMemoryItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteMemoryItem"];
+        options?: never;
+        head?: never;
+        patch: operations["UpdateMemoryItem"];
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/items/{itemId}/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ForgetMemoryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memoryId}/items/{itemId}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMemoryItemSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5183,6 +5311,291 @@ export interface components {
              */
             joinedAt: string;
         };
+        /** @description A memory. */
+        MemoryDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description: null | string;
+            /** @description The embedding model. */
+            embeddingModel: string;
+            /** @description The chat model of the extraction; null for the workspace's default. */
+            chatModel: null | string;
+            /** @description The types it keeps, raw first. */
+            types: string[];
+            /**
+             * Format: int64
+             * @description How many bytes it holds before the oldest are forgotten.
+             */
+            sizeLimitBytes: number | string;
+            /**
+             * Format: int64
+             * @description How many it holds.
+             */
+            sizeBytes: number | string;
+            /** @description How it makes room: `fifo`, the oldest first. */
+            forgettingPolicy: string;
+            /** @description `shared` or `per_user`. */
+            isolation: string;
+            /** @description How items are extracted. */
+            extraction: components["schemas"]["MemoryExtractionDto"];
+            /** @description `private` or `workspace`. */
+            sharingScope: string;
+            /** @description Who created it. */
+            ownerUserId: string;
+            /** @description Whether it holds messages, which fixes its embedding model and types. */
+            locked: boolean;
+            /**
+             * Format: int64
+             * @description How many raw messages it holds.
+             */
+            messages: number | string;
+            /**
+             * Format: int64
+             * @description How many items it holds.
+             */
+            items: number | string;
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When its settings last changed.
+             */
+            updatedAt: string;
+        };
+        /** @description How a memory's items are extracted. */
+        MemoryExtractionDto: {
+            /**
+             * Format: double
+             * @description The sampling temperature.
+             */
+            temperature: number | string;
+            /** @description The prompts of each extracted type, by type. */
+            prompts: {
+                [key: string]: components["schemas"]["MemoryPromptDto"];
+            };
+        };
+        /** @description How items are extracted (FR-MEM-005). */
+        MemoryExtractionRequest: {
+            /**
+             * Format: double
+             * @description The sampling temperature, from 0 to 1; 0 when left out.
+             */
+            temperature?: null | number | string;
+            /** @description The prompts of each extracted type that differ from its defaults. */
+            prompts?: null | {
+                [key: string]: components["schemas"]["MemoryPromptRequest"];
+            };
+        };
+        /** @description An item of a memory (FR-MEM-008). */
+        MemoryItemDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /** @description `semantic`, `episodic` or `procedural`. */
+            type: string;
+            /** @description What it says. */
+            content: string;
+            /** @description The messages it was extracted from. */
+            sourceMessageIds: string[];
+            /** @description The end user it is about. */
+            endUser: null | string;
+            /** @description The agent whose run it came from. */
+            agentId: null | string;
+            /** @description The session it came from. */
+            sessionId: null | string;
+            /**
+             * Format: date-time
+             * @description When what it says happened or was said.
+             */
+            at: string;
+            /**
+             * Format: date-time
+             * @description From when it holds.
+             */
+            validFrom: null | string;
+            /**
+             * Format: date-time
+             * @description Until when it holds.
+             */
+            validTo: null | string;
+            /** @description Whether it was forgotten, which keeps it out of every search. */
+            forgotten: boolean;
+            /**
+             * Format: int32
+             * @description How many bytes it counts for.
+             */
+            sizeBytes: number | string;
+            /**
+             * Format: date-time
+             * @description When it was extracted.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When it last changed.
+             */
+            updatedAt: string;
+            /**
+             * Format: double
+             * @description How well it matched a search; null in a list.
+             */
+            score?: null | number | string;
+        };
+        /** @description Where an item came from: the messages it was extracted from that the memory still holds. */
+        MemoryItemSourceDto: {
+            item: components["schemas"]["MemoryItemDto"];
+            /** @description Its source messages, in order. */
+            messages: components["schemas"]["MemoryMessageDto"][];
+            /**
+             * Format: int32
+             * @description How many of them were forgotten since.
+             */
+            missing: number | string;
+        };
+        /** @description A raw message of a memory. */
+        MemoryMessageDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /**
+             * Format: int64
+             * @description Its place among the memory's messages, from 1.
+             */
+            seq: number | string;
+            /** @description Who said it. */
+            role: string;
+            /** @description What was said. */
+            content: string;
+            /** @description The agent whose run said or heard it. */
+            agentId: null | string;
+            /** @description The session it was said in. */
+            sessionId: null | string;
+            /** @description The end user it is about. */
+            endUser: null | string;
+            /**
+             * Format: date-time
+             * @description When it was said.
+             */
+            at: string;
+            /**
+             * Format: date-time
+             * @description When its items were extracted; null while they wait.
+             */
+            extractedAt: null | string;
+            /**
+             * Format: int32
+             * @description How many bytes it counts for.
+             */
+            sizeBytes: number | string;
+        };
+        /** @description A message to write to a memory (FR-MEM-006). */
+        MemoryMessageInput: {
+            /** @description `user` or `assistant`. */
+            role: string;
+            /** @description What was said. */
+            content: string;
+            /** @description The agent whose run said or heard it. */
+            agentId?: null | string;
+            /** @description The session it was said in. */
+            sessionId?: null | string;
+            /** @description The end user it is about. */
+            endUser?: null | string;
+            /**
+             * Format: date-time
+             * @description When it was said; now when left out.
+             */
+            at?: null | string;
+        };
+        /** @description The prompts the extraction of one type uses. */
+        MemoryPromptDto: {
+            /** @description What the model is told it does. */
+            systemPrompt: string;
+            /** @description The request with the messages. */
+            userPrompt: string;
+            /** @description Whether they differ from the type's defaults. */
+            custom: boolean;
+        };
+        /** @description The prompts of the extraction of one type; a prompt left out is the type's default. */
+        MemoryPromptRequest: {
+            /** @description What the model is told it does. */
+            systemPrompt?: null | string;
+            /** @description The request with the messages, at `{messages}`. */
+            userPrompt?: null | string;
+        };
+        /** @description A memory as it is created or replaced (FR-MEM-001). */
+        MemoryRequest: {
+            /** @description Its name. */
+            name: string;
+            /** @description What it is for. */
+            description?: null | string;
+            /** @description The embedding model, as `model@instance@provider`; the workspace's default when left out. */
+            embeddingModel?: null | string;
+            /** @description The chat model of the extraction; the workspace's default when left out. */
+            chatModel?: null | string;
+            /** @description The types it keeps; raw and semantic when left out. Raw is always among them. */
+            types?: null | string[];
+            /**
+             * Format: int64
+             * @description How many bytes it holds before the oldest are forgotten; the largest allowed when left out.
+             */
+            sizeLimitBytes?: null | number | string;
+            /** @description `shared`, the default, or `per_user`. */
+            isolation?: null | string;
+            extraction?: null | components["schemas"]["MemoryExtractionRequest"];
+            /** @description `private`, the default, or `workspace`. */
+            sharingScope?: null | string;
+        };
+        /** @description A search of a memory's items from the API. */
+        MemorySearchRequest: {
+            /** @description What to look for. */
+            query: string;
+            /** @description The types to search; every type the memory keeps when left out. */
+            types?: null | string[];
+            /** @description Only what this agent's runs wrote. */
+            agentId?: null | string;
+            /** @description Only what was written in this session. */
+            sessionId?: null | string;
+            /** @description Only what is about this end user. */
+            endUser?: null | string;
+            /**
+             * Format: date-time
+             * @description Only what happened at or after this.
+             */
+            from?: null | string;
+            /**
+             * Format: date-time
+             * @description Only what happened at or before this.
+             */
+            to?: null | string;
+            /**
+             * Format: int32
+             * @description How many to return, 1 to 50; 5 when left out.
+             */
+            topN?: null | number | string;
+        };
+        /** @description Messages written: they are kept at once, and their items are extracted in the background. */
+        MemoryWriteReceipt: {
+            /**
+             * Format: uuid
+             * @description The memory.
+             */
+            memory: string;
+            /** @description The ids of the messages, in order. */
+            messages: string[];
+        };
         /** @description A message of a conversation (FR-CHAT-015). */
         MessageDto: {
             /**
@@ -5584,6 +5997,30 @@ export interface components {
         PageOfIngestionRunDto: {
             /** @description The items. */
             items: components["schemas"]["IngestionRunDto"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfMemoryItemDto: {
+            /** @description The items. */
+            items: components["schemas"]["MemoryItemDto"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfMemoryMessageDto: {
+            /** @description The items. */
+            items: components["schemas"]["MemoryMessageDto"][];
             /** @description The cursor of the next page; null on the last. */
             nextCursor: null | string;
             /**
@@ -6876,6 +7313,13 @@ export interface components {
                 [key: string]: components["schemas"]["McpToolSettingsDto"];
             };
         };
+        /** @description A person's edit of an item: a field left out is kept. */
+        UpdateMemoryItemRequest: {
+            /** @description What it says now. */
+            content?: null | string;
+            /** @description True to forget it, false to recall it again. */
+            forgotten?: null | boolean;
+        };
         /** @description A change of a pipeline's name, description or sharing scope; what is null stays. */
         UpdatePipelineRequest: {
             /** @description A new name. */
@@ -7250,6 +7694,11 @@ export interface components {
              * @description When it was created.
              */
             createdAt: string;
+        };
+        /** @description Messages to write to a memory. */
+        WriteMemoryRequest: {
+            /** @description The messages, in the order they were said. */
+            messages: components["schemas"]["MemoryMessageInput"][];
         };
     };
     responses: never;
@@ -24861,6 +25310,913 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListMemories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListMemoryMessages: {
+        parameters: {
+            query?: {
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfMemoryMessageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    WriteMemoryMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteMemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryWriteReceipt"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListMemoryItems: {
+        parameters: {
+            query?: {
+                type?: string;
+                forgotten?: boolean;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfMemoryItemDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SearchMemoryItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemorySearchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItemDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteMemoryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateMemoryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemoryItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItemDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ForgetMemoryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItemDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetMemoryItemSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItemSourceDto"];
                 };
             };
             /** @description Bad Request */

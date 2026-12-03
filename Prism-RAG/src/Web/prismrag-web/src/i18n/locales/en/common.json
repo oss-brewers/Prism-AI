@@ -21,6 +21,7 @@
     "datasets": "Datasets",
     "chat": "Chat",
     "agents": "Agents",
+    "memories": "Memories",
     "status": "System status",
     "files": "Files"
   },

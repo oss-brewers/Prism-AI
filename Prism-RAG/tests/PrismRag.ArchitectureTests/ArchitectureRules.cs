@@ -259,12 +259,13 @@ internal static class ArchitectureRules
     /// <summary>
     /// The methods outside the Retrieval module that search the index (WP-4.3), read from their IL: every consumer
     /// obtains results through IRetrievalService, so that scope, permissions, the generation guard and ranking apply to
-    /// every search. A store implements the search, which is not a call of it.
+    /// every search. A store implements the search, which is not a call of it. The Memory module searches its own memory
+    /// collections, which hold no chunks (design document 06, section 17; WP-7.8).
     /// </summary>
     public static IReadOnlyList<string> IndexSearchCallers(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
-        if (assembly.GetName().Name == "PrismRag.Retrieval")
+        if (assembly.GetName().Name is "PrismRag.Retrieval" or "PrismRag.Memory")
         {
             return [];
         }
