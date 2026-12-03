@@ -34,42 +34,6 @@ public static class AgenticToolNames
     public const string Script = "run_script";
 }
 
-/// <summary>
-/// The opaque handles the tools show a model instead of identifiers: <c>d1</c>, <c>d2</c>… for documents, and for chunks
-/// the numbers of the run's citation registry, which are also what the model cites.
-/// </summary>
-public sealed class AgenticHandles
-{
-    private readonly Lock _gate = new();
-    private readonly Dictionary<DocumentId, string> _handles = [];
-    private readonly Dictionary<string, DocumentId> _documents = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>The handle of a document, given the first time it is asked for.</summary>
-    public string Of(DocumentId document)
-    {
-        lock (_gate)
-        {
-            if (!_handles.TryGetValue(document, out var handle))
-            {
-                handle = $"d{(_handles.Count + 1).ToString(CultureInfo.InvariantCulture)}";
-                _handles[document] = handle;
-                _documents[handle] = document;
-            }
-
-            return handle;
-        }
-    }
-
-    /// <summary>The document a handle names, or null when no tool gave it.</summary>
-    public DocumentId? Find(string? handle)
-    {
-        lock (_gate)
-        {
-            return handle is not null && _documents.TryGetValue(handle.Trim(), out var document) ? document : null;
-        }
-    }
-}
-
 /// <summary>A condition on document metadata, as a model gives it to <c>search_metadata</c>.</summary>
 /// <param name="Key">The metadata field.</param>
 /// <param name="Operator">One of <c>=</c>, <c>≠</c>, <c>&gt;</c>, <c>&lt;</c>, <c>≥</c>, <c>≤</c>, <c>contains</c>, <c>not contains</c>, <c>start with</c>, <c>end with</c>, <c>empty</c>, <c>not empty</c>.</param>
@@ -110,7 +74,7 @@ public static class ToolOutputFormatter
         ArgumentNullException.ThrowIfNull(handles);
         ArgumentNullException.ThrowIfNull(notes);
         var text = new StringBuilder();
-        text.Append(CultureInfo.InvariantCulture, $"{Name(listing.DocumentName)} (doc {handles.Of(listing.Document)}): doc_chunks_total {listing.Total}; {listing.Chunks.Count} shown in reading order.\n");
+        text.Append(CultureInfo.InvariantCulture, $"{Name(listing.DocumentName)} (doc {handles.Of(listing.Document, listing.DocumentName)}): doc_chunks_total {listing.Total}; {listing.Chunks.Count} shown in reading order.\n");
         foreach (var note in notes)
         {
             text.Append(note).Append('\n');
@@ -138,7 +102,7 @@ public static class ToolOutputFormatter
         text.Append(CultureInfo.InvariantCulture, $"{documents.Count} document{(documents.Count == 1 ? string.Empty : "s")} match; pass their handles as doc_scope or doc_id:\n");
         foreach (var document in documents)
         {
-            text.Append(CultureInfo.InvariantCulture, $"doc {handles.Of(document.Document)}: {Name(document.Name)}\n");
+            text.Append(CultureInfo.InvariantCulture, $"doc {handles.Of(document.Document, document.Name)}: {Name(document.Name)}\n");
         }
 
         return text.ToString().TrimEnd();
@@ -152,7 +116,7 @@ public static class ToolOutputFormatter
             1 => $" · p. {hit.Chunk.Pages[0].ToString(CultureInfo.InvariantCulture)}",
             _ => $" · pp. {hit.Chunk.Pages.Min().ToString(CultureInfo.InvariantCulture)}–{hit.Chunk.Pages.Max().ToString(CultureInfo.InvariantCulture)}",
         };
-        return $"[ref={source.Id.ToString(CultureInfo.InvariantCulture)}] {Name(hit.Chunk.DocumentName)} · doc {handles.Of(hit.Chunk.Document)}{pages} · chunk {(hit.Ordinal + 1).ToString(CultureInfo.InvariantCulture)}";
+        return $"[ref={source.Id.ToString(CultureInfo.InvariantCulture)}] {Name(hit.Chunk.DocumentName)} · doc {handles.Of(hit.Chunk.Document, hit.Chunk.DocumentName)}{pages} · chunk {(hit.Ordinal + 1).ToString(CultureInfo.InvariantCulture)}";
     }
 
     private static string Name(string name) => string.IsNullOrWhiteSpace(name) ? "Untitled document" : name;

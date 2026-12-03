@@ -78,6 +78,8 @@ internal sealed class AssistantConfiguration : IEntityTypeConfiguration<Assistan
         builder.Property(assistant => assistant.Variables).AsJson();
         builder.Property(assistant => assistant.Retrieval).AsJson();
         builder.Property(assistant => assistant.Features).AsJson();
+        builder.Property(assistant => assistant.Agentic).AsJson();
+        builder.Property(assistant => assistant.AgenticTemplate).HasMaxLength(PrismRag.AI.Agents.AgenticTemplate.MaximumLength);
         builder.Property(assistant => assistant.AvatarBlob).HasMaxLength(1024);
 
         // An assistant is private to its creator (FR-ID-023): every list is the creator's, the newest first.

@@ -140,7 +140,7 @@ The answer text is stored without markers, with citations as a separate structur
 
 ## Agentic retrieval
 
-*Designed — WP-7.1, WP-7.2 (release R4).*
+*Available — WP-7.1 and WP-7.2 (in progress); the navigation tools arrive with WP-7.7, web search in chat with WP-7.11.*
 
 For questions that need investigation — "How did the warranty terms change between the 2023 and 2025 contracts?" — choose **Agentic** mode in chat (FR-CHAT-011). A retrieval agent plans, searches, reads and only then answers (FR-RET-050). Progress lines appear as it works ("searching", "reading the 2023 contract"), without internal identifiers (FR-RET-053). Every corpus- or web-backed statement is cited; when evidence is missing, the answer says so and reports what was searched (FR-RET-054).
 
@@ -153,7 +153,11 @@ For questions that need investigation — "How did the warranty terms change bet
 | High | 16 | 40 | 400 k | 6 min |
 | Ultra | 32 | 100 | 1.2 M | 15 min |
 
-Reaching a limit makes the agent answer from what it has rather than fail. The agent's instructions are editable per assistant and can be reset to the shipped template (FR-RET-052).
+Reaching a limit makes the agent answer from what it has rather than fail: its last call goes without tools and with the instruction to answer now. An assistant has a default effort level (its settings, **Agentic mode**), and a question may name another.
+
+The agent's instructions are editable per assistant and can be reset to the shipped template (FR-RET-052): in the assistant's settings, or through `GET`, `PUT` and `DELETE /api/v1/assistants/{id}/agentic-template`. An assistant may also name its own model for the agentic mode (`agentic.model`); its chat model is used otherwise.
+
+The answer arrives once the investigation is over, after the progress lines; text the model writes between its searches is not part of it. Its citations are the markers it wrote, checked against the passages its tools returned: a marker of anything else is dropped. The agentic mode needs an assistant with datasets.
 
 Its tools: pattern search over chunks, keyword-only search, semantic-only search, metadata search, deep read of chunks with their neighbours, navigation over compiled trees and document structure with claims, optional web search, a planning scratchpad, a to-do list, and a sandboxed script tool with no corpus or network access.
 

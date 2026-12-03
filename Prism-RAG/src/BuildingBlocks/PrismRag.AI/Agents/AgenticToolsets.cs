@@ -16,6 +16,9 @@ public sealed record AgenticToolsetRequest(IReadOnlyList<DatasetId> Datasets, Ru
 
     /// <summary>The web search tool, given only when web search is enabled for the turn.</summary>
     public AITool? WebSearch { get; init; }
+
+    /// <summary>The handles the tools show documents by, which progress reads names from.</summary>
+    public AgenticHandles Handles { get; init; } = new();
 }
 
 /// <summary>Makes the tools of an agentic retrieval: those the search store and the datasets allow.</summary>

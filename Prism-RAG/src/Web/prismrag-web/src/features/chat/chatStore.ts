@@ -38,6 +38,8 @@ export interface AnswerRun {
   readonly references: readonly SourceRef[];
   readonly usage: RunUsage | undefined;
   readonly retrieval: RunRetrieval | undefined;
+  /** The steps of an agentic answer, in a person's words, as the `progress` events give them (FR-RET-053). */
+  readonly progress: readonly string[];
   readonly finishReason: string | null | undefined;
   readonly status: RunStatus;
   readonly error: { readonly code: string; readonly detail: string } | undefined;
@@ -73,6 +75,7 @@ export function newRun(key: string, question: string, replaceLast: boolean): Ans
     references: [],
     usage: undefined,
     retrieval: undefined,
+    progress: [],
     finishReason: undefined,
     status: 'streaming',
     error: undefined,
@@ -114,6 +117,8 @@ export function reduce(run: AnswerRun, event: ServerEvent<CompletionEvent>): Ans
           documents: (data.documents ?? []).map((document) => ({ document: document.document, name: document.name })),
         },
       };
+    case 'progress':
+      return data.text ? { ...next, progress: [...run.progress, data.text] } : next;
     case 'reasoning.delta':
       return { ...next, reasoning: run.reasoning + (data.text ?? '') };
     case 'content.delta': {

@@ -205,7 +205,7 @@ public sealed class AgenticToolsetBuilder(IChunkReader reader, IEnumerable<IAgen
     {
         ArgumentNullException.ThrowIfNull(request);
         var modes = reader.Modes;
-        var tools = new List<AITool>(new AgenticTools(reader, request.Datasets, request.Documents, request.Sources, new AgenticHandles())
+        var tools = new List<AITool>(new AgenticTools(reader, request.Datasets, request.Documents, request.Sources, request.Handles)
             .Create(keyword: (modes & ChunkSearchModes.Keyword) != 0, semantic: (modes & ChunkSearchModes.Semantic) != 0));
         if (request.HasArtifacts)
         {

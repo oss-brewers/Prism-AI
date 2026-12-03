@@ -38,6 +38,12 @@ public static class ConversationsModule
 
         // The completions (WP-4.8): the agent factory, the answers being given, and their routes.
         services.TryAddSingleton<AgentFactory>();
+
+        // The agentic mode (FR-RET-050) needs the agentic tools, which the retrieval tools plugin registers; without
+        // them the builder resolves to nothing and the mode is refused.
+        services.TryAddScoped(provider => provider.GetService<IAgenticToolsetBuilder>() is { } toolsets
+            ? new AgenticRetrievalAgentBuilder(provider.GetRequiredService<AgentFactory>(), toolsets, provider.GetService<TimeProvider>() ?? TimeProvider.System, provider.GetService<Microsoft.Extensions.Logging.ILoggerFactory>())
+            : null!);
         services.AddOptions<CompletionOptions>().BindConfiguration(CompletionOptions.Section)
             .Validate(options => options.Heartbeat > TimeSpan.Zero && options.DisconnectGrace >= TimeSpan.Zero && options.Retention >= TimeSpan.Zero && options.DefaultContextWindow > 0, $"{CompletionOptions.Section}: the heartbeat and the context window are more than zero, the grace period and the retention not negative.")
             .ValidateOnStart();

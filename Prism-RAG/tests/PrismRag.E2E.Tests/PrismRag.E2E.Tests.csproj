@@ -40,6 +40,10 @@
     <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
+    <!-- Journey J6: two contracts ingested and investigated in the agentic mode. -->
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
   </ItemGroup>
 
 </Project>

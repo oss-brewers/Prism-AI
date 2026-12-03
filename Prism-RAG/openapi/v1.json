@@ -12576,6 +12576,252 @@
         }
       }
     },
+    "/api/v1/assistants/{assistantId}/agentic-template": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "GetAgenticTemplate",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgenticTemplateDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "SetAgenticTemplate",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgenticTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgenticTemplateDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "ResetAgenticTemplate",
+        "parameters": [
+          {
+            "name": "assistantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgenticTemplateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assistants/{assistantId}/conversations": {
       "get": {
         "tags": [
@@ -20660,6 +20906,57 @@
         "additionalProperties": false,
         "description": "What an export names that another workspace must provide: models, datasets, tools and credentials, by name."
       },
+      "AgenticSettings": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The model that investigates and answers, \u0060model@instance@provider\u0060; the assistant\u0027s chat model when not given."
+          },
+          "effort": {
+            "type": "string",
+            "description": "The effort level of a message that names none: \u0060low\u0060, \u0060medium\u0060, \u0060high\u0060 or \u0060ultra\u0060."
+          }
+        },
+        "additionalProperties": false,
+        "description": "How an assistant answers in the agentic mode."
+      },
+      "AgenticTemplateDto": {
+        "required": [
+          "template",
+          "isDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "The template the agentic mode uses."
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Whether it is the shipped template."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An assistant\u0027s agentic instruction template (FR-RET-052)."
+      },
+      "AgenticTemplateRequest": {
+        "required": [
+          "template"
+        ],
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "The template, at most 20,000 characters."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An agentic instruction template to keep."
+      },
       "AgentTemplateDto": {
         "required": [
           "slug",
@@ -20989,6 +21286,14 @@
           "hasAvatar": {
             "type": "boolean",
             "description": "Whether it has an avatar, which \u0060GET /assistants/{id}/avatar\u0060 serves."
+          },
+          "agentic": {
+            "description": "How it answers in the agentic mode (FR-RET-050, FR-RET-051).",
+            "$ref": "#/components/schemas/AgenticSettings"
+          },
+          "hasCustomAgenticTemplate": {
+            "type": "boolean",
+            "description": "Whether it has an agentic template of its own rather than the shipped one (FR-RET-052)."
           }
         },
         "additionalProperties": false,
@@ -21173,6 +21478,17 @@
               {
                 "description": "What it does beside answering.",
                 "$ref": "#/components/schemas/AssistantFeatures"
+              }
+            ]
+          },
+          "agentic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How it answers in the agentic mode; the defaults when not given.",
+                "$ref": "#/components/schemas/AgenticSettings"
               }
             ]
           }
@@ -21976,6 +22292,13 @@
             ],
             "description": "How the answer is made, \u0060naive\u0060 (\u0060message.started\u0060)."
           },
+          "effort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The effort level of an agentic answer."
+          },
           "text": {
             "type": [
               "null",
@@ -22606,7 +22929,14 @@
               "null",
               "string"
             ],
-            "description": "\u0060naive\u0060, the only mode before Phase 5."
+            "description": "\u0060naive\u0060, the default, or \u0060agentic\u0060 (FR-CHAT-011)."
+          },
+          "effort": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The effort level of an agentic answer: \u0060low\u0060, \u0060medium\u0060, \u0060high\u0060 or \u0060ultra\u0060; the assistant\u0027s when not given (FR-RET-051)."
           },
           "attachments": {
             "type": [

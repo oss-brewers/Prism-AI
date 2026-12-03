@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class AssistantDto : IParsable
     {
+        /// <summary>How it answers in the agentic mode (FR-RET-050, FR-RET-051).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AgenticSettings? Agentic { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AgenticSettings Agentic { get; set; }
+#endif
         /// <summary>Its chat model, `model@instance@provider`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -73,6 +81,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>Whether it has an avatar, which `GET /assistants/{id}/avatar` serves.</summary>
         public bool? HasAvatar { get; set; }
+        /// <summary>Whether it has an agentic template of its own rather than the shipped one (FR-RET-052).</summary>
+        public bool? HasCustomAgenticTemplate { get; set; }
         /// <summary>Its id.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -149,6 +159,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "agentic", n => { Agentic = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AgenticSettings>(global::PrismRag.Client.Generated.Models.AgenticSettings.CreateFromDiscriminatorValue); } },
                 { "chatModel", n => { ChatModel = n.GetStringValue(); } },
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "datasets", n => { Datasets = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
@@ -158,6 +169,7 @@ namespace PrismRag.Client.Generated.Models
                 { "generation", n => { Generation = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GenerationSettings>(global::PrismRag.Client.Generated.Models.GenerationSettings.CreateFromDiscriminatorValue); } },
                 { "greeting", n => { Greeting = n.GetStringValue(); } },
                 { "hasAvatar", n => { HasAvatar = n.GetBoolValue(); } },
+                { "hasCustomAgenticTemplate", n => { HasCustomAgenticTemplate = n.GetBoolValue(); } },
                 { "id", n => { Id = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
@@ -175,6 +187,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AgenticSettings>("agentic", Agentic);
             writer.WriteStringValue("chatModel", ChatModel);
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteObjectValue<UntypedNode>("datasets", Datasets);
@@ -184,6 +197,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GenerationSettings>("generation", Generation);
             writer.WriteStringValue("greeting", Greeting);
             writer.WriteBoolValue("hasAvatar", HasAvatar);
+            writer.WriteBoolValue("hasCustomAgenticTemplate", HasCustomAgenticTemplate);
             writer.WriteStringValue("id", Id);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("ownerUserId", OwnerUserId);

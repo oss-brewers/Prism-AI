@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using PrismRag.AI.Agents;
 using PrismRag.Conversations.Contracts;
 
 namespace PrismRag.Conversations.Completions;
@@ -14,6 +15,8 @@ internal sealed class CompletionEventProjector
 {
     private readonly StringBuilder _text = new();
     private readonly StringBuilder _reasoning = new();
+    private readonly StringBuilder _turn = new();
+    private readonly HashSet<string> _calls = new(StringComparer.Ordinal);
     private long _input;
     private long _output;
     private long _cached;
@@ -59,6 +62,56 @@ internal sealed class CompletionEventProjector
                     break;
             }
         }
+    }
+
+    /// <summary>
+    /// The events of one update of an agentic answer (FR-RET-053): each tool call as a <c>progress</c> line in a
+    /// person's words, and nothing of the text of a turn that calls tools; the last turn's text is the answer, which
+    /// <see cref="EndAgentic"/> gives once the investigation is over.
+    /// </summary>
+    public IEnumerable<(string Name, CompletionEvent Data)> ProjectAgentic(AgentResponseUpdate update, AgenticProgressProjector progress)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        ArgumentNullException.ThrowIfNull(progress);
+        if (update.FinishReason is { } finish)
+        {
+            FinishReason = finish.Value;
+        }
+
+        foreach (var content in update.Contents)
+        {
+            switch (content)
+            {
+                case FunctionCallContent call:
+                    // What the model said before it called a tool was its own working, not the answer.
+                    _turn.Clear();
+                    if ((call.CallId is null || _calls.Add(call.CallId)) && progress.Describe(call) is { } line)
+                    {
+                        yield return (CompletionEvents.Progress, new CompletionEvent { Text = line });
+                    }
+
+                    break;
+                case FunctionResultContent:
+                    _turn.Clear();
+                    break;
+                case TextReasoningContent { Text.Length: > 0 } reasoning:
+                    _reasoning.Append(OutputSanitizer.Clean(reasoning.Text));
+                    break;
+                case TextContent { Text.Length: > 0 } text:
+                    _turn.Append(OutputSanitizer.Clean(text.Text));
+                    break;
+                case UsageContent { Details: var details }:
+                    Add(details);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The answer of an agentic run, the text of its last turn, as one <c>content.delta</c>.</summary>
+    public (string Name, CompletionEvent Data) EndAgentic()
+    {
+        _text.Clear().Append(_turn.ToString().Trim());
+        return (CompletionEvents.ContentDelta, new CompletionEvent { Text = _text.ToString() });
     }
 
     /// <summary>Adds the usage a model call reported.</summary>

@@ -29,6 +29,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Conversation { get; set; }
 #endif
+        /// <summary>The effort level of an agentic answer: `low`, `medium`, `high` or `ultra`; the assistant&apos;s when not given (FR-RET-051).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Effort { get; set; }
+#nullable restore
+#else
+        public string Effort { get; set; }
+#endif
         /// <summary>The generation property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -45,7 +53,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage> History { get; set; }
 #endif
-        /// <summary>`naive`, the only mode before Phase 5.</summary>
+        /// <summary>`naive`, the default, or `agentic` (FR-CHAT-011).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Mode { get; set; }
@@ -95,6 +103,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "attachments", n => { Attachments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "conversation", n => { Conversation = n.GetStringValue(); } },
+                { "effort", n => { Effort = n.GetStringValue(); } },
                 { "generation", n => { Generation = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>(global::PrismRag.Client.Generated.Models.GenerationOverrides.CreateFromDiscriminatorValue); } },
                 { "history", n => { History = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage>(global::PrismRag.Client.Generated.Models.CompletionHistoryMessage.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "mode", n => { Mode = n.GetStringValue(); } },
@@ -114,6 +123,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("attachments", Attachments);
             writer.WriteStringValue("conversation", Conversation);
+            writer.WriteStringValue("effort", Effort);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>("generation", Generation);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.CompletionHistoryMessage>("history", History);
             writer.WriteStringValue("mode", Mode);

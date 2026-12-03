@@ -218,6 +218,51 @@ describe('ChatPageTests', () => {
     expect(calls).toBe(2);
   });
 
+  it('asks in the agentic mode with an effort, and shows its steps before the answer', async () => {
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    const completions = answer(
+      'post',
+      '/api/v1/assistants/as1/completions',
+      eventStream(
+        [
+          sse(1, 'message.started', { conversation: 'conv1', message: 'm4', mode: 'agentic', effort: 'high' }),
+          sse(2, 'progress', { text: 'Searching for “warranty”' }),
+          sse(3, 'progress', { text: 'Reading Contract 2023.pdf' }),
+        ],
+        false,
+      ),
+    );
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Thinking' }), 'agentic');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Effort' }), 'high');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Compare the warranties.{Enter}');
+
+    const steps = await screen.findByRole('list', { name: 'Steps taken' });
+    expect(await within(steps).findByText('Reading Contract 2023.pdf')).toBeInTheDocument();
+    expect(within(steps).getByText('Searching for “warranty”')).toBeInTheDocument();
+    expect(await completions[0]?.json()).toMatchObject({
+      question: 'Compare the warranties.',
+      mode: 'agentic',
+      effort: 'high',
+    });
+  });
+
+  it('offers no agentic mode to an assistant without datasets, and asks naively by default', async () => {
+    assistantAnswer(assistant({ datasets: [] }));
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    const completions = answer('post', '/api/v1/assistants/as1/completions', eventStream(answered));
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Your question' }), 'Leave?{Enter}');
+
+    expect(screen.queryByRole('combobox', { name: 'Thinking' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(completions).toHaveLength(1);
+    });
+    expect(await completions[0]?.json()).not.toHaveProperty('mode');
+  });
+
   it('asks for the values of the prompt variables, and sends them', async () => {
     assistantAnswer(assistant({ variables: [{ key: 'team', optional: false }] }));
     answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
@@ -292,6 +337,7 @@ describe('ChatPageTests', () => {
       references: [],
       usage: undefined,
       retrieval: undefined,
+      progress: [],
       finishReason: undefined,
       error: undefined,
       lastEventId: 0,

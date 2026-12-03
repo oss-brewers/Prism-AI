@@ -45,6 +45,9 @@ public static class CompletionEvents
     /// <summary>Retrieval finished: the query, the counts and the documents.</summary>
     public const string RetrievalCompleted = "retrieval.completed";
 
+    /// <summary>A step of an agentic answer, in words a person reads (FR-RET-053).</summary>
+    public const string Progress = "progress";
+
     /// <summary>Reasoning text of the model.</summary>
     public const string ReasoningDelta = "reasoning.delta";
 
@@ -83,8 +86,11 @@ public sealed record CompletionRequest(string? Question = null)
     /// </summary>
     public bool ReplaceLast { get; init; }
 
-    /// <summary><c>naive</c>, the only mode before Phase 5.</summary>
+    /// <summary><c>naive</c>, the default, or <c>agentic</c> (FR-CHAT-011).</summary>
     public string? Mode { get; init; }
+
+    /// <summary>The effort level of an agentic answer: <c>low</c>, <c>medium</c>, <c>high</c> or <c>ultra</c>; the assistant's when not given (FR-RET-051).</summary>
+    public string? Effort { get; init; }
 
     /// <summary>The ids of files attached to the conversation for this question (FR-CHAT-013), uploaded to the assistant before.</summary>
     public IReadOnlyList<string>? Attachments { get; init; }
@@ -192,6 +198,9 @@ public sealed record CompletionEvent
 
     /// <summary>How the answer is made, <c>naive</c> (<c>message.started</c>).</summary>
     public string? Mode { get; init; }
+
+    /// <summary>The effort level of an agentic answer.</summary>
+    public string? Effort { get; init; }
 
     /// <summary>The text of a delta.</summary>
     public string? Text { get; init; }

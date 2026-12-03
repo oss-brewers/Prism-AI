@@ -636,3 +636,53 @@ static PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.operator
 static PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest.operator ==(PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? left, PrismRag.Conversations.Contracts.IssueAssistantEmbedTokenRequest? right) -> bool
 static PrismRag.Conversations.Contracts.PublicAssistantDto.operator !=(PrismRag.Conversations.Contracts.PublicAssistantDto? left, PrismRag.Conversations.Contracts.PublicAssistantDto? right) -> bool
 static PrismRag.Conversations.Contracts.PublicAssistantDto.operator ==(PrismRag.Conversations.Contracts.PublicAssistantDto? left, PrismRag.Conversations.Contracts.PublicAssistantDto? right) -> bool
+PrismRag.Conversations.Contracts.AgenticSettings
+PrismRag.Conversations.Contracts.AgenticSettings.<Clone>$() -> PrismRag.Conversations.Contracts.AgenticSettings!
+PrismRag.Conversations.Contracts.AgenticSettings.AgenticSettings() -> void
+PrismRag.Conversations.Contracts.AgenticSettings.Effort.get -> string!
+PrismRag.Conversations.Contracts.AgenticSettings.Effort.init -> void
+PrismRag.Conversations.Contracts.AgenticSettings.Equals(PrismRag.Conversations.Contracts.AgenticSettings? other) -> bool
+PrismRag.Conversations.Contracts.AgenticSettings.Model.get -> string?
+PrismRag.Conversations.Contracts.AgenticSettings.Model.init -> void
+PrismRag.Conversations.Contracts.AgenticTemplateDto
+PrismRag.Conversations.Contracts.AgenticTemplateDto.<Clone>$() -> PrismRag.Conversations.Contracts.AgenticTemplateDto!
+PrismRag.Conversations.Contracts.AgenticTemplateDto.AgenticTemplateDto(string! Template, bool IsDefault) -> void
+PrismRag.Conversations.Contracts.AgenticTemplateDto.Deconstruct(out string! Template, out bool IsDefault) -> void
+PrismRag.Conversations.Contracts.AgenticTemplateDto.Equals(PrismRag.Conversations.Contracts.AgenticTemplateDto? other) -> bool
+PrismRag.Conversations.Contracts.AgenticTemplateDto.IsDefault.get -> bool
+PrismRag.Conversations.Contracts.AgenticTemplateDto.IsDefault.init -> void
+PrismRag.Conversations.Contracts.AgenticTemplateDto.Template.get -> string!
+PrismRag.Conversations.Contracts.AgenticTemplateDto.Template.init -> void
+PrismRag.Conversations.Contracts.AgenticTemplateRequest
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.<Clone>$() -> PrismRag.Conversations.Contracts.AgenticTemplateRequest!
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.AgenticTemplateRequest(string! Template) -> void
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.Deconstruct(out string! Template) -> void
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.Equals(PrismRag.Conversations.Contracts.AgenticTemplateRequest? other) -> bool
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.Template.get -> string!
+PrismRag.Conversations.Contracts.AgenticTemplateRequest.Template.init -> void
+PrismRag.Conversations.Contracts.AssistantDto.Agentic.get -> PrismRag.Conversations.Contracts.AgenticSettings!
+PrismRag.Conversations.Contracts.AssistantDto.Agentic.init -> void
+PrismRag.Conversations.Contracts.AssistantDto.HasCustomAgenticTemplate.get -> bool
+PrismRag.Conversations.Contracts.AssistantDto.HasCustomAgenticTemplate.init -> void
+PrismRag.Conversations.Contracts.AssistantRequest.Agentic.get -> PrismRag.Conversations.Contracts.AgenticSettings?
+PrismRag.Conversations.Contracts.AssistantRequest.Agentic.init -> void
+PrismRag.Conversations.Contracts.CompletionEvent.Effort.get -> string?
+PrismRag.Conversations.Contracts.CompletionEvent.Effort.init -> void
+PrismRag.Conversations.Contracts.CompletionRequest.Effort.get -> string?
+PrismRag.Conversations.Contracts.CompletionRequest.Effort.init -> void
+const PrismRag.Conversations.Contracts.CompletionEvents.Progress = "progress" -> string!
+override PrismRag.Conversations.Contracts.AgenticSettings.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.AgenticSettings.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.AgenticSettings.ToString() -> string!
+override PrismRag.Conversations.Contracts.AgenticTemplateDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.AgenticTemplateDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.AgenticTemplateDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.AgenticTemplateRequest.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.AgenticTemplateRequest.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.AgenticTemplateRequest.ToString() -> string!
+static PrismRag.Conversations.Contracts.AgenticSettings.operator !=(PrismRag.Conversations.Contracts.AgenticSettings? left, PrismRag.Conversations.Contracts.AgenticSettings? right) -> bool
+static PrismRag.Conversations.Contracts.AgenticSettings.operator ==(PrismRag.Conversations.Contracts.AgenticSettings? left, PrismRag.Conversations.Contracts.AgenticSettings? right) -> bool
+static PrismRag.Conversations.Contracts.AgenticTemplateDto.operator !=(PrismRag.Conversations.Contracts.AgenticTemplateDto? left, PrismRag.Conversations.Contracts.AgenticTemplateDto? right) -> bool
+static PrismRag.Conversations.Contracts.AgenticTemplateDto.operator ==(PrismRag.Conversations.Contracts.AgenticTemplateDto? left, PrismRag.Conversations.Contracts.AgenticTemplateDto? right) -> bool
+static PrismRag.Conversations.Contracts.AgenticTemplateRequest.operator !=(PrismRag.Conversations.Contracts.AgenticTemplateRequest? left, PrismRag.Conversations.Contracts.AgenticTemplateRequest? right) -> bool
+static PrismRag.Conversations.Contracts.AgenticTemplateRequest.operator ==(PrismRag.Conversations.Contracts.AgenticTemplateRequest? left, PrismRag.Conversations.Contracts.AgenticTemplateRequest? right) -> bool

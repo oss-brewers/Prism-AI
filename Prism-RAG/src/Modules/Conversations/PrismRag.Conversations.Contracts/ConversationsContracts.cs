@@ -103,7 +103,33 @@ public sealed record AssistantDto(
     IReadOnlyList<string> Warnings,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    bool HasAvatar);
+    bool HasAvatar)
+{
+    /// <summary>How it answers in the agentic mode (FR-RET-050, FR-RET-051).</summary>
+    public AgenticSettings Agentic { get; init; } = new();
+
+    /// <summary>Whether it has an agentic template of its own rather than the shipped one (FR-RET-052).</summary>
+    public bool HasCustomAgenticTemplate { get; init; }
+}
+
+/// <summary>How an assistant answers in the agentic mode.</summary>
+public sealed record AgenticSettings
+{
+    /// <summary>The model that investigates and answers, <c>model@instance@provider</c>; the assistant's chat model when not given.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>The effort level of a message that names none: <c>low</c>, <c>medium</c>, <c>high</c> or <c>ultra</c>.</summary>
+    public string Effort { get; init; } = "medium";
+}
+
+/// <summary>An assistant's agentic instruction template (FR-RET-052).</summary>
+/// <param name="Template">The template the agentic mode uses.</param>
+/// <param name="IsDefault">Whether it is the shipped template.</param>
+public sealed record AgenticTemplateDto(string Template, bool IsDefault);
+
+/// <summary>An agentic instruction template to keep.</summary>
+/// <param name="Template">The template, at most 20,000 characters.</param>
+public sealed record AgenticTemplateRequest(string Template);
 
 /// <summary>An assistant to create, or its settings to replace; a field left out takes its default.</summary>
 /// <param name="Name">Its name, at most 128 characters.</param>
@@ -153,6 +179,9 @@ public sealed record AssistantRequest(string Name)
 
     /// <summary>What it does beside answering.</summary>
     public AssistantFeatures? Features { get; init; }
+
+    /// <summary>How it answers in the agentic mode; the defaults when not given.</summary>
+    public AgenticSettings? Agentic { get; init; }
 }
 
 /// <summary>A copy of an assistant with all its settings.</summary>

@@ -10,6 +10,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Canvas/Pipelines/*.json" LogicalName="PrismRag.AI.Canvas.Pipelines.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="Context/*.txt" LogicalName="PrismRag.AI.Context.%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="Agents/Resources/*.txt" LogicalName="PrismRag.AI.Agents.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

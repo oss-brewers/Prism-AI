@@ -46,7 +46,7 @@ The exact temperature and other values of the three presets are not given in the
 - **Conversations**: create, list, rename (titled automatically from the first exchange), delete singly or in bulk; delete one question-and-answer pair; **regenerate** the last answer; **edit and resend** the last question (FR-CHAT-014).
 - **Feedback**: thumbs up or down with an optional comment, stored per message (FR-CHAT-015); export per assistant as CSV arrives with WP-6.14 (R3).
 - **Rendering**: Markdown, tables, highlighted code, mathematics and diagrams. Model output is sanitised before rendering, so script in an answer never runs (FR-CHAT-021).
-- **Thinking mode** beside the message box: Naive now; **Agentic** with an effort level in R4 (FR-CHAT-011). The mode is recorded on the message. See [Agentic retrieval](retrieval-and-search.md#agentic-retrieval).
+- **Thinking mode** beside the message box, for an assistant with datasets: **Naive** by default, or **Agentic** with an effort level (FR-CHAT-011; WP-7.2). An agentic answer shows its steps while it investigates. The mode is recorded on the message. See [Agentic retrieval](retrieval-and-search.md#agentic-retrieval).
 
 ### What happens when you send a question
 

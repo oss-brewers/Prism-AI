@@ -113,6 +113,17 @@ describe('ChatStoreTests', () => {
     expect(run()?.answer?.id).toBe('msg_a');
   });
 
+  it('keeps the steps of an agentic answer in their order, and ignores an empty one', () => {
+    let run = newRun('k', 'Compare.', false);
+    run = reduce(run, event(1, 'message.started', { message: 'msg_a', mode: 'agentic', effort: 'medium' }));
+    run = reduce(run, event(2, 'progress', { text: 'Searching for “warranty”' }));
+    run = reduce(run, event(3, 'progress', {}));
+    run = reduce(run, event(4, 'progress', { text: 'Reading Contract 2023.pdf' }));
+
+    expect(run.progress).toEqual(['Searching for “warranty”', 'Reading Contract 2023.pdf']);
+    expect(run.lastEventId).toBe(4);
+  });
+
   it('shows streamed text without the start of a marker the next delta finishes', () => {
     let state = newRun('k', 'q', false);
     state = reduce(state, event(1, 'content.delta', { text: 'Leave is 25 days [ID:' }));

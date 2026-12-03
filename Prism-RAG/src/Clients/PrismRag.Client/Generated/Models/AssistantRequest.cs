@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class AssistantRequest : IParsable
     {
+        /// <summary>The agentic property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AgenticSettings? Agentic { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AgenticSettings Agentic { get; set; }
+#endif
         /// <summary>Its chat model; the workspace&apos;s default chat model when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -129,6 +137,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "agentic", n => { Agentic = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AgenticSettings>(global::PrismRag.Client.Generated.Models.AgenticSettings.CreateFromDiscriminatorValue); } },
                 { "chatModel", n => { ChatModel = n.GetStringValue(); } },
                 { "datasets", n => { Datasets = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "description", n => { Description = n.GetStringValue(); } },
@@ -154,6 +163,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AgenticSettings>("agentic", Agentic);
             writer.WriteStringValue("chatModel", ChatModel);
             writer.WriteObjectValue<UntypedNode>("datasets", Datasets);
             writer.WriteStringValue("description", Description);

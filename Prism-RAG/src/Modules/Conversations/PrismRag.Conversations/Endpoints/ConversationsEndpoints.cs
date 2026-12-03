@@ -47,6 +47,14 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
         assistants.MapDelete("/{assistantId}/avatar", RemoveAvatarAsync).WithName("RemoveAssistantAvatar").Produces<AssistantDto>()
             .RequirePermission(Permission.Edit, ChatScope, ConversationsResources.Assistant).Audited("assistant.avatar", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
 
+        // The agentic instruction template (FR-RET-052): the assistant's own, or the shipped one after a reset.
+        assistants.MapGet("/{assistantId}/agentic-template", GetAgenticTemplateAsync).WithName("GetAgenticTemplate").Produces<AgenticTemplateDto>()
+            .RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
+        assistants.MapPut("/{assistantId}/agentic-template", SetAgenticTemplateAsync).WithName("SetAgenticTemplate").Produces<AgenticTemplateDto>()
+            .RequirePermission(Permission.Edit, ChatScope, ConversationsResources.Assistant).Audited("assistant.agentic_template", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
+        assistants.MapDelete("/{assistantId}/agentic-template", ResetAgenticTemplateAsync).WithName("ResetAgenticTemplate").Produces<AgenticTemplateDto>()
+            .RequirePermission(Permission.Edit, ChatScope, ConversationsResources.Assistant).Audited("assistant.agentic_template", ConversationsResources.Assistant, ConversationsResources.AssistantRouteValue);
+
         var conversations = endpoints.MapApiGroup("assistants/{assistantId}/conversations", "Conversations").Protected();
         conversations.MapGet("/", ListConversationsAsync).WithName("ListConversations").Produces<Page<ConversationDto>>().RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
         conversations.MapPost("/", CreateConversationAsync).WithName("CreateConversation").Produces<ConversationDto>(StatusCodes.Status201Created).RequirePermission(Permission.Read, ChatScope, ConversationsResources.Assistant);
@@ -136,6 +144,15 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
         context.Response.Headers.CacheControl = "private, max-age=3600";
         return Results.File(found.Value.Content, found.Value.MediaType, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{found.Value.Version}\""));
     }
+
+    private static async Task<IResult> GetAgenticTemplateAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new GetAgenticTemplateQuery(Workspace(workspace), Assistant(assistantId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> SetAgenticTemplateAsync(string assistantId, AgenticTemplateRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new SetAgenticTemplateCommand(Workspace(workspace), Assistant(assistantId), request?.Template ?? string.Empty), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ResetAgenticTemplateAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new SetAgenticTemplateCommand(Workspace(workspace), Assistant(assistantId), null), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     private static async Task<IResult> DeleteAsync(string assistantId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
     {

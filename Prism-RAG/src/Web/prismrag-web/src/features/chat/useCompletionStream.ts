@@ -30,6 +30,9 @@ export interface Ask {
   readonly send?: string;
   readonly replaceLast?: boolean;
   readonly variables?: Record<string, string>;
+  /** The thinking mode (FR-CHAT-011): naive by default, or agentic with an effort level. */
+  readonly mode?: 'naive' | 'agentic';
+  readonly effort?: string;
 }
 
 let runs = 0;
@@ -61,6 +64,7 @@ export async function runCompletion(
     ...(ask.send !== undefined ? { question: ask.send } : {}),
     ...(ask.replaceLast ? { replaceLast: true } : {}),
     ...(ask.variables ? { variables: ask.variables } : {}),
+    ...(ask.mode === 'agentic' ? { mode: 'agentic', ...(ask.effort ? { effort: ask.effort } : {}) } : {}),
   };
   try {
     for await (const event of stream(assistant, request, { signal })) {

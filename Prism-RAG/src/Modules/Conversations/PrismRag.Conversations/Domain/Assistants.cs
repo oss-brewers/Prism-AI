@@ -160,6 +160,12 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
 
     public AssistantFeatures Features { get; private set; } = new();
 
+    /// <summary>How it answers in the agentic mode (FR-RET-050, FR-RET-051).</summary>
+    public AgenticSettings Agentic { get; private set; } = new();
+
+    /// <summary>Its own agentic instruction template, or null for the shipped one (FR-RET-052).</summary>
+    public string? AgenticTemplate { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -199,10 +205,23 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
     /// <summary>A copy with every setting and a name of its own, for the same creator.</summary>
     public Result<Assistant> Duplicate(AssistantId id, string? name, DateTimeOffset now)
     {
-        var copy = new Assistant(id) { WorkspaceId = WorkspaceId, OwnerUserId = OwnerUserId, CreatedAt = Stored(now) };
+        var copy = new Assistant(id) { WorkspaceId = WorkspaceId, OwnerUserId = OwnerUserId, CreatedAt = Stored(now), AgenticTemplate = AgenticTemplate };
         var named = name ?? $"{Name} (copy)";
         var applied = copy.Apply(ToRequest(named.Length > MaximumNameLength ? named[..MaximumNameLength] : named), ChatModel, now);
         return applied.IsFailure ? applied.Error : copy;
+    }
+
+    /// <summary>Keeps an agentic template of its own, or goes back to the shipped one when given none.</summary>
+    public Result ChangeAgenticTemplate(string? template, DateTimeOffset now)
+    {
+        if (template is { Length: > PrismRag.AI.Agents.AgenticTemplate.MaximumLength })
+        {
+            return new ValidationError([new("template", $"A template has at most {PrismRag.AI.Agents.AgenticTemplate.MaximumLength} characters.")], ConversationsErrors.AssistantInvalid);
+        }
+
+        AgenticTemplate = Blank(template);
+        UpdatedAt = Stored(now);
+        return Result.Success();
     }
 
     /// <summary>Deletes the assistant: it is gone from every query.</summary>
@@ -233,6 +252,7 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
         Retrieval = Retrieval,
         EmptyResponse = EmptyResponse,
         Features = Features,
+        Agentic = Agentic,
     };
 
     private Result Apply(AssistantRequest request, string chatModel, DateTimeOffset now)
@@ -278,6 +298,16 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
             failures.Add(new($"retrieval.{problem[..problem.IndexOf(':', StringComparison.Ordinal)]}", problem[(problem.IndexOf(':', StringComparison.Ordinal) + 2)..]));
         }
 
+        var agentic = request.Agentic ?? new AgenticSettings();
+        if (PrismRag.AI.Agents.EffortBudget.Parse(agentic.Effort) is not { } effort)
+        {
+            failures.Add(new("agentic.effort", "The effort is low, medium, high or ultra."));
+        }
+        else
+        {
+            agentic = agentic with { Effort = PrismRag.AI.Agents.EffortBudget.Name(effort), Model = Blank(agentic.Model) };
+        }
+
         if (failures.Count > 0)
         {
             return new ValidationError(failures, ConversationsErrors.AssistantInvalid);
@@ -294,6 +324,7 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
         Retrieval = retrieval;
         EmptyResponse = Blank(request.EmptyResponse);
         Features = request.Features ?? new AssistantFeatures();
+        Agentic = agentic;
         UpdatedAt = Stored(now);
         return Result.Success();
     }

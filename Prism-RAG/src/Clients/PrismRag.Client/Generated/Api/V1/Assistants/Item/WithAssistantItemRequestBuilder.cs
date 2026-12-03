@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Assistants.Item.AgenticTemplate;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Attachments;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Avatar;
 using PrismRag.Client.Generated.Api.V1.Assistants.Item.Completions;
@@ -25,6 +26,11 @@ namespace PrismRag.Client.Generated.Api.V1.Assistants.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithAssistantItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The agenticTemplate property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.AgenticTemplate.AgenticTemplateRequestBuilder AgenticTemplate
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Assistants.Item.AgenticTemplate.AgenticTemplateRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The attachments property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Assistants.Item.Attachments.AttachmentsRequestBuilder Attachments
         {

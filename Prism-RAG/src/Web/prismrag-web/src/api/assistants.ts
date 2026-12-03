@@ -14,6 +14,7 @@ export type CitationSpan = Schemas['CitationSpan'];
 export type SourceRef = Schemas['SourceRef'];
 export type CompletionRequest = Schemas['CompletionRequest'];
 export type CompletionEvent = Schemas['CompletionEvent'];
+export type AgenticTemplate = Schemas['AgenticTemplateDto'];
 
 /** The most messages a conversation page holds; a page reads them all at once up to this many. */
 export const messagePage = 200;
@@ -78,6 +79,42 @@ export function useUpdateAssistant(assistant: string) {
         })
       ).data,
     [assistantKeys.all(workspace), assistantKeys.one(workspace, assistant)],
+  );
+}
+
+/** The agentic instruction template an assistant uses: its own, or the shipped one (FR-RET-052). */
+export function useAgenticTemplate(assistant: string) {
+  const workspace = useWorkspace();
+  return useApiQuery<AgenticTemplate>([...assistantKeys.one(workspace, assistant), 'agentic-template'], async () => {
+    const { data } = await api.GET('/api/v1/assistants/{assistantId}/agentic-template', {
+      params: { path: { assistantId: assistant } },
+    });
+    if (!data) {
+      throw new Error('The template was not found.');
+    }
+
+    return data;
+  });
+}
+
+/** Keeps a template of the assistant's own, or, given none, goes back to the shipped one. */
+export function useSetAgenticTemplate(assistant: string) {
+  const workspace = useWorkspace();
+  return useApiMutation(
+    async (template: string | null) =>
+      template === null
+        ? (
+            await api.DELETE('/api/v1/assistants/{assistantId}/agentic-template', {
+              params: { path: { assistantId: assistant } },
+            })
+          ).data
+        : (
+            await api.PUT('/api/v1/assistants/{assistantId}/agentic-template', {
+              params: { path: { assistantId: assistant } },
+              body: { template },
+            })
+          ).data,
+    [assistantKeys.one(workspace, assistant)],
   );
 }
 

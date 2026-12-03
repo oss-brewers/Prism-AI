@@ -72,7 +72,8 @@
 | `AgenticProgressProjector` | Tool activity → neutral `progress` events (searching, reading *document name*) without internal identifiers |
 | `AgenticTemplate` | Default template resource; per-assistant override; reset |
 | `CompletionService` update | Mode selection per message; agentic path with marker validation only (stage A) |
-| `Assistant` update | `AgenticSettings` (decision model, template) and endpoints to get/reset the template |
+| `Assistant` update | `AgenticSettings` (decision model, effort) in the assistant's request; the template kept on its own: `GET`, `PUT` and `DELETE /assistants/{id}/agentic-template` |
+| `prismrag-web/src/features/chat` | The thinking mode and effort beside the question, the steps of an agentic answer, and the agentic effort and instructions in the settings |
 
 **Tests** — `PrismRag.Conversations.Tests`, `PrismRag.Evaluation`
 
@@ -82,9 +83,9 @@
 | `BudgetEnforcerTests` | Unit (fake time) | each limit per effort level triggers the final turn · final answer still produced |
 | `AgenticProgressProjectorTests` | Unit | search and read events projected with neutral text · no ids leaked |
 | `AgenticTemplateTests` | Component | custom template used · reset restores default |
-| `AgenticCassetteTests` | Component (replay) | two-hop fixture question answered with citations from both source documents |
-| `AgenticEvaluation` | Eval | multi-hop subset: agentic accuracy − naive accuracy ≥ 0.15; unanswerable handling ≥ 0.90 |
-| `JourneyJ6Tests` | E2E | journey J6 |
+| `AgenticCassetteTests` | Component (replay) | two-hop fixture question answered with citations from both source documents (owed: needs a recorded real model, see the deviations of WP-7.2) |
+| `AgenticEvaluation` | Eval | multi-hop subset: agentic accuracy − naive accuracy ≥ 0.15; unanswerable handling ≥ 0.90 (owed: needs an operator's model, see the deviations of WP-7.2) |
+| `JourneyJ6Tests` | E2E | journey J6 through the API, with the contracts ingested and a scripted model |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-eval -Suite multihop`
 

@@ -61,7 +61,11 @@ internal static class Assistants
         assistant.Warnings,
         assistant.CreatedAt,
         assistant.UpdatedAt,
-        assistant.AvatarBlob is not null);
+        assistant.AvatarBlob is not null)
+    {
+        Agentic = assistant.Agentic,
+        HasCustomAgenticTemplate = assistant.AgenticTemplate is not null,
+    };
 
     public static VersionedAssistant Versioned(ConversationsDbContext context, Assistant assistant) =>
         new(ToDto(assistant), ConcurrencyToken.Of(context, assistant) ?? 0);
@@ -102,6 +106,20 @@ internal static class Assistants
             if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Chat))
             {
                 return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} is not a chat model.");
+            }
+
+            // The agentic mode's own model, when it has one, investigates and answers: a chat model too.
+            if (request.Agentic?.Model is { Length: > 0 } agentic)
+            {
+                if (!ModelRef.TryParse(agentic, out var decision))
+                {
+                    return new ValidationError([new("agentic.model", "Write the model as model@instance@provider, such as gpt-4o@main@openai.")], ModelsErrorCodes.ReferenceInvalid);
+                }
+
+                if (!(await models.DescribeAsync(decision, cancellationToken).ConfigureAwait(false)).Capabilities.HasFlag(ModelCapabilities.Chat))
+                {
+                    return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{decision} is not a chat model.");
+                }
             }
         }
         catch (ModelResolutionException failure)

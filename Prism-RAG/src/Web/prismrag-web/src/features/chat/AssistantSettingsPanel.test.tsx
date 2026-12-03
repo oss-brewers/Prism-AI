@@ -39,6 +39,10 @@ beforeEach(() => {
   useSessionStore.getState().setAntiforgery(undefined);
   signedIn();
   modelAnswers();
+  answer('get', '/api/v1/assistants/as1/agentic-template', {
+    template: 'You are a research assistant.',
+    isDefault: true,
+  });
 });
 
 describe('AssistantSettingsPanelTests', () => {
@@ -189,6 +193,52 @@ describe('AssistantSettingsPanelTests', () => {
     await waitFor(() => {
       expect(removals).toHaveLength(1);
     });
+  });
+
+  it('saves the agentic effort with the settings, and keeps or resets the agentic instructions on their own', async () => {
+    assistantAnswer();
+    datasetsAnswer([dataset()]);
+    const requests = answer('put', '/api/v1/assistants/as1', assistant());
+    const kept = answer('put', '/api/v1/assistants/as1/agentic-template', {
+      template: 'Compare clause by clause.',
+      isDefault: false,
+    });
+    const reset = answer('delete', '/api/v1/assistants/as1/agentic-template', {
+      template: 'You are a research assistant.',
+      isDefault: true,
+    });
+    renderPanel();
+
+    const instructions = await screen.findByRole('textbox', { name: 'Agentic instructions' });
+    await waitFor(() => {
+      expect(instructions).toHaveValue('You are a research assistant.');
+    });
+    expect(screen.getByText('The shipped instructions are in use.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset to the shipped instructions' })).toBeDisabled();
+    await userEvent.clear(instructions);
+    await userEvent.type(instructions, 'Compare clause by clause.');
+    answer('get', '/api/v1/assistants/as1/agentic-template', {
+      template: 'Compare clause by clause.',
+      isDefault: false,
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Save the instructions' }));
+
+    expect(await screen.findByText("This assistant's own instructions are in use.")).toBeInTheDocument();
+    expect(await kept[0]?.json()).toEqual({ template: 'Compare clause by clause.' });
+    answer('get', '/api/v1/assistants/as1/agentic-template', {
+      template: 'You are a research assistant.',
+      isDefault: true,
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Reset to the shipped instructions' }));
+    expect(await screen.findByText('The shipped instructions are in use.')).toBeInTheDocument();
+    expect(reset).toHaveLength(1);
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Effort of a question that names none' }),
+      'high',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await saved(requests)).agentic).toEqual({ model: null, effort: 'high' });
   });
 
   it('decides the embedding models and variable keys as the API does', () => {

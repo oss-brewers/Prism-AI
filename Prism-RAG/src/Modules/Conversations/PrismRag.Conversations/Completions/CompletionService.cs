@@ -64,8 +64,11 @@ internal sealed partial class CompletionService(IServiceScopeFactory scopes, Com
     /// <summary>The feature the model calls are counted against.</summary>
     public const string Feature = "chat.completion";
 
-    /// <summary>The only mode before Phase 5.</summary>
+    /// <summary>One retrieval, then the answer (FR-CHAT-011).</summary>
     public const string NaiveMode = "naive";
+
+    /// <summary>An investigation with tools, then the answer (FR-RET-050).</summary>
+    public const string AgenticMode = "agentic";
 
     /// <summary>The turns before a question that retrieval's multi-turn rewrite reads.</summary>
     public const int MultiTurnRewriteTurns = 6;
@@ -161,6 +164,20 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return Refuse(invalid);
         }
 
+        // The agentic mode investigates the assistant's datasets, with its own model when it has one (FR-RET-050).
+        var agentic = request.Mode == CompletionService.AgenticMode;
+        if (agentic && assistant.Datasets.Count == 0)
+        {
+            return Refuse(new ValidationError([new("mode", "The agentic mode investigates the assistant's datasets, and it has none.")], CompletionErrors.Invalid));
+        }
+
+        if (agentic && services.GetService<AgenticRetrievalAgentBuilder>() is null)
+        {
+            return Refuse(Error.Unprocessable(CompletionErrors.Invalid, "The agentic mode is not available: the agentic retrieval tools are not installed."));
+        }
+
+        var effort = EffortBudget.Parse(request.Effort) ?? EffortBudget.Parse(assistant.Agentic.Effort) ?? EffortLevel.Medium;
+
         // The conversation to continue, or a new one; a replacement needs an exchange to replace.
         Conversation conversation;
         var isNew = request.Conversation is null;
@@ -200,7 +217,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
 
         // The chat model, and how its context window is shared out (design document 06, section 12, step 4).
         var models = services.GetRequiredService<IModelResolver>();
-        var model = ModelRef.Parse(assistant.ChatModel);
+        var model = ModelRef.Parse(agentic && assistant.Agentic.Model is { Length: > 0 } decision ? decision : assistant.ChatModel);
         IChatClient client;
         ModelDescriptor descriptor;
         try
@@ -261,7 +278,36 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
 
         var answerId = _ids.NewGuid();
         run.Start(new CompletionStart(conversation.Id, answerId));
-        run.Add(CompletionEvents.Started, new CompletionEvent { Conversation = conversation.Id, Message = answerId, Mode = CompletionService.NaiveMode });
+        run.Add(CompletionEvents.Started, new CompletionEvent
+        {
+            Conversation = conversation.Id,
+            Message = answerId,
+            Mode = agentic ? CompletionService.AgenticMode : CompletionService.NaiveMode,
+            Effort = agentic ? EffortBudget.Name(effort) : null,
+        });
+
+        if (agentic)
+        {
+            var attachedText = new AttachmentContextProvider(attached.Value.Texts, allocation.Value.Knowledge, counter.Count);
+            var investigated = await InvestigateAsync(assistant, client, effort, window, attachedText, conversation.Id, history.Count == 0 ? null : allocation.Value.History, reader, counter, new ChatMessage(ChatRole.User, [new TextContent(question), .. images.Value]), cancellationToken).ConfigureAwait(false);
+            if (investigated.IsFailure)
+            {
+                return Fail(investigated.Error);
+            }
+
+            var citedAgentic = await CiteAgenticAsync(assistant, investigated.Value, cancellationToken).ConfigureAwait(false);
+            run.Add(CompletionEvents.Citations, new CompletionEvent { Citations = citedAgentic.Citations, References = citedAgentic.Sources });
+            var agenticUsage = _projector.Usage;
+            var storedAgentic = await StoreAsync(conversation, isNew, replaced, question, answerId, citedAgentic, agenticUsage, CompletionService.AgenticMode).ConfigureAwait(false);
+            if (storedAgentic.IsFailure)
+            {
+                return Fail(storedAgentic.Error);
+            }
+
+            run.Add(CompletionEvents.Usage, new CompletionEvent { Usage = agenticUsage });
+            run.Add(CompletionEvents.Completed, new CompletionEvent { FinishReason = _projector.FinishReason ?? "stop", Answer = storedAgentic.Value.Answer });
+            return storedAgentic.Value;
+        }
 
         // The knowledge, retrieved before the model is called, so that an empty result can stop early.
         // The attached text shares the knowledge's budget: all of it without datasets, half of it with them.
@@ -309,7 +355,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         var cited = await CiteAsync(assistant, prepared, cancellationToken).ConfigureAwait(false);
         run.Add(CompletionEvents.Citations, new CompletionEvent { Citations = cited.Citations, References = cited.Sources });
         var usage = _projector.Usage;
-        var stored = await StoreAsync(conversation, isNew, replaced, question, answerId, cited, usage).ConfigureAwait(false);
+        var stored = await StoreAsync(conversation, isNew, replaced, question, answerId, cited, usage, CompletionService.NaiveMode).ConfigureAwait(false);
         if (stored.IsFailure)
         {
             return Fail(stored.Error);
@@ -345,9 +391,14 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             return new ValidationError(failures, CompletionErrors.Invalid);
         }
 
-        return request.Mode is null or CompletionService.NaiveMode
-            ? null
-            : new ValidationError([new("mode", "The mode is naive.")], CompletionErrors.Invalid);
+        if (request.Mode is not (null or CompletionService.NaiveMode or CompletionService.AgenticMode))
+        {
+            return new ValidationError([new("mode", "The mode is naive or agentic.")], CompletionErrors.Invalid);
+        }
+
+        return request.Effort is not null && EffortBudget.Parse(request.Effort) is null
+            ? new ValidationError([new("effort", "The effort is low, medium, high or ultra.")], CompletionErrors.Invalid)
+            : null;
     }
 
     private static void Range(List<KeyValuePair<string, string>> failures, string field, double? value, double low, double high)
@@ -426,6 +477,63 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
     }
 
+    // The investigation (design document 04, section 11): the agent's tool calls as progress, its last turn as the answer.
+    private async Task<Result<IReadOnlyList<SuppliedSource>>> InvestigateAsync(Assistant assistant, IChatClient client, EffortLevel effort, int window, AttachmentContextProvider attachments, ConversationId conversation, int? historyBudget, IConversationHistoryReader reader, ITokenCounter counter, ChatMessage question, CancellationToken cancellationToken)
+    {
+        var generation = assistant.Generation;
+        var overrides = command.Request.Generation;
+        var sources = new RunSourceCollector();
+        var builder = services.GetRequiredService<AgenticRetrievalAgentBuilder>();
+        using var investigation = await builder.BuildAsync(
+            new AgenticAgentRequest(client, new AgenticToolsetRequest(assistant.Datasets, sources))
+            {
+                Instructions = AgenticTemplate.Effective(assistant.AgenticTemplate),
+                Effort = effort,
+                ContextWindow = window,
+                Generation = new AgentGeneration(
+                    (float)(overrides?.Temperature ?? generation.Temperature),
+                    (float)(overrides?.TopP ?? generation.TopP),
+                    (float)(overrides?.PresencePenalty ?? generation.PresencePenalty),
+                    (float)(overrides?.FrequencyPenalty ?? generation.FrequencyPenalty),
+                    _reserved),
+                History = historyBudget is { } budget ? new ConversationHistoryProvider(reader, conversation, budget, text => counter.Count(text) + TokenCounterBase.PerMessage) : null,
+                ContextProviders = [attachments],
+            },
+            cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var session = await investigation.Agent.CreateSessionAsync(cancellationToken).ConfigureAwait(false);
+            await foreach (var update in investigation.Agent.RunStreamingAsync(question, session, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                foreach (var (name, data) in _projector.ProjectAgentic(update, investigation.Progress))
+                {
+                    run.Add(name, data);
+                }
+            }
+
+            var (answerEvent, answer) = _projector.EndAgentic();
+            run.Add(answerEvent, answer);
+            return Result.Success(sources.Sources);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Error.Conflict(CompletionErrors.Cancelled, "The answer was cancelled.");
+        }
+        catch (Exception failure) when (failure is PortException or HttpRequestException)
+        {
+            return failure is PortException port ? ModelErrors.From(port) : Error.DependencyFailed(CompletionErrors.ModelFailed, "The model could not be reached.");
+        }
+    }
+
+    // The agent read its evidence itself: its markers are checked against what its tools returned, and no sentence is
+    // attributed by similarity (design document 06, section 14.3).
+    private async Task<CitedAnswer> CiteAgenticAsync(Assistant assistant, IReadOnlyList<SuppliedSource> sources, CancellationToken cancellationToken)
+    {
+        var citations = services.GetRequiredService<ICitationService>();
+        var options = new CitationOptions { Enabled = assistant.Features.Citations && sources.Count > 0, Similarity = false };
+        return await citations.AttributeAsync(_projector.Text, sources, options, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<CitedAnswer> CiteAsync(Assistant assistant, KnowledgeContext knowledge, CancellationToken cancellationToken)
     {
         var citations = services.GetRequiredService<ICitationService>();
@@ -433,7 +541,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         return await citations.AttributeAsync(_projector.Text, knowledge.Sources, options, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<CompletionResponse>> StoreAsync(Conversation conversation, bool isNew, List<Message> replaced, string question, Guid answerId, CitedAnswer cited, CompletionUsage usage)
+    private async Task<Result<CompletionResponse>> StoreAsync(Conversation conversation, bool isNew, List<Message> replaced, string question, Guid answerId, CitedAnswer cited, CompletionUsage usage, string mode)
     {
         // Stored even when the client left: the answer is complete, and it is cancelled only before this point.
         var now = timeProvider.GetUtcNow();
@@ -450,7 +558,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         }
 
         var stored = new MessageUsage(usage.InputTokens, usage.OutputTokens);
-        var answered = conversation.AppendAssistant(answerId, cited.Text, _projector.Reasoning, CompletionService.NaiveMode, stored, _projector.FinishReason ?? "stop", cited.Citations, cited.Sources, now);
+        var answered = conversation.AppendAssistant(answerId, cited.Text, _projector.Reasoning, mode, stored, _projector.FinishReason ?? "stop", cited.Citations, cited.Sources, now);
         if (answered.IsFailure)
         {
             return answered.Error;

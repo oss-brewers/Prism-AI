@@ -265,9 +265,10 @@ dotnet_diagnostic.CA1814.severity = none
 [tests/PrismRag.Plugins.Parsing.{DocumentIntelligence,Docling}.Tests/*.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-# MAAI001: the agent framework marks its compaction strategies and provider for evaluation; design document 04 section 3.4
-# chooses them, and section 14 lists them among the framework surface to re-verify at each pinned version.
-[{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,tests/PrismRag.AI.Tests/Agents/*.cs}]
+# MAAI001: the agent framework marks its compaction strategies and provider, and its to-do provider, for evaluation;
+# design document 04 sections 3.4 and 11 choose them, and section 14 lists them among the framework surface to re-verify
+# at each pinned version.
+[{src/BuildingBlocks/PrismRag.AI/Agents/Compaction.cs,src/BuildingBlocks/PrismRag.AI/Agents/AgenticRetrieval.cs,tests/PrismRag.AI.Tests/Agents/*.cs}]
 dotnet_diagnostic.MAAI001.severity = none
 
 # CA2000: the MCP client takes the transport it is created with and closes it with its session, when the pool disposes the client.

@@ -14,6 +14,7 @@ import {
   Input,
   Menu,
   MenuItem,
+  Select,
   MenuList,
   MenuPopover,
   MenuTrigger,
@@ -62,7 +63,7 @@ import { StreamingText } from '@/components/StreamingText';
 
 import { AssistantAvatar } from './AssistantAvatar';
 import { useChatStore, type AnswerRun } from './chatStore';
-import { useCompletionStream } from './useCompletionStream';
+import { useCompletionStream, type Ask } from './useCompletionStream';
 
 const useStyles = makeStyles({
   layout: {
@@ -109,6 +110,7 @@ const useStyles = makeStyles({
   actions: { display: 'flex', columnGap: tokens.spacingHorizontalXS, alignItems: 'center', flexWrap: 'wrap' },
   footer: { color: tokens.colorNeutralForeground3 },
   reasoning: { whiteSpace: 'pre-wrap', color: tokens.colorNeutralForeground2, fontStyle: 'italic' },
+  progress: { margin: 0, paddingLeft: tokens.spacingHorizontalL, color: tokens.colorNeutralForeground2 },
   composer: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   composerRow: { display: 'flex', columnGap: tokens.spacingHorizontalS, alignItems: 'end' },
   grow: { flexGrow: 1 },
@@ -327,6 +329,12 @@ function Thread({
   const [values, setValues] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const [source, setSource] = useState<SourceRef | undefined>(undefined);
+  const [mode, setMode] = useState<'naive' | 'agentic'>('naive');
+  const [effort, setEffort] = useState<string | undefined>(undefined);
+  // The agentic mode investigates the assistant's datasets (FR-CHAT-011); without them there is only the naive one.
+  const defaultEffort = assistant.agentic?.effort ?? 'medium';
+  const thinking: Pick<Ask, 'mode' | 'effort'> =
+    mode === 'agentic' && assistant.datasets.length > 0 ? { mode: 'agentic', effort: effort ?? defaultEffort } : {};
   const stored = detail.data?.messages ?? [];
   const settled = run?.status === 'completed' && stored.some((message) => message.id === run.message);
   const streaming = run?.status === 'streaming';
@@ -348,7 +356,7 @@ function Thread({
       void navigate(`/chat/${assistant.id}/${target}`);
     }
 
-    await ask({ conversation: target, question, send: question, ...(variables ? { variables } : {}) });
+    await ask({ conversation: target, question, send: question, ...thinking, ...(variables ? { variables } : {}) });
   };
 
   const submit = (event?: SubmitEvent<HTMLFormElement>) => {
@@ -368,6 +376,7 @@ function Thread({
       conversation,
       question: lastQuestion.content,
       replaceLast: true,
+      ...thinking,
       ...(variables ? { variables } : {}),
     });
   };
@@ -375,7 +384,14 @@ function Thread({
   const resend = (question: string) => {
     if (!conversation) return;
     setEditing(undefined);
-    void ask({ conversation, question, send: question, replaceLast: true, ...(variables ? { variables } : {}) });
+    void ask({
+      conversation,
+      question,
+      send: question,
+      replaceLast: true,
+      ...thinking,
+      ...(variables ? { variables } : {}),
+    });
   };
 
   const retry = () => {
@@ -386,6 +402,7 @@ function Thread({
       // A failed regeneration is regenerated again, a failed edit sent again, and a failed question asked again.
       ...(run.replaceLast ? { replaceLast: true } : {}),
       ...(run.replaceLast && run.question === lastQuestion?.content ? {} : { send: run.question }),
+      ...thinking,
       ...(variables ? { variables } : {}),
     });
   };
@@ -459,6 +476,36 @@ function Thread({
               </Field>
             ))}
           </fieldset>
+        ) : null}
+        {assistant.datasets.length > 0 ? (
+          <div className={styles.composerRow}>
+            <Field label={t('chat.thinking')}>
+              <Select
+                value={mode}
+                onChange={(_, data) => {
+                  setMode(data.value === 'agentic' ? 'agentic' : 'naive');
+                }}
+              >
+                <option value="naive">{t('chat.naive')}</option>
+                <option value="agentic">{t('chat.agentic')}</option>
+              </Select>
+            </Field>
+            {mode === 'agentic' ? (
+              <Field label={t('chat.effort')}>
+                <Select
+                  value={effort ?? defaultEffort}
+                  onChange={(_, data) => {
+                    setEffort(data.value);
+                  }}
+                >
+                  <option value="low">{t('chat.effortLow')}</option>
+                  <option value="medium">{t('chat.effortMedium')}</option>
+                  <option value="high">{t('chat.effortHigh')}</option>
+                  <option value="ultra">{t('chat.effortUltra')}</option>
+                </Select>
+              </Field>
+            ) : null}
+          </div>
         ) : null}
         <div className={styles.composerRow}>
           <Field label={t('chat.question')} className={styles.grow}>
@@ -734,6 +781,15 @@ function RunAnswer({
       ) : (
         <StreamingText text={run.content} streaming={streaming} />
       )}
+      {streaming && run.progress.length > 0 ? (
+        <ul className={styles.progress} aria-label={t('chat.progress')} aria-live="polite">
+          {run.progress.map((step, index) => (
+            <li key={`${String(index)}-${step}`}>
+              <Text size={200}>{step}</Text>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {streaming && run.content.length === 0 ? <Spinner size="tiny" label={t('chat.answering')} /> : null}
       {streaming && run.retrieval ? (
         <Text size={200} className={styles.footer}>

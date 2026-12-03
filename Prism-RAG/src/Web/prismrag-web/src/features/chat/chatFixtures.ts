@@ -40,6 +40,8 @@ export function assistant(change: Partial<Schemas['AssistantDto']> = {}): Schema
     createdAt: '2026-11-28T09:00:00Z',
     updatedAt: '2026-11-28T09:00:00Z',
     hasAvatar: false,
+    agentic: { model: null, effort: 'medium' },
+    hasCustomAgenticTemplate: false,
     ...change,
   };
 }

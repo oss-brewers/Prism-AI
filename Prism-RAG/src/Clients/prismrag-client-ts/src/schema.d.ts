@@ -1779,6 +1779,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistants/{assistantId}/agentic-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAgenticTemplate"];
+        put: operations["SetAgenticTemplate"];
+        post?: never;
+        delete: operations["ResetAgenticTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistants/{assistantId}/conversations": {
         parameters: {
             query?: never;
@@ -2869,6 +2885,25 @@ export interface components {
             /** @description The credentials the environment variables stand for, by name. */
             credentials: string[];
         };
+        /** @description How an assistant answers in the agentic mode. */
+        AgenticSettings: {
+            /** @description The model that investigates and answers, `model@instance@provider`; the assistant's chat model when not given. */
+            model?: null | string;
+            /** @description The effort level of a message that names none: `low`, `medium`, `high` or `ultra`. */
+            effort?: string;
+        };
+        /** @description An assistant's agentic instruction template (FR-RET-052). */
+        AgenticTemplateDto: {
+            /** @description The template the agentic mode uses. */
+            template: string;
+            /** @description Whether it is the shipped template. */
+            isDefault: boolean;
+        };
+        /** @description An agentic instruction template to keep. */
+        AgenticTemplateRequest: {
+            /** @description The template, at most 20,000 characters. */
+            template: string;
+        };
         /** @description A template an agent can start from (FR-AGT-002). */
         AgentTemplateDto: {
             /** @description Its id. */
@@ -3003,6 +3038,10 @@ export interface components {
             updatedAt: string;
             /** @description Whether it has an avatar, which `GET /assistants/{id}/avatar` serves. */
             hasAvatar: boolean;
+            /** @description How it answers in the agentic mode (FR-RET-050, FR-RET-051). */
+            agentic?: components["schemas"]["AgenticSettings"];
+            /** @description Whether it has an agentic template of its own rather than the shipped one (FR-RET-052). */
+            hasCustomAgenticTemplate?: boolean;
         };
         /** @description What an assistant does beside answering. */
         AssistantFeatures: {
@@ -3079,6 +3118,7 @@ export interface components {
             /** @description What it answers when retrieval finds nothing. */
             emptyResponse?: null | string;
             features?: null | components["schemas"]["AssistantFeatures"];
+            agentic?: null | components["schemas"]["AgenticSettings"];
         };
         /** @description A file given to an agent's runs (FR-AGT-054): kept with its session, never added to a dataset. */
         AttachmentDto: {
@@ -3401,6 +3441,8 @@ export interface components {
             message?: null | string;
             /** @description How the answer is made, `naive` (`message.started`). */
             mode?: null | string;
+            /** @description The effort level of an agentic answer. */
+            effort?: null | string;
             /** @description The text of a delta. */
             text?: null | string;
             /** @description The query retrieval ran (`retrieval.completed`). */
@@ -3637,8 +3679,10 @@ export interface components {
              *     (regenerate); with one it asks the new question in its place (edit and resend).
              */
             replaceLast?: boolean;
-            /** @description `naive`, the only mode before Phase 5. */
+            /** @description `naive`, the default, or `agentic` (FR-CHAT-011). */
             mode?: null | string;
+            /** @description The effort level of an agentic answer: `low`, `medium`, `high` or `ultra`; the assistant's when not given (FR-RET-051). */
+            effort?: null | string;
             /** @description The ids of files attached to the conversation for this question (FR-CHAT-013), uploaded to the assistant before. */
             attachments?: null | string[];
             /**
@@ -16838,6 +16882,211 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetAgenticTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenticTemplateDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SetAgenticTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgenticTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenticTemplateDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ResetAgenticTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenticTemplateDto"];
                 };
             };
             /** @description Bad Request */

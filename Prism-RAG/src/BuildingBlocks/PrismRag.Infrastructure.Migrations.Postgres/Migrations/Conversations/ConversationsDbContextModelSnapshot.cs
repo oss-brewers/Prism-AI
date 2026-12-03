@@ -28,6 +28,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Conversations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Agentic")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("agentic");
+
+                    b.Property<string>("AgenticTemplate")
+                        .HasMaxLength(20000)
+                        .HasColumnType("character varying(20000)")
+                        .HasColumnName("agentic_template");
+
                     b.Property<string>("AvatarBlob")
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)")

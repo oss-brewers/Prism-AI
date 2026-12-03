@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 1 | 0 | 0 | 10 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 1 | 1 | 0 | 9 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **72** | **0** | **1** | **40** |
+| **Total** |  | **131** | **18** | **72** | **1** | **1** | **39** |
 <!-- summary:end -->
 
 ## Work packages
@@ -175,7 +175,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
-| 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | Not started |  |  |  |
+| 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In progress | 2026-12-03 |  |  |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | Not started |  |  |  |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
 | 7.5 | Compilers: graph and timeline | L | 7.3 | Not started |  |  |  |
@@ -1170,6 +1170,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.2 — Agentic retrieval agent and chat integration
+
+**State on 2026-12-03:** complete but for the evaluation; waits for WP-7.1. An assistant answers in the agentic mode: an agent with the template's instructions, the toolset of WP-7.1, a to-do list and automatic compaction investigates the assistant's datasets within its effort level's budget, its steps stream as progress in a person's words, and its answer cites only what its tools returned. The template is the assistant's own or the shipped one, and the chat page offers the mode and the effort. The multi-hop evaluation and the replayed cassette are not done: they need a real model, which the platform reaches only through a provider plugin (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `EffortLevel`, `EffortBudget` (the budgets of design 06, section 14.2), `BudgetEnforcer` (counts model calls, tool calls, input tokens and wall time; the call that reaches a limit goes without tools and with the instruction to answer now), `AgenticProgressProjector`, `AgenticTemplate` (the shipped template as a resource), `AgenticRetrievalAgentBuilder` and `AgenticAgent`; `AgenticHandles` moved here from the plugin, with documents' names | `src/BuildingBlocks/PrismRag.AI/Agents` |
+| The completion service's agentic path: the mode and effort checked, the decision model, no up-front retrieval, the tool calls as `progress` events, the last turn as the answer, stage A of the citations only, the message stored as `agentic`; `message.started` carries the effort | `src/Modules/Conversations/PrismRag.Conversations/Completions` |
+| `AgenticSettings` (model, effort) on the assistant; `GET`, `PUT` and `DELETE /assistants/{id}/agentic-template`; the migration `AssistantAgentic` (`assistants.agentic`, `assistants.agentic_template`) | `src/Modules/Conversations`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres` |
+| The chat page's thinking mode and effort beside the question, and the steps of an agentic answer while it runs; the assistant settings' agentic effort and instructions, saved or reset | `src/Web/prismrag-web/src/features/chat`, `src/api/assistants.ts` |
+| The OpenAPI description and both clients; the plan; the traceability matrix | `openapi`, `src/Clients`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateResourceTests` (Unit): 18 pass; `AgenticRetrievalAgentTests`, `AgenticTemplateTests` (Component): 8 pass, with the Conversations suite's 151; `JourneyJ6Tests` (E2E): 1 passes; the chat page's and settings' tests (Vitest): 31 pass; `AgenticCassetteTests` and `AgenticEvaluation`: not written, see the deviations |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_72 |
+
+**Found on the way.** A model writes some text before it calls a tool, which streamed as it came would read as the answer; in the agentic mode the text of a turn that calls tools is dropped, and the answer is the last turn's text, sent once the investigation is over. A call that reaches the budget goes without tools, but a model may still ask for one, which the function-invoking loop would run; the enforcer strips any tool call from the last turn, so that the investigation ends. The enforcer stands in front of a client its owner disposes of, so it disposes of nothing.
 
 ### WP-7.1 — Agentic retrieval tools
 
@@ -2824,3 +2843,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.1 | `list_chunks` takes `doc_id` and `chunk_ids`; passages carry a `ref` | Documents are shown and taken as handles (`d1`, `d2`…) and passages as their `ref` numbers, which `chunk_ids` takes | A model is never given an internal identifier (design 06, section 14.3), and the ref is what it already cites |
 | 2026-12-03 | 7.1 | (not in the plan) | `AgenticRetrievalToolProvider` offers the tools to Agent nodes as well, with the datasets in their settings | `TCK-TOOL` runs over a provider, and a canvas may investigate as the agentic chat mode does |
 | 2026-12-03 | 7.1 | `AgenticToolsetBuilder` in the plugin | Its contract, `IAgenticToolsetBuilder`, and `IAgenticNavigationTools` (the navigation tools of WP-7.7) are in `PrismRag.AI` | The agentic agent of WP-7.2 is built in `PrismRag.AI` and the Conversations module, which reference no plugin |
+| 2026-12-03 | 7.2 | `AgenticCassetteTests` (replay) and `AgenticEvaluation` (multi-hop gain ≥ 0.15, unanswerable handling ≥ 0.90) | Not written; NFR-QUAL-009 and exit criterion 1's second half are not measured | Both need a real model's answers. The platform reaches a model only through a provider plugin, and recording through one this repository does not ship would put a vendor's name in tracked files; the scripted model proves the composition, the tools and the citations, not the gain. They are owed by the evaluation tier with an operator's model (D16 in `todo.md`) |
+| 2026-12-03 | 7.2 | `JourneyJ6Tests`: E2E | Through the API on the in-process host, with the contracts ingested and read by the real tools and a scripted model | The journey's claims are the progress, the citations of both documents and the statement of what was not found, which a scripted model drives exactly; a real model's answer is the evaluation's |
+| 2026-12-03 | 7.2 | Streamed answer | In the agentic mode the answer is one `content.delta` once the investigation ends | The text a model writes before a tool call is not the answer; only the last turn's text is |
+| 2026-12-03 | 7.2 | (not in the plan) | The agentic mode refuses an assistant without datasets, and is refused when the agentic tools are not installed | There is nothing to investigate, or nothing to investigate with |
+| 2026-12-03 | 7.2 | (not in the plan) | The chat page offers the thinking mode and the effort, shows the steps, and the settings edit the agentic effort and instructions | FR-CHAT-011 asks for the mode beside the message box, and FR-RET-052 for the template to be editable |
+| 2026-12-03 | 7.2 | Endpoints to get and reset the template | `GET`, `PUT` and `DELETE /assistants/{id}/agentic-template`; the agentic settings (model, effort) in the assistant's request | The template is long text kept on its own; the reset is the delete |

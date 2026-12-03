@@ -5,6 +5,7 @@ import {
   Field,
   Input,
   Option,
+  Select,
   Spinner,
   Switch,
   Text,
@@ -25,7 +26,9 @@ import {
   avatarMaximumBytes,
   avatarTypes,
   useAssistant,
+  useAgenticTemplate,
   useChangeAvatar,
+  useSetAgenticTemplate,
   useUpdateAssistant,
   type Assistant,
   type AssistantRequest,
@@ -188,6 +191,7 @@ function SettingsForm({
   });
   const [emptyResponse, setEmptyResponse] = useState(assistant.emptyResponse ?? '');
   const [citations, setCitations] = useState(assistant.features.citations);
+  const [effort, setEffort] = useState(assistant.agentic?.effort ?? 'medium');
   const [local, setLocal] = useState<Record<string, string>>({});
   const [avatarProblem, setAvatarProblem] = useState<string | undefined>(undefined);
 
@@ -282,6 +286,7 @@ function SettingsForm({
       },
       emptyResponse: emptyResponse || null,
       features: { ...assistant.features, citations },
+      agentic: { ...assistant.agentic, effort },
     };
     update.mutate({ request, etag }, { onSuccess: onSaved });
   };
@@ -590,6 +595,30 @@ function SettingsForm({
           </fieldset>
         </section>
 
+        <section className={styles.section} aria-labelledby="settings-agentic">
+          <Title3 as="h2" id="settings-agentic">
+            {t('settings.agentic')}
+          </Title3>
+          <Field
+            label={t('settings.agenticEffort')}
+            hint={t('settings.agenticEffortHint')}
+            {...field('agentic.effort')}
+          >
+            <Select
+              value={effort}
+              onChange={(_, data) => {
+                setEffort(data.value);
+              }}
+            >
+              <option value="low">{t('chat.effortLow')}</option>
+              <option value="medium">{t('chat.effortMedium')}</option>
+              <option value="high">{t('chat.effortHigh')}</option>
+              <option value="ultra">{t('chat.effortUltra')}</option>
+            </Select>
+          </Field>
+          <AgenticTemplateEditor assistant={assistant.id} />
+        </section>
+
         {update.error && !conflict && Object.keys(fieldErrors(update.error)).length === 0 ? (
           <Text className={styles.error}>{messageOf(update.error)}</Text>
         ) : null}
@@ -598,5 +627,71 @@ function SettingsForm({
         </Button>
       </form>
     </main>
+  );
+}
+
+/**
+ * The agentic instruction template (FR-RET-052), saved on its own: the assistant's own template, or the shipped one,
+ * which a reset brings back.
+ */
+function AgenticTemplateEditor({ assistant }: { readonly assistant: string }) {
+  const { t } = useTranslation('chat');
+  const styles = useStyles();
+  const current = useAgenticTemplate(assistant);
+  const change = useSetAgenticTemplate(assistant);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const shown = draft ?? current.data?.template ?? '';
+  const problem = change.error ? (fieldErrors(change.error).template ?? messageOf(change.error)) : undefined;
+  return (
+    <fieldset className={styles.fieldset}>
+      <legend>{t('settings.agenticTemplate')}</legend>
+      <Text size={200}>
+        {current.data?.isDefault === false ? t('settings.agenticTemplateCustom') : t('settings.agenticTemplateDefault')}
+      </Text>
+      <Textarea
+        aria-label={t('settings.agenticTemplate')}
+        rows={10}
+        value={shown}
+        disabled={current.isLoading}
+        onChange={(_, data) => {
+          setDraft(data.value);
+        }}
+      />
+      {problem ? (
+        <Text role="alert" className={styles.error}>
+          {problem}
+        </Text>
+      ) : null}
+      <div className={styles.variable}>
+        <Button
+          size="small"
+          disabled={draft === undefined || change.isPending}
+          onClick={() => {
+            change.mutate(shown, {
+              onSuccess: () => {
+                setDraft(undefined);
+                void current.refetch();
+              },
+            });
+          }}
+        >
+          {t('settings.agenticTemplateSave')}
+        </Button>
+        <Button
+          size="small"
+          disabled={current.data?.isDefault !== false || change.isPending}
+          onClick={() => {
+            change.mutate(null, {
+              onSuccess: () => {
+                setDraft(undefined);
+                void current.refetch();
+              },
+            });
+          }}
+        >
+          {t('settings.agenticTemplateReset')}
+        </Button>
+      </div>
+    </fieldset>
   );
 }
