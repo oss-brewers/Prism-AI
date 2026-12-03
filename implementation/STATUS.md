@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 2 | 1 | 0 | 8 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 3 | 0 | 0 | 8 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **73** | **1** | **1** | **38** |
+| **Total** |  | **131** | **18** | **74** | **0** | **1** | **38** |
 <!-- summary:end -->
 
 ## Work packages
@@ -176,7 +176,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.1. The WP-7.2 commits on master; the agentic mode of chat; see the record |
-| 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | In progress | 2026-12-03 |  | The module, the Compiler stage and the scheduler are built and tested; the gate runs; see the record |
+| 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | In review | 2026-12-03 |  | Complete; waits for WP-6.13. The WP-7.3 commits on master; the Compilation module, the Compiler stage and the dataset scheduler; see the record |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
 | 7.5 | Compilers: graph and timeline | L | 7.3 | Not started |  |  |  |
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | Not started |  |  |  |
@@ -1189,7 +1189,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `TemplateGroupTests` (Unit): 8 pass; `BacklogStoreTests`, `ArtifactStoreTests`, `CompilationSchedulerTests`, `CompilerStageExecutorTests`, `CompilationStatusTests` (Component): 31 pass; `DocumentAvailabilityTests` (Integration): 2 pass; `StubDocumentCompilerConformance`, `StubDatasetCompilerConformance` (`TCK-COMPILER`): 8 pass; `CompilerStageTests` in `PrismRag.Ingestion.Tests` (Component): 4 pass |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_73 |
+| `verify`, every tier, the coverage gate | Green on 337441f with the record's fixes: unit 3,803 (the architecture tests and the framework probe among them), component 886, conformance 1,271 (37 skipped), integration 165 (1 skipped), security 51, end-to-end 34 (1 skipped), chaos 3, UI 15, and the web tests; scan clean. The test that every chunk kind has an id of its own counted eight kinds; it counts the eleven there now. Tests that wait on time failed under the load of the full tiers and passed when their projects ran again alone: an SMTP sign-in and an HTTP node's timeout (`PrismRag.Plugins.Tools.Tests`, 52), a paper chunker's 100 ms pattern (`PrismRag.Plugins.Chunking.Tests`, 152), the oversize URL import (`PrismRag.Knowledge.Tests`, 74), two browser journeys (the chat journey and the shell's sign-in redirect). A cancelled parse's check failed in this gate and the last: the parser host refused an operation sent at once after the previous one's reply, as that one was still ending; the record lets an operation that has replied end first (`PrismRag.ParserHost.Tests`: 43 pass, the thumbnail tests 15 times over). Coverage of `PrismRag.Compilation` 98.9 % line, 91.6 % branch; of `PrismRag.Ingestion` 97.1 % and 90.5 %; changed lines since eda86ed 98.7 % |
 
 **Found on the way.** A record the compiler returns needs a chunk id, and `Chunk.ComputeId` knew no name for the new kinds. A compile run whose artifacts the store refused stayed *running* for ever; it is now recorded as failed, read again after the failed save, as its concurrency token is not kept when the context is cleared. The handler of a deleted document queued its removal for every kind of the dataset; a document-scope kind loses its artifacts with the document, so only the dataset-scope kinds are queued. A replacement of a template group that left the scope out made the group private without the check a change of scope needs.
 

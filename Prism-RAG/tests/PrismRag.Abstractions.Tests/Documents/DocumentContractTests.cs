@@ -186,7 +186,7 @@ public sealed class ChunkTests
     {
         var ids = Enum.GetValues<ChunkKind>().Select(kind => Chunk.ComputeId(_document, kind, 0, "text")).ToArray();
 
-        ids.Should().HaveCount(8);
+        ids.Should().HaveCount(11);
         ids.Should().OnlyHaveUniqueItems();
     }
 

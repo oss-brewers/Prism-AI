@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Errors;
@@ -62,11 +63,17 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
                     case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage when message.Id is null:
                         LogProtocolError(logger, "An operation came without an id.");
                         return ParserHostExitCodes.ProtocolError;
-                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage when running is { IsCompleted: false }:
+                    case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage when running is { IsCompleted: false, Replied: false }:
                         await writer.WriteAsync(new ErrorMessage(ParserHostErrorKind.Permanent, "The parser host runs one operation at a time.") { Id = message.Id }, cancellationToken).ConfigureAwait(false);
                         break;
                     case ParseMessage or AnalyzePageMessage or ThumbnailMessage or RenderPagesMessage:
-                        running?.Dispose();
+                        // An operation that has replied is only ending: the worker may send the next one at once.
+                        if (running is not null)
+                        {
+                            await running.EndedAsync().ConfigureAwait(false);
+                            running.Dispose();
+                        }
+
 #pragma warning disable CA2000 // The operation is disposed when the next one starts or the loop ends.
                         running = Start(message, writer, fatal, cancellationToken);
 #pragma warning restore CA2000
@@ -92,11 +99,12 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
 #pragma warning disable CA2000 // The token source belongs to the operation, which disposes it.
         var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 #pragma warning restore CA2000
-        var task = Task.Run(() => RunOperationAsync(message, writer, fatal, stop.Token), CancellationToken.None);
-        return new Operation(message.Id!, stop, task);
+        var replied = new StrongBox<bool>();
+        var task = Task.Run(() => RunOperationAsync(message, writer, fatal, replied, stop.Token), CancellationToken.None);
+        return new Operation(message.Id!, stop, task, replied);
     }
 
-    private async Task RunOperationAsync(ParserHostMessage message, ParserHostFrameWriter writer, TaskCompletionSource<int> fatal, CancellationToken cancellationToken)
+    private async Task RunOperationAsync(ParserHostMessage message, ParserHostFrameWriter writer, TaskCompletionSource<int> fatal, StrongBox<bool> replied, CancellationToken cancellationToken)
     {
         var id = message.Id!;
         var reports = Channel.CreateUnbounded<ProgressMessage>(new UnboundedChannelOptions { SingleReader = true });
@@ -142,6 +150,7 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
         // Every report goes before the reply.
         reports.Writer.TryComplete();
         await pump.ConfigureAwait(false);
+        Volatile.Write(ref replied.Value, true);
         try
         {
             await writer.WriteAsync(reply with { Id = id }, CancellationToken.None).ConfigureAwait(false);
@@ -185,11 +194,16 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
         public void Report(ProgressMessage value) => reports.TryWrite(value);
     }
 
-    private sealed class Operation(string id, CancellationTokenSource stop, Task task) : IDisposable
+    private sealed class Operation(string id, CancellationTokenSource stop, Task task, StrongBox<bool> replied) : IDisposable
     {
         public string Id { get; } = id;
 
         public bool IsCompleted => task.IsCompleted;
+
+        /// <summary>True once the operation is writing its reply, after which it only ends.</summary>
+        public bool Replied => Volatile.Read(ref replied.Value);
+
+        public Task EndedAsync() => task;
 
         public void Cancel() => stop.Cancel();
 
