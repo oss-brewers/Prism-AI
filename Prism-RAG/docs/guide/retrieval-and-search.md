@@ -61,6 +61,8 @@ The same pipeline serves chat, agent nodes, tools, the MCP server, the external 
 | **Keyword analysis** (`keywordAnalysis`) | off | — | A model extracts up to 8 key terms to strengthen the keyword query (FR-RET-013) | R2 |
 | **Cross-language** (`crossLanguages`) | none | list of languages | The query is translated and every variant searched (FR-RET-012) | R2 |
 | **Parent expansion** (`expandParents`) | on | — | Child hits are replaced by their parent, de-duplicated (FR-RET-014) | R2 |
+| **Structure expansion** (`expandStructure`, `structureBudget`) | off, 1,024 tokens | 64–8,192 tokens | A hit in a document with a compiled page index is widened to its enclosing section, nearest neighbours first, never beyond the budget; the result says `via: structure` (FR-RET-015) | R4 |
+| **Graph expansion** (`expandGraph`) | off | — | The entities of the compiled graph the question names bring in their neighbours' source chunks, at most a quarter of Top N, each marked `via: graph` | R4 |
 | **Kinds** (`kinds`) | `chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim` | subset | Which kinds of record are searched | R1 (R4 for compiled kinds) |
 | **Highlight** (`highlight`) | on | — | Marks the matched words in results | R1 |
 | **Documents** | all | list of document ids | Restrict retrieval to given documents (FR-RET-011) | R1 |
@@ -140,7 +142,7 @@ The answer text is stored without markers, with citations as a separate structur
 
 ## Agentic retrieval
 
-*Available — WP-7.1 and WP-7.2 (in progress); the navigation tools arrive with WP-7.7, web search in chat with WP-7.11.*
+*Available — WP-7.1 and WP-7.2, and the navigation tools of WP-7.7 (`navigate_tree`, `navigate_structure`, offered when the assistant's datasets have compiled artifacts); web search in chat arrives with WP-7.11.*
 
 For questions that need investigation — "How did the warranty terms change between the 2023 and 2025 contracts?" — choose **Agentic** mode in chat (FR-CHAT-011). A retrieval agent plans, searches, reads and only then answers (FR-RET-050). Progress lines appear as it works ("searching", "reading the 2023 contract"), without internal identifiers (FR-RET-053). Every corpus- or web-backed statement is cited; when evidence is missing, the answer says so and reports what was searched (FR-RET-054).
 

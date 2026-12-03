@@ -245,7 +245,7 @@ The same class implements only the factories for what its models do: `IChatModel
 
 ### KnowledgeCompiler — `IKnowledgeCompiler`
 
-`CompilerDescriptor Descriptor` (`Id`, `DisplayName`, `ArtifactKind`, `Scope` — `CompilationScope.Document` by default — and `OptionsSchema`); `Task<CompilationOutcome> CompileAsync(CompilationContext context, CancellationToken)`. **Kit:** `TCK-COMPILER` (WP-7.3; not in the kit table of design 03 §10). **Provider:** `compilation.builtin` — tree, page index, mind map (WP-7.4), graph, timeline (WP-7.5), wiki, skills (WP-7.6), release R4. **Status:** contract only.
+`CompilerDescriptor Descriptor` (`Id`, `DisplayName`, `ArtifactKind`, `Scope` — `CompilationScope.Document` by default — and `OptionsSchema`); `Task<CompilationOutcome> CompileAsync(CompilationContext context, CancellationToken)`. The context also hands it the dataset's embedding model (`EmbeddingModel`, null when unreachable), the kind's stored artifacts (`ReadArtifactsAsync`), a writer of edges between artifacts by key (`WriteEdgeAsync` with a `CompiledEdge`; a compilation's edges replace its kind's), and, at the dataset scope, the `CompilationPlan` of the changed and removed documents and `DeleteArtifactAsync`. **Kit:** `TCK-COMPILER` (`CompilerConformanceTests`, WP-7.3; not in the kit table of design 03 §10). **Provider:** `compilation.builtin` — tree, page index, mind map (WP-7.4, built), graph, timeline (WP-7.5, built), wiki, skills (WP-7.6, built), release R4. **Status:** built; the framework and the seven compilers. A stored artifact a person edited comes back with `Manual` set.
 
 ### Connector — `IDataSourceConnector`, optional `IOAuthConnector`
 

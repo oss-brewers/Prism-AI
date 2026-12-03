@@ -25,6 +25,8 @@ internal static class RetrievalSteps
     public const string Ranking = "retrieval.ranking";
     public const string ThresholdAndPage = "retrieval.threshold-and-page";
     public const string Expand = "retrieval.expand";
+    public const string StructureExpansion = "retrieval.structure-expansion";
+    public const string GraphExpansion = "retrieval.graph-expansion";
     public const string ShapeResults = "retrieval.shape-results";
 }
 
@@ -490,6 +492,9 @@ internal sealed class ShapeResultsStep(IDatasetCatalog catalog) : IBuiltInRetrie
             ranked.Relevance,
             ranked.KeywordSimilarity,
             ranked.SemanticSimilarity,
-            ranked.Features);
+            ranked.Features)
+        {
+            Via = ranked.Via,
+        };
     }
 }

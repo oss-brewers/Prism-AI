@@ -170,3 +170,185 @@ static PrismRag.Compilation.Contracts.TemplateGroupRequest.operator !=(PrismRag.
 static PrismRag.Compilation.Contracts.TemplateGroupRequest.operator ==(PrismRag.Compilation.Contracts.TemplateGroupRequest? left, PrismRag.Compilation.Contracts.TemplateGroupRequest? right) -> bool
 static PrismRag.Compilation.Contracts.TemplateRequest.operator !=(PrismRag.Compilation.Contracts.TemplateRequest? left, PrismRag.Compilation.Contracts.TemplateRequest? right) -> bool
 static PrismRag.Compilation.Contracts.TemplateRequest.operator ==(PrismRag.Compilation.Contracts.TemplateRequest? left, PrismRag.Compilation.Contracts.TemplateRequest? right) -> bool
+PrismRag.Compilation.Contracts.ArtifactDetailDto
+PrismRag.Compilation.Contracts.ArtifactDetailDto.<Clone>$() -> PrismRag.Compilation.Contracts.ArtifactDetailDto!
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Artifact.get -> PrismRag.Compilation.Contracts.ArtifactDto!
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Artifact.init -> void
+PrismRag.Compilation.Contracts.ArtifactDetailDto.ArtifactDetailDto(PrismRag.Compilation.Contracts.ArtifactDto! Artifact, string! Body, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Fields, System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Body.get -> string!
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Body.init -> void
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Deconstruct(out PrismRag.Compilation.Contracts.ArtifactDto! Artifact, out string! Body, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Fields, out System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Equals(PrismRag.Compilation.Contracts.ArtifactDetailDto? other) -> bool
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Fields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Fields.init -> void
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Compilation.Contracts.ArtifactDetailDto.Sources.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto
+PrismRag.Compilation.Contracts.ArtifactDto.<Clone>$() -> PrismRag.Compilation.Contracts.ArtifactDto!
+PrismRag.Compilation.Contracts.ArtifactDto.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Compilation.Contracts.ArtifactDto.Document.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Equals(PrismRag.Compilation.Contracts.ArtifactDto? other) -> bool
+PrismRag.Compilation.Contracts.ArtifactDto.Id.get -> System.Guid
+PrismRag.Compilation.Contracts.ArtifactDto.Id.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Key.get -> string!
+PrismRag.Compilation.Contracts.ArtifactDto.Key.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Kind.get -> string!
+PrismRag.Compilation.Contracts.ArtifactDto.Kind.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Manual.get -> bool
+PrismRag.Compilation.Contracts.ArtifactDto.Manual.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Summary.get -> string?
+PrismRag.Compilation.Contracts.ArtifactDto.Summary.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Title.get -> string!
+PrismRag.Compilation.Contracts.ArtifactDto.Title.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Compilation.Contracts.ArtifactDto.UpdatedAt.init -> void
+PrismRag.Compilation.Contracts.ArtifactDto.UpdatedReason.get -> string?
+PrismRag.Compilation.Contracts.ArtifactDto.UpdatedReason.init -> void
+PrismRag.Compilation.Contracts.ArtifactGraphDto
+PrismRag.Compilation.Contracts.ArtifactGraphDto.<Clone>$() -> PrismRag.Compilation.Contracts.ArtifactGraphDto!
+PrismRag.Compilation.Contracts.ArtifactGraphDto.ArtifactGraphDto(System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphNodeDto!>! Nodes, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphEdgeDto!>! Edges) -> void
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphNodeDto!>! Nodes, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphEdgeDto!>! Edges) -> void
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Edges.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphEdgeDto!>!
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Edges.init -> void
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Equals(PrismRag.Compilation.Contracts.ArtifactGraphDto? other) -> bool
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Nodes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.GraphNodeDto!>!
+PrismRag.Compilation.Contracts.ArtifactGraphDto.Nodes.init -> void
+PrismRag.Compilation.Contracts.ClaimDto
+PrismRag.Compilation.Contracts.ClaimDto.<Clone>$() -> PrismRag.Compilation.Contracts.ClaimDto!
+PrismRag.Compilation.Contracts.ClaimDto.ChunkId.get -> string!
+PrismRag.Compilation.Contracts.ClaimDto.ChunkId.init -> void
+PrismRag.Compilation.Contracts.ClaimDto.ClaimDto(string! Statement, string! Quote, string! ChunkId) -> void
+PrismRag.Compilation.Contracts.ClaimDto.Deconstruct(out string! Statement, out string! Quote, out string! ChunkId) -> void
+PrismRag.Compilation.Contracts.ClaimDto.Equals(PrismRag.Compilation.Contracts.ClaimDto? other) -> bool
+PrismRag.Compilation.Contracts.ClaimDto.Quote.get -> string!
+PrismRag.Compilation.Contracts.ClaimDto.Quote.init -> void
+PrismRag.Compilation.Contracts.ClaimDto.Statement.get -> string!
+PrismRag.Compilation.Contracts.ClaimDto.Statement.init -> void
+PrismRag.Compilation.Contracts.DocumentStructureDto
+PrismRag.Compilation.Contracts.DocumentStructureDto.<Clone>$() -> PrismRag.Compilation.Contracts.DocumentStructureDto!
+PrismRag.Compilation.Contracts.DocumentStructureDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.StructureSectionDto!>! Sections) -> void
+PrismRag.Compilation.Contracts.DocumentStructureDto.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Compilation.Contracts.DocumentStructureDto.Document.init -> void
+PrismRag.Compilation.Contracts.DocumentStructureDto.DocumentStructureDto(PrismRag.SharedKernel.Ids.DocumentId Document, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.StructureSectionDto!>! Sections) -> void
+PrismRag.Compilation.Contracts.DocumentStructureDto.Equals(PrismRag.Compilation.Contracts.DocumentStructureDto? other) -> bool
+PrismRag.Compilation.Contracts.DocumentStructureDto.Sections.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.StructureSectionDto!>!
+PrismRag.Compilation.Contracts.DocumentStructureDto.Sections.init -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto
+PrismRag.Compilation.Contracts.GraphEdgeDto.<Clone>$() -> PrismRag.Compilation.Contracts.GraphEdgeDto!
+PrismRag.Compilation.Contracts.GraphEdgeDto.Deconstruct(out System.Guid From, out System.Guid To, out string! Relation, out double Weight) -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto.Equals(PrismRag.Compilation.Contracts.GraphEdgeDto? other) -> bool
+PrismRag.Compilation.Contracts.GraphEdgeDto.From.get -> System.Guid
+PrismRag.Compilation.Contracts.GraphEdgeDto.From.init -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto.GraphEdgeDto(System.Guid From, System.Guid To, string! Relation, double Weight) -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto.Relation.get -> string!
+PrismRag.Compilation.Contracts.GraphEdgeDto.Relation.init -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto.To.get -> System.Guid
+PrismRag.Compilation.Contracts.GraphEdgeDto.To.init -> void
+PrismRag.Compilation.Contracts.GraphEdgeDto.Weight.get -> double
+PrismRag.Compilation.Contracts.GraphEdgeDto.Weight.init -> void
+PrismRag.Compilation.Contracts.GraphNodeDto
+PrismRag.Compilation.Contracts.GraphNodeDto.<Clone>$() -> PrismRag.Compilation.Contracts.GraphNodeDto!
+PrismRag.Compilation.Contracts.GraphNodeDto.Deconstruct(out System.Guid Id, out string! Name, out string! Type, out string! Description, out int Sources) -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Description.get -> string!
+PrismRag.Compilation.Contracts.GraphNodeDto.Description.init -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Equals(PrismRag.Compilation.Contracts.GraphNodeDto? other) -> bool
+PrismRag.Compilation.Contracts.GraphNodeDto.GraphNodeDto(System.Guid Id, string! Name, string! Type, string! Description, int Sources) -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Id.get -> System.Guid
+PrismRag.Compilation.Contracts.GraphNodeDto.Id.init -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Name.get -> string!
+PrismRag.Compilation.Contracts.GraphNodeDto.Name.init -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Sources.get -> int
+PrismRag.Compilation.Contracts.GraphNodeDto.Sources.init -> void
+PrismRag.Compilation.Contracts.GraphNodeDto.Type.get -> string!
+PrismRag.Compilation.Contracts.GraphNodeDto.Type.init -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto
+PrismRag.Compilation.Contracts.NavigationNodeDto.<Clone>$() -> PrismRag.Compilation.Contracts.NavigationNodeDto!
+PrismRag.Compilation.Contracts.NavigationNodeDto.Children.get -> int
+PrismRag.Compilation.Contracts.NavigationNodeDto.Children.init -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.Deconstruct(out System.Guid Id, out string! Title, out string! Summary, out PrismRag.SharedKernel.Ids.DocumentId? Document, out int Children) -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Compilation.Contracts.NavigationNodeDto.Document.init -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.Equals(PrismRag.Compilation.Contracts.NavigationNodeDto? other) -> bool
+PrismRag.Compilation.Contracts.NavigationNodeDto.Id.get -> System.Guid
+PrismRag.Compilation.Contracts.NavigationNodeDto.Id.init -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.NavigationNodeDto(System.Guid Id, string! Title, string! Summary, PrismRag.SharedKernel.Ids.DocumentId? Document, int Children) -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.Summary.get -> string!
+PrismRag.Compilation.Contracts.NavigationNodeDto.Summary.init -> void
+PrismRag.Compilation.Contracts.NavigationNodeDto.Title.get -> string!
+PrismRag.Compilation.Contracts.NavigationNodeDto.Title.init -> void
+PrismRag.Compilation.Contracts.StructureSectionDto
+PrismRag.Compilation.Contracts.StructureSectionDto.<Clone>$() -> PrismRag.Compilation.Contracts.StructureSectionDto!
+PrismRag.Compilation.Contracts.StructureSectionDto.Chunks.get -> int
+PrismRag.Compilation.Contracts.StructureSectionDto.Chunks.init -> void
+PrismRag.Compilation.Contracts.StructureSectionDto.Deconstruct(out string! Title, out int Level, out string? Pages, out int Chunks) -> void
+PrismRag.Compilation.Contracts.StructureSectionDto.Equals(PrismRag.Compilation.Contracts.StructureSectionDto? other) -> bool
+PrismRag.Compilation.Contracts.StructureSectionDto.Level.get -> int
+PrismRag.Compilation.Contracts.StructureSectionDto.Level.init -> void
+PrismRag.Compilation.Contracts.StructureSectionDto.Pages.get -> string?
+PrismRag.Compilation.Contracts.StructureSectionDto.Pages.init -> void
+PrismRag.Compilation.Contracts.StructureSectionDto.StructureSectionDto(string! Title, int Level, string? Pages, int Chunks) -> void
+PrismRag.Compilation.Contracts.StructureSectionDto.Title.get -> string!
+PrismRag.Compilation.Contracts.StructureSectionDto.Title.init -> void
+PrismRag.Compilation.Contracts.UpdateArtifactRequest
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.<Clone>$() -> PrismRag.Compilation.Contracts.UpdateArtifactRequest!
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Body.get -> string?
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Body.init -> void
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Deconstruct(out string? Title, out string? Body) -> void
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Equals(PrismRag.Compilation.Contracts.UpdateArtifactRequest? other) -> bool
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Title.get -> string?
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.Title.init -> void
+PrismRag.Compilation.Contracts.UpdateArtifactRequest.UpdateArtifactRequest(string? Title = null, string? Body = null) -> void
+override PrismRag.Compilation.Contracts.ArtifactDetailDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.ArtifactDetailDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.ArtifactDetailDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.ArtifactDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.ArtifactDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.ArtifactDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.ArtifactGraphDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.ArtifactGraphDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.ArtifactGraphDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.ClaimDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.ClaimDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.ClaimDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.DocumentStructureDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.DocumentStructureDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.DocumentStructureDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.GraphEdgeDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.GraphEdgeDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.GraphEdgeDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.GraphNodeDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.GraphNodeDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.GraphNodeDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.NavigationNodeDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.NavigationNodeDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.NavigationNodeDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.StructureSectionDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.StructureSectionDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.StructureSectionDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.UpdateArtifactRequest.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.UpdateArtifactRequest.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.UpdateArtifactRequest.ToString() -> string!
+static PrismRag.Compilation.Contracts.ArtifactDetailDto.operator !=(PrismRag.Compilation.Contracts.ArtifactDetailDto? left, PrismRag.Compilation.Contracts.ArtifactDetailDto? right) -> bool
+static PrismRag.Compilation.Contracts.ArtifactDetailDto.operator ==(PrismRag.Compilation.Contracts.ArtifactDetailDto? left, PrismRag.Compilation.Contracts.ArtifactDetailDto? right) -> bool
+static PrismRag.Compilation.Contracts.ArtifactDto.operator !=(PrismRag.Compilation.Contracts.ArtifactDto? left, PrismRag.Compilation.Contracts.ArtifactDto? right) -> bool
+static PrismRag.Compilation.Contracts.ArtifactDto.operator ==(PrismRag.Compilation.Contracts.ArtifactDto? left, PrismRag.Compilation.Contracts.ArtifactDto? right) -> bool
+static PrismRag.Compilation.Contracts.ArtifactGraphDto.operator !=(PrismRag.Compilation.Contracts.ArtifactGraphDto? left, PrismRag.Compilation.Contracts.ArtifactGraphDto? right) -> bool
+static PrismRag.Compilation.Contracts.ArtifactGraphDto.operator ==(PrismRag.Compilation.Contracts.ArtifactGraphDto? left, PrismRag.Compilation.Contracts.ArtifactGraphDto? right) -> bool
+static PrismRag.Compilation.Contracts.ClaimDto.operator !=(PrismRag.Compilation.Contracts.ClaimDto? left, PrismRag.Compilation.Contracts.ClaimDto? right) -> bool
+static PrismRag.Compilation.Contracts.ClaimDto.operator ==(PrismRag.Compilation.Contracts.ClaimDto? left, PrismRag.Compilation.Contracts.ClaimDto? right) -> bool
+static PrismRag.Compilation.Contracts.DocumentStructureDto.operator !=(PrismRag.Compilation.Contracts.DocumentStructureDto? left, PrismRag.Compilation.Contracts.DocumentStructureDto? right) -> bool
+static PrismRag.Compilation.Contracts.DocumentStructureDto.operator ==(PrismRag.Compilation.Contracts.DocumentStructureDto? left, PrismRag.Compilation.Contracts.DocumentStructureDto? right) -> bool
+static PrismRag.Compilation.Contracts.GraphEdgeDto.operator !=(PrismRag.Compilation.Contracts.GraphEdgeDto? left, PrismRag.Compilation.Contracts.GraphEdgeDto? right) -> bool
+static PrismRag.Compilation.Contracts.GraphEdgeDto.operator ==(PrismRag.Compilation.Contracts.GraphEdgeDto? left, PrismRag.Compilation.Contracts.GraphEdgeDto? right) -> bool
+static PrismRag.Compilation.Contracts.GraphNodeDto.operator !=(PrismRag.Compilation.Contracts.GraphNodeDto? left, PrismRag.Compilation.Contracts.GraphNodeDto? right) -> bool
+static PrismRag.Compilation.Contracts.GraphNodeDto.operator ==(PrismRag.Compilation.Contracts.GraphNodeDto? left, PrismRag.Compilation.Contracts.GraphNodeDto? right) -> bool
+static PrismRag.Compilation.Contracts.NavigationNodeDto.operator !=(PrismRag.Compilation.Contracts.NavigationNodeDto? left, PrismRag.Compilation.Contracts.NavigationNodeDto? right) -> bool
+static PrismRag.Compilation.Contracts.NavigationNodeDto.operator ==(PrismRag.Compilation.Contracts.NavigationNodeDto? left, PrismRag.Compilation.Contracts.NavigationNodeDto? right) -> bool
+static PrismRag.Compilation.Contracts.StructureSectionDto.operator !=(PrismRag.Compilation.Contracts.StructureSectionDto? left, PrismRag.Compilation.Contracts.StructureSectionDto? right) -> bool
+static PrismRag.Compilation.Contracts.StructureSectionDto.operator ==(PrismRag.Compilation.Contracts.StructureSectionDto? left, PrismRag.Compilation.Contracts.StructureSectionDto? right) -> bool
+static PrismRag.Compilation.Contracts.UpdateArtifactRequest.operator !=(PrismRag.Compilation.Contracts.UpdateArtifactRequest? left, PrismRag.Compilation.Contracts.UpdateArtifactRequest? right) -> bool
+static PrismRag.Compilation.Contracts.UpdateArtifactRequest.operator ==(PrismRag.Compilation.Contracts.UpdateArtifactRequest? left, PrismRag.Compilation.Contracts.UpdateArtifactRequest? right) -> bool
+PrismRag.Compilation.Contracts.ArtifactDto.ArtifactDto(System.Guid Id, string! Kind, string! Key, string! Title, PrismRag.SharedKernel.Ids.DocumentId? Document, string? Summary, bool Manual, System.DateTimeOffset UpdatedAt, string? UpdatedReason, string? Parent) -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Deconstruct(out System.Guid Id, out string! Kind, out string! Key, out string! Title, out PrismRag.SharedKernel.Ids.DocumentId? Document, out string? Summary, out bool Manual, out System.DateTimeOffset UpdatedAt, out string? UpdatedReason, out string? Parent) -> void
+PrismRag.Compilation.Contracts.ArtifactDto.Parent.get -> string?
+PrismRag.Compilation.Contracts.ArtifactDto.Parent.init -> void

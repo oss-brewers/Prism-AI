@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
+using PageRequest = PrismRag.Infrastructure.Api.PageRequest;
 
 namespace PrismRag.Compilation.Endpoints;
 
@@ -49,7 +50,79 @@ internal sealed class CompilationEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
         datasets.MapPost("/{datasetId}/artifacts:regenerate", RegenerateAsync).WithName("RegenerateArtifacts").Produces<RegenerateArtifactsResponse>(StatusCodes.Status202Accepted)
             .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset).Audited("compilation.regenerate", KnowledgeResources.Dataset, KnowledgeResources.DatasetRouteValue);
+
+        // The artifacts (FR-KC-022, FR-KC-023): read by whoever reads the dataset, edited and deleted by whoever edits it.
+        datasets.MapGet("/{datasetId}/artifacts", ListArtifactsAsync).WithName("ListArtifacts").Produces<Page<ArtifactDto>>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/artifacts/graph", GraphAsync).WithName("GetArtifactGraph").Produces<ArtifactGraphDto>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/artifacts/{artifactId:guid}", GetArtifactAsync).WithName("GetArtifact").Produces<ArtifactDetailDto>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapPut("/{datasetId}/artifacts/{artifactId:guid}", UpdateArtifactAsync).WithName("UpdateArtifact").Produces<ArtifactDetailDto>()
+            .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset).Audited("compilation.artifact_update", KnowledgeResources.Dataset, KnowledgeResources.DatasetRouteValue);
+        datasets.MapDelete("/{datasetId}/artifacts/{artifactId:guid}", DeleteArtifactAsync).WithName("DeleteArtifact").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset).Audited("compilation.artifact_delete", KnowledgeResources.Dataset, KnowledgeResources.DatasetRouteValue);
+        datasets.MapGet("/{datasetId}/navigation", NavigationAsync).WithName("GetNavigation").Produces<IReadOnlyList<NavigationNodeDto>>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/navigation/{nodeId:guid}/children", NavigationChildrenAsync).WithName("GetNavigationChildren").Produces<IReadOnlyList<NavigationNodeDto>>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/skills", SkillsAsync).WithName("ListSkills").Produces<IReadOnlyList<NavigationNodeDto>>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/documents/{documentId}/structure", StructureAsync).WithName("GetDocumentStructure").Produces<DocumentStructureDto>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
+        datasets.MapGet("/{datasetId}/documents/{documentId}/claims", ClaimsAsync).WithName("ListDocumentClaims").Produces<IReadOnlyList<ClaimDto>>()
+            .RequirePermission(Permission.Read, ReadScope, KnowledgeResources.Dataset);
     }
+
+    private static async Task<IResult> ListArtifactsAsync(string datasetId, PageRequest page, string? kind, string? document, Artifacts artifacts, HttpContext context)
+    {
+        DocumentId? named = null;
+        if (document is not null)
+        {
+            if (!DocumentId.TryParse(document, out var parsed))
+            {
+                return new SharedKernel.ValidationError("document", "The document is a document id.").ToProblem();
+            }
+
+            named = parsed;
+        }
+
+        return (await artifacts.ListAsync(DatasetId.Parse(datasetId), kind, named, page, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+    }
+
+    private static async Task<IResult> GetArtifactAsync(string datasetId, Guid artifactId, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.GetAsync(DatasetId.Parse(datasetId), artifactId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> UpdateArtifactAsync(string datasetId, Guid artifactId, UpdateArtifactRequest request, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.UpdateAsync(DatasetId.Parse(datasetId), artifactId, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteArtifactAsync(string datasetId, Guid artifactId, Artifacts artifacts, HttpContext context)
+    {
+        var result = await artifacts.DeleteAsync(DatasetId.Parse(datasetId), artifactId, context.RequestAborted).ConfigureAwait(false);
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
+    }
+
+    private static async Task<IResult> GraphAsync(string datasetId, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.GraphAsync(DatasetId.Parse(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> NavigationAsync(string datasetId, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.NavigationAsync(DatasetId.Parse(datasetId), null, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> NavigationChildrenAsync(string datasetId, Guid nodeId, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.NavigationAsync(DatasetId.Parse(datasetId), nodeId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> SkillsAsync(string datasetId, Artifacts artifacts, HttpContext context) =>
+        (await artifacts.SkillsAsync(DatasetId.Parse(datasetId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> StructureAsync(string datasetId, string documentId, Artifacts artifacts, HttpContext context) =>
+        DocumentId.TryParse(documentId, out var document)
+            ? (await artifacts.StructureAsync(DatasetId.Parse(datasetId), document, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
+
+    private static async Task<IResult> ClaimsAsync(string datasetId, string documentId, string? query, Artifacts artifacts, HttpContext context) =>
+        DocumentId.TryParse(documentId, out var document)
+            ? (await artifacts.ClaimsAsync(DatasetId.Parse(datasetId), document, query, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
 
     private static Guid Group(string groupId) => Guid.Parse(groupId);
 

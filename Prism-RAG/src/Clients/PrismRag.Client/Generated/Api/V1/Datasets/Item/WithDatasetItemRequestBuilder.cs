@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Artifacts;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
@@ -15,7 +16,9 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Uploads;
 using PrismRag.Client.Generated.Models;
@@ -32,6 +35,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithDatasetItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The artifacts property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Artifacts.ArtifactsRequestBuilder Artifacts
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Artifacts.ArtifactsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The artifactsRegenerate property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate.ArtifactsRegenerateRequestBuilder ArtifactsRegenerate
         {
@@ -92,10 +100,20 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata.MetadataRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The navigation property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation.NavigationRequestBuilder Navigation
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation.NavigationRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The reembed property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder Reembed
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The skills property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills.SkillsRequestBuilder Skills
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills.SkillsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The stats property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats.StatsRequestBuilder Stats

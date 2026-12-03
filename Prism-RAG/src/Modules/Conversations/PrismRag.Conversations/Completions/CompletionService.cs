@@ -484,8 +484,12 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         var overrides = command.Request.Generation;
         var sources = new RunSourceCollector();
         var builder = services.GetRequiredService<AgenticRetrievalAgentBuilder>();
+
+        // The navigation tools are offered when the datasets have compiled artifacts (design document 06, section 14.1).
+        var hasArtifacts = services.GetService<PrismRag.Abstractions.Documents.INavigationService>() is { } navigation
+            && await navigation.HasArtifactsAsync(assistant.Datasets, cancellationToken).ConfigureAwait(false);
         using var investigation = await builder.BuildAsync(
-            new AgenticAgentRequest(client, new AgenticToolsetRequest(assistant.Datasets, sources))
+            new AgenticAgentRequest(client, new AgenticToolsetRequest(assistant.Datasets, sources) { HasArtifacts = hasArtifacts })
             {
                 Instructions = AgenticTemplate.Effective(assistant.AgenticTemplate),
                 Effort = effort,

@@ -36,7 +36,7 @@ public sealed class CompilerStageExecutorTests
         outcome.Warnings.Should().BeEmpty();
         var record = outcome.Records.Should().ContainSingle().Subject;
         record.Kind.Should().Be(ChunkKind.Summary);
-        record.Text.Should().Be("About Solar");
+        record.Text.Should().Be("About Solar, in synopsis");
         record.Fields["source_chunks"].Should().BeEquivalentTo(chunks.Select(chunk => chunk.Id));
         harness.DocumentCompiler.Settings.Should().ContainSingle().Which!.Value.GetProperty("globalRules").GetString().Should().Be("Be brief.");
         (await harness.CountAsync($"SELECT count(*) FROM artifacts WHERE kind = 'page_index' AND document_id = '{document.Value}' AND generation = 3")).Should().Be(1);
@@ -89,6 +89,7 @@ public sealed class CompilerStageExecutorTests
     {
         await using var harness = await CompilationHarness.CreateAsync();
         harness.Models.Chat = () => new PrismRag.Testing.Models.ScriptedChatClient();
+        harness.Models.Embeddings = () => new PrismRag.Testing.Models.HashEmbeddingGenerator();
         var group = await harness.GroupAsync(null, ArtifactKinds.PageIndex);
         var document = DocumentId.New();
         var chunks = CompilationHarness.ChunksOf(document, "Solar", "Panels turn light into power.");
@@ -98,7 +99,7 @@ public sealed class CompilerStageExecutorTests
 
         harness.DocumentCompiler.CacheHits.Should().Be(1);
         again.Value.ArtifactsWritten.Should().Be(0, "nothing changed");
-        harness.DocumentCompiler.Seen.Should().OnlyContain(seen => seen.HasModel && seen.Document == document && seen.Dataset == harness.Dataset && seen.Workspace == harness.Workspace);
+        harness.DocumentCompiler.Seen.Should().OnlyContain(seen => seen.HasModel && seen.HasEmbeddings && seen.Document == document && seen.Dataset == harness.Dataset && seen.Workspace == harness.Workspace);
         harness.Models.Features.Should().OnlyContain(feature => feature == "compilation.page_index");
         (await harness.CountAsync("SELECT count(*) FROM compilation_cache")).Should().Be(1);
         (await harness.CountAsync($"SELECT count(*) FROM artifacts WHERE generation = 4 AND document_id = '{document.Value}'")).Should().Be(1, "an unchanged artifact moves to the new generation");

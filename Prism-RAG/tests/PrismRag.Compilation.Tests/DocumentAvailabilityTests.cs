@@ -190,6 +190,12 @@ public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassF
         var (_, chunks) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{datasetId}/documents/{documentId}/chunks");
         chunks.ToString().Should().Contain("About Solar", "the summary record was indexed with the document's chunks");
 
+        // A question only the summary answers retrieves the summary record (FR-KC-030).
+        var (retrieved, results) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/retrieval", new { question = "synopsis", datasets = new[] { datasetId }, settings = new { similarityThreshold = 0.0 } });
+        retrieved.Should().Be(HttpStatusCode.OK, results.ToString());
+        var first = results.GetProperty("chunks")[0];
+        (first.GetProperty("kind").GetString(), first.GetProperty("text").GetString()).Should().Be(("summary", "About Solar, in synopsis"), results.ToString());
+
         host.DatasetCompiler.Gate.SetResult();
         var done = await CompilationApiHost.WaitForAsync(owner, $"api/v1/datasets/{datasetId}/compilation/status", body => Status(body, "wiki") == "idle", "The end of the dataset compilation");
         done.GetProperty("kinds").EnumerateArray().Should().OnlyContain(kind => kind.GetProperty("lastSuccessAt").ValueKind == JsonValueKind.String);

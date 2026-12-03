@@ -5,10 +5,12 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Chunks;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.ChunksBatch;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Claims;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Edits;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Images;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Parsed;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Structure;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Thumbnail;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -34,6 +36,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.ChunksBatch.ChunksBatchRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The claims property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Claims.ClaimsRequestBuilder Claims
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Claims.ClaimsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The content property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Content.ContentRequestBuilder Content
         {
@@ -53,6 +60,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Parsed.ParsedRequestBuilder Parsed
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Parsed.ParsedRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The structure property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Structure.StructureRequestBuilder Structure
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Structure.StructureRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The thumbnail property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.Item.Thumbnail.ThumbnailRequestBuilder Thumbnail

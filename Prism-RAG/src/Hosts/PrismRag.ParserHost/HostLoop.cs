@@ -70,7 +70,7 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
                         // An operation that has replied is only ending: the worker may send the next one at once.
                         if (running is not null)
                         {
-                            await running.EndedAsync().ConfigureAwait(false);
+                            await running.Ended.ConfigureAwait(false);
                             running.Dispose();
                         }
 
@@ -203,7 +203,7 @@ internal sealed partial class HostLoop(Stream input, Stream output, ParseRequest
         /// <summary>True once the operation is writing its reply, after which it only ends.</summary>
         public bool Replied => Volatile.Read(ref replied.Value);
 
-        public Task EndedAsync() => task;
+        public Task Ended => task;
 
         public void Cancel() => stop.Cancel();
 

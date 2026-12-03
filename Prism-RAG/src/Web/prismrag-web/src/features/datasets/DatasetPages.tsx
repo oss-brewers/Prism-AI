@@ -234,6 +234,7 @@ export function DatasetNavigation({ dataset }: { readonly dataset: string }) {
       <Link to={`/datasets/${dataset}/log`}>{t('nav.log')}</Link>
       <Link to={`/datasets/${dataset}/test`}>{t('nav.retrieval')}</Link>
       <Link to={`/datasets/${dataset}/metadata`}>{t('nav.metadata')}</Link>
+      <Link to={`/datasets/${dataset}/artifacts`}>{t('nav.artifacts')}</Link>
       <Link to={`/datasets/${dataset}/settings`}>{t('nav.settings')}</Link>
     </nav>
   );

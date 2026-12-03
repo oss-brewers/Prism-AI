@@ -49,6 +49,8 @@ public sealed class CompilationSchedulerTests
         (await harness.CountAsync("SELECT count(*) FROM artifacts WHERE kind = 'wiki'")).Should().Be(3);
         (await harness.CountAsync("SELECT count(*) FROM compile_backlog")).Should().Be(0);
         (await harness.CountAsync("SELECT count(*) FROM compile_runs WHERE status = 'succeeded' AND counters::jsonb ->> 'documents' = '3' AND finished_at IS NOT NULL")).Should().Be(1);
+        (await harness.CountAsync("SELECT count(*) FROM artifact_edges WHERE relation = 'follows'")).Should().Be(2, "the run's edges are stored between its artifacts");
+        harness.DatasetCompiler.Stored.Should().Equal(0);
         scheduler.Active.Should().Be(0);
     }
 

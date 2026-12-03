@@ -454,3 +454,11 @@ static PrismRag.Retrieval.Contracts.ChunkScope.operator !=(PrismRag.Retrieval.Co
 static PrismRag.Retrieval.Contracts.ChunkScope.operator ==(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
 static PrismRag.Retrieval.Contracts.DocumentMatch.operator !=(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
 static PrismRag.Retrieval.Contracts.DocumentMatch.operator ==(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
+PrismRag.Retrieval.Contracts.RankedChunk.Via.get -> string?
+PrismRag.Retrieval.Contracts.RankedChunk.Via.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandGraph.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.get -> bool
+PrismRag.Retrieval.Contracts.RetrievalSettings.ExpandStructure.init -> void
+PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.get -> int
+PrismRag.Retrieval.Contracts.RetrievalSettings.StructureBudget.init -> void

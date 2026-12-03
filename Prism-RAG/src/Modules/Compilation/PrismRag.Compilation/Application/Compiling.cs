@@ -60,6 +60,11 @@ internal sealed class CompileContext(
 
     public HashSet<string> Deleted { get; } = new(StringComparer.Ordinal);
 
+    public List<CompiledEdge> Edges { get; } = [];
+
+    /// <summary>The kind's stored artifacts, which the compiler may read back.</summary>
+    public Func<CancellationToken, Task<IReadOnlyList<CompiledArtifact>>>? Stored { get; init; }
+
     public override WorkspaceId Workspace => workspace;
 
     public override DatasetId Dataset => dataset;
@@ -69,6 +74,11 @@ internal sealed class CompileContext(
     public override JsonElement? Settings => settings;
 
     public override IChatClient? ChatModel => chat;
+
+    /// <summary>The dataset's embedding model, when it could be reached.</summary>
+    public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
+
+    public override IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => Embeddings;
 
     public override IProgress<StageProgress> Progress { get; } = new Progress<StageProgress>();
 
@@ -88,6 +98,21 @@ internal sealed class CompileContext(
     {
         Deleted.Add(key);
         Written.RemoveAll(artifact => string.Equals(artifact.Key, key, StringComparison.Ordinal));
+        return Task.CompletedTask;
+    }
+
+    public override async IAsyncEnumerable<CompiledArtifact> ReadArtifactsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        foreach (var artifact in Stored is null ? [] : await Stored(cancellationToken).ConfigureAwait(false))
+        {
+            yield return artifact;
+        }
+    }
+
+    public override Task WriteEdgeAsync(CompiledEdge edge, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edge);
+        Edges.Add(edge);
         return Task.CompletedTask;
     }
 
@@ -159,6 +184,25 @@ internal static class CompilationModels
     /// <summary>The feature of a kind's model calls.</summary>
     public static string Feature(string kind) => $"compilation.{kind}";
 
+    /// <summary>The dataset's embedding model under the compilation's feature, or null when it cannot be reached.</summary>
+    public static async Task<IEmbeddingGenerator<string, Embedding<float>>?> EmbeddingsAsync(IModelResolver models, IDatasetCatalog datasets, DatasetId dataset, string kind, CancellationToken cancellationToken)
+    {
+        var found = await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false);
+        if (found.Count == 0 || !ModelRef.TryParse(found[0].EmbeddingModel, out var reference))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await models.GetEmbeddingGeneratorAsync(reference, new ModelUse(Feature(kind)) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ModelResolutionException)
+        {
+            return null;
+        }
+    }
+
     public static async Task<(IChatClient? Client, string Name)> ResolveAsync(IModelResolver models, string? chatModel, string kind, CancellationToken cancellationToken)
     {
         try
@@ -187,6 +231,7 @@ internal sealed class DocumentCompilation(
     BacklogStore backlog,
     CompilationCache cache,
     IModelResolver models,
+    IDatasetCatalog datasets,
     TimeProvider clock) : IDocumentCompilation
 {
     public async Task<Result<DocumentCompilationOutcome>> CompileAsync(DocumentCompilationRequest request, CancellationToken cancellationToken)
@@ -230,7 +275,8 @@ internal sealed class DocumentCompilation(
             };
             context.Runs.Add(run);
             var (chat, model) = await CompilationModels.ResolveAsync(models, request.ChatModel, template.Kind, cancellationToken).ConfigureAwait(false);
-            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, CompileContext.SettingsOf(template), chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null);
+            using var embeddings = await CompilationModels.EmbeddingsAsync(models, datasets, request.Dataset, template.Kind, cancellationToken).ConfigureAwait(false);
+            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, CompileContext.SettingsOf(template), chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(request.Dataset, template.Kind, request.Document, token) };
             try
             {
                 var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
@@ -250,6 +296,12 @@ internal sealed class DocumentCompilation(
             }
 
             var (changed, unchanged) = await artifacts.ReplaceAsync(request.Workspace, request.Dataset, request.Document, template.Kind, compiling.Written, compiling.Deleted, request.Generation, regenerate: false, BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
+            if (compiling.Edges.Count > 0)
+            {
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await artifacts.ReplaceEdgesAsync(request.Workspace, request.Dataset, template.Kind, request.Document, compiling.Edges, cancellationToken).ConfigureAwait(false);
+            }
+
             written += changed;
             run.Status = CompileRunStates.Succeeded;
             run.Counters = JsonSerializer.Serialize(new Dictionary<string, long> { ["documents"] = 1, ["written"] = changed, ["unchanged"] = unchanged });
@@ -315,6 +367,7 @@ internal sealed class CompileRunner(
     IModelResolver models,
     IChunkStore chunks,
     IDocumentLifecycle documents,
+    IDatasetCatalog datasets,
     TimeProvider clock)
 {
     /// <summary>The most chunks one document's compilation reads.</summary>
@@ -382,6 +435,7 @@ internal sealed class CompileRunner(
         }
 
         var (chat, model) = await CompilationModels.ResolveAsync(models, latest.ChatModel, claim.Kind, cancellationToken).ConfigureAwait(false);
+        using var embeddings = await CompilationModels.EmbeddingsAsync(models, datasets, claim.Dataset, claim.Kind, cancellationToken).ConfigureAwait(false);
         var counters = new Dictionary<string, long> { ["documents"] = changed.Count, ["removed"] = removed.Count, ["written"] = 0, ["unchanged"] = 0 };
         try
         {
@@ -390,21 +444,30 @@ internal sealed class CompileRunner(
                 // A document-scope kind regenerated in the background: each document on its own.
                 foreach (var document in changed)
                 {
-                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, CompileContext.SettingsOf(template), chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null);
+                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, CompileContext.SettingsOf(template), chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, document, token) };
                     var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                     var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, document, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                     counters["written"] += written;
                     counters["unchanged"] += unchanged;
+                    if (compiling.Edges.Count > 0)
+                    {
+                        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                        await artifacts.ReplaceEdgesAsync(claim.Workspace, claim.Dataset, claim.Kind, document, compiling.Edges, cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
             else
             {
                 var plan = new CompilationPlan(changed, removed) { Regenerate = regenerate };
-                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, CompileContext.SettingsOf(template), chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan);
+                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, CompileContext.SettingsOf(template), chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, null, token) };
                 await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                 var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, null, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                 counters["written"] = written;
                 counters["unchanged"] = unchanged;
+
+                // The edges of the dataset's kind are replaced by those the compilation wrote, between the artifacts saved.
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                counters["edges"] = await artifacts.ReplaceEdgesAsync(claim.Workspace, claim.Dataset, claim.Kind, null, compiling.Edges, cancellationToken).ConfigureAwait(false);
             }
 
             run.Counters = JsonSerializer.Serialize(counters);

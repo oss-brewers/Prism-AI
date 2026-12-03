@@ -21243,6 +21243,927 @@
           }
         }
       }
+    },
+    "/api/v1/datasets/{datasetId}/artifacts": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "ListArtifacts",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds, from 1 to 200; 50 when not given.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The cursor of the next page, as the previous page gave it; the first page when not given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The fields to order by, separated by commas, each with \u0060-\u0060 before it for descending order.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "description": "Whether the page carries the number of items of the whole list.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfArtifactDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/artifacts/graph": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "GetArtifactGraph",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactGraphDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/artifacts/{artifactId}": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "GetArtifact",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactDetailDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "UpdateArtifact",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArtifactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactDetailDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "DeleteArtifact",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/navigation": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "GetNavigation",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationNodeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "GetNavigationChildren",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationNodeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/skills": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "ListSkills",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationNodeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/structure": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "GetDocumentStructure",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentStructureDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/claims": {
+      "get": {
+        "tags": [
+          "Compilation"
+        ],
+        "operationId": "ListDocumentClaims",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21812,6 +22733,136 @@
         },
         "additionalProperties": false,
         "description": "An answer to a run\u0027s request for approval (FR-AGT-050)."
+      },
+      "ArtifactDetailDto": {
+        "required": [
+          "artifact",
+          "body",
+          "fields",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "artifact": {
+            "description": "What a list shows of it.",
+            "$ref": "#/components/schemas/ArtifactDto"
+          },
+          "body": {
+            "type": "string",
+            "description": "Its body: text, or JSON for a mind map or a blueprint."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Its further fields, such as a section\u0027s pages or an entity\u0027s type."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The chunks it was made from."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An artifact with its content."
+      },
+      "ArtifactDto": {
+        "required": [
+          "id",
+          "kind",
+          "key",
+          "title",
+          "document",
+          "summary",
+          "manual",
+          "updatedAt",
+          "updatedReason",
+          "parent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id.",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Its kind."
+          },
+          "key": {
+            "type": "string",
+            "description": "Its key within the kind, which compiling again keeps."
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "document": {
+            "type": "string",
+            "description": "The document of a document-scope artifact."
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its summary, when it has one."
+          },
+          "manual": {
+            "type": "boolean",
+            "description": "True when a person edited it; compiling again keeps the edit until a regeneration."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it last changed.",
+            "format": "date-time"
+          },
+          "updatedReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why: \u0060changed\u0060, \u0060manual\u0060 for a regeneration, or \u0060edited\u0060."
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The key of its parent in a tree, a page index, a wiki or the skills directory; null at the top."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An artifact of a dataset as a list shows it (FR-KC-022)."
+      },
+      "ArtifactGraphDto": {
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphNodeDto"
+            },
+            "description": "Its entities."
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdgeDto"
+            },
+            "description": "Its relations."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A dataset\u0027s compiled graph (FR-KC-013)."
       },
       "AssistantDto": {
         "required": [
@@ -22907,6 +23958,30 @@
         },
         "additionalProperties": false,
         "description": "A span of an answer\u0027s text and the sources that support it."
+      },
+      "ClaimDto": {
+        "required": [
+          "statement",
+          "quote",
+          "chunkId"
+        ],
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "description": "The claim."
+          },
+          "quote": {
+            "type": "string",
+            "description": "The words it rests on."
+          },
+          "chunkId": {
+            "type": "string",
+            "description": "The chunk."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A claim of a document, with its quote and chunk."
       },
       "CompilationKindStatus": {
         "required": [
@@ -24930,6 +26005,28 @@
         "additionalProperties": false,
         "description": "A document\u0027s counts."
       },
+      "DocumentStructureDto": {
+        "required": [
+          "document",
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "The document."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StructureSectionDto"
+            },
+            "description": "Its sections, in reading order."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A document\u0027s compiled outline (FR-KC-011)."
+      },
       "DuplicateAssistantRequest": {
         "type": "object",
         "properties": {
@@ -25394,6 +26491,82 @@
         },
         "additionalProperties": false,
         "description": "How a model generates (FR-CHAT-002): a preset, \u0060precise\u0060, \u0060balanced\u0060 or \u0060creative\u0060, with the values\nit stands for; or \u0060manual\u0060 with the values given."
+      },
+      "GraphEdgeDto": {
+        "required": [
+          "from",
+          "to",
+          "relation",
+          "weight"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The entity it goes from.",
+            "format": "uuid"
+          },
+          "to": {
+            "type": "string",
+            "description": "The entity it goes to.",
+            "format": "uuid"
+          },
+          "relation": {
+            "type": "string",
+            "description": "What it is."
+          },
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "How often it was found.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A relation between two entities of a dataset\u0027s graph."
+      },
+      "GraphNodeDto": {
+        "required": [
+          "id",
+          "name",
+          "type",
+          "description",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The artifact\u0027s id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Its type."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the documents say of it."
+          },
+          "sources": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many chunks mention it.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An entity of a dataset\u0027s graph."
       },
       "ImportAgentResponse": {
         "required": [
@@ -26993,6 +28166,46 @@
         "additionalProperties": false,
         "description": "Files and folders to move into a folder (FR-FILE-005)."
       },
+      "NavigationNodeDto": {
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "document",
+          "children"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The artifact\u0027s id, by which its children are asked for.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What it holds."
+          },
+          "document": {
+            "type": "string",
+            "description": "The document of a leaf."
+          },
+          "children": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many it holds; none for a leaf.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A directory or a document of a dataset\u0027s skills directory (FR-KC-016)."
+      },
       "NodeCatalogItem": {
         "required": [
           "typeId",
@@ -27252,6 +28465,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentDto"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor of the next page; null on the last."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items of the whole list, when it was asked for.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A page of a list, with the cursor of the next page when there is one."
+      },
+      "PageOfArtifactDto": {
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactDto"
             },
             "description": "The items."
           },
@@ -28822,6 +30071,13 @@
             ],
             "description": "What its rank features added.",
             "format": "double"
+          },
+          "via": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "How the result came beyond the search: \u0060graph\u0060 for a chunk the graph expansion added, \u0060structure\u0060 for one widened to its section; null otherwise."
           }
         },
         "additionalProperties": false,
@@ -29210,6 +30466,23 @@
               "string"
             ],
             "description": "The chat model of the steps that call one (\u0060model@instance@provider\u0060); the workspace\u0027s default when not set."
+          },
+          "expandStructure": {
+            "type": "boolean",
+            "description": "Whether a result of a document with a compiled outline is widened to its enclosing section, within int RetrievalSettings.StructureBudget (FR-RET-015)."
+          },
+          "structureBudget": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The most tokens a result widened to its section holds, from 64 to 8,192.",
+            "format": "int32"
+          },
+          "expandGraph": {
+            "type": "boolean",
+            "description": "Whether the chunks of the graph\u0027s neighbours of what the question names are added, at most a quarter of int RetrievalSettings.TopN (design document 05, section 13.3)."
           }
         },
         "additionalProperties": false,
@@ -30070,6 +31343,48 @@
         "type": "string",
         "format": "binary"
       },
+      "StructureSectionDto": {
+        "required": [
+          "title",
+          "level",
+          "pages",
+          "chunks"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Its depth, 0 for the document.",
+            "format": "int32"
+          },
+          "pages": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its page range."
+          },
+          "chunks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many chunks it holds.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A section of a document\u0027s compiled outline."
+      },
       "SystemInfo": {
         "required": [
           "product",
@@ -30541,6 +31856,27 @@
         },
         "additionalProperties": false,
         "description": "A change of an agent\u0027s name, description or sharing scope; what is null stays as it is."
+      },
+      "UpdateArtifactRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new title."
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A new body."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A person\u0027s edit of an artifact (FR-KC-023): a field left out is kept."
       },
       "UpdateChunkRequest": {
         "type": "object",

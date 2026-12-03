@@ -116,6 +116,34 @@ public sealed class ArtifactStoreTests
     }
 
     [Fact]
+    public async Task A_kind_s_artifacts__are_read_back_as_written__and_its_edges_are_replaced()
+    {
+        await using var harness = await CompilationHarness.CreateAsync();
+        var document = DocumentId.New();
+        var tagged = Page("b", "second", "c2") with { Fields = new Dictionary<string, string> { ["type"] = "person" } };
+        await ReplaceAsync(harness, null, [Page("a", "first", "c1"), tagged, Page("c", "third", "c3")]);
+        await ReplaceAsync(harness, document, [Page("d", "of a document", "c4")]);
+
+        var all = await harness.InAsync(services => services.GetRequiredService<ArtifactStore>().ReadAsync(harness.Dataset, ArtifactKinds.Wiki, null, TestContext.Current.CancellationToken));
+        var ofDocument = await harness.InAsync(services => services.GetRequiredService<ArtifactStore>().ReadAsync(harness.Dataset, ArtifactKinds.Wiki, document, TestContext.Current.CancellationToken));
+        Task<int> EdgesAsync(params CompiledEdge[] edges) => harness.InAsync(async services =>
+        {
+            var added = await services.GetRequiredService<ArtifactStore>().ReplaceEdgesAsync(harness.Workspace, harness.Dataset, ArtifactKinds.Wiki, null, edges, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<CompilationDbContext>().SaveChangesAsync(TestContext.Current.CancellationToken);
+            return added;
+        });
+        var first = await EdgesAsync(new CompiledEdge { From = "a", To = "b", Relation = "knows", Weight = 2, SourceChunkIds = ["c1"] }, new CompiledEdge { From = "a", To = "missing", Relation = "knows" });
+        var second = await EdgesAsync(new CompiledEdge { From = "b", To = "c", Relation = "follows" });
+
+        all.Select(artifact => artifact.Key).Should().Equal(["a", "b", "c"], "the dataset's own artifacts are read apart from a document's");
+        all[1].Should().BeEquivalentTo(tagged);
+        ofDocument.Select(artifact => artifact.Key).Should().Equal("d");
+        (first, second).Should().Be((1, 1), "an edge to an artifact that is not one is left out");
+        (await harness.CountAsync("SELECT count(*) FROM artifact_edges")).Should().Be(1, "the kind's edges were replaced");
+        (await harness.CountAsync("SELECT count(*) FROM artifact_edges WHERE relation = 'follows'")).Should().Be(1);
+    }
+
+    [Fact]
     public void The_content_hash__covers_title_body_sources_and_fields()
     {
         var page = Page("a", "body", "c1");

@@ -177,10 +177,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Compilation
                 columns: new[] { "dataset_id", "document_id" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_artifacts_dataset_id_kind_slug",
+                name: "ix_artifacts_dataset_id_kind_document_id_slug",
                 table: "artifacts",
-                columns: new[] { "dataset_id", "kind", "slug" },
-                unique: true);
+                columns: new[] { "dataset_id", "kind", "document_id", "slug" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
                 name: "ix_compilation_cache_created_at",

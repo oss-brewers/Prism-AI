@@ -1,6 +1,6 @@
 # Enrichment and knowledge compilation
 
-**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Built — the framework of knowledge compilation (template groups, the Compiler stage, the dataset scheduler and the status) through the API (WP-7.3). Designed — the compilers with WP-7.4 to WP-7.6 and the artifact pages with WP-7.7 (R4); auto-tags with WP-7.10 (R4).
+**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Built — the framework of knowledge compilation (template groups, the Compiler stage, the dataset scheduler and the status) through the API (WP-7.3), the tree, page index and mind map compilers (WP-7.4), the graph and timeline compilers (WP-7.5), the wiki and skills compilers (WP-7.6), and the artifact pages, the compilation templates page, the navigation tools and the expansions of retrieval (WP-7.7). Designed — auto-tags with WP-7.10 (R4).
 
 ## In short
 
@@ -67,25 +67,25 @@ Embedding requests are batched by token budget and retried on transient errors; 
 
 ## Knowledge compilation
 
-*Built — the framework, through the API (WP-7.3). Designed — the compilers (WP-7.4 to WP-7.6) and the artifact pages (WP-7.7), release R4.*
+*Built — the framework, through the API (WP-7.3); the tree, page index and mind map (WP-7.4), the graph and timeline (WP-7.5) and the wiki and skills (WP-7.6), in the plugin `compilation.builtin`; the artifact pages and the compilation templates page in the web client (WP-7.7). Release R4.*
 
 ### Artifact types
 
 | Type | What it builds | Notable settings | Requirement |
 |---|---|---|---|
-| **Tree** | Chunks clustered by similarity and summarised recursively into a hierarchy; optional claim extraction; optional re-chunking by the tree's leaves | Summarisation prompt, maximum tokens per summary, clustering threshold, clustering ratio | FR-KC-010 |
-| **Page index** | A hierarchical index following the document's own chapters, sections and pages, with a summary per node and its page range | — | FR-KC-011 |
-| **Mind map** | A central topic and its branches, from a document or a set of chunks; a single root | — | FR-KC-012 |
-| **Graph** | Entities and relations extracted under an entity specification and a relation specification (types, descriptions, examples); duplicates across chunks and documents resolved into one node; every entity and relation keeps its sources | Entity and relation specifications | FR-KC-013 |
-| **Timeline** | Dated events with normalised dates, descriptions and sources, in chronological order across mixed date formats | — | FR-KC-014 |
-| **Wiki** | Interlinked pages for a dataset: a **blueprint** (planned topics and page hierarchy) first, then pages written from extracted entities, concepts and claims, with citations to source chunks; updated incrementally as documents change | — | FR-KC-015 |
-| **Skills** | A navigable directory of the dataset with a summary at every level, designed for an agent to descend from summaries to the source documents | — | FR-KC-016 |
+| **Tree** | Chunks clustered by similarity (with the dataset's embedding model) and summarised recursively into a hierarchy until one root or the maximum depth; the root is a searchable `summary` record and the other nodes `tree_node` records; optional claim extraction, each claim with a verbatim quote and its chunk (a claim whose quote is not in its passage is dropped with a warning); optional re-chunking by the tree's leaves | `threshold` (0.75), `ratio` (0.3), `maxDepth` (4), `maxTokens` per summary (256), `claims`, `rechunk`, `prompt`, `claimPrompt` | FR-KC-010 |
+| **Page index** | A hierarchical index following the document's own headings, with a summary per section made bottom-up from its passages and its sub-sections' summaries, its page range and its chunks | `maxDepth` (6), `maxTokens` (200), `prompt` | FR-KC-011 |
+| **Mind map** | A central topic and its branches: the topics of each section's passages, merged by label and, with the dataset's embedding model, by meaning, under a single root the model names | `maxDepth` (3, the root included), `similarity` (0.9), `batch` (20 chunks a call), `prompt` | FR-KC-012 |
+| **Graph** | Entities and relations extracted under an entity specification and a relation specification (types, descriptions, examples); mentions of one entity across chunks and documents resolved into one node, by name and type and, with the dataset's embedding model, by meaning; every entity and relation keeps its sources. A dataset-level compilation: each document's contribution is kept, so a new document is merged in and a removed one takes away only what it brought; a relation to an entity that was not found is dropped with a warning | `entityTypes` and `relationTypes` (each a `name`, a `description` and `examples`; people, organisations, places, events, products and concepts, and any relation, when not set), `similarity` (0.92), `batch` (10 chunks a call), `prompt` | FR-KC-013 |
+| **Timeline** | Dated events with dates normalised to ISO ranges with their precision (day, month, year; ranges and decades; numeric dates read day first), descriptions and sources, in chronological order across mixed date formats; the same event on the same day found twice is one; an event whose date is relative ("last year") or unreadable is left out with a warning | `batch` (20), `prompt` | FR-KC-014 |
+| **Wiki** | Interlinked pages for a dataset: each document's topics and claims are kept as its contribution; a **blueprint** (the page hierarchy) keeps its pages and places new topics; only the pages whose claims changed are written again, from their claims, with citations to source chunks and links to other pages (a link to no page is written as plain text); a page a person edited is kept until a regeneration; a page left with no claims is removed | `maxDepth` (3), `batch` (10), `prompt` (the page), `contributionPrompt` | FR-KC-015 |
+| **Skills** | A navigable directory of the dataset with a summary at every level, for an agent to descend from summaries to the source documents: each document summarised once, documents grouped by meaning (with the dataset's embedding model; in order without one) up to a single root; each leaf names its document and its page index | `threshold` (0.6), `ratio` (0.3), `maxDepth` (3), `maxTokens` (120), `passages` (8) | FR-KC-016 |
 
 Each type ships with default prompts and rules that can be edited (FR-KC-002). **Global rules** per template are free-text instructions applied to every extraction call, such as the language, the scope or "ignore appendices" (FR-KC-003).
 
 ### Setting it up
 
-1. Create a **template group**: `POST /api/v1/compilation-template-groups` with a name and its templates, at most one of each artifact type, each with its global rules and the settings its compiler's schema allows. `GET /api/v1/compilation-templates/builtins` lists the types the installed compilers make, whether each works per document or per dataset, and the schema of its settings. A group is private unless shared with the workspace; `PUT` replaces it whole, so a scope left out makes it private again. The *Compilation templates* page will edit groups and per-type settings.
+1. Create a **template group**: `POST /api/v1/compilation-template-groups` with a name and its templates, at most one of each artifact type, each with its global rules and the settings its compiler's schema allows. `GET /api/v1/compilation-templates/builtins` lists the types the installed compilers make, whether each works per document or per dataset, and the schema of its settings. A group is private unless shared with the workspace; `PUT` replaces it whole, so a scope left out makes it private again. The *Compilation templates* page (`/compilation-templates`, linked from a dataset's compiled knowledge) edits groups, their rules and per-type settings as forms.
 2. Add a **Compiler** stage to a [custom ingestion pipeline](agents-and-workflows.md#ingestion-pipelines), after the chunker or the transformer and before the indexer, with the group's id as `templateGroup` and, optionally, a `chatModel`; pin the dataset to the published version.
 3. Ingest documents.
 
@@ -108,7 +108,7 @@ A language model's answer to the same content, compiler and model is kept in the
 
 ### Browsing and editing artifacts
 
-The dataset's **Artifacts** page has a tab per type: collapsible trees and page indexes, mind map and graph views, the timeline, a wiki reader and editor, and the skills browser. Artifacts can be listed, viewed, searched and deleted (FR-KC-022, FR-KC-023):
+The dataset's **Compiled knowledge** page (`/datasets/{id}/artifacts` in the web client) has a tab per type: collapsible trees and page indexes, mind map and graph views, the timeline, a wiki reader and editor, and the skills browser. Artifacts can be listed, viewed, searched and deleted (FR-KC-022, FR-KC-023):
 
 - **Edit** wiki pages and summaries. A manual edit is flagged and kept until that page is regenerated; an unrelated document's ingestion does not overwrite it.
 - **Regenerate** one document's artifacts, one type's, or all of a dataset's: `POST /api/v1/datasets/{id}/artifacts:regenerate` with an optional `kind` and `document`, which queues the compilation with the group and model of the type's last run; the replacement is atomic, and manual edits are replaced.
@@ -118,8 +118,9 @@ The dataset's **Artifacts** page has a tab per type: collapsible trees and page 
 
 - Tree summaries, wiki pages and claims are searchable records of their own kind, so a question answered only by a summary can retrieve that summary (FR-KC-030). They can be excluded per request.
 - Trees, document structure and claims back the navigation tools of [agentic retrieval](retrieval-and-search.md#agentic-retrieval).
-- **Graph expansion**: entities matched in a question bring in their neighbours' source chunks as extra candidates, capped at 25 % of Top N.
-- **Structure-aware expansion**: when a document has a compiled outline, a hit can be widened to its enclosing section within a token budget (FR-RET-015).
+- **Graph expansion** (`expandGraph`): entities matched in a question bring in their neighbours' source chunks as extra results, capped at 25 % of Top N and marked `via: graph`.
+- **Structure-aware expansion** (`expandStructure`, `structureBudget`): when a document has a compiled page index, a hit is widened to its enclosing section within a token budget (FR-RET-015).
+- The agentic mode's `navigate_tree` finds the documents whose compiled outline matches a question, and `navigate_structure` gives a document's outline with page ranges and its matching claims, each with its quote and a `ref` to cite.
 
 ## Reference
 
@@ -130,7 +131,7 @@ The dataset's **Artifacts** page has a tab per type: collapsible trees and page 
 | `GET`, `POST /compilation-template-groups`; `GET`, `PUT`, `DELETE /compilation-template-groups/{groupId}`; `GET /compilation-templates/builtins` | Template groups; the built-in templates | WP-7.3, built |
 | `GET /datasets/{id}/compilation/status` | Compilation status | WP-7.3, built |
 | `POST /datasets/{id}/artifacts:regenerate` | Regenerate | WP-7.3, built |
-| `/datasets/{id}/artifacts` (list by kind, get, update manual, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{name}/children`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`, `…/skills` | Browsing and editing | WP-7.7 |
+| `GET /datasets/{id}/artifacts` (`kind`, `document`, paged), `GET`, `PUT` (a person's edit, flagged manual), `DELETE /datasets/{id}/artifacts/{artifactId}`; `GET …/artifacts/graph`, `…/navigation`, `…/navigation/{nodeId}/children`, `…/skills`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims` | Browsing and editing | WP-7.7, built |
 
 ### Requirements by release
 

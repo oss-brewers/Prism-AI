@@ -19,6 +19,9 @@ public abstract class CompilerFixture : ConformanceFixture
     /// <summary>The chat model the compiler is handed, such as a scripted one; none unless the fixture gives one.</summary>
     public virtual IChatClient? ChatModel => null;
 
+    /// <summary>The embedding model the compiler is handed, such as hash embeddings; none unless the fixture gives one.</summary>
+    public virtual IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => null;
+
     /// <summary>The documents the kit compiles, each with its chunks. The kit's own unless a fixture has better ones.</summary>
     public virtual IReadOnlyList<CompilerSampleDocument> Documents { get; } = CompilerSamples.Documents;
 }
@@ -91,6 +94,16 @@ public abstract class CompilerConformanceTests<TFixture>(TFixture fixture) : Con
     }
 
     [Fact]
+    public async Task Edges__join_artifacts_the_compilation_wrote()
+    {
+        foreach (var context in await CompileAllAsync())
+        {
+            var keys = context.Written.Select(artifact => artifact.Key).ToHashSet(StringComparer.Ordinal);
+            context.Edges.Should().OnlyContain(edge => keys.Contains(edge.From) && keys.Contains(edge.To) && edge.Relation.Length > 0, "an edge joins two artifacts by their keys");
+        }
+    }
+
+    [Fact]
     public async Task Sources__every_artifact_cites_chunks_that_were_in_scope()
     {
         foreach (var context in await CompileAllAsync())
@@ -123,7 +136,7 @@ public abstract class CompilerConformanceTests<TFixture>(TFixture fixture) : Con
             // The dataset's set is what the compilations wrote, less what they removed.
             var first = await CompileAsync(null, documents, new CompilationPlan([.. documents.Select(document => document.Document)], []));
             var set = first.Written.ToDictionary(artifact => artifact.Key, StringComparer.Ordinal);
-            var second = await CompileAsync(null, kept, new CompilationPlan([], [gone.Document]));
+            var second = await CompileAsync(null, kept, new CompilationPlan([], [gone.Document]), [.. set.Values]);
             foreach (var key in second.Deleted)
             {
                 set.Remove(key);
@@ -169,9 +182,9 @@ public abstract class CompilerConformanceTests<TFixture>(TFixture fixture) : Con
         return contexts;
     }
 
-    private async Task<KitCompilationContext> CompileAsync(DocumentId? document, IReadOnlyList<CompilerSampleDocument> scope, CompilationPlan? plan)
+    private async Task<KitCompilationContext> CompileAsync(DocumentId? document, IReadOnlyList<CompilerSampleDocument> scope, CompilationPlan? plan, IReadOnlyList<CompiledArtifact>? stored = null)
     {
-        var context = new KitCompilationContext(_workspace, _dataset, document, Fixture.Settings, Fixture.ChatModel, [.. scope.SelectMany(sample => sample.Chunks)], plan);
+        var context = new KitCompilationContext(_workspace, _dataset, document, Fixture.Settings, Fixture.ChatModel, [.. scope.SelectMany(sample => sample.Chunks)], plan) { Embeddings = Fixture.EmbeddingModel, Stored = stored ?? [] };
         var outcome = await Fixture.Compiler.CompileAsync(context, Cancellation);
         outcome.Should().NotBeNull();
         return context;
@@ -196,11 +209,19 @@ public sealed class KitCompilationContext(
 
     private readonly List<CompiledArtifact> _written = [];
 
+    private readonly List<CompiledEdge> _edges = [];
+
     /// <summary>The chunks in scope.</summary>
     public IReadOnlyList<Chunk> Chunks { get; } = chunks;
 
     /// <summary>What the compiler wrote, a later write of a key replacing an earlier one.</summary>
     public IReadOnlyList<CompiledArtifact> Written => _written;
+
+    /// <summary>The edges the compiler wrote.</summary>
+    public IReadOnlyList<CompiledEdge> Edges => _edges;
+
+    /// <summary>The artifacts of the kind as earlier compilations stored them, which the compiler may read back.</summary>
+    public IReadOnlyList<CompiledArtifact> Stored { get; init; } = [];
 
     /// <summary>The keys the compiler removed.</summary>
     public HashSet<string> Deleted { get; } = new(StringComparer.Ordinal);
@@ -219,6 +240,12 @@ public sealed class KitCompilationContext(
 
     /// <inheritdoc />
     public override IChatClient? ChatModel => chatModel;
+
+    /// <summary>The embedding model handed to the compiler.</summary>
+    public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
+
+    /// <inheritdoc />
+    public override IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => Embeddings;
 
     /// <inheritdoc />
     public override IProgress<StageProgress> Progress { get; } = new Progress<StageProgress>();
@@ -244,6 +271,17 @@ public sealed class KitCompilationContext(
     {
         Deleted.Add(key);
         _written.RemoveAll(written => string.Equals(written.Key, key, StringComparison.Ordinal));
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public override IAsyncEnumerable<CompiledArtifact> ReadArtifactsAsync(CancellationToken cancellationToken) => Stored.ToAsyncEnumerable();
+
+    /// <inheritdoc />
+    public override Task WriteEdgeAsync(CompiledEdge edge, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edge);
+        _edges.Add(edge);
         return Task.CompletedTask;
     }
 

@@ -21,8 +21,12 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> CrossLanguages { get; set; }
 #endif
+        /// <summary>Whether the chunks of the graph&apos;s neighbours of what the question names are added, at most a quarter of int RetrievalSettings.TopN (design document 05, section 13.3).</summary>
+        public bool? ExpandGraph { get; set; }
         /// <summary>Whether a child chunk found is replaced by its parent, once however many of its children were (FR-RET-014).</summary>
         public bool? ExpandParents { get; set; }
+        /// <summary>Whether a result of a document with a compiled outline is widened to its enclosing section, within int RetrievalSettings.StructureBudget (FR-RET-015).</summary>
+        public bool? ExpandStructure { get; set; }
         /// <summary>The fusion strategy of a store that does not fuse: `weighted-sum`, `rrf` or a plugin&apos;s id (FR-RET-009).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -75,6 +79,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>The relevance below which a result is dropped, from 0 to 1 (FR-RET-003).</summary>
         public double? SimilarityThreshold { get; set; }
+        /// <summary>The most tokens a result widened to its section holds, from 64 to 8,192.</summary>
+        public int? StructureBudget { get; set; }
         /// <summary>How many results are returned, from 1 to int RetrievalSettings.RerankCandidates (FR-RET-004).</summary>
         public int? TopN { get; set; }
         /// <summary>
@@ -96,7 +102,9 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "crossLanguages", n => { CrossLanguages = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "expandGraph", n => { ExpandGraph = n.GetBoolValue(); } },
                 { "expandParents", n => { ExpandParents = n.GetBoolValue(); } },
+                { "expandStructure", n => { ExpandStructure = n.GetBoolValue(); } },
                 { "fusion", n => { Fusion = n.GetStringValue(); } },
                 { "highlight", n => { Highlight = n.GetBoolValue(); } },
                 { "keywordAnalysis", n => { KeywordAnalysis = n.GetBoolValue(); } },
@@ -108,6 +116,7 @@ namespace PrismRag.Client.Generated.Models
                 { "rerankCandidates", n => { RerankCandidates = n.GetIntValue(); } },
                 { "rerankModel", n => { RerankModel = n.GetStringValue(); } },
                 { "similarityThreshold", n => { SimilarityThreshold = n.GetDoubleValue(); } },
+                { "structureBudget", n => { StructureBudget = n.GetIntValue(); } },
                 { "topN", n => { TopN = n.GetIntValue(); } },
             };
         }
@@ -119,7 +128,9 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("crossLanguages", CrossLanguages);
+            writer.WriteBoolValue("expandGraph", ExpandGraph);
             writer.WriteBoolValue("expandParents", ExpandParents);
+            writer.WriteBoolValue("expandStructure", ExpandStructure);
             writer.WriteStringValue("fusion", Fusion);
             writer.WriteBoolValue("highlight", Highlight);
             writer.WriteBoolValue("keywordAnalysis", KeywordAnalysis);
@@ -131,6 +142,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteIntValue("rerankCandidates", RerankCandidates);
             writer.WriteStringValue("rerankModel", RerankModel);
             writer.WriteDoubleValue("similarityThreshold", SimilarityThreshold);
+            writer.WriteIntValue("structureBudget", StructureBudget);
             writer.WriteIntValue("topN", TopN);
         }
     }

@@ -618,6 +618,26 @@ public sealed record CompilerDescriptor
     public JsonSchemaDocument OptionsSchema { get; init; } = JsonSchemaDocument.Empty;
 }
 
+/// <summary>A relation between two artifacts a compiler wrote, such as one entity's to another.</summary>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record CompiledEdge
+{
+    /// <summary>The key of the artifact the relation goes from.</summary>
+    public required string From { get; init; }
+
+    /// <summary>The key of the artifact the relation goes to.</summary>
+    public required string To { get; init; }
+
+    /// <summary>What the relation is, for example <c>works_for</c>.</summary>
+    public required string Relation { get; init; }
+
+    /// <summary>How strong it is: how often it was found, for example.</summary>
+    public double Weight { get; init; } = 1;
+
+    /// <summary>The chunks it was found in.</summary>
+    public IReadOnlyList<string> SourceChunkIds { get; init; } = [];
+}
+
 /// <summary>Something a compiler made from chunks: a summary, a wiki page, a claim.</summary>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record CompiledArtifact
@@ -636,6 +656,12 @@ public sealed record CompiledArtifact
 
     /// <summary>Further fields.</summary>
     public IReadOnlyDictionary<string, string> Fields { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// True for a stored artifact a person edited, as <see cref="CompilationContext.ReadArtifactsAsync"/> gives it: the
+    /// store keeps the edit unless a regeneration was asked for, so a compiler need not write it again. Ignored on writing.
+    /// </summary>
+    public bool Manual { get; init; }
 }
 
 /// <summary>
@@ -659,6 +685,12 @@ public abstract class CompilationContext
     /// <summary>The chat model resolved for the compiler, when it asked for one.</summary>
     public abstract IChatClient? ChatModel { get; }
 
+    /// <summary>
+    /// The dataset's embedding model, for a compiler that groups or de-duplicates by meaning; null when the dataset's
+    /// model cannot be reached.
+    /// </summary>
+    public virtual IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => null;
+
     /// <summary>Where to report progress.</summary>
     public abstract IProgress<StageProgress> Progress { get; }
 
@@ -677,6 +709,18 @@ public abstract class CompilationContext
 
     /// <summary>Removes the artifact with the key, if there is one; a manual one is kept unless a regeneration was asked for.</summary>
     public virtual Task DeleteArtifactAsync(string key, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>
+    /// The artifacts of this compilation's kind as they are stored: the dataset's at the dataset scope, the document's at the
+    /// document scope. A compiler that merges, such as the graph, reads what earlier compilations wrote.
+    /// </summary>
+    public virtual IAsyncEnumerable<CompiledArtifact> ReadArtifactsAsync(CancellationToken cancellationToken) => AsyncEnumerable.Empty<CompiledArtifact>();
+
+    /// <summary>
+    /// Stages an edge between two artifacts of this compilation, by their keys. The edges a compilation writes replace
+    /// those of its kind, so a compiler that writes edges writes all of them.
+    /// </summary>
+    public virtual Task WriteEdgeAsync(CompiledEdge edge, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Reads what was cached under a key, or null.</summary>
     public abstract ValueTask<string?> GetCachedAsync(ContentHash key, CancellationToken cancellationToken);

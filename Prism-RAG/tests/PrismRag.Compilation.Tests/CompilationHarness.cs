@@ -215,7 +215,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
             var current = WorkspaceScope.CurrentWorkspace;
             IReadOnlyList<SearchableDataset> found = [.. call.Arg<IReadOnlyCollection<DatasetId>>()
                 .Where(dataset => _datasets.TryGetValue(dataset, out var owner) && owner == current)
-                .Select(dataset => new SearchableDataset(dataset, _datasets[dataset], "Dataset", "en", "embed", 8, 0))];
+                .Select(dataset => new SearchableDataset(dataset, _datasets[dataset], "Dataset", "en", "embed@main@scripted", 8, 0))];
             return Task.FromResult(found);
         });
         return catalog;
@@ -248,6 +248,9 @@ internal sealed class CompilationHarness : IAsyncDisposable
         /// <summary>The chat model handed out; none when null.</summary>
         public Func<Microsoft.Extensions.AI.IChatClient>? Chat { get; set; }
 
+        /// <summary>The embedding model handed out; none when null.</summary>
+        public Func<Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>>>? Embeddings { get; set; }
+
         /// <summary>The features the chat models were asked for.</summary>
         public ConcurrentQueue<string> Features { get; } = new();
 
@@ -257,7 +260,8 @@ internal sealed class CompilationHarness : IAsyncDisposable
             return Chat is { } chat ? ValueTask.FromResult(chat()) : throw None();
         }
 
-        public ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw None();
+        public ValueTask<Microsoft.Extensions.AI.IEmbeddingGenerator<string, Microsoft.Extensions.AI.Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+            Embeddings is { } embeddings ? ValueTask.FromResult(embeddings()) : throw None();
 
         public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw None();
 
@@ -294,7 +298,7 @@ internal sealed class StubDocumentCompiler : IKnowledgeCompiler
 
     public ConcurrentQueue<JsonElement?> Settings { get; } = new();
 
-    public ConcurrentQueue<(WorkspaceId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel)> Seen { get; } = new();
+    public ConcurrentQueue<(WorkspaceId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel, bool HasEmbeddings)> Seen { get; } = new();
 
     public int CacheHits { get; private set; }
 
@@ -315,7 +319,7 @@ internal sealed class StubDocumentCompiler : IKnowledgeCompiler
             chunks.Add(chunk);
         }
 
-        Seen.Enqueue((context.Workspace, context.Dataset, context.Document, context.ChatModel is not null));
+        Seen.Enqueue((context.Workspace, context.Dataset, context.Document, context.ChatModel is not null, context.EmbeddingModel is not null));
         context.Progress.Report(new StageProgress("compile", 0.5, "Compiling the sections"));
 
         // A key the compiler wrote once and no longer does goes.
@@ -341,7 +345,7 @@ internal sealed class StubDocumentCompiler : IKnowledgeCompiler
                 Title = section.Key,
                 Body = cached,
                 SourceChunkIds = [.. section.Select(chunk => chunk.Id)],
-                Fields = new Dictionary<string, string>(StringComparer.Ordinal) { [CompiledRecords.Field] = "summary", ["summary"] = $"About {section.Key}" },
+                Fields = new Dictionary<string, string>(StringComparer.Ordinal) { [CompiledRecords.Field] = "summary", ["summary"] = $"About {section.Key}, in synopsis" },
             }, cancellationToken);
             written++;
         }
@@ -370,6 +374,9 @@ internal sealed class StubDatasetCompiler : IKnowledgeCompiler
     };
 
     public ConcurrentQueue<CompilationPlan?> Plans { get; } = new();
+
+    /// <summary>How many stored artifacts each run read back.</summary>
+    public ConcurrentQueue<int> Stored { get; } = new();
 
     public int MostAtOnce => Volatile.Read(ref _most);
 
@@ -425,6 +432,21 @@ internal sealed class StubDatasetCompiler : IKnowledgeCompiler
             {
                 await context.DeleteArtifactAsync($"doc/{removed}", cancellationToken);
             }
+
+            // The pages it wrote, in order, each following the one before.
+            var pages = chunks.Select(chunk => chunk.Fields.GetValueOrDefault("document_id")?.ToString() ?? "(none)").Distinct(StringComparer.Ordinal).ToList();
+            for (var index = 1; index < pages.Count; index++)
+            {
+                await context.WriteEdgeAsync(new CompiledEdge { From = $"{KeyPrefix}{pages[index]}", To = $"{KeyPrefix}{pages[index - 1]}", Relation = "follows", SourceChunkIds = [] }, cancellationToken);
+            }
+
+            var stored = 0;
+            await foreach (var _ in context.ReadArtifactsAsync(cancellationToken))
+            {
+                stored++;
+            }
+
+            Stored.Enqueue(stored);
 
             return new CompilationOutcome(chunks.Count);
         }

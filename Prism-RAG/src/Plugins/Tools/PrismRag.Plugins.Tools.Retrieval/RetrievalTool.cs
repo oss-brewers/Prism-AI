@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
@@ -31,6 +32,7 @@ public sealed class RetrievalToolPlugin() : PrismRagPluginBase(PluginId, "Datase
         builder.AddToolProvider<RetrievalToolProvider>();
         builder.AddToolProvider<AgenticRetrievalToolProvider>();
         builder.Services.TryAddScoped<IAgenticToolsetBuilder, AgenticToolsetBuilder>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgenticNavigationTools, NavigationTools>());
     }
 }
 

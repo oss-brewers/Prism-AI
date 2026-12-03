@@ -42,6 +42,8 @@ public static class CompilationModule
         services.AddScoped<CompilationCache>();
         services.AddScoped<CompileRunner>();
         services.TryAddScoped<IDocumentCompilation, DocumentCompilation>();
+        services.TryAddScoped<INavigationService, NavigationService>();
+        services.AddScoped<Artifacts>();
 
         services.AddOptions<CompilationSchedulerOptions>().BindConfiguration(CompilationSchedulerOptions.Section)
             .Validate(options => options.Problem() is null, $"{CompilationSchedulerOptions.Section}: the quiet period is not negative, the intervals are more than zero, and the pool allows at least one run.")

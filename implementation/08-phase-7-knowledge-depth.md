@@ -138,10 +138,10 @@
 
 | Type | Responsibility |
 |---|---|
-| `TreeCompiler` | Reuse chunk vectors; `ThresholdClusterer` (similarity threshold, target ratio); recursive summarisation within the token limit; optional `ClaimExtractor` (statement, verbatim quote, chunk id); optional re-chunk by leaves |
-| `PageIndexCompiler` | Section tree from headings and outline; bottom-up summaries; page ranges and chunk ids per node |
-| `MindMapCompiler` | Map topics per section; reduce to a single-root hierarchy with label and embedding de-duplication |
-| `SummaryPrompts`, `ClaimPrompts` | Default prompt resources with global-rules placeholder |
+| `TreeCompiler` | Chunk vectors from the dataset's embedding model (`CompilationContext.EmbeddingModel`); `ThresholdClusterer` (similarity threshold, target ratio); recursive summarisation within the token limit; optional claims (statement, verbatim quote, chunk id), a claim whose quote is not in its passage dropped with a warning; optional re-chunk by leaves |
+| `PageIndexCompiler` | Section tree from the chunks' heading paths; bottom-up summaries; page ranges and chunk ids per node |
+| `MindMapCompiler` | Map topics per section; reduce to a single-root hierarchy with label and embedding de-duplication; one artifact, the hierarchy as JSON |
+| `SummaryPrompts`, `ClaimPrompts`, `MindMapPrompts`, `CompilerCalls` | Default prompts with the global-rules placeholder `{{ rules }}`; the settings, the cached model calls with one repair of malformed JSON, the embeddings |
 
 **Tests** — `PrismRag.Plugins.Compilation.Tests`
 
@@ -166,8 +166,9 @@
 
 | Type | Responsibility |
 |---|---|
-| `GraphCompiler` | Map: entities and relations per chunk batch under the entity and relation specifications; `EntityResolver` (normalised name + type + embedding similarity; description merge); document graph → dataset graph incremental merge; contribution subtraction on document removal |
-| `TimelineCompiler` | Event extraction; `DateNormalizer` (formats, partial dates, ranges → ISO with granularity); ordering and duplicate merge |
+| `GraphCompiler` (dataset scope) | Map: entities and relations per chunk batch under the entity and relation specifications, kept as each document's contribution (artifact `contribution/{document}`); `EntityResolver` (normalised name + type + embedding similarity; description merge); the dataset graph merged from every contribution, so that a new document is merged in and a removed one subtracts its contribution; entities as artifacts, relations as edges |
+| `TimelineCompiler` (document scope) | Event extraction; `DateNormalizer` (formats, partial dates, ranges → ISO with granularity); ordering and duplicate merge; one artifact per event |
+| `CompilationContext.ReadArtifactsAsync`, `WriteEdgeAsync`, `CompiledEdge` | A compiler reads its kind's stored artifacts and writes edges between artifacts by key; the module replaces the kind's edges (`ArtifactStore.ReplaceEdgesAsync`) |
 
 **Tests**
 
@@ -191,12 +192,12 @@
 
 | Type | Responsibility |
 |---|---|
-| `WikiContributionExtractor` | Per document: concepts, entities, claims (cached by document content hash and template hash) |
-| `WikiBlueprintPlanner` | Propose or update page hierarchy from all contributions; stable slugs |
-| `WikiDirtyTracker` | Marks pages whose contributions changed (table `wiki_dirty`) |
-| `WikiPageWriter` | Rewrites dirty pages from contributions with citations and cross-links; skips manual pages unless regeneration requested |
-| `WikiCompiler` | Orchestrates the five steps of design 05 §13.2; removes pages with no contributions |
-| `SkillsCompiler` | Directory tree over documents (folder, metadata, topic clusters); summary per directory; leaves reference documents and page indexes |
+| `WikiContributionExtractor` | Per document: concepts, entities, claims (cached by content and prompt); kept as the document's contribution (artifact `wiki-contribution/{document}`) |
+| `WikiBlueprintPlanner` | Propose or update page hierarchy from all contributions; stable slugs from titles; existing pages kept; a topic the model leaves out gets a page of its own; depth limit |
+| `WikiDirtyTracker` | Marks pages whose contributions changed: the hash of a page's claims, kept in the page's fields, against the hash of its claims now |
+| `WikiPageWriter` | Rewrites dirty pages from contributions with citations and cross-links; unresolved links as plain text |
+| `WikiCompiler` | Orchestrates the five steps of design 05 §13.2; skips manual pages (`CompiledArtifact.Manual`) unless regeneration requested; removes pages with no contributions; the links as edges |
+| `SkillsCompiler` | Directory tree over documents (topic clusters of the documents' summaries; in order without an embedding model); summary per directory; leaves reference documents and page indexes |
 
 **Tests**
 
@@ -222,10 +223,10 @@
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `PrismRag.Compilation` | Endpoints `/datasets/{id}/artifacts` (list by kind, get, update manual, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{name}/children`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`, `…/skills` | Artifact browsing and editing |
-| | `INavigationService` (contract) | Tree routing and structure/claim drill-down for the agentic tools |
+| `PrismRag.Compilation` | Endpoints `/datasets/{id}/artifacts` (list by kind and document, get, update manual, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{nodeId}/children`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`, `…/skills` | Artifact browsing and editing |
+| `PrismRag.Abstractions` | `INavigationService` (contract; `NavigationService` in `PrismRag.Compilation`) | Tree routing and structure/claim drill-down for the agentic tools; the section around a chunk and the graph's neighbours for retrieval |
 | `PrismRag.Plugins.Tools.Retrieval` | `NavigateTreeTool`, `NavigateStructureTool` | Design 06 §14.1 |
-| `PrismRag.Retrieval` | `StructureExpansionStep`, `GraphExpansionStep` (1000) | Section widening within budget; neighbour source chunks capped at 25 % of top-N |
+| `PrismRag.Retrieval` | `StructureExpansionStep`, `GraphExpansionStep` (1000); `expandStructure`, `structureBudget`, `expandGraph`; `RankedChunk.Via` | Section widening within budget; neighbour source chunks capped at 25 % of top-N |
 | `prismrag-web/src/features/datasets` | `ArtifactsPage` | Tabs per kind: tree and page index (collapsible), mind map and graph (the shared `GraphView` component), timeline, wiki reader and editor, skills browser; compilation status and regenerate actions |
 | `prismrag-web/src/features/pipelines` | `CompilationTemplatesPage` | Group and template editor with per-kind settings forms |
 
@@ -237,7 +238,7 @@
 | `NavigationServiceTests` | Component | tree routing returns matching documents with outlines · structure drill-down returns matching claim lines with references |
 | `NavigateToolsTests` | Unit | references registered · no artifacts → tool absent |
 | `ExpansionStepsTests` | Unit | structure expansion within budget · graph expansion cap and `via: graph` marking · options off → no change |
-| `SummaryRetrievalTests` | Integration | a question answered only by a summary retrieves the summary record |
+| `SummaryRetrievalTests` (a step of `DocumentAvailabilityTests`) | Integration | a question answered only by a summary retrieves the summary record |
 | `ArtifactsPageTests`, `CompilationTemplatesPageTests` | Unit (Vitest) | per-kind views render fixtures · wiki edit saves · status and regenerate actions |
 
 **Coverage:** core thresholds; web group · **Verify:** `ci-pr`

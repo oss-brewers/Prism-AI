@@ -40,7 +40,8 @@
     "log": "Ingestion log",
     "settings": "Settings",
     "retrieval": "Retrieval test",
-    "metadata": "Metadata"
+    "metadata": "Metadata",
+    "artifacts": "Compiled knowledge"
   },
   "upload": {
     "zone": "Upload files",
@@ -319,5 +320,82 @@
     "set": "Set the value",
     "remove": "Remove the field",
     "updated": "{{count}} documents changed."
+  },
+  "artifacts": {
+    "title": "Compiled knowledge",
+    "kindsLabel": "Kinds of artifact",
+    "kinds": {
+      "tree": "Tree",
+      "page_index": "Page index",
+      "mind_map": "Mind map",
+      "graph": "Graph",
+      "timeline": "Timeline",
+      "wiki": "Wiki",
+      "skills": "Skills"
+    },
+    "states": {
+      "idle": "Up to date",
+      "pending": "Waiting",
+      "running": "Compiling",
+      "failed": "Failed"
+    },
+    "status": "Compilation status",
+    "notCompiled": "Nothing has been compiled yet. Add a Compiler stage to the dataset's pipeline.",
+    "kind": "Kind",
+    "state": "State",
+    "backlog": "Waiting changes",
+    "lastSuccess": "Last success",
+    "actions": "Actions",
+    "regenerate": "Regenerate",
+    "regenerateAll": "Regenerate all",
+    "regenerateKind": "Regenerate {{kind}}",
+    "regenerated": "The compilation was queued.",
+    "loading": "Loading the artifacts",
+    "none": "No artifacts of this kind.",
+    "choose": "Choose an artifact to read it.",
+    "manual": "Edited by hand",
+    "body": "Text",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "relations": "Relations",
+    "from": "From",
+    "relation": "Relation",
+    "to": "To",
+    "timeline": "Timeline",
+    "templates": "Compilation templates",
+    "failed": "The compiled knowledge could not be read"
+  },
+  "templates": {
+    "title": "Compilation templates",
+    "loading": "Loading the templates",
+    "new": "New template group",
+    "edit": "Edit",
+    "editGroup": "Edit {{name}}",
+    "delete": "Delete",
+    "deleteGroup": "Delete {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "Pipelines that name this group can no longer compile with it.",
+    "name": "Name",
+    "description": "Description",
+    "sharing": "Sharing",
+    "kinds": "Kinds of artifact",
+    "actions": "Actions",
+    "scopes": {
+      "private": "Private",
+      "workspace": "Shared with the workspace"
+    },
+    "scope": {
+      "document": "per document",
+      "dataset": "per dataset"
+    },
+    "rules": "Global rules",
+    "rulesHint": "Instructions given to every extraction call, such as the language or what to ignore.",
+    "range": "From {{minimum}} to {{maximum}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "none": "No template groups yet.",
+    "noCompilers": "No compiler is installed: enable the plugin compilation.builtin.",
+    "failed": "The templates could not be read or saved"
   }
 }

@@ -83,8 +83,9 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         builder.Property(artifact => artifact.ContentHash).HasMaxLength(64);
         builder.Property(artifact => artifact.UpdatedReason).HasMaxLength(64);
 
-        // An artifact is known by its dataset, kind and slug (design document 02, section 2).
-        builder.HasIndex(artifact => new { artifact.DatasetId, artifact.Kind, artifact.Slug }).IsUnique();
+        // An artifact is known by its dataset, kind, document and slug (design document 02, section 2): a document-scope
+        // artifact's slug is its document's, so that two documents' page indexes may both have a root.
+        builder.HasIndex(artifact => new { artifact.DatasetId, artifact.Kind, artifact.DocumentId, artifact.Slug }).IsUnique().AreNullsDistinct(false);
         builder.HasIndex(artifact => new { artifact.DatasetId, artifact.DocumentId });
     }
 }

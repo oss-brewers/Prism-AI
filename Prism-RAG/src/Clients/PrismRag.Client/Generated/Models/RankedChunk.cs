@@ -125,6 +125,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Text { get; set; }
 #endif
+        /// <summary>How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Via { get; set; }
+#nullable restore
+#else
+        public string Via { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -160,6 +168,7 @@ namespace PrismRag.Client.Generated.Models
                 { "semanticSimilarity", n => { SemanticSimilarity = n.GetDoubleValue(); } },
                 { "sourceUrl", n => { SourceUrl = n.GetStringValue(); } },
                 { "text", n => { Text = n.GetStringValue(); } },
+                { "via", n => { Via = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -186,6 +195,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteDoubleValue("semanticSimilarity", SemanticSimilarity);
             writer.WriteStringValue("sourceUrl", SourceUrl);
             writer.WriteStringValue("text", Text);
+            writer.WriteStringValue("via", Via);
         }
     }
 }

@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 3 | 0 | 0 | 8 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 3 | 4 | 0 | 4 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **74** | **0** | **1** | **38** |
+| **Total** |  | **131** | **18** | **74** | **4** | **1** | **34** |
 <!-- summary:end -->
 
 ## Work packages
@@ -177,10 +177,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.1. The WP-7.2 commits on master; the agentic mode of chat; see the record |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | In review | 2026-12-03 |  | Complete; waits for WP-6.13. The WP-7.3 commits on master; the Compilation module, the Compiler stage and the dataset scheduler; see the record |
-| 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
-| 7.5 | Compilers: graph and timeline | L | 7.3 | Not started |  |  |  |
-| 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | Not started |  |  |  |
-| 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | Not started |  |  |  |
+| 7.4 | Compilers: tree, page index, mind map | L | 7.3 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
+| 7.5 | Compilers: graph and timeline | L | 7.3 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
+| 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
+| 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In progress | 2026-12-03 |  | Built and tested with WP-7.4…7.7 in one commit; the gate runs; see the record |
 | 7.8 | Memory | XL | 6.6 | Not started |  |  |  |
 | 7.9 | Search apps | L | 5.10 | Not started |  |  |  |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
@@ -1170,6 +1170,77 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.7 — Artifact APIs, retrieval integration and UI
+
+**State on 2026-12-03:** complete; waits for WP-7.3. A dataset's compiled knowledge is browsed and edited: its artifacts listed by kind and document, read, edited by hand (kept until a regeneration) and deleted; its graph, its skills directory and a document's outline and claims read through the API; the compilation status shown and a kind or every kind regenerated. The agentic retrieval navigates compiled structure with `navigate_tree` and `navigate_structure`, offered when the datasets have artifacts, each claim's chunk registered for citation. Retrieval widens a result to its compiled section within a budget and adds the graph's neighbours' chunks, at most a quarter of top-N, marked `via: graph`; a summary record is retrieved for a question only it answers. The web client has the compiled-knowledge page and the compilation templates page.
+
+| Delivered | Where |
+|---|---|
+| `INavigationService` (`NavigatedDocument`, `StructureSection`, `ClaimLine`, `DocumentStructure`, `GraphNeighbourhood`) | `src/BuildingBlocks/PrismRag.Abstractions/Documents/DocumentCompilation.cs` |
+| `NavigationService`; `Artifacts` and the routes `/datasets/{id}/artifacts` (list by kind and document, get, update by hand, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{nodeId}/children`, `…/skills`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`; the DTOs | `src/Modules/Compilation` |
+| `NavigationTools` (`navigate_tree`, `navigate_structure`); the chat's agentic mode offers them when the assistant's datasets have artifacts | `src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval`, `src/Modules/Conversations` |
+| `StructureExpansionStep`, `GraphExpansionStep` (slot 1000); `RetrievalSettings.ExpandStructure`, `StructureBudget`, `ExpandGraph`; `RankedChunk.Via` | `src/Modules/Retrieval` |
+| `ArtifactsPage` (tabs per kind: trees, page index and skills as trees, the mind map, the graph drawn and listed (`GraphView`), the timeline, the wiki read and edited; the status and the regeneration), `CompilationTemplatesPage` (groups and templates, the settings as forms from each compiler's schema); `api/compilation.ts` | `src/Web/prismrag-web/src` |
+| The OpenAPI description and both clients; the guides; the plan | `openapi`, `src/Clients`, `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ArtifactEndpointsTests`, `NavigationServiceTests` (Component): 7 pass; `NavigateToolsTests` (Unit): 4 pass; `ExpansionStepsTests` (Unit, with the retrieval harness): 4 pass; `SummaryRetrievalTests`: the summary record's retrieval in `DocumentAvailabilityTests` (Integration), see the deviations; `ArtifactsPageTests`, `CompilationTemplatesPageTests` (Vitest): 8 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_77 |
+
+**Found on the way.** A document-scope artifact's key was unique within its dataset and kind, so two documents' page indexes, each with a root `section/`, and two mind maps could not both be stored; an artifact is now known by its dataset, kind, document and key, and the store reads and replaces a document's artifacts apart from another's and from the dataset's own.
+
+### WP-7.6 — Compilers: wiki and skills
+
+**State on 2026-12-03:** complete but for the evaluation; waits for WP-7.3. The plugin `compilation.builtin` compiles a dataset's wiki and its skills directory. The wiki keeps each document's topics and claims, plans its pages in a blueprint whose slugs stay the same from run to run, writes again only the pages whose claims changed (with citations to their chunks and links to other pages), leaves a page a person edited until a regeneration, and removes a page left without claims. The skills directory groups the documents by the meaning of their summaries up to one root, with a summary at every level, every document reachable from the root. The groundedness evaluation is not done: it needs a real model (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `WikiContributionExtractor`, `WikiBlueprintPlanner`, `WikiDirtyTracker`, `WikiPageWriter`, `WikiCompiler`, `WikiPrompts` (`WikiContribution`, `WikiTopic`, `WikiClaim`, `WikiBlueprint`, `WikiPagePlan`); `SkillsCompiler`, `SkillsPrompts` | `src/Plugins/Processing/PrismRag.Plugins.Compilation` |
+| `CompiledArtifact.Manual`, which the module sets on the stored artifacts a compiler reads back | `src/BuildingBlocks/PrismRag.Abstractions/Documents`, `src/Modules/Compilation` |
+| The guide's wiki and skills, with their settings; the port reference; the plan | `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `WikiDirtyTrackerTests`, `WikiBlueprintPlannerTests`, `WikiPageWriterTests`, `WikiCompilerIncrementalTests`, `SkillsCompilerTests` (Unit): 14 pass; `WikiCompilerConformance`, `SkillsCompilerConformance` (`TCK-COMPILER`): 10 pass; `WikiGroundednessEval`: not written, see the deviations |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_76 |
+
+**Found on the way.** A blueprint planned again from the same topics asks the model nothing, so that a page's slug and place never depend on a second answer; only topics on no page are put to the model, and one it leaves out is given a page of its own rather than lost.
+
+### WP-7.5 — Compilers: graph and timeline
+
+**State on 2026-12-03:** complete; waits for WP-7.3. The plugin `compilation.builtin` compiles a dataset's knowledge graph and a document's timeline. The graph's entities and relations are extracted under the template's specifications and kept per document, the mentions of one entity across documents are resolved into one, and the dataset's graph is merged anew from the contributions at each run, so that a new document is merged in and a removed one takes away only what it brought. The timeline's events carry dates normalised to ISO ranges with their precision, in chronological order across mixed formats.
+
+| Delivered | Where |
+|---|---|
+| `GraphCompiler`, `GraphPrompts`, `EntityResolver` (`ExtractedEntity`, `ResolvedEntity`); `TimelineCompiler`, `TimelinePrompts`, `DateNormalizer` (`NormalisedDate`, `DateGranularity`) | `src/Plugins/Processing/PrismRag.Plugins.Compilation` |
+| `CompiledEdge`; `CompilationContext.ReadArtifactsAsync` and `WriteEdgeAsync`; the module reads a kind's stored artifacts back and replaces its edges (`ArtifactStore.ReadAsync`, `ReplaceEdgesAsync`); `TCK-COMPILER` checks that edges join artifacts the compilation wrote, and its context keeps the stored artifacts and the edges | `src/BuildingBlocks/PrismRag.Abstractions/Documents`, `src/Modules/Compilation`, `tests/PrismRag.Conformance` |
+| The guide's graph and timeline, with their settings; the port reference; the plan | `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `EntityResolverTests`, `GraphCompilerTests`, `DateNormalizerTests`, `TimelineCompilerTests` (Unit): 42 pass; `GraphCompilerConformance`, `TimelineCompilerConformance` (`TCK-COMPILER`): 10 pass; the module's edges and stored artifacts in `ArtifactStoreTests` and `CompilationSchedulerTests` (Component) |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_75 |
+
+**Found on the way.** A full stop is both the end of an abbreviated month and the joint of a numeric date, so only one that is not between two digits is dropped; and a dash is both a range's joint and a part of an ISO date, so each joint is tried until both sides are dates.
+
+### WP-7.4 — Compilers: tree, page index, mind map
+
+**State on 2026-12-03:** complete but for the evaluation; waits for WP-7.3. The plugin `compilation.builtin` compiles a document into a tree of summaries (its chunks grouped by meaning and summarised level by level to a root, with claims and leaf records if asked), a page index (its sections from their headings, summarised bottom-up, with page ranges) and a mind map (its topics under one root, merged by label and by meaning). The groundedness evaluation is not done: it needs a real model (see the deviations).
+
+| Delivered | Where |
+|---|---|
+| `ThresholdClusterer`; `TreeCompiler`, `PageIndexCompiler`, `MindMapCompiler`; `SummaryPrompts`, `ClaimPrompts`, `MindMapPrompts`; `CompilerCalls` (the settings, the model calls through the compilation cache with one repair of malformed JSON, the embeddings in batches); `CompilationPlugin` | `src/Plugins/Processing/PrismRag.Plugins.Compilation` |
+| `CompilationContext.EmbeddingModel`; the module resolves the dataset's embedding model under the feature `compilation.{kind}` for the document compilation and the compile runs; the kit's context and fixture take one | `src/BuildingBlocks/PrismRag.Abstractions/Documents`, `src/Modules/Compilation`, `tests/PrismRag.Conformance` |
+| The plugin compiled into the hosts and enabled in development; the guide's artifact types and their settings; the port reference; the plan | `build/Plugins.props`, `src/Hosts`, `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ThresholdClustererTests`, `TreeCompilerTests`, `PageIndexCompilerTests`, `MindMapCompilerTests` (Unit): 23 pass; `TreeCompilerConformance`, `PageIndexCompilerConformance`, `MindMapCompilerConformance` (`TCK-COMPILER`, with the case of WP-7.5 on edges): 15 pass; `CompilerGroundednessEval`: not written, see the deviations |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_74 |
+
+**Found on the way.** A cosine computed in floats falls a hair short of the value it stands for, so the clusterer's threshold is a boundary the tests take from the computed similarity. A level whose members are alike to none of the others is summarised as one, so that a tree whose leaves share nothing still ends in a root.
 
 ### WP-7.3 — Compilation framework, templates and scheduler
 
@@ -2880,3 +2951,22 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.3 | `CompilerKit` | `CompilerConformanceTests<TFixture>` and `CompilerFixture`, as the other kits are named | The kits share one naming |
 | 2026-12-03 | 7.3 | (not in the plan) | A document's compilation in the stage is recorded as a compile run of its kind | The status shows its last success, and a regeneration starts from the group and model of the kind's last run |
 | 2026-12-03 | 7.3 | (not in the plan) | `CompilerStageTests` in `PrismRag.Ingestion.Tests`; the stub compilers' kit instances | The stage executor is the Ingestion module's; the kit is shown to pass on a compiler of each scope until the compilers of WP-7.4 arrive |
+| 2026-12-03 | 7.4–7.7 | One work package a commit, each with its gate | WP-7.4 to WP-7.7 in one commit and one gate, each with its own record | They change the same files (the compiler's context, the module's store, the plugin, the guide and the plan); one gate of the four costs a quarter of four, and a split of shared files would commit states never built |
+| 2026-12-03 | 7.4 | `TreeCompiler`: reuse chunk vectors | The chunks are embedded with the dataset's embedding model, which `CompilationContext.EmbeddingModel` hands the compiler | A compiler never reaches a store (design 03), and the search store offers no read of vectors by chunk; the vectors are those of the same model, at one embedding call per chunk a compilation |
+| 2026-12-03 | 7.4 | `ClaimExtractor` | A step of `TreeCompiler`, with `ClaimPrompts` | The claims are made from the tree's leaf groups and need nothing else of it |
+| 2026-12-03 | 7.4 | `CompilerGroundednessEval` (node summaries supported by their children ≥ 0.85, replayed judge) | Not written | It needs a real model's summaries and a judge; the platform reaches a model only through a provider plugin, as for WP-7.2's evaluation (D16 in `todo.md`) |
+| 2026-12-03 | 7.4 | (not in the plan) | The mind map is one artifact, its hierarchy as JSON with each topic's chunks | A map is read whole; its topics are not searched on their own |
+| 2026-12-03 | 7.5 | `GraphCompiler`: document graph → dataset graph incremental merge | A dataset-scope compiler: each changed document's extraction is kept as its contribution (artifact `contribution/{document}`), and the dataset's entities and edges are resolved anew from every contribution at each run | A kind has one scope; the contributions make the merge incremental in model calls (only changed documents are read) and make a removal subtract exactly what the document brought |
+| 2026-12-03 | 7.5 | (not in the plan) | `CompilationContext.ReadArtifactsAsync`, `WriteEdgeAsync` and `CompiledEdge`; the edges a compilation writes replace its kind's | A compiler that merges reads what earlier compilations wrote, and the graph's relations are `artifact_edges` (design 05, section 13.2); a compiler never reaches the store itself |
+| 2026-12-03 | 7.5 | (not in the plan) | The timeline is document-scope, one artifact per event | Design 05, section 13.1 places it in the document scope; an event is cited and ordered on its own |
+| 2026-12-03 | 7.5 | `DateNormalizer`: partial dates | A day and month without a year is read only as the start of a range whose end has one; numeric dates are read day first unless the first number cannot be a day | A date without its year cannot be placed in order; day first is the reading of most of the world |
+| 2026-12-03 | 7.6 | `WikiDirtyTracker` with table `wiki_dirty` | No table: a page keeps the hash of the claims it was written from in its fields, and is dirty when its claims now hash otherwise | The dirty set is derived within the run from the stored pages and contributions, which the compiler reads back; a table would hold the same fact a second time |
+| 2026-12-03 | 7.6 | `WikiCompilerIncrementalTests`: Component | Unit, over a store of the kind's artifacts in memory that keeps manual pages as the module's does | The module's storing of a kind's artifacts is proven by the Compilation module's tests; the incremental behaviour is the compiler's |
+| 2026-12-03 | 7.6 | `WikiGroundednessEval` (page statements supported by cited chunks ≥ 0.85) | Not written | It needs a real model's pages and a judge (D16 in `todo.md`) |
+| 2026-12-03 | 7.6 | `SkillsCompiler`: by folder, metadata and topic clusters | Topic clusters of the documents' summaries, with the dataset's embedding model; in their order without one | A compiler is handed chunks, not documents' folders or metadata; the clusters are what the summaries alone can give |
+| 2026-12-03 | 7.6 | (not in the plan) | `CompiledArtifact.Manual` | The writer skips a page a person edited without asking the model for it; only the store knew the flag |
+| 2026-12-03 | 7.7 | `INavigationService` (contract) in the Compilation module | In `PrismRag.Abstractions.Documents`, as `IDocumentCompilation` is | The tools plugin, the Retrieval module and the Conversations module read it, and may not reference the Compilation module's contracts |
+| 2026-12-03 | 7.7 | `…/navigation/{name}/children` | `…/navigation/{nodeId}/children`, by the node's artifact id; `…/navigation` gives the root and what it holds | A node's key holds slashes, which a route value does not |
+| 2026-12-03 | 7.7 | `SummaryRetrievalTests` (Integration) | A step of `DocumentAvailabilityTests`, after the document's ingestion with the Compiler stage | The summary record exists once the pipeline has compiled the document, which that test sets up |
+| 2026-12-03 | 7.7 | (not in the plan) | `RetrievalSettings.ExpandStructure`, `StructureBudget` (1,024 tokens) and `ExpandGraph`, off by default; `RankedChunk.Via` | FR-RET-015 and design 05, section 13.3, ask for the expansions on request; the result says how it came |
+| 2026-12-03 | 7.7 | Artifact identity (dataset, kind, slug) | (dataset, kind, document, slug), nulls not distinct; the migration `Initial` of the module is made again, as it was not released | Two documents' page indexes and mind maps have the same keys (design 02, section 2, is corrected) |

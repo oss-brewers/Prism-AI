@@ -111,9 +111,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Compilation
                     b.HasIndex("DatasetId", "DocumentId")
                         .HasDatabaseName("ix_artifacts_dataset_id_document_id");
 
-                    b.HasIndex("DatasetId", "Kind", "Slug")
+                    b.HasIndex("DatasetId", "Kind", "DocumentId", "Slug")
                         .IsUnique()
-                        .HasDatabaseName("ix_artifacts_dataset_id_kind_slug");
+                        .HasDatabaseName("ix_artifacts_dataset_id_kind_document_id_slug");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("DatasetId", "Kind", "DocumentId", "Slug"), false);
 
                     b.ToTable("artifacts", (string)null);
                 });

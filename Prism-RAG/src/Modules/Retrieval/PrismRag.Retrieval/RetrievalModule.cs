@@ -63,6 +63,8 @@ public static class RetrievalModule
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, RankingStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ThresholdAndPageStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ParentExpansionStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, StructureExpansionStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, GraphExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ShapeResultsStep>(),
         ]);
         services.TryAddScoped<RetrievalPipeline>();

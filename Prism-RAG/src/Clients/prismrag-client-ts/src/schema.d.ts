@@ -2851,6 +2851,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListArtifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/artifacts/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetArtifactGraph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/artifacts/{artifactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetArtifact"];
+        put: operations["UpdateArtifact"];
+        post?: never;
+        delete: operations["DeleteArtifact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetNavigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/navigation/{nodeId}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetNavigationChildren"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDocumentStructure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/documents/{documentId}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListDocumentClaims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3075,6 +3203,55 @@ export interface components {
             approved: boolean;
             /** @description Why, for the run's record. */
             reason?: null | string;
+        };
+        /** @description An artifact with its content. */
+        ArtifactDetailDto: {
+            /** @description What a list shows of it. */
+            artifact: components["schemas"]["ArtifactDto"];
+            /** @description Its body: text, or JSON for a mind map or a blueprint. */
+            body: string;
+            /** @description Its further fields, such as a section's pages or an entity's type. */
+            fields: {
+                [key: string]: string;
+            };
+            /** @description The chunks it was made from. */
+            sources: string[];
+        };
+        /** @description An artifact of a dataset as a list shows it (FR-KC-022). */
+        ArtifactDto: {
+            /**
+             * Format: uuid
+             * @description Its id.
+             */
+            id: string;
+            /** @description Its kind. */
+            kind: string;
+            /** @description Its key within the kind, which compiling again keeps. */
+            key: string;
+            /** @description Its title. */
+            title: string;
+            /** @description The document of a document-scope artifact. */
+            document: string;
+            /** @description Its summary, when it has one. */
+            summary: null | string;
+            /** @description True when a person edited it; compiling again keeps the edit until a regeneration. */
+            manual: boolean;
+            /**
+             * Format: date-time
+             * @description When it last changed.
+             */
+            updatedAt: string;
+            /** @description Why: `changed`, `manual` for a regeneration, or `edited`. */
+            updatedReason: null | string;
+            /** @description The key of its parent in a tree, a page index, a wiki or the skills directory; null at the top. */
+            parent: null | string;
+        };
+        /** @description A dataset's compiled graph (FR-KC-013). */
+        ArtifactGraphDto: {
+            /** @description Its entities. */
+            nodes: components["schemas"]["GraphNodeDto"][];
+            /** @description Its relations. */
+            edges: components["schemas"]["GraphEdgeDto"][];
         };
         /** @description An assistant as the API shows it (FR-CHAT-001). */
         AssistantDto: {
@@ -3504,6 +3681,15 @@ export interface components {
             end: number | string;
             /** @description The numbers of its sources, in ascending order. */
             sources: (number | string)[];
+        };
+        /** @description A claim of a document, with its quote and chunk. */
+        ClaimDto: {
+            /** @description The claim. */
+            statement: string;
+            /** @description The words it rests on. */
+            quote: string;
+            /** @description The chunk. */
+            chunkId: string;
         };
         /** @description Where the compilation of one kind of artifact of a dataset stands (FR-KC-021). */
         CompilationKindStatus: {
@@ -4277,6 +4463,13 @@ export interface components {
              */
             tokens: number | string;
         };
+        /** @description A document's compiled outline (FR-KC-011). */
+        DocumentStructureDto: {
+            /** @description The document. */
+            document: string;
+            /** @description Its sections, in reading order. */
+            sections: components["schemas"]["StructureSectionDto"][];
+        };
         /** @description A copy of an assistant with all its settings. */
         DuplicateAssistantRequest: {
             /** @description The copy's name; the original's with `(copy)` when not given. */
@@ -4495,6 +4688,45 @@ export interface components {
              * @description From 1 to 1,000,000.
              */
             maxOutputTokens: number | string;
+        };
+        /** @description A relation between two entities of a dataset's graph. */
+        GraphEdgeDto: {
+            /**
+             * Format: uuid
+             * @description The entity it goes from.
+             */
+            from: string;
+            /**
+             * Format: uuid
+             * @description The entity it goes to.
+             */
+            to: string;
+            /** @description What it is. */
+            relation: string;
+            /**
+             * Format: double
+             * @description How often it was found.
+             */
+            weight: number | string;
+        };
+        /** @description An entity of a dataset's graph. */
+        GraphNodeDto: {
+            /**
+             * Format: uuid
+             * @description The artifact's id.
+             */
+            id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description Its type. */
+            type: string;
+            /** @description What the documents say of it. */
+            description: string;
+            /**
+             * Format: int32
+             * @description How many chunks mention it.
+             */
+            sources: number | string;
         };
         /** @description What an import made: the agent, and what it could not map, which its checklist names too. */
         ImportAgentResponse: {
@@ -5146,6 +5378,25 @@ export interface components {
              */
             targetFolderId?: null | string;
         };
+        /** @description A directory or a document of a dataset's skills directory (FR-KC-016). */
+        NavigationNodeDto: {
+            /**
+             * Format: uuid
+             * @description The artifact's id, by which its children are asked for.
+             */
+            id: string;
+            /** @description Its title. */
+            title: string;
+            /** @description What it holds. */
+            summary: string;
+            /** @description The document of a leaf. */
+            document: string;
+            /**
+             * Format: int32
+             * @description How many it holds; none for a leaf.
+             */
+            children: number | string;
+        };
         /** @description A node type of the catalogue, from which the canvas draws and configures a node (design document 04, section 4). */
         NodeCatalogItem: {
             /** @description Its id. */
@@ -5249,6 +5500,18 @@ export interface components {
         PageOfAgentDto: {
             /** @description The items. */
             items: components["schemas"]["AgentDto"][];
+            /** @description The cursor of the next page; null on the last. */
+            nextCursor: null | string;
+            /**
+             * Format: int64
+             * @description The number of items of the whole list, when it was asked for.
+             */
+            total: null | number | string;
+        };
+        /** @description A page of a list, with the cursor of the next page when there is one. */
+        PageOfArtifactDto: {
+            /** @description The items. */
+            items: components["schemas"]["ArtifactDto"][];
             /** @description The cursor of the next page; null on the last. */
             nextCursor: null | string;
             /**
@@ -5836,6 +6099,8 @@ export interface components {
              * @description What its rank features added.
              */
             featureBoost: number | string;
+            /** @description How the result came beyond the search: `graph` for a chunk the graph expansion added, `structure` for one widened to its section; null otherwise. */
+            via?: null | string;
         };
         /** @description Embeds every chunk of a dataset again with another model (FR-DS-004). */
         ReembedRequest: {
@@ -5980,6 +6245,15 @@ export interface components {
             expandParents?: boolean;
             /** @description The chat model of the steps that call one (`model@instance@provider`); the workspace's default when not set. */
             queryModel?: null | string;
+            /** @description Whether a result of a document with a compiled outline is widened to its enclosing section, within int RetrievalSettings.StructureBudget (FR-RET-015). */
+            expandStructure?: boolean;
+            /**
+             * Format: int32
+             * @description The most tokens a result widened to its section holds, from 64 to 8,192.
+             */
+            structureBudget?: number | string;
+            /** @description Whether the chunks of the graph's neighbours of what the question names are added, at most a quarter of int RetrievalSettings.TopN (design document 05, section 13.3). */
+            expandGraph?: boolean;
         };
         /** @description What every step of one retrieval did, for retrieval testing and telemetry. */
         RetrievalTrace: {
@@ -6325,6 +6599,23 @@ export interface components {
         };
         /** Format: binary */
         Stream: string;
+        /** @description A section of a document's compiled outline. */
+        StructureSectionDto: {
+            /** @description Its title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description Its depth, 0 for the document.
+             */
+            level: number | string;
+            /** @description Its page range. */
+            pages: null | string;
+            /**
+             * Format: int32
+             * @description How many chunks it holds.
+             */
+            chunks: number | string;
+        };
         SystemInfo: {
             product: string;
             version: string;
@@ -6505,6 +6796,13 @@ export interface components {
             description?: null | string;
             /** @description `private` or `workspace`; only the owner, or the workspace's owners and admins, may change it. */
             sharingScope?: null | string;
+        };
+        /** @description A person's edit of an artifact (FR-KC-023): a field left out is kept. */
+        UpdateArtifactRequest: {
+            /** @description A new title. */
+            title?: null | string;
+            /** @description A new body. */
+            body?: null | string;
         };
         /** @description A change to a chunk (FR-CHK-003, 005); a field left out is kept. */
         UpdateChunkRequest: {
@@ -23872,6 +24170,697 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegenerateArtifactsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListArtifacts: {
+        parameters: {
+            query?: {
+                kind?: string;
+                document?: string;
+                /** @description How many items a page holds, from 1 to 200; 50 when not given. */
+                limit?: number;
+                /** @description The cursor of the next page, as the previous page gave it; the first page when not given. */
+                cursor?: string;
+                /** @description The fields to order by, separated by commas, each with `-` before it for descending order. */
+                sort?: string;
+                /** @description Whether the page carries the number of items of the whole list. */
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfArtifactDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetArtifactGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactGraphDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                artifactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    UpdateArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                artifactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArtifactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                artifactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavigationNodeDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetNavigationChildren: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavigationNodeDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavigationNodeDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetDocumentStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStructureDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListDocumentClaims: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDto"][];
                 };
             };
             /** @description Bad Request */

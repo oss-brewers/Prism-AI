@@ -24,7 +24,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
     public async Task<(int Written, int Unchanged)> ReplaceAsync(WorkspaceId workspace, DatasetId dataset, DocumentId? document, string kind, IReadOnlyList<CompiledArtifact> artifacts, IReadOnlyCollection<string> deleted, int generation, bool regenerate, string reason, CancellationToken cancellationToken)
     {
         var slugs = artifacts.Select(artifact => artifact.Key).ToHashSet(StringComparer.Ordinal);
-        var existing = await context.Artifacts.Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && (slugs.Contains(artifact.Slug) || deleted.Contains(artifact.Slug) || (document != null && artifact.DocumentId == document)))
+        var existing = await context.Artifacts.Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && artifact.DocumentId == document && (slugs.Contains(artifact.Slug) || deleted.Contains(artifact.Slug) || document != null))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var bySlug = existing.ToDictionary(artifact => artifact.Slug, StringComparer.Ordinal);
         var now = clock.GetUtcNow();
@@ -88,6 +88,51 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
         return (written, unchanged);
     }
 
+    /// <summary>The artifacts of a kind as a compiler wrote them: the dataset's, or one document's.</summary>
+    public async Task<IReadOnlyList<CompiledArtifact>> ReadAsync(DatasetId dataset, string kind, DocumentId? document, CancellationToken cancellationToken)
+    {
+        var rows = await context.Artifacts.AsNoTracking().Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && artifact.DocumentId == document)
+            .OrderBy(artifact => artifact.Slug).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(ToCompiled)];
+    }
+
+    /// <summary>
+    /// Replaces the edges of a kind's artifacts (of one document's, when one is given) with those a compilation wrote, their
+    /// ends found by key among the kind's artifacts; an edge whose end is not among them is left out. The caller saves.
+    /// </summary>
+    public async Task<int> ReplaceEdgesAsync(WorkspaceId workspace, DatasetId dataset, string kind, DocumentId? document, IReadOnlyList<CompiledEdge> edges, CancellationToken cancellationToken)
+    {
+        var stored = await context.Artifacts.Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && artifact.DocumentId == document)
+            .Select(artifact => new { artifact.Id, artifact.Slug }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var ids = stored.ToDictionary(artifact => artifact.Slug, artifact => artifact.Id, StringComparer.Ordinal);
+        var scope = stored.Select(artifact => artifact.Id).ToList();
+        var old = await context.Edges.Where(edge => edge.DatasetId == dataset && scope.Contains(edge.FromId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        context.Edges.RemoveRange(old);
+        var added = 0;
+        foreach (var edge in edges)
+        {
+            if (!ids.TryGetValue(edge.From, out var from) || !ids.TryGetValue(edge.To, out var to))
+            {
+                continue;
+            }
+
+            context.Edges.Add(new ArtifactEdge
+            {
+                Id = IdFactory.System.NewGuid(),
+                WorkspaceId = workspace,
+                DatasetId = dataset,
+                FromId = from,
+                ToId = to,
+                Relation = Cut(edge.Relation, 256),
+                Weight = edge.Weight,
+                Sources = JsonSerializer.Serialize(edge.SourceChunkIds),
+            });
+            added++;
+        }
+
+        return added;
+    }
+
     /// <summary>Stages the removal of a document's artifacts of every kind, manual ones included, as its deletion asks.</summary>
     public async Task<int> RemoveDocumentAsync(DatasetId dataset, DocumentId document, CancellationToken cancellationToken)
     {
@@ -107,6 +152,23 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
     }
 
     // The body as the store keeps it: the compiler's body, and its fields.
+    public static CompiledArtifact ToCompiled(Artifact row)
+    {
+        using var body = JsonDocument.Parse(row.Body);
+        var fields = body.RootElement.TryGetProperty("fields", out var stored) && stored.ValueKind == JsonValueKind.Object
+            ? stored.EnumerateObject().Where(field => field.Value.ValueKind == JsonValueKind.String).ToDictionary(field => field.Name, field => field.Value.GetString()!, StringComparer.Ordinal)
+            : new Dictionary<string, string>(StringComparer.Ordinal);
+        return new CompiledArtifact
+        {
+            Key = row.Slug,
+            Title = row.Title,
+            Body = body.RootElement.TryGetProperty("body", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString()! : string.Empty,
+            SourceChunkIds = JsonSerializer.Deserialize<List<string>>(row.Sources) ?? [],
+            Fields = fields,
+            Manual = row.IsManual,
+        };
+    }
+
     private static string BodyOf(CompiledArtifact artifact) =>
         JsonSerializer.Serialize(new { body = artifact.Body, fields = artifact.Fields });
 

@@ -74,6 +74,15 @@ public sealed record RetrievalSettings
     /// <summary>The chat model of the steps that call one (<c>model@instance@provider</c>); the workspace's default when not set.</summary>
     public string? QueryModel { get; init; }
 
+    /// <summary>Whether a result of a document with a compiled outline is widened to its enclosing section, within <see cref="StructureBudget"/> (FR-RET-015).</summary>
+    public bool ExpandStructure { get; init; }
+
+    /// <summary>The most tokens a result widened to its section holds, from 64 to 8,192.</summary>
+    public int StructureBudget { get; init; } = 1024;
+
+    /// <summary>Whether the chunks of the graph's neighbours of what the question names are added, at most a quarter of <see cref="TopN"/> (design document 05, section 13.3).</summary>
+    public bool ExpandGraph { get; init; }
+
     /// <summary>The first setting out of its range, as <c>field: what is wrong</c>, or null; the fusion is checked by the service, which knows the strategies.</summary>
     public string? Problem() =>
         SimilarityThreshold is < 0 or > 1 || double.IsNaN(SimilarityThreshold) ? "similarityThreshold: from 0 to 1."
@@ -84,6 +93,7 @@ public sealed record RetrievalSettings
         : Kinds is { } kinds && (kinds.Count == 0 || kinds.Any(string.IsNullOrWhiteSpace)) ? "kinds: at least one kind, none blank; leave it out for every kind."
         : CrossLanguages is { } languages && (languages.Count > MaximumCrossLanguages || languages.Any(language => string.IsNullOrWhiteSpace(language) || language.Length > 35)) ? $"crossLanguages: up to {MaximumCrossLanguages} language tags."
         : MetadataFilter?.Problem() is { } filter ? $"metadataFilter.{filter}"
+        : StructureBudget is < 64 or > 8192 ? "structureBudget: from 64 to 8192."
         : null;
 
     /// <summary>The most languages a question is translated into.</summary>
@@ -188,7 +198,11 @@ public sealed record RankedChunk(
     double Relevance,
     double KeywordSimilarity,
     double SemanticSimilarity,
-    double FeatureBoost);
+    double FeatureBoost)
+{
+    /// <summary>How the result came beyond the search: <c>graph</c> for a chunk the graph expansion added, <c>structure</c> for one widened to its section; null otherwise.</summary>
+    public string? Via { get; init; }
+}
 
 /// <summary>What the results of one document add up to.</summary>
 /// <param name="Document">The document.</param>

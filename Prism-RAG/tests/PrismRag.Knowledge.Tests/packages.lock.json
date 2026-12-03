@@ -1735,6 +1735,7 @@
           "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
+          "PrismRag.Plugins.Compilation": "[0.1.0, )",
           "PrismRag.Plugins.Enrichment": "[0.1.0, )",
           "PrismRag.Plugins.Models.Ollama": "[0.1.0, )",
           "PrismRag.Plugins.Models.OpenAI": "[0.1.0, )",
@@ -1956,6 +1957,12 @@
         }
       },
       "prismrag.plugins.chunking": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.compilation": {
         "type": "Project",
         "dependencies": {
           "PrismRag.Plugins.Sdk": "[0.1.0, )"

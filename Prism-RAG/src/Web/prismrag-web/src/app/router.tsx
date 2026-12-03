@@ -135,6 +135,20 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'datasets/:datasetId/artifacts',
+          lazy: async () => {
+            const { ArtifactsPage } = await import('@/features/datasets/ArtifactsPage');
+            return { Component: ArtifactsPage };
+          },
+        },
+        {
+          path: 'compilation-templates',
+          lazy: async () => {
+            const { CompilationTemplatesPage } = await import('@/features/pipelines/CompilationTemplatesPage');
+            return { Component: CompilationTemplatesPage };
+          },
+        },
+        {
           path: 'files',
           lazy: async () => {
             const { FileBrowserPage } = await import('@/features/files/FileBrowserPage');

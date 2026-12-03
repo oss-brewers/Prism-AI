@@ -301,6 +301,9 @@ internal sealed record RankedRecord(IndexRecord Record, double Relevance, double
     /// <summary>The texts of the child chunks a parent result stands for, which its highlight marks (design document 06, section 10).</summary>
     public IReadOnlyList<string> MatchedSpans { get; init; } = [];
 
+    /// <summary>How the result came beyond the search: <c>graph</c> or <c>structure</c>; null otherwise.</summary>
+    public string? Via { get; init; }
+
     /// <summary>The dataset priority of the record, which breaks ties.</summary>
     public double Priority => RankFeatureScorer.Number(Record.Fields.GetValueOrDefault(IndexFields.Priority));
 
