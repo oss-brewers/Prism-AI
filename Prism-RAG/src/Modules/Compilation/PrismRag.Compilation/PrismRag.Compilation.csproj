@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Compilation module (WP-7.3): template groups, artifacts and their edges, the backlog of changes, the dataset
+    scheduler, compile runs and the cache of extraction calls; the compilation of one document that the ingestion
+    pipeline's Compiler stage asks for. Everything here is internal except CompilationModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Compilation.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Compilation.Contracts/PrismRag.Compilation.Contracts.csproj" />
+    <ProjectReference Include="../../Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

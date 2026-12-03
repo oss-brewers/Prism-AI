@@ -272,6 +272,12 @@ public sealed class ApiTestHost : IAsyncDisposable
             await agents.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        var compilation = ModuleContexts.Compilation(database);
+        await using (compilation.ConfigureAwait(false))
+        {
+            await compilation.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         await ModuleContexts.SeedAgentTemplatesAsync(database, cancellationToken).ConfigureAwait(false);
 
         var connection = new NpgsqlConnection(database);

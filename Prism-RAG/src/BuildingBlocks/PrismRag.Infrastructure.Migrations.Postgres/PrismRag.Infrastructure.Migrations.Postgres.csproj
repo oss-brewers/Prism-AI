@@ -20,6 +20,7 @@
     <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
     <ProjectReference Include="../../Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
     <ProjectReference Include="../../Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
+    <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
   </ItemGroup>
 
 </Project>

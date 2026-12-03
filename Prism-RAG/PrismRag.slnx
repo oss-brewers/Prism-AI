@@ -38,6 +38,11 @@
     <Project Path="src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
     <Project Path="tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Compilation/">
+    <Project Path="src/Modules/Compilation/PrismRag.Compilation.Contracts/PrismRag.Compilation.Contracts.csproj" />
+    <Project Path="src/Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
+    <Project Path="tests/PrismRag.Compilation.Tests/PrismRag.Compilation.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Conversations/">
     <Project Path="src/Modules/Conversations/PrismRag.Conversations/PrismRag.Conversations.csproj" />
     <Project Path="src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />

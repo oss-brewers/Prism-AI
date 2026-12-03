@@ -1,0 +1,172 @@
+#nullable enable
+PrismRag.Compilation.Contracts.ArtifactKinds
+PrismRag.Compilation.Contracts.BuiltinTemplateDto
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.<Clone>$() -> PrismRag.Compilation.Contracts.BuiltinTemplateDto!
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.BuiltinTemplateDto(string! Kind, string! Compiler, string! DisplayName, string! Scope, System.Text.Json.JsonElement OptionsSchema) -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Compiler.get -> string!
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Compiler.init -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Deconstruct(out string! Kind, out string! Compiler, out string! DisplayName, out string! Scope, out System.Text.Json.JsonElement OptionsSchema) -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.DisplayName.get -> string!
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.DisplayName.init -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Equals(PrismRag.Compilation.Contracts.BuiltinTemplateDto? other) -> bool
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Kind.get -> string!
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Kind.init -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.OptionsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.OptionsSchema.init -> void
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Scope.get -> string!
+PrismRag.Compilation.Contracts.BuiltinTemplateDto.Scope.init -> void
+PrismRag.Compilation.Contracts.CompilationErrors
+PrismRag.Compilation.Contracts.CompilationKindStatus
+PrismRag.Compilation.Contracts.CompilationKindStatus.<Clone>$() -> PrismRag.Compilation.Contracts.CompilationKindStatus!
+PrismRag.Compilation.Contracts.CompilationKindStatus.Backlog.get -> int
+PrismRag.Compilation.Contracts.CompilationKindStatus.Backlog.init -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.CompilationKindStatus(string! Kind, string! State, int Backlog, System.DateTimeOffset? LastSuccessAt, string? LastError) -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.Deconstruct(out string! Kind, out string! State, out int Backlog, out System.DateTimeOffset? LastSuccessAt, out string? LastError) -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.Equals(PrismRag.Compilation.Contracts.CompilationKindStatus? other) -> bool
+PrismRag.Compilation.Contracts.CompilationKindStatus.Kind.get -> string!
+PrismRag.Compilation.Contracts.CompilationKindStatus.Kind.init -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.LastError.get -> string?
+PrismRag.Compilation.Contracts.CompilationKindStatus.LastError.init -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.LastSuccessAt.get -> System.DateTimeOffset?
+PrismRag.Compilation.Contracts.CompilationKindStatus.LastSuccessAt.init -> void
+PrismRag.Compilation.Contracts.CompilationKindStatus.State.get -> string!
+PrismRag.Compilation.Contracts.CompilationKindStatus.State.init -> void
+PrismRag.Compilation.Contracts.CompilationResources
+PrismRag.Compilation.Contracts.CompilationStatusDto
+PrismRag.Compilation.Contracts.CompilationStatusDto.<Clone>$() -> PrismRag.Compilation.Contracts.CompilationStatusDto!
+PrismRag.Compilation.Contracts.CompilationStatusDto.CompilationStatusDto(PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.CompilationKindStatus!>! Kinds) -> void
+PrismRag.Compilation.Contracts.CompilationStatusDto.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Compilation.Contracts.CompilationStatusDto.Dataset.init -> void
+PrismRag.Compilation.Contracts.CompilationStatusDto.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.CompilationKindStatus!>! Kinds) -> void
+PrismRag.Compilation.Contracts.CompilationStatusDto.Equals(PrismRag.Compilation.Contracts.CompilationStatusDto? other) -> bool
+PrismRag.Compilation.Contracts.CompilationStatusDto.Kinds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.CompilationKindStatus!>!
+PrismRag.Compilation.Contracts.CompilationStatusDto.Kinds.init -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.<Clone>$() -> PrismRag.Compilation.Contracts.RegenerateArtifactsRequest!
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId?
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Document.init -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Equals(PrismRag.Compilation.Contracts.RegenerateArtifactsRequest? other) -> bool
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Kind.get -> string?
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Kind.init -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.RegenerateArtifactsRequest() -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.<Clone>$() -> PrismRag.Compilation.Contracts.RegenerateArtifactsResponse!
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.Deconstruct(out int Enqueued) -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.Enqueued.get -> int
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.Enqueued.init -> void
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.Equals(PrismRag.Compilation.Contracts.RegenerateArtifactsResponse? other) -> bool
+PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.RegenerateArtifactsResponse(int Enqueued) -> void
+PrismRag.Compilation.Contracts.TemplateDto
+PrismRag.Compilation.Contracts.TemplateDto.<Clone>$() -> PrismRag.Compilation.Contracts.TemplateDto!
+PrismRag.Compilation.Contracts.TemplateDto.Deconstruct(out string! Kind, out string? GlobalRules, out System.Text.Json.JsonElement? Settings) -> void
+PrismRag.Compilation.Contracts.TemplateDto.Equals(PrismRag.Compilation.Contracts.TemplateDto? other) -> bool
+PrismRag.Compilation.Contracts.TemplateDto.GlobalRules.get -> string?
+PrismRag.Compilation.Contracts.TemplateDto.GlobalRules.init -> void
+PrismRag.Compilation.Contracts.TemplateDto.Kind.get -> string!
+PrismRag.Compilation.Contracts.TemplateDto.Kind.init -> void
+PrismRag.Compilation.Contracts.TemplateDto.Settings.get -> System.Text.Json.JsonElement?
+PrismRag.Compilation.Contracts.TemplateDto.Settings.init -> void
+PrismRag.Compilation.Contracts.TemplateDto.TemplateDto(string! Kind, string? GlobalRules, System.Text.Json.JsonElement? Settings) -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto
+PrismRag.Compilation.Contracts.TemplateGroupDto.<Clone>$() -> PrismRag.Compilation.Contracts.TemplateGroupDto!
+PrismRag.Compilation.Contracts.TemplateGroupDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Compilation.Contracts.TemplateGroupDto.CreatedAt.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! SharingScope, out System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Description.get -> string?
+PrismRag.Compilation.Contracts.TemplateGroupDto.Description.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Equals(PrismRag.Compilation.Contracts.TemplateGroupDto? other) -> bool
+PrismRag.Compilation.Contracts.TemplateGroupDto.Id.get -> System.Guid
+PrismRag.Compilation.Contracts.TemplateGroupDto.Id.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Name.get -> string!
+PrismRag.Compilation.Contracts.TemplateGroupDto.Name.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Compilation.Contracts.TemplateGroupDto.OwnerUserId.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.SharingScope.get -> string!
+PrismRag.Compilation.Contracts.TemplateGroupDto.SharingScope.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.TemplateGroupDto(System.Guid Id, string! Name, string? Description, string! SharingScope, System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>! Templates, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateDto!>!
+PrismRag.Compilation.Contracts.TemplateGroupDto.Templates.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Compilation.Contracts.TemplateGroupDto.UpdatedAt.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest
+PrismRag.Compilation.Contracts.TemplateGroupRequest.<Clone>$() -> PrismRag.Compilation.Contracts.TemplateGroupRequest!
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Deconstruct(out string! Name) -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Description.get -> string?
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Description.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Equals(PrismRag.Compilation.Contracts.TemplateGroupRequest? other) -> bool
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Name.get -> string!
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Name.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest.SharingScope.get -> string?
+PrismRag.Compilation.Contracts.TemplateGroupRequest.SharingScope.init -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest.TemplateGroupRequest(string! Name) -> void
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Compilation.Contracts.TemplateRequest!>?
+PrismRag.Compilation.Contracts.TemplateGroupRequest.Templates.init -> void
+PrismRag.Compilation.Contracts.TemplateRequest
+PrismRag.Compilation.Contracts.TemplateRequest.<Clone>$() -> PrismRag.Compilation.Contracts.TemplateRequest!
+PrismRag.Compilation.Contracts.TemplateRequest.Deconstruct(out string! Kind) -> void
+PrismRag.Compilation.Contracts.TemplateRequest.Equals(PrismRag.Compilation.Contracts.TemplateRequest? other) -> bool
+PrismRag.Compilation.Contracts.TemplateRequest.GlobalRules.get -> string?
+PrismRag.Compilation.Contracts.TemplateRequest.GlobalRules.init -> void
+PrismRag.Compilation.Contracts.TemplateRequest.Kind.get -> string!
+PrismRag.Compilation.Contracts.TemplateRequest.Kind.init -> void
+PrismRag.Compilation.Contracts.TemplateRequest.Settings.get -> System.Text.Json.JsonElement?
+PrismRag.Compilation.Contracts.TemplateRequest.Settings.init -> void
+PrismRag.Compilation.Contracts.TemplateRequest.TemplateRequest(string! Kind) -> void
+const PrismRag.Compilation.Contracts.ArtifactKinds.Graph = "graph" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.MindMap = "mind_map" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.PageIndex = "page_index" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.Skills = "skills" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.Timeline = "timeline" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.Tree = "tree" -> string!
+const PrismRag.Compilation.Contracts.ArtifactKinds.Wiki = "wiki" -> string!
+const PrismRag.Compilation.Contracts.CompilationErrors.DatasetNotFound = "dataset.not_found" -> string!
+const PrismRag.Compilation.Contracts.CompilationErrors.Invalid = "compilation.invalid" -> string!
+const PrismRag.Compilation.Contracts.CompilationErrors.TemplateGroupNotFound = "compilation.template_group_not_found" -> string!
+const PrismRag.Compilation.Contracts.CompilationResources.TemplateGroup = "compilation_template_group" -> string!
+const PrismRag.Compilation.Contracts.CompilationResources.TemplateGroupRouteValue = "groupId" -> string!
+override PrismRag.Compilation.Contracts.BuiltinTemplateDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.BuiltinTemplateDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.BuiltinTemplateDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.CompilationKindStatus.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.CompilationKindStatus.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.CompilationKindStatus.ToString() -> string!
+override PrismRag.Compilation.Contracts.CompilationStatusDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.CompilationStatusDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.CompilationStatusDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.ToString() -> string!
+override PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.ToString() -> string!
+override PrismRag.Compilation.Contracts.TemplateDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.TemplateDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.TemplateDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.TemplateGroupDto.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.TemplateGroupDto.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.TemplateGroupDto.ToString() -> string!
+override PrismRag.Compilation.Contracts.TemplateGroupRequest.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.TemplateGroupRequest.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.TemplateGroupRequest.ToString() -> string!
+override PrismRag.Compilation.Contracts.TemplateRequest.Equals(object? obj) -> bool
+override PrismRag.Compilation.Contracts.TemplateRequest.GetHashCode() -> int
+override PrismRag.Compilation.Contracts.TemplateRequest.ToString() -> string!
+static PrismRag.Compilation.Contracts.ArtifactKinds.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Compilation.Contracts.BuiltinTemplateDto.operator !=(PrismRag.Compilation.Contracts.BuiltinTemplateDto? left, PrismRag.Compilation.Contracts.BuiltinTemplateDto? right) -> bool
+static PrismRag.Compilation.Contracts.BuiltinTemplateDto.operator ==(PrismRag.Compilation.Contracts.BuiltinTemplateDto? left, PrismRag.Compilation.Contracts.BuiltinTemplateDto? right) -> bool
+static PrismRag.Compilation.Contracts.CompilationKindStatus.operator !=(PrismRag.Compilation.Contracts.CompilationKindStatus? left, PrismRag.Compilation.Contracts.CompilationKindStatus? right) -> bool
+static PrismRag.Compilation.Contracts.CompilationKindStatus.operator ==(PrismRag.Compilation.Contracts.CompilationKindStatus? left, PrismRag.Compilation.Contracts.CompilationKindStatus? right) -> bool
+static PrismRag.Compilation.Contracts.CompilationStatusDto.operator !=(PrismRag.Compilation.Contracts.CompilationStatusDto? left, PrismRag.Compilation.Contracts.CompilationStatusDto? right) -> bool
+static PrismRag.Compilation.Contracts.CompilationStatusDto.operator ==(PrismRag.Compilation.Contracts.CompilationStatusDto? left, PrismRag.Compilation.Contracts.CompilationStatusDto? right) -> bool
+static PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.operator !=(PrismRag.Compilation.Contracts.RegenerateArtifactsRequest? left, PrismRag.Compilation.Contracts.RegenerateArtifactsRequest? right) -> bool
+static PrismRag.Compilation.Contracts.RegenerateArtifactsRequest.operator ==(PrismRag.Compilation.Contracts.RegenerateArtifactsRequest? left, PrismRag.Compilation.Contracts.RegenerateArtifactsRequest? right) -> bool
+static PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.operator !=(PrismRag.Compilation.Contracts.RegenerateArtifactsResponse? left, PrismRag.Compilation.Contracts.RegenerateArtifactsResponse? right) -> bool
+static PrismRag.Compilation.Contracts.RegenerateArtifactsResponse.operator ==(PrismRag.Compilation.Contracts.RegenerateArtifactsResponse? left, PrismRag.Compilation.Contracts.RegenerateArtifactsResponse? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateDto.operator !=(PrismRag.Compilation.Contracts.TemplateDto? left, PrismRag.Compilation.Contracts.TemplateDto? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateDto.operator ==(PrismRag.Compilation.Contracts.TemplateDto? left, PrismRag.Compilation.Contracts.TemplateDto? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateGroupDto.operator !=(PrismRag.Compilation.Contracts.TemplateGroupDto? left, PrismRag.Compilation.Contracts.TemplateGroupDto? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateGroupDto.operator ==(PrismRag.Compilation.Contracts.TemplateGroupDto? left, PrismRag.Compilation.Contracts.TemplateGroupDto? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateGroupRequest.operator !=(PrismRag.Compilation.Contracts.TemplateGroupRequest? left, PrismRag.Compilation.Contracts.TemplateGroupRequest? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateGroupRequest.operator ==(PrismRag.Compilation.Contracts.TemplateGroupRequest? left, PrismRag.Compilation.Contracts.TemplateGroupRequest? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateRequest.operator !=(PrismRag.Compilation.Contracts.TemplateRequest? left, PrismRag.Compilation.Contracts.TemplateRequest? right) -> bool
+static PrismRag.Compilation.Contracts.TemplateRequest.operator ==(PrismRag.Compilation.Contracts.TemplateRequest? left, PrismRag.Compilation.Contracts.TemplateRequest? right) -> bool

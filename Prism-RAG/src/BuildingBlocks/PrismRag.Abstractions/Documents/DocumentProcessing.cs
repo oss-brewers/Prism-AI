@@ -383,6 +383,15 @@ public enum ChunkKind
 
     /// <summary>The whole document.</summary>
     Whole = 7,
+
+    /// <summary>A summary a compiler wrote over chunks (design document 05, section 13.3).</summary>
+    Summary = 8,
+
+    /// <summary>A node of a compiled tree, with its summary.</summary>
+    TreeNode = 9,
+
+    /// <summary>An atomic statement a compiler drew from a chunk, with its verbatim quote.</summary>
+    Claim = 10,
 }
 
 /// <summary>A piece of a document that is embedded, searched and cited.</summary>
@@ -453,6 +462,9 @@ public sealed record Chunk
         ChunkKind.Record => "record",
         ChunkKind.Slide => "slide",
         ChunkKind.Whole => "whole",
+        ChunkKind.Summary => "summary",
+        ChunkKind.TreeNode => "tree_node",
+        ChunkKind.Claim => "claim",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The chunk kind is not known."),
     };
 }
@@ -656,11 +668,31 @@ public abstract class CompilationContext
     /// <summary>Writes an artifact, replacing the one with the same key.</summary>
     public abstract Task WriteArtifactAsync(CompiledArtifact artifact, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What a dataset-scope compilation is asked to take in (design document 05, section 13.1): the documents added or
+    /// changed, whose chunks <see cref="ReadChunksAsync"/> reads, and those removed, whose contributions go; null for a
+    /// document-scope compilation.
+    /// </summary>
+    public virtual CompilationPlan? Plan => null;
+
+    /// <summary>Removes the artifact with the key, if there is one; a manual one is kept unless a regeneration was asked for.</summary>
+    public virtual Task DeleteArtifactAsync(string key, CancellationToken cancellationToken) => Task.CompletedTask;
+
     /// <summary>Reads what was cached under a key, or null.</summary>
     public abstract ValueTask<string?> GetCachedAsync(ContentHash key, CancellationToken cancellationToken);
 
     /// <summary>Caches a value under a key.</summary>
     public abstract ValueTask SetCachedAsync(ContentHash key, string value, CancellationToken cancellationToken);
+}
+
+/// <summary>The documents a dataset-scope compilation takes in.</summary>
+/// <param name="Changed">The documents added or changed since the last compilation.</param>
+/// <param name="Removed">The documents removed since.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record CompilationPlan(IReadOnlyList<DocumentId> Changed, IReadOnlyList<DocumentId> Removed)
+{
+    /// <summary>True when a regeneration was asked for: manual artifacts are replaced too.</summary>
+    public bool Regenerate { get; init; }
 }
 
 /// <summary>What a compilation did.</summary>

@@ -1,6 +1,6 @@
 # Enrichment and knowledge compilation
 
-**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Designed — auto-tags with WP-7.10 (R4); knowledge compilation with WP-7.3 to WP-7.7 (R4).
+**Level:** Intermediate → Advanced · **Status:** Built — keyword, question, summary and metadata enrichment and the embedded-field choice (WP-5.9, release R2), through the API; the Extractor tab arrives with WP-5.12. Built — the framework of knowledge compilation (template groups, the Compiler stage, the dataset scheduler and the status) through the API (WP-7.3). Designed — the compilers with WP-7.4 to WP-7.6 and the artifact pages with WP-7.7 (R4); auto-tags with WP-7.10 (R4).
 
 ## In short
 
@@ -67,7 +67,7 @@ Embedding requests are batched by token budget and retried on transient errors; 
 
 ## Knowledge compilation
 
-*Designed — WP-7.3 to WP-7.7 (release R4).*
+*Built — the framework, through the API (WP-7.3). Designed — the compilers (WP-7.4 to WP-7.6) and the artifact pages (WP-7.7), release R4.*
 
 ### Artifact types
 
@@ -85,9 +85,15 @@ Each type ships with default prompts and rules that can be edited (FR-KC-002). *
 
 ### Setting it up
 
-1. Create a **template group** (or use the built-in templates) and choose the templates it contains and the model to use. The *Compilation templates* page will edit groups and per-type settings.
-2. Reference the group from the **Compiler** stage of a [custom ingestion pipeline](agents-and-workflows.md#ingestion-pipelines) used by the dataset.
+1. Create a **template group**: `POST /api/v1/compilation-template-groups` with a name and its templates, at most one of each artifact type, each with its global rules and the settings its compiler's schema allows. `GET /api/v1/compilation-templates/builtins` lists the types the installed compilers make, whether each works per document or per dataset, and the schema of its settings. A group is private unless shared with the workspace; `PUT` replaces it whole, so a scope left out makes it private again. The *Compilation templates* page will edit groups and per-type settings.
+2. Add a **Compiler** stage to a [custom ingestion pipeline](agents-and-workflows.md#ingestion-pipelines), after the chunker or the transformer and before the indexer, with the group's id as `templateGroup` and, optionally, a `chatModel`; pin the dataset to the published version.
 3. Ingest documents.
+
+```json
+{ "id": "compile", "type": "compiler", "config": { "templateGroup": "0193…", "chatModel": "chat-model@main@provider" } }
+```
+
+A test run of the pipeline passes the Compiler stage by: its sample belongs to no dataset.
 
 ### When it runs
 
@@ -96,15 +102,17 @@ Each type ships with default prompts and rules that can be edited (FR-KC-002). *
 | **Document** | Inside the document's ingestion run (the Compiler stage) | Per-document artifacts (tree, page index, mind map, document graph, timeline, claims) and, where configured, extra searchable records |
 | **Dataset** | In the background, after documents change | Dataset-level artifacts (the merged graph, wiki, skills) |
 
-Dataset-level work never delays a document: a document shows **Succeeded** while dataset compilation is still **Running** (FR-KC-020). The scheduler waits for a quiet period of **60 seconds** after the last change, so bursts of uploads are compiled together. At most **2** compile runs run per worker and **1** per workspace by default (FR-KC-025). Deleting or re-parsing a document removes or updates its contribution to dataset-level artifacts (FR-KC-024).
+Dataset-level work never delays a document: a document shows **Succeeded** while dataset compilation is still **Running** (FR-KC-020). The Compiler stage queues the dataset-level types of its group, and the scheduler, on hosts with the `compilation` role, waits for a quiet period of **60 seconds** after the last change, so bursts of uploads are compiled together in one run. At most **2** compile runs run per worker and **1** per workspace by default (FR-KC-025). A run that fails gives its changes back, and they are tried again after **30 seconds**, then twice as long after each further failure. Deleting a document removes its artifacts at once and queues its removal from dataset-level artifacts; re-parsing it compiles it again (FR-KC-024). The settings are under `PrismRag:Compilation:Scheduler` (`QuietPeriod`, `PollInterval`, `Lease`, `Backoff`, `PerWorker`, `PerWorkspace`).
+
+A language model's answer to the same content, compiler and model is kept in the workspace's compilation cache and not asked for twice.
 
 ### Browsing and editing artifacts
 
 The dataset's **Artifacts** page has a tab per type: collapsible trees and page indexes, mind map and graph views, the timeline, a wiki reader and editor, and the skills browser. Artifacts can be listed, viewed, searched and deleted (FR-KC-022, FR-KC-023):
 
 - **Edit** wiki pages and summaries. A manual edit is flagged and kept until that page is regenerated; an unrelated document's ingestion does not overwrite it.
-- **Regenerate** one artifact, one document's artifacts, or all of a dataset's; the replacement is atomic.
-- **Compilation status** per dataset: pending, running, last success, errors and backlog size (FR-KC-021).
+- **Regenerate** one document's artifacts, one type's, or all of a dataset's: `POST /api/v1/datasets/{id}/artifacts:regenerate` with an optional `kind` and `document`, which queues the compilation with the group and model of the type's last run; the replacement is atomic, and manual edits are replaced.
+- **Compilation status** per dataset: `GET /api/v1/datasets/{id}/compilation/status` gives each type's state (`idle`, `pending`, `running` or `failed`), its backlog, its last success and its last error (FR-KC-021).
 
 ### How artifacts help answers
 
@@ -115,13 +123,13 @@ The dataset's **Artifacts** page has a tab per type: collapsible trees and page 
 
 ## Reference
 
-### Designed routes
+### Routes
 
 | Route | Purpose | Work package |
 |---|---|---|
-| `/compilation-template-groups…`, `/compilation-templates/builtins` | Template groups; the built-in templates | WP-7.3 |
-| `GET /datasets/{id}/compilation/status` | Compilation status | WP-7.3 |
-| `POST /datasets/{id}/artifacts:regenerate` | Regenerate | WP-7.3 |
+| `GET`, `POST /compilation-template-groups`; `GET`, `PUT`, `DELETE /compilation-template-groups/{groupId}`; `GET /compilation-templates/builtins` | Template groups; the built-in templates | WP-7.3, built |
+| `GET /datasets/{id}/compilation/status` | Compilation status | WP-7.3, built |
+| `POST /datasets/{id}/artifacts:regenerate` | Regenerate | WP-7.3, built |
 | `/datasets/{id}/artifacts` (list by kind, get, update manual, delete), `…/artifacts/graph`, `…/navigation`, `…/navigation/{name}/children`, `…/documents/{docId}/structure`, `…/documents/{docId}/claims`, `…/skills` | Browsing and editing | WP-7.7 |
 
 ### Requirements by release

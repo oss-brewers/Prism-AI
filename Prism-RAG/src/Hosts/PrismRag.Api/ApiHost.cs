@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.OpenApi;
 using PrismRag.Agents;
 using PrismRag.Api.OpenAICompat;
+using PrismRag.Compilation;
 using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
@@ -45,6 +46,7 @@ internal static partial class ApiHost
         builder.Services.AddRetrievalModule(builder.Configuration);
         builder.Services.AddConversationsModule();
         builder.Services.AddAgentsModule(builder.Configuration);
+        builder.Services.AddCompilationModule(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.

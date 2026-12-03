@@ -383,13 +383,15 @@ A manual change to a chunk (FR-CHK-003…005) is made outside a run, to the acti
 | Scope | When it runs | How |
 |---|---|---|
 | **Document** | Inside the ingestion run (Compiler stage) | Compilers produce per-document artifacts (tree, page index, mind map, document graph, timeline, claims) and, where configured, extra records (`summary`, `tree_node`, `claim`) written to the same generation |
-| **Dataset** | In the background (role `compilation`) | Triggered by `DocumentIngested` / `DocumentDeleted` events through `compile_backlog` |
+| **Dataset** | In the background (role `compilation`) | Queued in `compile_backlog` by the Compiler stage, for the dataset-scope kinds of its template group, by the `DocumentsDeleted` event and by a regeneration |
 
-**Dataset scheduler.** The system of record is the `compile_backlog` table. An event handler inserts one item per (dataset, kind) affected. The scheduler (leased per dataset and kind):
+**Dataset scheduler.** The system of record is the `compile_backlog` table. The Compiler stage, which alone knows the pipeline's template group and model, inserts one item per (dataset, kind, document) changed; the handler of `DocumentsDeleted` one per dataset-scope kind for each removed document; a regeneration one per kind, for a document or the whole dataset. A change already waiting is brought up to date, not queued twice. The scheduler (leased per dataset and kind):
 
 1. Waits for a quiet period (default 60 s since the last change) to batch bursts.
-2. Claims the backlog items, builds a `CompilationPlan` (added, changed and removed documents; template; model), and starts a compile run as a workflow.
-3. On success deletes the claimed items; on failure releases them with backoff.
+2. Claims the backlog items, builds a `CompilationPlan` (added, changed and removed documents; template; model), and runs the compilation as a compile run, renewing its lease while it runs.
+3. On success deletes the claimed items, except those that changed again meanwhile; on failure releases them with a backoff that doubles with each failure.
+
+A compile run is not a durable workflow: a run that a worker loses gives its items back when its lease runs out, and the next run compiles them from the start, which the content-hash cache makes cheap.
 
 A bounded pool (default 2 per worker, 1 per workspace) limits concurrent compile runs. Status for the UI is derived from backlog and run rows (FR-KC-021).
 

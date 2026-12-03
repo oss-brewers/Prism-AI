@@ -1723,6 +1723,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
+          "PrismRag.Compilation": "[0.1.0, )",
           "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
@@ -1775,6 +1776,23 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Kiota.Bundle": "[2.2.0, )"
+        }
+      },
+      "prismrag.compilation": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Abstractions.Agents": "[0.1.0, )",
+          "PrismRag.Compilation.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )",
+          "PrismRag.Models.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.compilation.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
+          "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
       "prismrag.conversations": {
@@ -1836,6 +1854,7 @@
         "dependencies": {
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
+          "PrismRag.Compilation": "[0.1.0, )",
           "PrismRag.Conversations": "[0.1.0, )",
           "PrismRag.Identity": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",

@@ -783,6 +783,109 @@ internal static class PipelineSeeds
     }
 }
 
+/// <summary>The compilation module's seeders: a template group through the routes, the rest as the tables' owner.</summary>
+internal static class CompilationSeeds
+{
+    public static async Task<(string Id, string Name)> GroupAsync(Caller creator, WorkspaceId workspace)
+    {
+        var name = $"seeded-{IdFactory.System.NewGuid():N}";
+        using var created = await creator.SendAsync(HttpMethod.Post, "/api/v1/compilation-template-groups", new { name, sharingScope = "workspace" }, workspace);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return ((await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(created)).GetProperty("id").GetString()!, name);
+    }
+
+    /// <summary>Writes a row of a compilation table in the workspace, as the table's owner, and answers the secret it holds.</summary>
+    public static async Task<string> RowAsync(SecurityHost host, WorkspaceId workspace, string stem, string sql)
+    {
+        var secret = $"{stem}-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(host, sql, ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("other", IdFactory.System.NewGuid()), ("secret", secret));
+        return secret;
+    }
+}
+
+/// <summary>A template group of the workspace (Compilation), shared with it, reached at <c>/api/v1/compilation-template-groups/{groupId}</c>; its name is the secret.</summary>
+internal sealed class TemplateGroupSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.TemplateGroup, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await CompilationSeeds.GroupAsync(owner, workspace);
+        return new IsolationSeed(name, "groupId", id);
+    }
+}
+
+/// <summary>A template of a group of the workspace (Compilation); its global rules are the secret.</summary>
+internal sealed class TemplateSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.Template, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (group, _) = await CompilationSeeds.GroupAsync(owner, workspace);
+        var secret = $"template-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO compilation_templates (id, workspace_id, group_id, kind, global_rules) VALUES (@id, @workspace, @group, 'wiki', @secret)",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("group", Guid.Parse(group)), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>An artifact of a dataset of the workspace (Compilation); its title is the secret.</summary>
+internal sealed class ArtifactSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.Artifact, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new(await CompilationSeeds.RowAsync(host, workspace, "artifact",
+            "INSERT INTO artifacts (id, workspace_id, dataset_id, kind, slug, title, body, sources, content_hash, is_manual, generation, updated_at) "
+            + "VALUES (@id, @workspace, @other, 'wiki', 'page', @secret, '{}'::jsonb, '[]'::jsonb, 'hash', false, 1, now())"));
+}
+
+/// <summary>An edge between artifacts of the workspace (Compilation); its relation is the secret.</summary>
+internal sealed class ArtifactEdgeSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.ArtifactEdge, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new(await CompilationSeeds.RowAsync(host, workspace, "edge",
+            "INSERT INTO artifact_edges (id, workspace_id, dataset_id, from_id, to_id, relation, weight, sources) "
+            + "VALUES (@id, @workspace, @other, @other, @other, @secret, 1, '[]'::jsonb)"));
+}
+
+/// <summary>A change waiting to be compiled in the workspace (Compilation); its chat model is the secret.</summary>
+internal sealed class CompileBacklogSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompileBacklogItem, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new(await CompilationSeeds.RowAsync(host, workspace, "backlog",
+            "INSERT INTO compile_backlog (id, workspace_id, dataset_id, kind, template_group_id, reason, chat_model, enqueued_at, available_at, attempts, again) "
+            + "VALUES (@id, @workspace, @other, 'wiki', @other, 'manual', @secret, now() + interval '1 day', now() + interval '1 day', 0, false)"));
+}
+
+/// <summary>A compile run of the workspace (Compilation); its error is the secret.</summary>
+internal sealed class CompileRunSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompileRun, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new(await CompilationSeeds.RowAsync(host, workspace, "compile-run",
+            "INSERT INTO compile_runs (id, workspace_id, dataset_id, kind, status, template_group_id, counters, error, started_at) "
+            + "VALUES (@id, @workspace, @other, 'wiki', 'failed', @other, '{}'::jsonb, @secret, now())"));
+}
+
+/// <summary>A cached extraction of the workspace (Compilation); its value is the secret.</summary>
+internal sealed class CompilationCacheSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Compilation.Domain.CompilationCacheEntry, PrismRag.Compilation", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new(await CompilationSeeds.RowAsync(host, workspace, "compilation-cache",
+            "INSERT INTO compilation_cache (workspace_id, key, value, created_at) VALUES (@workspace, @other::text, @secret, now())"));
+}
+
 /// <summary>A pipeline of the workspace (Ingestion), reached at <c>/api/v1/pipelines/{pipelineId}</c>; its name is the secret.</summary>
 internal sealed class PipelineSeeder : IIsolationSeeder
 {
@@ -846,7 +949,7 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

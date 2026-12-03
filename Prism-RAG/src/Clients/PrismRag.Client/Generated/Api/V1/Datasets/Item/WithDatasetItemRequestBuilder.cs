@@ -3,6 +3,8 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
@@ -30,6 +32,16 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithDatasetItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The artifactsRegenerate property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate.ArtifactsRegenerateRequestBuilder ArtifactsRegenerate
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate.ArtifactsRegenerateRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The compilation property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation.CompilationRequestBuilder Compilation
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation.CompilationRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The documents property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder Documents
         {

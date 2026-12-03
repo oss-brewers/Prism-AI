@@ -392,6 +392,17 @@ Changes conversation and loop variables.
 
 **Settings:** none.
 
+### Compiler (`compiler`)
+
+**Ports:** none
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `templateGroup` | string | yes | Template group; The id of the compilation template group whose kinds this pipeline compiles |
+| `chatModel` | string | no | Chat model; model@instance@provider; the workspace's default chat model when not set |
+
 ### Indexer (`indexer`)
 
 **Ports:** none

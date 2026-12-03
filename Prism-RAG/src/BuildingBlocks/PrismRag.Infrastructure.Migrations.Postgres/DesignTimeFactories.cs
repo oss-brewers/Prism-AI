@@ -88,6 +88,15 @@ internal sealed class AgentsDesignTimeFactory : IDesignTimeDbContextFactory<Agen
         (Agents.Infrastructure.AgentsDbContext)ModuleContexts.Agents(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the compilation module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class CompilationDesignTimeFactory : IDesignTimeDbContextFactory<Compilation.Infrastructure.CompilationDbContext>
+{
+    /// <inheritdoc />
+    public Compilation.Infrastructure.CompilationDbContext CreateDbContext(string[] args) =>
+        (Compilation.Infrastructure.CompilationDbContext)ModuleContexts.Compilation(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -166,6 +175,16 @@ public static class ModuleContexts
         await using var context = (Agents.Infrastructure.AgentsDbContext)Agents(connectionString);
         return await global::PrismRag.Agents.Application.AgentTemplates.SeedAsync(context, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The name the compilation module's migrations are recorded under.</summary>
+    public const string CompilationModule = "compilation";
+
+    /// <summary>The compilation module's context on the database, with this assembly's migrations.</summary>
+    public static DbContext Compilation(string connectionString) =>
+        new Compilation.Infrastructure.CompilationDbContext(
+            (DbContextOptions<Compilation.Infrastructure.CompilationDbContext>)new DbContextOptionsBuilder<Compilation.Infrastructure.CompilationDbContext>()
+                .UsePrismRagPostgres<Compilation.Infrastructure.CompilationDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>
     public const string AiRuntimeModule = "ai";

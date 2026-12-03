@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Compilation module (WP-7.3): template groups and their templates, the built-in compilers, the
+    compilation status of a dataset, the compilation of one document that the ingestion pipeline's Compiler stage asks
+    for, the error codes and the kinds of resource.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -566,6 +566,9 @@ internal static class IndexRecordMapper
         ChunkKind.Record => "record",
         ChunkKind.Slide => "slide",
         ChunkKind.Whole => "whole",
+        ChunkKind.Summary => "summary",
+        ChunkKind.TreeNode => "tree_node",
+        ChunkKind.Claim => "claim",
         _ => "text",
     };
 }

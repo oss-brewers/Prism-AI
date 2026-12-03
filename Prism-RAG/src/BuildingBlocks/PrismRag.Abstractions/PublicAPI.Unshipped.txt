@@ -3128,3 +3128,70 @@ PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.get -> PrismRag.A
 PrismRag.Abstractions.Sandbox.SandboxDescriptor.SettingsSchema.init -> void
 PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 PrismRag.Abstractions.Sandbox.SandboxRequest.Settings.init -> void
+PrismRag.Abstractions.Documents.ChunkKind.Claim = 10 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.ChunkKind.Summary = 8 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.ChunkKind.TreeNode = 9 -> PrismRag.Abstractions.Documents.ChunkKind
+PrismRag.Abstractions.Documents.CompilationPlan
+PrismRag.Abstractions.Documents.CompilationPlan.<Clone>$() -> PrismRag.Abstractions.Documents.CompilationPlan!
+PrismRag.Abstractions.Documents.CompilationPlan.Changed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Abstractions.Documents.CompilationPlan.Changed.init -> void
+PrismRag.Abstractions.Documents.CompilationPlan.CompilationPlan(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Changed, out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>! Removed) -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Equals(PrismRag.Abstractions.Documents.CompilationPlan? other) -> bool
+PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.get -> bool
+PrismRag.Abstractions.Documents.CompilationPlan.Regenerate.init -> void
+PrismRag.Abstractions.Documents.CompilationPlan.Removed.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>!
+PrismRag.Abstractions.Documents.CompilationPlan.Removed.init -> void
+PrismRag.Abstractions.Documents.CompiledRecords
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationOutcome!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.get -> int
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ArtifactsWritten.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, out int ArtifactsWritten, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.DocumentCompilationOutcome(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Records, int ArtifactsWritten, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>! Warnings) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? other) -> bool
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Records.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.StageWarning!>!
+PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Warnings.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.<Clone>$() -> PrismRag.Abstractions.Documents.DocumentCompilationRequest!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.get -> string?
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.ChatModel.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Chunks.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Dataset.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Generation, out System.Guid TemplateGroup, out System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Document.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentCompilationRequest(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.SharedKernel.Ids.DatasetId Dataset, PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Generation, System.Guid TemplateGroup, System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.Chunk!>! Chunks) -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.get -> string!
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.DocumentName.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(PrismRag.Abstractions.Documents.DocumentCompilationRequest? other) -> bool
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.get -> int
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Generation.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.get -> System.Guid
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.TemplateGroup.init -> void
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Abstractions.Documents.DocumentCompilationRequest.Workspace.init -> void
+PrismRag.Abstractions.Documents.IDocumentCompilation
+PrismRag.Abstractions.Documents.IDocumentCompilation.CompileAsync(PrismRag.Abstractions.Documents.DocumentCompilationRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Abstractions.Documents.DocumentCompilationOutcome!>>!
+const PrismRag.Abstractions.Documents.CompiledRecords.Field = "record" -> string!
+override PrismRag.Abstractions.Documents.CompilationPlan.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.CompilationPlan.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.CompilationPlan.ToString() -> string!
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.DocumentCompilationOutcome.ToString() -> string!
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.GetHashCode() -> int
+override PrismRag.Abstractions.Documents.DocumentCompilationRequest.ToString() -> string!
+static PrismRag.Abstractions.Documents.CompilationPlan.operator !=(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
+static PrismRag.Abstractions.Documents.CompilationPlan.operator ==(PrismRag.Abstractions.Documents.CompilationPlan? left, PrismRag.Abstractions.Documents.CompilationPlan? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationOutcome.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationOutcome? left, PrismRag.Abstractions.Documents.DocumentCompilationOutcome? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator !=(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
+static PrismRag.Abstractions.Documents.DocumentCompilationRequest.operator ==(PrismRag.Abstractions.Documents.DocumentCompilationRequest? left, PrismRag.Abstractions.Documents.DocumentCompilationRequest? right) -> bool
+virtual PrismRag.Abstractions.Documents.CompilationContext.DeleteArtifactAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual PrismRag.Abstractions.Documents.CompilationContext.Plan.get -> PrismRag.Abstractions.Documents.CompilationPlan?

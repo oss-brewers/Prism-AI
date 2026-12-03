@@ -182,6 +182,11 @@ internal sealed class SecurityHost : IAsyncDisposable
             await agents.Database.MigrateAsync(cancellation);
         }
 
+        await using (var compilation = ModuleContexts.Compilation(database))
+        {
+            await compilation.Database.MigrateAsync(cancellation);
+        }
+
         await using (var connection = new NpgsqlConnection(database))
         {
             await connection.OpenAsync(cancellation);

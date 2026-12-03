@@ -97,18 +97,19 @@
 
 **Requirements:** FR-KC-001…003, 020, 021, 023…025; design 05 §13.1 · **Size:** XL
 
-**Code** — module `Compilation`, `PrismRag.Plugins.Nodes`
+**Code** — module `Compilation`; the Compiler stage in the `Ingestion` module; `IDocumentCompilation` in `PrismRag.Abstractions`
 
 | Type | Responsibility |
 |---|---|
-| `TemplateGroup` (aggregate) → `Template` | Kind, global rules, per-kind settings validated against the compiler's schema; sharing scope |
-| `Artifact`, `ArtifactEdge` (entities) + `ArtifactStore` | Identity (dataset, kind, slug); body inline or blob; sources; content hash; manual flag; atomic replace by generation |
-| `CompileBacklogItem` + `BacklogStore` | Insert on `DocumentIngested` / `DocumentDeleted` / manual; claim with lease; release with backoff |
-| `CompilationScheduler` (`BackgroundService`, role `compilation`) | Quiet period (60 s), claim per (dataset, kind) under a lease, build `CompilationPlan`, start compile run, bounded pool (2 per worker, 1 per workspace) |
-| `CompileRun` + status query | Pending, running, last success, errors, backlog size |
-| `CompilationContextFactory` | Scoped services for compilers: models, chunk reader, artifact writer, content-hash cache, progress sink |
-| `CompilerNodeFactory` + `CompilerStageExecutor` | Pipeline stage: runs document-scope compilers; writes extra records to the same generation; enqueues dataset-scope backlog |
-| `CompilerKit` (`TCK-COMPILER` in `PrismRag.Conformance`) | Structural validity, source references present, idempotent re-run, removal handling |
+| `TemplateGroup` (aggregate) → `Template` | Kind, global rules, per-kind settings validated against the compiler's schema; at most one template of a kind; sharing scope; replaced whole |
+| `Artifact`, `ArtifactEdge` (entities) + `ArtifactStore` | Identity (dataset, kind, slug); body inline (`jsonb`); sources; content hash; manual flag; a document's set replaced at once, with its generation |
+| `CompileBacklogItem` + `BacklogStore` | One item per (dataset, kind, document), queued by the Compiler stage, by `DocumentsDeleted` and by a regeneration; claim with lease and renewal; release with a doubling backoff; a change during a run waits for the next |
+| `CompilationScheduler` (`BackgroundService`, role `compilation`) | Quiet period (60 s), claim per (dataset, kind) under a lease, build `CompilationPlan`, run the compilation, bounded pool (2 per worker, 1 per workspace); settings under `PrismRag:Compilation:Scheduler` |
+| `CompileRun` + status query | A run of each compilation, a document's in the stage included; idle, pending, running or failed, last success, last error, backlog size |
+| `CompileContext` + `CompilationCache` | What a compiler is handed: the scope, the settings with the global rules, the chat model under the feature `compilation.{kind}`, the chunks, the content-hash cache (`compilation_cache`), a writer that stages its artifacts and removals |
+| `IDocumentCompilation` (`PrismRag.Abstractions.Documents`) + `DocumentCompilation` | The stage's request of the module: compiles the group's document-scope kinds, stores their artifacts, returns their records (`summary`, `tree_node`, `claim`), queues the dataset-scope kinds |
+| `CompilerNodeFactory` + `CompilerStageExecutor` (`Ingestion`, `Pipeline/Compiling.cs`) | Pipeline stage (`compiler`: `templateGroup`, `chatModel`): asks for the document's compilation and adds its records to the chunks of the same generation; a test run passes it by |
+| `CompilerConformanceTests` (`TCK-COMPILER` in `PrismRag.Conformance`) | Structural validity, source references present, idempotent re-run, removal handling |
 | Endpoints | `/compilation-template-groups…`, `/compilation-templates/builtins`, `/datasets/{id}/compilation/status`, `POST /datasets/{id}/artifacts:regenerate` |
 
 **Tests** — `PrismRag.Compilation.Tests`
@@ -121,6 +122,8 @@
 | `DocumentAvailabilityTests` | Integration | document reaches Succeeded while dataset compilation is still Running |
 | `ArtifactStoreTests` | Component | atomic replace · manual flag preserved unless regenerate requested · delete by document contribution |
 | `CompilerStageExecutorTests` | Component | document-scope artifacts and extra records written with the generation · dataset backlog enqueued |
+| `CompilerStageTests` (`PrismRag.Ingestion.Tests`) | Component | the records reach the indexer with the chunks · a failure fails the run at the stage |
+| `StubDocumentCompilerConformance`, `StubDatasetCompilerConformance` | Conformance | `TCK-COMPILER` on a stub compiler of each scope |
 | `CompilationStatusTests` | Component | status reflects backlog and runs |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`

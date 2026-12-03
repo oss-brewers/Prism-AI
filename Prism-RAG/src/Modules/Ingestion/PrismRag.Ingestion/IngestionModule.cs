@@ -45,6 +45,7 @@ public static class IngestionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TitleChunkerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, IndexerNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, TransformerNodeFactory>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, CompilerNodeFactory>());
         // The parser host (WP-5.1): parsers that ask for isolation run in a pool of supervised child processes.
         services.AddParserHosting(configuration);
         services.TryAddSingleton(configuration.GetSection(CancellationOptions.Section).Get<CancellationOptions>() ?? new CancellationOptions());

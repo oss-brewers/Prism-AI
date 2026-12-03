@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 2 | 0 | 0 | 9 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 2 | 1 | 0 | 8 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **73** | **0** | **1** | **39** |
+| **Total** |  | **131** | **18** | **73** | **1** | **1** | **38** |
 <!-- summary:end -->
 
 ## Work packages
@@ -176,7 +176,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 |---|---|---|---|---|---|---|---|
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.1. The WP-7.2 commits on master; the agentic mode of chat; see the record |
-| 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | Not started |  |  |  |
+| 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | In progress | 2026-12-03 |  | The module, the Compiler stage and the scheduler are built and tested; the gate runs; see the record |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
 | 7.5 | Compilers: graph and timeline | L | 7.3 | Not started |  |  |  |
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | Not started |  |  |  |
@@ -1170,6 +1170,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.3 — Compilation framework, templates and scheduler
+
+**State on 2026-12-03:** complete; waits for WP-6.13. Knowledge compilation has its framework: template groups hold one template of each kind, with its global rules and the settings its compiler's schema allows; a pipeline's Compiler stage compiles a document's document-scope kinds inside its ingestion run, adds their records to the same generation and queues the dataset-scope kinds; the dataset scheduler compiles each dataset and kind after a quiet period, in a bounded pool, under a renewed lease, retrying with a backoff; a document is available while its dataset still compiles; the status, the regeneration and the removal of a deleted document's artifacts work. The compilers themselves are WP-7.4 to WP-7.6's.
+
+| Delivered | Where |
+|---|---|
+| The module: `TemplateGroup` and `Template`; `Artifact`, `ArtifactEdge`; `CompileBacklogItem`; `CompileRun`; `CompilationCacheEntry`; the migration `Initial` of the seven tables, each under workspace row-level security | `src/Modules/Compilation`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Compilation` |
+| `ArtifactStore` (a document's set replaced at once, written only when its content hash changed, a manual edit kept unless regenerated), `BacklogStore` (one item per dataset, kind and document; an exclusive claim under a lease, renewed; a doubling backoff; a change during a run kept for the next), `CompilerRegistry`, `CompileContext`, `CompilationCache`, `CompileRunner`, `CompilationScheduler` and its settings under `PrismRag:Compilation:Scheduler` | `src/Modules/Compilation/PrismRag.Compilation/Application` |
+| `IDocumentCompilation`, `DocumentCompilationRequest`, `DocumentCompilationOutcome`, `CompiledRecords`; `CompilationContext.Plan` and `DeleteArtifactAsync`; `CompilationPlan`; the chunk kinds `Summary`, `TreeNode`, `Claim` | `src/BuildingBlocks/PrismRag.Abstractions/Documents` |
+| The Compiler node (`compiler`: `templateGroup`, `chatModel`) and its stage executor; the index names of the new chunk kinds | `src/Modules/Ingestion/PrismRag.Ingestion/Pipeline/Compiling.cs`, `Indexing` |
+| The routes: template groups, the built-in templates, a dataset's compilation status, the regeneration; the consumer of `DocumentsDeleted` | `src/Modules/Compilation/PrismRag.Compilation/Endpoints`, `Application/TemplateGroups.cs` |
+| `TCK-COMPILER` (`CompilerConformanceTests`, `CompilerFixture`, `KitCompilationContext`) | `tests/PrismRag.Conformance` |
+| The module in the API host, the worker, the migrator and the test hosts; the isolation seeders of its seven entities | `src/Hosts`, `tests/PrismRag.Security.Tests`, `tests/PrismRag.Testing.ApiHost` |
+| The OpenAPI description and both clients; the node reference; the compilation guide; design 05, section 13.1; the plan | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `TemplateGroupTests` (Unit): 8 pass; `BacklogStoreTests`, `ArtifactStoreTests`, `CompilationSchedulerTests`, `CompilerStageExecutorTests`, `CompilationStatusTests` (Component): 31 pass; `DocumentAvailabilityTests` (Integration): 2 pass; `StubDocumentCompilerConformance`, `StubDatasetCompilerConformance` (`TCK-COMPILER`): 8 pass; `CompilerStageTests` in `PrismRag.Ingestion.Tests` (Component): 4 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_73 |
+
+**Found on the way.** A record the compiler returns needs a chunk id, and `Chunk.ComputeId` knew no name for the new kinds. A compile run whose artifacts the store refused stayed *running* for ever; it is now recorded as failed, read again after the failed save, as its concurrency token is not kept when the context is cleared. The handler of a deleted document queued its removal for every kind of the dataset; a document-scope kind loses its artifacts with the document, so only the dataset-scope kinds are queued. A replacement of a template group that left the scope out made the group private without the check a change of scope needs.
 
 ### WP-7.2 — Agentic retrieval agent and chat integration
 
@@ -2849,3 +2871,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.2 | (not in the plan) | The agentic mode refuses an assistant without datasets, and is refused when the agentic tools are not installed | There is nothing to investigate, or nothing to investigate with |
 | 2026-12-03 | 7.2 | (not in the plan) | The chat page offers the thinking mode and the effort, shows the steps, and the settings edit the agentic effort and instructions | FR-CHAT-011 asks for the mode beside the message box, and FR-RET-052 for the template to be editable |
 | 2026-12-03 | 7.2 | Endpoints to get and reset the template | `GET`, `PUT` and `DELETE /assistants/{id}/agentic-template`; the agentic settings (model, effort) in the assistant's request | The template is long text kept on its own; the reset is the delete |
+| 2026-12-03 | 7.3 | `CompilerNodeFactory`, `CompilerStageExecutor` in `PrismRag.Plugins.Nodes` | In the Ingestion module (`Pipeline/Compiling.cs`), beside the other stages of a pipeline | A pipeline stage reads and writes the run's stage hand-off and stage results, which are the Ingestion module's; the node plugin holds the agent canvas's nodes |
+| 2026-12-03 | 7.3 | (not in the plan) | `IDocumentCompilation` and its request and outcome are in `PrismRag.Abstractions.Documents` | The Ingestion module may reference only the Knowledge and Models contracts; the Compiler stage reaches the Compilation module through a port of the building blocks, which the module implements |
+| 2026-12-03 | 7.3 | Backlog inserted on `DocumentIngested` | The Compiler stage queues the dataset-scope kinds of its template group; `DocumentsDeleted` queues their removal; one item per (dataset, kind, document) | The template group and the model are the pipeline's settings, which only the stage knows; design 05, section 13.1, is corrected |
+| 2026-12-03 | 7.3 | Start compile run (as a workflow, design 05, section 13.1) | The scheduler runs the compilation in its pool, with a `compile_runs` row and a renewed lease | A lost run gives its items back when its lease runs out and is compiled again from the start, which the content-hash cache makes cheap; WP-7.4 to WP-7.6 build the compilers, whose map and reduce steps may be workflows of their own |
+| 2026-12-03 | 7.3 | `CompilationContextFactory` | `CompileContext`, made by the document compilation and the compile runner | The scoped services a compiler needs are the context's, built where the scope is known |
+| 2026-12-03 | 7.3 | Artifact body inline or blob | Inline, as `jsonb` | The compilers of WP-7.4 to WP-7.6 decide whether any artifact is large enough to need a blob; none of this work package's is |
+| 2026-12-03 | 7.3 | `CompilerKit` | `CompilerConformanceTests<TFixture>` and `CompilerFixture`, as the other kits are named | The kits share one naming |
+| 2026-12-03 | 7.3 | (not in the plan) | A document's compilation in the stage is recorded as a compile run of its kind | The status shows its last success, and a regeneration starts from the group and model of the kind's last run |
+| 2026-12-03 | 7.3 | (not in the plan) | `CompilerStageTests` in `PrismRag.Ingestion.Tests`; the stub compilers' kit instances | The stage executor is the Ingestion module's; the kit is shown to pass on a compiler of each scope until the compilers of WP-7.4 arrive |
