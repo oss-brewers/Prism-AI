@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Conversations.Contracts;
 using PrismRag.Plugins.Tools.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -127,6 +128,64 @@ public sealed class AgenticRetrievalAgentTests : IClassFixture<AgenticHost>, IDi
     }
 
     [Fact]
+    public async Task A_model_that_fails_during_the_investigation__is_an_error_event__and_nothing_is_stored()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Contracts", datasets = Datasets });
+        _fixture.Chats.Enqueue(new ScriptedChatClient()
+            .CallTool("grep_chunks", new Dictionary<string, object?> { ["pattern"] = "warranty" })
+            .Throw(new PrismRag.Abstractions.Errors.TransientPortException("The provider is down.")));
+
+        var (_, _, events, body) = await CompletionsHost.StreamAsync(editor, assistant, new { question = "How did the warranty change?", mode = "agentic" });
+        var conversation = events[0].Data.GetProperty("conversation").GetString();
+        var (gone, _, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Get, $"api/v1/assistants/{assistant}/conversations/{conversation}");
+
+        events.Select(item => item.Name).Should().Equal([CompletionEvents.Started, CompletionEvents.Progress, CompletionEvents.Error], body);
+        events[^1].Data.GetProperty("code").GetString().Should().NotBeNullOrEmpty();
+        gone.Should().Be(HttpStatusCode.NotFound, "a new conversation whose first answer failed is not stored");
+    }
+
+    [Fact]
+    public async Task A_cancelled_investigation__ends_with_the_cancelled_error__and_stores_nothing()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Contracts", datasets = Datasets });
+        _fixture.Chats.Enqueue(new ScriptedChatClient().Delay(TimeSpan.FromSeconds(30)).Reply("Too late."));
+        var conversation = await ConversationSeeds.ConversationAsync(editor, assistant);
+
+        var streaming = CompletionsHost.StreamAsync(editor, assistant, new { question = "Slow?", conversation, mode = "agentic" });
+        var runs = _fixture.Host.App.Services.GetRequiredService<PrismRag.Conversations.Completions.CompletionRuns>();
+        for (var attempt = 0; attempt < 200 && !runs.IsStreaming(ConversationId.Parse(conversation)); attempt++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        var (cancel, _, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions:cancel", new { conversation });
+        var (_, _, events, _) = await streaming;
+        var (_, read, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Get, $"api/v1/assistants/{assistant}/conversations/{conversation}");
+
+        cancel.Should().Be(HttpStatusCode.Accepted);
+        events[^1].Name.Should().Be(CompletionEvents.Error);
+        events[^1].Data.GetProperty("code").GetString().Should().Be(CompletionErrors.Cancelled);
+        read.GetProperty("messages").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_model_s_reasoning__is_kept_with_the_agentic_answer()
+    {
+        using var editor = await _fixture.MemberAsync("editor");
+        var assistant = await CompletionsHost.AssistantAsync(editor, new { name = "Contracts", datasets = Datasets });
+        _fixture.Chats.Enqueue(new ScriptedChatClient().Reply(new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.Assistant, [new Microsoft.Extensions.AI.TextReasoningContent("Nothing to search for."), new Microsoft.Extensions.AI.TextContent("The contracts say nothing of it.")])));
+
+        var (status, _, events, body) = await CompletionsHost.StreamAsync(editor, assistant, new { question = "Who wrote the contracts?", mode = "agentic" });
+
+        status.Should().Be(HttpStatusCode.OK, body);
+        var answer = events.Single(found => found.Name == CompletionEvents.Completed).Data.GetProperty("answer");
+        answer.GetProperty("content").GetString().Should().Be("The contracts say nothing of it.");
+        answer.GetProperty("reasoning").GetString().Should().Be("Nothing to search for.");
+    }
+
+    [Fact]
     public async Task Tool_names_and_handles__never_reach_the_progress_or_the_answer()
     {
         using var editor = await _fixture.MemberAsync("editor");
@@ -240,10 +299,12 @@ public sealed class AgenticTemplateTests : IClassFixture<AgenticHost>, IDisposab
         var (blank, _, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Put, $"api/v1/assistants/{assistant}/agentic-template", new { template = "  " });
         var (long_, _, _) = await ConversationsHost.SendAsync(editor, HttpMethod.Put, $"api/v1/assistants/{assistant}/agentic-template", new { template = new string('x', 20_001) });
         var (foreign, _, _) = await ConversationsHost.SendAsync(other, HttpMethod.Get, $"api/v1/assistants/{assistant}/agentic-template");
+        var (foreignSet, _, _) = await ConversationsHost.SendAsync(other, HttpMethod.Put, $"api/v1/assistants/{assistant}/agentic-template", new { template = "Mine now." });
 
         blank.Should().Be(HttpStatusCode.BadRequest);
         long_.Should().Be(HttpStatusCode.BadRequest);
         foreign.Should().Be(HttpStatusCode.NotFound);
+        foreignSet.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

@@ -146,7 +146,7 @@ public sealed class ChatJourneyTests(ChatFixture fixture) : IClassFixture<ChatFi
             await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Create" }).ClickAsync();
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Settings of Handbook helper", Level = 1 }));
             await page.GetByRole(AriaRole.Group, new() { Name = "Datasets" }).GetByRole(AriaRole.Checkbox, new() { NameRegex = new System.Text.RegularExpressions.Regex("Staff handbook") }).CheckAsync();
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Expect(page.GetByText("The settings are saved."));
             await Accessibility.AssertAccessibleAsync(page, "assistant settings");
             await page.GetByRole(AriaRole.Link, new() { Name = "Back to the chat" }).ClickAsync();

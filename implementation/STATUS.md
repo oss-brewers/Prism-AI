@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 1 | 1 | 0 | 9 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 2 | 0 | 0 | 9 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **72** | **1** | **1** | **39** |
+| **Total** |  | **131** | **18** | **73** | **0** | **1** | **39** |
 <!-- summary:end -->
 
 ## Work packages
@@ -175,7 +175,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In review | 2026-12-03 |  | Complete; waits for WP-5.10 and WP-6.8. The WP-7.1 commits on master; the agentic retrieval tools over IChunkReader; see the record |
-| 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In progress | 2026-12-03 |  |  |
+| 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.1. The WP-7.2 commits on master; the agentic mode of chat; see the record |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | Not started |  |  |  |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
 | 7.5 | Compilers: graph and timeline | L | 7.3 | Not started |  |  |  |
@@ -1185,8 +1185,8 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Check | Result |
 |---|---|
-| The listed tests of the plan | `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateResourceTests` (Unit): 18 pass; `AgenticRetrievalAgentTests`, `AgenticTemplateTests` (Component): 8 pass, with the Conversations suite's 151; `JourneyJ6Tests` (E2E): 1 passes; the chat page's and settings' tests (Vitest): 31 pass; `AgenticCassetteTests` and `AgenticEvaluation`: not written, see the deviations |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_72 |
+| The listed tests of the plan | `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateResourceTests` (Unit): 18 pass; `AgenticRetrievalAgentTests`, `AgenticTemplateTests` (Component): 11 pass, with the Conversations suite's 151; `JourneyJ6Tests` (E2E): 1 passes; the chat page's and settings' tests (Vitest): 31 pass; `AgenticCassetteTests` and `AgenticEvaluation`: not written, see the deviations |
+| `verify`, every tier, the coverage gate | Green on 593ace1 with the record's fixes: unit 3,781 (the architecture tests and the framework probe among them), component 848, conformance 1,263 (37 skipped), integration 162 (1 skipped), security 51, end-to-end 34 (1 skipped), chaos 3, UI 15, and the web tests; scan clean. The chat journey's browser test found two buttons whose names hold "Save", the assistant's and the instructions'; it now asks for the exact name. A cancelled parse's process check failed under the load of the full tier and passed when `PrismRag.ParserHost.Tests` ran again alone; `PrismRag.Conformance.Tests` once left a thread running at the end of the unit tier and passed alone (72). Coverage of `PrismRag.Conversations` first came to 94.6 % line: the record adds the agentic mode's model failure, cancellation and reasoning cases, and it comes to 95.1 % line, 90.6 % branch; of `PrismRag.AI` 96.6 % and 90.6 %; changed lines since 61223be 94.8 % |
 
 **Found on the way.** A model writes some text before it calls a tool, which streamed as it came would read as the answer; in the agentic mode the text of a turn that calls tools is dropped, and the answer is the last turn's text, sent once the investigation is over. A call that reaches the budget goes without tools, but a model may still ask for one, which the function-invoking loop would run; the enforcer strips any tool call from the last turn, so that the investigation ends. The enforcer stands in front of a client its owner disposes of, so it disposes of nothing.
 
