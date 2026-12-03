@@ -34,6 +34,12 @@
 | Email send (SMTP) | Marked as having side effects and requiring approval by default |
 | Current time, calculator | Trivial built-ins |
 
+### Agentic retrieval tools
+
+*Available — WP-7.1 (in progress).* The tools the agentic chat mode investigates with (FR-RET-050), which an Agent node may be given as well, each with the datasets it reads in its settings: `grep_chunks` (a case-insensitive regular expression, at most 30 passages in reading order), `search_keyword_chunks` and `search_semantic_chunks` (one to five queries, ranked by keywords or by meaning alone; offered only when the search store runs that search), `search_metadata` (documents whose metadata meets conditions, without content), `list_chunks` (one to twenty passages of a document in full, with their neighbours and the document's chunk count), `think` (a note to plan with) and `run_script` (a short JavaScript calculation with no access to the documents, the host or the network, stopped after 100,000 statements, two seconds or 32 MiB).
+
+Every passage they return is shown under the number the answer cites it by, `[ref=n]`, and documents under short handles (`d1`, `d2`…) that a later call passes as `doc_scope` or `doc_id`; no internal identifier reaches the model.
+
 Further tools (financial data, translation, weather, scholarly search, crawlers) are optional plugins, unscheduled (FR-TOOL-003, P3). To write your own, see [Agent tools, nodes and context providers](../extending/agent-tools-nodes-and-context-providers.md).
 
 ### Using tools in an agent

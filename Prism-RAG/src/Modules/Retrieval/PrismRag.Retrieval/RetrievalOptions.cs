@@ -18,8 +18,10 @@ internal sealed class RetrievalOptions
     /// <summary>Similarity attribution of citations (design document 06, section 13).</summary>
     public Citations.AttributionOptions Citations { get; set; } = new();
 
+    public Reading.ChunkReadingOptions Reading { get; set; } = new();
+
     /// <summary>The first problem of the settings, or null when they are valid.</summary>
-    public string? Problem() => Analysis.Problem() ?? Ranking.Problem() ?? Pipeline.Problem() ?? Citations.Problem();
+    public string? Problem() => Analysis.Problem() ?? Ranking.Problem() ?? Pipeline.Problem() ?? Citations.Problem() ?? Reading.Problem();
 }
 
 /// <summary>The numbers of query analysis (design document 06, section 5), each with the default the design gives.</summary>

@@ -8,6 +8,11 @@
         "resolved": "5.6.0",
         "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
       },
+      "Acornima": {
+        "type": "Transitive",
+        "resolved": "1.9.1",
+        "contentHash": "8dzVWz1AMyCaHq1DRU+qjNGd6jZyc4BgUBhl0qqdG0y+C02f2JASQaobF+O6A9vrW2QZL5Kx2q6V/KP3Q2LU+A=="
+      },
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
         "resolved": "152.0.7961",
@@ -780,6 +785,7 @@
       "prismrag.plugins.tools.retrieval": {
         "type": "Project",
         "dependencies": {
+          "Jint": "[4.18.1, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
@@ -915,6 +921,15 @@
         "contentHash": "6upSUbyz4K7WyDBpZbXYud7Ck4cvUog8XE0I5AObzJHPN0ZEtl3foR5PXt3DqimTa/3xf3uMqw4f+gPalDVWZA==",
         "dependencies": {
           "Parlot": "2.3.1"
+        }
+      },
+      "Jint": {
+        "type": "CentralTransitive",
+        "requested": "[4.18.1, )",
+        "resolved": "4.18.1",
+        "contentHash": "fNUiVAyVQnCZYfa6rbesGHSRViwO3dG62LwUjqE/OqDX3GnSC1z64WHttZQ9CII/vB2W/xVQkZ7yz+p95okysg==",
+        "dependencies": {
+          "Acornima": "1.9.1"
         }
       },
       "Markdig": {

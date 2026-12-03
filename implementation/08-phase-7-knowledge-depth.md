@@ -40,15 +40,16 @@
 | `IChunkReader` (Retrieval contract) | Regex search (store capability or bounded-scan fallback, cap 30), lexical-only search, vector-only search, ordered chunk listing with neighbours, document chunk totals |
 | `GrepChunksTool`, `SearchKeywordChunksTool`, `SearchSemanticChunksTool`, `SearchMetadataTool`, `ListChunksTool` | `AIFunction`s with the parameter shapes of design 06 §14.1; each returned passage carries a `ref` registered in the citation registry; `doc_scope` validated against accessible documents |
 | `ThinkTool`, `RunScriptTool` | No-op planner; script-only interpreter with statement, time and memory limits and console capture |
-| `ToolOutputFormatter` | Compact, model-readable output with reference handles; never exposes internal identifiers beyond opaque handles |
-| `AgenticToolsetBuilder` | Offers lexical and semantic tools only when the search store declares the capability; navigation tools only when artifacts exist; web search only when enabled for the turn |
+| `ToolOutputFormatter` | Compact, model-readable output with reference handles; never exposes internal identifiers beyond opaque handles: documents as `d1`, `d2`…, which `doc_scope` and `doc_id` take, and passages as their `ref` numbers, which `chunk_ids` takes |
+| `AgenticToolsetBuilder` | Offers lexical and semantic tools only when the search store declares the capability; navigation tools only when artifacts exist; web search only when enabled for the turn. Its contract, `IAgenticToolsetBuilder`, and `IAgenticNavigationTools` are in `PrismRag.AI` |
+| `AgenticRetrievalToolProvider` | The same tools for Agent nodes, with the datasets in their settings; `TCK-TOOL` runs over it |
 
-**Tests** — `PrismRag.Plugins.Tools.Retrieval.Tests`, `PrismRag.Retrieval.Tests`
+**Tests** — `PrismRag.Plugins.Tools.Tests`, `PrismRag.Retrieval.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ChunkReaderTests` | Component (per search plugin in nightly) | regex results in reading order capped at 30 · scan fallback respects the budget · lexical-only ignores vectors · vector-only ignores terms · neighbours returned in order and de-duplicated · scope and generation guard applied |
-| `GrepChunksToolTests`…`ListChunksToolTests` | Unit | argument validation (1–5 queries, 1–20 chunk ids) · invalid regex → explanatory tool result, not an exception · `doc_scope` outside access rejected · references registered |
+| `ChunkReaderTests` | Component (over the in-memory store with each capability masked; the stores' legs are proven by `TCK-SEARCH`) | regex results in reading order capped at 30 · scan fallback respects the budget · lexical-only ignores vectors · vector-only ignores terms · neighbours returned in order and de-duplicated · scope and generation guard applied |
+| `AgenticToolTests` | Unit | argument validation (1–5 queries, 1–20 chunk ids) · invalid regex → explanatory tool result, not an exception · `doc_scope` outside access rejected · references registered |
 | `RunScriptToolTests` | Unit, Security | arithmetic and JSON processing work · no host object or network reachable · infinite loop stopped · memory cap · output captured and truncated |
 | `AgenticToolsetBuilderTests` | Unit | capability-driven tool presence · navigation tools only with artifacts · web search only when enabled |
 | `ToolsConformance` | Conformance | `TCK-TOOL` |

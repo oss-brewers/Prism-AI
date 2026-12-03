@@ -132,15 +132,38 @@ public sealed class RunSourceCollector(int next = 1)
         return new RunSourceCollector(known.Count == 0 ? 1 : known.Max(source => source.Id) + 1);
     }
 
-    /// <summary>Numbers retrieved chunks and keeps them; returns them numbered.</summary>
+    /// <summary>
+    /// Numbers retrieved chunks and keeps them; returns them numbered. A chunk collected before keeps its number, so that
+    /// a model reading it again cites it as before.
+    /// </summary>
     public IReadOnlyList<SuppliedSource> Add(IReadOnlyList<RankedChunk> chunks)
     {
         ArgumentNullException.ThrowIfNull(chunks);
         lock (_gate)
         {
-            var added = chunks.Select(chunk => Context.KnowledgeContextProvider.Source(_next++, chunk)).ToList();
-            _sources.AddRange(added);
+            var added = new List<SuppliedSource>(chunks.Count);
+            foreach (var chunk in chunks)
+            {
+                var known = _sources.Find(source => source.ChunkId is not null && string.Equals(source.ChunkId, chunk.Id, StringComparison.Ordinal));
+                if (known is null)
+                {
+                    known = Context.KnowledgeContextProvider.Source(_next++, chunk);
+                    _sources.Add(known);
+                }
+
+                added.Add(known);
+            }
+
             return added;
+        }
+    }
+
+    /// <summary>The source collected under a number, or null.</summary>
+    public SuppliedSource? Find(int id)
+    {
+        lock (_gate)
+        {
+            return _sources.Find(source => source.Id == id);
         }
     }
 }

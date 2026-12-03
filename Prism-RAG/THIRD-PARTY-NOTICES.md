@@ -6,10 +6,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (226)
+### NuGet packages (228)
 
 | Package | Version | Licence |
 |---|---|---|
+| Acornima | 1.9.1 | BSD-3-Clause |
 | AngleSharp | 1.10.5 | MIT |
 | Aspire.Hosting | 17.0.0 | MIT |
 | Aspire.Hosting.AppHost | 17.0.0 | MIT |
@@ -53,6 +54,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Grpc.Tools | 2.83.0 | Apache-2.0 |
 | Hex1b | 0.173.0 | MIT |
 | Humanizer.Core | 2.14.1 | MIT |
+| Jint | 4.18.1 | BSD-2-Clause |
 | KubernetesClient | 19.0.2 | Apache-2.0 |
 | Markdig | 1.6.0 | BSD-2-Clause |
 | Markdig.Signed | 0.43.0 | BSD-2-Clause |

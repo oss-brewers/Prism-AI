@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Plugins;
@@ -14,7 +15,7 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Tools.Retrieval;
 
-/// <summary>Dataset search as a tool (FR-AGT-012, FR-RET-041).</summary>
+/// <summary>Dataset search as a tool (FR-AGT-012, FR-RET-041), and the agentic retrieval tools (FR-RET-018, FR-RET-050).</summary>
 public sealed class RetrievalToolPlugin() : PrismRagPluginBase(PluginId, "Dataset search tool", PortId.AgentTool)
 {
     /// <summary>The id of the plugin.</summary>
@@ -28,6 +29,8 @@ public sealed class RetrievalToolPlugin() : PrismRagPluginBase(PluginId, "Datase
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddToolProvider<RetrievalToolProvider>();
+        builder.AddToolProvider<AgenticRetrievalToolProvider>();
+        builder.Services.TryAddScoped<IAgenticToolsetBuilder, AgenticToolsetBuilder>();
     }
 }
 

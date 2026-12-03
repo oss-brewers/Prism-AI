@@ -14,6 +14,12 @@ public static class RetrievalErrors
 
     /// <summary>The datasets named do not share one embedding model (FR-IDX-007); the message names the models.</summary>
     public const string EmbeddingModelsDiffer = "retrieval.embedding_models_differ";
+
+    /// <summary>A pattern given to a regular-expression search is not a regular expression; the message says why.</summary>
+    public const string InvalidPattern = "retrieval.invalid_pattern";
+
+    /// <summary>A document named is not one of the datasets read, or the caller cannot see it.</summary>
+    public const string DocumentNotFound = "document.not_found";
 }
 
 /// <summary>

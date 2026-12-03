@@ -376,3 +376,81 @@ static PrismRag.Retrieval.Contracts.DatasetName.operator ==(PrismRag.Retrieval.C
 PrismRag.Retrieval.Contracts.IDatasetDirectory
 PrismRag.Retrieval.Contracts.IDatasetDirectory.NamesAsync(System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! datasets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
 PrismRag.Retrieval.Contracts.IDatasetDirectory.FindByNameAsync(System.Collections.Generic.IReadOnlyCollection<string!>! names, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DatasetName!>!>!
+PrismRag.Retrieval.Contracts.ChunkHit
+PrismRag.Retrieval.Contracts.ChunkHit.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkHit!
+PrismRag.Retrieval.Contracts.ChunkHit.Chunk.get -> PrismRag.Retrieval.Contracts.RankedChunk!
+PrismRag.Retrieval.Contracts.ChunkHit.Chunk.init -> void
+PrismRag.Retrieval.Contracts.ChunkHit.ChunkHit(PrismRag.Retrieval.Contracts.RankedChunk! Chunk, int Ordinal, string! Snippet) -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Deconstruct(out PrismRag.Retrieval.Contracts.RankedChunk! Chunk, out int Ordinal, out string! Snippet) -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Equals(PrismRag.Retrieval.Contracts.ChunkHit? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.get -> int
+PrismRag.Retrieval.Contracts.ChunkHit.Ordinal.init -> void
+PrismRag.Retrieval.Contracts.ChunkHit.Snippet.get -> string!
+PrismRag.Retrieval.Contracts.ChunkHit.Snippet.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing
+PrismRag.Retrieval.Contracts.ChunkListing.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkListing!
+PrismRag.Retrieval.Contracts.ChunkListing.ChunkListing(PrismRag.SharedKernel.Ids.DocumentId Document, string! DocumentName, int Total, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Chunks.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!
+PrismRag.Retrieval.Contracts.ChunkListing.Chunks.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! DocumentName, out int Total, out System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>! Chunks) -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Retrieval.Contracts.ChunkListing.Document.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.get -> string!
+PrismRag.Retrieval.Contracts.ChunkListing.DocumentName.init -> void
+PrismRag.Retrieval.Contracts.ChunkListing.Equals(PrismRag.Retrieval.Contracts.ChunkListing? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkListing.Total.get -> int
+PrismRag.Retrieval.Contracts.ChunkListing.Total.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope
+PrismRag.Retrieval.Contracts.ChunkScope.<Clone>$() -> PrismRag.Retrieval.Contracts.ChunkScope!
+PrismRag.Retrieval.Contracts.ChunkScope.ChunkScope(System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!
+PrismRag.Retrieval.Contracts.ChunkScope.Datasets.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>! Datasets) -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Documents.get -> System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DocumentId>?
+PrismRag.Retrieval.Contracts.ChunkScope.Documents.init -> void
+PrismRag.Retrieval.Contracts.ChunkScope.Equals(PrismRag.Retrieval.Contracts.ChunkScope? other) -> bool
+PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.Keyword = 1 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.None = 0 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.ChunkSearchModes.Semantic = 2 -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.DocumentMatch
+PrismRag.Retrieval.Contracts.DocumentMatch.<Clone>$() -> PrismRag.Retrieval.Contracts.DocumentMatch!
+PrismRag.Retrieval.Contracts.DocumentMatch.Chunks.get -> int
+PrismRag.Retrieval.Contracts.DocumentMatch.Chunks.init -> void
+PrismRag.Retrieval.Contracts.DocumentMatch.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Document, out string! Name, out int Chunks) -> void
+PrismRag.Retrieval.Contracts.DocumentMatch.Document.get -> PrismRag.SharedKernel.Ids.DocumentId
+PrismRag.Retrieval.Contracts.DocumentMatch.Document.init -> void
+PrismRag.Retrieval.Contracts.DocumentMatch.DocumentMatch(PrismRag.SharedKernel.Ids.DocumentId Document, string! Name, int Chunks) -> void
+PrismRag.Retrieval.Contracts.DocumentMatch.Equals(PrismRag.Retrieval.Contracts.DocumentMatch? other) -> bool
+PrismRag.Retrieval.Contracts.DocumentMatch.Name.get -> string!
+PrismRag.Retrieval.Contracts.DocumentMatch.Name.init -> void
+PrismRag.Retrieval.Contracts.IChunkReader
+PrismRag.Retrieval.Contracts.IChunkReader.GrepAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! pattern, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.ListAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyList<string!>! chunks, int neighbours, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Retrieval.Contracts.ChunkListing!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.Modes.get -> PrismRag.Retrieval.Contracts.ChunkSearchModes
+PrismRag.Retrieval.Contracts.IChunkReader.SearchKeywordsAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.SearchMetadataAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.MetadataCondition!>! conditions, string! logic, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.DocumentMatch!>!>>!
+PrismRag.Retrieval.Contracts.IChunkReader.SearchSemanticAsync(PrismRag.Retrieval.Contracts.ChunkScope! scope, string! query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Retrieval.Contracts.ChunkHit!>!>>!
+const PrismRag.Retrieval.Contracts.IChunkReader.GrepLimit = 30 -> int
+const PrismRag.Retrieval.Contracts.RetrievalErrors.DocumentNotFound = "document.not_found" -> string!
+const PrismRag.Retrieval.Contracts.RetrievalErrors.InvalidPattern = "retrieval.invalid_pattern" -> string!
+override PrismRag.Retrieval.Contracts.ChunkHit.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkHit.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkHit.ToString() -> string!
+override PrismRag.Retrieval.Contracts.ChunkListing.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkListing.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkListing.ToString() -> string!
+override PrismRag.Retrieval.Contracts.ChunkScope.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.ChunkScope.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.ChunkScope.ToString() -> string!
+override PrismRag.Retrieval.Contracts.DocumentMatch.Equals(object? obj) -> bool
+override PrismRag.Retrieval.Contracts.DocumentMatch.GetHashCode() -> int
+override PrismRag.Retrieval.Contracts.DocumentMatch.ToString() -> string!
+static PrismRag.Retrieval.Contracts.ChunkHit.operator !=(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkHit.operator ==(PrismRag.Retrieval.Contracts.ChunkHit? left, PrismRag.Retrieval.Contracts.ChunkHit? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkListing.operator !=(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkListing.operator ==(PrismRag.Retrieval.Contracts.ChunkListing? left, PrismRag.Retrieval.Contracts.ChunkListing? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkScope.operator !=(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
+static PrismRag.Retrieval.Contracts.ChunkScope.operator ==(PrismRag.Retrieval.Contracts.ChunkScope? left, PrismRag.Retrieval.Contracts.ChunkScope? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentMatch.operator !=(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool
+static PrismRag.Retrieval.Contracts.DocumentMatch.operator ==(PrismRag.Retrieval.Contracts.DocumentMatch? left, PrismRag.Retrieval.Contracts.DocumentMatch? right) -> bool

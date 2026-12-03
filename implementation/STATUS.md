@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 0 | 1 | 0 | 10 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **71** | **0** | **1** | **41** |
+| **Total** |  | **131** | **18** | **71** | **1** | **1** | **40** |
 <!-- summary:end -->
 
 ## Work packages
@@ -174,7 +174,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | Not started |  |  |  |
+| 7.1 | Agentic retrieval tools | L | 5.10, 6.8 | In progress | 2026-12-03 |  |  |
 | 7.2 | Agentic retrieval agent and chat integration | L | 7.1 | Not started |  |  |  |
 | 7.3 | Compilation framework, templates and scheduler | XL | 6.13 | Not started |  |  |  |
 | 7.4 | Compilers: tree, page index, mind map | L | 7.3 | Not started |  |  |  |
@@ -1170,6 +1170,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.1 — Agentic retrieval tools
+
+**State on 2026-12-03:** complete; waits for WP-5.10 and WP-6.8. The agentic retrieval tools read chunks directly: a regular-expression search, keyword-only and semantic-only searches, a metadata search, a listing of a document's passages with their neighbours, a note to plan with and a sandboxed calculation. Every passage they return is registered with the run's citations, and the toolset offers only what the search store and the datasets allow.
+
+| Delivered | Where |
+|---|---|
+| `IChunkReader` with `ChunkScope`, `ChunkHit`, `ChunkListing`, `DocumentMatch`, `ChunkSearchModes`; the errors `retrieval.invalid_pattern` and `document.not_found` | `src/Modules/Retrieval/PrismRag.Retrieval.Contracts/ChunkReading.cs` |
+| `ChunkReader` (the store's regular-expression search or a scan in reading order within a budget, keyword-only and vector-only legs, listings, metadata facets; the documents named checked against the datasets; the generation guard on every read) and its options under `PrismRag:Retrieval:Reading` | `src/Modules/Retrieval/PrismRag.Retrieval/Reading` |
+| `grep_chunks`, `search_keyword_chunks`, `search_semantic_chunks`, `search_metadata`, `list_chunks`, `think`, `run_script` (Jint 4.18.1, as pinned); `ToolOutputFormatter`, `AgenticHandles`, `SchemaFunction`; `AgenticRetrievalToolProvider`, so that an Agent node may use them; `AgenticToolsetBuilder` | `src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval` |
+| `IAgenticToolsetBuilder`, `AgenticToolsetRequest`, `IAgenticNavigationTools`; the run's source collector keeps a chunk's number when it is read again | `src/BuildingBlocks/PrismRag.AI/Agents` |
+| The tools guide; the third-party notices; the plan; the traceability matrix | `Prism-RAG/docs`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ChunkReaderTests` (Component): 10 pass; `AgenticToolTests` (the plan's `GrepChunksToolTests`…`ListChunksToolTests`), `RunScriptToolTests` (Unit and Security), `AgenticToolsetBuilderTests` (Unit), `AgenticRetrievalToolConformance` (`TCK-TOOL`): the tools project's 115 pass |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_71 |
+
+**Found on the way.** A tool built from a method takes its parameters' names from C#, which cannot spell `doc_scope` within the naming rules, and infers no bounds; the tools are written schema first, so that the model is given the shapes and limits of design 06, section 14.1, exactly. A model reads a passage again after finding it, so the source collector now gives a chunk the number it had, and a listing of a passage already cited does not cite it twice. Jint reports a script that does not parse as a thrown `SyntaxError`.
 
 ### WP-6.18 — Prism Flowline workflow host
 
@@ -2799,3 +2818,9 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-02 | 6.17 | "run once per shipped workflow host"; `JourneyJ3OnFlowlineTests` | On the built-in host only; the Flowline journey is skipped with its reason | The Flowline host (WP-6.18) is blocked |
 | 2026-12-02 | 6.17 | (not in the plan) | The Loop's descriptor declares its variables as the values it writes (`configuredValues: variables`) | The validator already accepted `{{loop.variable}}` after a Loop, but the catalogue did not say so, so neither the variable picker nor the node reference offered it |
 | 2026-12-02 | 6.18 | Built in Phase 6, release R3 | Blocked; by the plan's own rule the provider moves to R4, and the owner decides when reviewing the probe's report (P7) | One condition of ADR-028, third point, does not hold for Flowline 1.0.0, and the changes it needs are Flowline's |
+| 2026-12-03 | 7.1 | `PrismRag.Plugins.Tools.Retrieval.Tests` | The tests are in `PrismRag.Plugins.Tools.Tests`, beside those of the other tools and the tool kit's fixtures | One project holds the tools' tests and their conformance fixtures already |
+| 2026-12-03 | 7.1 | `GrepChunksToolTests`…`ListChunksToolTests` | One class, `AgenticToolTests`, with the cases of each tool | The tools share their arguments, scope and registration, which the cases test together |
+| 2026-12-03 | 7.1 | `ChunkReaderTests`: Component, per search plugin in nightly | Over the in-memory store, with its regular-expression, keyword and vector capabilities masked in turn | The PostgreSQL and Qdrant stores' regular-expression, keyword and vector legs are proven by `TCK-SEARCH`; the reader adds no store-specific code |
+| 2026-12-03 | 7.1 | `list_chunks` takes `doc_id` and `chunk_ids`; passages carry a `ref` | Documents are shown and taken as handles (`d1`, `d2`…) and passages as their `ref` numbers, which `chunk_ids` takes | A model is never given an internal identifier (design 06, section 14.3), and the ref is what it already cites |
+| 2026-12-03 | 7.1 | (not in the plan) | `AgenticRetrievalToolProvider` offers the tools to Agent nodes as well, with the datasets in their settings | `TCK-TOOL` runs over a provider, and a canvas may investigate as the agentic chat mode does |
+| 2026-12-03 | 7.1 | `AgenticToolsetBuilder` in the plugin | Its contract, `IAgenticToolsetBuilder`, and `IAgenticNavigationTools` (the navigation tools of WP-7.7) are in `PrismRag.AI` | The agentic agent of WP-7.2 is built in `PrismRag.AI` and the Conversations module, which reference no plugin |

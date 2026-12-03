@@ -160,11 +160,46 @@ public sealed class BuiltInToolFixture : AgentToolFixture
     public override IReadOnlyList<ToolKitCall> InvalidCalls { get; } = [new("calculator", new Dictionary<string, object?> { ["expression"] = "2 +" }), new("current_time", new Dictionary<string, object?> { ["timeZone"] = "Nowhere/City" })];
 }
 
+public sealed class AgenticRetrievalToolFixture : AgentToolFixture
+{
+    private readonly FakeChunkReader _reader = new();
+
+    public AgenticRetrievalToolFixture() => _reader.Hits.Add(FakeChunkReader.Hit("chunk1", "The archive opens at nine.", DocumentId.New()));
+
+    public override IAgentToolProvider Provider { get; } = new AgenticRetrievalToolProvider();
+
+    public override IReadOnlyList<ToolKitCall> ValidCalls { get; } =
+    [
+        new(AgenticToolNames.Grep, new Dictionary<string, object?> { ["pattern"] = "archive" }),
+        new(AgenticToolNames.Keyword, new Dictionary<string, object?> { ["queries"] = new[] { "opening hours" } }),
+        new(AgenticToolNames.Semantic, new Dictionary<string, object?> { ["queries"] = new[] { "when does the archive open" } }),
+        new(AgenticToolNames.Metadata, new Dictionary<string, object?> { ["conditions"] = new[] { new Dictionary<string, object?> { ["key"] = "year", ["operator"] = "=", ["value"] = 2025 } } }),
+        new(AgenticToolNames.List, new Dictionary<string, object?> { ["doc_id"] = "d1", ["chunk_ids"] = new[] { "1" } }),
+        new(AgenticToolNames.Think, new Dictionary<string, object?> { ["thought"] = "Search first." }),
+        new(AgenticToolNames.Script, new Dictionary<string, object?> { ["code"] = "console.log(6 * 7)" }),
+    ];
+
+    public override IReadOnlyList<ToolKitCall> InvalidCalls { get; } =
+    [
+        new(AgenticToolNames.Grep, new Dictionary<string, object?> { ["pattern"] = "" }),
+        new(AgenticToolNames.Keyword, new Dictionary<string, object?> { ["queries"] = Array.Empty<string>() }),
+        new(AgenticToolNames.List, new Dictionary<string, object?> { ["doc_id"] = "d1", ["chunk_ids"] = Array.Empty<string>() }),
+        new(AgenticToolNames.Script, new Dictionary<string, object?> { ["code"] = "" }),
+    ];
+
+    public override JsonElement? Settings(string tool) => JsonSerializer.SerializeToElement(new { datasets = new[] { DatasetId.New().ToString() } });
+
+    public override object? Service(Type serviceType) => serviceType == typeof(IChunkReader) ? _reader : null;
+}
+
 [Trait("Category", "Conformance")]
 public sealed class WebSearchToolConformance(WebSearchToolFixture fixture) : AgentToolConformanceTests<WebSearchToolFixture>(fixture), IClassFixture<WebSearchToolFixture>;
 
 [Trait("Category", "Conformance")]
 public sealed class WebFetchToolConformance(WebFetchToolFixture fixture) : AgentToolConformanceTests<WebFetchToolFixture>(fixture), IClassFixture<WebFetchToolFixture>;
+
+[Trait("Category", "Conformance")]
+public sealed class AgenticRetrievalToolConformance(AgenticRetrievalToolFixture fixture) : AgentToolConformanceTests<AgenticRetrievalToolFixture>(fixture), IClassFixture<AgenticRetrievalToolFixture>;
 
 [Trait("Category", "Conformance")]
 public sealed class RetrievalToolConformance(RetrievalToolFixture fixture) : AgentToolConformanceTests<RetrievalToolFixture>(fixture), IClassFixture<RetrievalToolFixture>;
