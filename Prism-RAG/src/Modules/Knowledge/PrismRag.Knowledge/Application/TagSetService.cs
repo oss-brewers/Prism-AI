@@ -200,7 +200,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
         return new TagChangeResponse(changed);
     }
 
-    private static IReadOnlyList<string> Tags(object? value) => value switch
+    internal static IReadOnlyList<string> Tags(object? value) => value switch
     {
         IEnumerable<string> tags => [.. tags],
         JsonElement { ValueKind: JsonValueKind.Array } array => [.. array.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)],
@@ -208,7 +208,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
         _ => [],
     };
 
-    private static Dictionary<string, double> Features(object? value) => value switch
+    internal static Dictionary<string, double> Features(object? value) => value switch
     {
         IReadOnlyDictionary<string, double> features => new(features, StringComparer.Ordinal),
         IReadOnlyDictionary<string, object?> features => features.Where(entry => entry.Value is double or int or long or JsonElement { ValueKind: JsonValueKind.Number })

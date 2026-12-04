@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 9 | 1 | 0 | 1 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 10 | 0 | 0 | 1 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **80** | **1** | **1** | **31** |
+| **Total** |  | **131** | **18** | **81** | **0** | **1** | **31** |
 <!-- summary:end -->
 
 ## Work packages
@@ -183,7 +183,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
 | 7.9 | Search apps | L | 5.10 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.10; see the record |
-| 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
+| 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.8 and WP-5.9; see the record |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
 
 ### Phase 8 — Reach (R4)
@@ -1188,7 +1188,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `TagSetServiceTests` (Component): 6 pass; `TagEnricherTests` (Unit): 11 pass; `QueryTagInferenceTests`, `TagExamplesTests` (Unit): 10 pass; `SqlStatementValidatorTests` (Unit) and `SqlStatementInjectionTests` (Security): 83 pass, with the validator at 100 % line and branch coverage; `SqlAnswerUnitTests` (Unit): 13 pass; `SqlKnowledgeTests` in `PrismRag.AI.Tests` (Unit): 5 pass; `SqlAnswerServiceTests` (Integration, through the completion service over PostgreSQL): 5 pass; the transformer's tags in `BuiltInPipelinesTests` |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_710 |
+| `verify`, every tier, the coverage gate | Green on ca70c2f with the record's fixes: unit 4,032 (the architecture tests and the framework probe among them), component 944, conformance 1,353 (37 skipped), integration 171 (1 skipped), security 96, end-to-end 36 (1 skipped), chaos 3, UI 15, and the web tests (321); scan clean. The coverage of `PrismRag.Knowledge` was 94.8 % line and 89.2 % branch, under the 95 % and 90 % of a core unit; `TagSetEdgeTests` (Component, 6 pass) covers every tag operation on an unknown dataset, a tag that is missing, blank or too long, a person's tags of a chunk changed by a rename, the weights of a merge, each form a store gives tags and weights in, and the typing of a column by its values. Coverage of `PrismRag.Knowledge` 95.3 % line, 90.1 % branch; 865 of the 871 changed lines covered (99.3 %). The paper chunker's heading expression timed out, and the parser host's cancelled parse and the canvas performance journey failed, under the load of the whole gate; each passed run alone |
 
 **Found on the way.** The indexer wrote a chunk's tags but not its `tag_features`, so the rank feature of tags never had a chunk's weights; it writes them. The transformer node listed four enrichers and its schema refused any other key, so no dataset could have turned tagging on; it lists `tags`. A qualified column in the select list (`SELECT r.a FROM rows r`) was refused because its alias was only read later in the statement; the check reads the aliases first. The prompt of the translation was built with the platform's line ending, which made the cache key differ between Windows and Linux; it uses `\n`.
 
