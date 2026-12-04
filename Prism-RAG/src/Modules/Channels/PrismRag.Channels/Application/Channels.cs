@@ -615,7 +615,7 @@ internal sealed class ChannelRuntimeOptions
 /// </summary>
 internal sealed partial class ChannelRuntimeService(
     IServiceScopeFactory scopes,
-    ILeaseProvider leases,
+    IServiceProvider services,
     SystemScope system,
     IOptions<ChannelRuntimeOptions> options,
     TimeProvider clock,
@@ -712,7 +712,8 @@ internal sealed partial class ChannelRuntimeService(
 
     private async Task ConnectAsync(Guid id, WorkspaceId workspace, string pluginId, string groupMode, CancellationToken cancellationToken)
     {
-        var lease = await leases.TryAcquireAsync($"channels.connection:{id:N}", options.Value.Lease, cancellationToken).ConfigureAwait(false);
+        // Resolved when first needed, so that a host without a lease provider is refused by the plugin validator.
+        var lease = await services.GetRequiredService<ILeaseProvider>().TryAcquireAsync($"channels.connection:{id:N}", options.Value.Lease, cancellationToken).ConfigureAwait(false);
         if (lease is null)
         {
             // Another host holds the connection.

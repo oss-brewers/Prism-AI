@@ -68,6 +68,7 @@ services:
       PrismRag__Jobs__Queues__memory__Concurrency: '2'
       PrismRag__Jobs__Queues__connectors__Concurrency: '5'
       PrismRag__Jobs__Queues__channels__Concurrency: '4'
+      PrismRag__Jobs__Queues__webhooks__Concurrency: '4'
       PrismRag__PublicUrl: ${PRISMRAG_PUBLIC_URL:-http://localhost:8080}
       # The plugins of the profile; a production host loads only those it is told to.
       PrismRag__Plugins__Load__Enabled__0: queue.postgres

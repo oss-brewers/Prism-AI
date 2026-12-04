@@ -350,3 +350,23 @@ public sealed class FingerprintComparerTests
         bare.Should().BeEmpty();
     }
 }
+
+/// <summary>The end of a sync, published for the outbound webhooks (FR-API-040).</summary>
+[Trait("Category", "Unit")]
+public sealed class SyncRunEventTests
+{
+    [Fact]
+    public void The_end_of_a_run__is_published_with_its_link__outcome_and_counters__once()
+    {
+        var link = new Link { Id = IdFactory.System.NewGuid(), WorkspaceId = Domain.Workspace, DataSourceId = IdFactory.System.NewGuid(), DatasetId = DatasetId.New() };
+        var run = new SyncRun { Id = IdFactory.System.NewGuid(), WorkspaceId = Domain.Workspace, LinkId = link.Id, Status = SyncRunStatuses.Failed, Counters = new SyncCounters(1, 0, 0, 2, 1), Error = "The source refused the credential." };
+
+        run.Ended(link, Domain.Now);
+        var taken = run.TakeDomainEvents();
+        var published = new Infrastructure.ConnectorsEventMapper().Map(taken.Should().ContainSingle().Subject).Should().ContainSingle().Subject;
+
+        run.DomainEvents.Should().BeEmpty();
+        published.Type.Should().Be(SyncCompleted.EventType);
+        published.Payload.Should().Be(new SyncCompleted(Domain.Workspace, link.DataSourceId, link.Id, link.DatasetId, run.Id, SyncRunKinds.Sync, SyncRunStatuses.Failed, run.Counters, run.Error));
+    }
+}

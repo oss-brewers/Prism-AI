@@ -156,7 +156,7 @@ Tools act with the caller's identity and permissions and never expose another wo
 
 Subscriptions choose event types and a target URL. Deliveries are JSON with an id, type, timestamp, workspace id and data; signed with HMAC-SHA256 in a header; retried with exponential backoff for 24 hours; viewable and re-deliverable.
 
-Event types: `document.ingested`, `document.failed`, `dataset.deleted`, `sync.completed`, `sync.failed`, `compilation.completed`, `run.completed`, `run.failed`, `run.suspended`, `message.feedback`.
+Event types: `document.ingested`, `document.failed`, `dataset.deleted`, `sync.completed`, `sync.failed`, `compilation.completed`, `run.completed`, `run.failed`, `run.suspended`, `message.feedback`. `compilation.completed` is not delivered yet: the Compilation module publishes no event when a compilation completes (WP-8.9).
 
 ## 9. Command-line client
 

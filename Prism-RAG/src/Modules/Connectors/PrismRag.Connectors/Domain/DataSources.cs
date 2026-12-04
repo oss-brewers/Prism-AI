@@ -423,8 +423,10 @@ internal static class SyncRunStatuses
 }
 
 /// <summary>A run of a link: its kind, state, counters and the checkpoint it reached (FR-CON-007).</summary>
-internal sealed class SyncRun : IWorkspaceOwned
+internal sealed class SyncRun : IWorkspaceOwned, IHasDomainEvents
 {
+    private readonly List<IDomainEvent> _events = [];
+
     public Guid Id { get; set; }
 
     public WorkspaceId WorkspaceId { get; set; }
@@ -448,8 +450,27 @@ internal sealed class SyncRun : IWorkspaceOwned
 
     public DateTimeOffset? FinishedAt { get; set; }
 
+    public IReadOnlyList<IDomainEvent> DomainEvents => _events;
+
     public SyncRunDto ToDto() => new(Id, LinkId, Kind, Status, Counters, StartedAt) { FinishedAt = FinishedAt, Error = Error };
+
+    /// <summary>Records that the run of a sync or rebuild ended, for the integration event of its outcome (FR-API-040).</summary>
+    public void Ended(Link link, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        _events.Add(new SyncRunEnded(WorkspaceId, link.DataSourceId, link.Id, link.DatasetId, Id, Kind, Status, Counters, Error, now));
+    }
+
+    public IReadOnlyList<IDomainEvent> TakeDomainEvents()
+    {
+        var taken = _events.ToList();
+        _events.Clear();
+        return taken;
+    }
 }
+
+/// <summary>A run of a sync or rebuild ended, with its outcome and counters.</summary>
+internal sealed record SyncRunEnded(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>An item of a link's source: which document it became, and the fingerprint it had then (FR-CON-006).</summary>
 internal sealed class SourceItemRecord : IWorkspaceOwned

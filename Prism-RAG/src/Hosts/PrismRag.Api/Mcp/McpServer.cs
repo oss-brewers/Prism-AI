@@ -1,0 +1,67 @@
+using PrismRag.Identity.Contracts;
+using PrismRag.Infrastructure.Api;
+
+namespace PrismRag.Api.Mcp;
+
+/// <summary>The MCP server's settings (section <c>PrismRag:Mcp</c>).</summary>
+internal sealed class McpServerSettings
+{
+    /// <summary>The configuration section.</summary>
+    public const string Section = "PrismRag:Mcp";
+
+    /// <summary>Whether <c>/mcp</c> is served; on by default.</summary>
+    public bool Enabled { get; set; } = true;
+}
+
+/// <summary>
+/// The MCP server (WP-8.8, FR-API-020; design document 04, section 9): the tools of product document 05, section 6, at
+/// <c>/mcp</c> over Streamable HTTP. Each request stands alone (stateless), so that a tool runs in the request that
+/// called it, under its caller's key, workspace and permissions, as a REST route does; the route needs the scope
+/// <c>datasets:read</c>.
+/// </summary>
+internal static class McpServer
+{
+    /// <summary>The route.</summary>
+    public const string Path = "/mcp";
+
+    /// <summary>The key scope the tools need.</summary>
+    public const string Scope = "datasets:read";
+
+    /// <summary>The server's name, as clients see it.</summary>
+    public const string Name = "prismrag";
+
+    /// <summary>Registers the server and its tools when it is enabled.</summary>
+    public static IServiceCollection AddPrismRagMcpServer(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (!Settings(configuration).Enabled)
+        {
+            return services;
+        }
+
+        services.AddMcpServer(options =>
+            {
+                options.ServerInfo = new() { Name = Name, Version = typeof(McpServer).Assembly.GetName().Version?.ToString(3) ?? "1.0.0" };
+                options.ServerInstructions = "Prism-RAG's knowledge base: list the datasets and documents you may read, retrieve ranked passages with their sources, read a document's chunks in order, and find documents by metadata.";
+            })
+            .WithHttpTransport(options => options.Stateless = true)
+            .WithTools<McpTools>();
+        return services;
+    }
+
+    /// <summary>Maps <c>/mcp</c> when the server is enabled.</summary>
+    public static IEndpointRouteBuilder MapPrismRagMcp(this IEndpointRouteBuilder endpoints, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (Settings(configuration).Enabled)
+        {
+            endpoints.MapGroup(Path).ExcludeFromDescription().Protected().MapMcp().RequirePermission(Permission.Read, Scope);
+        }
+
+        return endpoints;
+    }
+
+    private static McpServerSettings Settings(IConfiguration configuration) => configuration.GetSection(McpServerSettings.Section).Get<McpServerSettings>() ?? new McpServerSettings();
+}

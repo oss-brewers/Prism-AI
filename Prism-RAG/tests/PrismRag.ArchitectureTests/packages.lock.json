@@ -827,6 +827,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
+          "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
           "PrismRag.Channels": "[0.1.0, )",
@@ -938,6 +939,7 @@
       "prismrag.connectors.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
@@ -1938,6 +1940,15 @@
           "Microsoft.Extensions.Caching.Abstractions": "10.0.14",
           "Microsoft.Extensions.Hosting.Abstractions": "10.0.14",
           "ModelContextProtocol.Core": "[2.4.0]"
+        }
+      },
+      "ModelContextProtocol.AspNetCore": {
+        "type": "CentralTransitive",
+        "requested": "[2.4.0, )",
+        "resolved": "2.4.0",
+        "contentHash": "qo04FrgNKc5obyjzqd8CTu1vofrxcbKnOFVzxQ1+b3G9SBluwRMT31NZTztegJ1QDri4Z/3jUe8UqaIc+2xmCw==",
+        "dependencies": {
+          "ModelContextProtocol": "[2.4.0]"
         }
       },
       "Npgsql": {

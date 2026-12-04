@@ -46,6 +46,24 @@
           "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
+      "ModelContextProtocol": {
+        "type": "Direct",
+        "requested": "[2.4.0, )",
+        "resolved": "2.4.0",
+        "contentHash": "3oMhK5W0G3H8+1SbMosV7meE6sKQfmzLKSNtjQ3dGZ+IJU5RomKTs/bKWHFyOJQNMWk//+iClQJfcMpHnwCFsg==",
+        "dependencies": {
+          "ModelContextProtocol.Core": "[2.4.0]"
+        }
+      },
+      "NSubstitute": {
+        "type": "Direct",
+        "requested": "[6.2.0, )",
+        "resolved": "6.2.0",
+        "contentHash": "05oaAmBAvYYUQb/NTb9/kWBDjq0iS772X4t428WJcHRcH+5ULJx6rTbEvqkZJBIHWRLI8MlU3et3F5/gkEHKIw==",
+        "dependencies": {
+          "Castle.Core": "5.1.1"
+        }
+      },
       "OpenAI": {
         "type": "Direct",
         "requested": "[2.15.0, )",
@@ -90,6 +108,11 @@
         "type": "Transitive",
         "resolved": "2.7.0",
         "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
+      },
+      "Castle.Core": {
+        "type": "Transitive",
+        "resolved": "5.1.1",
+        "contentHash": "rpYtIczkzGpf+EkZgDr9CClTdemhsrwA/W5hMoPjLkRFnXzH44zDLoovXeKtmxb1ykXK9aJVODSpiJml8CTw2g=="
       },
       "Docker.DotNet.Enhanced.Handler.Abstractions": {
         "type": "Transitive",
@@ -652,6 +675,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
+          "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
           "PrismRag.Channels": "[0.1.0, )",
@@ -763,6 +787,7 @@
       "prismrag.connectors.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
@@ -1644,15 +1669,6 @@
         "dependencies": {
           "MimeKit.Core": "5.0.0",
           "MimeKit.Cryptography": "5.0.0"
-        }
-      },
-      "ModelContextProtocol": {
-        "type": "CentralTransitive",
-        "requested": "[2.4.0, )",
-        "resolved": "2.4.0",
-        "contentHash": "3oMhK5W0G3H8+1SbMosV7meE6sKQfmzLKSNtjQ3dGZ+IJU5RomKTs/bKWHFyOJQNMWk//+iClQJfcMpHnwCFsg==",
-        "dependencies": {
-          "ModelContextProtocol.Core": "[2.4.0]"
         }
       },
       "ModelContextProtocol.AspNetCore": {

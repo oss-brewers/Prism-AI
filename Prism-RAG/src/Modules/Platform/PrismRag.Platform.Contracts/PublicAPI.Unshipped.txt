@@ -286,3 +286,105 @@ static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator !=(P
 static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator ==(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? left, PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? right) -> bool
 static PrismRag.Platform.Contracts.TestSandboxRequest.operator !=(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool
 static PrismRag.Platform.Contracts.TestSandboxRequest.operator ==(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.<Clone>$() -> PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto!
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.CreatedWebhookSubscriptionDto(PrismRag.Platform.Contracts.WebhookSubscriptionDto! Subscription, string! Secret) -> void
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Deconstruct(out PrismRag.Platform.Contracts.WebhookSubscriptionDto! Subscription, out string! Secret) -> void
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Equals(PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? other) -> bool
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Secret.get -> string!
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Secret.init -> void
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Subscription.get -> PrismRag.Platform.Contracts.WebhookSubscriptionDto!
+PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Subscription.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto
+PrismRag.Platform.Contracts.WebhookDeliveryDto.<Clone>$() -> PrismRag.Platform.Contracts.WebhookDeliveryDto!
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Attempts.get -> int
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Attempts.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.WebhookDeliveryDto.CreatedAt.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Deconstruct(out System.Guid Id, out System.Guid Subscription, out string! EventId, out string! EventType, out string! Status, out int Attempts, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.DeliveredAt.get -> System.DateTimeOffset?
+PrismRag.Platform.Contracts.WebhookDeliveryDto.DeliveredAt.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Equals(PrismRag.Platform.Contracts.WebhookDeliveryDto? other) -> bool
+PrismRag.Platform.Contracts.WebhookDeliveryDto.EventId.get -> string!
+PrismRag.Platform.Contracts.WebhookDeliveryDto.EventId.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.EventType.get -> string!
+PrismRag.Platform.Contracts.WebhookDeliveryDto.EventType.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Id.get -> System.Guid
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Id.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.LastError.get -> string?
+PrismRag.Platform.Contracts.WebhookDeliveryDto.LastError.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.LastStatusCode.get -> int?
+PrismRag.Platform.Contracts.WebhookDeliveryDto.LastStatusCode.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.NextAttemptAt.get -> System.DateTimeOffset?
+PrismRag.Platform.Contracts.WebhookDeliveryDto.NextAttemptAt.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Status.get -> string!
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Status.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Subscription.get -> System.Guid
+PrismRag.Platform.Contracts.WebhookDeliveryDto.Subscription.init -> void
+PrismRag.Platform.Contracts.WebhookDeliveryDto.WebhookDeliveryDto(System.Guid Id, System.Guid Subscription, string! EventId, string! EventType, string! Status, int Attempts, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Platform.Contracts.WebhookErrors
+PrismRag.Platform.Contracts.WebhookEventTypes
+PrismRag.Platform.Contracts.WebhookSubscriptionDto
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.<Clone>$() -> PrismRag.Platform.Contracts.WebhookSubscriptionDto!
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.CreatedAt.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Enabled.get -> bool
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Enabled.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Equals(PrismRag.Platform.Contracts.WebhookSubscriptionDto? other) -> bool
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Events.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Events.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Id.get -> System.Guid
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Id.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Name.get -> string!
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Name.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.UpdatedAt.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.<Clone>$() -> PrismRag.Platform.Contracts.WebhookSubscriptionRequest!
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Enabled.get -> bool?
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Enabled.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Equals(PrismRag.Platform.Contracts.WebhookSubscriptionRequest? other) -> bool
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Events.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Events.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.get -> string!
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Name.init -> void
+const PrismRag.Platform.Contracts.WebhookErrors.Invalid = "webhook.invalid" -> string!
+const PrismRag.Platform.Contracts.WebhookErrors.NotFound = "webhook.not_found" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.DatasetDeleted = "dataset.deleted" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.DocumentFailed = "document.failed" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.DocumentIngested = "document.ingested" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.MessageFeedback = "message.feedback" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.RunCompleted = "run.completed" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.RunFailed = "run.failed" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.RunSuspended = "run.suspended" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.SyncCompleted = "sync.completed" -> string!
+const PrismRag.Platform.Contracts.WebhookEventTypes.SyncFailed = "sync.failed" -> string!
+override PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.GetHashCode() -> int
+override PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.ToString() -> string!
+override PrismRag.Platform.Contracts.WebhookDeliveryDto.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.WebhookDeliveryDto.GetHashCode() -> int
+override PrismRag.Platform.Contracts.WebhookDeliveryDto.ToString() -> string!
+override PrismRag.Platform.Contracts.WebhookSubscriptionDto.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.WebhookSubscriptionDto.GetHashCode() -> int
+override PrismRag.Platform.Contracts.WebhookSubscriptionDto.ToString() -> string!
+override PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.WebhookSubscriptionRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.WebhookSubscriptionRequest.ToString() -> string!
+static PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.operator !=(PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? left, PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? right) -> bool
+static PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.operator ==(PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? left, PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? right) -> bool
+static PrismRag.Platform.Contracts.WebhookDeliveryDto.operator !=(PrismRag.Platform.Contracts.WebhookDeliveryDto? left, PrismRag.Platform.Contracts.WebhookDeliveryDto? right) -> bool
+static PrismRag.Platform.Contracts.WebhookDeliveryDto.operator ==(PrismRag.Platform.Contracts.WebhookDeliveryDto? left, PrismRag.Platform.Contracts.WebhookDeliveryDto? right) -> bool
+static PrismRag.Platform.Contracts.WebhookEventTypes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Platform.Contracts.WebhookSubscriptionDto.operator !=(PrismRag.Platform.Contracts.WebhookSubscriptionDto? left, PrismRag.Platform.Contracts.WebhookSubscriptionDto? right) -> bool
+static PrismRag.Platform.Contracts.WebhookSubscriptionDto.operator ==(PrismRag.Platform.Contracts.WebhookSubscriptionDto? left, PrismRag.Platform.Contracts.WebhookSubscriptionDto? right) -> bool
+static PrismRag.Platform.Contracts.WebhookSubscriptionRequest.operator !=(PrismRag.Platform.Contracts.WebhookSubscriptionRequest? left, PrismRag.Platform.Contracts.WebhookSubscriptionRequest? right) -> bool
+static PrismRag.Platform.Contracts.WebhookSubscriptionRequest.operator ==(PrismRag.Platform.Contracts.WebhookSubscriptionRequest? left, PrismRag.Platform.Contracts.WebhookSubscriptionRequest? right) -> bool
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Address.get -> string!
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Address.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.Deconstruct(out System.Guid Id, out string! Name, out string! Address, out System.Collections.Generic.IReadOnlyList<string!>! Events, out bool Enabled, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionDto.WebhookSubscriptionDto(System.Guid Id, string! Name, string! Address, System.Collections.Generic.IReadOnlyList<string!>! Events, bool Enabled, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Address.get -> string!
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Address.init -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Deconstruct(out string! Name, out string! Address, out System.Collections.Generic.IReadOnlyList<string!>! Events) -> void
+PrismRag.Platform.Contracts.WebhookSubscriptionRequest.WebhookSubscriptionRequest(string! Name, string! Address, System.Collections.Generic.IReadOnlyList<string!>! Events) -> void

@@ -1560,3 +1560,21 @@ override PrismRag.Knowledge.Contracts.SourceDocument.ToString() -> string!
 static PrismRag.Knowledge.Contracts.SourceDocument.operator !=(PrismRag.Knowledge.Contracts.SourceDocument? left, PrismRag.Knowledge.Contracts.SourceDocument? right) -> bool
 static PrismRag.Knowledge.Contracts.SourceDocument.operator ==(PrismRag.Knowledge.Contracts.SourceDocument? left, PrismRag.Knowledge.Contracts.SourceDocument? right) -> bool
 PrismRag.Knowledge.Contracts.DocumentIndexContext.SourceUrl.get -> System.Uri?
+PrismRag.Knowledge.Contracts.IKnowledgeBrowser
+PrismRag.Knowledge.Contracts.IKnowledgeBrowser.DatasetOfAsync(PrismRag.SharedKernel.Ids.DocumentId document, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Ids.DatasetId?>!
+PrismRag.Knowledge.Contracts.IKnowledgeBrowser.DatasetsAsync(string? search, string? cursor, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Knowledge.Contracts.KnowledgePage<PrismRag.Knowledge.Contracts.DatasetDto!>!>!
+PrismRag.Knowledge.Contracts.IKnowledgeBrowser.DocumentsAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, string? search, string? status, string? cursor, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Knowledge.Contracts.KnowledgePage<PrismRag.Knowledge.Contracts.DocumentDto!>!>>!
+PrismRag.Knowledge.Contracts.KnowledgePage<T>
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.<Clone>$() -> PrismRag.Knowledge.Contracts.KnowledgePage<T>!
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? NextCursor) -> void
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.Equals(PrismRag.Knowledge.Contracts.KnowledgePage<T>? other) -> bool
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.Items.init -> void
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.KnowledgePage(System.Collections.Generic.IReadOnlyList<T>! Items, string? NextCursor) -> void
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.NextCursor.get -> string?
+PrismRag.Knowledge.Contracts.KnowledgePage<T>.NextCursor.init -> void
+override PrismRag.Knowledge.Contracts.KnowledgePage<T>.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.KnowledgePage<T>.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.KnowledgePage<T>.ToString() -> string!
+static PrismRag.Knowledge.Contracts.KnowledgePage<T>.operator !=(PrismRag.Knowledge.Contracts.KnowledgePage<T>? left, PrismRag.Knowledge.Contracts.KnowledgePage<T>? right) -> bool
+static PrismRag.Knowledge.Contracts.KnowledgePage<T>.operator ==(PrismRag.Knowledge.Contracts.KnowledgePage<T>? left, PrismRag.Knowledge.Contracts.KnowledgePage<T>? right) -> bool

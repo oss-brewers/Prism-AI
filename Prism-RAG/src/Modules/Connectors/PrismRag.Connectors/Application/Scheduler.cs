@@ -37,7 +37,7 @@ internal sealed class SyncSchedulerOptions
 /// </summary>
 internal sealed partial class SyncScheduler(
     IServiceScopeFactory scopes,
-    ILeaseProvider leases,
+    IServiceProvider services,
     SystemScope system,
     IOptions<SyncSchedulerOptions> options,
     TimeProvider clock,
@@ -79,7 +79,9 @@ internal sealed partial class SyncScheduler(
     /// <summary>One look: schedules the due syncs and prunes, and returns the links it scheduled; none without the lease.</summary>
     public async Task<IReadOnlyList<Guid>> TickAsync(CancellationToken cancellationToken)
     {
-        var lease = await leases.TryAcquireAsync(LeaseResource, options.Value.Lease, cancellationToken).ConfigureAwait(false);
+        // The lease provider is resolved when it is first needed, so that a host without one is refused by the plugin
+        // validator, which names the first missing port, rather than when this service is made.
+        var lease = await services.GetRequiredService<ILeaseProvider>().TryAcquireAsync(LeaseResource, options.Value.Lease, cancellationToken).ConfigureAwait(false);
         if (lease is null)
         {
             return [];

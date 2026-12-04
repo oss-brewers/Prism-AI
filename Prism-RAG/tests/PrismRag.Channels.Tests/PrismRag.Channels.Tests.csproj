@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
     <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />

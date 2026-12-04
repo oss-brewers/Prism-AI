@@ -45,6 +45,7 @@ using PrismRag.Client.Generated.Api.V1.Speech;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials;
 using PrismRag.Client.Generated.Api.V1.WebSearchProviders;
+using PrismRag.Client.Generated.Api.V1.WebhookSubscriptions;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
 using System.IO;
@@ -267,6 +268,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder ToolCredentials
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The webhookSubscriptions property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.WebhookSubscriptions.WebhookSubscriptionsRequestBuilder WebhookSubscriptions
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.WebhookSubscriptions.WebhookSubscriptionsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The webSearchProviders property</summary>
         public global::PrismRag.Client.Generated.Api.V1.WebSearchProviders.WebSearchProvidersRequestBuilder WebSearchProviders

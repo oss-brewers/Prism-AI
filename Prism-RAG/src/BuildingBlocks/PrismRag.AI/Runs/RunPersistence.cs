@@ -175,6 +175,10 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
             FinishedAt = now;
             AddDomainEvent(new RunFinished(Id, WorkspaceId, Kind, DefinitionRef, status, now));
         }
+        else if (status == RunStatus.Suspended)
+        {
+            AddDomainEvent(new RunWentToSleep(Id, WorkspaceId, Kind, DefinitionRef, now));
+        }
 
         return true;
     }
@@ -188,6 +192,9 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
     }
 }
 
+/// <summary>A run suspended, to wait for input or an approval.</summary>
+internal sealed record RunWentToSleep(RunId Run, WorkspaceId Workspace, RunKind Kind, string DefinitionId, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>A run came to its end.</summary>
 internal sealed record RunFinished(RunId Run, WorkspaceId Workspace, RunKind Kind, string DefinitionId, RunStatus Status, DateTimeOffset OccurredAt) : IDomainEvent;
 
@@ -199,6 +206,11 @@ internal sealed class RunEventMapper : IIntegrationEventMapper
         if (domainEvent is RunFinished finished)
         {
             yield return OutgoingEvent.Of(new RunCompleted(finished.Run, finished.Workspace, finished.Kind, finished.DefinitionId, finished.Status), finished.Workspace);
+        }
+
+        if (domainEvent is RunWentToSleep suspended)
+        {
+            yield return OutgoingEvent.Of(new RunSuspended(suspended.Run, suspended.Workspace, suspended.Kind, suspended.DefinitionId), suspended.Workspace);
         }
     }
 }

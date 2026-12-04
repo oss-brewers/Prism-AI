@@ -61,9 +61,10 @@ public sealed class ChannelsApiHost : IAsyncLifetime
         var server = await ChannelsServer.ServerAsync();
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Plugins = ScriptedCompletions.Plugins,
+            Plugins = [.. ScriptedCompletions.Plugins, typeof(PrismRag.Plugins.Nodes.NodesPlugin).Assembly],
             Settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
             {
+                ["PrismRag:Plugins:Load:Enabled:6"] = PrismRag.Plugins.Nodes.NodesPlugin.PluginId,
                 ["PrismRag:Jobs:Queues:channels:Concurrency"] = "2",
                 ["PrismRag:Channels:Dispatch:MinimumInterval"] = "00:00:00.010",
                 ["PrismRag:Channels:Dispatch:Backoff"] = "00:00:00.010",

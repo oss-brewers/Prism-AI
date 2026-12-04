@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PrismRag.Abstractions.Messaging;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Connectors.Contracts;
@@ -211,3 +212,22 @@ public sealed record SyncRunDto(Guid Id, Guid Link, string Kind, string Status, 
 /// <param name="Kind">What was asked for.</param>
 /// <param name="Queued">Whether a job was queued; false when one waits already.</param>
 public sealed record SyncRequestedResponse(Guid Link, string Kind, bool Queued);
+
+/// <summary>
+/// A sync or rebuild of a link ended (FR-API-040: <c>sync.completed</c> when it succeeded, <c>sync.failed</c> when it
+/// failed; a run that waits for the source, or for a confirmation, is neither).
+/// </summary>
+/// <param name="Workspace">The link's workspace.</param>
+/// <param name="DataSource">The data source.</param>
+/// <param name="Link">The link.</param>
+/// <param name="Dataset">The dataset it fills.</param>
+/// <param name="Run">The run.</param>
+/// <param name="Kind"><c>sync</c> or <c>rebuild</c>.</param>
+/// <param name="Status">How it ended: <c>succeeded</c>, <c>failed</c> or <c>throttled</c>.</param>
+/// <param name="Counters">What it changed.</param>
+/// <param name="Error">Why it failed, if it did.</param>
+public sealed record SyncCompleted(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "connectors.sync_completed";
+}

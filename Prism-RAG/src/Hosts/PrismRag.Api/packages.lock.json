@@ -17,6 +17,15 @@
         "resolved": "5.6.0",
         "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
       },
+      "ModelContextProtocol.AspNetCore": {
+        "type": "Direct",
+        "requested": "[2.4.0, )",
+        "resolved": "2.4.0",
+        "contentHash": "qo04FrgNKc5obyjzqd8CTu1vofrxcbKnOFVzxQ1+b3G9SBluwRMT31NZTztegJ1QDri4Z/3jUe8UqaIc+2xmCw==",
+        "dependencies": {
+          "ModelContextProtocol": "[2.4.0]"
+        }
+      },
       "Acornima": {
         "type": "Transitive",
         "resolved": "1.9.1",
@@ -481,6 +490,7 @@
       "prismrag.connectors.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },

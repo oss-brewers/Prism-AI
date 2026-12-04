@@ -47,7 +47,8 @@ public sealed class RunTests
 
         run.Should().BeEquivalentTo(new { Status = RunStatus.Succeeded, Outputs = "[1]", StepCount = 4, FinishedAt = (DateTimeOffset?)_now.AddMinutes(2), StartedAt = (DateTimeOffset?)_now }, options => options.ExcludingMissingMembers());
         run.IsFinished.Should().BeTrue();
-        run.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<RunFinished>().Which.Status.Should().Be(RunStatus.Succeeded);
+        run.DomainEvents.OfType<RunFinished>().Should().ContainSingle().Which.Status.Should().Be(RunStatus.Succeeded);
+        run.DomainEvents.OfType<RunWentToSleep>().Should().ContainSingle("the run suspended once on its way");
     }
 
     [Theory]
@@ -78,6 +79,19 @@ public sealed class RunTests
         published.Workspace.Should().Be(run.WorkspaceId);
         published.Payload.Should().Be(new RunCompleted(run.Id, run.WorkspaceId, RunKind.Compile, "general", RunStatus.Failed));
         new RunEventMapper().Map(new OtherEvent(_now)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_run_that_suspends__publishes_that_it_waits__and_suspending_again_publishes_nothing_more()
+    {
+        var run = Run.Create(RunId.New(), Request(RunKind.Agent), interactive: true, _now);
+        run.Rest(RunStatus.Suspended, null, null, 1, _now);
+        run.Rest(RunStatus.Suspended, null, null, 1, _now.AddMinutes(1));
+
+        var published = new RunEventMapper().Map(run.DomainEvents.Should().ContainSingle().Subject).Should().ContainSingle().Subject;
+
+        published.Type.Should().Be(RunSuspended.EventType);
+        published.Payload.Should().Be(new RunSuspended(run.Id, run.WorkspaceId, RunKind.Agent, "general"));
     }
 
     [Theory]

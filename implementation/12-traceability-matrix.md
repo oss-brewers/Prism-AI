@@ -181,8 +181,8 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `ValidationFilterTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `EventStreamTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
 | FR-API-010 | 4.9, 6.12 | `ChatCompletionsEndpointTests`, `ModelsEndpointTests`, `MarkerRewriterTests`, `OpenAIClientCompatibilityTests`, `AgentCompletionAdapterTests`, `RawModelCompletionTests`, `EmbeddingsEndpointTests`, `OpenAIClientAgentCompatibilityTests` |
 | FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
-| FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests` |
-| FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests` |
+| FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests`, `SyncRunEventTests` |
+| FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests`, `McpSchemaTests` |
 | FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
 | FR-ADM-001…003, 005, 008 | 1.11, 9.2 | `SettingsTests`, `AuditLogTests`, `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `DeadLetterTests` |
 | FR-ADM-004 | 6.10 | `SandboxAdminTests` |

@@ -1,7 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Jobs;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Platform.Application;
 using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Endpoints;
 using PrismRag.Platform.Infrastructure;
@@ -44,6 +47,20 @@ public static class PlatformModule
         services.AddScoped<IOperationTracker>(provider => provider.GetRequiredService<OperationTracker>());
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<PlatformEndpointModule>();
+
+        // Outbound webhooks (WP-8.9): subscriptions, the events of other modules they deliver, and the delivery job,
+        // which posts through the guarded client the hosts register.
+        services.AddScoped<WebhookService>();
+        services.AddScoped<WebhookPublisher>();
+        services.AddJobHandler<WebhookDeliveryJob, WebhookDeliveryJobHandler>();
+        services.AddIntegrationEventHandler<IngestedDocument, DocumentIngestedWebhooks, PlatformDbContext>(DocumentIngestedWebhooks.Consumer);
+        services.AddIntegrationEventHandler<FailedDocument, DocumentFailedWebhooks, PlatformDbContext>(DocumentFailedWebhooks.Consumer);
+        services.AddIntegrationEventHandler<DeletedDataset, DatasetDeletedWebhooks, PlatformDbContext>(DatasetDeletedWebhooks.Consumer);
+        services.AddIntegrationEventHandler<EndedSync, SyncWebhooks, PlatformDbContext>(SyncWebhooks.Consumer);
+        services.AddIntegrationEventHandler<EndedRun, RunWebhooks, PlatformDbContext>(RunWebhooks.Consumer);
+        services.AddIntegrationEventHandler<SuspendedRun, RunSuspendedWebhooks, PlatformDbContext>(RunSuspendedWebhooks.Consumer);
+        services.AddIntegrationEventHandler<GivenFeedback, FeedbackWebhooks, PlatformDbContext>(FeedbackWebhooks.Consumer);
+        services.AddEndpointModule<WebhookEndpointModule>();
 
         // The code sandbox's configuration (WP-6.10).
         services.AddSingleton<SandboxAdministration>();

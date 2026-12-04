@@ -247,6 +247,23 @@ public sealed class ConversationTests
         answer.Feedback.Should().BeNull();
     }
 
+    [Fact]
+    public void Feedback_given__is_published_with_its_rating_and_comment__and_feedback_taken_back_is_not()
+    {
+        var conversation = Start();
+        Ask(conversation);
+        var answer = Answer(conversation);
+        conversation.TakeDomainEvents();
+        var now = new DateTimeOffset(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
+
+        conversation.SetFeedback(answer.Id, new MessageFeedback(-1, " Out of date "), now);
+        conversation.SetFeedback(answer.Id, null, now);
+        var published = new PrismRag.Conversations.Infrastructure.ConversationsEventMapper().Map(conversation.DomainEvents.Should().ContainSingle().Subject).Should().ContainSingle().Subject;
+
+        published.Type.Should().Be(MessageFeedbackGiven.EventType);
+        published.Payload.Should().Be(new MessageFeedbackGiven(conversation.WorkspaceId, conversation.AssistantId, conversation.Id, answer.Id, conversation.OwnerUserId, -1, "Out of date"));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]

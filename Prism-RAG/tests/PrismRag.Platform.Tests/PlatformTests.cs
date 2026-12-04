@@ -62,7 +62,7 @@ internal sealed class PlatformHarness : IAsyncDisposable
 
     public static async Task<PlatformHarness> CreateAsync(PostgresFixture server) => ForDatabase(await MigratedDatabaseAsync(server));
 
-    public static PlatformHarness ForDatabase(string database)
+    public static PlatformHarness ForDatabase(string database, Action<IServiceCollection>? configure = null)
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero));
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:prismrag"] = database }).Build();
@@ -74,6 +74,7 @@ internal sealed class PlatformHarness : IAsyncDisposable
         services.AddPlatformModule();
         services.AddSetting(Limit);
         services.AddSetting(PlatformOnly);
+        configure?.Invoke(services);
         return new PlatformHarness(database, services.BuildServiceProvider(), time);
     }
 

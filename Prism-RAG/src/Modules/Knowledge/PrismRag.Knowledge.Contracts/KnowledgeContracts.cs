@@ -1078,3 +1078,26 @@ public interface IPipelineVersionDirectory
     /// <summary>Whether the version exists, is published, and is of a pipeline the caller may read.</summary>
     Task<bool> SelectableAsync(Guid versionId, CancellationToken cancellationToken);
 }
+
+/// <summary>A page of a listing, and the cursor of the next one; none on the last page.</summary>
+/// <param name="Items">The items.</param>
+/// <param name="NextCursor">The cursor of the next page.</param>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record KnowledgePage<T>(IReadOnlyList<T> Items, string? NextCursor);
+
+/// <summary>
+/// The datasets and documents the caller may read, a page at a time, for those outside the module that list them: the
+/// MCP server's tools (WP-8.8). Every listing is confined to the current workspace and to what the caller may read; a
+/// dataset or document the caller may not read is answered as one that does not exist.
+/// </summary>
+public interface IKnowledgeBrowser
+{
+    /// <summary>The datasets the caller may read whose names contain <paramref name="search"/>, newest first.</summary>
+    Task<KnowledgePage<DatasetDto>> DatasetsAsync(string? search, string? cursor, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The documents of a dataset the caller may read, newest first, with their status; not found for one the caller may not read.</summary>
+    Task<Result<KnowledgePage<DocumentDto>>> DocumentsAsync(DatasetId dataset, string? search, string? status, string? cursor, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The dataset of a document the caller may read, or null.</summary>
+    Task<DatasetId?> DatasetOfAsync(DocumentId document, CancellationToken cancellationToken);
+}

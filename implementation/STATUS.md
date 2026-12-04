@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 7 | 0 | 0 | 4 |
+| 8 — Reach | R4 | 11 | 0 | 9 | 0 | 0 | 2 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **89** | **0** | **1** | **23** |
+| **Total** |  | **131** | **18** | **91** | **0** | **1** | **21** |
 <!-- summary:end -->
 
 ## Work packages
@@ -197,8 +197,8 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8.5 | Data-source UI and CLI | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.5 commits on master; the data source pages, `prismrag source`, journey J5 (exit criterion 1); see the record |
 | 8.6 | Channel framework and conformance kit | L | 6.4 | In review | 2026-12-04 |  | Complete; waits for WP-6.4. The WP-8.6 commits on master; the Channels module, `TCK-CHANNEL` and the channel pages; see the record |
 | 8.7 | Channel adapters | XL | 8.6 | In review | 2026-12-04 |  | Complete; waits for WP-8.6. The WP-8.7 commit on master; seven channel plugins, each through `TCK-CHANNEL`; see the record |
-| 8.8 | MCP server | M | 5.10 | Not started |  |  |  |
-| 8.9 | External retrieval API and outbound webhooks | L | 5.10 | Not started |  |  |  |
+| 8.8 | MCP server | M | 5.10 | In review | 2026-12-04 |  | Complete; waits for WP-5.10. The WP-8.8 and WP-8.9 commit on master; `/mcp` with the five tools; see the record |
+| 8.9 | External retrieval API and outbound webhooks | L | 5.10 | In review | 2026-12-04 |  | Complete; waits for WP-5.10. The WP-8.8 and WP-8.9 commit on master; `/api/v1/external/retrieval` and the webhook subscriptions; see the record |
 | 8.10 | Additional nodes: Execute SQL, document generator, data and list operations, scheduled trigger | L | 6.5 | Not started |  |  |  |
 | 8.11 | R4 release checks and standard-profile completion | M | Phases 7 and 8 | Not started |  |  |  |
 
@@ -1170,6 +1170,41 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-8.8 — MCP server
+
+**State on 2026-12-04:** complete; waits for WP-5.10. `/mcp` serves five tools over stateless Streamable HTTP to any MCP client with an API key of scope `datasets:read`: the datasets and documents the caller may read, a page at a time; passages that answer a question, ranked, with their sources; a document's chunks in reading order, by id or by range, with neighbours; and the documents whose metadata matches. Each tool runs in the request that called it, under the same authentication, workspace and permission filter as a REST route; a dataset or document the caller may not read is answered as one that does not exist, and an error the client can act on says what is wrong with each value.
+
+| Delivered | Where |
+|---|---|
+| `McpServer` (registration, `/mcp`, `PrismRag:Mcp:Enabled`), `McpTools` | `src/Hosts/PrismRag.Api/Mcp` |
+| `IKnowledgeBrowser`, `KnowledgePage<T>`; `KnowledgeBrowser` | `src/Modules/Knowledge` |
+| The guide's MCP section; design 04 §9; the plan; the traceability matrix | `docs/guide`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `McpServerTests` (Component, the official client): 6 pass; `McpIsolationTests` (Security): 1 passes; `McpSchemaTests` (Unit, against `Mcp/tools.snapshot.json`): 1 passes |
+| `verify`, the unit tier | `verify` passes. The unit tier: 4,264 of 4,264 .NET tests, the web client 343 of 343, the TypeScript client 15 of 15 |
+
+### WP-8.9 — External retrieval API and outbound webhooks
+
+**State on 2026-12-04:** complete; waits for WP-5.10. `POST /api/v1/external/retrieval` answers the knowledge-retrieval contract third-party LLM application platforms call: a dataset as the knowledge id, a query, top-k, a score threshold and metadata conditions with the contract's operators, answered with scored records (the passage, its score, its document's name and metadata), and errors as `{ error_code, error_msg }`. A workspace's owners and admins subscribe `https` addresses to the events of product 05 §8; each event becomes a delivery to every enabled subscription that chose it, posted by the `webhooks` queue with a timestamped HMAC-SHA256 signature under a secret shown once, tried again on 5xx, 408, 429 or no answer with a doubling wait for 24 hours, listed with its attempts, and delivered again on request. The Connectors module now publishes the end of a sync, the Conversations module feedback given, and the runtime a run that suspends.
+
+| Delivered | Where |
+|---|---|
+| `ExternalRetrievalEndpoints`, `ExternalErrorFilter` | `src/Hosts/PrismRag.Api/ExternalRetrieval` |
+| `WebhookSubscription`, `WebhookDelivery`; `WebhookService`, `WebhookPublisher`, the seven event consumers, `WebhookDeliveryJob` and its handler; `WebhookEndpointModule`; the tables (migration `Webhooks`, under workspace row-level security) | `src/Modules/Platform`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Platform` |
+| `WebhookEventTypes`, the requests and answers | `src/Modules/Platform/PrismRag.Platform.Contracts` |
+| `SyncCompleted` (`SyncRun.Ended`, `ConnectorsEventMapper`); `MessageFeedbackGiven`; `RunSuspended` | `src/Modules/Connectors`, `src/Modules/Conversations`, `src/BuildingBlocks/PrismRag.AI/Runs` |
+| The `webhooks` queue in the worker and both deployments; the OpenAPI description and both clients | `src/Hosts/PrismRag.Worker`, `deploy/compose`, `openapi`, `src/Clients` |
+| The guide's external retrieval and webhook sections; design 02 and 04; the plan; the traceability matrix | `docs/guide`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ExternalRetrievalTests` (Component): 4 pass; `WebhookSubscriptionTests` (Component, a local receiver and a fake clock): 4 pass; `WebhookEventCoverageTests` (Component): 1 passes; `SyncRunEventTests` and the new cases of `ConversationTests` and `RunUnitTests` (Unit): 3 pass |
+| `verify`, the unit tier | `verify` passes. The unit tier: 4,264 of 4,264 .NET tests, the web client 343 of 343, the TypeScript client 15 of 15 |
+
+**Found by the gate of `6486516`.** `SkeletonHostTests` expected a host without plugins to be refused for its first missing port, the search index, and was refused for the lease provider: the connector scheduler (WP-8.2) and the channel runtime (WP-8.6) took the lease provider in their constructors, so the host failed when it made them, before the plugin validator could name the port. Both now resolve it when they first need it. The same gate found the Channels module under its thresholds (line 90.2 % of 95, branch 77.7 % of 90): `ChannelEdgeTests` now covers an agent answering a channel in one session, an apology for an assistant or agent that cannot answer, a disabled channel's message left, a channel whose plugin is gone, refused changes, the runtime's role, and a connection another host holds or the platform refuses; with a domain case, the module's own tests reach line 96.6 % and branch 91.2 %. Its other failures were tests that timed out while other builds ran, and pass on their own (`JourneyJ5Tests` among them).
 
 ### WP-8.7 — Channel adapters
 
@@ -3249,3 +3284,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-04 | 8.7 | Teams answers to the activity's service address | Answers go to the service address of the settings, the global one by default | `SendAsync` is given the conversation alone, and the worker that answers is not the process that received the activity |
 | 2026-12-04 | 8.7 | `TCK-CHANNEL` asks every platform for an unaddressed message | A fixture may give none, and the kit checks the addressed message alone | WhatsApp has no conversation in which a message is not addressed to the assistant |
 | 2026-12-04 | 8.7 | Optional adapters (Feishu/Lark, DingTalk, WeCom, LINE, QQ Bot) | Not built | P3; a plugin can add any of them |
+| 2026-12-04 | 8.8 | MCP server, session per client | Stateless Streamable HTTP | Each tool runs in the request that called it, under that request's key, workspace and permission filter; a session could carry one caller's scope into another's calls |
+| 2026-12-04 | 8.8 | Thin wrappers over module contracts | A new Knowledge contract, `IKnowledgeBrowser`, for the dataset and document listings | The listings were queries internal to the Knowledge module, which the API host may not call |
+| 2026-12-04 | 8.8 | `McpServerOptions` with allowed scopes and rate limits | `PrismRag:Mcp:Enabled`; the scope is `datasets:read`, fixed; the API's own rate limits apply | Every tool reads datasets; a separate limit has nothing to add to the host's |
+| 2026-12-04 | 8.9 | Webhook events from existing integration events | `SyncCompleted` (Connectors), `MessageFeedbackGiven` (Conversations) and `RunSuspended` (AI runtime) are added | No module published them; `run.failed` and `run.completed` come from `RunCompleted` by status, and `compilation.completed` of product 05 §8 is not delivered, no such event existing |
+| 2026-12-04 | 8.9 | Platform consumes the modules' integration events | It reads each by its type name into a record of its own; `WebhookEventCoverageTests` writes each module's contract event through the outbox's JSON and reads it back as Platform's record | Platform is a shared module that every module references, so it may reference none of theirs without a cycle in the module graph |
+| 2026-12-04 | 8.9 | WireMock | A local Kestrel receiver | No new package; the receiver checks what was posted the same way |
+| 2026-12-04 | 8.9 | Retry on 5xx | Also 408, 429 and no answer; any other answer fails at once | Those are the answers that may succeed when tried again |
+| 2026-12-04 | 8.9 | External retrieval auth errors in the contract's shape | A missing key is refused by authentication (`401`, the API's problem document) before the route; a refused scope (`1002`), a knowledge id not found (`2001`) and a request not valid (`1003`) are in the contract's shape | Authentication runs before the route's filters |

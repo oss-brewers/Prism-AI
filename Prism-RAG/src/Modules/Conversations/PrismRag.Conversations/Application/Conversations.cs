@@ -168,7 +168,7 @@ internal sealed class DeleteExchangeHandler(ConversationsDbContext context, IWor
     }
 }
 
-internal sealed class SetMessageFeedbackHandler(ConversationsDbContext context, IWorkspaceContext workspace) : ICommandHandler<SetMessageFeedbackCommand, MessageDto>
+internal sealed class SetMessageFeedbackHandler(ConversationsDbContext context, IWorkspaceContext workspace, TimeProvider timeProvider) : ICommandHandler<SetMessageFeedbackCommand, MessageDto>
 {
     public async Task<Result<MessageDto>> HandleAsync(SetMessageFeedbackCommand command, CancellationToken cancellationToken)
     {
@@ -177,7 +177,7 @@ internal sealed class SetMessageFeedbackHandler(ConversationsDbContext context, 
             return Conversations.NotFound;
         }
 
-        var set = conversation.SetFeedback(command.Message, command.Feedback);
+        var set = conversation.SetFeedback(command.Message, command.Feedback, timeProvider.GetUtcNow());
         if (set.IsFailure)
         {
             return set.Error;

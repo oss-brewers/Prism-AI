@@ -1,0 +1,224 @@
+[
+  {
+    "name": "list_datasets",
+    "description": "The datasets you may read, newest first, a page at a time.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Part of a dataset\u0027s name to look for.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "cursor": {
+          "description": "The cursor of the next page, from the last answer.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "limit": {
+          "description": "How many datasets, 1 to 100.",
+          "type": "integer",
+          "default": 20
+        }
+      }
+    }
+  },
+  {
+    "name": "list_documents",
+    "description": "The documents of a dataset, newest first, with their status, a page at a time.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "datasetId": {
+          "description": "The dataset\u0027s id.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Part of a document\u0027s name to look for.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "status": {
+          "description": "Only documents of this status: pending, queued, running, succeeded, failed or cancelled.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "cursor": {
+          "description": "The cursor of the next page, from the last answer.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "limit": {
+          "description": "How many documents, 1 to 100.",
+          "type": "integer",
+          "default": 20
+        }
+      },
+      "required": ["datasetId"]
+    }
+  },
+  {
+    "name": "read_chunks",
+    "description": "Chunks of a document in reading order: those named, or a range from a position, with neighbours on each side.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "description": "The document\u0027s id.",
+          "type": "string"
+        },
+        "chunkIds": {
+          "description": "The ids of the chunks to read; when none are named, the range from offset is read.",
+          "type": ["array", "null"],
+          "items": {
+            "type": ["string", "null"]
+          },
+          "default": null
+        },
+        "offset": {
+          "description": "The position in reading order the range starts at, from 0.",
+          "type": "integer",
+          "default": 0
+        },
+        "count": {
+          "description": "How many chunks the range holds, 1 to 50.",
+          "type": "integer",
+          "default": 10
+        },
+        "neighbours": {
+          "description": "How many chunks to add on each side of each, 0 to 5.",
+          "type": "integer",
+          "default": 0
+        }
+      },
+      "required": ["documentId"]
+    }
+  },
+  {
+    "name": "retrieve",
+    "description": "The passages of the datasets that best answer a question, best first, each with its document, pages and score.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "description": "The question.",
+          "type": "string"
+        },
+        "datasetIds": {
+          "description": "The ids of the datasets to search.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "documentIds": {
+          "description": "Only these documents of the datasets.",
+          "type": ["array", "null"],
+          "items": {
+            "type": ["string", "null"]
+          },
+          "default": null
+        },
+        "topN": {
+          "description": "How many passages, 1 to 50.",
+          "type": "integer",
+          "default": 8
+        },
+        "similarityThreshold": {
+          "description": "The least similarity a passage has, from 0 to 1.",
+          "type": ["number", "null"],
+          "default": null
+        },
+        "keywordWeight": {
+          "description": "How much the keywords weigh against the meaning, from 0 to 1.",
+          "type": ["number", "null"],
+          "default": null
+        },
+        "rerankModel": {
+          "description": "The rerank model, as provider instance and model, when the passages are reranked.",
+          "type": ["string", "null"],
+          "default": null
+        },
+        "metadataConditions": {
+          "description": "Conditions on the documents\u0027 metadata that the passages\u0027 documents meet.",
+          "type": ["array", "null"],
+          "items": {
+            "type": ["object", "null"],
+            "properties": {
+              "key": {
+                "description": "The metadata field.",
+                "type": ["string", "null"]
+              },
+              "operator": {
+                "description": "The operator: =, \u2260, contains, not contains, starts with, ends with, in, not in, \u003E, \u2265, \u003C, \u2264, is empty or is not empty.",
+                "type": ["string", "null"]
+              },
+              "value": {
+                "default": null
+              }
+            },
+            "required": ["key", "operator"]
+          },
+          "default": null
+        },
+        "metadataLogic": {
+          "description": "How the metadata conditions combine: and or or.",
+          "type": "string",
+          "default": "and"
+        },
+        "crossLanguages": {
+          "description": "Languages the question is also searched in, such as English or German.",
+          "type": ["array", "null"],
+          "items": {
+            "type": ["string", "null"]
+          },
+          "default": null
+        }
+      },
+      "required": ["question", "datasetIds"]
+    }
+  },
+  {
+    "name": "search_metadata",
+    "description": "The documents of the datasets whose metadata meets the conditions, with how many of their chunks do.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "datasetIds": {
+          "description": "The ids of the datasets to search.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conditions": {
+          "description": "The conditions on the documents\u0027 metadata.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "description": "The metadata field.",
+                "type": "string"
+              },
+              "operator": {
+                "description": "The operator: =, \u2260, contains, not contains, starts with, ends with, in, not in, \u003E, \u2265, \u003C, \u2264, is empty or is not empty.",
+                "type": "string"
+              },
+              "value": {
+                "default": null
+              }
+            },
+            "required": ["key", "operator"]
+          }
+        },
+        "logic": {
+          "description": "How the conditions combine: and or or.",
+          "type": "string",
+          "default": "and"
+        }
+      },
+      "required": ["datasetIds", "conditions"]
+    }
+  }
+]

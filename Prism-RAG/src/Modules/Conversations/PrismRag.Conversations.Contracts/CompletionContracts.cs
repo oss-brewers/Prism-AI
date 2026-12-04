@@ -280,6 +280,20 @@ public sealed record MessageCompleted(WorkspaceId Workspace, AssistantId Assista
     public static string EventType => "conversations.message_completed";
 }
 
+/// <summary>Feedback was given on an answer: a rating of 1 or -1, and a comment if any (FR-API-040, <c>message.feedback</c>).</summary>
+/// <param name="Workspace">The conversation's workspace.</param>
+/// <param name="Assistant">The assistant that answered.</param>
+/// <param name="Conversation">The conversation.</param>
+/// <param name="Message">The answer.</param>
+/// <param name="User">Whose conversation it is.</param>
+/// <param name="Rating">1 for helpful, -1 for not.</param>
+/// <param name="Comment">The comment, if any.</param>
+public sealed record MessageFeedbackGiven(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, int Rating, string? Comment) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "conversations.message_feedback";
+}
+
 /// <summary>A file attached to a conversation of an assistant (FR-CHAT-013).</summary>
 /// <param name="Id">Its id, which a question names in <c>attachments</c>.</param>
 /// <param name="Name">Its file name.</param>

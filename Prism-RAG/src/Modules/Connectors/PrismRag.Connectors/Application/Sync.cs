@@ -319,6 +319,8 @@ internal sealed partial class SyncJobHandler(
             link.LastSyncAt = now;
         }
 
+        run.Ended(link, now);
+
         await context.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
         LogFinished(logger, link.Id, status, counters.Added, counters.Updated, counters.Removed, counters.Skipped, counters.Failed);
         return JobOutcome.Completed;

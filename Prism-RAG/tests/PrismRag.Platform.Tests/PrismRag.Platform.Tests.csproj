@@ -1,17 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Platform module: settings, the audit log and operations, on PostgreSQL in a container. -->
+  <!-- The Platform module: settings, the audit log, operations and outbound webhooks, on PostgreSQL in a container. -->
 
   <PropertyGroup>
     <DefaultTestCategory>Component</DefaultTestCategory>
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion.Contracts/PrismRag.Ingestion.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Connectors/PrismRag.Connectors.Contracts/PrismRag.Connectors.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Conversations/PrismRag.Conversations.Contracts/PrismRag.Conversations.Contracts.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/PrismRag.Infrastructure.Migrations.Postgres.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
   </ItemGroup>

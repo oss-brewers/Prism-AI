@@ -76,6 +76,7 @@ public static class KnowledgeModule
         }).RemoveAllResilienceHandlers();
 
         services.AddScoped<IDatasetCatalog, DatasetCatalog>();
+        services.AddScoped<IKnowledgeBrowser, KnowledgeBrowser>();
         services.AddScoped<TagSetService>();
         services.TryAddScoped<IDatasetRowQueries, DatasetRowQueries>();
         services.AddScoped<ResumableUploadService>();

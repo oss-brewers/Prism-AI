@@ -131,6 +131,7 @@ internal sealed class SyncRunConfiguration : IEntityTypeConfiguration<SyncRun>
     {
         builder.ToTable("sync_runs");
         builder.HasKey(run => run.Id);
+        builder.Ignore(run => run.DomainEvents);
         builder.Property(run => run.Id).ValueGeneratedNever();
         builder.Property(run => run.Kind).HasMaxLength(16);
         builder.Property(run => run.JobId).HasMaxLength(200);

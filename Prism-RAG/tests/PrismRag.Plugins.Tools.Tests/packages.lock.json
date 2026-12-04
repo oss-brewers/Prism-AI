@@ -1663,6 +1663,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
+          "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents": "[0.1.0, )",
           "PrismRag.Channels": "[0.1.0, )",
@@ -1778,6 +1779,7 @@
       "prismrag.connectors.contracts": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },

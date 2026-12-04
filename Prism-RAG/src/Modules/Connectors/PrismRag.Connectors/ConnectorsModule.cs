@@ -6,6 +6,7 @@ using PrismRag.Connectors.Endpoints;
 using PrismRag.Connectors.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
+using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 
 namespace PrismRag.Connectors;
@@ -23,6 +24,7 @@ public static class ConnectorsModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<ConnectorsDbContext>();
+        services.AddSingleton<IIntegrationEventMapper, ConnectorsEventMapper>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<ConnectorCatalog>();
         services.AddScoped<DataSourceCredentials>();

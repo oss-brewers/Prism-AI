@@ -17,10 +17,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The security suites build the host as production does. -->
+    <InternalsVisibleTo Include="PrismRag.Api.Tests" />
     <InternalsVisibleTo Include="PrismRag.Security.Tests" />
     <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
   </ItemGroup>

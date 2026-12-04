@@ -171,3 +171,14 @@ public sealed record RunCompleted(RunId Run, WorkspaceId Workspace, RunKind Kind
     /// <inheritdoc />
     public static string EventType => "ai.run_completed";
 }
+
+/// <summary>A run suspended: it waits for input or an approval (FR-API-040, <c>run.suspended</c>). Published through the outbox.</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Workspace">Its workspace.</param>
+/// <param name="Kind">Its kind.</param>
+/// <param name="DefinitionId">The definition it runs.</param>
+public sealed record RunSuspended(RunId Run, WorkspaceId Workspace, RunKind Kind, string DefinitionId) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "ai.run_suspended";
+}

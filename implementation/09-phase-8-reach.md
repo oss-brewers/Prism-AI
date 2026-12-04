@@ -254,21 +254,22 @@ A platform's secrets are fields of its schema with the format `secret`. The Chan
 
 **Requirements:** FR-API-020; design 04 §9 · **Size:** M
 
-**Code** — `PrismRag.Api/Mcp`
+**Code** — `PrismRag.Api/Mcp`, and `IKnowledgeBrowser` in the Knowledge contracts
 
 | Type | Responsibility |
 |---|---|
-| MCP endpoint at `/mcp` | Streamable HTTP transport through the official server package; API-key authentication; workspace scope |
-| `ListDatasetsTool`, `ListDocumentsTool`, `RetrieveTool`, `ReadChunksTool`, `SearchMetadataTool` | Thin wrappers over module contracts with input schemas of product document 05 §6; permission checks through the same policies as REST |
-| `McpServerOptions` | Enable switch, allowed scopes, rate limits |
+| MCP endpoint at `/mcp` | Streamable HTTP through the official server package, stateless, so that each tool runs in the request that called it; API-key authentication; workspace scope; the key scope `datasets:read` |
+| `McpTools`: `list_datasets`, `list_documents`, `retrieve`, `read_chunks`, `search_metadata` | Thin wrappers over module contracts (`IKnowledgeBrowser`, `IRetrievalService`, `IChunkReader`, `IChunkStore`, `IDatasetCatalog`) with the input schemas of product document 05 §6; a dataset or document the caller may not read is answered as one that does not exist |
+| `IKnowledgeBrowser` (Knowledge) | The datasets and documents the caller may read, a page at a time, and the dataset of a document |
+| `McpServerSettings` | `PrismRag:Mcp:Enabled` (on by default); the API's own rate limits apply |
 
 **Tests** — `PrismRag.Api.Tests/Mcp`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `McpServerTests` | Component (official MCP client) | initialise and list tools · `retrieve` returns ranked chunks with references · `read_chunks` in reading order with neighbours · unauthenticated rejected · key without scope rejected |
+| `McpServerTests` | Component (official MCP client) | initialise and list tools · datasets and documents listed with their status, a status or id that is not valid an error · `retrieve` returns ranked chunks with references · `read_chunks` in reading order with neighbours, by id and by range · conditions that are not valid an error · unauthenticated rejected · key without scope rejected |
 | `McpIsolationTests` | Security | tools never return another workspace's data; foreign ids behave as not found |
-| `McpSchemaTests` | Unit | tool input schemas match the published contract (snapshot) |
+| `McpSchemaTests` | Unit | tool input schemas match the published contract (snapshot `Mcp/tools.snapshot.json`) |
 
 **Coverage:** default thresholds · **Verify:** `test-component`, `test-security`
 
@@ -284,20 +285,22 @@ A platform's secrets are fields of its schema with the format `secret`. The Chan
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Api/ExternalRetrieval` | `POST /api/v1/external/retrieval`, health probe | Request (knowledge id, query, top-k, score threshold, metadata conditions) → scored records in the contract used by third-party LLM application platforms; API-key auth; maps to `IRetrievalService` |
-| `PrismRag.Platform` | `WebhookSubscription` (aggregate) → `Delivery` | Event types, target URL (SSRF-guarded), secret; signed deliveries (HMAC-SHA256 with timestamp); exponential backoff for 24 hours; delivery log; redeliver |
-| | `WebhookDispatchJobHandler` | Consumes integration events (`DocumentIngested`, `DocumentIngestionFailed`, `SyncCompleted`, `RunCompleted`, `RunFailed`, `RunSuspended`, `MessageFeedbackGiven`, …) and enqueues deliveries |
+| `PrismRag.Api/ExternalRetrieval` | `POST /api/v1/external/retrieval`, `GET …/health` | Request (knowledge id, query, top-k, score threshold, metadata conditions) → scored records in the contract used by third-party LLM application platforms; API key with `datasets:read`; errors as `{ error_code, error_msg }`; maps to `IRetrievalService` |
+| `PrismRag.Platform` | `WebhookSubscription` → `WebhookDelivery` | Event types, target URL (`https`, not on a private network; the guarded client at delivery), secret in the secret store shown once; signed deliveries (HMAC-SHA256 with timestamp); exponential backoff for 24 hours; delivery log; redeliver |
+| | `WebhookPublisher`, the event consumers, `WebhookDeliveryJobHandler` (queue `webhooks`) | Consume integration events (`DocumentIngested`, `DocumentIngestionFailed`, `DatasetDeleted`, `SyncCompleted`, `RunCompleted`, `RunSuspended`, `MessageFeedbackGiven`) and enqueue deliveries; post them |
+| Connectors, Conversations, AI runtime | `SyncCompleted`, `MessageFeedbackGiven`, `RunSuspended` | The integration events the webhooks need that did not exist |
 | Endpoints | `/webhook-subscriptions` CRUD, `…/deliveries`, `…/deliveries/{id}:redeliver` |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ExternalRetrievalTests` | Component | contract request and response shapes (snapshot) · score threshold and top-k honoured · metadata conditions applied · auth errors in the expected shape |
-| `WebhookSubscriptionTests` | Component (WireMock, fake time) | delivery signed and verifiable · 5xx retried with backoff · gives up after 24 h and marks failed · redeliver · private target URL rejected · secret masked |
+| `ExternalRetrievalTests` (`PrismRag.Api.Tests`) | Component | contract request and response shapes · score threshold and top-k honoured · metadata conditions read or refused · errors in the expected shape |
+| `WebhookSubscriptionTests` (`PrismRag.Platform.Tests`) | Component (a local receiver, fake time) | delivery signed and verifiable · 5xx retried with backoff · gives up after 24 h and marks failed · another answer fails at once · redeliver · private target URL rejected · secret shown once |
 | `WebhookEventCoverageTests` | Component | each listed event type produces a delivery with the documented payload |
+| `SyncRunEventTests`, the feedback and suspension cases of `ConversationTests` and `RunUnitTests` | Unit | the new integration events |
 
-**Coverage:** core thresholds for Platform types · **Verify:** `test-component`
+**Coverage:** core thresholds for Platform types
 
 ---
 

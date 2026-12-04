@@ -64,6 +64,10 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
     public DbSet<Operation> Operations => Set<Operation>();
 
     public DbSet<AuditEventRow> AuditEvents => Set<AuditEventRow>();
+
+    public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
+
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 }
 
 [EntityConfigurationFor(typeof(PlatformDbContext))]
@@ -110,6 +114,37 @@ internal sealed class OperationConfiguration : IEntityTypeConfiguration<Operatio
 }
 
 [EntityConfigurationFor(typeof(PlatformDbContext))]
+internal sealed class WebhookSubscriptionConfiguration : IEntityTypeConfiguration<WebhookSubscription>
+{
+    public void Configure(EntityTypeBuilder<WebhookSubscription> builder)
+    {
+        builder.ToTable("webhook_subscriptions");
+        builder.HasKey(subscription => subscription.Id);
+        builder.Property(subscription => subscription.Id).ValueGeneratedNever();
+        builder.Property(subscription => subscription.Name).HasMaxLength(WebhookSubscription.MaximumNameLength);
+        builder.Property(subscription => subscription.Url).HasMaxLength(WebhookSubscription.MaximumUrlLength);
+        builder.Property(subscription => subscription.SecretRef).HasMaxLength(500);
+        builder.HasIndex(subscription => subscription.WorkspaceId);
+    }
+}
+
+internal sealed class WebhookDeliveryConfiguration : IEntityTypeConfiguration<WebhookDelivery>
+{
+    public void Configure(EntityTypeBuilder<WebhookDelivery> builder)
+    {
+        builder.ToTable("webhook_deliveries");
+        builder.HasKey(delivery => delivery.Id);
+        builder.Property(delivery => delivery.Id).ValueGeneratedNever();
+        builder.Property(delivery => delivery.EventId).HasMaxLength(200);
+        builder.Property(delivery => delivery.EventType).HasMaxLength(64);
+        builder.Property(delivery => delivery.Body).HasColumnType("jsonb");
+        builder.Property(delivery => delivery.Status).HasMaxLength(16);
+        builder.Property(delivery => delivery.LastError).HasMaxLength(1000);
+        builder.HasIndex(delivery => new { delivery.SubscriptionId, delivery.CreatedAt });
+        builder.HasOne<WebhookSubscription>().WithMany().HasForeignKey(delivery => delivery.SubscriptionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEventRow>
 {
     public void Configure(EntityTypeBuilder<AuditEventRow> builder)

@@ -284,3 +284,32 @@ override PrismRag.Connectors.Contracts.DatasetLinkRequest.GetHashCode() -> int
 override PrismRag.Connectors.Contracts.DatasetLinkRequest.ToString() -> string!
 static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator !=(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
 static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator ==(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
+PrismRag.Connectors.Contracts.SyncCompleted
+PrismRag.Connectors.Contracts.SyncCompleted.<Clone>$() -> PrismRag.Connectors.Contracts.SyncCompleted!
+PrismRag.Connectors.Contracts.SyncCompleted.Counters.get -> PrismRag.Connectors.Contracts.SyncCounters!
+PrismRag.Connectors.Contracts.SyncCompleted.Counters.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.DataSource.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.DataSource.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Dataset.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Connectors.Contracts.SyncCompleted.Dataset.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out System.Guid DataSource, out System.Guid Link, out PrismRag.SharedKernel.Ids.DatasetId Dataset, out System.Guid Run, out string! Kind, out string! Status, out PrismRag.Connectors.Contracts.SyncCounters! Counters, out string? Error) -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Equals(PrismRag.Connectors.Contracts.SyncCompleted? other) -> bool
+PrismRag.Connectors.Contracts.SyncCompleted.Error.get -> string?
+PrismRag.Connectors.Contracts.SyncCompleted.Error.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Kind.get -> string!
+PrismRag.Connectors.Contracts.SyncCompleted.Kind.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Link.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.Link.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Run.get -> System.Guid
+PrismRag.Connectors.Contracts.SyncCompleted.Run.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Status.get -> string!
+PrismRag.Connectors.Contracts.SyncCompleted.Status.init -> void
+PrismRag.Connectors.Contracts.SyncCompleted.SyncCompleted(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, System.Guid DataSource, System.Guid Link, PrismRag.SharedKernel.Ids.DatasetId Dataset, System.Guid Run, string! Kind, string! Status, PrismRag.Connectors.Contracts.SyncCounters! Counters, string? Error) -> void
+PrismRag.Connectors.Contracts.SyncCompleted.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Connectors.Contracts.SyncCompleted.Workspace.init -> void
+override PrismRag.Connectors.Contracts.SyncCompleted.Equals(object? obj) -> bool
+override PrismRag.Connectors.Contracts.SyncCompleted.GetHashCode() -> int
+override PrismRag.Connectors.Contracts.SyncCompleted.ToString() -> string!
+static PrismRag.Connectors.Contracts.SyncCompleted.EventType.get -> string!
+static PrismRag.Connectors.Contracts.SyncCompleted.operator !=(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
+static PrismRag.Connectors.Contracts.SyncCompleted.operator ==(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool

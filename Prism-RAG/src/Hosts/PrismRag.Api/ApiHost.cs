@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.OpenApi;
 using PrismRag.Agents;
+using PrismRag.Api.ExternalRetrieval;
+using PrismRag.Api.Mcp;
 using PrismRag.Api.OpenAICompat;
 using PrismRag.Channels;
 using PrismRag.Compilation;
@@ -53,6 +55,7 @@ internal static partial class ApiHost
         builder.Services.AddMemoryModule(builder.Configuration);
         builder.Services.AddConnectorsModule(builder.Configuration);
         builder.Services.AddChannelsModule(builder.Configuration);
+        builder.Services.AddPrismRagMcpServer(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.
@@ -115,6 +118,8 @@ internal static partial class ApiHost
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapPrismRagEndpoints();
         app.MapOpenAICompat();
+        app.MapPrismRagMcp(app.Configuration);
+        app.MapExternalRetrieval();
 
         // In a published build the host also serves the web client. Client-side routes are handled by the
         // web client, so any path that is not a file and not under the API returns its entry page.

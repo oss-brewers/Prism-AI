@@ -158,6 +158,10 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
         changed.GetProperty("settings").ToString().Should().Be("""{"workspaceName":"B"}""");
         System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.EnumerateObject().Select(field => (field.Name, field.Value.GetString()))
             .Should().BeEquivalentTo([("token", (string?)"second-token"), ("signing", (string?)"first-signing")]);
+        var (_, single) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/channels/{id}", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, secret = "one-value", settings = new { workspaceName = "C" } });
+        await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
+        single.GetProperty("hasSecret").GetBoolean().Should().BeTrue();
+        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.GetProperty("secret").GetString().Should().Be("one-value", "a single secret joins the fields kept");
     }
 
     [Fact]
@@ -342,5 +346,22 @@ public sealed class ChannelDomainTests
         ((ValidationError)other.Error).Errors.Keys.Should().Equal("pluginId");
         (channel.GroupMode, channel.Enabled, channel.Runtime.State, channel.Settings.ValueKind).Should().Be(("mention", false, "idle", JsonValueKind.Object));
         channel.ToDto().HasSecret.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_request_without_its_fields__is_refused_for_each__and_a_secret_setting_that_is_empty_is_dropped()
+    {
+        var empty = Channel.Create(IdFactory.System.NewGuid(), WorkspaceId.New(), UserId.New(), new ChannelRequest(null!, null!, null!, null!), _now);
+        var channel = Channel.Create(IdFactory.System.NewGuid(), WorkspaceId.New(), UserId.New(), new ChannelRequest("Support", "fake", "assistant", AssistantId.New().ToString()) { Settings = JsonSerializer.SerializeToElement(new { team = "a", token = "", signing = 5, keep = "b" }) }, _now).Value;
+
+        var taken = channel.TakeSecrets(["token", "signing"]);
+        var noPlugin = channel.Replace(new ChannelRequest("Support", null!, "assistant", channel.TargetId), _now);
+
+        ((ValidationError)empty.Error).Errors.Keys.Should().Contain(["name", "targetKind", "targetId"]);
+        taken.Should().BeEmpty("a secret setting that is empty, or not text, is not kept");
+        channel.Settings.EnumerateObject().Select(property => property.Name).Should().Equal("team", "keep");
+        ((ValidationError)noPlugin.Error).Errors.Keys.Should().Equal("pluginId");
+        channel.TakeSecrets([]).Should().BeEmpty();
+        FluentActions.Invoking(() => channel.Record(null!)).Should().Throw<ArgumentNullException>();
     }
 }

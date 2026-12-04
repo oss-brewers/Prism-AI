@@ -1006,3 +1006,28 @@ static PrismRag.Conversations.Contracts.WebSearchProviderDto.operator !=(PrismRa
 static PrismRag.Conversations.Contracts.WebSearchProviderDto.operator ==(PrismRag.Conversations.Contracts.WebSearchProviderDto? left, PrismRag.Conversations.Contracts.WebSearchProviderDto? right) -> bool
 static PrismRag.Conversations.Contracts.WebSearchSettings.operator !=(PrismRag.Conversations.Contracts.WebSearchSettings? left, PrismRag.Conversations.Contracts.WebSearchSettings? right) -> bool
 static PrismRag.Conversations.Contracts.WebSearchSettings.operator ==(PrismRag.Conversations.Contracts.WebSearchSettings? left, PrismRag.Conversations.Contracts.WebSearchSettings? right) -> bool
+PrismRag.Conversations.Contracts.MessageFeedbackGiven
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.<Clone>$() -> PrismRag.Conversations.Contracts.MessageFeedbackGiven!
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Assistant.get -> PrismRag.SharedKernel.Ids.AssistantId
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Assistant.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Comment.get -> string?
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Comment.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Conversation.get -> PrismRag.SharedKernel.Ids.ConversationId
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Conversation.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out PrismRag.SharedKernel.Ids.AssistantId Assistant, out PrismRag.SharedKernel.Ids.ConversationId Conversation, out System.Guid Message, out PrismRag.SharedKernel.Ids.UserId User, out int Rating, out string? Comment) -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Equals(PrismRag.Conversations.Contracts.MessageFeedbackGiven? other) -> bool
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Message.get -> System.Guid
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Message.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.MessageFeedbackGiven(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, PrismRag.SharedKernel.Ids.AssistantId Assistant, PrismRag.SharedKernel.Ids.ConversationId Conversation, System.Guid Message, PrismRag.SharedKernel.Ids.UserId User, int Rating, string? Comment) -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Rating.get -> int
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Rating.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.User.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.User.init -> void
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Conversations.Contracts.MessageFeedbackGiven.Workspace.init -> void
+override PrismRag.Conversations.Contracts.MessageFeedbackGiven.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.MessageFeedbackGiven.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.MessageFeedbackGiven.ToString() -> string!
+static PrismRag.Conversations.Contracts.MessageFeedbackGiven.EventType.get -> string!
+static PrismRag.Conversations.Contracts.MessageFeedbackGiven.operator !=(PrismRag.Conversations.Contracts.MessageFeedbackGiven? left, PrismRag.Conversations.Contracts.MessageFeedbackGiven? right) -> bool
+static PrismRag.Conversations.Contracts.MessageFeedbackGiven.operator ==(PrismRag.Conversations.Contracts.MessageFeedbackGiven? left, PrismRag.Conversations.Contracts.MessageFeedbackGiven? right) -> bool

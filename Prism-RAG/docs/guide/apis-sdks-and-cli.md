@@ -1,6 +1,6 @@
 # APIs, SDKs and the CLI
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the REST API conventions, the API description, the .NET and TypeScript client libraries and the `prismrag` CLI (`auth`, `workspace`, `key`, `admin`) are available now (WP-1.11 and WP-1.12, awaiting review). The OpenAI-compatible API arrives with WP-4.9 (release R1) and WP-6.12 (R3); embed widgets with WP-6.11 and WP-6.14 (R3); the full CLI and client helpers with WP-9.4 (R3); the MCP server, the external retrieval API and outbound webhooks with WP-8.8 and WP-8.9 (R4)
+**Level:** Beginner → Advanced · **Status:** Partly available — the REST API conventions, the API description, the .NET and TypeScript client libraries and the `prismrag` CLI (`auth`, `workspace`, `key`, `admin`) are available now (WP-1.11 and WP-1.12, awaiting review). The OpenAI-compatible API arrives with WP-4.9 (release R1) and WP-6.12 (R3); embed widgets with WP-6.11 and WP-6.14 (R3); the full CLI and client helpers with WP-9.4 (R3); the MCP server, the external retrieval API and outbound webhooks are available (WP-8.8 and WP-8.9)
 
 ## In short
 
@@ -18,7 +18,7 @@ Everything Prism-RAG does is reachable through one web API, the same one its own
 | **Server-sent events (SSE)** | A way for the server to push a stream of events over one HTTP response, used for live progress and streamed answers. |
 | **Long-running operation** | Work that outlives a request answers `202 Accepted`; you follow it at `/api/v1/operations/{id}`. |
 | **OpenAI-compatible API** | A second API, under `/openai/v1`, shaped like OpenAI's, so that software written for OpenAI can use Prism-RAG assistants (designed). |
-| **MCP** | The Model Context Protocol, an open standard by which AI applications discover and call tools. Prism-RAG will expose its retrieval as MCP tools (designed). |
+| **MCP** | The Model Context Protocol, an open standard by which AI applications discover and call tools. Prism-RAG exposes its datasets and retrieval as MCP tools at `/mcp`. |
 
 ## The surfaces
 
@@ -31,8 +31,8 @@ Everything Prism-RAG does is reachable through one web API, the same one its own
 | Public embed API | `/api/v1/public` | Shared assistants, agents and search apps | Embed token | Designed — WP-6.11, WP-6.14 (R3), WP-7.9 (R4) |
 | Agent webhooks | `/api/v1/hooks/agents/{agentId}/{path}` | External systems start agents | Per webhook | Designed — WP-6.11 (R3); see [Agents and workflows](agents-and-workflows.md) |
 | Channel webhooks | `/api/v1/hooks/channels/{channelId}` | Messaging platforms | Platform signature | Designed — WP-8.6 (R4); see [Data sources and channels](data-sources-and-channels.md) |
-| MCP server | `/mcp` | MCP clients | API key | Designed — WP-8.8 (R4) |
-| External retrieval API | `/api/v1/external/retrieval` | Third-party LLM application platforms | API key | Designed — WP-8.9 (R4) |
+| MCP server | `/mcp` | MCP clients | API key with `datasets:read` | Available — WP-8.8 |
+| External retrieval API | `/api/v1/external/retrieval` | Third-party LLM application platforms | API key with `datasets:read` | Available — WP-8.9 |
 
 ## REST API conventions
 
@@ -316,21 +316,69 @@ Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/
 
 ## MCP server, external retrieval and outbound webhooks
 
-*Designed — WP-8.8 and WP-8.9 (release R4).*
+*Available — WP-8.8 and WP-8.9.*
 
-**MCP server** at `/mcp` (Streamable HTTP, API key). The tools act with the caller's identity and permissions and never expose another workspace's data:
+### MCP server
+
+`/mcp` speaks Streamable HTTP. Each request stands alone, so any MCP client that sends an API key works; the key needs the scope `datasets:read`, and a tool reads only what the key's user may read in the key's workspace. A dataset or document the caller may not read is answered as one that does not exist.
 
 | Tool | Input | Output |
 |---|---|---|
-| `list_datasets` | Optional name filter, paging | Datasets visible to the caller |
-| `list_documents` | Dataset id, optional filter, paging | Documents with status |
-| `retrieve` | Question, dataset ids, optional document ids, top-n, similarity threshold, keyword weight, rerank model, metadata condition, cross-language list | Ranked chunks with scores and source references |
-| `read_chunks` | Document id, chunk ids or range, neighbour count | Chunk texts in reading order |
-| `search_metadata` | Dataset ids, conditions | Matching document ids |
+| `list_datasets` | `name` (part of it), `cursor`, `limit` (1–100) | The datasets, newest first, with their counts, and the next page's cursor |
+| `list_documents` | `datasetId`, `name`, `status`, `cursor`, `limit` | The documents with their status and chunk count |
+| `retrieve` | `question`, `datasetIds`, `documentIds`, `topN` (1–50), `similarityThreshold`, `keywordWeight`, `rerankModel`, `metadataConditions` (`key`, `operator`, `value`), `metadataLogic`, `crossLanguages` | Passages, best first, each with its document, dataset, pages, headings, source address and score |
+| `read_chunks` | `documentId`, and `chunkIds` or a range (`offset`, `count`), `neighbours` (0–5) | The chunks in reading order with their positions, and the document's total |
+| `search_metadata` | `datasetIds`, `conditions`, `logic` | The documents whose metadata matches, with how many of their chunks do |
 
-**External retrieval API** at `POST /api/v1/external/retrieval`: knowledge id, query, top-k, score threshold and metadata conditions in, scored records out, in the contract that third-party LLM application platforms use for external knowledge (FR-API-012).
+A connection from an MCP client configuration:
 
-**Outbound webhooks** (`/api/v1/webhook-subscriptions`): subscribe a URL to event types — `document.ingested`, `document.failed`, `dataset.deleted`, `sync.completed`, `sync.failed`, `compilation.completed`, `run.completed`, `run.failed`, `run.suspended`, `message.feedback`. Deliveries are JSON (id, type, timestamp, workspace id, data), signed with HMAC-SHA256 with a timestamp in a header, retried with exponential backoff for 24 hours, and viewable and re-deliverable. Target URLs are checked against server-side request forgery.
+```json
+{
+  "servers": {
+    "prismrag": {
+      "type": "http",
+      "url": "https://rag.example.com/mcp",
+      "headers": { "Authorization": "Bearer prismrag_…" }
+    }
+  }
+}
+```
+
+The server can be turned off with `PrismRag:Mcp:Enabled=false`. Its tools' input schemas are published in `tests/PrismRag.Api.Tests/Mcp/tools.snapshot.json`.
+
+### External retrieval API
+
+`POST /api/v1/external/retrieval` takes the request third-party LLM application platforms send to an external knowledge base, with an API key with `datasets:read` as a bearer token:
+
+```json
+{
+  "knowledge_id": "ds_…",
+  "query": "How many days of annual leave?",
+  "retrieval_setting": { "top_k": 5, "score_threshold": 0.5 },
+  "metadata_condition": {
+    "logical_operator": "and",
+    "conditions": [ { "name": ["department"], "comparison_operator": "is", "value": "HR" } ]
+  }
+}
+```
+
+It answers `{ "records": [ { "content", "score", "title", "metadata" } ] }`, best first: the passage, its score from 0 to 1, its document's name, and its document, dataset, chunk, pages and source address with the document's own metadata. `knowledge_id` is a dataset's id. The comparison operators are `contains`, `not contains`, `start with`, `end with`, `is`, `is not`, `empty`, `not empty`, `=`, `≠`, `>`, `<`, `≥`, `≤`, `before`, `after`, `in` and `not in`. Errors are `{ "error_code", "error_msg" }`: `1002` for a key that may not retrieve (403), `2001` for a knowledge id that does not exist or that the key may not read (404), `1003` for a request that is not valid (400). A request without a key is refused with `401` before it reaches the route. `GET /api/v1/external/retrieval/health` answers a key that may retrieve.
+
+### Outbound webhooks
+
+Owners and admins subscribe an address to events at `/api/v1/webhook-subscriptions`: a name, an `https` address, and the events. The answer to the creation carries the signing secret, shown that once.
+
+| Event | When |
+|---|---|
+| `document.ingested`, `document.failed` | A document's ingestion succeeded or failed (with the stage and error) |
+| `dataset.deleted` | A dataset was deleted |
+| `sync.completed`, `sync.failed` | A sync or rebuild of a data source's link succeeded or failed (with its counters) |
+| `run.completed`, `run.failed`, `run.suspended` | A run of an agent or pipeline succeeded, failed, or waits for input or an approval |
+| `message.feedback` | Feedback was given on an assistant's answer (rating and comment) |
+
+A delivery is a `POST` of `{ "id", "type", "timestamp", "workspaceId", "data" }`. The headers carry `X-PrismRag-Event`, `X-PrismRag-Event-Id` (the same for every attempt) and `X-PrismRag-Delivery`, and the signature, `X-PrismRag-Signature: t=<seconds>,v1=<hex>`, where `v1` is the HMAC-SHA256 of `<seconds>.<body>` under the secret. To verify one: recompute the HMAC from the header's `t` and the body as received, compare in constant time, and refuse a `t` more than a few minutes old.
+
+An answer of 2xx delivers it. 5xx, 408, 429 or no answer is tried again after 1, 2, 4… minutes, at most an hour apart, for 24 hours; any other answer fails it at once. `GET …/{id}/deliveries` lists a subscription's deliveries with their attempts, last status and error; `POST …/{id}/deliveries/{deliveryId}:redeliver` delivers one again, for another 24 hours. The address must not be on a private network; deliveries go through the same guard as every outbound call.
 
 ## Reference
 
@@ -345,6 +393,8 @@ Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/
 | API keys | `GET`, `POST /api/v1/api-keys`; `DELETE /api/v1/api-keys/{keyId}` |
 | Operations | `GET /api/v1/operations/{operationId}` |
 | Administration | `GET /api/v1/admin/settings`; `PUT /api/v1/admin/settings/{name}`; `GET /api/v1/admin/audit`, `/export`, `/verify` |
+| Webhooks | `/api/v1/webhook-subscriptions` (CRUD); `GET …/{id}/deliveries`; `POST …/{id}/deliveries/{deliveryId}:redeliver` |
+| MCP and external retrieval | `/mcp`; `POST /api/v1/external/retrieval`, `GET /api/v1/external/retrieval/health` |
 
 Details: [Workspaces and accounts](workspaces-and-accounts.md#endpoints-available-now), [Administration](administration.md#reference).
 

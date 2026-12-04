@@ -13,7 +13,7 @@
 | **Tool** | A named function with a description and a JSON Schema for its parameters, which a model can call. It declares the credentials it needs and whether it has **side effects** (changes something in the world). |
 | **Tool catalogue** | All tools available in the workspace, assembled from tool plugins and registered MCP servers. |
 | **Tool credential** | A secret (an API key, a password) stored per workspace, encrypted, and referenced **by name** from agents, so exports never contain it. |
-| **MCP** | The Model Context Protocol: a standard by which AI applications discover and call tools hosted by an MCP **server**. Prism-RAG is designed as an MCP **client** (this page) and as an MCP **server** (see [APIs, SDKs and the CLI](apis-sdks-and-cli.md#mcp-server-external-retrieval-and-outbound-webhooks)). |
+| **MCP** | The Model Context Protocol: a standard by which AI applications discover and call tools hosted by an MCP **server**. Prism-RAG is an MCP **client** (this page) and an MCP **server** (see [APIs, SDKs and the CLI](apis-sdks-and-cli.md#mcp-server-external-retrieval-and-outbound-webhooks)). |
 | **Sandbox** | An isolated environment that runs Python or JavaScript with no access to platform secrets or the internal network, and with hard limits. |
 | **SSRF** | Server-side request forgery: tricking a server into calling internal addresses. All outbound tool traffic is guarded against it. |
 | **Approval** | A tool can require a person to approve each call before it runs. |

@@ -8,6 +8,9 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Conversations.Domain;
 
 /// <summary>An answer of a conversation was stored.</summary>
+/// <summary>Feedback was given on an answer (FR-API-040): its rating and comment.</summary>
+internal sealed record AnswerFeedbackGiven(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, int Rating, string? Comment, DateTimeOffset OccurredAt) : IDomainEvent;
+
 internal sealed record ExchangeCompleted(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, MessageUsage? Usage, string? FinishReason, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>
@@ -240,7 +243,7 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
     }
 
     /// <summary>Records what the user thought of an answer; null takes it back.</summary>
-    public Result SetFeedback(Guid message, MessageFeedback? feedback)
+    public Result SetFeedback(Guid message, MessageFeedback? feedback, DateTimeOffset now = default)
     {
         if (_messages.FirstOrDefault(found => found.Id == message) is not { } answer)
         {
@@ -257,7 +260,13 @@ internal sealed class Conversation : AggregateRoot<ConversationId>, IWorkspaceOw
             return new ValidationError([new("rating", $"The rating is 1 or -1, with a comment of at most {MaximumCommentLength} characters.")], ConversationsErrors.ConversationInvalid);
         }
 
-        answer.SetFeedback(feedback is null ? null : feedback with { Comment = string.IsNullOrWhiteSpace(feedback.Comment) ? null : feedback.Comment.Trim() });
+        var given = feedback is null ? null : feedback with { Comment = string.IsNullOrWhiteSpace(feedback.Comment) ? null : feedback.Comment.Trim() };
+        answer.SetFeedback(given);
+        if (given is not null)
+        {
+            AddDomainEvent(new AnswerFeedbackGiven(WorkspaceId, AssistantId, Id, answer.Id, OwnerUserId, given.Rating, given.Comment, now));
+        }
+
         return Result.Success();
     }
 
