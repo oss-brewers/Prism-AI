@@ -38,6 +38,11 @@
     <Project Path="src/Modules/Agents/PrismRag.Agents/PrismRag.Agents.csproj" />
     <Project Path="tests/PrismRag.Agents.Tests/PrismRag.Agents.Tests.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Channels/">
+    <Project Path="src/Modules/Channels/PrismRag.Channels.Contracts/PrismRag.Channels.Contracts.csproj" />
+    <Project Path="src/Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+    <Project Path="tests/PrismRag.Channels.Tests/PrismRag.Channels.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Compilation/">
     <Project Path="src/Modules/Compilation/PrismRag.Compilation.Contracts/PrismRag.Compilation.Contracts.csproj" />
     <Project Path="src/Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />

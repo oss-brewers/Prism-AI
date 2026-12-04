@@ -1,6 +1,7 @@
 // Runs the background roles. It serves no public HTTP: the web server is here for the health endpoints only.
 using Microsoft.AspNetCore.Builder;
 using PrismRag.Agents;
+using PrismRag.Channels;
 using PrismRag.Compilation;
 using PrismRag.Connectors;
 using PrismRag.Conversations;
@@ -38,6 +39,7 @@ builder.Services.AddAgentsModule(builder.Configuration);
 builder.Services.AddCompilationModule(builder.Configuration);
 builder.Services.AddMemoryModule(builder.Configuration);
 builder.Services.AddConnectorsModule(builder.Configuration);
+builder.Services.AddChannelsModule(builder.Configuration);
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

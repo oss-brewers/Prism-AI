@@ -502,6 +502,11 @@ public interface IChatChannel
     Task<WebhookReply> HandleWebhookAsync(ChannelConfig config, InboundHttpRequest request, IChannelInbox inbox, CancellationToken ct);
     Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken ct);
 }
+
+public interface IChannelConnection : IAsyncDisposable    // optional: what ConnectAsync may return, so that the runtime reconnects a dropped connection (WP-8.6)
+{
+    Task Completion { get; }                               // completes when closed; faulted with the reason when the platform dropped it
+}
 ```
 
 ### 7.7 Agents, tools and sandbox

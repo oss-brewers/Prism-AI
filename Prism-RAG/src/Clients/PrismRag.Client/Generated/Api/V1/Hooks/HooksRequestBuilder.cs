@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Hooks.Agents;
+using PrismRag.Client.Generated.Api.V1.Hooks.Channels;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -19,6 +20,11 @@ namespace PrismRag.Client.Generated.Api.V1.Hooks
         public global::PrismRag.Client.Generated.Api.V1.Hooks.Agents.AgentsRequestBuilder Agents
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Hooks.Agents.AgentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The channels property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Hooks.Channels.ChannelsRequestBuilder Channels
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Hooks.Channels.ChannelsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Hooks.HooksRequestBuilder"/> and sets the default values.

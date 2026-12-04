@@ -278,6 +278,20 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'channels',
+          lazy: async () => {
+            const { ChannelListPage } = await import('@/features/channels/ChannelPages');
+            return { Component: ChannelListPage };
+          },
+        },
+        {
+          path: 'channels/:channelId',
+          lazy: async () => {
+            const { ChannelDetailPage } = await import('@/features/channels/ChannelPages');
+            return { Component: ChannelDetailPage };
+          },
+        },
+        {
           path: 'data-sources',
           lazy: async () => {
             const { DataSourceCatalogPage } = await import('@/features/data-sources/DataSourcePages');

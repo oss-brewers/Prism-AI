@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The contracts of the Channels module (WP-8.6): the platforms the plugins bring, channels of assistants and agents
+    with their secrets kept out of sight, their runtime status, and the error codes.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.SharedKernel/PrismRag.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

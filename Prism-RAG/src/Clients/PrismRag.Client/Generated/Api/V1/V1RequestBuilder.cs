@@ -9,6 +9,8 @@ using PrismRag.Client.Generated.Api.V1.ApiKeys;
 using PrismRag.Client.Generated.Api.V1.Assistants;
 using PrismRag.Client.Generated.Api.V1.Auth;
 using PrismRag.Client.Generated.Api.V1.Catalog;
+using PrismRag.Client.Generated.Api.V1.ChannelPlugins;
+using PrismRag.Client.Generated.Api.V1.Channels;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplates;
 using PrismRag.Client.Generated.Api.V1.Connectors;
@@ -90,6 +92,16 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder Catalog
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Catalog.CatalogRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The channelPlugins property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ChannelPlugins.ChannelPluginsRequestBuilder ChannelPlugins
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ChannelPlugins.ChannelPluginsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The channels property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Channels.ChannelsRequestBuilder Channels
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Channels.ChannelsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The compilationTemplateGroups property</summary>
         public global::PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups.CompilationTemplateGroupsRequestBuilder CompilationTemplateGroups

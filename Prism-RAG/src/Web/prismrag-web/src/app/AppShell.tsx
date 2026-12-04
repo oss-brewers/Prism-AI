@@ -44,6 +44,7 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
         <NavLink to="/agents">{t('nav.agents')}</NavLink>
         <NavLink to="/memories">{t('nav.memories')}</NavLink>
         <NavLink to="/data-sources">{t('nav.dataSources')}</NavLink>
+        <NavLink to="/channels">{t('nav.channels')}</NavLink>
         <NavLink to="/profile">{t('nav.profile')}</NavLink>
         <NavLink to="/members">{t('nav.members')}</NavLink>
         <NavLink to="/api-keys">{t('nav.apiKeys')}</NavLink>

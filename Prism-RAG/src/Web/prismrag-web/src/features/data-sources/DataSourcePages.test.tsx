@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { answer, signedIn } from '@/test/api';
 import { defined } from '@/test/canvas';
-import { renderRoutes } from '@/test/render';
+import { findDialog, renderRoutes } from '@/test/render';
 
 import { DataSourceCatalogPage, DataSourceDetailPage } from './DataSourcePages';
 
@@ -110,9 +110,9 @@ describe('DataSourceDetailPage', () => {
     const item = await screen.findByRole('listitem', { name: 'Policies' });
     expect(within(item).getByText('Prune waits for confirmation')).toBeInTheDocument();
     await userEvent.click(within(item).getByRole('button', { name: 'Confirm the prune' }));
-    const dialog = await screen.findByRole('dialog');
+    const { dialog, button } = await findDialog();
     expect(dialog).toHaveTextContent('more than 30 %');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm the prune' }));
+    await userEvent.click(button('Confirm the prune'));
 
     await waitFor(() => {
       expect(confirmed).toHaveLength(1);

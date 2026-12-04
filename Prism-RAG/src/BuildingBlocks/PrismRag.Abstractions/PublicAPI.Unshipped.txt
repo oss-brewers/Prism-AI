@@ -3343,3 +3343,5 @@ override PrismRag.Abstractions.Documents.TaggedExample.ToString() -> string!
 static PrismRag.Abstractions.Documents.TagVote.Of(System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Documents.TaggedExample!>! examples, int count) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, double>>!
 static PrismRag.Abstractions.Documents.TaggedExample.operator !=(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
 static PrismRag.Abstractions.Documents.TaggedExample.operator ==(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
+PrismRag.Abstractions.Channels.IChannelConnection
+PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!

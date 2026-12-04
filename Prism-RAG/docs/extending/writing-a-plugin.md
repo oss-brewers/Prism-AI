@@ -26,7 +26,7 @@ Pick a port from the [Port reference](port-reference.md). The template has eleve
 | `parser` | `DocumentParser` | `IDocumentParser` | — (`TCK-PARSER` arrives with WP-3.7) |
 | `chunker` | `Chunker` | `IChunker` | — (`TCK-CHUNKER` arrives with WP-3.7) |
 | `connector` | `Connector` | `IDataSourceConnector` (with `IOAuthConnector` for OAuth sign-in); it calls its source through `ConnectorHttp` in `PrismRag.Infrastructure`, whose guarded client maps the source's answers to the port's failures | `TCK-CONNECTOR` |
-| `channel` | `Channel` | `IChatChannel` | — (`TCK-CHANNEL` arrives with WP-8.6) |
+| `channel` | `Channel` | `IChatChannel` (a long-lived one returns an `IChannelConnection` from `ConnectAsync`) | `TCK-CHANNEL` |
 | `tool` | `AgentTool` | `IAgentToolProvider` | — (`TCK-TOOL` arrives with WP-6.8) |
 | `node` | `WorkflowNode` | `IWorkflowNodeFactory` | — (`TCK-NODE` arrives with WP-3.11) |
 

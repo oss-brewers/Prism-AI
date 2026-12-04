@@ -1,6 +1,6 @@
 # Data sources and channels
 
-**Level:** Intermediate → Advanced · **Status:** The connector framework is available through the API (WP-8.1 and WP-8.2): data sources, OAuth sign-in, links on schedules, syncs, prunes, rebuilds and resumes, and the sync logs. The storage, web and productivity connectors are available (WP-8.3, WP-8.4), with the **Data sources** pages of the web client and the `prismrag source` commands (WP-8.5); chat channels with WP-8.6 and WP-8.7 (R4); permission metadata for document-level access with WP-10.2 (R5).
+**Level:** Intermediate → Advanced · **Status:** The connector framework is available through the API (WP-8.1 and WP-8.2): data sources, OAuth sign-in, links on schedules, syncs, prunes, rebuilds and resumes, and the sync logs. The storage, web and productivity connectors are available (WP-8.3, WP-8.4), with the **Data sources** pages of the web client and the `prismrag source` commands (WP-8.5); the channel framework and the **Channels** pages (WP-8.6), with the platform adapters to come with WP-8.7 (R4); permission metadata for document-level access with WP-10.2 (R5).
 
 ## In short
 
@@ -83,13 +83,17 @@ Every connector calls its source through the guarded client: an address on a pri
 
 ## Chat channels
 
-*Designed — WP-8.6, WP-8.7 (release R4).*
+*The framework is available (WP-8.6); the platform adapters are designed (WP-8.7, release R4). Until they arrive, no platform appears in the list.*
 
 ### Setting up a channel
 
 1. Publish the assistant or agent first (see [Chat assistants](chat-assistants.md#publishing-and-embedding) and [Agents and workflows](agents-and-workflows.md#publishing-and-triggers)).
-2. Create a **channel** (Owner or Admin): choose the platform adapter, the target assistant or agent, and the platform's settings and secrets (encrypted) (FR-CH-001).
-3. Enable it. The channel page shows its **runtime status**: connected, last event, last error (FR-CH-005). A revoked platform token shows as an error.
+2. Open **Channels** and create a **channel** (Owner or Admin): choose the platform, the assistant or agent that answers, the platform's secret (kept in the secret store, never shown again) and the settings the platform asks for (FR-CH-001).
+3. Enable it. The platform's settings are checked first; a channel that fails the check stays off and says why.
+4. A webhook platform is given the address the channel page shows, `/api/v1/hooks/channels/{channelId}`. A long-lived platform is connected by the workers that hold the `channels` role.
+5. The channel page shows its **status**: idle (webhook), connected, reconnecting or failed, with the last error (FR-CH-005). A dropped connection is made again with a growing wait.
+
+The channel answers as the user who made it.
 
 ### How a channel behaves
 
@@ -97,8 +101,8 @@ Every connector calls its source through the guarded client: an address on a pri
 |---|---|
 | Sessions (FR-CH-003) | Each platform conversation — user, group or thread — maps to its own session, so two users in one group do not share history unless configured |
 | Groups (FR-CH-007) | Respond only when mentioned (the default), or to every message |
-| Attachments (FR-CH-004) | Inbound attachments are passed to the run as files |
-| Replies (FR-CH-004) | Formatted for the platform; long answers are split into ordered parts |
+| Attachments (FR-CH-004) | Not yet passed to the run: a message is answered from its text |
+| Replies (FR-CH-004) | Formatted for the platform (Markdown made plain where it is not shown); long answers are split into ordered parts. A failed answer is replaced by a short apology |
 | Delivery (FR-CH-005) | Failures retry with backoff; outbound messages respect each platform's rate limits |
 | Security (FR-CH-006) | Inbound webhooks at `/api/v1/hooks/channels/{channelId}` verify the platform's signature; an unsigned request is rejected |
 
@@ -119,7 +123,7 @@ Each adapter passes the channel conformance kit (`TCK-CHANNEL`) with a simulated
 
 ### Routes
 
-The routes of WP-8.1 are available; the others are designed.
+The routes of WP-8.1 to WP-8.6 are available.
 
 | Route | Purpose | Work package |
 |---|---|---|
@@ -129,6 +133,7 @@ The routes of WP-8.1 are available; the others are designed.
 | `/data-sources/{id}/links` (CRUD); `POST …/links/{id}:sync`, `:resume`, `:rebuild` (202); `GET …/links/{id}/runs` | Links, sync control and the runs of a link with their counters | WP-8.1 |
 | `POST …/links/{id}:prune`, `:confirm-prune` (202); `GET /data-sources/{id}/runs` | Prune and the log of a data source | WP-8.2 |
 | `GET`, `POST /datasets/{id}/data-sources` | Links from the dataset side | WP-8.2 |
+| `GET /channel-plugins` | The platforms the plugins bring, with their settings schemas | WP-8.6 |
 | `/channels` (CRUD), `…:enable`, `…:disable`, `/channels/{id}/runtime` | Channels | WP-8.6 |
 | `/api/v1/hooks/channels/{channelId}` | Inbound platform webhooks | WP-8.6 |
 

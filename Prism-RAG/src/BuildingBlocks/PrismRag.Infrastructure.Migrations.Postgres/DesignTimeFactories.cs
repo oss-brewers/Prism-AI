@@ -115,6 +115,15 @@ internal sealed class RetrievalDesignTimeFactory : IDesignTimeDbContextFactory<R
         (Retrieval.Evaluation.RetrievalDbContext)ModuleContexts.Retrieval(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the channels module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class ChannelsDesignTimeFactory : IDesignTimeDbContextFactory<Channels.Infrastructure.ChannelsDbContext>
+{
+    /// <inheritdoc />
+    public Channels.Infrastructure.ChannelsDbContext CreateDbContext(string[] args) =>
+        (Channels.Infrastructure.ChannelsDbContext)ModuleContexts.Channels(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the connectors module's context for the <c>dotnet ef</c> tool.</summary>
 [ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<Connectors.Infrastructure.ConnectorsDbContext>
@@ -231,6 +240,16 @@ public static class ModuleContexts
         new Retrieval.Evaluation.RetrievalDbContext(
             (DbContextOptions<Retrieval.Evaluation.RetrievalDbContext>)new DbContextOptionsBuilder<Retrieval.Evaluation.RetrievalDbContext>()
                 .UsePrismRagPostgres<Retrieval.Evaluation.RetrievalDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the channels module's migrations are recorded under.</summary>
+    public const string ChannelsModule = "channels";
+
+    /// <summary>The channels module's context on the database, with this assembly's migrations: channels and their conversations.</summary>
+    public static DbContext Channels(string connectionString) =>
+        new Channels.Infrastructure.ChannelsDbContext(
+            (DbContextOptions<Channels.Infrastructure.ChannelsDbContext>)new DbContextOptionsBuilder<Channels.Infrastructure.ChannelsDbContext>()
+                .UsePrismRagPostgres<Channels.Infrastructure.ChannelsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the connectors module's migrations are recorded under.</summary>

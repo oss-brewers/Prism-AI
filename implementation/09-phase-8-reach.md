@@ -188,24 +188,28 @@ A connector that lists everything on each sync gives as each batch's checkpoint 
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Conformance` | `ChatChannelConformanceTests<TFixture>` (`TCK-CHANNEL`), `FakePlatform` | Signature verification; inbound mapping; outbound splitting; retry on rate limit; long-lived connect and reconnect |
+| `PrismRag.Conformance` | `ChatChannelConformanceTests<TFixture>` (`TCK-CHANNEL`), `ChannelFixture`, `FakePlatform`, `FakeChatChannel`, `RecordingInbox` | Signature verification; inbound mapping; a message up to the limit sent whole, in order; rate limit as `ThrottledPortException`; a long-lived connection delivering until closed |
+| `PrismRag.Abstractions` | `IChannelConnection` | The optional connection a long-lived channel returns, whose `Completion` tells the runtime it dropped |
 | `PrismRag.Channels` (Domain) | `Channel` (aggregate), `ChannelConversation` | Plugin id, target (assistant or agent), config, secret, enabled; platform conversation key → session mapping; group behaviour (mention-only default) |
-| (Application) | `ChannelInbox : IChannelInbox` | Inbound message → resolve session → start completion or agent run as the channel's service principal → stream result |
+| (Application) | `ChannelInbox : IChannelInbox`, `ChannelMessageJob` and its handler (queue `channels`) | Inbound message queued (once per platform message), so a webhook is answered at once → resolve the conversation's session → `IAssistantCompletionService` or `IAgentCompletions` as the user who made the channel → the answer to the dispatcher |
 | | `ChannelDispatcher` | Outbound formatting per descriptor limits; splitting long messages in order; per-platform rate limiting; retry with backoff |
 | | `ChannelRuntimeService` (role `channels`) | Reconciles enabled channels with running connections (long-lived transports); reconnect with backoff; runtime status |
-| | `ChannelWebhookEndpoint` | `/api/v1/hooks/channels/{channelId}`; delegates verification and parsing to the plugin |
-| Endpoints | `/channels` CRUD, `:enable`, `:disable`, `/channels/{id}/runtime` |
+| | `ChannelService`, `ChannelCatalog` | Create, update (the plugin kept), enable (the plugin validates first), disable, delete; settings against the plugin's schema; the secret in the secret store |
+| | Webhook route | `GET`, `POST /api/v1/hooks/channels/{channelId}` (anonymous; 1 MB at most); delegates verification and parsing to the plugin |
+| Endpoints | `/channels` CRUD, `:enable`, `:disable`, `/channels/{id}/runtime`, `GET /channel-plugins` |
 | UI | `ChannelListPage`, `ChannelDetailPage` (schema form, target selector, status) |
 
 **Tests** — `PrismRag.Channels.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ChannelInboxTests` | Component (fake platform, scripted model) | message → reply · attachments passed to the run · each platform conversation has its own session · unmentioned group message ignored by default · mention-all mode replies |
+| `ChannelInboxTests` | Component (fake platform, scripted model) | message → reply · each platform conversation has its own session · unmentioned group message ignored by default · mention-all mode replies |
 | `ChannelDispatcherTests` | Unit | long answer split at platform limit in order · formatting downgraded per descriptor · rate limit respected · retry on transient error |
 | `ChannelRuntimeServiceTests` | Component (fake time) | enabling starts a connection · disabling stops it · dropped connection reconnects with backoff · status reflects last error · two hosts do not both connect (lease) |
 | `ChannelWebhookEndpointTests` | Component | unsigned request rejected · valid request accepted quickly and processed asynchronously |
-| `ChannelKitSelfTests` | Conformance | kit passes against the in-memory fake channel |
+| `ChannelKitSelfTests`, `LiveChannelKitSelfTests` | Conformance | kit passes against the in-memory fake channel, webhook and long-lived |
+| `ChannelEndpointsTests`, `ChannelDomainTests` | Component, Unit | the routes, secrets masked, owners and admins only, isolation; the channel's rules |
+| `ChannelPages.test.tsx` | Unit (Vitest) | channels listed with their state, one made from its platform's form, the webhook address and last error shown, turned off |
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-conformance`
 

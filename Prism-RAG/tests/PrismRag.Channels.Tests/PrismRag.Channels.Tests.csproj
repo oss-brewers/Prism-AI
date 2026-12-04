@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Channels module (WP-8.6): the dispatcher and the channel's rules (Unit); the inbox, the webhook route,
+    the channel routes and the runtime of long-lived connections against the kit's fake platform and the scripted
+    model, through the API host (Component).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Channels/PrismRag.Channels/PrismRag.Channels.csproj" />
+    <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
+  </ItemGroup>
+
+</Project>

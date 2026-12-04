@@ -150,3 +150,13 @@ public interface IChatChannel
     /// <summary>Sends a message.</summary>
     Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// A long-lived connection that tells when it has ended: when it was closed, or, faulted, when the platform dropped it.
+/// A channel's <see cref="IChatChannel.ConnectAsync"/> may return one, so that the platform's runtime reconnects it.
+/// </summary>
+public interface IChannelConnection : IAsyncDisposable
+{
+    /// <summary>Completes when the connection ends; faulted with the reason when the platform dropped it.</summary>
+    Task Completion { get; }
+}

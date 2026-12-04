@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 5 | 0 | 0 | 6 |
+| 8 — Reach | R4 | 11 | 0 | 6 | 0 | 0 | 5 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **87** | **0** | **1** | **25** |
+| **Total** |  | **131** | **18** | **88** | **0** | **1** | **24** |
 <!-- summary:end -->
 
 ## Work packages
@@ -195,7 +195,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8.3 | Storage and web connectors | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.3 commits on master; seven connectors passing `TCK-CONNECTOR`; see the record |
 | 8.4 | Productivity and collaboration connectors | XL | 8.2 | In review | 2026-12-04 |  | Complete for Tier 1; waits for WP-8.2. The WP-8.4 commits on master; six connectors passing `TCK-CONNECTOR`; Tier 2 not built; see the record |
 | 8.5 | Data-source UI and CLI | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.5 commits on master; the data source pages, `prismrag source`, journey J5 (exit criterion 1); see the record |
-| 8.6 | Channel framework and conformance kit | L | 6.4 | Not started |  |  |  |
+| 8.6 | Channel framework and conformance kit | L | 6.4 | In review | 2026-12-04 |  | Complete; waits for WP-6.4. The WP-8.6 commits on master; the Channels module, `TCK-CHANNEL` and the channel pages; see the record |
 | 8.7 | Channel adapters | XL | 8.6 | Not started |  |  |  |
 | 8.8 | MCP server | M | 5.10 | Not started |  |  |  |
 | 8.9 | External retrieval API and outbound webhooks | L | 5.10 | Not started |  |  |  |
@@ -1170,6 +1170,25 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-8.6 — Channel framework and conformance kit
+
+**State on 2026-12-04:** complete; waits for WP-6.4. A workspace's owners and admins put an assistant or agent on a chat platform through its plugin: a channel with its settings checked against the plugin's schema and its secret in the secret store, turned on once the plugin finds it valid. A platform's webhook is verified by the plugin and answered at once; the message is queued, and its job answers it in the platform conversation's own session as the user who made the channel, the answer split at the platform's limit, made plain where Markdown is not shown, sent one part at a time and tried again when the platform asks to wait. In a group the channel answers when mentioned, or every message when told to. Long-lived channels are connected by the runtime (role `channels`) under a lease, made again after a drop with a growing backoff, their status showing why. `TCK-CHANNEL` checks a channel against a platform the fixture drives.
+
+| Delivered | Where |
+|---|---|
+| `ChatChannelConformanceTests<TFixture>` (`TCK-CHANNEL`), `ChannelFixture`, `FakePlatform`, `FakeChatChannel`, `RecordingInbox` | `tests/PrismRag.Conformance` |
+| `IChannelConnection` | `src/BuildingBlocks/PrismRag.Abstractions/Channels` |
+| The Channels module: `Channel`, `ChannelConversation`; `ChannelCatalog`, `ChannelService`, `ChannelWebhookReceiver` (which alone finds a channel across workspaces, as the architecture rules ask), `ChannelInbox`, `ChannelMessageJob` and its handler, `ChannelDispatcher`, `ChannelRuntimeService`; `ChannelsDbContext` (`channels`, `channel_conversations`, each under workspace row-level security; migration `Initial`); the routes | `src/Modules/Channels`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Channels` |
+| The module in both hosts, the `channels` queue (4 in the deployments), the migrator and the test hosts; the isolation seeders of both tables | `src/Hosts`, `deploy/compose`, `tests/PrismRag.Testing.ApiHost`, `tests/PrismRag.Security.Tests` |
+| `ChannelListPage`, `ChannelDetailPage`, `api/channels.ts`, the routes and the navigation link | `src/Web/prismrag-web/src` |
+| The OpenAPI description and both clients; the channels guide; design 02 and 03; the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `ChannelInboxTests` (2), `ChannelWebhookEndpointTests` (2), `ChannelEndpointsTests` (3), `ChannelRuntimeServiceTests` (3) (Component), `ChannelDispatcherTests` (4) and `ChannelDomainTests` (1) (Unit): 15 pass; `ChannelKitSelfTests` and `LiveChannelKitSelfTests` (Conformance): 14 pass; `ChannelPages.test.tsx` (Vitest): 2 pass |
+| `verify`, the unit tier | `verify` passes. The unit tier: 4,190 of 4,191 .NET tests pass; the one other, a chunker test whose expression timed out while another build ran, passes on its own (212 of 212); the web client 342 of 342, the TypeScript client 15 of 15 |
+| A test of WP-8.5 | `DataSourcePages.test.tsx` found the prune dialog by its role alone and failed once under load in the gate of `1d102c1`; it now uses `findDialog`, as the other dialog tests do |
 
 ### WP-8.5 — Data-source UI and CLI
 
@@ -3195,3 +3214,7 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-04 | 8.5 | `JourneyJ5Tests` (E2E + UI) with the fake source protocol behind a real connector plugin | `JourneyJ5Tests` (E2E) through the API, with the real REST connector reading an HTTP server of the test's own; the screens are covered by their Vitest tests, not by a browser journey | The connector plugins call their sources over sockets through the guarded client, which an in-process fake cannot answer; the browser part adds no check the page tests and the API journey do not make |
 | 2026-12-04 | 8.5 | The data-source section in `features/datasets` imported from `features/data-sources` | `DatasetDataSourcesSection` sits in the datasets feature and reads `api/dataSources.ts` | The lint rule of feature boundaries keeps one feature from importing another |
 | 2026-12-04 | 8.5 | (not in the plan) | The REST connector's `itemUrl` setting (with `{id}`) gives each item its address, which citations link back to | Journey J5 cites the source; an API's items carry no address of their own in the mapping |
+| 2026-12-04 | 8.6 | `ChannelInbox` streams the result | A message is queued (`channels.message`, once per platform message) and its job answers and sends; the inbox returns at once | A platform waits seconds at most for its webhook's answer, and a long-lived connection must not be held up by a model |
+| 2026-12-04 | 8.6 | (not in the plan) | `IChannelConnection` in the abstractions: the optional connection a long-lived channel returns, whose `Completion` ends faulted when the platform drops it; `GET /channel-plugins` | The port gave the runtime no way to see a dropped connection; the screens need the platforms' schemas |
+| 2026-12-04 | 8.6 | Attachments passed to the run | Not passed: a channel's message is its text | The completion takes chat attachments by their uploads, which a channel's platform files are not yet made into |
+| 2026-12-04 | 8.6 | The channel's service principal | The user who made the channel, as an admin of its workspace | The completion and run services act as a user of the workspace; the maker is one who may manage the channel |

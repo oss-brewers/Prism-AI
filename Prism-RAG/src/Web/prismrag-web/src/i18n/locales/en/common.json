@@ -25,7 +25,8 @@
     "memories": "Memories",
     "status": "System status",
     "files": "Files",
-    "dataSources": "Data sources"
+    "dataSources": "Data sources",
+    "channels": "Channels"
   },
   "error": {
     "title": "Something went wrong",

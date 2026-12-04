@@ -39,7 +39,7 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 | `Enricher` | Catalogue | `IChunkEnricher` | `AddEnricher<T>()` | — | Contract only |
 | `KnowledgeCompiler` | Catalogue | `IKnowledgeCompiler` | `AddKnowledgeCompiler<T>()` | `TCK-COMPILER` (WP-7.3) | Contract only |
 | `Connector` | Catalogue | `IDataSourceConnector` (+ `IOAuthConnector`) | `AddConnector<T>()` | `TCK-CONNECTOR` (WP-8.1) | Contract only (a scriptable fake exists) |
-| `Channel` | Catalogue | `IChatChannel` | `AddChannel<T>()` | `TCK-CHANNEL` (WP-8.6) | Contract only (a scriptable fake exists) |
+| `Channel` | Catalogue | `IChatChannel` | `AddChannel<T>()` | `TCK-CHANNEL` (WP-8.6), available | Used by the Channels module; no adapter yet (WP-8.7) |
 | `WebSearch` | Catalogue | `IWebSearchProvider` | `AddWebSearch<T>()` | `TCK-WEBSEARCH` (WP-6.8) | Contract only |
 | `TextAnalyzer` | Catalogue | `ITextAnalyzer` | `AddTextAnalyzer<T>()` | `TCK-ANALYZER` | `analysis.standard` (the fallback for every language) |
 | `RetrievalStep` | Catalogue | `IRetrievalStep` | `AddRetrievalStep<T>()` | — | Contract only |
@@ -270,11 +270,11 @@ The same class implements only the factories for what its models do: `IChatModel
 |---|---|
 | `ChannelDescriptor Descriptor { get; }` | `Id`, `DisplayName`, `Transport` (`ChannelTransport.Webhook` or `ChannelTransport.LongLived`), `ConfigSchema`, `MaximumMessageLength` (4000), `SupportsMarkdown`, `SupportsMessageEdit` |
 | `ValidateAsync(ChannelConfig, …)` | Check a configuration |
-| `Task<IAsyncDisposable> ConnectAsync(ChannelConfig, IChannelInbox inbox, …)` | Long-lived transports |
+| `Task<IAsyncDisposable> ConnectAsync(ChannelConfig, IChannelInbox inbox, …)` | Long-lived transports; returning an `IChannelConnection` lets the runtime see, through its `Completion`, that the platform dropped it |
 | `Task<WebhookReply> HandleWebhookAsync(ChannelConfig, InboundHttpRequest, IChannelInbox, …)` | Webhook transports |
 | `Task SendAsync(ChannelConfig, OutboundMessage, …)` | Outbound |
 
-`IChannelInbox.DeliverAsync(InboundMessage, …)` hands inbound messages to the platform. **Kit:** `TCK-CHANNEL` (WP-8.6). **Providers:** channel adapters (WP-8.7, R4–R5). **Status:** contract only; `FakeChannelPlatform` is a scriptable double.
+`IChannelInbox.DeliverAsync(InboundMessage, …)` hands inbound messages to the platform. **Kit:** `TCK-CHANNEL` (WP-8.6), available. **Providers:** channel adapters (WP-8.7, R4–R5). **Status:** the Channels module uses it (WP-8.6); `FakeChannelPlatform` is a scriptable double, and the kit's `FakeChatChannel` a fake platform's channel.
 
 ### WebSearch — `IWebSearchProvider`
 

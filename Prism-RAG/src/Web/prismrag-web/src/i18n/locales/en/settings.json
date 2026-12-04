@@ -137,5 +137,41 @@
     "ofDataset": "Data sources",
     "noneLinked": "No data source feeds this dataset.",
     "source": "Data source"
+  },
+  "channels": {
+    "title": "Chat channels",
+    "list": "Channels of the workspace",
+    "none": "The workspace has no channel yet.",
+    "new": "New channel",
+    "platform": "Platform",
+    "name": "Name",
+    "targetKind": "Answers with",
+    "targets": {
+      "assistant": "An assistant",
+      "agent": "An agent"
+    },
+    "target": "Assistant or agent",
+    "secret": "Platform secret",
+    "secretHint": "The bot token or signing secret the platform gave; it is kept encrypted and never shown.",
+    "create": "Create",
+    "state": {
+      "off": "Off",
+      "idle": "On",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "failed": "Failed"
+    },
+    "notFound": "The channel does not exist in the workspace.",
+    "connection": "Connection",
+    "platformIs": "Platform: {{platform}}",
+    "answersWith": "Answers with {{kind}} {{target}}",
+    "webhook": "Webhook address for the platform: {{address}}",
+    "groupAll": "In groups it answers every message.",
+    "groupMention": "In groups it answers when mentioned.",
+    "lastError": "Last error: {{error}}",
+    "noSecret": "No platform secret is kept: give one before turning the channel on.",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "delete": "Delete"
   }
 }

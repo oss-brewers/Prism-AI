@@ -198,8 +198,8 @@ Index on (`workspace_id`, `run_id`, `created_at` desc). A retention job keeps th
 | `data_source_links` ws | `data_source_id`, `dataset_id`, `scope` jsonb, `schedule` (interval such as `30m`, or five-field cron), `time_zone`, `prune_schedule`, `auto_parse`, `allow_large_deletions`, `status` (active, paused, awaiting_confirmation), `cursor` text, `next_sync_at`, `next_prune_at`, `last_sync_at` |
 | `sync_runs` ws | `link_id`, `kind` (sync, prune, rebuild), `job_id`, `status` (running, succeeded, failed, throttled), `counters` jsonb, `checkpoint` text, `error`, `started_at`, `finished_at`; unique (`link_id`) where `status = 'running'` |
 | `source_items` ws | `link_id`, `external_id` (unique pair), `fingerprint` (null fetches it again), `document_id`, `last_seen_snapshot`, `permissions` jsonb |
-| `channels` ws | `channel_plugin_id`, `name`, `target_kind`, `target_id`, `config` jsonb, `secret_ref`, `enabled`, `runtime_status` jsonb |
-| `channel_conversations` ws | `channel_id`, `platform_conversation_key` (unique pair), `session_ref` |
+| `channels` ws | `owner_id` (the user it answers as), `plugin_id`, `name` (unique per workspace), `target_kind` (assistant, agent), `target_id`, `settings` jsonb, `secret_ref`, `enabled`, `group_mode` (mention, all), `runtime` jsonb (state, last error, connected at, next attempt) |
+| `channel_conversations` ws | `channel_id`, `conversation_key` (unique pair), `session_id` (the assistant's conversation or the agent's session), `last_message_at` |
 
 ### 4.10 Platform
 
