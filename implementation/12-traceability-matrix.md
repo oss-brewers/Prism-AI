@@ -121,7 +121,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-RET-015 | 7.7 | `ExpansionStepsTests` |
 | FR-RET-018 | 7.1 | `ChunkReaderTests`, `AgenticToolTests` |
 | FR-RET-020 | 4.4 | `RetrievalEndpointTests`, `RetrievalTestPageTests`, `RetrieveCommandTests`, `RetrievalTestJourneyTests` |
-| FR-RET-021, 022 | 7.11 | `EvaluationSetTests` |
+| FR-RET-021, 022 | 7.11 | `EvaluationSetTests`, `EvaluationScoringTests`, `EvaluationPanelTests` |
 | FR-RET-040 | 7.10 | `SqlStatementValidatorTests`, `SqlStatementInjectionTests`, `SqlAnswerUnitTests`, `SqlKnowledgeTests`, `SqlAnswerServiceTests` |
 | FR-RET-041 | 6.8, 7.11 | `<WebSearch>Conformance`, `WebSearchChatTests` |
 | FR-RET-050…054 | 7.1, 7.2 | `AgenticToolTests`, `RunScriptToolTests`, `AgenticToolsetBuilderTests`, `AgenticRetrievalToolConformance`, `AgenticRetrievalAgentTests`, `BudgetEnforcerTests`, `AgenticProgressProjectorTests`, `AgenticTemplateTests`, `AgenticEvaluation` |
@@ -135,11 +135,11 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CHAT-007, 008 | 4.5, 4.8, 4.10 | `MarkerParserTests`, `SimilarityAttributorTests`, `CitationServiceTests`, `CitationProperties`, `CompletionCitationTests`, `CitationChipTests`, `ChatJourneyTests` |
 | FR-CHAT-009, 010 | 4.8, 2.4, 4.10 | `CompletionServiceTests`, `CompletionEventProjectorTests`, `CompletionEndpointTests`, `KnowledgeFormatterTests`, `AgentFactoryTests`, `MessageFitterTests`, `ChatStoreTests`, `StreamingTextTests`, `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-011 | 4.8, 7.2 | `CompletionServiceTests`, `AgenticRetrievalAgentTests` |
-| FR-CHAT-012 | 7.11 | `WebSearchChatTests` |
+| FR-CHAT-012 | 7.11 | `WebSearchChatTests`, `ChatPageFeatureTests` |
 | FR-CHAT-013, 019 | 6.14 | `AttachmentContextProviderTests`, `ChatAttachmentTests`, `PublicAssistantEndpointsTests`, `PublicChatPage` (web), `WidgetScriptTests` |
 | FR-CHAT-014 | 4.7, 4.8, 4.10 | `ConversationTests`, `ConversationCommandsTests`, `ConversationTitleTests`, `ConversationTitleJobTests`, `CompletionServiceTests` (regenerate, edit and resend), `ChatPageTests`, `ChatJourneyTests` |
 | FR-CHAT-015 | 4.7, 6.14 | `ConversationTests`, `ConversationCommandsTests`, `ConversationHistoryProviderTests`, `FeedbackExportTests` |
-| FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ComparisonViewTests` |
+| FR-CHAT-016…018 | 7.11 | `SpeechEndpointsTests`, `RelatedQuestionsTests`, `ModelChoiceTests`, `ComparisonViewTests`, `ChatPageFeatureTests` |
 | FR-CHAT-021 | 4.8, 4.10 | `CompletionEventProjectorTests` (the output sanitizer), `PromptInjectionBaselineTests`, `MarkdownViewTests`, `ChatStoreTests` |
 | FR-SRCH-001…004 | 7.9 | `SearchAppTests`, `SearchServiceTests`, `SearchEndpointsTests`, `SearchPageTests` |
 | FR-AGT-001 | 6.15 | `CanvasEditingTests`, `CanvasPerformanceTests`, `CanvasAccessibilityTests`, `CanvasStateTests`, `CanvasSerializerTests`, `FlowCanvasTests`, `NodePaletteTests`, `NodeConfigPanelTests` |

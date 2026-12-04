@@ -33,6 +33,8 @@ export interface Ask {
   /** The thinking mode (FR-CHAT-011): naive by default, or agentic with an effort level. */
   readonly mode?: 'naive' | 'agentic';
   readonly effort?: string;
+  /** Whether the web is searched for this question too (FR-CHAT-012). */
+  readonly webSearch?: boolean;
 }
 
 let runs = 0;
@@ -65,6 +67,7 @@ export async function runCompletion(
     ...(ask.replaceLast ? { replaceLast: true } : {}),
     ...(ask.variables ? { variables: ask.variables } : {}),
     ...(ask.mode === 'agentic' ? { mode: 'agentic', ...(ask.effort ? { effort: ask.effort } : {}) } : {}),
+    ...(ask.webSearch ? { webSearch: true } : {}),
   };
   try {
     for await (const event of stream(assistant, request, { signal })) {

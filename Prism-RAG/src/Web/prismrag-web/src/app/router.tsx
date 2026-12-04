@@ -179,6 +179,13 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'chat/:assistantId/compare',
+          lazy: async () => {
+            const { ComparisonPage } = await import('@/features/chat/ComparisonView');
+            return { Component: ComparisonPage };
+          },
+        },
+        {
           path: 'chat/:assistantId/settings',
           lazy: async () => {
             const { AssistantSettingsPanel } = await import('@/features/chat/AssistantSettingsPanel');

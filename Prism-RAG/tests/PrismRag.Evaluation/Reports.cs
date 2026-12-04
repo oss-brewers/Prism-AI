@@ -76,7 +76,7 @@ public sealed record EvaluationReport(string Suite, string Mode, string Judge, s
     public IReadOnlyList<string> BelowTarget => [.. Targets.Where(target => Metrics[target.Key] < target.Value).Select(target => target.Key)];
 
     /// <summary>Writes <c>{suite}.json</c> and <c>{suite}.html</c> to the folder, and returns their paths.</summary>
-    public (string Json, string Html) Write(string folder, Comparison? comparison = null)
+    public (string Json, string Html) Write(string folder, BaselineComparison? comparison = null)
     {
         Directory.CreateDirectory(folder);
         var json = Path.Combine(folder, $"{Suite}.json");
@@ -87,7 +87,7 @@ public sealed record EvaluationReport(string Suite, string Mode, string Judge, s
     }
 
     /// <summary>The report as a page: the metrics with their targets and baseline, then every case.</summary>
-    public string Html(Comparison? comparison = null)
+    public string Html(BaselineComparison? comparison = null)
     {
         static string E(string text) => WebUtility.HtmlEncode(text);
         static string N(double value) => value.ToString("0.0000", CultureInfo.InvariantCulture);
@@ -165,7 +165,7 @@ public sealed record MetricChange(string Metric, string? Case, double Before, do
 /// <param name="Improvements">The means that rose, for a reviewed update of the baseline.</param>
 /// <param name="Missing">The baseline's metrics the run has not.</param>
 /// <param name="CaseRegressions">The cases whose scores dropped by more than the tolerance, to see what a regression is made of.</param>
-public sealed record Comparison(IReadOnlyDictionary<string, double> Baseline, IReadOnlyList<MetricChange> Regressions, IReadOnlyList<MetricChange> Improvements, IReadOnlyList<string> Missing, IReadOnlyList<MetricChange> CaseRegressions)
+public sealed record BaselineComparison(IReadOnlyDictionary<string, double> Baseline, IReadOnlyList<MetricChange> Regressions, IReadOnlyList<MetricChange> Improvements, IReadOnlyList<string> Missing, IReadOnlyList<MetricChange> CaseRegressions)
 {
     public bool Passed => Regressions.Count == 0 && Missing.Count == 0;
 }
@@ -179,7 +179,7 @@ public static class BaselineComparer
     // A drop of exactly the tolerance passes, though floating point may see it a hair larger.
     private const double Epsilon = 1e-9;
 
-    public static Comparison Compare(SuiteBaseline baseline, EvaluationReport report, double tolerance = Tolerance)
+    public static BaselineComparison Compare(SuiteBaseline baseline, EvaluationReport report, double tolerance = Tolerance)
     {
         ArgumentNullException.ThrowIfNull(baseline);
         ArgumentNullException.ThrowIfNull(report);
@@ -214,6 +214,6 @@ public static class BaselineComparer
                 .Select(pair => new MetricChange(pair.Key, result.Id, scores[pair.Key], pair.Value)));
         }
 
-        return new Comparison(baseline.Metrics, regressions, improvements, missing, cases);
+        return new BaselineComparison(baseline.Metrics, regressions, improvements, missing, cases);
     }
 }

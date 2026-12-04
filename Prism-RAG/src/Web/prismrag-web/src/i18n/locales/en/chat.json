@@ -86,7 +86,15 @@
     "conflictTitle": "The assistant changed",
     "conflict": "Someone saved the assistant after you opened it. Reload it to see their change, then make yours again.",
     "reload": "Reload",
-    "warnings": "Check these"
+    "warnings": "Check these",
+    "webSearch": "Web search",
+    "webSearchProvider": "Provider",
+    "webSearchNone": "None",
+    "webSearchMaxResults": "Results per message",
+    "webSearchKey": "API key",
+    "webSearchKeyKept": "A key is kept; enter one to replace it.",
+    "relatedQuestions": "Suggest related questions",
+    "textToSpeech": "Read answers aloud"
   },
   "chat": {
     "conversations": "Conversations",
@@ -133,7 +141,13 @@
     "failedToLoad": "The conversation could not be loaded",
     "tryAgain": "Try again",
     "notFound": "The assistant was not found",
-    "settings": "Settings"
+    "settings": "Settings",
+    "webSearch": "Search the web too",
+    "related": "Related questions",
+    "record": "Ask by voice",
+    "stopRecording": "Stop recording",
+    "readAloud": "Read aloud",
+    "compare": "Compare models"
   },
   "errors": {
     "completion": {
@@ -247,5 +261,11 @@
       "related": "related searches",
       "mindmap": "mind map"
     }
+  },
+  "compare": {
+    "title": "Compare models",
+    "column": "Model {{number}}",
+    "model": "Chat model",
+    "send": "Ask every model"
   }
 }

@@ -325,8 +325,9 @@ Memory items are indexed in `memory_d{n}` collections with fields: memory id, ty
 | Feature | Design |
 |---|---|
 | Retrieval test | Calls `RetrieveAsync` with `includeTrace = true`; the UI shows the trace (rewritten query, filters, analysed terms, counts per leg, timing per step) beside the ranked results |
-| Evaluation set | Cases with expected document ids or passage texts; a run executes every case with given settings and computes recall@k, MRR and nDCG@k (a result matches a case by document id, or by passage overlap ≥ 50 % of tokens) |
-| Comparison | Two runs side by side with per-case rank deltas |
+| Evaluation set | Cases with expected document ids or passage texts; a run executes every case with given settings and computes recall@k, MRR and nDCG@k (a result matches a case by document id, or by passage overlap ≥ 50 % of tokens). Sets, runs (each case's rank and results) and saved queries are kept in the Retrieval module's own tables, under workspace row-level security; a run is synchronous, with at most 200 cases (WP-7.11) |
+| Comparison | Two runs side by side with per-case rank deltas; and one question retrieved with two settings, chunk by chunk (`POST /retrieval/comparison`) |
+| Saved query | A test question with its settings, per dataset (FR-RET-021) |
 | Quality gate | The same engine runs in CI over the fixture corpus (document 10, section 7) |
 
 ## 19. Performance design

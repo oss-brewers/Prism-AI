@@ -19,6 +19,7 @@ import {
   MenuPopover,
   MenuTrigger,
   Spinner,
+  Switch,
   Text,
   Textarea,
   Title2,
@@ -30,6 +31,9 @@ import {
 import {
   ArrowClockwise20Regular,
   Copy20Regular,
+  Mic20Regular,
+  RecordStop20Regular,
+  Speaker220Regular,
   Edit20Regular,
   MoreHorizontal20Regular,
   Stop20Regular,
@@ -54,6 +58,7 @@ import {
   type Message,
   type SourceRef,
 } from '@/api/assistants';
+import { synthesize, transcribe } from '@/api/assistants';
 import { messageOf } from '@/api/hooks';
 import { ConfirmDialog, ErrorState } from '@/components';
 import { CitationChips, SourceList } from '@/components/citations';
@@ -331,6 +336,8 @@ function Thread({
   const [source, setSource] = useState<SourceRef | undefined>(undefined);
   const [mode, setMode] = useState<'naive' | 'agentic'>('naive');
   const [effort, setEffort] = useState<string | undefined>(undefined);
+  const [web, setWeb] = useState(false);
+  const suggestions = useChatStore((state) => (conversation ? state.suggestions[conversation] : undefined)) ?? [];
   // The agentic mode investigates the assistant's datasets (FR-CHAT-011); without them there is only the naive one.
   const defaultEffort = assistant.agentic?.effort ?? 'medium';
   const thinking: Pick<Ask, 'mode' | 'effort'> =
@@ -356,7 +363,15 @@ function Thread({
       void navigate(`/chat/${assistant.id}/${target}`);
     }
 
-    await ask({ conversation: target, question, send: question, ...thinking, ...(variables ? { variables } : {}) });
+    await ask({
+      conversation: target,
+      question,
+      send: question,
+      ...thinking,
+      ...(variables ? { variables } : {}),
+      // The web is searched only when the assistant has a web search and the toggle is on (FR-CHAT-012).
+      ...(web && assistant.webSearch && thinking.mode !== 'agentic' ? { webSearch: true } : {}),
+    });
   };
 
   const submit = (event?: SubmitEvent<HTMLFormElement>) => {
@@ -413,6 +428,7 @@ function Thread({
         <AssistantAvatar assistant={assistant} size={32} />
         <Title2 as="h1">{assistant.name}</Title2>
         <Link to={`/chat/${assistant.id}/settings`}>{t('chat.settings')}</Link>
+        <Link to={`/chat/${assistant.id}/compare`}>{t('chat.compare')}</Link>
       </header>
       {detail.error ? <ErrorState title={t('chat.failedToLoad')} message={messageOf(detail.error)} /> : null}
       <section className={styles.messages} aria-label={t('chat.messages')}>
@@ -445,6 +461,7 @@ function Thread({
               last={message.id === lastAnswer?.id && !streaming}
               onRegenerate={regenerate}
               onOpen={setSource}
+              speak={assistant.features.textToSpeech}
             />
           ),
         )}
@@ -459,6 +476,21 @@ function Thread({
             )}
             <RunAnswer run={run} onOpen={setSource} onRetry={retry} />
           </>
+        ) : null}
+        {!streaming && suggestions.length > 0 ? (
+          <nav className={styles.actions} aria-label={t('chat.related')}>
+            {suggestions.map((suggestion) => (
+              <Button
+                key={suggestion}
+                size="small"
+                onClick={() => {
+                  void send(suggestion);
+                }}
+              >
+                {suggestion}
+              </Button>
+            ))}
+          </nav>
         ) : null}
       </section>
       <form className={styles.composer} onSubmit={submit}>
@@ -507,6 +539,16 @@ function Thread({
             ) : null}
           </div>
         ) : null}
+        {assistant.webSearch ? (
+          <Switch
+            label={t('chat.webSearch')}
+            checked={web}
+            disabled={mode === 'agentic'}
+            onChange={(_, data) => {
+              setWeb(data.checked);
+            }}
+          />
+        ) : null}
         <div className={styles.composerRow}>
           <Field label={t('chat.question')} className={styles.grow}>
             <Textarea
@@ -524,6 +566,11 @@ function Thread({
               }}
             />
           </Field>
+          <VoiceInput
+            onText={(text) => {
+              setDraft((current) => (current.trim() ? `${current.trim()} ${text}` : text));
+            }}
+          />
           {streaming && conversation ? (
             <Button
               icon={<Stop20Regular />}
@@ -681,6 +728,7 @@ function StoredAnswer({
   last,
   onRegenerate,
   onOpen,
+  speak = false,
 }: {
   readonly assistant: string;
   readonly conversation: string;
@@ -688,6 +736,7 @@ function StoredAnswer({
   readonly last: boolean;
   readonly onRegenerate: () => void;
   readonly onOpen: (reference: SourceRef) => void;
+  readonly speak?: boolean;
 }) {
   const { t } = useTranslation('chat');
   const styles = useStyles();
@@ -703,6 +752,7 @@ function StoredAnswer({
       <CitedText text={message.content} citations={message.citations} references={message.references} onOpen={onOpen} />
       <div className={styles.actions}>
         <CopyButton text={message.content} />
+        {speak ? <ReadAloud text={message.content} /> : null}
         <ToggleButton
           size="small"
           appearance="subtle"
@@ -735,6 +785,99 @@ function StoredAnswer({
         ) : null}
       </div>
     </article>
+  );
+}
+
+/**
+ * Voice input (FR-CHAT-016): a recording made with the microphone is transcribed by the workspace's speech-to-text
+ * model and added to the question. A browser without a microphone shows nothing.
+ */
+export function VoiceInput({ onText }: { readonly onText: (text: string) => void }) {
+  const { t } = useTranslation('chat');
+  const [recorder, setRecorder] = useState<MediaRecorder | undefined>(undefined);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const available = typeof MediaRecorder !== 'undefined' && 'mediaDevices' in navigator;
+  if (!available) return null;
+
+  const start = async () => {
+    setProblem(undefined);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const started = new MediaRecorder(stream);
+      const parts: Blob[] = [];
+      started.ondataavailable = (event) => {
+        parts.push(event.data);
+      };
+      started.onstop = () => {
+        for (const track of stream.getTracks()) track.stop();
+        transcribe(new Blob(parts, { type: started.mimeType || 'audio/webm' }))
+          .then((text) => {
+            if (text.trim()) onText(text.trim());
+          })
+          .catch((error: unknown) => {
+            setProblem(messageOf(error));
+          });
+      };
+      started.start();
+      setRecorder(started);
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  };
+
+  return (
+    <>
+      {recorder ? (
+        <Button
+          icon={<RecordStop20Regular />}
+          onClick={() => {
+            recorder.stop();
+            setRecorder(undefined);
+          }}
+        >
+          {t('chat.stopRecording')}
+        </Button>
+      ) : (
+        <Button icon={<Mic20Regular />} aria-label={t('chat.record')} onClick={() => void start()} />
+      )}
+      {problem ? <Text role="alert">{problem}</Text> : null}
+    </>
+  );
+}
+
+/** Reads an answer aloud (FR-CHAT-016) with the workspace's text-to-speech model. */
+function ReadAloud({ text }: { readonly text: string }) {
+  const { t } = useTranslation('chat');
+  const [playing, setPlaying] = useState(false);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const read = async () => {
+    setProblem(undefined);
+    setPlaying(true);
+    try {
+      const audio = new Audio(URL.createObjectURL(await synthesize(text)));
+      audio.onended = () => {
+        setPlaying(false);
+      };
+      await audio.play();
+    } catch (error) {
+      setPlaying(false);
+      setProblem(messageOf(error));
+    }
+  };
+
+  return (
+    <>
+      <Button
+        size="small"
+        appearance="subtle"
+        icon={<Speaker220Regular />}
+        disabled={playing}
+        onClick={() => void read()}
+      >
+        {t('chat.readAloud')}
+      </Button>
+      {problem ? <Text role="alert">{problem}</Text> : null}
+    </>
   );
 }
 

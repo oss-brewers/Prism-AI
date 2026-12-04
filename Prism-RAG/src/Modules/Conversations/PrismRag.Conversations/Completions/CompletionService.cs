@@ -178,6 +178,12 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
 
         var effort = EffortBudget.Parse(request.Effort) ?? EffortBudget.Parse(assistant.Agentic.Effort) ?? EffortLevel.Medium;
 
+        // The web is searched only for an assistant that has a web search (FR-CHAT-012); a client hides the toggle otherwise.
+        if (request.WebSearch && (assistant.WebSearch is null || agentic))
+        {
+            return Refuse(new ValidationError([new("webSearch", agentic ? "The agentic mode searches the datasets only." : "The assistant has no web search.")], CompletionErrors.Invalid));
+        }
+
         // The conversation to continue, or a new one; a replacement needs an exchange to replace.
         Conversation conversation;
         var isNew = request.Conversation is null;
@@ -217,7 +223,8 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
 
         // The chat model, and how its context window is shared out (design document 06, section 12, step 4).
         var models = services.GetRequiredService<IModelResolver>();
-        var model = ModelRef.Parse(agentic && assistant.Agentic.Model is { Length: > 0 } decision ? decision : assistant.ChatModel);
+        // A comparison of models names the one that answers (FR-CHAT-018); otherwise the assistant's, or its agentic model.
+        var model = request.ChatModel is { Length: > 0 } chosen ? ModelRef.Parse(chosen) : ModelRef.Parse(agentic && assistant.Agentic.Model is { Length: > 0 } decision ? decision : assistant.ChatModel);
         IChatClient client;
         ModelDescriptor descriptor;
         try
@@ -227,6 +234,11 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         catch (ModelResolutionException failure)
         {
             return Refuse(failure.Error);
+        }
+
+        if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Chat))
+        {
+            return Refuse(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{model} is not a chat model."));
         }
 
         // The files attached for this question (FR-CHAT-013): documents as text within a budget, images for a model that reads them.
@@ -297,6 +309,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
 
             var citedAgentic = await CiteAgenticAsync(assistant, investigated.Value, cancellationToken).ConfigureAwait(false);
             run.Add(CompletionEvents.Citations, new CompletionEvent { Citations = citedAgentic.Citations, References = citedAgentic.Sources });
+            await SuggestAsync(assistant, question, citedAgentic.Text, run, cancellationToken).ConfigureAwait(false);
             var agenticUsage = _projector.Usage;
             var storedAgentic = await StoreAsync(conversation, isNew, replaced, question, answerId, citedAgentic, agenticUsage, CompletionService.AgenticMode).ConfigureAwait(false);
             if (storedAgentic.IsFailure)
@@ -318,9 +331,10 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
             Budget = allocation.Value.Knowledge - (attachments.Text is { } text ? counter.Count(text) : 0),
             PlacedInInstructions = true,
             Sql = services.GetService<ISqlAnswerService>(),
+            Web = request.WebSearch && assistant.WebSearch is { } search ? WebKnowledge.For(services, search) : null,
         };
         KnowledgeContext prepared;
-        if (knowledge.HasDatasets)
+        if (knowledge.HasKnowledge)
         {
             // The turns before the question, for the multi-turn rewrite when the assistant turns it on (FR-RET-010).
             IReadOnlyList<RetrievalTurn> turns = [.. given.TakeLast(CompletionService.MultiTurnRewriteTurns).Select(message => new RetrievalTurn(message.Role, message.Content))];
@@ -355,6 +369,7 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         // The citations (design document 06, section 13), then the exchange stored with its event.
         var cited = await CiteAsync(assistant, prepared, cancellationToken).ConfigureAwait(false);
         run.Add(CompletionEvents.Citations, new CompletionEvent { Citations = cited.Citations, References = cited.Sources });
+        await SuggestAsync(assistant, question, cited.Text, run, cancellationToken).ConfigureAwait(false);
         var usage = _projector.Usage;
         var stored = await StoreAsync(conversation, isNew, replaced, question, answerId, cited, usage, CompletionService.NaiveMode).ConfigureAwait(false);
         if (stored.IsFailure)
@@ -390,6 +405,11 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         if (failures.Count > 0)
         {
             return new ValidationError(failures, CompletionErrors.Invalid);
+        }
+
+        if (request.ChatModel is { Length: > 0 } chosen && !ModelRef.TryParse(chosen, out _))
+        {
+            return new ValidationError([new("chatModel", "Write the model as model@instance@provider, such as gpt-4o@main@openai.")], CompletionErrors.Invalid);
         }
 
         if (request.Mode is not (null or CompletionService.NaiveMode or CompletionService.AgenticMode))
@@ -539,6 +559,21 @@ internal sealed class CompletionTurn(IServiceProvider services, CompletionComman
         var citations = services.GetRequiredService<ICitationService>();
         var options = new CitationOptions { Enabled = assistant.Features.Citations && sources.Count > 0, Similarity = false };
         return await citations.AttributeAsync(_projector.Text, sources, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The follow-up questions, when the assistant suggests them (FR-CHAT-017); a failure leaves them out.
+    private async Task SuggestAsync(Assistant assistant, string question, string answer, CompletionRun run, CancellationToken cancellationToken)
+    {
+        if (!assistant.Features.RelatedQuestions || string.IsNullOrWhiteSpace(answer))
+        {
+            return;
+        }
+
+        var questions = await RelatedQuestions.SuggestAsync(services.GetRequiredService<IModelResolver>(), assistant, question, answer, cancellationToken).ConfigureAwait(false);
+        if (questions.Count > 0)
+        {
+            run.Add(CompletionEvents.RelatedQuestions, new CompletionEvent { Questions = questions });
+        }
     }
 
     private async Task<CitedAnswer> CiteAsync(Assistant assistant, KnowledgeContext knowledge, CancellationToken cancellationToken)

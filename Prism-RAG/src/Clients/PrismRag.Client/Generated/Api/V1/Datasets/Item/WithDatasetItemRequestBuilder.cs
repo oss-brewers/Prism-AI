@@ -13,11 +13,13 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsParse;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsRetry;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.EvaluationSets;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.SavedQueries;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Stats;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.TagSource;
@@ -89,6 +91,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck.EmbeddingModelCheckRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The evaluationSets property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EvaluationSets.EvaluationSetsRequestBuilder EvaluationSets
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.EvaluationSets.EvaluationSetsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The events property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder Events
         {
@@ -113,6 +120,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder Reembed
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Reembed.ReembedRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The savedQueries property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.SavedQueries.SavedQueriesRequestBuilder SavedQueries
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.SavedQueries.SavedQueriesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The skills property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Skills.SkillsRequestBuilder Skills

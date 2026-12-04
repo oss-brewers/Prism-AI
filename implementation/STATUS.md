@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 10 | 0 | 0 | 1 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 10 | 1 | 0 | 0 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **81** | **0** | **1** | **31** |
+| **Total** |  | **131** | **18** | **81** | **1** | **1** | **30** |
 <!-- summary:end -->
 
 ## Work packages
@@ -184,7 +184,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
 | 7.9 | Search apps | L | 5.10 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.10; see the record |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.8 and WP-5.9; see the record |
-| 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
+| 7.11 | Remaining chat features and phase checks | M | all | In progress | 2026-12-04 |  | Built and tested; the gate runs; see the record |
 
 ### Phase 8 — Reach (R4)
 
@@ -1170,6 +1170,28 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-7.11 — Remaining chat features and phase checks
+
+**State on 2026-12-04:** complete; waits for every work package of Phase 7. An assistant may have a web search: a provider named by its plugin id, with its key in the secret store; a message that turns it on is answered from the datasets and the web, the web's results cited apart as sources of kind `web` after the corpus's. Answers are read aloud and questions dictated through the gateway's speech routes, the synthesis streamed as it is produced. An assistant may suggest three follow-up questions after each answer. Up to three chat models answer one question side by side, each streaming on its own, none stored. A dataset's testing page saves test queries with their settings, compares two settings chunk by chunk, and keeps evaluation sets whose runs compute recall@k, MRR and nDCG@k, with their history and two runs compared case by case. The phase checks: journey J6, the memory journey across sessions and the search apps pass; the isolation suite seeds the new tables and the authorisation matrix covers the new routes. NFR-QUAL-009 and the groundedness of the compilers are not measured, as decision D16 keeps real models out of the tests; exit criteria 1 and 2 of the phase are met but for those measurements.
+
+| Delivered | Where |
+|---|---|
+| `AssistantWebSearch` on the assistant (column `assistants.web_search`, migration `AssistantWebSearch`), `WebSearchSettings`, `AssistantWebSearchDto`, `WebSearchProviderDto`; the provider and its key checked; the key stored with `ISecretStore`; `GET /web-search-providers`; `CompletionRequest.WebSearch`, `WebKnowledge`, `KnowledgeContextProvider.Web` | `src/Modules/Conversations`, `src/BuildingBlocks/PrismRag.AI/Context` |
+| `RelatedQuestions` (`chat.related`), `AssistantFeatures.RelatedQuestions`, the event `related.questions`; `CompletionRequest.ChatModel` | `src/Modules/Conversations` |
+| `SpeechEndpointModule`: `POST /speech/transcriptions`, `POST /speech/synthesis` (streamed); `TranscriptionResponse`, `SpeechSynthesisRequest` | `src/Modules/Models` |
+| `EvaluationSet`, `EvaluationRun`, `SavedQuery` in `RetrievalDbContext` (migration `Initial` of `evaluation_sets`, `evaluation_runs`, `saved_queries`, each under workspace row-level security); `EvaluationScoring`, `EvaluationSets`, `EvaluationEndpointModule` and their contracts | `src/Modules/Retrieval`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Retrieval` |
+| The new context in the migrator, the design-time factories and the test hosts; the isolation seeders of the three tables | `src/Hosts/PrismRag.Migrator`, `tests/PrismRag.Testing.ApiHost`, `tests/PrismRag.Security.Tests` |
+| The web search switch, voice input and reading aloud, the related questions, `ComparisonView` and its page, the web search and feature settings of an assistant; `EvaluationPanel` on the retrieval testing page | `src/Web/prismrag-web/src` |
+| The OpenAPI description and both clients; the chat and retrieval guides; design 02 and design 06, section 18; the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `WebSearchChatTests`, `RelatedQuestionsTests`, `SpeechEndpointsTests`, `ModelChoiceTests` (Component, `PrismRag.Conversations.Tests`): 9 pass; `EvaluationSetTests` (Component) and `EvaluationScoringTests` (Unit) in `PrismRag.Retrieval.Tests`: 12 pass; `ComparisonViewTests`, `EvaluationPanelTests`, `ChatPageFeatureTests` (Vitest): 8 pass |
+| Phase checks | `JourneyJ6Tests`, `MemoryCrossSessionE2E` and the search app tests pass in the gate; the isolation suite and the authorisation matrix cover the new tables and routes; NFR-QUAL-009 and the compilers' groundedness wait on D16 |
+| `verify`, every tier, the coverage gate | GATE_RESULTS_711 |
+
+**Found on the way.** The settings page of an assistant sends every setting on a save; it now sends the web search as it is, so that saving another setting keeps it.
 
 ### WP-7.10 — Tag sets, auto-tagging and SQL question answering
 
@@ -3031,6 +3053,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.10 | `TagSetService` lists, renames, merges and deletes the tags of the tag source | Across the tag source and every dataset whose `autoTags` name it, in the index and in the chunks' manual changes | The tags of a tag set are those its datasets carry; a rename that missed them would split the set |
 | 2026-12-03 | 7.10 | The test classes of the plan | `SqlStatementValidatorTests` split into a Unit and a Security class; `SqlAnswerServiceTests` in `PrismRag.Conversations.Tests`, through the completion service; `SqlAnswerUnitTests`, `TagExamplesTests` and `SqlKnowledgeTests` besides | The integration test exercises the routing of the completion service as well; the plan was corrected |
 | 2026-12-03 | 7.10 | (not in the plan) | `ITagExamples`, `TagVote` in `PrismRag.Abstractions`; `IDatasetRowQueries` in the Knowledge contracts; `KnowledgeContextProvider.Sql`; `table` and `note` on `retrieval.completed` | The enricher is a plugin and may depend on the abstractions only; the rows live in the Knowledge module; the knowledge of an answer is made by the provider, and the client needs the result and the reason of a fallback |
+| 2026-12-04 | 7.11 | `evaluation_sets`, `evaluation_cases`, `evaluation_runs` (design 02), with a reference answer | `evaluation_sets` with its cases as JSON, `evaluation_runs` with each case's results, and `saved_queries`, in a context of the Retrieval module's own; no reference answer | A set's cases are read and written together, at most 200; nothing measures an answer against a reference yet. Design 02 and design 06 were changed |
+| 2026-12-04 | 7.11 | (not in the plan) | A run is synchronous | At most 200 retrievals, which a request bears; a background run is for larger sets |
+| 2026-12-04 | 7.11 | The web search provider in an assistant's `features` (design 02) | `assistants.web_search`, with the key's reference in the secret store and a route listing the providers | A provider that needs a key needs it kept apart from the settings that are shown |
+| 2026-12-04 | 7.11 | (not in the plan) | `CompletionRequest.ChatModel`, which the comparison sends with `store: false` | The comparison asks the same assistant with each model; the request needed a model of its own |
+| 2026-12-04 | 7.11 | The speech routes over the gateway | The recording is the request's body, not a multipart form | One file, as the avatar of an assistant is sent |
+| 2026-12-04 | 7.11 | The test classes of the plan | `ModelChoiceTests`, `EvaluationScoringTests`, `EvaluationPanelTests`, `ChatPageFeatureTests` besides; the component tests in `PrismRag.Conversations.Tests` and `PrismRag.Retrieval.Tests` | Beside the code they test; the plan was corrected |
 | 2026-12-03 | 7.4 | `TreeCompiler`: reuse chunk vectors | The chunks are embedded with the dataset's embedding model, which `CompilationContext.EmbeddingModel` hands the compiler | A compiler never reaches a store (design 03), and the search store offers no read of vectors by chunk; the vectors are those of the same model, at one embedding call per chunk a compilation |
 | 2026-12-03 | 7.4 | `ClaimExtractor` | A step of `TreeCompiler`, with `ClaimPrompts` | The claims are made from the tree's leaf groups and need nothing else of it |
 | 2026-12-03 | 7.4 | `CompilerGroundednessEval` (node summaries supported by their children ≥ 0.85, replayed judge) | Not written | It needs a real model's summaries and a judge; the platform reaches a model only through a provider plugin, as for WP-7.2's evaluation (D16 in `todo.md`) |

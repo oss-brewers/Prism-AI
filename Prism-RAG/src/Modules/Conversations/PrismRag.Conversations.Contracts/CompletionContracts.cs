@@ -63,6 +63,9 @@ public static class CompletionEvents
     /// <summary>The answer is stored: the finish reason and the full message.</summary>
     public const string Completed = "message.completed";
 
+    /// <summary>The follow-up questions suggested after an answer, when the assistant suggests them (FR-CHAT-017).</summary>
+    public const string RelatedQuestions = "related.questions";
+
     /// <summary>The answer failed: the problem.</summary>
     public const string Error = "error";
 }
@@ -106,6 +109,12 @@ public sealed record CompletionRequest(string? Question = null)
 
     /// <summary>Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be.</summary>
     public bool Store { get; init; } = true;
+
+    /// <summary>Whether the web is searched for this question as well, when the assistant has a web search (FR-CHAT-012).</summary>
+    public bool WebSearch { get; init; }
+
+    /// <summary>The chat model that answers this question in place of the assistant's, <c>model@instance@provider</c>, as a side-by-side comparison asks (FR-CHAT-018).</summary>
+    public string? ChatModel { get; init; }
 }
 
 /// <summary>A message of a history a client sends with its question.</summary>
@@ -240,6 +249,9 @@ public sealed record CompletionEvent
 
     /// <summary>The stored answer (<c>message.completed</c>).</summary>
     public MessageDto? Answer { get; init; }
+
+    /// <summary>The follow-up questions suggested after the answer (<c>related.questions</c>; FR-CHAT-017).</summary>
+    public IReadOnlyList<string>? Questions { get; init; }
 
     /// <summary>The code of the problem (<c>error</c>).</summary>
     public string? Code { get; init; }

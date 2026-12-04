@@ -528,3 +528,39 @@ static PrismRag.Models.Contracts.UsageTotals.operator ==(PrismRag.Models.Contrac
 ~override PrismRag.Models.Contracts.ModelRef.Equals(object obj) -> bool
 PrismRag.Models.Contracts.IModelDirectory
 PrismRag.Models.Contracts.IModelDirectory.UsableAsync(string? capability, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.UsableModelResponse!>!>!
+PrismRag.Models.Contracts.SpeechSynthesisRequest
+PrismRag.Models.Contracts.SpeechSynthesisRequest.<Clone>$() -> PrismRag.Models.Contracts.SpeechSynthesisRequest!
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Deconstruct(out string! Text) -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Equals(PrismRag.Models.Contracts.SpeechSynthesisRequest? other) -> bool
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Language.get -> string?
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Language.init -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.MediaType.get -> string?
+PrismRag.Models.Contracts.SpeechSynthesisRequest.MediaType.init -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Model.get -> string?
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Model.init -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.SpeechSynthesisRequest(string! Text) -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Text.get -> string!
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Text.init -> void
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Voice.get -> string?
+PrismRag.Models.Contracts.SpeechSynthesisRequest.Voice.init -> void
+PrismRag.Models.Contracts.TranscriptionResponse
+PrismRag.Models.Contracts.TranscriptionResponse.<Clone>$() -> PrismRag.Models.Contracts.TranscriptionResponse!
+PrismRag.Models.Contracts.TranscriptionResponse.Deconstruct(out string! Text, out string? Language, out double? DurationSeconds) -> void
+PrismRag.Models.Contracts.TranscriptionResponse.DurationSeconds.get -> double?
+PrismRag.Models.Contracts.TranscriptionResponse.DurationSeconds.init -> void
+PrismRag.Models.Contracts.TranscriptionResponse.Equals(PrismRag.Models.Contracts.TranscriptionResponse? other) -> bool
+PrismRag.Models.Contracts.TranscriptionResponse.Language.get -> string?
+PrismRag.Models.Contracts.TranscriptionResponse.Language.init -> void
+PrismRag.Models.Contracts.TranscriptionResponse.Text.get -> string!
+PrismRag.Models.Contracts.TranscriptionResponse.Text.init -> void
+PrismRag.Models.Contracts.TranscriptionResponse.TranscriptionResponse(string! Text, string? Language, double? DurationSeconds) -> void
+override PrismRag.Models.Contracts.SpeechSynthesisRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.SpeechSynthesisRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.SpeechSynthesisRequest.ToString() -> string!
+override PrismRag.Models.Contracts.TranscriptionResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.TranscriptionResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.TranscriptionResponse.ToString() -> string!
+static PrismRag.Models.Contracts.SpeechSynthesisRequest.operator !=(PrismRag.Models.Contracts.SpeechSynthesisRequest? left, PrismRag.Models.Contracts.SpeechSynthesisRequest? right) -> bool
+static PrismRag.Models.Contracts.SpeechSynthesisRequest.operator ==(PrismRag.Models.Contracts.SpeechSynthesisRequest? left, PrismRag.Models.Contracts.SpeechSynthesisRequest? right) -> bool
+static PrismRag.Models.Contracts.TranscriptionResponse.operator !=(PrismRag.Models.Contracts.TranscriptionResponse? left, PrismRag.Models.Contracts.TranscriptionResponse? right) -> bool
+static PrismRag.Models.Contracts.TranscriptionResponse.operator ==(PrismRag.Models.Contracts.TranscriptionResponse? left, PrismRag.Models.Contracts.TranscriptionResponse? right) -> bool

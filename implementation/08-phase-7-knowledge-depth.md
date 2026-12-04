@@ -356,19 +356,19 @@
 | Web search in chat | Provider selection and key on the assistant; per-message toggle; web sources numbered after corpus sources with kind `web` |
 | Speech | `/speech/transcriptions`, `/speech/synthesis` (streamed) endpoints over the gateway; voice input and playback controls |
 | Related questions | Structured-output follow-ups after an answer |
-| Multi-model comparison | Up to three configurations side by side (UI orchestrates parallel completions) |
-| Evaluation sets | `EvaluationSet` aggregate, runs and comparison in the Retrieval module; UI on the dataset testing page; saved queries |
+| Multi-model comparison | Up to three configurations side by side (UI orchestrates parallel completions, each with `chatModel` and `store: false`) |
+| Evaluation sets | `EvaluationSet`, `EvaluationRun` and `SavedQuery` in the Retrieval module's own context (`RetrievalDbContext`, migration `Initial`); runs and comparison; UI on the dataset testing page; saved queries and `POST /retrieval/comparison` |
 | Phase checks | Journey J6; compilation quality gates; memory end-to-end; isolation and authorization suites over new endpoints |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `WebSearchChatTests` | Component | toggle hidden without provider · web citations labelled and separate |
-| `SpeechEndpointsTests` | Component (scripted speech models) | transcription returns text · synthesis streams audio chunks before completion |
-| `RelatedQuestionsTests` | Component | three suggestions · failure hides the section |
-| `EvaluationSetTests` | Component | run computes recall@k, MRR, nDCG reproducibly · comparison shows rank deltas · history kept |
-| `ComparisonViewTests` | Unit (Vitest) | three columns stream independently |
+| `WebSearchChatTests` (`PrismRag.Conversations.Tests`) | Component | toggle hidden without provider · web citations labelled and separate |
+| `SpeechEndpointsTests` (`PrismRag.Conversations.Tests`) | Component (scripted speech models) | transcription returns text · synthesis streams audio chunks before completion |
+| `RelatedQuestionsTests`, `ModelChoiceTests` (`PrismRag.Conversations.Tests`) | Component | three suggestions · failure hides the section · a message names its chat model |
+| `EvaluationSetTests`, `EvaluationScoringTests` (`PrismRag.Retrieval.Tests`) | Component, Unit | run computes recall@k, MRR, nDCG reproducibly · comparison shows rank deltas · history kept |
+| `ComparisonViewTests`, `EvaluationPanelTests`, `ChatPageFeatureTests` | Unit (Vitest) | three columns stream independently · sets run and compared · the web toggle and related questions |
 
 **Verify:** `./build.ps1 ci-nightly`
 

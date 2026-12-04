@@ -86,15 +86,24 @@ Clients that want inline markers (the OpenAI-compatible API by default) get `[n]
 
 An assistant can be **published** as a public page and as an embeddable **widget** for your own website (FR-CHAT-019). Both are protected by an [embed token](workspaces-and-accounts.md#embed-tokens) for that one assistant, which works only from the origins you allow; the widget is blocked elsewhere. Visitors' conversations are kept apart by an anonymous visitor id. See [Embedding widgets](apis-sdks-and-cli.md#embedding-widgets).
 
+## Web search, voice, related questions and comparison
+
+*Built — WP-7.11 (R4).*
+
+- **Web search** (FR-CHAT-012). An assistant's settings name a web search provider (`webSearch`: the provider's plugin id from `GET /web-search-providers`, the results per message, 1 to 10, and its key when it needs one). The key is kept in the secret store and never shown: the assistant says only `hasApiKey`, and a key left out keeps the one kept for the same provider. The chat shows a **Search the web too** switch only for such an assistant; a message with `webSearch: true` asks the provider the question, and its results become sources of kind `web`, numbered after the passages of the datasets and cited apart, each with its address. A failed search answers from the datasets alone, with the reason in `retrieval.completed`'s `note`. The agentic mode searches the datasets only.
+- **Voice** (FR-CHAT-016). The microphone button records a question, which the workspace's speech-to-text model transcribes into the box (`POST /speech/transcriptions`). With **Read answers aloud** on, an answer has a **Read aloud** button; the text-to-speech model's audio streams from `POST /speech/synthesis` as it is produced.
+- **Related questions** (FR-CHAT-017). With **Suggest related questions** on, the assistant's chat model is asked for three follow-ups after each answer; they arrive as the `related.questions` event, after `citations`, and show as buttons that ask them. A suggestion that fails is left out.
+- **Model comparison** (FR-CHAT-018). The **Compare models** page sends one question to up to three chat models side by side; each column streams its own answer, and nothing is stored. A completion takes `chatModel` for this, a chat model the workspace has, and `store: false`.
+
 ## More features, by release
 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
 | **Attachments** (FR-CHAT-013) | Attach images (for vision models) or documents to a message; documents are parsed on the fly and used only in that conversation, never added to a dataset | WP-6.14 (R3) |
-| **Web search** (FR-CHAT-012) | A per-message toggle, shown only when a web-search provider is configured; web results are cited separately as `web` sources | WP-7.11 (R4) |
-| **Voice** (FR-CHAT-016) | Text-to-speech playback of answers (audio starts before synthesis completes) and voice input by transcription, when those models are configured | WP-7.11 (R4) |
-| **Related questions** (FR-CHAT-017) | Three suggested follow-ups after an answer; clicking sends one | WP-7.11 (R4) |
-| **Model comparison** (FR-CHAT-018) | One question to up to three model configurations side by side, streaming independently | WP-7.11 (R4) |
+| **Web search** (FR-CHAT-012) | A per-message toggle, shown only when the assistant has a web search; web results are cited separately as `web` sources | Built — WP-7.11 (R4); see below |
+| **Voice** (FR-CHAT-016) | Text-to-speech playback of answers (audio starts before synthesis completes) and voice input by transcription, when those models are configured | Built — WP-7.11 (R4); see below |
+| **Related questions** (FR-CHAT-017) | Three suggested follow-ups after an answer; clicking sends one | Built — WP-7.11 (R4); see below |
+| **Model comparison** (FR-CHAT-018) | One question to up to three model configurations side by side, streaming independently | Built — WP-7.11 (R4); see below |
 | **OpenAI-compatible access** (FR-API-010) | `model: "assistant/{id}"` on `/openai/v1/chat/completions` | WP-4.9 (R1); see [APIs, SDKs and the CLI](apis-sdks-and-cli.md#openai-compatible-api) |
 | **Channels** | Bind a published assistant to Teams, Slack, Discord and others | WP-8.6, 8.7 (R4); see [Data sources and channels](data-sources-and-channels.md#chat-channels) |
 
@@ -109,7 +118,8 @@ An assistant can be **published** as a public page and as an embeddable **widget
 | `DELETE …/messages/{mid}`; `PUT …/messages/{mid}/feedback` | Delete an exchange; feedback | WP-4.7 |
 | `POST /assistants/{id}/completions` (SSE or JSON by `stream`); `POST …/completions:cancel` | Ask; cancel. A client that disconnects cancels generation | WP-4.8 |
 | `/api/v1/public/assistants/{id}`, `…/completions`, `…/conversations` | Public, with an embed token | WP-6.14 |
-| `/speech/transcriptions`, `/speech/synthesis` | Speech | WP-7.11 |
+| `POST /speech/transcriptions` (the recording as the body; `?model=`, `?language=`); `POST /speech/synthesis` (`text`, `model`, `voice`, `mediaType`; the audio streamed) | Speech | WP-7.11 |
+| `GET /web-search-providers` | The web search providers an assistant may use | WP-7.11 |
 
 API keys need the `chat:use` scope.
 

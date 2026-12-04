@@ -73,6 +73,7 @@ public static class ModelsModule
         services.AddIntegrationEventHandler<ProviderInstanceChanged, ModelClientCacheInvalidator, ModelsDbContext>(ModelClientCacheInvalidator.Consumer);
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<ModelsEndpointModule>();
+        services.AddEndpointModule<SpeechEndpointModule>();
         return services;
     }
 }

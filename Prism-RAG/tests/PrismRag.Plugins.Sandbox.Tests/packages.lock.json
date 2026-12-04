@@ -1856,7 +1856,8 @@
           "PrismRag.Knowledge": "[0.1.0, )",
           "PrismRag.Memory": "[0.1.0, )",
           "PrismRag.Models": "[0.1.0, )",
-          "PrismRag.Platform": "[0.1.0, )"
+          "PrismRag.Platform": "[0.1.0, )",
+          "PrismRag.Retrieval": "[0.1.0, )"
         }
       },
       "prismrag.ingestion": {

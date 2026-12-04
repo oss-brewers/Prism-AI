@@ -65,8 +65,9 @@ public sealed record PromptVariable(string Key, bool Optional);
 /// <param name="Citations">Whether answers carry citations (FR-CHAT-007).</param>
 /// <param name="MultiTurn">Whether a follow-up question is rewritten with the conversation before retrieval (Phase 5).</param>
 /// <param name="KeywordAnalysis">Whether the model adds key terms to the retrieval (Phase 5).</param>
-/// <param name="TextToSpeech">Whether answers are read aloud (Phase 5).</param>
-public sealed record AssistantFeatures(bool Citations = true, bool MultiTurn = false, bool KeywordAnalysis = false, bool TextToSpeech = false);
+/// <param name="TextToSpeech">Whether answers can be read aloud, with the workspace's text-to-speech model (FR-CHAT-016).</param>
+/// <param name="RelatedQuestions">Whether three follow-up questions are suggested after an answer (FR-CHAT-017).</param>
+public sealed record AssistantFeatures(bool Citations = true, bool MultiTurn = false, bool KeywordAnalysis = false, bool TextToSpeech = false, bool RelatedQuestions = false);
 
 /// <summary>An assistant as the API shows it (FR-CHAT-001).</summary>
 /// <param name="Id">Its id.</param>
@@ -110,7 +111,31 @@ public sealed record AssistantDto(
 
     /// <summary>Whether it has an agentic template of its own rather than the shipped one (FR-RET-052).</summary>
     public bool HasCustomAgenticTemplate { get; init; }
+
+    /// <summary>The web search a message may turn on (FR-CHAT-012); null when it has none, and a client hides the toggle.</summary>
+    public AssistantWebSearchDto? WebSearch { get; init; }
 }
+
+/// <summary>An assistant's web search (FR-CHAT-012, FR-RET-041).</summary>
+/// <param name="Provider">The web search provider, by its plugin id, such as <c>searxng</c> or <c>brave</c>.</param>
+/// <param name="MaxResults">The most results a message is given, 1 to 10.</param>
+/// <param name="HasApiKey">Whether a key is kept for the provider; the key itself is never shown.</param>
+public sealed record AssistantWebSearchDto(string Provider, int MaxResults, bool HasApiKey);
+
+/// <summary>An assistant's web search to keep.</summary>
+/// <param name="Provider">The web search provider, by its plugin id.</param>
+/// <param name="MaxResults">The most results a message is given, 1 to 10.</param>
+public sealed record WebSearchSettings(string Provider, int MaxResults = 5)
+{
+    /// <summary>The provider's key, kept in the secret store; the one kept is kept when left out and the provider is the same.</summary>
+    public string? ApiKey { get; init; }
+}
+
+/// <summary>A web search provider an assistant may use.</summary>
+/// <param name="Id">Its plugin id.</param>
+/// <param name="DisplayName">Its name.</param>
+/// <param name="RequiresApiKey">Whether it needs a key.</param>
+public sealed record WebSearchProviderDto(string Id, string DisplayName, bool RequiresApiKey);
 
 /// <summary>How an assistant answers in the agentic mode.</summary>
 public sealed record AgenticSettings
@@ -182,6 +207,9 @@ public sealed record AssistantRequest(string Name)
 
     /// <summary>How it answers in the agentic mode; the defaults when not given.</summary>
     public AgenticSettings? Agentic { get; init; }
+
+    /// <summary>The web search a message may turn on; none when not given.</summary>
+    public WebSearchSettings? WebSearch { get; init; }
 }
 
 /// <summary>A copy of an assistant with all its settings.</summary>

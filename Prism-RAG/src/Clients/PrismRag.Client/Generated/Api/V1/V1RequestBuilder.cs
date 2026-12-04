@@ -35,8 +35,10 @@ using PrismRag.Client.Generated.Api.V1.ProviderInstances;
 using PrismRag.Client.Generated.Api.V1.Public;
 using PrismRag.Client.Generated.Api.V1.Retrieval;
 using PrismRag.Client.Generated.Api.V1.SearchApps;
+using PrismRag.Client.Generated.Api.V1.Speech;
 using PrismRag.Client.Generated.Api.V1.System;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials;
+using PrismRag.Client.Generated.Api.V1.WebSearchProviders;
 using PrismRag.Client.Generated.Api.V1.Workspaces;
 using System.Collections.Generic;
 using System.IO;
@@ -215,6 +217,11 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.SearchApps.SearchAppsRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The speech property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Speech.SpeechRequestBuilder Speech
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Speech.SpeechRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The system property</summary>
         public global::PrismRag.Client.Generated.Api.V1.System.SystemRequestBuilder System
         {
@@ -224,6 +231,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder ToolCredentials
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.ToolCredentialsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The webSearchProviders property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.WebSearchProviders.WebSearchProvidersRequestBuilder WebSearchProviders
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.WebSearchProviders.WebSearchProvidersRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The workspaces property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.WorkspacesRequestBuilder Workspaces

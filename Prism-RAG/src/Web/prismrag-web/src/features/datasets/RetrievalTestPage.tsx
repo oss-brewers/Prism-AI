@@ -25,6 +25,7 @@ import { useRetrieval, type RankedChunk, type RetrievalRequest, type RetrievalRe
 import { EmptyState, ErrorState, RetrievalOptions, inputsOf, optionProblems, settingsOf } from '@/components';
 
 import { DatasetNavigation } from './DatasetPages';
+import { EvaluationPanel } from './EvaluationPanel';
 
 const useStyles = makeStyles({
   page: {
@@ -312,6 +313,15 @@ export function RetrievalTestPage() {
         />
       </div>
       <RetrievalOptions value={options} onChange={setOptions} errors={serverErrors} />
+      <EvaluationPanel
+        dataset={datasetId}
+        question={draft}
+        settings={{ ...controls, ...settingsOf(options) }}
+        onLoad={(query) => {
+          setDraft(query.question);
+          setQuestion(query.question);
+        }}
+      />
       {retrieval.isFetching ? <Spinner label={t('retrieval.searching')} /> : null}
       {retrieval.error ? <ErrorState title={t('retrieval.failed')} message={messageOf(retrieval.error)} /> : null}
       {retrieval.data?.chunks.length === 0 ? <EmptyState title={t('retrieval.empty')} /> : null}

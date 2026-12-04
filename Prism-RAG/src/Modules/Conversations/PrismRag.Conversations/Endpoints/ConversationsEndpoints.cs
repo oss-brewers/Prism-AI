@@ -29,6 +29,13 @@ internal sealed class ConversationsEndpointModule : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
+        // The web search providers an assistant may use (FR-CHAT-012): the enabled plugins, which a client offers.
+        endpoints.MapApiGroup("web-search-providers", "Conversations").Protected()
+            .MapGet("/", (IEnumerable<PrismRag.Abstractions.Retrieval.IWebSearchProvider> providers) => Results.Ok(providers
+                .Select(provider => new WebSearchProviderDto(provider.Descriptor.Id, provider.Descriptor.DisplayName, provider.Descriptor.RequiresCredential))
+                .OrderBy(provider => provider.Id, StringComparer.Ordinal).ToList()))
+            .WithName("ListWebSearchProviders").Produces<IReadOnlyList<WebSearchProviderDto>>().RequirePermission(Permission.Read, ChatScope);
+
         var assistants = endpoints.MapApiGroup("assistants", "Conversations").Protected();
         assistants.MapGet("/", ListAsync).WithName("ListAssistants").Produces<Page<AssistantDto>>().RequirePermission(Permission.Read, ChatScope);
         assistants.MapPost("/", CreateAsync).WithName("CreateAssistant").Produces<AssistantDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, ChatScope);

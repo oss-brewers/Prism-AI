@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -32,6 +33,12 @@ public sealed class ScriptedCompletions
 
     /// <summary>The speech-to-text model every request for one is given; the deployment's own when not set.</summary>
     public ISpeechToText? Speech { get; set; }
+
+    /// <summary>The text-to-speech model every request for one is given; the deployment's own when not set.</summary>
+    public ITextToSpeech? TextToSpeech { get; set; }
+
+    /// <summary>The web search providers the host has besides its plugins'.</summary>
+    public IList<IWebSearchProvider> WebSearch { get; } = [];
 
     /// <summary>The rerank model every request for one is given; the deployment's own when not set.</summary>
     public IReranker? Reranker { get; set; }
@@ -65,6 +72,7 @@ public sealed class ScriptedCompletions
         var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IModelResolver));
         services.Remove(resolver);
         services.AddScoped<IModelResolver>(provider => new ScriptedChatResolver((IModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        services.AddSingleton<IEnumerable<IWebSearchProvider>>(provider => WebSearch);
         if (ScriptRetrieval)
         {
             services.RemoveAll<IRetrievalService>();
@@ -129,7 +137,8 @@ public sealed class ScriptedCompletions
         public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
             script.Speech is { } speech ? ValueTask.FromResult(speech) : inner.GetSpeechToTextAsync(model, use, cancellationToken);
 
-        public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetTextToSpeechAsync(model, use, cancellationToken);
+        public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+            script.TextToSpeech is { } speaker ? ValueTask.FromResult(speaker) : inner.GetTextToSpeechAsync(model, use, cancellationToken);
 
         public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetDocumentOcrAsync(model, use, cancellationToken);
 

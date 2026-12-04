@@ -118,6 +118,10 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Conversations
                         .HasColumnType("jsonb")
                         .HasColumnName("variables");
 
+                    b.Property<string>("WebSearch")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("web_search");
+
                     b.Property<Guid>("WorkspaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("workspace_id");

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Persistence;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
@@ -47,6 +48,8 @@ public static class RetrievalModule
         services.TryAddScoped<ITagExamples, TagExamples>();
         services.TryAddScoped<QueryTagInference>();
         services.TryAddScoped<ISqlAnswerService, Sql.SqlAnswerService>();
+        services.AddModuleDbContext<Evaluation.RetrievalDbContext>();
+        services.AddScoped<Evaluation.EvaluationSets>();
 
         // The pipeline and the service (WP-4.3). A plugin's steps are its IRetrievalStep singletons.
         services.TryAddSingleton(TimeProvider.System);
@@ -77,6 +80,7 @@ public static class RetrievalModule
         services.TryAddScoped<IChunkReader, Reading.ChunkReader>();
         services.TryAddScoped<IDatasetDirectory, DatasetDirectory>();
         services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
+        services.AddEndpointModule<Endpoints.EvaluationEndpointModule>();
 
         // Citations (WP-4.5).
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Citations);

@@ -19,7 +19,9 @@ namespace PrismRag.Client.Generated.Models
         public bool? KeywordAnalysis { get; set; }
         /// <summary>Whether a follow-up question is rewritten with the conversation before retrieval (Phase 5).</summary>
         public bool? MultiTurn { get; set; }
-        /// <summary>Whether answers are read aloud (Phase 5).</summary>
+        /// <summary>Whether three follow-up questions are suggested after an answer (FR-CHAT-017).</summary>
+        public bool? RelatedQuestions { get; set; }
+        /// <summary>Whether answers can be read aloud, with the workspace&apos;s text-to-speech model (FR-CHAT-016).</summary>
         public bool? TextToSpeech { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.AssistantFeatures"/> and sets the default values.
@@ -29,6 +31,7 @@ namespace PrismRag.Client.Generated.Models
             Citations = true;
             KeywordAnalysis = false;
             MultiTurn = false;
+            RelatedQuestions = false;
             TextToSpeech = false;
         }
         /// <summary>
@@ -52,6 +55,7 @@ namespace PrismRag.Client.Generated.Models
                 { "citations", n => { Citations = n.GetBoolValue(); } },
                 { "keywordAnalysis", n => { KeywordAnalysis = n.GetBoolValue(); } },
                 { "multiTurn", n => { MultiTurn = n.GetBoolValue(); } },
+                { "relatedQuestions", n => { RelatedQuestions = n.GetBoolValue(); } },
                 { "textToSpeech", n => { TextToSpeech = n.GetBoolValue(); } },
             };
         }
@@ -65,6 +69,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("citations", Citations);
             writer.WriteBoolValue("keywordAnalysis", KeywordAnalysis);
             writer.WriteBoolValue("multiTurn", MultiTurn);
+            writer.WriteBoolValue("relatedQuestions", RelatedQuestions);
             writer.WriteBoolValue("textToSpeech", TextToSpeech);
         }
     }

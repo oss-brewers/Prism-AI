@@ -332,3 +332,43 @@ export async function cancelCompletion(assistant: string, conversation: string):
     body: { conversation },
   });
 }
+
+export type WebSearchProvider = Schemas['WebSearchProviderDto'];
+export type WebSearchSettings = Schemas['WebSearchSettings'];
+
+/** The web search providers an assistant may use (FR-CHAT-012): the enabled plugins. */
+export function useWebSearchProviders() {
+  const workspace = useWorkspace();
+  return useApiQuery<WebSearchProvider[]>(
+    ['web-search-providers', workspace ?? 'personal'],
+    async () => (await api.GET('/api/v1/web-search-providers')).data ?? [],
+  );
+}
+
+/** What a recording said (FR-CHAT-016), transcribed by the workspace's speech-to-text model. */
+export async function transcribe(audio: Blob): Promise<string> {
+  const { data } = await api.POST('/api/v1/speech/transcriptions', {
+    // The recording is the body as it is.
+    body: audio as unknown as never,
+    bodySerializer: (body: unknown) => body as Blob,
+    headers: { 'Content-Type': audio.type || 'application/octet-stream' },
+  });
+  return data?.text ?? '';
+}
+
+/**
+ * A text read aloud (FR-CHAT-016) by the workspace's text-to-speech model. The audio streams as it is produced; the
+ * page plays it once it has arrived.
+ */
+export async function synthesize(text: string, signal?: AbortSignal): Promise<Blob> {
+  const { data } = await api.POST('/api/v1/speech/synthesis', {
+    body: { text },
+    parseAs: 'blob',
+    ...(signal ? { signal } : {}),
+  });
+  if (!data) {
+    throw new Error('The answer could not be read aloud.');
+  }
+
+  return data;
+}

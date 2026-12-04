@@ -166,6 +166,11 @@ export function reduce(run: AnswerRun, event: ServerEvent<CompletionEvent>): Ans
 interface ChatState {
   /** The current run of each conversation, by conversation. */
   readonly runs: Readonly<Record<string, AnswerRun>>;
+  /**
+   * The follow-up questions suggested after each conversation's last answer (FR-CHAT-017), kept apart from its run
+   * so that they stay once the stored answer is shown, and dropped when the next question is asked.
+   */
+  readonly suggestions: Readonly<Record<string, readonly string[]>>;
   readonly begin: (conversation: string, key: string, question: string, replaceLast: boolean) => void;
   readonly apply: (conversation: string, key: string, event: ServerEvent<CompletionEvent>) => void;
   readonly stop: (conversation: string, key: string) => void;
@@ -192,11 +197,19 @@ function change(
 /** The answers being given, outside React so that a stream feeds it as its events arrive (design 08 §4.1). */
 export const useChatStore = create<ChatState>((set) => ({
   runs: {},
+  suggestions: {},
   begin: (conversation, key, question, replaceLast) => {
-    set((state) => ({ runs: { ...state.runs, [conversation]: newRun(key, question, replaceLast) } }));
+    set((state) => ({
+      runs: { ...state.runs, [conversation]: newRun(key, question, replaceLast) },
+      suggestions: { ...state.suggestions, [conversation]: [] },
+    }));
   },
   apply: (conversation, key, event) => {
-    set((state) => ({ runs: change(state.runs, conversation, key, (run) => reduce(run, event)) }));
+    set((state) =>
+      event.event === 'related.questions' && state.runs[conversation]?.key === key
+        ? { suggestions: { ...state.suggestions, [conversation]: event.data.questions ?? [] } }
+        : { runs: change(state.runs, conversation, key, (run) => reduce(run, event)) },
+    );
   },
   stop: (conversation, key) => {
     set((state) => ({

@@ -119,6 +119,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<global::PrismRag.Client.Generated.Models.PromptVariable> Variables { get; set; }
 #endif
+        /// <summary>The webSearch property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.WebSearchSettings? WebSearch { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.WebSearchSettings WebSearch { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -154,6 +162,7 @@ namespace PrismRag.Client.Generated.Models
                 { "temperature", n => { Temperature = n.GetDoubleValue(); } },
                 { "topP", n => { TopP = n.GetDoubleValue(); } },
                 { "variables", n => { Variables = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.PromptVariable>(global::PrismRag.Client.Generated.Models.PromptVariable.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "webSearch", n => { WebSearch = n.GetObjectValue<global::PrismRag.Client.Generated.Models.WebSearchSettings>(global::PrismRag.Client.Generated.Models.WebSearchSettings.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -180,6 +189,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteDoubleValue("temperature", Temperature);
             writer.WriteDoubleValue("topP", TopP);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.PromptVariable>("variables", Variables);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.WebSearchSettings>("webSearch", WebSearch);
         }
     }
 }

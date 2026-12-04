@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
+using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Conversations.Domain;
@@ -65,7 +67,45 @@ internal static class Assistants
     {
         Agentic = assistant.Agentic,
         HasCustomAgenticTemplate = assistant.AgenticTemplate is not null,
+        WebSearch = assistant.WebSearch is { } search ? new AssistantWebSearchDto(search.Provider, search.MaxResults, search.Credential is not null) : null,
     };
+
+    /// <summary>
+    /// The web search asked for, checked: a provider that is enabled, with a key when it needs one (the one given, or
+    /// the one kept for the same provider). Null when it may be kept, or none is asked for.
+    /// </summary>
+    public static ValidationError? WebSearchProblem(IEnumerable<IWebSearchProvider> providers, WebSearchSettings? settings, AssistantWebSearch? kept)
+    {
+        ArgumentNullException.ThrowIfNull(providers);
+        if (settings is null || string.IsNullOrWhiteSpace(settings.Provider))
+        {
+            return null;
+        }
+
+        var id = settings.Provider.Trim();
+        if (providers.FirstOrDefault(provider => provider.Descriptor.Id == id) is not { } found)
+        {
+            var enabled = string.Join(", ", providers.Select(provider => provider.Descriptor.Id).Order(StringComparer.Ordinal));
+            return new ValidationError([new("webSearch.provider", $"No web search provider '{id}' is enabled{(enabled.Length == 0 ? string.Empty : $"; the enabled ones are {enabled}")}.")], ConversationsErrors.AssistantInvalid);
+        }
+
+        var hasKey = !string.IsNullOrWhiteSpace(settings.ApiKey) || kept is { Credential: not null } && kept.Provider == id;
+        return found.Descriptor.RequiresCredential && !hasKey
+            ? new ValidationError([new("webSearch.apiKey", $"The web search provider {found.Descriptor.DisplayName} needs a key.")], ConversationsErrors.AssistantInvalid)
+            : null;
+    }
+
+    /// <summary>Keeps the web search's key given with the settings in the secret store, under the assistant's name, and its reference on the assistant.</summary>
+    public static async Task KeepWebSearchKeyAsync(ISecretStore secrets, Assistant assistant, WebSearchSettings? settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(secrets);
+        ArgumentNullException.ThrowIfNull(assistant);
+        if (settings?.ApiKey is { Length: > 0 } key && !string.IsNullOrWhiteSpace(key) && assistant.WebSearch is not null)
+        {
+            var reference = await secrets.StoreAsync(SecretScope.ForWorkspace(assistant.WorkspaceId), $"assistant/{assistant.Id}/web-search", key.Trim(), cancellationToken).ConfigureAwait(false);
+            assistant.KeepWebSearchKey(reference.Value);
+        }
+    }
 
     public static VersionedAssistant Versioned(ConversationsDbContext context, Assistant assistant) =>
         new(ToDto(assistant), ConcurrencyToken.Of(context, assistant) ?? 0);
@@ -131,7 +171,7 @@ internal static class Assistants
     }
 }
 
-internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider) : ICommandHandler<CreateAssistantCommand, VersionedAssistant>
+internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<CreateAssistantCommand, VersionedAssistant>
 {
     public async Task<Result<VersionedAssistant>> HandleAsync(CreateAssistantCommand command, CancellationToken cancellationToken)
     {
@@ -146,19 +186,25 @@ internal sealed class CreateAssistantHandler(ConversationsDbContext context, IWo
             return model.Error;
         }
 
+        if (Assistants.WebSearchProblem(webSearch, command.Request.WebSearch, kept: null) is { } invalid)
+        {
+            return invalid;
+        }
+
         var created = Assistant.Create(AssistantId.New(new IdFactory(timeProvider)), command.Workspace, owner, command.Request, model.Value, timeProvider.GetUtcNow());
         if (created.IsFailure)
         {
             return created.Error;
         }
 
+        await Assistants.KeepWebSearchKeyAsync(secrets, created.Value, command.Request.WebSearch, cancellationToken).ConfigureAwait(false);
         context.Assistants.Add(created.Value);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Assistants.Versioned(context, created.Value);
     }
 }
 
-internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider) : ICommandHandler<UpdateAssistantCommand, VersionedAssistant>
+internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWorkspaceContext workspace, IModelResolver models, IRetrievalService retrieval, TimeProvider timeProvider, ISecretStore secrets, IEnumerable<IWebSearchProvider> webSearch) : ICommandHandler<UpdateAssistantCommand, VersionedAssistant>
 {
     public async Task<Result<VersionedAssistant>> HandleAsync(UpdateAssistantCommand command, CancellationToken cancellationToken)
     {
@@ -176,11 +222,18 @@ internal sealed class UpdateAssistantHandler(ConversationsDbContext context, IWo
             return model.Error;
         }
 
+        if (Assistants.WebSearchProblem(webSearch, request.WebSearch, assistant.WebSearch) is { } invalid)
+        {
+            return invalid;
+        }
+
         var replaced = assistant.Replace(request, model.Value, timeProvider.GetUtcNow());
         if (replaced.IsFailure)
         {
             return replaced.Error;
         }
+
+        await Assistants.KeepWebSearchKeyAsync(secrets, assistant, request.WebSearch, cancellationToken).ConfigureAwait(false);
 
         try
         {

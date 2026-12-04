@@ -397,5 +397,33 @@
     "none": "No template groups yet.",
     "noCompilers": "No compiler is installed: enable the plugin compilation.builtin.",
     "failed": "The templates could not be read or saved"
+  },
+  "evaluation": {
+    "title": "Evaluation",
+    "savedQueries": "Saved queries",
+    "queryName": "Name of the query",
+    "saveQuery": "Save this query",
+    "load": "Load",
+    "delete": "Delete",
+    "sets": "Evaluation sets",
+    "setName": "Name of the set",
+    "cases": "Cases",
+    "casesHint": "One case a line: the question, a bar, then the passage retrieval should find.",
+    "createSet_one": "Create the set with {{count}} case",
+    "createSet_other": "Create the set with {{count}} cases",
+    "set": "Evaluation set",
+    "run": "Run with these settings",
+    "history": "History of runs",
+    "ranAt": "Run at",
+    "recall": "Recall",
+    "mrr": "MRR",
+    "ndcg": "nDCG",
+    "compareFirst": "Compare",
+    "compareOther": "With",
+    "comparison": "Comparison of two runs",
+    "question": "Question",
+    "firstRank": "Rank",
+    "otherRank": "Rank then",
+    "delta": "Change"
   }
 }

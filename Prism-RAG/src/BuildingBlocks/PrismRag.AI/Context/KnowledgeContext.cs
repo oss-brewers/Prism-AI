@@ -191,6 +191,7 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     private readonly IRetrievalService _retrieval;
     private readonly KnowledgeSettings _settings;
     private readonly MessageFitter _fitter;
+    private readonly ITokenCounter _counter;
 
     /// <summary>Creates the provider for an assistant's datasets and settings.</summary>
     /// <param name="retrieval">The retrieval service.</param>
@@ -204,6 +205,7 @@ public sealed class KnowledgeContextProvider : AIContextProvider
         _retrieval = retrieval;
         _settings = settings;
         _fitter = new MessageFitter(counter);
+        _counter = counter;
     }
 
     /// <summary>The most tokens the passages may take; no limit until the budget is known.</summary>
@@ -227,6 +229,15 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     /// </summary>
     public ISqlAnswerService? Sql { get; init; }
 
+    /// <summary>
+    /// The web search of the question, when the message turned it on (FR-CHAT-012, FR-RET-041): its results are sources
+    /// of kind <c>web</c>, numbered after the corpus's; none to search the datasets only.
+    /// </summary>
+    public Func<string, CancellationToken, Task<IReadOnlyList<RankedChunk>>>? Web { get; init; }
+
+    /// <summary>Whether the provider has anything to retrieve from: datasets, or the web.</summary>
+    public bool HasKnowledge => HasDatasets || Web is not null;
+
     /// <summary>Whether the provider has datasets to retrieve from.</summary>
     public bool HasDatasets => _settings.Datasets.Count > 0;
 
@@ -234,11 +245,25 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     public async Task<Result<KnowledgeContext>> RetrieveAsync(string question, CancellationToken cancellationToken, IReadOnlyList<RetrievalTurn>? history = null)
     {
         ArgumentNullException.ThrowIfNull(question);
-        if (!HasDatasets)
+        if (!HasKnowledge)
         {
             return Prepared = KnowledgeContext.None(question);
         }
 
+        var corpus = HasDatasets ? await CorpusAsync(question, history, cancellationToken).ConfigureAwait(false) : KnowledgeContext.None(question);
+        if (corpus.IsFailure)
+        {
+            return corpus.Error;
+        }
+
+        Prepared = Web is null ? corpus.Value : await WithWebAsync(corpus.Value, question, cancellationToken).ConfigureAwait(false);
+        Retrieved?.Invoke(Prepared);
+        return Prepared;
+    }
+
+    // The knowledge of the datasets: the answer over a table's rows, or the passages retrieval ranks.
+    private async Task<Result<KnowledgeContext>> CorpusAsync(string question, IReadOnlyList<RetrievalTurn>? history, CancellationToken cancellationToken)
+    {
         string? note = null;
         if (Sql is not null)
         {
@@ -247,12 +272,10 @@ public sealed class KnowledgeContextProvider : AIContextProvider
             {
                 var rows = answer.Rows.Select((chunk, index) => Source(index + 1, chunk)).ToList();
                 var fittedRows = _fitter.FitPassages(rows, KnowledgeFormatter.Block, Budget);
-                Prepared = new KnowledgeContext(question, answer.Rows, fittedRows.Passages, KnowledgeFormatter.Knowledge(answer.Table, fittedRows.Passages), fittedRows.Dropped, answer.Table.Rows.Count)
+                return new KnowledgeContext(question, answer.Rows, fittedRows.Passages, KnowledgeFormatter.Knowledge(answer.Table, fittedRows.Passages), fittedRows.Dropped, answer.Table.Rows.Count)
                 {
                     Sql = answer.Table,
                 };
-                Retrieved?.Invoke(Prepared);
-                return Prepared;
             }
 
             // A failed translation, check or run falls back to retrieval, with the reason (step 6).
@@ -268,13 +291,44 @@ public sealed class KnowledgeContextProvider : AIContextProvider
         var chunks = retrieved.Value.Chunks;
         var numbered = chunks.Select((chunk, index) => Source(index + 1, chunk)).ToList();
         var fitted = _fitter.FitPassages(numbered, KnowledgeFormatter.Block, Budget);
-        Prepared = new KnowledgeContext(question, chunks, fitted.Passages, KnowledgeFormatter.Knowledge(fitted.Passages), fitted.Dropped, retrieved.Value.Total)
+        return new KnowledgeContext(question, chunks, fitted.Passages, KnowledgeFormatter.Knowledge(fitted.Passages), fitted.Dropped, retrieved.Value.Total)
         {
             EmbeddingModel = retrieved.Value.EmbeddingModel,
             Note = note,
         };
-        Retrieved?.Invoke(Prepared);
-        return Prepared;
+    }
+
+    // The web's results after the corpus's sources, numbered after them, in what the budget leaves (design document 06,
+    // section 12); a failed search leaves the corpus as it was, with the reason.
+    private async Task<KnowledgeContext> WithWebAsync(KnowledgeContext corpus, string question, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<RankedChunk> found;
+        try
+        {
+            found = await Web!(question, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is PrismRag.Abstractions.Errors.PortException or HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return corpus with { Note = string.Join(" ", new[] { corpus.Note, $"The web search failed: {failure.Message}" }.Where(note => note is not null)) };
+        }
+
+        if (found.Count == 0)
+        {
+            return corpus;
+        }
+
+        var used = corpus.Sources.Sum(source => _counter.Count(KnowledgeFormatter.Block(source)));
+        var numbered = found.Select((chunk, index) => Source(corpus.Sources.Count + index + 1, chunk)).ToList();
+        var fitted = _fitter.FitPassages(numbered, KnowledgeFormatter.Block, Math.Max(0, Budget == int.MaxValue ? Budget : Budget - used));
+        IReadOnlyList<SuppliedSource> sources = [.. corpus.Sources, .. fitted.Passages];
+        return corpus with
+        {
+            Retrieved = [.. corpus.Retrieved, .. found],
+            Sources = sources,
+            Text = corpus.Sql is { } table ? KnowledgeFormatter.Knowledge(table, sources) : KnowledgeFormatter.Knowledge(sources),
+            Dropped = corpus.Dropped + fitted.Dropped,
+            Total = corpus.Total + found.Count,
+        };
     }
 
     /// <inheritdoc />
@@ -317,9 +371,9 @@ public sealed class KnowledgeContextProvider : AIContextProvider
     {
         Kind = chunk.Kind is "web" ? "web" : "corpus",
         ChunkId = chunk.Id,
-        Document = chunk.Document,
+        Document = chunk.Kind is "web" ? null : chunk.Document,
         DocumentName = chunk.DocumentName,
-        Dataset = chunk.Dataset,
+        Dataset = chunk.Kind is "web" ? null : chunk.Dataset,
         Pages = chunk.Pages,
         Positions = chunk.Positions,
         Score = chunk.Relevance,

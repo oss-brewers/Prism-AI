@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
     <ProjectReference Include="../../Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
     <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />

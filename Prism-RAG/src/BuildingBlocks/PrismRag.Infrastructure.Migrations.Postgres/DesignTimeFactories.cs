@@ -106,6 +106,15 @@ internal sealed class MemoryDesignTimeFactory : IDesignTimeDbContextFactory<Memo
         (Memory.Infrastructure.MemoryDbContext)ModuleContexts.Memory(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the retrieval module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class RetrievalDesignTimeFactory : IDesignTimeDbContextFactory<Retrieval.Evaluation.RetrievalDbContext>
+{
+    /// <inheritdoc />
+    public Retrieval.Evaluation.RetrievalDbContext CreateDbContext(string[] args) =>
+        (Retrieval.Evaluation.RetrievalDbContext)ModuleContexts.Retrieval(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -203,6 +212,16 @@ public static class ModuleContexts
         new Memory.Infrastructure.MemoryDbContext(
             (DbContextOptions<Memory.Infrastructure.MemoryDbContext>)new DbContextOptionsBuilder<Memory.Infrastructure.MemoryDbContext>()
                 .UsePrismRagPostgres<Memory.Infrastructure.MemoryDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the retrieval module's migrations are recorded under.</summary>
+    public const string RetrievalModule = "retrieval";
+
+    /// <summary>The retrieval module's context on the database, with this assembly's migrations: evaluation sets, their runs and saved queries.</summary>
+    public static DbContext Retrieval(string connectionString) =>
+        new Retrieval.Evaluation.RetrievalDbContext(
+            (DbContextOptions<Retrieval.Evaluation.RetrievalDbContext>)new DbContextOptionsBuilder<Retrieval.Evaluation.RetrievalDbContext>()
+                .UsePrismRagPostgres<Retrieval.Evaluation.RetrievalDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>

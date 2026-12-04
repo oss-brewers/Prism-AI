@@ -21,6 +21,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> Attachments { get; set; }
 #endif
+        /// <summary>The chat model that answers this question in place of the assistant&apos;s, `model@instance@provider`, as a side-by-side comparison asks (FR-CHAT-018).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ChatModel { get; set; }
+#nullable restore
+#else
+        public string ChatModel { get; set; }
+#endif
         /// <summary>The conversation to continue; a new one when none is given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -83,6 +91,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.CompletionRequest_variables Variables { get; set; }
 #endif
+        /// <summary>Whether the web is searched for this question as well, when the assistant has a web search (FR-CHAT-012).</summary>
+        public bool? WebSearch { get; set; }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -102,6 +112,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "attachments", n => { Attachments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "chatModel", n => { ChatModel = n.GetStringValue(); } },
                 { "conversation", n => { Conversation = n.GetStringValue(); } },
                 { "effort", n => { Effort = n.GetStringValue(); } },
                 { "generation", n => { Generation = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>(global::PrismRag.Client.Generated.Models.GenerationOverrides.CreateFromDiscriminatorValue); } },
@@ -112,6 +123,7 @@ namespace PrismRag.Client.Generated.Models
                 { "store", n => { Store = n.GetBoolValue(); } },
                 { "stream", n => { Stream = n.GetBoolValue(); } },
                 { "variables", n => { Variables = n.GetObjectValue<global::PrismRag.Client.Generated.Models.CompletionRequest_variables>(global::PrismRag.Client.Generated.Models.CompletionRequest_variables.CreateFromDiscriminatorValue); } },
+                { "webSearch", n => { WebSearch = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -122,6 +134,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("attachments", Attachments);
+            writer.WriteStringValue("chatModel", ChatModel);
             writer.WriteStringValue("conversation", Conversation);
             writer.WriteStringValue("effort", Effort);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GenerationOverrides>("generation", Generation);
@@ -132,6 +145,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("store", Store);
             writer.WriteBoolValue("stream", Stream);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.CompletionRequest_variables>("variables", Variables);
+            writer.WriteBoolValue("webSearch", WebSearch);
         }
     }
 }

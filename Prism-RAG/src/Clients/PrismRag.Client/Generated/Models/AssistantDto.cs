@@ -141,6 +141,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> Warnings { get; set; }
 #endif
+        /// <summary>The webSearch property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.AssistantWebSearchDto? WebSearch { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.AssistantWebSearchDto WebSearch { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -178,6 +186,7 @@ namespace PrismRag.Client.Generated.Models
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
                 { "variables", n => { Variables = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.PromptVariable>(global::PrismRag.Client.Generated.Models.PromptVariable.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "warnings", n => { Warnings = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "webSearch", n => { WebSearch = n.GetObjectValue<global::PrismRag.Client.Generated.Models.AssistantWebSearchDto>(global::PrismRag.Client.Generated.Models.AssistantWebSearchDto.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -206,6 +215,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.PromptVariable>("variables", Variables);
             writer.WriteCollectionOfPrimitiveValues<string>("warnings", Warnings);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.AssistantWebSearchDto>("webSearch", WebSearch);
         }
     }
 }

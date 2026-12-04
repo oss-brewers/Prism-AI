@@ -142,10 +142,8 @@ PrismRag.Conversations.Contracts.AssistantDto.Warnings.get -> System.Collections
 PrismRag.Conversations.Contracts.AssistantDto.Warnings.init -> void
 PrismRag.Conversations.Contracts.AssistantFeatures
 PrismRag.Conversations.Contracts.AssistantFeatures.<Clone>$() -> PrismRag.Conversations.Contracts.AssistantFeatures!
-PrismRag.Conversations.Contracts.AssistantFeatures.AssistantFeatures(bool Citations = true, bool MultiTurn = false, bool KeywordAnalysis = false, bool TextToSpeech = false) -> void
 PrismRag.Conversations.Contracts.AssistantFeatures.Citations.get -> bool
 PrismRag.Conversations.Contracts.AssistantFeatures.Citations.init -> void
-PrismRag.Conversations.Contracts.AssistantFeatures.Deconstruct(out bool Citations, out bool MultiTurn, out bool KeywordAnalysis, out bool TextToSpeech) -> void
 PrismRag.Conversations.Contracts.AssistantFeatures.Equals(PrismRag.Conversations.Contracts.AssistantFeatures? other) -> bool
 PrismRag.Conversations.Contracts.AssistantFeatures.KeywordAnalysis.get -> bool
 PrismRag.Conversations.Contracts.AssistantFeatures.KeywordAnalysis.init -> void
@@ -945,3 +943,66 @@ PrismRag.Conversations.Contracts.CompletionEvent.Note.get -> string?
 PrismRag.Conversations.Contracts.CompletionEvent.Note.init -> void
 PrismRag.Conversations.Contracts.CompletionEvent.Table.get -> PrismRag.Retrieval.Contracts.SqlTable?
 PrismRag.Conversations.Contracts.CompletionEvent.Table.init -> void
+PrismRag.Conversations.Contracts.AssistantDto.WebSearch.get -> PrismRag.Conversations.Contracts.AssistantWebSearchDto?
+PrismRag.Conversations.Contracts.AssistantDto.WebSearch.init -> void
+PrismRag.Conversations.Contracts.AssistantFeatures.AssistantFeatures(bool Citations = true, bool MultiTurn = false, bool KeywordAnalysis = false, bool TextToSpeech = false, bool RelatedQuestions = false) -> void
+PrismRag.Conversations.Contracts.AssistantFeatures.Deconstruct(out bool Citations, out bool MultiTurn, out bool KeywordAnalysis, out bool TextToSpeech, out bool RelatedQuestions) -> void
+PrismRag.Conversations.Contracts.AssistantFeatures.RelatedQuestions.get -> bool
+PrismRag.Conversations.Contracts.AssistantFeatures.RelatedQuestions.init -> void
+PrismRag.Conversations.Contracts.AssistantRequest.WebSearch.get -> PrismRag.Conversations.Contracts.WebSearchSettings?
+PrismRag.Conversations.Contracts.AssistantRequest.WebSearch.init -> void
+PrismRag.Conversations.Contracts.AssistantWebSearchDto
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.<Clone>$() -> PrismRag.Conversations.Contracts.AssistantWebSearchDto!
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.AssistantWebSearchDto(string! Provider, int MaxResults, bool HasApiKey) -> void
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.Deconstruct(out string! Provider, out int MaxResults, out bool HasApiKey) -> void
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.Equals(PrismRag.Conversations.Contracts.AssistantWebSearchDto? other) -> bool
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.HasApiKey.get -> bool
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.HasApiKey.init -> void
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.MaxResults.get -> int
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.MaxResults.init -> void
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.Provider.get -> string!
+PrismRag.Conversations.Contracts.AssistantWebSearchDto.Provider.init -> void
+PrismRag.Conversations.Contracts.CompletionEvent.Questions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Conversations.Contracts.CompletionEvent.Questions.init -> void
+PrismRag.Conversations.Contracts.CompletionRequest.ChatModel.get -> string?
+PrismRag.Conversations.Contracts.CompletionRequest.ChatModel.init -> void
+PrismRag.Conversations.Contracts.CompletionRequest.WebSearch.get -> bool
+PrismRag.Conversations.Contracts.CompletionRequest.WebSearch.init -> void
+PrismRag.Conversations.Contracts.WebSearchProviderDto
+PrismRag.Conversations.Contracts.WebSearchProviderDto.<Clone>$() -> PrismRag.Conversations.Contracts.WebSearchProviderDto!
+PrismRag.Conversations.Contracts.WebSearchProviderDto.Deconstruct(out string! Id, out string! DisplayName, out bool RequiresApiKey) -> void
+PrismRag.Conversations.Contracts.WebSearchProviderDto.DisplayName.get -> string!
+PrismRag.Conversations.Contracts.WebSearchProviderDto.DisplayName.init -> void
+PrismRag.Conversations.Contracts.WebSearchProviderDto.Equals(PrismRag.Conversations.Contracts.WebSearchProviderDto? other) -> bool
+PrismRag.Conversations.Contracts.WebSearchProviderDto.Id.get -> string!
+PrismRag.Conversations.Contracts.WebSearchProviderDto.Id.init -> void
+PrismRag.Conversations.Contracts.WebSearchProviderDto.RequiresApiKey.get -> bool
+PrismRag.Conversations.Contracts.WebSearchProviderDto.RequiresApiKey.init -> void
+PrismRag.Conversations.Contracts.WebSearchProviderDto.WebSearchProviderDto(string! Id, string! DisplayName, bool RequiresApiKey) -> void
+PrismRag.Conversations.Contracts.WebSearchSettings
+PrismRag.Conversations.Contracts.WebSearchSettings.<Clone>$() -> PrismRag.Conversations.Contracts.WebSearchSettings!
+PrismRag.Conversations.Contracts.WebSearchSettings.ApiKey.get -> string?
+PrismRag.Conversations.Contracts.WebSearchSettings.ApiKey.init -> void
+PrismRag.Conversations.Contracts.WebSearchSettings.Deconstruct(out string! Provider, out int MaxResults) -> void
+PrismRag.Conversations.Contracts.WebSearchSettings.Equals(PrismRag.Conversations.Contracts.WebSearchSettings? other) -> bool
+PrismRag.Conversations.Contracts.WebSearchSettings.MaxResults.get -> int
+PrismRag.Conversations.Contracts.WebSearchSettings.MaxResults.init -> void
+PrismRag.Conversations.Contracts.WebSearchSettings.Provider.get -> string!
+PrismRag.Conversations.Contracts.WebSearchSettings.Provider.init -> void
+PrismRag.Conversations.Contracts.WebSearchSettings.WebSearchSettings(string! Provider, int MaxResults = 5) -> void
+const PrismRag.Conversations.Contracts.CompletionEvents.RelatedQuestions = "related.questions" -> string!
+override PrismRag.Conversations.Contracts.AssistantWebSearchDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.AssistantWebSearchDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.AssistantWebSearchDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.WebSearchProviderDto.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.WebSearchProviderDto.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.WebSearchProviderDto.ToString() -> string!
+override PrismRag.Conversations.Contracts.WebSearchSettings.Equals(object? obj) -> bool
+override PrismRag.Conversations.Contracts.WebSearchSettings.GetHashCode() -> int
+override PrismRag.Conversations.Contracts.WebSearchSettings.ToString() -> string!
+static PrismRag.Conversations.Contracts.AssistantWebSearchDto.operator !=(PrismRag.Conversations.Contracts.AssistantWebSearchDto? left, PrismRag.Conversations.Contracts.AssistantWebSearchDto? right) -> bool
+static PrismRag.Conversations.Contracts.AssistantWebSearchDto.operator ==(PrismRag.Conversations.Contracts.AssistantWebSearchDto? left, PrismRag.Conversations.Contracts.AssistantWebSearchDto? right) -> bool
+static PrismRag.Conversations.Contracts.WebSearchProviderDto.operator !=(PrismRag.Conversations.Contracts.WebSearchProviderDto? left, PrismRag.Conversations.Contracts.WebSearchProviderDto? right) -> bool
+static PrismRag.Conversations.Contracts.WebSearchProviderDto.operator ==(PrismRag.Conversations.Contracts.WebSearchProviderDto? left, PrismRag.Conversations.Contracts.WebSearchProviderDto? right) -> bool
+static PrismRag.Conversations.Contracts.WebSearchSettings.operator !=(PrismRag.Conversations.Contracts.WebSearchSettings? left, PrismRag.Conversations.Contracts.WebSearchSettings? right) -> bool
+static PrismRag.Conversations.Contracts.WebSearchSettings.operator ==(PrismRag.Conversations.Contracts.WebSearchSettings? left, PrismRag.Conversations.Contracts.WebSearchSettings? right) -> bool

@@ -109,14 +109,16 @@ The fields are those the dataset's [metadata enrichment](enrichment-and-knowledg
 
 ## Testing retrieval
 
-*Built — WP-4.4 (R1), with the settings of WP-5.10 (R2); designed — saved tests, comparison and evaluation sets WP-7.11 (R4).*
+*Built — WP-4.4 (R1), with the settings of WP-5.10 (R2); saved tests, comparison and evaluation sets WP-7.11 (R4).*
 
 Each dataset has a **Retrieval testing** page (FR-RET-020): type a query, adjust every setting, and see the ranked chunks with their three scores, highlights, document and page. A trace panel shows what each step did: the rewritten query, the filters, the analysed terms, the candidate counts per leg and the timing per step. Changing a setting re-runs the query. From the terminal: `prismrag retrieve`, with every setting as an option.
 
-Later (R4):
+Below the results:
 
-- **Save** test queries and settings, and compare two settings side by side with per-chunk rank changes (FR-RET-021).
-- **Evaluation sets** per dataset: questions with their expected documents or passages; a run computes recall@k, MRR and nDCG with history, reproducibly for unchanged data and settings (FR-RET-022). A result matches a case by document id, or by passage overlap of at least 50 % of tokens. Journey J2 uses five saved questions to raise recall@10 from 0.6 to 0.9.
+- **Saved queries** (FR-RET-021): a test query is saved with the page's settings (`POST /datasets/{id}/saved-queries`) and loaded again. `POST /retrieval/comparison` retrieves one question with two settings and gives each chunk's rank with each and the places it moved.
+- **Evaluation sets** (FR-RET-022): a set holds up to 200 questions, each with the documents or passages retrieval should find (on the page, one a line: the question, a bar, the passage). A run, with the page's settings and a depth *k* (10 unless given), retrieves every question and computes recall@k, MRR and nDCG@k; a result matches a case by document id, or by holding at least half of an expected passage's words. Each run is kept as the set's history, with each case's rank and results; unchanged data and settings measure the same. Two runs are compared case by case, with the places each case's first relevant result rose. Journey J2 uses five saved questions to raise recall@10 from 0.6 to 0.9.
+
+Whoever reads the dataset reads its sets, runs and saved queries; running or changing them is editing it, as a run is kept.
 
 ## What a result contains
 

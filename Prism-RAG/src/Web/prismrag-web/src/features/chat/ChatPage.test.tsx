@@ -395,3 +395,56 @@ describe('AssistantListPageTests', () => {
     expect(await screen.findByText('No assistant yet. Create one to chat with your datasets.')).toBeInTheDocument();
   });
 });
+
+describe('ChatPageFeatureTests', () => {
+  it('offers web search only to an assistant that has it, and sends it when it is on', async () => {
+    assistantAnswer(assistant({ webSearch: { provider: 'fakeweb', maxResults: 5, hasApiKey: true } }));
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    const completions = answer('post', '/api/v1/assistants/as1/completions', eventStream(answered));
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.click(await screen.findByRole('switch', { name: 'Search the web too' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Any news?{Enter}');
+
+    await waitFor(() => {
+      expect(completions).toHaveLength(1);
+    });
+    expect(await completions[0]?.json()).toMatchObject({ question: 'Any news?', webSearch: true });
+  });
+
+  it('hides the web search toggle from an assistant without a provider', async () => {
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    expect(await screen.findByText('You get 25 days a year.')).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Search the web too' })).not.toBeInTheDocument();
+  });
+
+  it('shows the related questions after an answer, and asks one when it is chosen', async () => {
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    const completions = answer('post', '/api/v1/assistants/as1/completions', (request) =>
+      eventStream([
+        ...answered.slice(0, 4),
+        sse(5, 'related.questions', {
+          questions: ['Can leave carry over?', 'How do I book leave?', 'Is sick leave paid?'],
+        }),
+        ...answered.slice(4),
+      ])(request),
+    );
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Your question' }), 'And sick leave?{Enter}');
+    const related = await screen.findByRole('navigation', { name: 'Related questions' });
+    expect(
+      within(related)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Can leave carry over?', 'How do I book leave?', 'Is sick leave paid?']);
+
+    await userEvent.click(within(related).getByRole('button', { name: 'How do I book leave?' }));
+    await waitFor(() => {
+      expect(completions).toHaveLength(2);
+    });
+    expect(await completions[1]?.json()).toMatchObject({ question: 'How do I book leave?' });
+  });
+});

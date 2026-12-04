@@ -81,6 +81,7 @@ internal sealed class AssistantConfiguration : IEntityTypeConfiguration<Assistan
         builder.Property(assistant => assistant.Retrieval).AsJson();
         builder.Property(assistant => assistant.Features).AsJson();
         builder.Property(assistant => assistant.Agentic).AsJson();
+        builder.Property(assistant => assistant.WebSearch).AsJson();
         builder.Property(assistant => assistant.AgenticTemplate).HasMaxLength(PrismRag.AI.Agents.AgenticTemplate.MaximumLength);
         builder.Property(assistant => assistant.AvatarBlob).HasMaxLength(1024);
 

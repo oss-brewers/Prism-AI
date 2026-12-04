@@ -107,6 +107,12 @@ internal static class DefaultPrompts
     }
 }
 
+/// <summary>An assistant's web search as it is kept: the provider, the most results, and the reference of its key.</summary>
+/// <param name="Provider">The web search provider's plugin id.</param>
+/// <param name="MaxResults">The most results a message is given.</param>
+/// <param name="Credential">The reference of its key in the secret store; null without one.</param>
+internal sealed record AssistantWebSearch(string Provider, int MaxResults, string? Credential = null);
+
 /// <summary>
 /// An assistant (design document 02, section 4.6; FR-CHAT-001…005, 020): a chat model with its generation settings, a
 /// system prompt with its variables, the datasets it answers from with its retrieval settings, a greeting and an empty
@@ -121,6 +127,8 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
     public const int MaximumTextLength = 20_000;
 
     public const int MaximumDatasets = 32;
+
+    public const int MaximumWebResults = 10;
 
     public const int MaximumVariables = 32;
 
@@ -166,6 +174,9 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
     /// <summary>Its own agentic instruction template, or null for the shipped one (FR-RET-052).</summary>
     public string? AgenticTemplate { get; private set; }
 
+    /// <summary>The web search a message may turn on (FR-CHAT-012), with the reference of its key in the secret store; null without one.</summary>
+    public AssistantWebSearch? WebSearch { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -208,7 +219,14 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
         var copy = new Assistant(id) { WorkspaceId = WorkspaceId, OwnerUserId = OwnerUserId, CreatedAt = Stored(now), AgenticTemplate = AgenticTemplate };
         var named = name ?? $"{Name} (copy)";
         var applied = copy.Apply(ToRequest(named.Length > MaximumNameLength ? named[..MaximumNameLength] : named), ChatModel, now);
-        return applied.IsFailure ? applied.Error : copy;
+        if (applied.IsFailure)
+        {
+            return applied.Error;
+        }
+
+        // The copy searches the web with the original's key until its own is set.
+        copy.WebSearch = WebSearch;
+        return copy;
     }
 
     /// <summary>Keeps an agentic template of its own, or goes back to the shipped one when given none.</summary>
@@ -222,6 +240,16 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
         AgenticTemplate = Blank(template);
         UpdatedAt = Stored(now);
         return Result.Success();
+    }
+
+    /// <summary>Keeps the reference of the web search's key, which the caller stored.</summary>
+    public void KeepWebSearchKey(string credential)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(credential);
+        if (WebSearch is { } search)
+        {
+            WebSearch = search with { Credential = credential };
+        }
     }
 
     /// <summary>Deletes the assistant: it is gone from every query.</summary>
@@ -253,6 +281,7 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
         EmptyResponse = EmptyResponse,
         Features = Features,
         Agentic = Agentic,
+        WebSearch = WebSearch is { } search ? new WebSearchSettings(search.Provider, search.MaxResults) : null,
     };
 
     private Result Apply(AssistantRequest request, string chatModel, DateTimeOffset now)
@@ -308,11 +337,26 @@ internal sealed class Assistant : AggregateRoot<AssistantId>, IWorkspaceOwned
             agentic = agentic with { Effort = PrismRag.AI.Agents.EffortBudget.Name(effort), Model = Blank(agentic.Model) };
         }
 
+        var webSearch = request.WebSearch;
+        if (webSearch is not null && (string.IsNullOrWhiteSpace(webSearch.Provider) || webSearch.Provider.Trim().Length > 64))
+        {
+            failures.Add(new("webSearch.provider", "Name the web search provider by its plugin id."));
+        }
+
+        if (webSearch is not null && webSearch.MaxResults is < 1 or > MaximumWebResults)
+        {
+            failures.Add(new("webSearch.maxResults", $"A message is given 1 to {MaximumWebResults} web results."));
+        }
+
         if (failures.Count > 0)
         {
             return new ValidationError(failures, ConversationsErrors.AssistantInvalid);
         }
 
+        // The key kept stays with the same provider; another provider needs its own.
+        WebSearch = webSearch is null
+            ? null
+            : new AssistantWebSearch(webSearch.Provider.Trim(), webSearch.MaxResults, WebSearch is { } kept && kept.Provider == webSearch.Provider.Trim() ? kept.Credential : null);
         Name = name;
         Description = Blank(request.Description);
         ChatModel = chatModel;

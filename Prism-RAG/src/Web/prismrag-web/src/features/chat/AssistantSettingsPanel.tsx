@@ -30,6 +30,7 @@ import {
   useChangeAvatar,
   useSetAgenticTemplate,
   useUpdateAssistant,
+  useWebSearchProviders,
   type Assistant,
   type AssistantRequest,
   type PromptVariable,
@@ -191,6 +192,12 @@ function SettingsForm({
   });
   const [emptyResponse, setEmptyResponse] = useState(assistant.emptyResponse ?? '');
   const [citations, setCitations] = useState(assistant.features.citations);
+  const [relatedQuestions, setRelatedQuestions] = useState(assistant.features.relatedQuestions);
+  const [textToSpeech, setTextToSpeech] = useState(assistant.features.textToSpeech);
+  const providers = useWebSearchProviders();
+  const [webProvider, setWebProvider] = useState(assistant.webSearch?.provider ?? '');
+  const [webResults, setWebResults] = useState(String(assistant.webSearch?.maxResults ?? 5));
+  const [webKey, setWebKey] = useState('');
   const [effort, setEffort] = useState(assistant.agentic?.effort ?? 'medium');
   const [local, setLocal] = useState<Record<string, string>>({});
   const [avatarProblem, setAvatarProblem] = useState<string | undefined>(undefined);
@@ -285,7 +292,11 @@ function SettingsForm({
         ...settingsOf(options),
       },
       emptyResponse: emptyResponse || null,
-      features: { ...assistant.features, citations },
+      features: { ...assistant.features, citations, relatedQuestions, textToSpeech },
+      // The web search is kept as it is unless changed; a key left empty keeps the one kept for the same provider.
+      webSearch: webProvider
+        ? { provider: webProvider, maxResults: Number(webResults), ...(webKey.trim() ? { apiKey: webKey.trim() } : {}) }
+        : null,
       agentic: { ...assistant.agentic, effort },
     };
     update.mutate({ request, etag }, { onSuccess: onSaved });
@@ -532,6 +543,70 @@ function SettingsForm({
               setCitations(data.checked);
             }}
           />
+          <Switch
+            label={t('settings.relatedQuestions')}
+            checked={relatedQuestions}
+            onChange={(_, data) => {
+              setRelatedQuestions(data.checked);
+            }}
+          />
+          <Switch
+            label={t('settings.textToSpeech')}
+            checked={textToSpeech}
+            onChange={(_, data) => {
+              setTextToSpeech(data.checked);
+            }}
+          />
+          <Field label={t('settings.webSearchProvider')} {...field('webSearch.provider')}>
+            <Dropdown
+              aria-label={t('settings.webSearch')}
+              value={
+                providers.data?.find((provider) => provider.id === webProvider)?.displayName ??
+                (webProvider || t('settings.webSearchNone'))
+              }
+              selectedOptions={[webProvider]}
+              onOptionSelect={(_, data) => {
+                setWebProvider(data.optionValue ?? '');
+              }}
+            >
+              <Option value="">{t('settings.webSearchNone')}</Option>
+              {(providers.data ?? []).map((provider) => (
+                <Option key={provider.id} value={provider.id}>
+                  {provider.displayName}
+                </Option>
+              ))}
+            </Dropdown>
+          </Field>
+          {webProvider ? (
+            <>
+              <Field label={t('settings.webSearchMaxResults')} {...field('webSearch.maxResults')}>
+                <Input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={webResults}
+                  onChange={(_, data) => {
+                    setWebResults(data.value);
+                  }}
+                />
+              </Field>
+              <Field
+                label={t('settings.webSearchKey')}
+                {...(assistant.webSearch?.hasApiKey && assistant.webSearch.provider === webProvider
+                  ? { hint: t('settings.webSearchKeyKept') }
+                  : {})}
+                {...field('webSearch.apiKey')}
+              >
+                <Input
+                  type="password"
+                  value={webKey}
+                  onChange={(_, data) => {
+                    setWebKey(data.value);
+                  }}
+                />
+              </Field>
+            </>
+          ) : null}
         </section>
 
         <section className={styles.section} aria-labelledby="settings-prompt">

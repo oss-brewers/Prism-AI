@@ -755,6 +755,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/speech/transcriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TranscribeSpeech"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/speech/synthesis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SynthesizeSpeech"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -1763,6 +1795,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{datasetId}/evaluation-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListEvaluationSets"];
+        put?: never;
+        post: operations["CreateEvaluationSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEvaluationSet"];
+        put: operations["ReplaceEvaluationSet"];
+        post?: never;
+        delete: operations["DeleteEvaluationSet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListEvaluationRuns"];
+        put?: never;
+        post: operations["RunEvaluationSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEvaluationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompareEvaluationRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/saved-queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSavedQueries"];
+        put?: never;
+        post: operations["SaveQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{datasetId}/saved-queries/{queryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteSavedQuery"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/retrieval/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CompareRetrievalSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistants/{assistantId}/completions": {
         parameters: {
             query?: never;
@@ -1789,6 +1949,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CancelCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web-search-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListWebSearchProviders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3635,6 +3811,7 @@ export interface components {
             agentic?: components["schemas"]["AgenticSettings"];
             /** @description Whether it has an agentic template of its own rather than the shipped one (FR-RET-052). */
             hasCustomAgenticTemplate?: boolean;
+            webSearch?: null | components["schemas"]["AssistantWebSearchDto"];
         };
         /** @description What an assistant does beside answering. */
         AssistantFeatures: {
@@ -3654,10 +3831,15 @@ export interface components {
              */
             keywordAnalysis: boolean;
             /**
-             * @description Whether answers are read aloud (Phase 5).
+             * @description Whether answers can be read aloud, with the workspace's text-to-speech model (FR-CHAT-016).
              * @default false
              */
             textToSpeech: boolean;
+            /**
+             * @description Whether three follow-up questions are suggested after an answer (FR-CHAT-017).
+             * @default false
+             */
+            relatedQuestions: boolean;
         };
         /** @description Whether an assistant's public page and widget are open to its embed tokens (FR-CHAT-019). */
         AssistantPublishSettingsDto: {
@@ -3712,6 +3894,19 @@ export interface components {
             emptyResponse?: null | string;
             features?: null | components["schemas"]["AssistantFeatures"];
             agentic?: null | components["schemas"]["AgenticSettings"];
+            webSearch?: null | components["schemas"]["WebSearchSettings"];
+        };
+        /** @description An assistant's web search (FR-CHAT-012, FR-RET-041). */
+        AssistantWebSearchDto: {
+            /** @description The web search provider, by its plugin id, such as `searxng` or `brave`. */
+            provider: string;
+            /**
+             * Format: int32
+             * @description The most results a message is given, 1 to 10.
+             */
+            maxResults: number | string;
+            /** @description Whether a key is kept for the provider; the key itself is never shown. */
+            hasApiKey: boolean;
         };
         /** @description A file given to an agent's runs (FR-AGT-054): kept with its session, never added to a dataset. */
         AttachmentDto: {
@@ -3845,6 +4040,31 @@ export interface components {
             /** @description The conversation. */
             conversation: string;
         };
+        /** @description How one case ranked in two runs. */
+        CaseRankDelta: {
+            /**
+             * Format: int32
+             * @description The case's place in the set, from 0.
+             */
+            case: number | string;
+            /** @description Its question. */
+            question: string;
+            /**
+             * Format: int32
+             * @description The rank of its first relevant result in the first run; null when it found none.
+             */
+            baseRank: null | number | string;
+            /**
+             * Format: int32
+             * @description The same in the other run.
+             */
+            otherRank: null | number | string;
+            /**
+             * Format: int32
+             * @description How many places the first relevant result rose in the other run (positive is better); null when either run found none.
+             */
+            delta: null | number | string;
+        };
         /** @description A request to change a member's role. */
         ChangeMemberRoleRequest: {
             /** @description The new role: `admin`, `editor` or `viewer`. */
@@ -3973,6 +4193,30 @@ export interface components {
             page: number | string;
             /** @description Its bounding box in page points from the top left corner: left, top, right and bottom. */
             box: (number | string)[];
+        };
+        /** @description How a chunk ranked with each of two settings. */
+        ChunkRankChange: {
+            /** @description The chunk. */
+            chunk: string;
+            /** @description Its text. */
+            text: string;
+            /** @description Its document's name. */
+            documentName: string;
+            /**
+             * Format: int32
+             * @description Its rank with the first settings, from 1; null when they did not return it.
+             */
+            firstRank: null | number | string;
+            /**
+             * Format: int32
+             * @description The same with the second settings.
+             */
+            secondRank: null | number | string;
+            /**
+             * Format: int32
+             * @description How many places it rose with the second settings (positive is better); null when one of them did not return it.
+             */
+            delta: null | number | string;
         };
         /** @description A chunk of a document's active generation, as its index record holds it. */
         ChunkView: {
@@ -4313,6 +4557,8 @@ export interface components {
                  */
                 createdAt: string;
             };
+            /** @description The follow-up questions suggested after the answer (`related.questions`; FR-CHAT-017). */
+            questions?: null | string[];
             /** @description The code of the problem (`error`). */
             code?: null | string;
             /** @description What went wrong (`error`). */
@@ -4356,6 +4602,10 @@ export interface components {
             generation?: null | components["schemas"]["GenerationOverrides"];
             /** @description Whether the exchange is stored, as it is by default; a client that keeps its own history may ask it not to be. */
             store?: boolean;
+            /** @description Whether the web is searched for this question as well, when the assistant has a web search (FR-CHAT-012). */
+            webSearch?: boolean;
+            /** @description The chat model that answers this question in place of the assistant's, `model@instance@provider`, as a side-by-side comparison asks (FR-CHAT-018). */
+            chatModel?: null | string;
         };
         /** @description A completed answer, when it was not streamed. */
         CompletionResponse: {
@@ -4910,6 +5160,123 @@ export interface components {
              */
             required: boolean;
             autoTags?: null | components["schemas"]["AutoTagSettings"];
+        };
+        /** @description A question of an evaluation set with what retrieval should find for it (FR-RET-022). */
+        EvaluationCase: {
+            /** @description The question. */
+            question: string;
+            /** @description The documents a relevant result comes from. */
+            documents?: null | unknown[];
+            /** @description The passages a relevant result holds: a result matches one when it holds at least half of its words. */
+            passages?: null | string[];
+        };
+        /** @description What a run found for one case. */
+        EvaluationCaseResult: {
+            /**
+             * Format: int32
+             * @description The case's place in the set, from 0.
+             */
+            case: number | string;
+            /** @description Its question. */
+            question: string;
+            /**
+             * Format: int32
+             * @description The rank of the first relevant result, from 1; null when none of the first results is.
+             */
+            rank: null | number | string;
+            /**
+             * Format: double
+             * @description Its recall at the run's depth.
+             */
+            recall: number | string;
+            /**
+             * Format: double
+             * @description The reciprocal of Rank; 0 without one.
+             */
+            reciprocalRank: number | string;
+            /**
+             * Format: double
+             * @description Its normalised discounted cumulative gain.
+             */
+            ndcg: number | string;
+            /** @description The chunks of the first results, best first. */
+            results: string[];
+        };
+        /** @description Two runs of a set side by side, with each case's rank delta. */
+        EvaluationComparisonDto: {
+            /** Format: uuid */
+            base: string;
+            /** Format: uuid */
+            other: string;
+            baseMetrics: components["schemas"]["EvaluationMetrics"];
+            otherMetrics: components["schemas"]["EvaluationMetrics"];
+            cases: components["schemas"]["CaseRankDelta"][];
+        };
+        /** @description The metrics of a run, the mean over its cases. */
+        EvaluationMetrics: {
+            /**
+             * Format: int32
+             * @description The depth they are taken at.
+             */
+            k: number | string;
+            /**
+             * Format: double
+             * @description Recall at K: the share of what was expected that the first results hold.
+             */
+            recall: number | string;
+            /**
+             * Format: double
+             * @description The mean reciprocal rank of the first relevant result.
+             */
+            mrr: number | string;
+            /**
+             * Format: double
+             * @description The normalised discounted cumulative gain at K.
+             */
+            ndcg: number | string;
+        };
+        /** @description A run of an evaluation set: its settings, metrics and cases; runs are kept as the set's history. */
+        EvaluationRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            set: string;
+            settings: components["schemas"]["RetrievalSettings"];
+            metrics: components["schemas"]["EvaluationMetrics"];
+            cases: components["schemas"]["EvaluationCaseResult"][];
+            /** Format: date-time */
+            ranAt: string;
+        };
+        /** @description A run of an evaluation set. */
+        EvaluationRunRequest: {
+            settings?: null | components["schemas"]["RetrievalSettings"];
+            /**
+             * Format: int32
+             * @description The depth the metrics are taken at, 1 to 50; 10 when left out.
+             */
+            k?: null | number | string;
+        };
+        /** @description An evaluation set of a dataset. */
+        EvaluationSetDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The identifier of a dataset. Its text form is `ds_` followed by 32 lower-case hexadecimal digits. */
+            dataset: string;
+            name: string;
+            cases: components["schemas"]["EvaluationCase"][];
+            /** Format: int32 */
+            runs: number | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description An evaluation set to create or replace. */
+        EvaluationSetRequest: {
+            /** @description Its name, 1 to 200 characters. */
+            name: string;
+            /** @description Its questions, 1 to 200, each with at least one expected document or passage. */
+            cases: components["schemas"]["EvaluationCase"][];
         };
         /** @description A file of the workspace's file manager (FR-FILE-001). */
         FileDto: {
@@ -6873,6 +7240,17 @@ export interface components {
             /** @description The answer: text, or the values of the form asked for. */
             payload: unknown;
         };
+        /** @description The chunks either settings returned, by their best rank. */
+        RetrievalComparisonDto: {
+            chunks: components["schemas"]["ChunkRankChange"][];
+        };
+        /** @description One question retrieved with two settings, to compare them (FR-RET-021). */
+        RetrievalComparisonRequest: {
+            question: string;
+            datasets: unknown[];
+            first: components["schemas"]["RetrievalSettings"];
+            second: components["schemas"]["RetrievalSettings"];
+        };
         /** @description A retrieval: a question over datasets of the current workspace. */
         RetrievalRequest: {
             /** @description The question. */
@@ -7111,6 +7489,26 @@ export interface components {
              * @description How long it took, in milliseconds.
              */
             durationMs: number | string;
+        };
+        /** @description A saved test query of a dataset. */
+        SavedQueryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description The identifier of a dataset. Its text form is `ds_` followed by 32 lower-case hexadecimal digits. */
+            dataset: string;
+            name: string;
+            question: string;
+            settings: components["schemas"]["RetrievalSettings"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description A test query to save with its settings (FR-RET-021). */
+        SavedQueryRequest: {
+            /** @description Its name, 1 to 200 characters. */
+            name: string;
+            /** @description The question. */
+            question: string;
+            settings?: null | components["schemas"]["RetrievalSettings"];
         };
         /** @description A draft to save; the agent's draft is replaced by it (FR-AGT-004). */
         SaveDraftRequest: {
@@ -7566,6 +7964,19 @@ export interface components {
             /** @description The passage as the model was given it, which a reader sees beside the citation (FR-CHAT-007). */
             text: null | string;
         };
+        /** @description Text to read aloud (FR-CHAT-016). */
+        SpeechSynthesisRequest: {
+            /** @description The text, 1 to 4,096 characters. */
+            text: string;
+            /** @description The text-to-speech model, `model@instance@provider`; the workspace's default when not given. */
+            model?: null | string;
+            /** @description The voice, as the model names its voices. */
+            voice?: null | string;
+            /** @description The language of the text. */
+            language?: null | string;
+            /** @description The audio format to stream, such as `audio/mpeg`; the model's own when not given. */
+            mediaType?: null | string;
+        };
         /** @description A run of an agent to start (FR-AGT-040): a message or a task's form, in a session, of the published version or, to test, the draft. */
         StartRunRequest: {
             /** @description The user's message, for a conversational agent. */
@@ -7792,6 +8203,18 @@ export interface components {
             usage: unknown;
             /** @description Its failure. */
             error: unknown;
+        };
+        /** @description What a recording said (FR-CHAT-016). */
+        TranscriptionResponse: {
+            /** @description The text. */
+            text: string;
+            /** @description The language the model heard, when it says. */
+            language: null | string;
+            /**
+             * Format: double
+             * @description How long the recording was, when the model says.
+             */
+            durationSeconds: null | number | string;
         };
         /** @description A request to hand a workspace to another of its members. */
         TransferOwnershipRequest: {
@@ -8249,6 +8672,28 @@ export interface components {
             webhook: components["schemas"]["WebhookDto"];
             /** @description Its secret; null for the scheme `none`. */
             secret: null | string;
+        };
+        /** @description A web search provider an assistant may use. */
+        WebSearchProviderDto: {
+            /** @description Its plugin id. */
+            id: string;
+            /** @description Its name. */
+            displayName: string;
+            /** @description Whether it needs a key. */
+            requiresApiKey: boolean;
+        };
+        /** @description An assistant's web search to keep. */
+        WebSearchSettings: {
+            /** @description The web search provider, by its plugin id. */
+            provider: string;
+            /**
+             * Format: int32
+             * @description The most results a message is given, 1 to 10.
+             * @default 5
+             */
+            maxResults: number | string;
+            /** @description The provider's key, kept in the secret store; the one kept is kept when left out and the provider is the same. */
+            apiKey?: null | string;
         };
         /** @description A workspace as one of its members sees it. */
         WorkspaceResponse: {
@@ -12294,6 +12739,155 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    TranscribeSpeech: {
+        parameters: {
+            query?: {
+                model?: string;
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/webm": string;
+                "audio/ogg": string;
+                "audio/mpeg": string;
+                "audio/mp4": string;
+                "audio/wav": string;
+                "audio/x-wav": string;
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SynthesizeSpeech: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechSynthesisRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": components["schemas"]["Stream"];
+                    "audio/wav": components["schemas"]["Stream"];
+                    "audio/ogg": components["schemas"]["Stream"];
                 };
             };
             /** @description Bad Request */
@@ -18021,6 +18615,903 @@ export interface operations {
             };
         };
     };
+    ListEvaluationSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSetDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CreateEvaluationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetEvaluationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ReplaceEvaluationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationSetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteEvaluationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListEvaluationRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationRunDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    RunEvaluationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationRunDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    GetEvaluationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationRunDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CompareEvaluationRuns: {
+        parameters: {
+            query: {
+                first: string;
+                other: string;
+            };
+            header?: never;
+            path: {
+                datasetId: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationComparisonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListSavedQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedQueryDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    SaveQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedQueryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    DeleteSavedQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                datasetId: string;
+                queryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    CompareRetrievalSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetrievalComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrievalComparisonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     CreateCompletion: {
         parameters: {
             query?: never;
@@ -18114,6 +19605,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ListWebSearchProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebSearchProviderDto"][];
+                };
             };
             /** @description Bad Request */
             400: {

@@ -34,7 +34,13 @@ export function assistant(change: Partial<Schemas['AssistantDto']> = {}): Schema
       highlight: false,
     },
     emptyResponse: null,
-    features: { citations: true, multiTurn: false, keywordAnalysis: false, textToSpeech: false },
+    features: {
+      citations: true,
+      multiTurn: false,
+      keywordAnalysis: false,
+      textToSpeech: false,
+      relatedQuestions: false,
+    },
     ownerUserId: 'usr_01',
     warnings: [],
     createdAt: '2026-11-28T09:00:00Z',
@@ -155,6 +161,7 @@ export function modelAnswers() {
     },
   ]);
   answer('get', '/api/v1/default-models', [{ capability: 'chat', model: 'chat@main@scripted' }]);
+  answer('get', '/api/v1/web-search-providers', [{ id: 'searxng', displayName: 'SearXNG', requiresApiKey: false }]);
 }
 
 /** Answers an assistant with its entity tag. */
