@@ -18,6 +18,7 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
     private readonly List<Entry> _entries = [];
     private readonly Dictionary<string, string?> _lastServedKey = new(StringComparer.Ordinal);
     private readonly List<(string Queue, ChannelWriter<QueueSignal> Writer)> _listeners = [];
+    private readonly HashSet<ITimer> _timers = [];
     private long _sequence;
     private long _tokens;
 
@@ -61,6 +62,7 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         }
 
         Signal(job.Queue);
+        SignalWhenDue(job.Queue, options?.Delay);
         return Task.CompletedTask;
     }
 
@@ -128,6 +130,7 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         }
 
         Signal(queue);
+        SignalWhenDue(queue, delay);
         return Task.CompletedTask;
     }
 
@@ -245,6 +248,35 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
     private Entry Held(LeaseToken token, DateTimeOffset now) =>
         _entries.Find(entry => entry.Token == token && entry.IsLeased(now))
             ?? throw new PermanentPortException("The lease is no longer held: it expired, or the job was completed or given back.");
+
+    // A delayed job wakes the workers when it falls due, as a polling queue would find it then.
+    private void SignalWhenDue(string queue, TimeSpan? delay)
+    {
+        if (delay is not { } wait || wait <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            ITimer? timer = null;
+            timer = _timeProvider.CreateTimer(
+                _ =>
+                {
+                    Signal(queue);
+                    lock (_gate)
+                    {
+                        _timers.Remove(timer!);
+                    }
+
+                    timer!.Dispose();
+                },
+                null,
+                wait,
+                Timeout.InfiniteTimeSpan);
+            _timers.Add(timer);
+        }
+    }
 
     private void Signal(string queue)
     {

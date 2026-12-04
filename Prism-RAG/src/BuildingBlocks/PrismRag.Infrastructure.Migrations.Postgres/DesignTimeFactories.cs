@@ -115,6 +115,15 @@ internal sealed class RetrievalDesignTimeFactory : IDesignTimeDbContextFactory<R
         (Retrieval.Evaluation.RetrievalDbContext)ModuleContexts.Retrieval(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
 }
 
+/// <summary>Builds the connectors module's context for the <c>dotnet ef</c> tool.</summary>
+[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
+internal sealed class ConnectorsDesignTimeFactory : IDesignTimeDbContextFactory<Connectors.Infrastructure.ConnectorsDbContext>
+{
+    /// <inheritdoc />
+    public Connectors.Infrastructure.ConnectorsDbContext CreateDbContext(string[] args) =>
+        (Connectors.Infrastructure.ConnectorsDbContext)ModuleContexts.Connectors(InfrastructureDesignTimeFactory.DesignTimeConnectionString);
+}
+
 /// <summary>Builds the AI runtime's context for the <c>dotnet ef</c> tool.</summary>[ExcludeFromCodeCoverage(Justification = "Called by the dotnet-ef tool only, when a developer adds a migration.")]
 internal sealed class AiRuntimeDesignTimeFactory : IDesignTimeDbContextFactory<AI.Runs.AiRuntimeDbContext>
 {
@@ -222,6 +231,16 @@ public static class ModuleContexts
         new Retrieval.Evaluation.RetrievalDbContext(
             (DbContextOptions<Retrieval.Evaluation.RetrievalDbContext>)new DbContextOptionsBuilder<Retrieval.Evaluation.RetrievalDbContext>()
                 .UsePrismRagPostgres<Retrieval.Evaluation.RetrievalDbContext>(connectionString, MigrationsAssembly.Name)
+                .Options);
+
+    /// <summary>The name the connectors module's migrations are recorded under.</summary>
+    public const string ConnectorsModule = "connectors";
+
+    /// <summary>The connectors module's context on the database, with this assembly's migrations: data sources, links, runs and items.</summary>
+    public static DbContext Connectors(string connectionString) =>
+        new Connectors.Infrastructure.ConnectorsDbContext(
+            (DbContextOptions<Connectors.Infrastructure.ConnectorsDbContext>)new DbContextOptionsBuilder<Connectors.Infrastructure.ConnectorsDbContext>()
+                .UsePrismRagPostgres<Connectors.Infrastructure.ConnectorsDbContext>(connectionString, MigrationsAssembly.Name)
                 .Options);
 
     /// <summary>The name the AI runtime's migrations are recorded under.</summary>

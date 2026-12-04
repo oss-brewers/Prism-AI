@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Connectors module (WP-8.1): data sources and their links to datasets, the OAuth flow of a connector that signs in
+    with it, and the sync job that brings a source's items in as documents. Everything here is internal except
+    ConnectorsModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <!-- The migrations assembly maps the module's context. -->
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Connectors.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Cronos" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Connectors.Contracts/PrismRag.Connectors.Contracts.csproj" />
+    <ProjectReference Include="../../Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

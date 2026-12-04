@@ -1,6 +1,6 @@
 # Data sources and channels
 
-**Level:** Intermediate → Advanced · **Status:** Designed — data sources, links, synchronisation, prune and sync logs arrive with WP-8.1 to WP-8.5 (release R4); chat channels with WP-8.6 and WP-8.7 (R4); permission metadata for document-level access with WP-10.2 (R5). Nothing on this page can be used yet.
+**Level:** Intermediate → Advanced · **Status:** The connector framework is available through the API (WP-8.1): data sources, OAuth sign-in, links, and syncs, rebuilds and resumes asked for by hand. No connector ships with it yet (WP-8.3 and WP-8.4); schedules, prune and the sync logs arrive with WP-8.2, the screens and the CLI with WP-8.5 (release R4); chat channels with WP-8.6 and WP-8.7 (R4); permission metadata for document-level access with WP-10.2 (R5).
 
 ## In short
 
@@ -21,14 +21,14 @@ Two features connect Prism-RAG to the systems your organisation already uses. **
 
 ## Data sources
 
-*Designed — WP-8.1 to WP-8.5 (release R4).* Managing data sources needs the Owner or Admin role ("Manage … connectors, channels").
+*Available through the API — WP-8.1; the rest with WP-8.2 to WP-8.5 (release R4).* Managing data sources needs the Owner or Admin role ("Manage … connectors, channels"); every member can read the catalogue of connectors.
 
 ### Connecting a source
 
 1. Open **Data sources**: the catalogue lists the installed connector plugins, each with its configuration, authentication methods and capabilities (incremental sync, deletion detection, permission metadata) (FR-CON-001).
-2. Create a data source with the form drawn from the connector's schema. For systems that need it, sign in through an **OAuth** authorisation-code flow; tokens are refreshed automatically before they expire (FR-CON-002).
-3. **Test** it: you get success or a specific failure, within a 7-second timeout.
-4. Pause, resume, update or delete it at any time. Credentials are encrypted.
+2. Create a data source with the form drawn from the connector's schema. A key, a user name and password, or a service account's key is given with it (`credential`: `method` `api_key`, `basic` or `service_account`). For systems that need it, sign in through an **OAuth** authorisation-code flow: put the client id the system registered Prism-RAG under in the setting `clientId`, then `POST /data-sources/{id}/oauth/start` gives the consent page's address; after consent the browser comes back to the path given as `returnUrl` (a path of the web client only). Tokens are renewed automatically within five minutes of their expiry, and once when the source refuses one; a source that revoked the grant is marked **needs authorisation** until someone signs in again (FR-CON-002).
+3. **Test** it, saved or before saving: you get success or a specific failure (settings that do not fit the connector, a credential refused, a source that cannot be reached), within a 7-second timeout.
+4. Pause, resume, update or delete it at any time. Credentials are kept encrypted in the secret store and never shown; the data source shows only that it has one, how it signs in and, for OAuth, the account and when the token expires.
 
 ### Linking to a dataset
 
@@ -38,10 +38,10 @@ Two features connect Prism-RAG to the systems your organisation already uses. **
 
 - **Incremental**: later syncs compare fingerprints and skip unchanged items without downloading them; a sync with no changes ingests nothing (FR-CON-004).
 - **Checkpointed**: progress is saved after every batch, so an interrupted sync resumes after the last committed batch without duplicating documents (FR-CON-006).
-- **Retries**: failures retry with backoff; a failed sync can be **resumed** by hand; a throttled source pauses the run without using up a retry.
+- **Retries**: failures retry with backoff; a failed sync can be **resumed** by hand (`POST …/links/{id}:resume`); a throttled source ends the run as *throttled* and it goes on at the time the source asked for, without using up a retry.
 - **Rebuild** discards the sync state and reloads everything, matching documents by their external id so nothing is duplicated.
 - **Prune** (FR-CON-005): a separate run lists everything in the source and removes the documents whose item is gone or out of scope. An incomplete listing deletes nothing. If more than **30 %** of a link's items would be removed, the prune pauses for your confirmation, unless the link allows large unattended deletions.
-- **Concurrency** (FR-CON-008): at most 5 syncs per worker by default (`Concurrency:sync`), and one active sync per link — two triggers for one link give one run.
+- **Concurrency** (FR-CON-008): at most 5 syncs per worker in the deployments (`PrismRag:Jobs:Queues:connectors:Concurrency`), and one active sync per link — two triggers for one link give one run.
 - **Logs** (FR-CON-007): per data source and per link: start, end, status, counts (added, updated, removed, skipped, failed) and errors.
 
 Synchronised documents go through the dataset's normal [ingestion](datasets-and-documents.md#the-document-lifecycle) and carry **source metadata** — URL, path, author, modified time and source-specific fields — usable in [metadata filters](retrieval-and-search.md#metadata-filters) and shown in citations as a link back to the source (FR-CON-009).
@@ -97,13 +97,16 @@ Each adapter passes the channel conformance kit (`TCK-CHANNEL`) with a simulated
 
 ## Reference
 
-### Designed routes
+### Routes
+
+The routes of WP-8.1 are available; the others are designed.
 
 | Route | Purpose | Work package |
 |---|---|---|
-| `/data-sources` (CRUD), `…:test` | Data sources | WP-8.1 |
+| `GET /connectors` | The catalogue: each connector's id, name, ways to sign in, capabilities and settings schema | WP-8.1 |
+| `/data-sources` (CRUD), `POST /data-sources:test` (unsaved), `POST /data-sources/{id}:test`, `:pause`, `:resume` | Data sources | WP-8.1 |
 | `/data-sources/{id}/oauth/start`, `/oauth/callback/{connector}` | OAuth flow | WP-8.1 |
-| `/data-sources/{id}/links` (CRUD); `POST …/links/{id}:sync`, `:resume`, `:rebuild` | Links and sync control | WP-8.1 |
+| `/data-sources/{id}/links` (CRUD); `POST …/links/{id}:sync`, `:resume`, `:rebuild` (202); `GET …/links/{id}/runs` | Links, sync control and the runs of a link with their counters | WP-8.1 |
 | `/datasets/{id}/data-sources` | Links from the dataset side | WP-8.2 |
 | `/channels` (CRUD), `…:enable`, `…:disable`, `/channels/{id}/runtime` | Channels | WP-8.6 |
 | `/api/v1/hooks/channels/{channelId}` | Inbound platform webhooks | WP-8.6 |

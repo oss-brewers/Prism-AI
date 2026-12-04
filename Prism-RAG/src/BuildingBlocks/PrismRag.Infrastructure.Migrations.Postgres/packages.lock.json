@@ -518,6 +518,22 @@
           "PrismRag.SharedKernel": "[0.1.0, )"
         }
       },
+      "prismrag.connectors": {
+        "type": "Project",
+        "dependencies": {
+          "Cronos": "[0.11.1, )",
+          "PrismRag.Abstractions.Agents": "[0.1.0, )",
+          "PrismRag.Connectors.Contracts": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Knowledge.Contracts": "[0.1.0, )"
+        }
+      },
+      "prismrag.connectors.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
       "prismrag.conversations": {
         "type": "Project",
         "dependencies": {
@@ -667,6 +683,12 @@
       },
       "prismrag.sharedkernel": {
         "type": "Project"
+      },
+      "Cronos": {
+        "type": "CentralTransitive",
+        "requested": "[0.11.1, )",
+        "resolved": "0.11.1",
+        "contentHash": "5Ug+giPQITSAdTp/METAsofRSSUi3I5p7t4dlcXnzUgUzwZb4HkOBcYfpHuPwAHrnKJjmyW8amVzLD6mfLpaBg=="
       },
       "EFCore.NamingConventions": {
         "type": "CentralTransitive",

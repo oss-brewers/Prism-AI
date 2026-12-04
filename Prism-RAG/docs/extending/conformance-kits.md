@@ -90,7 +90,7 @@ The derived classes in the repository: `PrismRag.Conformance.Tests` (every kit o
 | `TCK-TOOL`, `TCK-WEBSEARCH` | `IAgentToolProvider`, `IWebSearchProvider` | WP-6.8 (R3) | Schema validity, argument validation, SSRF guard on outbound calls, no credential in results; result shape and error mapping |
 | `TCK-SANDBOX` | `ICodeSandbox` | WP-6.10 (R3) | Output capture, time, memory and output limits, network and filesystem denied, file in and out |
 | `TCK-COMPILER` | `IKnowledgeCompiler` | WP-7.3 (R4) | Structural validity, source references, idempotent re-run, removal handling (planned in the implementation plan; not in the kit table of design 03) |
-| `TCK-CONNECTOR` | `IDataSourceConnector` | WP-8.1 (R4) | Full load, incremental windows, resume from every checkpoint, snapshot completeness, throttling as `ThrottledPortException` |
+| `TCK-CONNECTOR` | `IDataSourceConnector` | WP-8.1 (R4), available | Descriptor and schema, settings valid, full load with content, incremental window, resume from every checkpoint, snapshot completeness, deletions reported by a connector that detects them, throttling as `ThrottledPortException` with the time to wait, OAuth credential renewed to a later expiry. A fixture derives from `ConnectorFixture` and changes its source (an emulator, a recording, or `FakeSourceProtocol`); `FakeConnector` over `FakeSourceProtocol` is the kit's own self-test (`ConnectorKitSelfTests`) |
 | `TCK-CHANNEL` | `IChatChannel` | WP-8.6 (R4) | Signature verification, inbound mapping, outbound splitting at platform limits, retry on rate limit |
 
 ## Running the kits
@@ -115,7 +115,7 @@ In your own plugin repository, run `dotnet test --project <Your>.Tests` with a `
 |---|---|---|
 | `Plugins` | `InMemorySearchIndexProvider` (with a capability mask: `new InMemorySearchIndexProvider(SearchCapabilities.ServerSideFusion)` masks fusion), `InMemoryBlobStore`, `InMemoryJobQueue`, `InMemoryEventBus`, `InMemoryLeaseProvider`, `InMemorySecretStore` | Reference implementations honouring port semantics, with time from `TimeProvider` |
 | | `InMemoryPlugin` (`testing.memory`, key `memory`) and `InMemoryPlugin.Settings` | All of the above as one plugin, and the settings that enable and select it, so a test host starts without outside services |
-| | `FakeSandbox`, `FakeConnectorSource`, `FakeChannelPlatform` | Scriptable doubles for ports whose kits come later |
+| | `FakeSandbox`, `FakeConnectorSource`, `FakeChannelPlatform` | Scriptable doubles for ports whose kits come later; for a connector with sign-in, throttling or faults between batches, use `FakeSourceProtocol` and `FakeConnector` in `PrismRag.Conformance` |
 | `Models` | `ScriptedChatClient`, `ScriptedReranker`, `ScriptedSpeechToText`, `ScriptedTextToSpeech`, `HashEmbeddingGenerator`, `RecordedEmbeddingGenerator`, `Cassette` with `RecordingChatClient` and `ReplayChatClient` | Deterministic model doubles; record real exchanges once and replay them offline |
 | `Infrastructure` | `PostgresFixture` (Testcontainers PostgreSQL with `pgvector`, a template database cloned per caller), `Eventually`, `FakeClock`, `TestWorkspace`, `TestPrincipal` | Integration plumbing and polling assertions |
 | `Data` | Builders `A.*`; `Fixtures.Document("report.pdf")` and the other embedded documents (`report.txt`, `table.csv`, `notes.md`) | Test data |

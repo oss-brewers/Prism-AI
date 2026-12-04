@@ -426,15 +426,16 @@ sequenceDiagram
     participant K as Knowledge
     participant I as Ingestion
     SCH->>W: enqueue sync job for link (dedup: one per link)
-    W->>W: acquire link lease, load cursor
+    W->>W: open the run (one running per link), load cursor
     W->>C: SyncAsync(cursor, scope)
     loop each batch
         C-->>W: items (id, fingerprint, metadata) + checkpoint
         W->>W: compare with source_items
         W->>C: FetchAsync for new or changed items
-        W->>K: store blob, upsert document (source metadata)
-        W->>I: start ingestion (when auto-parse)
-        W->>W: persist source_items + checkpoint in one transaction
+        W->>W: keep a new item's source_items row first, with its document id
+        W->>K: IDocumentSink: store blob, update the document or make it under that id (source metadata, auto-parse starts ingestion)
+        W->>W: save the item's fingerprint after its document
+        W->>W: save the batch's checkpoint after its items
     end
     W->>W: finish run with counters, schedule next
 ```
@@ -442,12 +443,12 @@ sequenceDiagram
 | Aspect | Design |
 |---|---|
 | Change detection | Fingerprint supplied by the connector (ETag, version, modified time + size, or content hash). Unchanged items are skipped without download. |
-| Checkpointing | The connector's opaque checkpoint is saved after every batch together with the item rows, so a resumed run continues after the last committed batch (FR-CON-006). |
+| Checkpointing | A new item's `source_items` row is kept first, with the id its document will have and no fingerprint; the document is then updated or made under that id, and the fingerprint saved after it; the connector's opaque checkpoint is saved after the batch's items, so a resumed run continues after the last committed batch (FR-CON-006). The document and the item row are in two modules' stores, which share no transaction: a stop between them leaves an item without a fingerprint, which the next run fetches again into the same document. |
 | Prune | A separate run calls `EnumerateAsync` for a slim, complete listing under a new snapshot id, marks items seen, then removes documents for items not seen. An incomplete or failed enumeration deletes nothing. If more than 30 % of a link's items would be removed, the run pauses for confirmation unless the link allows unattended large deletions. |
-| Rebuild | Clears cursor and item state, then runs a full sync; documents are matched by external id to avoid duplicates. |
-| Credentials | Resolved through `ISecretStore`; OAuth tokens refreshed by the connector's `RefreshAsync` before expiry and on 401, with the new token stored atomically. |
-| Throttling | `ThrottledPortException` pauses the run until the indicated time without consuming a retry. |
-| Concurrency | `Concurrency:sync` runs per worker (default 5); one run per link enforced by lease and dedup key. |
+| Rebuild | Clears the cursor and every item's fingerprint, then runs a full sync; the item rows keep their documents, so each item is fetched again into the same document. |
+| Credentials | Resolved through `ISecretStore`; the data source keeps the reference only. The OAuth flow is the authorisation code flow with a random state and a proof key (S256); the client id is a setting of the data source; the callback (`/oauth/callback/{connector}`, anonymous) finds its flow by the state, which is good once for ten minutes, and returns the browser to a path of the web client only. OAuth tokens are renewed through the connector's `RefreshAsync` within five minutes of their expiry and once when the source refuses one (401), one caller at a time under a lock of the data source's row; a revoked grant marks the source `needs_authorization`. |
+| Throttling | `ThrottledPortException` ends the run as `throttled` and schedules its sequel for the indicated time (one minute when the source gave none), under a key of its own since the running job holds the link's; no retry is used. Connectors call their sources through `ConnectorHttp`: a guarded client named for the connector, and 429 or 503 with `Retry-After` as throttled, 401 and 403 as authentication, 408 and 5xx as transient failures. |
+| Concurrency | The `connectors` queue's concurrency per worker (`PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in the deployments); one waiting job per link by its deduplication key, and one running run per link by a unique index of the store. A run records its job: when a job is delivered again after its worker stopped, it ends the run it left and goes on from the checkpoint; a fault the run did not expect ends it as failed and the job retries. |
 | Source metadata | URL, path, author, timestamps and connector-specific fields are written to document metadata and `source_url` (FR-CON-009). |
 
 ## 15. Telemetry

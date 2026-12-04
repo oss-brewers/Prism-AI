@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (228)
+### NuGet packages (229)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -23,6 +23,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT |
+| Cronos | 0.11.1 | MIT |
 | CsvHelper | 34.1.0 | MS-PL OR Apache-2.0 |
 | Docker.DotNet.Enhanced | 4.3.3 | MIT |
 | Docker.DotNet.Enhanced.Handler.Abstractions | 4.3.3 | MIT |
@@ -513,7 +514,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (134)
+### NuGet packages (133)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -618,7 +619,6 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Mono.Cecil | 0.11.6 | MIT |
 | Namotion.Reflection | 2.1.2 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
-| Newtonsoft.Json | 13.0.1 | MIT |
 | NJsonSchema | 10.9.0 | MIT |
 | NJsonSchema.Extensions | 0.2.0 | MIT |
 | NSubstitute | 6.2.0 | BSD-3-Clause |

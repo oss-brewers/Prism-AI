@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Builder;
 using PrismRag.Agents;
 using PrismRag.Compilation;
+using PrismRag.Connectors;
 using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Hosting;
@@ -36,6 +37,7 @@ builder.Services.AddConversationsModule();
 builder.Services.AddAgentsModule(builder.Configuration);
 builder.Services.AddCompilationModule(builder.Configuration);
 builder.Services.AddMemoryModule(builder.Configuration);
+builder.Services.AddConnectorsModule(builder.Configuration);
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

@@ -170,7 +170,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests |
 |---|---|---|
-| FR-CON-001, 002, 004, 006, 009 | 8.1 | `SyncJobHandlerTests`, `OAuthFlowServiceTests`, `FingerprintComparerTests`, `DataSourceEndpointsTests` |
+| FR-CON-001, 002, 004, 006, 009 | 8.1 | `SyncJobHandlerTests`, `OAuthFlowServiceTests`, `FingerprintComparerTests`, `DataSourceEndpointsTests`, `DataSourceTests`, `LinkTests`, `ConnectorHttpTests`, `ConnectorKitSelfTests` (`TCK-CONNECTOR`) |
 | FR-CON-003, 005, 007, 008 | 8.2 | `SyncSchedulerTests`, `PruneJobHandlerTests`, `SyncLogTests`, `SyncIntegrationTests` |
 | FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` |
 | FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `PermissionSyncTests` |

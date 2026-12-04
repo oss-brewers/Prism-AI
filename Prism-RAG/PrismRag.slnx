@@ -62,6 +62,11 @@
     <Project Path="src/Modules/Knowledge/PrismRag.Knowledge.Contracts/PrismRag.Knowledge.Contracts.csproj" />
     <Project Path="src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Connectors/">
+    <Project Path="src/Modules/Connectors/PrismRag.Connectors.Contracts/PrismRag.Connectors.Contracts.csproj" />
+    <Project Path="src/Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+    <Project Path="tests/PrismRag.Connectors.Tests/PrismRag.Connectors.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Memory/">
     <Project Path="src/Modules/Memory/PrismRag.Memory.Contracts/PrismRag.Memory.Contracts.csproj" />
     <Project Path="src/Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />

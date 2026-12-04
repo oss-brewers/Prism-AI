@@ -419,6 +419,12 @@ internal static class IndexRecordMapper
             fields[IndexFields.ParentId] = RecordId(parent, generation);
         }
 
+        // A document a connector brought in links back to its source (FR-CON-009).
+        if (document.SourceUrl is { } source)
+        {
+            fields[IndexFields.SourceUrl] = source.AbsoluteUri;
+        }
+
         if (chunk.Positions.Count > 0)
         {
             fields[IndexFields.Positions] = System.Text.Json.JsonSerializer.SerializeToElement(chunk.Positions);

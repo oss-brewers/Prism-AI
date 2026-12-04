@@ -42,6 +42,7 @@ public static class KnowledgeModule
         services.AddScoped<ContentStore>();
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
+        services.AddScoped<IDocumentSink, DocumentSink>();
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
         services.AddOptions<TransitionSetOptions>().Bind(configuration.GetSection(TransitionSetOptions.Section))
             .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();

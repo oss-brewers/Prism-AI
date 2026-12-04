@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
+using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -81,3 +83,44 @@ public sealed class InMemorySecretStoreFixture : SecretStoreFixture
 
 public sealed class InMemorySecretStoreConformance(InMemorySecretStoreFixture fixture)
     : SecretStoreConformanceTests<InMemorySecretStoreFixture>(fixture), IClassFixture<InMemorySecretStoreFixture>;
+
+public sealed class FakeConnectorFixture : ConnectorFixture
+{
+    private readonly FakeSourceProtocol _source = new() { BatchSize = 2 };
+
+    public FakeConnectorFixture() => Connector = new FakeConnector(_source);
+
+    public override IDataSourceConnector Connector { get; }
+
+    public override ConnectorConfig Config { get; } = new(JsonDocument.Parse("""{"folder":"/"}""").RootElement.Clone());
+
+    public override ConnectorCredential? RenewableCredential =>
+        new(ConnectorAuthMethod.OAuth, new SecretRef("""{"access_token":"old"}""")) { ExpiresAt = _source.Clock.GetUtcNow() };
+
+    public override Task AddAsync(string externalId, string content, CancellationToken cancellationToken)
+    {
+        _source.Add(externalId, content);
+        return Task.CompletedTask;
+    }
+
+    public override Task ChangeAsync(string externalId, string content, CancellationToken cancellationToken)
+    {
+        _source.Change(externalId, content);
+        return Task.CompletedTask;
+    }
+
+    public override Task DeleteAsync(string externalId, CancellationToken cancellationToken)
+    {
+        _source.Delete(externalId);
+        return Task.CompletedTask;
+    }
+
+    public override Task<bool> ThrottleNextAsync(CancellationToken cancellationToken)
+    {
+        _source.ThrottleNext = TimeSpan.FromSeconds(30);
+        return Task.FromResult(true);
+    }
+}
+
+public sealed class ConnectorKitSelfTests(FakeConnectorFixture fixture)
+    : ConnectorConformanceTests<FakeConnectorFixture>(fixture), IClassFixture<FakeConnectorFixture>;

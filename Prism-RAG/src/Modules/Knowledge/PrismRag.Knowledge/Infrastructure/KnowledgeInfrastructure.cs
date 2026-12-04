@@ -124,6 +124,7 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Id).ValueGeneratedNever();
         builder.Ignore(document => document.DomainEvents);
         builder.Property(document => document.Name).HasMaxLength(Document.MaximumNameLength);
+        builder.Property(document => document.SourceUrl).HasMaxLength(Document.MaximumSourceUrlLength);
         builder.Property(document => document.MediaType).HasMaxLength(200);
         builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(document => document.Stats).AsJson();

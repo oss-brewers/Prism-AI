@@ -37,15 +37,15 @@
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Conformance` | `ConnectorConformanceTests<TFixture>` (`TCK-CONNECTOR`), `FakeSourceProtocol` | Full load; incremental window; resume from every checkpoint; snapshot completeness; throttling; credential refresh |
+| `PrismRag.Conformance` | `ConnectorConformanceTests<TFixture>` (`TCK-CONNECTOR`), `ConnectorFixture`, `FakeSourceProtocol`, `FakeConnector` | Full load; incremental window; resume from every checkpoint; snapshot completeness; deletions; throttling; credential refresh. The fake source and its connector serve the kit's self-test and the module's tests |
 | `PrismRag.Connectors` (Domain) | `DataSource` (aggregate) → `Link` | Connector id, config validated against the plugin schema, secret reference, OAuth state; link scope, schedule (interval or cron), prune schedule, auto-parse, cursor |
 | | `SyncRun`, `SourceItem` | Run kinds sync, prune, rebuild with counters and checkpoint; item identity (link, external id), fingerprint, document id, last-seen snapshot |
 | (Application) | `ConnectorCatalog` | Descriptors from plugins |
-| | `CreateDataSourceCommand`, `UpdateDataSourceCommand`, `TestDataSourceCommand` (saved and unsaved), `PauseResumeCommand`, `DeleteDataSourceCommand` | Validation with a 7 s timeout |
+| | `DataSources` (create, update, test saved and unsaved, pause and resume, delete; links; sync, resume and rebuild asked for; runs), `DataSourceCredentials` | Validation against the connector's schema; a test within 7 s, its failure named (settings, credential refused, source unreachable, timeout); credentials kept with `ISecretStore`, the data source holding the reference |
 | | `OAuthFlowService` | Authorisation-code flow with PKCE and state; callback endpoint; token storage through `ISecretStore`; refresh before expiry and on 401 with atomic token replacement |
-| | `SyncJobHandler` | Design 05 §14.1: lease link, open sync, per batch compare fingerprints → fetch → store blob → upsert document with source metadata → start ingestion → persist items and checkpoint in one transaction |
+| | `SyncJobHandler` | Design 05 §14.1: open the run (one running per link, by a unique index; a redelivered job takes over the run it left), per batch compare fingerprints → fetch → `IDocumentSink` stores the blob and creates or updates the document with source metadata, parsing it when the link auto-parses → save the item after its document → save the checkpoint after the batch |
 | | `FingerprintComparer` | New, changed, unchanged decisions |
-| | `ConnectorHttp` | SSRF-guarded clients, per-connector resilience, throttling pause on `ThrottledPortException` |
+| `PrismRag.Infrastructure` (Http) | `ConnectorHttp` | A guarded client per connector (`IGuardedHttpClientFactory`), and the source's answers as the port's failures: 429 or 503 with `Retry-After` as `ThrottledPortException`, 401 and 403 as `AuthenticationPortException`, 408 and 5xx as transient; in the infrastructure, where connector plugins reach it |
 | | `IDocumentSink` (Knowledge contract) | Create or update a document from a source item, matched by external id |
 | Endpoints | `/data-sources` CRUD, `:test`, `/data-sources/{id}/oauth/start`, `/oauth/callback/{connector}`, `/data-sources/{id}/links` CRUD, `POST …/links/{id}:sync`, `:resume`, `:rebuild` |
 
@@ -76,7 +76,7 @@
 | `PruneJobHandler` | Snapshot enumeration under a new snapshot id; mark seen; remove documents for unseen items; incomplete enumeration deletes nothing; more than 30 % removals pauses for confirmation unless allowed |
 | `RebuildCommand` | Clears cursor and item state; full sync with external-id matching |
 | `SyncLogQueries` | Runs per data source and per link with counters and errors |
-| `SyncConcurrencyLimiter` | `Concurrency:sync` per worker (default 5) |
+| `SyncConcurrencyLimiter` | The `connectors` queue's concurrency per worker (`PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in the deployments; WP-8.1 serves the queue) |
 | Dataset integration | Link management from the dataset side (`/datasets/{id}/data-sources`) |
 
 **Tests**

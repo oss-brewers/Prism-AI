@@ -415,6 +415,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | CJK segmentation | No package: the `analysis.cjk` plugin segments Chinese itself over two data files compiled into it, the jieba word dictionary (MIT) and the OpenCC traditional-to-simplified character table (Apache-2.0). `jieba.NET` 0.42.2 was not taken (WP-5.14): it depends on `Newtonsoft.Json` 12.0.3, which has a published advisory, reads its dictionary from a folder beside the application, and has had no release since 2020 | MIT · Apache-2.0 (data) |
 | Script sandbox for calculations | `Jint` 4.18.1 | BSD-2 |
 | Canvas templates (prompt and message fields) | `Fluid.Core` 3.0.0, a Liquid implementation, run with an allow-list of filters, without the tags that read files, and with step, output, collection and time limits (WP-6.1); it brings `Parlot` 2.3.1 | MIT · BSD-3 (Parlot) |
+| Schedules of connector links (five-field cron in a time zone) | `Cronos` 0.11.1 (WP-8.1) | MIT |
 
 ### 10.5 Web client
 

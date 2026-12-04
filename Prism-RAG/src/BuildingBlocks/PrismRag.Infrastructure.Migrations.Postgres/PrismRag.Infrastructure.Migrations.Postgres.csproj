@@ -23,6 +23,7 @@
     <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
     <ProjectReference Include="../../Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
     <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
   </ItemGroup>
 
 </Project>

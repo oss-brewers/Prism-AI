@@ -472,6 +472,16 @@ internal sealed class Dataset : AggregateRoot<DatasetId>, IWorkspaceOwned, IShar
         AddDomainEvent(new DocumentsAdded(Id, WorkspaceId, documents, autoParse, Stored(now)));
     }
 
+    /// <summary>
+    /// Counts the content documents were given in place of their own, as a connector's changed items bring it, and
+    /// records them as added again, so that ingestion parses them when the dataset parses what is added.
+    /// </summary>
+    public void RecordContentChange(IReadOnlyList<DocumentId> documents, long bytesDelta, bool autoParse, DateTimeOffset now)
+    {
+        Stats = Stats with { Bytes = Math.Max(0, Stats.Bytes + bytesDelta) };
+        AddDomainEvent(new DocumentsAdded(Id, WorkspaceId, documents, autoParse, Stored(now)));
+    }
+
     /// <summary>Counts documents removed with their chunks and tokens, and records the removal for ingestion to cancel their runs.</summary>
     public void RecordRemoval(IReadOnlyList<DocumentId> documents, long bytes, long chunks, long tokens, DateTimeOffset now)
     {

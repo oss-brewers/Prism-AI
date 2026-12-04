@@ -253,6 +253,10 @@ dotnet_diagnostic.CA2100.severity = none
 [tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
+# RS0030: the tests of a connector's calls hand them, through a fake factory, a client over a scripted handler, as the guarded factory would.
+[tests/PrismRag.Infrastructure.Tests/Http/ConnectorHttpTests.cs]
+dotnet_diagnostic.RS0030.severity = none
+
 # RS0030: the converter's tests hand it, through a substituted factory, a client over a scripted handler, as the factory would.
 [tests/PrismRag.Plugins.Parsing.Office.Tests/LegacyOfficeTests.cs]
 dotnet_diagnostic.RS0030.severity = none

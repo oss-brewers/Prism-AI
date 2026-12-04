@@ -173,6 +173,40 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
     /// <summary>The document's metadata by field (FR-DS-011), which every record of its active generation carries.</summary>
     public Dictionary<string, System.Text.Json.JsonElement> Metadata { get; private set; } = [];
 
+    /// <summary>Where the document came from, for one a connector brought in (FR-CON-009); its records carry it for citations to link back.</summary>
+    public string? SourceUrl { get; private set; }
+
+    /// <summary>The longest source address kept.</summary>
+    public const int MaximumSourceUrlLength = 2048;
+
+    /// <summary>
+    /// Gives the document the content of another blob, as a source item that changed brings it (design document 05,
+    /// section 14.1): its name, type and size follow; the caller releases the old blob and refers to the new one.
+    /// </summary>
+    public Result ReplaceContent(Blob blob, string name, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(blob);
+        var checkedName = CheckName(name);
+        if (checkedName.IsFailure)
+        {
+            return checkedName.Error;
+        }
+
+        BlobId = blob.Id;
+        MediaType = blob.MediaType;
+        SizeBytes = blob.SizeBytes;
+        Name = checkedName.Value;
+        UpdatedAt = Times.Stored(now);
+        return Result.Success();
+    }
+
+    /// <summary>Records where the document came from; an address too long to keep is left out.</summary>
+    public void SetSource(Uri? url, DateTimeOffset now)
+    {
+        SourceUrl = url?.AbsoluteUri is { Length: <= MaximumSourceUrlLength } address ? address : null;
+        UpdatedAt = Times.Stored(now);
+    }
+
     /// <summary>Gives the document its own parser settings; settings with nothing given clear them.</summary>
     public void SetOverrides(ParserSettings overrides, DateTimeOffset now)
     {

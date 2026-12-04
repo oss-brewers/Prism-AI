@@ -471,6 +471,31 @@ public sealed record UploadSessionDto(Guid Id, DatasetId DatasetId, string FileN
 /// <param name="AutoParse">True to have the new document parsed at once (FR-ING-003).</param>
 public sealed record CompleteUploadRequest(string Sha256, bool AutoParse = false);
 
+/// <summary>An item a connector brought in, as a document is made of it (FR-CON-009).</summary>
+/// <param name="Name">The document's name: the item's name, with the extension its type needs.</param>
+/// <param name="Content">The item's body, read once, in order.</param>
+/// <param name="SourceUrl">The link back to the item at its source.</param>
+/// <param name="Metadata">The item's source metadata (path, author, timestamps and the connector's own fields), which becomes the document's.</param>
+public sealed record SourceDocument(string Name, Stream Content, Uri? SourceUrl, IReadOnlyDictionary<string, string> Metadata);
+
+/// <summary>
+/// Where a connector's sync puts what it brings in (design document 05, section 14.1): a new item becomes a document of
+/// the link's dataset, a changed one gives its document the new content, and a pruned one removes its document. The
+/// caller keeps which document an item became; the sink is called in the workspace of the dataset.
+/// </summary>
+public interface IDocumentSink
+{
+    /// <summary>
+    /// Gives the document of the id given the item's content when the dataset holds it, or makes it under that id; with
+    /// auto-parse, ingestion parses it. The caller chooses the id of a new document and keeps it first, so that an attempt
+    /// made again after a stop finds the document rather than making another. Returns the document.
+    /// </summary>
+    Task<Result<DocumentId>> UpsertAsync(DatasetId dataset, DocumentId document, SourceDocument item, bool autoParse, CancellationToken cancellationToken);
+
+    /// <summary>Removes the documents named that are still the dataset's, with their chunks; returns how many it removed.</summary>
+    Task<Result<int>> RemoveAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+}
+
 /// <summary>The kinds of resource of the Knowledge module, by which another module's routes ask for their permission.</summary>
 public static class KnowledgeResources
 {
@@ -670,6 +695,9 @@ public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Works
 
     /// <summary>The document's metadata, which its records carry (FR-DS-011).</summary>
     public IReadOnlyDictionary<string, JsonElement> Metadata { get; init; } = new Dictionary<string, JsonElement>();
+
+    /// <summary>Where the document came from, for one a connector brought in (FR-CON-009); its records carry it.</summary>
+    public Uri? SourceUrl { get; init; }
 }
 
 /// <summary>

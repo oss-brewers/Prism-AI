@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
+| 8 — Reach | R4 | 11 | 0 | 1 | 0 | 0 | 10 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **82** | **0** | **1** | **30** |
+| **Total** |  | **131** | **18** | **83** | **0** | **1** | **29** |
 <!-- summary:end -->
 
 ## Work packages
@@ -190,7 +190,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
-| 8.1 | Connector framework and conformance kit | XL | 5.x ingestion, 1.4 | Not started |  |  |  |
+| 8.1 | Connector framework and conformance kit | XL | 5.x ingestion, 1.4 | In review | 2026-12-04 |  | Complete; waits for WP-1.4 and the ingestion work packages of Phase 5. The WP-8.1 commits on master; the connector framework, `TCK-CONNECTOR` and the OAuth flow; see the record |
 | 8.2 | Sync scheduler, prune and logs | L | 8.1 | Not started |  |  |  |
 | 8.3 | Storage and web connectors | L | 8.2 | Not started |  |  |  |
 | 8.4 | Productivity and collaboration connectors | XL | 8.2 | Not started |  |  |  |
@@ -1170,6 +1170,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | `verify`, every tier, the coverage gate | Green: unit 1,819, component 367, conformance 888, integration 105, end-to-end 6, security 12, architecture 233. Coverage of `PrismRag.Plugins.Chunking` (core thresholds) 99.4 % line, 97.8 % branch; changed lines 99.4 % |
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
+
+### WP-8.1 — Connector framework and conformance kit
+
+**State on 2026-12-04:** complete; waits for WP-1.4 and the ingestion work packages of Phase 5. A workspace's owners and admins create data sources of the connectors the plugins bring, with settings checked against the connector's schema and a key, a user name and password, or a service account's key kept in the secret store; an OAuth source signs in through the authorisation code flow with state and a proof key, its tokens kept in the secret store and renewed before they expire, once when the source refuses one, by one caller at a time, and a revoked grant marks the source as needing authorisation. A source is tested, saved or not, within seven seconds, with the reason of a failure; it is paused, resumed, changed and deleted. A link brings a source's items into a dataset on a schedule (an interval of at least five minutes, or a cron expression in a time zone); its first sync runs at once, and a sync, a rebuild or a resume can be asked for. A sync skips items whose fingerprint is unchanged without fetching them, fetches new and changed ones into their documents with their address and metadata, parses them when the link says, removes the documents of deleted items, saves its checkpoint after each batch and resumes from it without a duplicate, and ends as throttled when the source asks to wait, going on at the time asked for. `TCK-CONNECTOR` checks a connector against a source the fixture changes; it passes against the kit's fake connector. No connector ships yet: they arrive with WP-8.3 and WP-8.4; the scheduler that starts syncs on their schedules, prune and the sync logs with WP-8.2.
+
+| Delivered | Where |
+|---|---|
+| `ConnectorConformanceTests<TFixture>` (`TCK-CONNECTOR`, nine cases), `ConnectorFixture`, `FakeSourceProtocol` (versioned items, a change log as cursor, throttling, a fault before a batch, a token check, an authorisation server with PKCE), `FakeConnector` (`IDataSourceConnector` and `IOAuthConnector`) | `tests/PrismRag.Conformance` |
+| The Connectors module: `DataSource`, `Link`, `SyncSchedule`, `SyncRun`, `SourceItemRecord`, `FingerprintComparer`; `ConnectorCatalog`, `DataSourceCredentials`, `DataSources`, `OAuthFlowService`, `SyncJob` and `SyncJobHandler`; `ConnectorsDbContext` (`data_sources`, `data_source_links`, `sync_runs`, `source_items`, each under workspace row-level security; migration `Initial`); the routes of the plan under `ManageIntegrations`, the catalogue under `Read`, the OAuth callback anonymous | `src/Modules/Connectors`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Connectors` |
+| `IDocumentSink`, `SourceDocument`, `DocumentIndexContext.SourceUrl`; `DocumentSink`; `Document.SourceUrl`, `ReplaceContent`, `SetSource`; `Dataset.RecordContentChange`; the column `documents.source_url` (migration `DocumentSource`), which the indexer writes as the index's `source_url` | `src/Modules/Knowledge`, `src/Modules/Ingestion` |
+| `ConnectorHttp` | `src/BuildingBlocks/PrismRag.Infrastructure/Http` |
+| The module in the API and worker hosts, the `connectors` queue (5 in the deployments), the migrator, the design-time factories and the test hosts; the isolation seeders of the four tables; `Cronos` 0.11.1 | `src/Hosts`, `deploy/compose`, `tests/PrismRag.Testing.ApiHost`, `tests/PrismRag.Security.Tests`, `Directory.Packages.props` |
+| The OpenAPI description and both clients; the data sources guide, the conformance kits and plugin pages; design 01, 02 and 05, section 14; implementation 00; the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `DataSourceTests`, `LinkTests`, `FingerprintComparerTests` (Unit): 36 pass; `SyncJobHandlerTests` (Component, fake source): 9 pass; `OAuthFlowServiceTests` (Component, the fake source's authorisation server): 6 pass; `DataSourceEndpointsTests` (Component): 4 pass; `ConnectorKitSelfTests` (Conformance): 9 pass; `ConnectorHttpTests` (Unit, `PrismRag.Infrastructure.Tests`): 9 pass. The tokens are kept in the secret store only: the test host's store is the in-memory one, so their encryption is the Data Protection store's own kit's to show |
+| `verify`, the unit tier | Green before the commit: unit 4,084 (the architecture tests among them; their convention check found the tier missing on `ConnectorHttpTests`, which now names it). The full gate runs on the commit and is recorded after it |
+
+**Found on the way.** The in-memory job queue told its workers of a job only when it was enqueued, so a delayed job waited for the next enqueue of its queue; it now wakes them when the job falls due, as a polling queue finds it. The row lock of the token renewal read the data source with `SELECT *`, which does not return the concurrency column `xmin`; it names it. The OAuth callback looked for its flow under a system scope without leaving the workspace filter; it reads across workspaces. A collection-level action mapped as `:test` on the group became `/data-sources/:test`; it is a group of its own, as `agents:import` is.
 
 ### WP-7.11 — Remaining chat features and phase checks
 
@@ -3077,3 +3097,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-03 | 7.7 | `SummaryRetrievalTests` (Integration) | A step of `DocumentAvailabilityTests`, after the document's ingestion with the Compiler stage | The summary record exists once the pipeline has compiled the document, which that test sets up |
 | 2026-12-03 | 7.7 | (not in the plan) | `RetrievalSettings.ExpandStructure`, `StructureBudget` (1,024 tokens) and `ExpandGraph`, off by default; `RankedChunk.Via` | FR-RET-015 and design 05, section 13.3, ask for the expansions on request; the result says how it came |
 | 2026-12-03 | 7.7 | Artifact identity (dataset, kind, slug) | (dataset, kind, document, slug), nulls not distinct; the migration `Initial` of the module is made again, as it was not released | Two documents' page indexes and mind maps have the same keys (design 02, section 2, is corrected) |
+| 2026-12-04 | 8.1 | `SyncJobHandler` persists the items and the checkpoint in one transaction; `IDocumentSink` matches by external id | A new item's row is saved first, with the id its document will have and no fingerprint; `IDocumentSink.UpsertAsync` takes that id and updates the document or makes it under it; the fingerprint is saved after the document, and the checkpoint after the batch's items | The document and the item are in two modules' stores, which share no transaction. A stop between them leaves an item without a fingerprint, which the next run fetches again into the same document, never a second one (design 05, section 14, is corrected) |
+| 2026-12-04 | 8.1 | Lease the link | One running run per link by a unique index of `sync_runs`; the run records its job (`job_id`), and a job delivered again after its worker stopped ends the run it left and goes on; an unexpected fault ends the run as failed | The store enforces the rule without a lease; without the takeover, a stopped worker's run would keep its link from syncing for good |
+| 2026-12-04 | 8.1 | `ConnectorHttp` in the module's application layer | `ConnectorHttp` in `PrismRag.Infrastructure` (Http), over `IGuardedHttpClientFactory` | The connector plugins call it, and they reach the infrastructure, not a module's internals |
+| 2026-12-04 | 8.1 | `CreateDataSourceCommand`, `UpdateDataSourceCommand`, `TestDataSourceCommand`, `PauseResumeCommand`, `DeleteDataSourceCommand` | One service, `DataSources`, with `DataSourceCredentials` | The routes call the service directly; the plan names what was built |
+| 2026-12-04 | 8.1 | (not in the plan) | The OAuth client id is the data source's setting `clientId`; a connector's `ExchangeAsync` and `RefreshAsync` return the token material in the credential's `Secret.Value`, which the platform keeps in the secret store; the callback returns the browser to a path of the web client only | The port gives the connector no secret store of its own, and a source registers its client per deployment; a return address elsewhere would be an open redirect |
+| 2026-12-04 | 8.1 | A rebuild clears the cursor and the item state | It clears the cursor and every item's fingerprint, and keeps the items' documents | The documents are matched by external id through the item rows, so each is fetched again into the same document |
+| 2026-12-04 | 8.1 | Throttling pauses the run | The run ends as `throttled` and its sequel is scheduled for the time asked for, under a deduplication key of its own | The queue holds the link's key while the job that throttled runs, so a sequel under it would be dropped |
+| 2026-12-04 | 8.1 | `Concurrency:sync` | The `connectors` queue's concurrency, `PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in both deployments | The job worker's setting of every queue; the plan of WP-8.2 is corrected |
+| 2026-12-04 | 8.1 | (not in the plan) | The routes need `ManageIntegrations` (owners and admins); the catalogue needs `Read`. `documents.source_url` (migration `DocumentSource`) carries an item's address to the index; `Cronos` 0.11.1 (MIT) parses cron schedules in a time zone | FR-ID-020 gives connectors to owners and admins; FR-CON-009 asks for the link back to the source; the pinned versions are corrected |

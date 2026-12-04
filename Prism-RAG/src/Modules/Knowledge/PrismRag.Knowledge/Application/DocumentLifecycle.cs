@@ -116,9 +116,10 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
                              Context = new DocumentIndexContext(found.Id, found.WorkspaceId, found.DatasetId, found.Name, found.Enabled, dataset.Priority, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, found.ActiveGeneration),
                              dataset.ParsingMode,
                              found.Metadata,
+                             found.SourceUrl,
                          })
             .AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata };
+        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata, SourceUrl = row.SourceUrl is { } source ? new Uri(source) : null };
     }
 
     public async Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>

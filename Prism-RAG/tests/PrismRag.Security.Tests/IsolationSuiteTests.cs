@@ -1018,6 +1018,89 @@ internal sealed class SavedQuerySeeder : IIsolationSeeder
     }
 }
 
+/// <summary>The connectors module's seeders: a data source of the workspace, a link of it, and their rows, as the tables' owner.</summary>
+internal static class ConnectorSeeds
+{
+    public static async Task<(Guid Id, string Name)> DataSourceAsync(SecurityHost host, WorkspaceId workspace)
+    {
+        var id = IdFactory.System.NewGuid();
+        var name = $"data-source-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO data_sources (id, workspace_id, connector_id, name, settings, status, created_at, updated_at) VALUES (@id, @workspace, 'fake', @secret, '{}'::jsonb, 'active', now(), now())",
+            ("id", id), ("workspace", workspace.Value), ("secret", name));
+        return (id, name);
+    }
+
+    public static async Task<(Guid Id, string Secret)> LinkAsync(SecurityHost host, WorkspaceId workspace)
+    {
+        var (source, _) = await DataSourceAsync(host, workspace);
+        var id = IdFactory.System.NewGuid();
+        var secret = $"link-cursor-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO data_source_links (id, workspace_id, data_source_id, dataset_id, schedule, prune_schedule, auto_parse, allow_large_deletions, status, cursor, created_at, updated_at) "
+            + "VALUES (@id, @workspace, @source, @dataset, '1d', '1d', true, false, 'active', @secret, now(), now())",
+            ("id", id), ("workspace", workspace.Value), ("source", source), ("dataset", IdFactory.System.NewGuid()), ("secret", secret));
+        return (id, secret);
+    }
+}
+
+/// <summary>A data source of the workspace (Connectors), reached at <c>/api/v1/data-sources/{dataSourceId}</c>; its name is the secret.</summary>
+internal sealed class DataSourceSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.DataSource, PrismRag.Connectors", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (id, name) = await ConnectorSeeds.DataSourceAsync(host, workspace);
+        return new IsolationSeed(name, "dataSourceId", id.ToString());
+    }
+}
+
+/// <summary>A link of a data source of the workspace to a dataset (Connectors); its cursor is the secret.</summary>
+internal sealed class DataSourceLinkSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.Link, PrismRag.Connectors", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace) =>
+        new((await ConnectorSeeds.LinkAsync(host, workspace)).Secret);
+}
+
+/// <summary>A sync run of a link of the workspace (Connectors); its error is the secret.</summary>
+internal sealed class SyncRunSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.SyncRun, PrismRag.Connectors", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (link, _) = await ConnectorSeeds.LinkAsync(host, workspace);
+        var secret = $"sync-run-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO sync_runs (id, workspace_id, link_id, kind, status, counters, error, started_at) VALUES (@id, @workspace, @link, 'sync', 'failed', '{}'::jsonb, @secret, now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("link", link), ("secret", secret));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>An item a link of the workspace brought in (Connectors); its external id is the secret.</summary>
+internal sealed class SourceItemSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Connectors.Domain.SourceItemRecord, PrismRag.Connectors", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (link, _) = await ConnectorSeeds.LinkAsync(host, workspace);
+        var secret = $"source-item-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO source_items (id, workspace_id, link_id, external_id, document_id, permissions, updated_at) VALUES (@id, @workspace, @link, @secret, @document, '[]'::jsonb, now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("link", link), ("secret", secret), ("document", IdFactory.System.NewGuid()));
+        return new IsolationSeed(secret);
+    }
+}
+
 internal static class EvaluationSeeds
 {
     public static async Task<(Guid Set, string Secret)> SetAsync(SecurityHost host, WorkspaceId workspace)
@@ -1095,7 +1178,7 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

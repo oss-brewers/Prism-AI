@@ -165,6 +165,7 @@ services:
       PrismRag__Jobs__Queues__ingestion__Concurrency: ${PRISMRAG_INGESTION_CONCURRENCY:-1}
       PrismRag__Jobs__Queues__conversations__Concurrency: '2'
       PrismRag__Jobs__Queues__memory__Concurrency: '2'
+      PrismRag__Jobs__Queues__connectors__Concurrency: '5'
       # The parser host processes of the worker: how many pages and documents are parsed in isolation at once.
       PrismRag__ParserHost__PoolSize: ${PRISMRAG_PARSER_PROCESSES:-2}
       PrismRag__ParserHost__MemoryLimitMegabytes: ${PRISMRAG_PARSER_MEMORY_MB:-2048}
