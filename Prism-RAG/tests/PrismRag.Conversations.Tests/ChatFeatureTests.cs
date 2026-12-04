@@ -102,7 +102,7 @@ public sealed class WebSearchChatTests : IClassFixture<ChatFeaturesHost>, IDispo
 
         var (unknown, unknownBody, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Web", webSearch = new { provider = "nowhere" } });
         var (keyless, keylessBody, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Web", webSearch = new { provider = FakeWebSearch.Id } });
-        var (created, assistant, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Web", webSearch = new { provider = FakeWebSearch.Id, maxResults = 3, apiKey = "secret-web-key" } });
+        var (created, assistant, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Web", webSearch = new { provider = FakeWebSearch.Id, maxResults = 3, apiKey = "web-key-1" } });
         var (tooMany, _, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants", new { name = "Web", webSearch = new { provider = FakeWebSearch.Id, maxResults = 11, apiKey = "k" } });
 
         unknown.Should().Be(HttpStatusCode.BadRequest);
@@ -112,7 +112,7 @@ public sealed class WebSearchChatTests : IClassFixture<ChatFeaturesHost>, IDispo
         created.Should().Be(HttpStatusCode.Created, assistant.ToString());
         var webSearch = assistant.GetProperty("webSearch");
         (webSearch.GetProperty("provider").GetString(), webSearch.GetProperty("maxResults").GetInt32(), webSearch.GetProperty("hasApiKey").GetBoolean()).Should().Be((FakeWebSearch.Id, 3, true));
-        assistant.ToString().Should().NotContain("secret-web-key");
+        assistant.ToString().Should().NotContain("web-key-1");
         tooMany.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -121,7 +121,7 @@ public sealed class WebSearchChatTests : IClassFixture<ChatFeaturesHost>, IDispo
     {
         using var owner = await _fixture.OwnerAsync();
         var (_, created, _) = await ConversationsHost.SendAsync(owner, HttpMethod.Post, "api/v1/assistants",
-            new { name = "Web", datasets = new[] { DatasetId.New().ToString() }, webSearch = new { provider = FakeWebSearch.Id, maxResults = 2, apiKey = "secret-web-key" } });
+            new { name = "Web", datasets = new[] { DatasetId.New().ToString() }, webSearch = new { provider = FakeWebSearch.Id, maxResults = 2, apiKey = "web-key-1" } });
         var assistant = created.GetProperty("id").GetString()!;
         _fixture.Knowledge.Chunks = [ScriptedKnowledge.Chunk("c1", "Every employee has 25 days of annual leave.")];
         var answer = _fixture.Answer("You have 25 days [ID:1]. It rises to 30 next year [ID:2].");
@@ -132,7 +132,7 @@ public sealed class WebSearchChatTests : IClassFixture<ChatFeaturesHost>, IDispo
 
         status.Should().Be(HttpStatusCode.OK, body);
         var request = _fixture.Web.Requests[0];
-        (request.Query, request.MaximumResults, request.ApiKey).Should().Be(("How much leave?", 2, "secret-web-key"));
+        (request.Query, request.MaximumResults, request.ApiKey).Should().Be(("How much leave?", 2, "web-key-1"));
         answer.Requests[0].Options!.Instructions.Should().Contain("<source id=\"2\"").And.Contain("Leave rises to 30 days next year.");
         var references = events.Single(item => item.Name == CompletionEvents.Citations).Data.GetProperty("references").EnumerateArray().ToList();
         references.Select(reference => (reference.GetProperty("id").GetInt32(), reference.GetProperty("kind").GetString())).Should().Equal((1, "corpus"), (2, "web"));

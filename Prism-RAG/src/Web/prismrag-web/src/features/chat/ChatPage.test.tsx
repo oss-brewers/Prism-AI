@@ -2,7 +2,7 @@ import type { components } from '@prismrag/client';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSessionStore } from '@/api/client';
 import { answer, origin, problem, signedIn } from '@/test/api';
@@ -446,5 +446,133 @@ describe('ChatPageFeatureTests', () => {
       expect(completions).toHaveLength(2);
     });
     expect(await completions[1]?.json()).toMatchObject({ question: 'How do I book leave?' });
+  });
+});
+
+/** A recorder of the browser that records one chunk and stops when told to. */
+class FakeRecorder {
+  public static started = 0;
+
+  public mimeType = 'audio/webm';
+
+  public ondataavailable: ((event: { data: Blob }) => void) | null = null;
+
+  public onstop: (() => void) | null = null;
+
+  public start() {
+    FakeRecorder.started += 1;
+  }
+
+  public stop() {
+    this.ondataavailable?.({ data: new Blob(['sound'], { type: 'audio/webm' }) });
+    this.onstop?.();
+  }
+}
+
+describe('ChatPageSpeechTests', () => {
+  const stopped = vi.fn();
+
+  beforeEach(() => {
+    FakeRecorder.started = 0;
+    vi.stubGlobal('MediaRecorder', FakeRecorder);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => Promise.resolve({ getTracks: () => [{ stop: stopped }] }) },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  });
+
+  it('records a question by voice and puts its transcription in the box', async () => {
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    const transcriptions = answer('post', '/api/v1/speech/transcriptions', {
+      text: 'How much leave?',
+      language: 'en',
+      durationSeconds: 1,
+    });
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask by voice' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('How much leave?');
+    });
+    expect(FakeRecorder.started).toBe(1);
+    expect(stopped).toHaveBeenCalled();
+    expect(transcriptions[0]?.headers.get('Content-Type')).toBe('audio/webm');
+  });
+
+  it('says so when the recording cannot be transcribed, or the microphone cannot be opened', async () => {
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    answer(
+      'post',
+      '/api/v1/speech/transcriptions',
+      problem(422, 'model.not_configured', 'No speech-to-text model.'),
+      422,
+    );
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask by voice' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => Promise.reject(new Error('The microphone is blocked.')) },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Ask by voice' }));
+    expect(await screen.findByText(/The microphone is blocked/)).toBeInTheDocument();
+  });
+
+  it('reads an answer aloud when the assistant may, and says so when it cannot', async () => {
+    const played = vi.fn(() => Promise.resolve());
+    vi.stubGlobal(
+      'Audio',
+      class {
+        public onended: (() => void) | null = null;
+
+        public play() {
+          queueMicrotask(() => {
+            this.onended?.();
+          });
+          return played();
+        }
+      },
+    );
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:audio' });
+    assistantAnswer(
+      assistant({
+        features: {
+          citations: true,
+          multiTurn: false,
+          keywordAnalysis: false,
+          textToSpeech: true,
+          relatedQuestions: false,
+        },
+      }),
+    );
+    answer('get', '/api/v1/assistants/as1/conversations/conv1', detail(exchange()));
+    let fail = false;
+    server.use(
+      http.post(`${origin}/api/v1/speech/synthesis`, () =>
+        fail
+          ? HttpResponse.json(problem(422, 'model.not_configured', 'No text-to-speech model.'), { status: 422 })
+          : new HttpResponse(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'audio/mpeg' } }),
+      ),
+    );
+    renderRoutes(routes, '/chat/as1/conv1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Read aloud' }));
+    await waitFor(() => {
+      expect(played).toHaveBeenCalled();
+    });
+
+    fail = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Read aloud' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

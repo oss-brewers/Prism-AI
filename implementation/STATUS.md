@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 10 | 1 | 0 | 0 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **81** | **1** | **1** | **30** |
+| **Total** |  | **131** | **18** | **82** | **0** | **1** | **30** |
 <!-- summary:end -->
 
 ## Work packages
@@ -184,7 +184,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
 | 7.9 | Search apps | L | 5.10 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.10; see the record |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.8 and WP-5.9; see the record |
-| 7.11 | Remaining chat features and phase checks | M | all | In progress | 2026-12-04 |  | Built and tested; the gate runs; see the record |
+| 7.11 | Remaining chat features and phase checks | M | all | In review | 2026-12-04 |  | Complete and gated; waits for the rest of Phase 7, and NFR-QUAL-009 and the groundedness checks for D16; see the record |
 
 ### Phase 8 — Reach (R4)
 
@@ -1187,9 +1187,9 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 | Check | Result |
 |---|---|
-| The listed tests of the plan | `WebSearchChatTests`, `RelatedQuestionsTests`, `SpeechEndpointsTests`, `ModelChoiceTests` (Component, `PrismRag.Conversations.Tests`): 9 pass; `EvaluationSetTests` (Component) and `EvaluationScoringTests` (Unit) in `PrismRag.Retrieval.Tests`: 12 pass; `ComparisonViewTests`, `EvaluationPanelTests`, `ChatPageFeatureTests` (Vitest): 8 pass |
+| The listed tests of the plan | `WebSearchChatTests`, `RelatedQuestionsTests`, `SpeechEndpointsTests`, `ModelChoiceTests` (Component, `PrismRag.Conversations.Tests`): 9 pass; `EvaluationSetTests` (Component) and `EvaluationScoringTests` (Unit) in `PrismRag.Retrieval.Tests`: 12 pass; `ComparisonViewTests`, `EvaluationPanelTests`, `ChatPageFeatureTests`, `ChatPageSpeechTests` (Vitest): 11 pass |
 | Phase checks | `JourneyJ6Tests`, `MemoryCrossSessionE2E` and the search app tests pass in the gate; the isolation suite and the authorisation matrix cover the new tables and routes; NFR-QUAL-009 and the compilers' groundedness wait on D16 |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_711 |
+| `verify`, every tier, the coverage gate | Green on ebfd723 with the record's fixes: unit 4,034 (the architecture tests and the framework probe among them), component 963, conformance 1,353 (37 skipped), integration 171 (1 skipped), security 96, end-to-end 36 (1 skipped; `JourneyJ6Tests` and `MemoryCrossSessionE2E` among them), chaos 3, UI 15, and the web tests (332); every tier passed at the first run. The secret scan took the test key of a web search for a committed secret; the test uses a key too short to look like one. 86.4 % of the changed lines were covered, under the 90 % required: the voice input and reading aloud of the chat page had no test; `ChatPageSpeechTests` (Vitest, 3 pass) records a question, reads an answer aloud, and shows the problem of each when it fails. Coverage: `PrismRag.Retrieval` 98.0 % line and 91.8 % branch, `PrismRag.Conversations` 95.5 % and 90.4 %, `PrismRag.Models` 98.8 % and 90.6 %, `PrismRag.AI` 96.6 % and 90.4 %; 750 of the 811 changed lines covered (92.5 %); scan clean |
 
 **Found on the way.** The settings page of an assistant sends every setting on a save; it now sends the web search as it is, so that saving another setting keeps it.
 
