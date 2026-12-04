@@ -34,11 +34,11 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 4 — Retrieval and Chat | R1 | 12 | 3 | 9 | 0 | 0 | 0 |
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
-| 7 — Knowledge Depth | R4 | 11 | 0 | 8 | 1 | 0 | 2 |
+| 7 — Knowledge Depth | R4 | 11 | 0 | 9 | 0 | 0 | 2 |
 | 8 — Reach | R4 | 11 | 0 | 0 | 0 | 0 | 11 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **79** | **1** | **1** | **32** |
+| **Total** |  | **131** | **18** | **80** | **0** | **1** | **32** |
 <!-- summary:end -->
 
 ## Work packages
@@ -182,7 +182,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 7.6 | Compilers: wiki and skills | XL | 7.4, 7.5 | In review | 2026-12-03 |  | Complete but for the evaluation; waits for WP-7.3 to WP-7.5. The WP-7.4…7.7 commits on master; see the record |
 | 7.7 | Artifact APIs, retrieval integration and UI | L | 7.4–7.6 | In review | 2026-12-03 |  | Complete; waits for WP-7.3 to WP-7.6. The WP-7.4…7.7 commits on master; see the record |
 | 7.8 | Memory | XL | 6.6 | In review | 2026-12-03 |  | Complete and gated; waits for WP-6.6; see the record |
-| 7.9 | Search apps | L | 5.10 | In progress | 2026-12-03 |  | Built and tested; the gate runs; see the record |
+| 7.9 | Search apps | L | 5.10 | In review | 2026-12-03 |  | Complete and gated; waits for WP-5.10; see the record |
 | 7.10 | Tag sets, auto-tagging and SQL question answering | L | 5.8, 5.9 | Not started |  |  |  |
 | 7.11 | Remaining chat features and phase checks | M | all | Not started |  |  |  |
 
@@ -1187,7 +1187,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `SearchAppTests` (Unit): 10 pass; `SearchServiceTests`, `SearchEndpointsTests` (Component): 8 pass; `SearchPageTests` with the list, public page and state tests (Vitest): 6 pass; the search app matrix and the isolation suite (Security) |
-| `verify`, every tier, the coverage gate | GATE_RESULTS_79 |
+| `verify`, every tier, the coverage gate | Green on 846324d with the record's fixes: unit 3,949 (the architecture tests and the framework probe among them), component 938, conformance 1,353 (37 skipped), integration 166 (1 skipped), security 53, end-to-end 36 (1 skipped), chaos 3, UI 15, and the web tests (321); scan clean. The coverage of `PrismRag.Conversations` was 94.6 % line and 90.0 % branch, and 86.8 % of the changed lines were covered, under the 95 % and 90 % required; `SearchAppEdgeTests` (Component, 4 pass) covers every operation on an unknown app and a caller without a user, sharing changed by an editor and by the owner, a route value that is not an id, the datasets an embed token opens, and a search whose summary model cannot be reached. Coverage of `PrismRag.Conversations` 95.7 % line, 91.3 % branch; 572 of the 629 changed lines covered (90.9 %). Three run tests of `PrismRag.AI.Tests`, a URL import of `PrismRag.Knowledge.Tests` and the parser host's cancelled parse timed out under the load of the whole gate and passed run alone |
 
 **Found on the way.** The scripted retrieval of the test hosts answered no documents with its passages, as the real one does; it now groups them.
 
