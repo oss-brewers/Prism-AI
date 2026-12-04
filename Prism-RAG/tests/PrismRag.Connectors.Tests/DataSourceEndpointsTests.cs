@@ -164,6 +164,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         var (badCreate, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets/not-a-dataset/data-sources", new { dataSource = source });
         var (missingSource, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{dataset}/data-sources", new { dataSource = IdFactory.System.NewGuid() });
         var (forbidden, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Get, $"api/v1/datasets/{dataset}/data-sources");
+        var unknownDataset = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{DatasetId.New()}/data-sources");
 
         created.Should().Be(HttpStatusCode.Created, link.ToString());
         (link.GetProperty("dataSource").GetString(), link.GetProperty("schedule").GetString(), link.GetProperty("autoParse").GetBoolean()).Should().Be((source, "2h", false));
@@ -171,6 +172,7 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         var only = links.EnumerateArray().Should().ContainSingle().Subject;
         (only.GetProperty("id").GetString(), only.GetProperty("dataSourceName").GetString()).Should().Be((link.GetProperty("id").GetString(), "Fake"));
         (badDataset, badCreate, missingSource, forbidden).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Forbidden));
+        unknownDataset.Status.Should().Be(HttpStatusCode.NotFound, "a dataset that is not the workspace's lists nothing");
     }
 
     private static List<string> Problems(JsonElement test) => [.. test.GetProperty("problems").EnumerateArray().Select(problem => problem.GetString()!)];

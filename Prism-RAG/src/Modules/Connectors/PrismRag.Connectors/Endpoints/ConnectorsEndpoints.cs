@@ -106,7 +106,7 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
         // The links of a dataset, from the dataset's side (FR-DS-015).
         var datasets = endpoints.MapApiGroup("datasets", "Connectors").Protected();
         datasets.MapGet("/{datasetId}/data-sources", async (string datasetId, DataSources dataSources, HttpContext context) =>
-                DatasetId.TryParse(datasetId, out var dataset) ? Results.Ok(await dataSources.LinksOfDatasetAsync(dataset, context.RequestAborted).ConfigureAwait(false)) : DataSources.NotFoundDataset.ToProblem())
+                DatasetId.TryParse(datasetId, out var dataset) ? (await dataSources.LinksOfDatasetAsync(dataset, context.RequestAborted).ConfigureAwait(false)).ToHttpResult() : DataSources.NotFoundDataset.ToProblem())
             .WithName("ListDatasetDataSources").Produces<IReadOnlyList<LinkDto>>().RequirePermission(Permission.ManageIntegrations);
         datasets.MapPost("/{datasetId}/data-sources", async (string datasetId, DatasetLinkRequest request, DataSources dataSources, HttpContext context) =>
                 !DatasetId.TryParse(datasetId, out var dataset) ? DataSources.NotFoundDataset.ToProblem()

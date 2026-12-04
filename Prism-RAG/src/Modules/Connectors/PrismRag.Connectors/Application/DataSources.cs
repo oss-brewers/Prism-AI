@@ -398,15 +398,21 @@ internal sealed class DataSources(
     }
 
     /// <summary>The links of a dataset, with the names of their data sources, as the dataset's settings show them.</summary>
-    public async Task<IReadOnlyList<LinkDto>> LinksOfDatasetAsync(DatasetId dataset, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<LinkDto>>> LinksOfDatasetAsync(DatasetId dataset, CancellationToken cancellationToken)
     {
+        // A dataset of another workspace, or one the caller cannot read, is not found, as on every route naming one.
+        if ((await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false)).Count == 0)
+        {
+            return NotFoundDataset;
+        }
+
         var links = await context.Links.AsNoTracking().Where(link => link.DatasetId == dataset).OrderBy(link => link.CreatedAt).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
         var sources = links.Select(link => link.DataSourceId).Distinct().ToList();
         var names = await context.DataSources.AsNoTracking().Where(source => sources.Contains(source.Id)).ToDictionaryAsync(source => source.Id, source => source.Name, cancellationToken).ConfigureAwait(false);
         var ids = links.Select(link => link.Id).ToList();
         var items = await context.SourceItems.AsNoTracking().Where(item => ids.Contains(item.LinkId)).GroupBy(item => item.LinkId)
             .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(entry => entry.Key, entry => entry.Count, cancellationToken).ConfigureAwait(false);
-        return [.. links.Select(link => link.ToDto(items.GetValueOrDefault(link.Id)) with { DataSourceName = names.GetValueOrDefault(link.DataSourceId) })];
+        return Result.Success<IReadOnlyList<LinkDto>>([.. links.Select(link => link.ToDto(items.GetValueOrDefault(link.Id)) with { DataSourceName = names.GetValueOrDefault(link.DataSourceId) })]);
     }
 
     private static ValidationError Unknown(string? connector) => new([new("connectorId", $"No enabled connector is '{connector}'.")], ConnectorErrors.ConnectorUnknown);
