@@ -67,6 +67,12 @@ function RuntimeBadge({ channel }: { readonly channel: Channel }) {
   );
 }
 
+/** Whether a platform's schema has fields of its own for its secrets, which make the single secret field unneeded. */
+function hasSecretFields(schema: unknown): boolean {
+  const properties = (schema as { properties?: Record<string, { format?: string }> } | undefined)?.properties ?? {};
+  return Object.values(properties).some((field) => field.format === 'secret');
+}
+
 /** The assistant or agent a channel answers with. */
 function TargetFields({
   kind,
@@ -199,16 +205,18 @@ export function ChannelListPage() {
               />
             </Field>
             <TargetFields kind={kind} target={target} onKind={setKind} onTarget={setTarget} />
-            <Field label={t('channels.secret')} hint={t('channels.secretHint')}>
-              <Input
-                type="password"
-                autoComplete="new-password"
-                value={secret}
-                onChange={(_, data) => {
-                  setSecret(data.value);
-                }}
-              />
-            </Field>
+            {hasSecretFields(plugin.configSchema) ? null : (
+              <Field label={t('channels.secret')} hint={t('channels.secretHint')}>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={secret}
+                  onChange={(_, data) => {
+                    setSecret(data.value);
+                  }}
+                />
+              </Field>
+            )}
             <SchemaForm
               key={plugin.id}
               schema={plugin.configSchema as FormSchema}

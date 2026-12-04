@@ -76,7 +76,16 @@ public static class ServiceDefaultsExtensions
 
                     // A probe every few seconds would bury the traces that matter.
                     options.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
-                .AddHttpClientInstrumentation());
+                .AddHttpClientInstrumentation(options =>
+
+                    // An address can carry a credential in its path (a Telegram bot's token), which no trace keeps.
+                    options.EnrichWithHttpRequestMessage = (activity, request) =>
+                    {
+                        if (request.RequestUri is { } uri && TelemetryRedaction.Url(uri) is var redacted && !string.Equals(redacted, uri.AbsoluteUri, StringComparison.Ordinal))
+                        {
+                            activity.SetTag("url.full", redacted);
+                        }
+                    }));
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
         {
@@ -108,4 +117,29 @@ public static class ServiceDefaultsExtensions
         app.MapHealthChecks(ReadinessPath);
         return app;
     }
+}
+
+/// <summary>What the traces of outbound calls leave out of an address.</summary>
+public static partial class TelemetryRedaction
+{
+    /// <summary>
+    /// An address as a trace records it: a credential that a service puts in the path (a Telegram bot's
+    /// <c>bot{id}:{token}</c>) replaced, and the values of the query left out.
+    /// </summary>
+    public static string Url(Uri uri)
+    {
+        ArgumentNullException.ThrowIfNull(uri);
+        if (!uri.IsAbsoluteUri)
+        {
+            return uri.ToString();
+        }
+
+        var path = BotToken().Replace(uri.AbsolutePath, "/bot{redacted}");
+        var query = uri.Query.Length > 1 ? "?" + string.Join('&', uri.Query[1..].Split('&').Select(pair => pair.Split('=', 2)[0] + "=*")) : string.Empty;
+        var redacted = $"{uri.Scheme}://{uri.Authority}{path}{query}";
+        return path == uri.AbsolutePath && query == uri.Query ? uri.AbsoluteUri : redacted;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"/bot\d+:[A-Za-z0-9_-]+")]
+    private static partial System.Text.RegularExpressions.Regex BotToken();
 }

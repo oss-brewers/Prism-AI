@@ -72,6 +72,33 @@ describe('ChannelPages', () => {
     });
   });
 
+  it("asks for a platform's secrets in its own fields, without the single secret field", async () => {
+    signedIn();
+    answer('get', '/api/v1/channels', []);
+    answer('get', '/api/v1/channel-plugins', [
+      {
+        id: 'slack',
+        displayName: 'Slack',
+        transport: 'webhook',
+        maximumMessageLength: 4000,
+        supportsMarkdown: true,
+        configSchema: {
+          type: 'object',
+          properties: { botToken: { type: 'string', format: 'secret', title: 'Bot token' } },
+        },
+      },
+    ]);
+    answer('get', '/api/v1/assistants', { items: [] });
+    answer('get', '/api/v1/agents', { items: [] });
+    renderRoutes([{ path: '/', element: <ChannelListPage /> }]);
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Platform' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Slack' }));
+
+    expect(await screen.findByLabelText(/Bot token/)).toHaveAttribute('type', 'password');
+    expect(screen.queryByLabelText(/Platform secret/)).not.toBeInTheDocument();
+  });
+
   it("shows a channel's webhook address and last error, and turns it off", async () => {
     signedIn();
     answer('get', '/api/v1/channels/ch-1', channel);

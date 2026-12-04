@@ -219,25 +219,32 @@ A connector that lists everything on each sync gives as each batch's checkpoint 
 
 **Requirements:** FR-CH-002 · **Size:** XL · *Parallel track per adapter*
 
-**Code** — `PrismRag.Plugins.Channels.*`
+**Code** — `PrismRag.Plugins.Channels` (one project, a plugin per channel), over the guarded HTTP client and no platform SDK
 
-| Plugin | Transport | Notes |
+| Plugin (channel id) | Transport | Notes |
 |---|---|---|
-| `Teams` | Webhook (bot messaging endpoint) | Token validation; adaptive text formatting; threads map to sessions |
-| `Slack` | Webhook (events) or socket connection | Signing-secret verification; thread timestamps as conversation keys |
-| `Discord` | Long-lived gateway connection | Mention detection; message length limits |
-| `Telegram` | Webhook or long polling | Secret-token header verification |
-| `WhatsApp` | Webhook (business cloud API) | Signature verification; 24-hour session window rules |
-| Optional | Feishu/Lark, DingTalk, WeCom, LINE, QQ Bot | Same shape |
+| `channel.teams` (`teams`) | Webhook (bot messaging endpoint) | Bot Framework token checked: RS256 under a key of its OpenID metadata, issuer, audience (the app id), dates, service address; answers posted to the service address of the settings (the global one by default) with the app's client-credential token, kept until it expires; Markdown; a conversation id, which carries the thread, is the conversation |
+| `channel.slack` (`slack`) | Webhook (Events API) | `v0` signature of the timestamp and body under the signing secret, at most five minutes old; `url_verification` answered; a channel's top-level message starts a thread (`channel/thread`), a direct message is its channel; Markdown made `mrkdwn` |
+| `channel.slack-socket` (`slack-socket`) | Socket Mode | The app-level token opens the connection; each envelope acknowledged; a `disconnect` ends the connection for the runtime to make again |
+| `channel.discord` (`discord`) | Gateway | Identify with the guild-message, direct-message and message-content intents; heartbeats; a reconnect or invalid-session request ends the connection; mention detection; 2,000 characters; answers sent with mentions disabled |
+| `channel.telegram` (`telegram`) | Webhook | Secret-token header, derived from the bot token and the channel's id; enabling the channel registers the webhook when `webhookBaseUrl` is set; a forum topic is its own conversation; plain text |
+| `channel.telegram-polling` (`telegram-polling`) | Long polling | `getUpdates`, after removing any webhook |
+| `channel.whatsapp` (`whatsapp`) | Webhook (Business Cloud API) | Subscription check against the verify token; `X-Hub-Signature-256` under the app secret; text and button replies read; an answer outside the 24-hour window is a permanent failure |
+| Optional | Feishu/Lark, DingTalk, WeCom, LINE, QQ Bot | Same shape; not built in R4 |
 
-**Tests** — one test project per plugin
+A platform's secrets are fields of its schema with the format `secret`. The Channels module (WP-8.6) takes them out of the settings and keeps them together in the secret store, as one JSON object that a change merges into, so that the settings shown back never hold them.
+
+**Tests** — `tests/PrismRag.Plugins.Channels.Tests`, over a local server that plays the five platforms (their APIs, keys, tokens and gateways)
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Channel>Conformance` | Conformance (recorded or simulated platform) | derives `TCK-CHANNEL` |
-| `<Channel>MappingTests` | Unit | inbound payload variants (direct, group, thread, attachment, edit) · outbound formatting and limits · signature algorithm vectors |
+| `<Channel>Conformance` (seven) | Conformance | derives `TCK-CHANNEL` |
+| `ChannelPlatformTests` | Component | Slack's URL verification, thread replies, refused token, socket acknowledgement and disconnect · Discord's intents, heartbeat, reconnect request, mentions disabled, rate limit from the body · Telegram's webhook registration with its secret, topics, group mentions, wrong token · WhatsApp's subscription check, 24-hour window, media and other numbers ignored · Teams' token kept between answers, a token for another service refused, a wrong secret reported · the guard refusing a private address |
+| `<Channel>MappingTests`, `ChannelSupportTests`, `ChannelPluginTests` | Unit | inbound payload variants (direct, group, thread or topic, mention, edit, bot, caption, button) · outbound formatting · signature algorithms against an independent computation · token checks (audience, key, dates, algorithm) · secrets read from the JSON object · each plugin's id and channel |
+| `ChannelEndpointsTests` (WP-8.6 project) | Component | settings the schema marks secret kept in the secret store, and one left out of a change kept |
+| `TelemetryRedactionTests` | Unit | a bot token in a path, and query values, left out of a traced address |
 
-**Coverage:** ≥ 80 % line per plugin · **Verify:** `test-conformance`
+**Coverage:** ≥ 80 % line for the plugin · **Verify:** `test-conformance`
 
 **Done when:** exit criterion 2 holds for first-party channels.
 

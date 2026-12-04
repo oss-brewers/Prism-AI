@@ -668,6 +668,7 @@
           "PrismRag.Platform": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Cjk": "[0.1.0, )",
           "PrismRag.Plugins.Analysis.Standard": "[0.1.0, )",
+          "PrismRag.Plugins.Channels": "[0.1.0, )",
           "PrismRag.Plugins.Chunking": "[0.1.0, )",
           "PrismRag.Plugins.Compilation": "[0.1.0, )",
           "PrismRag.Plugins.Connectors.Productivity": "[0.1.0, )",
@@ -940,6 +941,13 @@
       "prismrag.plugins.analysis.standard": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.channels": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },

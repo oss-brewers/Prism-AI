@@ -142,7 +142,11 @@ public static class GuardedHttpServiceCollectionExtensions
 
             // The hosts' standard resilience would send a tool's POST again after a failure or its 10-second attempt
             // limit, under the tool's own timeout: a call is made once, and its caller decides what a failure means.
-            .RemoveAllResilienceHandlers();
+            .RemoveAllResilienceHandlers()
+
+            // The factory's loggers write each request's address, and some services put a credential in it (a
+            // Telegram bot's token is part of the path): the guarded calls are not logged by address.
+            .RemoveAllLoggers();
         services.TryAddSingleton<IGuardedHttpClientFactory, GuardedHttpClientFactory>();
         return services;
     }

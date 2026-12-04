@@ -46,6 +46,8 @@ public sealed class DataSourceTests
         array.Error.Code.Should().Be(ConnectorErrors.DataSourceInvalid);
         (none.ConnectorId, none.Settings.ValueKind, none.Credential()).Should().Be((FakeConnector.Id, JsonValueKind.Object, null));
         Domain.Fields(other.Error).Should().Equal("connectorId");
+        Domain.Fields(source.Replace(new DataSourceRequest("Docs", null!), Domain.Now).Error).Should().Equal("connectorId");
+        Domain.Fields(DataSource.Create(Guid.Empty, Domain.Workspace, new DataSourceRequest(null!, FakeConnector.Id), Domain.Now).Error).Should().Equal("name");
         renamed.IsSuccess.Should().BeTrue();
         (source.Name, source.Settings.GetProperty("folder").GetString(), source.UpdatedAt).Should().Be(("Handbook", "/handbook", Domain.Now.AddHours(1)));
     }
@@ -252,6 +254,10 @@ public sealed class LinkTests
     [InlineData("0h")]
     [InlineData("every day")]
     [InlineData("* * *")]
+    [InlineData("m")]
+    [InlineData("x5m")]
+    [InlineData("5x")]
+    [InlineData("99999999999d")]
     public void A_schedule__more_often_than_five_minutes_or_not_cron__is_refused(string schedule)
     {
         SyncSchedule.Parse(schedule, null).Error.Code.Should().Be(ConnectorErrors.LinkInvalid);

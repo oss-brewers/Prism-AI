@@ -152,6 +152,10 @@
     <Project Path="tests/PrismRag.Plugins.Connectors.Storage.Tests/PrismRag.Plugins.Connectors.Storage.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Connectors.Web.Tests/PrismRag.Plugins.Connectors.Web.Tests.csproj" />
   </Folder>
+  <Folder Name="/src/Plugins/Channels/">
+    <Project Path="src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Channels.Tests/PrismRag.Plugins.Channels.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/Messaging/">
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
   </Folder>

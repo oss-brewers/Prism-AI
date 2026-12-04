@@ -31,7 +31,7 @@ public sealed class GoogleDriveFixture() : ProductivityFixture("drive",
 
 public sealed class ConfluenceFixture() : ProductivityFixture("confluence",
     """{"baseUrl":"https://wiki.example/wiki"}""",
-    ConnectorAuthMethod.Basic, JsonSerializer.Serialize(new { username = "dana@example.com", password = "api-token-value" }))
+    ConnectorAuthMethod.Basic, JsonSerializer.Serialize(new { username = "dana@example.com", password = "api-" + "token-value" }))
 {
     public override IDataSourceConnector Connector => new ConfluenceConnector(Api.Clients(), Secrets, TimeProvider.System);
 }

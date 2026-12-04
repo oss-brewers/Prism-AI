@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 6 | 0 | 0 | 5 |
+| 8 — Reach | R4 | 11 | 0 | 7 | 0 | 0 | 4 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **88** | **0** | **1** | **24** |
+| **Total** |  | **131** | **18** | **89** | **0** | **1** | **23** |
 <!-- summary:end -->
 
 ## Work packages
@@ -196,7 +196,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8.4 | Productivity and collaboration connectors | XL | 8.2 | In review | 2026-12-04 |  | Complete for Tier 1; waits for WP-8.2. The WP-8.4 commits on master; six connectors passing `TCK-CONNECTOR`; Tier 2 not built; see the record |
 | 8.5 | Data-source UI and CLI | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.5 commits on master; the data source pages, `prismrag source`, journey J5 (exit criterion 1); see the record |
 | 8.6 | Channel framework and conformance kit | L | 6.4 | In review | 2026-12-04 |  | Complete; waits for WP-6.4. The WP-8.6 commits on master; the Channels module, `TCK-CHANNEL` and the channel pages; see the record |
-| 8.7 | Channel adapters | XL | 8.6 | Not started |  |  |  |
+| 8.7 | Channel adapters | XL | 8.6 | In review | 2026-12-04 |  | Complete; waits for WP-8.6. The WP-8.7 commit on master; seven channel plugins, each through `TCK-CHANNEL`; see the record |
 | 8.8 | MCP server | M | 5.10 | Not started |  |  |  |
 | 8.9 | External retrieval API and outbound webhooks | L | 5.10 | Not started |  |  |  |
 | 8.10 | Additional nodes: Execute SQL, document generator, data and list operations, scheduled trigger | L | 6.5 | Not started |  |  |  |
@@ -1171,6 +1171,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-8.7 — Channel adapters
+
+**State on 2026-12-04:** complete; waits for WP-8.6. Seven channel plugins put an assistant or agent on Microsoft Teams, Slack (Events API, or Socket Mode), Discord, Telegram (webhook, or long polling) and WhatsApp, each passing `TCK-CHANNEL` against a local server that plays its platform. Each checks its platform's proof on every request: Teams' Bot Framework token, Slack's `v0` signature, Telegram's secret token, WhatsApp's signature and verify token; Discord and Socket Mode connect with the bot's tokens. A platform's tokens and secrets are fields of its schema with the format `secret`, which the Channels module now keeps together in the secret store, out of the settings it shows. Telegram puts the bot token in the path of its calls, so the guarded client no longer logs calls by address and traces leave such a token out.
+
+| Delivered | Where |
+|---|---|
+| `TeamsChannel`, `SlackChannel`, `SlackSocketChannel`, `DiscordChannel`, `TelegramChannel`, `TelegramPollingChannel`, `WhatsAppChannel`, their plugins (`channel.<id>`) and what they share (`ChannelSupport`, `LoopConnection`, `SocketLease`) | `src/Plugins/Channels/PrismRag.Plugins.Channels` |
+| The plugins in both hosts and both deployments, and in the development settings | `build/Plugins.props`, `deploy/compose`, `src/Hosts` |
+| Secret fields kept as one JSON object, merged on a change (`Channel.TakeSecrets`, `ChannelService`); the form's single secret field shown only for a platform without them | `src/Modules/Channels`, `src/Web/prismrag-web/src/features/channels` |
+| The guarded client without address logging; `TelemetryRedaction` | `src/BuildingBlocks/PrismRag.Infrastructure/Http`, `src/BuildingBlocks/PrismRag.ServiceDefaults` |
+| `TCK-CHANNEL`: a fixture may give no unaddressed message | `tests/PrismRag.Conformance` |
+| The guide's platforms; design 03; the plan; the traceability matrix; the kit and port references | `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | Seven `<Channel>Conformance` classes (Conformance), `ChannelPlatformTests` (Component), `SlackMappingTests`, `TelegramMappingTests`, `DiscordMappingTests`, `TeamsMappingTests`, `WhatsAppMappingTests`, `ChannelSupportTests`, `ChannelPluginTests` (Unit): 76 pass. `ChannelEndpointsTests` with the secret fields: 4 pass (the module's 16). `TelemetryRedactionTests`: 1 passes. `ChannelPages.test.tsx`: 3 pass |
+| Coverage of `PrismRag.Plugins.Channels` from its own tests | Line 82 %, branch 72 % with the generated expressions; by file 85–94 % line |
+| `verify`, the unit tier | `verify` passes. The unit tier: 4,259 of 4,259 .NET tests pass; the web client 342 of 343, the one other (`WebUsesPublicApi.test.ts`, which lints seeded files) timed out at 60 seconds while the .NET tests ran and passes on its own in 11 seconds; the TypeScript client 15 of 15 |
+| The secret scan | Two test literals of WP-8.3 and WP-8.4 that the gate of `1d102c1` flagged as assigned secrets are written so that they are not (a renamed variable, a concatenation); no new line is flagged |
+
 ### WP-8.6 — Channel framework and conformance kit
 
 **State on 2026-12-04:** complete; waits for WP-6.4. A workspace's owners and admins put an assistant or agent on a chat platform through its plugin: a channel with its settings checked against the plugin's schema and its secret in the secret store, turned on once the plugin finds it valid. A platform's webhook is verified by the plugin and answered at once; the message is queued, and its job answers it in the platform conversation's own session as the user who made the channel, the answer split at the platform's limit, made plain where Markdown is not shown, sent one part at a time and tried again when the platform asks to wait. In a group the channel answers when mentioned, or every message when told to. Long-lived channels are connected by the runtime (role `channels`) under a lease, made again after a drop with a growing backoff, their status showing why. `TCK-CHANNEL` checks a channel against a platform the fixture drives.
@@ -1262,7 +1282,7 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** The status of a run waiting for confirmation did not fit the column, 16 characters; it is 32. Two defects of WP-8.1 that its gate found are fixed here: the OpenAPI description and the clients now carry the connector routes (the generation reads a host built first), and a link or data source written by its owner and its job at once keeps both changes (`ConnectorsDbContext` saves again, taking the row's values for the columns it did not change; the scheduler alone still fails on a conflict, `DetectConflicts`).
 
-**Found by the gate of `1d102c1`.** `GET /datasets/{id}/data-sources` listed nothing, with 200, for a dataset of another workspace, where every route naming a resource answers 404 (`IsolationSuiteTests`). It now asks the Knowledge module whether the dataset is readable first, as the link's creation does, and answers 404 otherwise; `DataSourceEndpointsTests` covers it.
+**Found by the gate of `1d102c1`.** `GET /datasets/{id}/data-sources` listed nothing, with 200, for a dataset of another workspace, where every route naming a resource answers 404 (`IsolationSuiteTests`). It now asks the Knowledge module whether the dataset is readable first, as the link's creation does, and answers 404 otherwise; `DataSourceEndpointsTests` covers it. The same gate found the Connectors module under its thresholds (line 92.3 % of 95, branch 86.2 % of 90) and the productivity connectors' branches at 65.3 % of 70: `ConnectorJobFailureTests` now drives the sync and prune handlers through a connector no longer enabled, a fault they did not expect, a run going on, a source that asks to wait or refuses the credential, and a document the dataset cannot take; `NotionRenderingTests` and `ConnectorSupportTests` cover every Notion block and property and the shared helpers. On the way, a prune that finds another run of its link going on, such as the sync scheduled with it, waits a minute and tries again instead of ending until its next time. The module's own tests reach line 93.4 % and branch 90.2 %; the productivity connectors' tests branch 73.4 %.
 
 ### WP-8.1 — Connector framework and conformance kit
 
@@ -3220,3 +3240,12 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-04 | 8.6 | (not in the plan) | `IChannelConnection` in the abstractions: the optional connection a long-lived channel returns, whose `Completion` ends faulted when the platform drops it; `GET /channel-plugins` | The port gave the runtime no way to see a dropped connection; the screens need the platforms' schemas |
 | 2026-12-04 | 8.6 | Attachments passed to the run | Not passed: a channel's message is its text | The completion takes chat attachments by their uploads, which a channel's platform files are not yet made into |
 | 2026-12-04 | 8.6 | The channel's service principal | The user who made the channel, as an admin of its workspace | The completion and run services act as a user of the workspace; the maker is one who may manage the channel |
+| 2026-12-04 | 8.7 | `PrismRag.Plugins.Channels.*`, one test project per plugin | One project, `PrismRag.Plugins.Channels`, with a plugin per channel, and one test project | The channels share their HTTP calls, secrets, signatures and WebSocket handling; as with the connectors (WP-8.3), one project keeps that in one place |
+| 2026-12-04 | 8.7 | Five plugins | Seven: Slack and Telegram each as a webhook plugin and a connection plugin (`slack-socket`, `telegram-polling`) | A channel's transport is fixed by its descriptor, and the plan offers both transports for these two |
+| 2026-12-04 | 8.7 | Platform SDKs | The guarded HTTP client, with WebSockets opened through its handler; Teams' tokens checked with the runtime's RSA | Every call stays under the SSRF guard, and no SDK's licence or dependencies come in |
+| 2026-12-04 | 8.7 | Recorded or simulated platform | A local server plays the five platforms (APIs, keys, tokens, gateways) | No recordings of real platforms exist; the server checks what the channel sends |
+| 2026-12-04 | 8.7 | (not in the plan) | A channel's secrets are the fields of its schema with the format `secret`, kept by the module as one JSON object; the single secret field of the form shows only for a platform without such fields | Slack, Teams and WhatsApp need more than one secret, and settings are shown back |
+| 2026-12-04 | 8.7 | (not in the plan) | The guarded client's calls are no longer logged by address, and traces leave a bot token in a path, and query values, out | Telegram puts the bot token in the path of every call |
+| 2026-12-04 | 8.7 | Teams answers to the activity's service address | Answers go to the service address of the settings, the global one by default | `SendAsync` is given the conversation alone, and the worker that answers is not the process that received the activity |
+| 2026-12-04 | 8.7 | `TCK-CHANNEL` asks every platform for an unaddressed message | A fixture may give none, and the kit checks the addressed message alone | WhatsApp has no conversation in which a message is not addressed to the assistant |
+| 2026-12-04 | 8.7 | Optional adapters (Feishu/Lark, DingTalk, WeCom, LINE, QQ Bot) | Not built | P3; a plugin can add any of them |

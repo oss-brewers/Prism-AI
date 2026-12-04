@@ -643,6 +643,13 @@
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.channels": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.chunking": {
         "type": "Project",
         "dependencies": {

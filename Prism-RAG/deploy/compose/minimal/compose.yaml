@@ -107,6 +107,13 @@ services:
       PrismRag__Plugins__Load__Enabled__34: connector.confluence
       PrismRag__Plugins__Load__Enabled__35: connector.notion
       PrismRag__Plugins__Load__Enabled__36: connector.github
+      PrismRag__Plugins__Load__Enabled__37: channel.teams
+      PrismRag__Plugins__Load__Enabled__38: channel.slack
+      PrismRag__Plugins__Load__Enabled__39: channel.slack-socket
+      PrismRag__Plugins__Load__Enabled__40: channel.discord
+      PrismRag__Plugins__Load__Enabled__41: channel.telegram
+      PrismRag__Plugins__Load__Enabled__42: channel.telegram-polling
+      PrismRag__Plugins__Load__Enabled__43: channel.whatsapp
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres

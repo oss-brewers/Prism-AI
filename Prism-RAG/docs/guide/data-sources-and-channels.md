@@ -1,6 +1,6 @@
 # Data sources and channels
 
-**Level:** Intermediate → Advanced · **Status:** The connector framework is available through the API (WP-8.1 and WP-8.2): data sources, OAuth sign-in, links on schedules, syncs, prunes, rebuilds and resumes, and the sync logs. The storage, web and productivity connectors are available (WP-8.3, WP-8.4), with the **Data sources** pages of the web client and the `prismrag source` commands (WP-8.5); the channel framework and the **Channels** pages (WP-8.6), with the platform adapters to come with WP-8.7 (R4); permission metadata for document-level access with WP-10.2 (R5).
+**Level:** Intermediate → Advanced · **Status:** The connector framework is available through the API (WP-8.1 and WP-8.2): data sources, OAuth sign-in, links on schedules, syncs, prunes, rebuilds and resumes, and the sync logs. The storage, web and productivity connectors are available (WP-8.3, WP-8.4), with the **Data sources** pages of the web client and the `prismrag source` commands (WP-8.5); the channel framework and the **Channels** pages (WP-8.6), and the Teams, Slack, Discord, Telegram and WhatsApp channels (WP-8.7); permission metadata for document-level access with WP-10.2 (R5).
 
 ## In short
 
@@ -83,12 +83,12 @@ Every connector calls its source through the guarded client: an address on a pri
 
 ## Chat channels
 
-*The framework is available (WP-8.6); the platform adapters are designed (WP-8.7, release R4). Until they arrive, no platform appears in the list.*
+*Available — WP-8.6 and WP-8.7: through the API and the **Channels** pages.*
 
 ### Setting up a channel
 
 1. Publish the assistant or agent first (see [Chat assistants](chat-assistants.md#publishing-and-embedding) and [Agents and workflows](agents-and-workflows.md#publishing-and-triggers)).
-2. Open **Channels** and create a **channel** (Owner or Admin): choose the platform, the assistant or agent that answers, the platform's secret (kept in the secret store, never shown again) and the settings the platform asks for (FR-CH-001).
+2. Open **Channels** and create a **channel** (Owner or Admin): choose the platform, the assistant or agent that answers, and the settings the platform asks for, its tokens and secrets among them (FR-CH-001). Secrets are kept in the secret store and never shown again; a change that leaves one blank keeps it.
 3. Enable it. The platform's settings are checked first; a channel that fails the check stays off and says why.
 4. A webhook platform is given the address the channel page shows, `/api/v1/hooks/channels/{channelId}`. A long-lived platform is connected by the workers that hold the `channels` role.
 5. The channel page shows its **status**: idle (webhook), connected, reconnecting or failed, with the last error (FR-CH-005). A dropped connection is made again with a growing wait.
@@ -106,18 +106,27 @@ The channel answers as the user who made it.
 | Delivery (FR-CH-005) | Failures retry with backoff; outbound messages respect each platform's rate limits |
 | Security (FR-CH-006) | Inbound webhooks at `/api/v1/hooks/channels/{channelId}` verify the platform's signature; an unsigned request is rejected |
 
-### Adapters
+### Platforms
 
-| Adapter | Transport | Release |
-|---|---|---|
-| Microsoft Teams | Webhook (bot messaging endpoint); threads map to sessions | R4 |
-| Slack | Webhook (events) or socket connection; signing-secret verification | R4 |
-| Discord | Long-lived gateway connection; mention detection | R4 |
-| Telegram | Webhook or long polling; secret-token header | R4 (P3) |
-| WhatsApp (Business Cloud API) | Webhook; signature verification; 24-hour session window rules | R4 (P3) |
-| Feishu/Lark, DingTalk, WeCom, LINE, QQ Bot | Optional, same shape | P3 |
+| Platform | Channel | Transport | What to give it |
+|---|---|---|---|
+| Microsoft Teams | `teams` | Webhook: the bot's messaging endpoint | The bot's app id and client secret; the tenant for a single-tenant bot. Set the messaging endpoint of the bot to the channel's webhook address |
+| Slack | `slack` | Webhook: the Events API | The bot token (`xoxb-…`) and the signing secret. Set the request URL of the app's event subscriptions (`message.im`, `message.channels`, `app_mention`) to the webhook address; Slack checks it at once |
+| Slack (Socket Mode) | `slack-socket` | Connection | The bot token and an app-level token (`xapp-…`) with `connections:write`; no public address is needed |
+| Discord | `discord` | Connection: the gateway | The bot token, with the Message Content intent turned on for the bot |
+| Telegram | `telegram` | Webhook | The bot token, and the public address of Prism-RAG (`webhookBaseUrl`): enabling the channel registers its webhook with a secret token of its own |
+| Telegram (long polling) | `telegram-polling` | Connection | The bot token; any webhook of the bot is removed |
+| WhatsApp (Business Cloud API) | `whatsapp` | Webhook | The phone number id, an access token, the app secret and a verify token of your choosing; give the webhook address and the verify token to the app's WhatsApp webhook |
 
-Each adapter passes the channel conformance kit (`TCK-CHANNEL`) with a simulated platform.
+How each behaves:
+
+- **Teams** answers in the conversation the message came from; in a channel, each thread is its own conversation. Answers are posted to the global service address unless the settings name another.
+- **Slack** answers a direct message in the conversation, and a mention in a channel in the thread the message starts.
+- **Discord** answers in the channel or thread; an answer never pings anyone. Messages longer than 2,000 characters are split.
+- **Telegram** answers in the chat, or in the forum topic. In a group it answers a message that names the bot or replies to it.
+- **WhatsApp** answers each person in their own conversation, and only within 24 hours of their last message, as WhatsApp allows; an answer later than that is not sent.
+
+Each channel passes the channel conformance kit (`TCK-CHANNEL`) against a simulated platform. Feishu/Lark, DingTalk, WeCom, LINE and QQ Bot are not built in this release; a plugin can add any of them (see [writing a plugin](../extending/writing-a-plugin.md)).
 
 ## Reference
 

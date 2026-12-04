@@ -509,6 +509,8 @@ public interface IChannelConnection : IAsyncDisposable    // optional: what Conn
 }
 ```
 
+A channel's secrets are the fields of its schema whose format is `secret`. The Channels module takes them out of the settings it stores and shows, and keeps them together in the secret store as one JSON object by name, merging a change into what was kept; `ChannelConfig.Credential` refers to it (WP-8.7). A channel with a single secret may take it as one value instead. The first-party adapters (Teams, Slack with the Events API or Socket Mode, Discord, Telegram by webhook or long polling, WhatsApp) call their platforms over the guarded HTTP client and open their WebSockets through its handler, with no platform SDK.
+
 ### 7.7 Agents, tools and sandbox
 
 ```csharp

@@ -176,13 +176,73 @@ internal sealed class ChannelService(ChannelsDbContext context, ChannelCatalog c
             return new ValidationError(faults.Select(fault => new KeyValuePair<string, string>("settings", fault)), ChannelErrors.Invalid);
         }
 
-        if (request.Secret is { Length: > 0 } secret)
+        var fields = SecretFields(plugin.Descriptor.ConfigSchema.Root);
+        var given = channel.TakeSecrets(fields);
+        string? value = null;
+        if (fields.Count > 0 && (given.Count > 0 || request.Secret is { Length: > 0 }))
         {
-            var reference = await secrets.StoreAsync(SecretScope.ForWorkspace(channel.WorkspaceId), SecretName(channel.Id), secret.Trim(), cancellationToken).ConfigureAwait(false);
+            var merged = await KeptSecretsAsync(channel, cancellationToken).ConfigureAwait(false);
+            foreach (var (name, secret) in given)
+            {
+                merged[name] = secret;
+            }
+
+            if (request.Secret is { Length: > 0 } single)
+            {
+                merged["secret"] = single.Trim();
+            }
+
+            value = JsonSerializer.Serialize(merged);
+        }
+        else if (request.Secret is { Length: > 0 } secret)
+        {
+            value = secret.Trim();
+        }
+
+        if (value is not null)
+        {
+            var reference = await secrets.StoreAsync(SecretScope.ForWorkspace(channel.WorkspaceId), SecretName(channel.Id), value, cancellationToken).ConfigureAwait(false);
             channel.KeepSecret(reference.Value, clock.GetUtcNow());
         }
 
         return Result.Success();
+    }
+
+    /// <summary>The top-level settings a plugin's schema marks as secret (<c>"format": "secret"</c>).</summary>
+    public static IReadOnlyCollection<string> SecretFields(JsonElement schema) =>
+        schema.ValueKind == JsonValueKind.Object && schema.TryGetProperty("properties", out var properties) && properties.ValueKind == JsonValueKind.Object
+            ? [.. properties.EnumerateObject()
+                .Where(property => property.Value.ValueKind == JsonValueKind.Object && property.Value.TryGetProperty("format", out var format) && format.ValueKind == JsonValueKind.String && format.GetString() == "secret")
+                .Select(property => property.Name)]
+            : [];
+
+    // The secrets kept before as one JSON object, so that a change that leaves a secret out keeps it.
+    private async Task<Dictionary<string, string>> KeptSecretsAsync(Channel channel, CancellationToken cancellationToken)
+    {
+        var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (channel.SecretRef is not { } reference)
+        {
+            return kept;
+        }
+
+        var value = await secrets.RevealAsync(new SecretRef(reference), cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in document.RootElement.EnumerateObject().Where(property => property.Value.ValueKind == JsonValueKind.String))
+                {
+                    kept[property.Name] = property.Value.GetString()!;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // A secret kept as one value has no named fields to keep.
+        }
+
+        return kept;
     }
 }
 

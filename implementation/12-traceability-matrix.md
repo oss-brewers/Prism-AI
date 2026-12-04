@@ -176,7 +176,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` (8.3: `S3CompatibleConformance`, `AzureBlobConformance`, `GoogleCloudStorageConformance`, `WebDavConformance`, `SitemapConformance`, `RssConformance`, `RestApiConformance`), `StorageConnectorTests`, `SitemapConnectorTests`, `RssConnectorTests`, `RestApiConnectorTests`; 8.4: `OneDriveConformance`, `GoogleDriveConformance`, `ConfluenceConformance`, `NotionConformance`, `GitHubConformance`, the five `…MappingTests` |
 | FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `PermissionSyncTests` |
 | FR-CH-001, 003…007 | 8.6 | `ChannelInboxTests`, `ChannelDispatcherTests`, `ChannelRuntimeServiceTests`, `ChannelWebhookEndpointTests`, `ChannelEndpointsTests`, `ChannelDomainTests`, `ChannelKitSelfTests` (`TCK-CHANNEL`), `ChannelPages.test.tsx` |
-| FR-CH-002 | 8.7 | `<Channel>Conformance` |
+| FR-CH-002 | 8.7 | `TeamsConformance`, `SlackConformance`, `SlackSocketConformance`, `DiscordConformance`, `TelegramConformance`, `TelegramPollingConformance`, `WhatsAppConformance` (`TCK-CHANNEL`); `ChannelPlatformTests`; `<Channel>MappingTests` |
 | FR-API-001 | 1.12 | `WebUsesPublicApiTests` |
 | FR-API-002…006 | 1.11 | `OpenApiDocumentTests`, `ProblemDetailsMapperTests`, `ValidationFilterTests`, `CursorPaginationTests`, `IdempotencyFilterTests`, `ETagTests`, `EventStreamTests`, `OperationTrackerTests`; SSE: `CompletionEndpointTests` |
 | FR-API-010 | 4.9, 6.12 | `ChatCompletionsEndpointTests`, `ModelsEndpointTests`, `MarkerRewriterTests`, `OpenAIClientCompatibilityTests`, `AgentCompletionAdapterTests`, `RawModelCompletionTests`, `EmbeddingsEndpointTests`, `OpenAIClientAgentCompatibilityTests` |

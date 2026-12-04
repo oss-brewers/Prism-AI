@@ -46,6 +46,9 @@ public sealed class ChannelsApiHost : IAsyncLifetime
 
     public FakePlatform Platform { get; } = new();
 
+    /// <summary>What the channel whose schema marks settings as secret was last given, when it was validated.</summary>
+    public SecretFieldsRecord Fields { get; } = new();
+
     public string Team { get; private set; } = string.Empty;
 
     public string Assistant { get; private set; } = string.Empty;
@@ -69,6 +72,7 @@ public sealed class ChannelsApiHost : IAsyncLifetime
             {
                 builder.Services.AddSingleton<IChatChannel>(provider => new FakeChatChannel(Platform, provider.GetRequiredService<ISecretStore>()));
                 builder.Services.AddSingleton<IChatChannel>(provider => new FakeChatChannel(Platform, provider.GetRequiredService<ISecretStore>(), ChannelTransport.LongLived));
+                builder.Services.AddSingleton<IChatChannel>(provider => new SecretFieldsChannel(Fields, provider.GetRequiredService<ISecretStore>()));
             },
         }, cancellation);
 
@@ -203,4 +207,45 @@ public sealed class ChannelsApiHost : IAsyncLifetime
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
     }
+}
+
+/// <summary>What <see cref="SecretFieldsChannel"/> was last given.</summary>
+public sealed class SecretFieldsRecord
+{
+    public string? Secret { get; set; }
+
+    public string? Settings { get; set; }
+}
+
+/// <summary>
+/// A platform whose schema marks two settings as secret (<c>"format": "secret"</c>), which the module keeps in the secret
+/// store as one JSON object; validating it records the secret and settings it was given.
+/// </summary>
+public sealed class SecretFieldsChannel(SecretFieldsRecord record, ISecretStore secrets) : IChatChannel
+{
+    public const string Id = "fake-fields";
+
+    public ChannelDescriptor Descriptor { get; } = new()
+    {
+        Id = Id,
+        DisplayName = "Fake platform (secret settings)",
+        Transport = ChannelTransport.Webhook,
+        ConfigSchema = PrismRag.Abstractions.Common.JsonSchemaDocument.Parse("""
+            {"type":"object","properties":{"workspaceName":{"type":"string"},"token":{"type":"string","format":"secret"},"signing":{"type":"string","format":"secret"}}}
+            """),
+    };
+
+    public async Task<PrismRag.Abstractions.Common.ValidationOutcome> ValidateAsync(ChannelConfig config, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        record.Secret = config.Credential is { } reference ? await secrets.RevealAsync(reference, cancellationToken) : null;
+        record.Settings = config.Settings.GetRawText();
+        return PrismRag.Abstractions.Common.ValidationOutcome.Valid;
+    }
+
+    public Task<IAsyncDisposable> ConnectAsync(ChannelConfig config, IChannelInbox inbox, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<WebhookReply> HandleWebhookAsync(ChannelConfig config, InboundHttpRequest request, IChannelInbox inbox, CancellationToken cancellationToken) => Task.FromResult(WebhookReply.Accepted);
+
+    public Task SendAsync(ChannelConfig config, OutboundMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
 }

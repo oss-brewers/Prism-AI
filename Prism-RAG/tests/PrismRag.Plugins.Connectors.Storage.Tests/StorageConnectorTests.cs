@@ -141,11 +141,11 @@ public sealed class StorageConnectorTests
     {
         // The GET Object example of the Amazon S3 documentation: its key pair is published there, made up for the example.
         var accessKey = "AKIA" + "IOSFODNN7EXAMPLE";
-        var secret = "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY";
+        var signingKey = "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY";
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("https://examplebucket.s3.amazonaws.com/test.txt"));
         request.Headers.Range = new RangeHeaderValue(0, 9);
 
-        S3Signer.Sign(request, accessKey, secret, "us-east-1", "s3", new DateTimeOffset(2013, 5, 24, 0, 0, 0, TimeSpan.Zero));
+        S3Signer.Sign(request, accessKey, signingKey, "us-east-1", "s3", new DateTimeOffset(2013, 5, 24, 0, 0, 0, TimeSpan.Zero));
 
         request.Headers.GetValues("Authorization").Single().Should().Be(
             $"AWS4-HMAC-SHA256 Credential={accessKey}/20130524/us-east-1/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");

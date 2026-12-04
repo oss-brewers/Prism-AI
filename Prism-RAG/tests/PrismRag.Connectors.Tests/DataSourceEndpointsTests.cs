@@ -151,6 +151,23 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
     }
 
     [Fact]
+    public async Task An_unknown_connector__settings_against_its_schema__and_a_connector_gone_since__are_refused()
+    {
+        using var owner = await host.OwnerAsync();
+
+        var (unknown, unknownProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "None", connectorId = "connector.none", settings = new { } });
+        var (tested, test) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/data-sources:test", new { name = "Bad", connectorId = FakeConnector.Id, settings = new { prefix = 5 } });
+        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() });
+        await host.ScalarAsync($"UPDATE data_sources SET connector_id = 'connector.gone' WHERE id = '{source}'");
+        var (gone, goneProblem) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/data-sources/{source}", new { name = "Fake", connectorId = FakeConnector.Id, settings = new { prefix = "p/" } });
+
+        (unknown, unknownProblem.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.ConnectorUnknown));
+        (tested, test.GetProperty("valid").GetBoolean()).Should().Be((HttpStatusCode.OK, false));
+        test.GetProperty("problems").GetArrayLength().Should().BePositive();
+        (gone, goneProblem.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.ConnectorUnknown));
+    }
+
+    [Fact]
     public async Task A_dataset__lists_its_links_and_is_linked_from_its_own_side()
     {
         using var owner = await host.OwnerAsync();

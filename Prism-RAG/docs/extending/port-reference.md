@@ -39,7 +39,7 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 | `Enricher` | Catalogue | `IChunkEnricher` | `AddEnricher<T>()` | — | Contract only |
 | `KnowledgeCompiler` | Catalogue | `IKnowledgeCompiler` | `AddKnowledgeCompiler<T>()` | `TCK-COMPILER` (WP-7.3) | Contract only |
 | `Connector` | Catalogue | `IDataSourceConnector` (+ `IOAuthConnector`) | `AddConnector<T>()` | `TCK-CONNECTOR` (WP-8.1) | Contract only (a scriptable fake exists) |
-| `Channel` | Catalogue | `IChatChannel` | `AddChannel<T>()` | `TCK-CHANNEL` (WP-8.6), available | Used by the Channels module; no adapter yet (WP-8.7) |
+| `Channel` | Catalogue | `IChatChannel` | `AddChannel<T>()` | `TCK-CHANNEL` (WP-8.6), available | Teams, Slack, Discord, Telegram, WhatsApp (WP-8.7) |
 | `WebSearch` | Catalogue | `IWebSearchProvider` | `AddWebSearch<T>()` | `TCK-WEBSEARCH` (WP-6.8) | Contract only |
 | `TextAnalyzer` | Catalogue | `ITextAnalyzer` | `AddTextAnalyzer<T>()` | `TCK-ANALYZER` | `analysis.standard` (the fallback for every language) |
 | `RetrievalStep` | Catalogue | `IRetrievalStep` | `AddRetrievalStep<T>()` | — | Contract only |
@@ -274,7 +274,7 @@ The same class implements only the factories for what its models do: `IChatModel
 | `Task<WebhookReply> HandleWebhookAsync(ChannelConfig, InboundHttpRequest, IChannelInbox, …)` | Webhook transports |
 | `Task SendAsync(ChannelConfig, OutboundMessage, …)` | Outbound |
 
-`IChannelInbox.DeliverAsync(InboundMessage, …)` hands inbound messages to the platform. **Kit:** `TCK-CHANNEL` (WP-8.6), available. **Providers:** channel adapters (WP-8.7, R4–R5). **Status:** the Channels module uses it (WP-8.6); `FakeChannelPlatform` is a scriptable double, and the kit's `FakeChatChannel` a fake platform's channel.
+`IChannelInbox.DeliverAsync(InboundMessage, …)` hands inbound messages to the platform. **Kit:** `TCK-CHANNEL` (WP-8.6), available. **Providers:** `channel.teams`, `channel.slack`, `channel.slack-socket`, `channel.discord`, `channel.telegram`, `channel.telegram-polling`, `channel.whatsapp` (WP-8.7). A channel's secrets are the fields of its schema with the format `secret`, which the module keeps together as one JSON object behind `ChannelConfig.Credential`. **Status:** the Channels module uses it (WP-8.6); `FakeChannelPlatform` is a scriptable double, and the kit's `FakeChatChannel` a fake platform's channel.
 
 ### WebSearch — `IWebSearchProvider`
 

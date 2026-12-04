@@ -69,6 +69,13 @@ x-prismrag-env: &prismrag-env
   PrismRag__Plugins__Load__Enabled__37: connector.confluence
   PrismRag__Plugins__Load__Enabled__38: connector.notion
   PrismRag__Plugins__Load__Enabled__39: connector.github
+  PrismRag__Plugins__Load__Enabled__40: channel.teams
+  PrismRag__Plugins__Load__Enabled__41: channel.slack
+  PrismRag__Plugins__Load__Enabled__42: channel.slack-socket
+  PrismRag__Plugins__Load__Enabled__43: channel.discord
+  PrismRag__Plugins__Load__Enabled__44: channel.telegram
+  PrismRag__Plugins__Load__Enabled__45: channel.telegram-polling
+  PrismRag__Plugins__Load__Enabled__46: channel.whatsapp
   PrismRag__Plugins__SearchIndex__Provider: ${PRISMRAG_SEARCH_PROVIDER:-postgres}
   PrismRag__Plugins__SearchIndex__Options__Endpoint: ${PRISMRAG_SEARCH_ENDPOINT:-http://qdrant:6334}
   PrismRag__Plugins__JobQueue__Provider: postgres

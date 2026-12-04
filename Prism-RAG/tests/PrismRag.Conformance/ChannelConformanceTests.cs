@@ -22,7 +22,10 @@ public abstract class ChannelFixture : ConformanceFixture
     /// <summary>Its configuration and credential.</summary>
     public abstract ChannelConfig Config { get; }
 
-    /// <summary>A webhook request of a message, signed as the platform signs it; null for a channel without webhooks.</summary>
+    /// <summary>
+    /// A webhook request of a message, signed as the platform signs it; null for a channel without webhooks, and, for an
+    /// unaddressed message, null for a platform where every message is addressed to the assistant.
+    /// </summary>
     public abstract InboundHttpRequest? SignedMessage(string conversation, string text, bool addressed);
 
     /// <summary>The same request with a signature that does not match; null for a channel without webhooks.</summary>
@@ -92,16 +95,22 @@ public abstract class ChatChannelConformanceTests<TFixture>(TFixture fixture) : 
 
         var inbox = new RecordingInbox();
         var reply = await Channel.HandleWebhookAsync(Fixture.Config, direct, inbox, Cancellation);
-        var group = Fixture.SignedMessage(conversation, "chatter", addressed: false)!;
-        await Channel.HandleWebhookAsync(Fixture.Config, group, inbox, Cancellation);
+        var group = Fixture.SignedMessage(conversation, "chatter", addressed: false);
+        if (group is not null)
+        {
+            await Channel.HandleWebhookAsync(Fixture.Config, group, inbox, Cancellation);
+        }
 
         reply.StatusCode.Should().BeInRange(200, 299);
-        inbox.Messages.Should().HaveCount(2);
+        inbox.Messages.Should().HaveCount(group is null ? 1 : 2);
         var first = inbox.Messages[0];
         (first.ConversationKey, first.Text, first.IsAddressedToAssistant).Should().Be((conversation, "What is the leave policy?", true));
         first.MessageId.Should().NotBeNullOrEmpty();
         first.SenderId.Should().NotBeNullOrEmpty();
-        inbox.Messages[1].IsAddressedToAssistant.Should().BeFalse("a group message that does not mention the assistant is flagged so");
+        if (group is not null)
+        {
+            inbox.Messages[1].IsAddressedToAssistant.Should().BeFalse("a group message that does not mention the assistant is flagged so");
+        }
     }
 
     [Fact]

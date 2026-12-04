@@ -71,6 +71,9 @@ internal sealed partial class PruneJobHandler(
 
     private const int Chunk = 500;
 
+    /// <summary>How long a prune that found another run of its link waits before it tries again.</summary>
+    private static readonly TimeSpan _waitForRun = TimeSpan.FromMinutes(1);
+
     public async Task<JobOutcome> HandleAsync(PruneJob job, JobContext jobContext, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
@@ -89,8 +92,8 @@ internal sealed partial class PruneJobHandler(
 
         if (await SyncRuns.OpenAsync(context, clock, link, SyncRunKinds.Prune, jobContext.Envelope.JobId, cancellationToken).ConfigureAwait(false) is not { } run)
         {
-            // A run of the link is going on: the prune comes again at its next time, or when asked again.
-            return JobOutcome.Completed;
+            // A run of the link is going on, such as the sync scheduled with it: the prune waits for it.
+            return JobOutcome.Retry("Another run of the link is going on; the prune waits for it.", _waitForRun);
         }
 
         try

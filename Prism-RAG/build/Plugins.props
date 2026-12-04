@@ -74,6 +74,8 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
     <!-- The productivity connectors (WP-8.4). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
+    <!-- The chat channel adapters (WP-8.7). -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Channels/PrismRag.Plugins.Channels/PrismRag.Plugins.Channels.csproj" />
     <!-- The built-in workflow host (workflowhost.inprocess) is part of the AI runtime. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>

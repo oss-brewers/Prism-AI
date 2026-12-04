@@ -49,7 +49,10 @@ public sealed record ChannelDescriptor
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
 public sealed record ChannelConfig(string ChannelId, JsonElement Settings)
 {
-    /// <summary>The reference to the token or signing secret.</summary>
+    /// <summary>
+    /// The reference to the token or signing secret. For a channel whose schema marks settings as secret
+    /// (<c>"format": "secret"</c>), the platform keeps those settings here, together, as one JSON object by name.
+    /// </summary>
     public SecretRef? Credential { get; init; }
 }
 

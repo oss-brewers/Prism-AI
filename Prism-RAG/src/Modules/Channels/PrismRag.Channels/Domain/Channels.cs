@@ -101,6 +101,36 @@ internal sealed class Channel : AggregateRoot<Guid>, IWorkspaceOwned
             : Apply(request, now);
     }
 
+    /// <summary>
+    /// Takes the fields of the settings that the plugin's schema marks as secret out of them, so that they are kept in
+    /// the secret store and never shown back; the non-empty ones are returned.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> TakeSecrets(IReadOnlyCollection<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var taken = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (names.Count == 0 || Settings.ValueKind != JsonValueKind.Object)
+        {
+            return taken;
+        }
+
+        var kept = new System.Text.Json.Nodes.JsonObject();
+        foreach (var property in Settings.EnumerateObject())
+        {
+            if (!names.Contains(property.Name))
+            {
+                kept[property.Name] = System.Text.Json.Nodes.JsonNode.Parse(property.Value.GetRawText());
+            }
+            else if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() is { Length: > 0 } value)
+            {
+                taken[property.Name] = value.Trim();
+            }
+        }
+
+        Settings = JsonSerializer.SerializeToElement(kept);
+        return taken;
+    }
+
     public void KeepSecret(string secretRef, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secretRef);

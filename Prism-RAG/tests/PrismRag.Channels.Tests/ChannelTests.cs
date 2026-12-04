@@ -138,6 +138,29 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
     }
 
     [Fact]
+    public async Task Settings_the_schema_marks_as_secret__are_kept_in_the_secret_store__and_one_left_out_of_a_change_is_kept()
+    {
+        using var owner = await host.OwnerAsync();
+        var name = $"Fields {IdFactory.System.NewGuid():N}";
+
+        var (created, channel) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/channels", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, settings = new { workspaceName = "A", token = "first-token", signing = "first-signing" } });
+        var id = channel.GetProperty("id").GetString()!;
+        await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
+        var first = (host.Fields.Secret, host.Fields.Settings);
+        var (_, changed) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/channels/{id}", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, settings = new { workspaceName = "B", token = "second-token" } });
+        await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
+
+        created.Should().Be(HttpStatusCode.Created, channel.ToString());
+        channel.GetProperty("settings").ToString().Should().Be("""{"workspaceName":"A"}""");
+        channel.GetProperty("hasSecret").GetBoolean().Should().BeTrue();
+        first.Secret.Should().Be("""{"token":"first-token","signing":"first-signing"}""");
+        System.Text.Json.JsonDocument.Parse(first.Settings!).RootElement.EnumerateObject().Select(field => field.Name).Should().Equal("workspaceName");
+        changed.GetProperty("settings").ToString().Should().Be("""{"workspaceName":"B"}""");
+        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.EnumerateObject().Select(field => (field.Name, field.Value.GetString()))
+            .Should().BeEquivalentTo([("token", (string?)"second-token"), ("signing", (string?)"first-signing")]);
+    }
+
+    [Fact]
     public async Task A_channel_that_is_not_valid__is_refused__and_one_without_its_secret_cannot_be_enabled()
     {
         using var owner = await host.OwnerAsync();

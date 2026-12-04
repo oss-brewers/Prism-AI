@@ -1,7 +1,9 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Connectors.Application;
+using PrismRag.Infrastructure.Hosting;
 
 namespace PrismRag.Connectors.Tests;
 
@@ -51,6 +53,35 @@ public sealed class SyncSchedulerTests(ConnectorsApiHost host) : IClassFixture<C
         second.Should().NotContain(Guid.Parse(link), "its next sync is a day on");
         (await NextSyncAsync(owner, source, link)).Should().Be(clock.GetUtcNow().AddDays(1));
         runs.GetArrayLength().Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_due_prune__is_scheduled__and_its_next_time_moved_on()
+    {
+        using var owner = await host.OwnerAsync();
+        var (_, link) = await LinkedAsync(owner);
+        var sql = $"SELECT next_prune_at FROM data_source_links WHERE id = '{link}'";
+        var before = new DateTimeOffset(DateTime.SpecifyKind((DateTime)(await host.ScalarAsync(sql))!, DateTimeKind.Utc));
+        var clock = new FakeTimeProvider(before.AddMinutes(1));
+
+        var scheduled = await Scheduler(clock).TickAsync(TestContext.Current.CancellationToken);
+        var after = new DateTimeOffset(DateTime.SpecifyKind((DateTime)(await host.ScalarAsync(sql))!, DateTimeKind.Utc));
+
+        scheduled.Should().Contain(Guid.Parse(link));
+        after.Should().Be(clock.GetUtcNow().AddDays(30));
+    }
+
+    [Fact]
+    public async Task A_host_without_the_scheduler_role__does_not_look_for_due_links()
+    {
+        var gate = new RoleGate(HostRoleOptions.FromConfiguration(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [HostRoleOptions.Setting] = "sync" }).Build(), HostKind.Worker));
+        using var scheduler = ActivatorUtilities.CreateInstance<SyncScheduler>(host.Host.App.Services, TimeProvider.System, gate);
+
+        await scheduler.StartAsync(TestContext.Current.CancellationToken);
+
+        await scheduler.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        scheduler.ExecuteTask.IsCompletedSuccessfully.Should().BeTrue("the host does not hold the scheduler role, so it ends at once");
+        await scheduler.StopAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

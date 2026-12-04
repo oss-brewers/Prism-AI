@@ -67,6 +67,8 @@ public sealed class OAuthFlowServiceTests(ConnectorsApiHost host) : IClassFixtur
 
         var again = await StartAsync(owner, source, null);
         var (refused, refusal) = await CallbackAsync($"error=access_denied&state={Uri.EscapeDataString(again["state"]!)}");
+        var third = await StartAsync(owner, source, null);
+        var (empty, emptyAnswer) = await CallbackAsync($"state={Uri.EscapeDataString(third["state"]!)}");
         var (_, unsigned) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/data-sources/{source}");
 
         (elsewhere, refusedReturn.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, ConnectorErrors.OAuthInvalid));
@@ -76,6 +78,7 @@ public sealed class OAuthFlowServiceTests(ConnectorsApiHost host) : IClassFixtur
         keyProblem.Should().Contain("proof key");
         refused.Should().Be(HttpStatusCode.BadRequest);
         refusal.Should().Contain("access_denied");
+        (empty, emptyAnswer.Contains("no code", StringComparison.Ordinal)).Should().Be((HttpStatusCode.BadRequest, true));
         unsigned.GetProperty("hasCredential").GetBoolean().Should().BeFalse();
     }
 
