@@ -11,6 +11,9 @@ using PrismRag.Client.Generated.Api.V1.Auth;
 using PrismRag.Client.Generated.Api.V1.Catalog;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplateGroups;
 using PrismRag.Client.Generated.Api.V1.CompilationTemplates;
+using PrismRag.Client.Generated.Api.V1.Connectors;
+using PrismRag.Client.Generated.Api.V1.DataSources;
+using PrismRag.Client.Generated.Api.V1.DataSourcesTest;
 using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
 using PrismRag.Client.Generated.Api.V1.Files;
@@ -29,6 +32,7 @@ using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.Memories;
 using PrismRag.Client.Generated.Api.V1.ModelProviders;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests;
+using PrismRag.Client.Generated.Api.V1.Oauth;
 using PrismRag.Client.Generated.Api.V1.Operations;
 using PrismRag.Client.Generated.Api.V1.Pipelines;
 using PrismRag.Client.Generated.Api.V1.ProviderInstances;
@@ -97,10 +101,25 @@ namespace PrismRag.Client.Generated.Api.V1
         {
             get => new global::PrismRag.Client.Generated.Api.V1.CompilationTemplates.CompilationTemplatesRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The connectors property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Connectors.ConnectorsRequestBuilder Connectors
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Connectors.ConnectorsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The datasets property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.DatasetsRequestBuilder Datasets
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.DatasetsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The dataSources property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.DataSources.DataSourcesRequestBuilder DataSources
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.DataSources.DataSourcesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The dataSourcesTest property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.DataSourcesTest.DataSourcesTestRequestBuilder DataSourcesTest
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.DataSourcesTest.DataSourcesTestRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The defaultModels property</summary>
         public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
@@ -186,6 +205,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder Models
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The oauth property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Oauth.OauthRequestBuilder Oauth
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Oauth.OauthRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The operations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Operations.OperationsRequestBuilder Operations

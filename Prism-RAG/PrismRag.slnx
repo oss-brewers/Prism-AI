@@ -139,6 +139,14 @@
   <Folder Name="/src/Plugins/Storage/">
     <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
   </Folder>
+  <Folder Name="/src/Plugins/Connectors/">
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage/PrismRag.Plugins.Connectors.Storage.csproj" />
+    <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Productivity.Tests/PrismRag.Plugins.Connectors.Productivity.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Storage.Tests/PrismRag.Plugins.Connectors.Storage.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Connectors.Web.Tests/PrismRag.Plugins.Connectors.Web.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Plugins/Messaging/">
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
   </Folder>

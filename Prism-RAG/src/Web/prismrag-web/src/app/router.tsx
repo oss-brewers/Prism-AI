@@ -278,6 +278,20 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         {
+          path: 'data-sources',
+          lazy: async () => {
+            const { DataSourceCatalogPage } = await import('@/features/data-sources/DataSourcePages');
+            return { Component: DataSourceCatalogPage };
+          },
+        },
+        {
+          path: 'data-sources/:dataSourceId',
+          lazy: async () => {
+            const { DataSourceDetailPage } = await import('@/features/data-sources/DataSourcePages');
+            return { Component: DataSourceDetailPage };
+          },
+        },
+        {
           path: 'settings/credentials',
           lazy: async () => {
             await loadNamespaces('canvas', 'agents');

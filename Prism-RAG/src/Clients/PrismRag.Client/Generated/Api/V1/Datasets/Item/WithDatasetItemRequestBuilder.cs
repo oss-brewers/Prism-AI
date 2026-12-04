@@ -6,6 +6,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Artifacts;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.ArtifactsRegenerate;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.DataSources;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsBatch;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.DocumentsCancel;
@@ -55,6 +56,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation.CompilationRequestBuilder Compilation
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Compilation.CompilationRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The dataSources property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DataSources.DataSourcesRequestBuilder DataSources
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.DataSources.DataSourcesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The documents property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Documents.DocumentsRequestBuilder Documents

@@ -417,6 +417,9 @@ internal static class SyncRunStatuses
 
     /// <summary>The source asked the run to wait; it goes on later from its checkpoint.</summary>
     public const string Throttled = "throttled";
+
+    /// <summary>A prune would remove more than the share allowed; the link waits for its owner to confirm.</summary>
+    public const string AwaitingConfirmation = "awaiting_confirmation";
 }
 
 /// <summary>A run of a link: its kind, state, counters and the checkpoint it reached (FR-CON-007).</summary>

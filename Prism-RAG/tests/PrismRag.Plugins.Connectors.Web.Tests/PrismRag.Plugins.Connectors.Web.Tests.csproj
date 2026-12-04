@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the web connectors (WP-8.3): each against TCK-CONNECTOR over an in-memory site, feed and API (Conformance),
+    and the sitemaps, robots rules, feeds, paging styles, mappings and the SSRF guard (Unit).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web/PrismRag.Plugins.Connectors.Web.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

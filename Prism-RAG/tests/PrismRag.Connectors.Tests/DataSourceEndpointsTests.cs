@@ -150,5 +150,28 @@ public sealed class DataSourceEndpointsTests(ConnectorsApiHost host) : IClassFix
         otherList.EnumerateArray().Should().NotContain(candidate => candidate.GetProperty("id").GetString() == id);
     }
 
+    [Fact]
+    public async Task A_dataset__lists_its_links_and_is_linked_from_its_own_side()
+    {
+        using var owner = await host.OwnerAsync();
+        using var editor = await host.MemberAsync("editor");
+        var dataset = await ConnectorsApiHost.DatasetAsync(owner);
+        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix = ConnectorsApiHost.Prefix() });
+
+        var (created, link) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{dataset}/data-sources", new { dataSource = source, schedule = "2h", autoParse = false });
+        var (listed, links) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}/data-sources");
+        var (badDataset, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/datasets/not-a-dataset/data-sources");
+        var (badCreate, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets/not-a-dataset/data-sources", new { dataSource = source });
+        var (missingSource, _) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{dataset}/data-sources", new { dataSource = IdFactory.System.NewGuid() });
+        var (forbidden, _) = await ConnectorsApiHost.SendAsync(editor, HttpMethod.Get, $"api/v1/datasets/{dataset}/data-sources");
+
+        created.Should().Be(HttpStatusCode.Created, link.ToString());
+        (link.GetProperty("dataSource").GetString(), link.GetProperty("schedule").GetString(), link.GetProperty("autoParse").GetBoolean()).Should().Be((source, "2h", false));
+        listed.Should().Be(HttpStatusCode.OK);
+        var only = links.EnumerateArray().Should().ContainSingle().Subject;
+        (only.GetProperty("id").GetString(), only.GetProperty("dataSourceName").GetString()).Should().Be((link.GetProperty("id").GetString(), "Fake"));
+        (badDataset, badCreate, missingSource, forbidden).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Forbidden));
+    }
+
     private static List<string> Problems(JsonElement test) => [.. test.GetProperty("problems").EnumerateArray().Select(problem => problem.GetString()!)];
 }

@@ -81,6 +81,7 @@ internal static class CommandTree
         root.Add(AuthCommands.Build(environment));
         root.Add(WorkspaceCommands.Build(environment));
         root.Add(KeyCommands.Build(environment));
+        root.Add(SourceCommands.Build(environment));
         root.Add(ProviderCommands.Build(environment));
         root.Add(ModelCommands.Build(environment));
         foreach (var command in DatasetCommands.Build(environment))

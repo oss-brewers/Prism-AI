@@ -28,6 +28,7 @@ import { fieldErrors, messageOf, useApiQuery } from '@/api/hooks';
 import { useUsableModels } from '@/api/models';
 import { ConfirmDialog, EmptyState, ErrorState, ModelSelector } from '@/components';
 
+import { DatasetDataSourcesSection } from './DatasetDataSourcesSection';
 import { DatasetNavigation } from './DatasetPages';
 
 type Schemas = components['schemas'];
@@ -703,6 +704,7 @@ function SettingsForm({ dataset, etag }: { readonly dataset: Dataset; readonly e
           setApplying(false);
         }}
       />
+      <DatasetDataSourcesSection datasetId={dataset.id} />
     </main>
   );
 }

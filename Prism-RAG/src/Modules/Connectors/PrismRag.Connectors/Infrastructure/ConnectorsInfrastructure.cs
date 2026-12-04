@@ -13,9 +13,15 @@ internal sealed class ConnectorsPersistence : IPersistenceModule
     public static string Name => "connectors";
 }
 
-/// <summary>The connector tables of design document 02, section 4.10 (WP-8.1).</summary>
+/// <summary>
+/// The connector tables of design document 02, section 4.10 (WP-8.1). A link or a data source is written by its owner and
+/// by its jobs at once, each changing columns of its own: a save that finds the row changed since it was read takes the
+/// row's values for the columns it did not change and saves again, keeping its own, unless the caller detects conflicts.
+/// </summary>
 internal sealed class ConnectorsDbContext(DbContextOptions<ConnectorsDbContext> options) : ModuleDbContext<ConnectorsPersistence>(options)
 {
+    private const int Attempts = 3;
+
     public DbSet<DataSource> DataSources => Set<DataSource>();
 
     public DbSet<Link> Links => Set<Link>();
@@ -23,6 +29,42 @@ internal sealed class ConnectorsDbContext(DbContextOptions<ConnectorsDbContext> 
     public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
 
     public DbSet<SourceItemRecord> SourceItems => Set<SourceItemRecord>();
+
+    /// <summary>True when a row changed since it was read must fail the save, as for the scheduler, which then leaves the link to whoever came first.</summary>
+    public bool DetectConflicts { get; set; }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException conflict) when (!DetectConflicts && attempt < Attempts)
+            {
+                foreach (var entry in conflict.Entries)
+                {
+                    // A row deleted meanwhile cannot be saved again.
+                    if (await entry.GetDatabaseValuesAsync(cancellationToken).ConfigureAwait(false) is not { } current)
+                    {
+                        throw;
+                    }
+
+                    foreach (var property in entry.Properties)
+                    {
+                        var value = current[property.Metadata];
+                        if (!property.IsModified)
+                        {
+                            property.CurrentValue = value;
+                        }
+
+                        property.OriginalValue = value;
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// <summary>A value kept as JSON in a <c>jsonb</c> column, compared by its JSON so that a change inside it is saved.</summary>
@@ -92,7 +134,7 @@ internal sealed class SyncRunConfiguration : IEntityTypeConfiguration<SyncRun>
         builder.Property(run => run.Id).ValueGeneratedNever();
         builder.Property(run => run.Kind).HasMaxLength(16);
         builder.Property(run => run.JobId).HasMaxLength(200);
-        builder.Property(run => run.Status).HasMaxLength(16);
+        builder.Property(run => run.Status).HasMaxLength(32);
         builder.Property(run => run.Counters).AsJson();
         builder.Property(run => run.Checkpoint).HasMaxLength(8000);
         builder.Property(run => run.Error).HasMaxLength(2000);

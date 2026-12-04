@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The productivity connectors (WP-8.4): SharePoint and OneDrive through Microsoft Graph, Google Drive, Confluence,
+    Notion and GitHub, each a plugin over the guarded HTTP client.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../ConnectorShared.cs" Link="ConnectorShared.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Plugins.Connectors.Productivity.Tests" />
+  </ItemGroup>
+
+</Project>

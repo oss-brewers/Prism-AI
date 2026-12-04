@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 1 | 0 | 0 | 10 |
+| 8 — Reach | R4 | 11 | 0 | 5 | 0 | 0 | 6 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **83** | **0** | **1** | **29** |
+| **Total** |  | **131** | **18** | **87** | **0** | **1** | **25** |
 <!-- summary:end -->
 
 ## Work packages
@@ -191,10 +191,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | WP | Title | Size | Depends on | Status | Started | Completed | Evidence |
 |---|---|---|---|---|---|---|---|
 | 8.1 | Connector framework and conformance kit | XL | 5.x ingestion, 1.4 | In review | 2026-12-04 |  | Complete; waits for WP-1.4 and the ingestion work packages of Phase 5. The WP-8.1 commits on master; the connector framework, `TCK-CONNECTOR` and the OAuth flow; see the record |
-| 8.2 | Sync scheduler, prune and logs | L | 8.1 | Not started |  |  |  |
-| 8.3 | Storage and web connectors | L | 8.2 | Not started |  |  |  |
-| 8.4 | Productivity and collaboration connectors | XL | 8.2 | Not started |  |  |  |
-| 8.5 | Data-source UI and CLI | L | 8.2 | Not started |  |  |  |
+| 8.2 | Sync scheduler, prune and logs | L | 8.1 | In review | 2026-12-04 |  | Complete; waits for WP-8.1. The WP-8.2 commits on master; the scheduler, prune and the sync logs; exit criterion 4 holds in `SyncIntegrationTests`; see the record |
+| 8.3 | Storage and web connectors | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.3 commits on master; seven connectors passing `TCK-CONNECTOR`; see the record |
+| 8.4 | Productivity and collaboration connectors | XL | 8.2 | In review | 2026-12-04 |  | Complete for Tier 1; waits for WP-8.2. The WP-8.4 commits on master; six connectors passing `TCK-CONNECTOR`; Tier 2 not built; see the record |
+| 8.5 | Data-source UI and CLI | L | 8.2 | In review | 2026-12-04 |  | Complete; waits for WP-8.2. The WP-8.5 commits on master; the data source pages, `prismrag source`, journey J5 (exit criterion 1); see the record |
 | 8.6 | Channel framework and conformance kit | L | 6.4 | Not started |  |  |  |
 | 8.7 | Channel adapters | XL | 8.6 | Not started |  |  |  |
 | 8.8 | MCP server | M | 5.10 | Not started |  |  |  |
@@ -1171,6 +1171,78 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 
 **Found on the way.** A target size above the embedding model's limit would have merged the parts of a cut piece into chunks the model cannot take, so the chunker caps the size at the limit. A table's HTML is not text a search finds words in, so a table chunk's text is its cells and the HTML is kept in `Fields.html`. The design's "at least one piece" of overlap could repeat a piece nearly the size of a chunk; it now applies to a piece of at most half the target, and a repeat that leaves no room for the next piece is dropped. Whether the full stop is a default delimiter is D11 in `todo.md`.
 
+### WP-8.5 — Data-source UI and CLI
+
+**State on 2026-12-04:** complete; waits for WP-8.2. The web client's **Data sources** pages list the workspace's sources and add one through the form its connector's schema draws, tested before it is created; a source's page shows its state and sign-in, signs in with OAuth in a pop-up, tests, pauses, resumes and deletes it, links datasets with a schedule, asks for a sync, resume, rebuild or prune, confirms a prune that waits, and shows the sync log. A dataset's settings list the sources that feed it and link another. The `prismrag source` commands do the same from a terminal. Journey J5 passes through the API with a real connector plugin (exit criterion 1).
+
+| Delivered | Where |
+|---|---|
+| `DataSourceCatalogPage`, `DataSourceDetailPage`, `DatasetDataSourcesSection`; `api/dataSources.ts`; the routes `/data-sources` and `/data-sources/:dataSourceId`, the navigation link, the strings | `src/Web/prismrag-web/src` |
+| `SourceCommands` (`source list|add|test|remove`, `source link add|sync|logs`) | `src/Hosts/PrismRag.Cli` |
+| The REST connector's `itemUrl` | `src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web` |
+| The data sources guide (the pages and the commands); the plan; the traceability matrix | `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `DataSourcePages.test.tsx` (Vitest): 7 pass; `DatasetDataSourcesSection.test.tsx` (Vitest): 1 pass; `SourceCommandsTests` (Component): 2 pass; `JourneyJ5Tests` (E2E): 1 pass |
+| `verify`, the unit tier | Green before the commit of WP-8.2 to WP-8.5: `verify` (its architecture rules found three asynchronous methods without a cancellation token, now given one, and a plugin project the build did not know; after the fixes `arch`, `api-check`, `openapi-check` and `web-client-check` pass), unit 4,172. The full gate runs on the commit and is recorded after it |
+
+**Found on the way.** The journey's prune of one item of three waited for confirmation, as one third is over the share a prune removes alone; the journey links four items.
+
+### WP-8.4 — Productivity and collaboration connectors
+
+**State on 2026-12-04:** complete for Tier 1; waits for WP-8.2. SharePoint and OneDrive through Microsoft Graph's delta queries (OAuth as a public client with PKCE, or an app's client credentials), Google Drive (a listing then its changes feed, Google's own files exported to Office formats and PDF; OAuth or a service account), Confluence (CQL by last-modified, pages as HTML), Notion (search by last edit, pages as Markdown of their properties and blocks) and GitHub (the branch's files by extension and folder, issues and pull requests with their comments; a token or a GitHub App installation; the rate limit as the source asking to wait). Each passes `TCK-CONNECTOR`, the OAuth ones with the renewal of their token, against an in-process fake of its API. Tier 2 is not built.
+
+| Delivered | Where |
+|---|---|
+| `GraphDriveConnector`, `SharePointConnector`, `OneDriveConnector`, `GoogleDriveConnector`, `ConfluenceConnector`, `NotionConnector`, `GitHubConnector`; `OAuthTokens`, `AppTokenCache`; the plugins `connector.sharepoint`, `connector.onedrive`, `connector.google-drive`, `connector.confluence`, `connector.notion`, `connector.github` | `src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity` |
+| The plugins in the hosts' build, both deployments and the development settings | `build/Plugins.props`, `deploy/compose`, `src/Hosts` |
+| The data sources guide (each connector's settings and sign-in); the plan; the traceability matrix | `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PrismRag.Plugins.Connectors.Productivity.Tests`: the five `…Conformance` classes (45), the five `…MappingTests` and `ProductivityLiveTests` (which reads nothing without its repository), 67 pass; the plugin at 90.1 % line coverage |
+| `verify`, the unit tier | Green before the commit of WP-8.2 to WP-8.5: `verify` (its architecture rules found three asynchronous methods without a cancellation token, now given one, and a plugin project the build did not know; after the fixes `arch`, `api-check`, `openapi-check` and `web-client-check` pass), unit 4,172. The full gate runs on the commit and is recorded after it |
+
+**Found on the way.** The Confluence connector moved to the next page by the page size it asked for, so a server that gives fewer results per page lost items; it moves by the results given. A token an app gets for itself that lives less than five minutes was fetched again on every call; it is kept for half its life.
+
+### WP-8.3 — Storage and web connectors
+
+**State on 2026-12-04:** complete; waits for WP-8.2. Seven connectors, each a plugin over the guarded client: S3-compatible object stores (Signature Version 4), Azure Blob Storage (Shared Key or a shared access signature), Google Cloud Storage (a service account's signed assertion exchanged for a token), WebDAV (PROPFIND to a depth), websites by sitemap (nested indexes, the site's own host, robots rules), RSS and Atom feeds, and JSON APIs by a declarative mapping (four paging styles, dotted fields, a detail endpoint). Each lists its source in key order and resumes after a key; each passes `TCK-CONNECTOR` against an in-process fake of its protocol.
+
+| Delivered | Where |
+|---|---|
+| `S3CompatibleConnector`, `S3Signer`, `AzureBlobConnector`, `GoogleCloudStorageConnector`, `WebDavConnector` and their plugins (`connector.s3`, `connector.azure-blob`, `connector.gcs`, `connector.webdav`) | `src/Plugins/Connectors/PrismRag.Plugins.Connectors.Storage` |
+| `SitemapConnector`, `RssConnector`, `RestApiConnector` and their plugins (`connector.sitemap`, `connector.rss`, `connector.rest`) | `src/Plugins/Connectors/PrismRag.Plugins.Connectors.Web` |
+| `ConnectorSettings`, `ConnectorSupport` (the credential's value, batches in key order with their checkpoints, validation) | `src/Plugins/Connectors/ConnectorShared.cs` |
+| `ConnectorFixture.ExternalIdOf` in the kit | `tests/PrismRag.Conformance` |
+| The plugins in the hosts' build, both deployments and the development settings | `build/Plugins.props`, `deploy/compose`, `src/Hosts` |
+| The data sources guide (each connector's settings), the conformance kits page; the plan; the traceability matrix | `docs/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `PrismRag.Plugins.Connectors.Storage.Tests`: the four `…Conformance` classes (36) and `StorageConnectorTests` (14), 50 pass, the plugin at 91.6 % line coverage; `PrismRag.Plugins.Connectors.Web.Tests`: the three `…Conformance` classes (27), `SitemapConnectorTests`, `RssConnectorTests`, `RestApiConnectorTests` and `WebConnectorGuardTests`, 50 pass, the plugin at 89.4 % |
+| `verify`, the unit tier | Green before the commit of WP-8.2 to WP-8.5: `verify` (its architecture rules found three asynchronous methods without a cancellation token, now given one, and a plugin project the build did not know; after the fixes `arch`, `api-check`, `openapi-check` and `web-client-check` pass), unit 4,172. The full gate runs on the commit and is recorded after it |
+
+**Found on the way.** The REST connector read the whole item as the value of a field the mapping did not name, so an item without a time of change had its whole JSON as its version; it reads only the fields named.
+
+### WP-8.2 — Sync scheduler, prune and logs
+
+**State on 2026-12-04:** complete; waits for WP-8.1. The scheduler (role `scheduler`) looks every 30 seconds under a lease and schedules the links of active data sources whose sync or prune has come, moving their times on by their schedules (an interval, or a cron expression in a time zone; every 30 minutes and daily by default); a link is changed under its row version, so two schedulers schedule it once. A prune lists what the source holds in the link's scope under a new snapshot, removes the documents of the items no longer there, removes nothing when the listing fails, and waits for its owner's confirmation when it would remove more than 30 % of the link's items, unless the link allows it. The runs of a link and of a data source are logged with their counters and errors. A dataset lists its links and is linked from its own side. A second sync with no change at the source fetches nothing and ingests nothing (exit criterion 4).
+
+| Delivered | Where |
+|---|---|
+| `SyncScheduler`, `SyncSchedulerOptions` (`PrismRag:Connectors:Scheduler`); `PruneJob`, `PruneJobHandler`; `SyncRuns` (the runs' opening and failure, shared by syncs and prunes); `SyncLogQueries`; `DataSources.PruneAsync`, `LinksOfDatasetAsync`; `DatasetLinkRequest`, `LinkDto.DataSourceName`; the routes `POST …/links/{id}:prune`, `:confirm-prune`, `GET /data-sources/{id}/runs`, `GET` and `POST /datasets/{id}/data-sources`; `sync_runs.status` widened (migration `SyncRunStatus`) | `src/Modules/Connectors`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Connectors` |
+| The fake source's failing fetch and cut-off listing | `tests/PrismRag.Conformance` |
+| The OpenAPI description and both clients; the data sources guide; design 05, section 14; the plan; the traceability matrix | `openapi`, `src/Clients`, `docs/`, `design/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `SyncSchedulerTests` (Component, fake time): 4 pass; `PruneJobHandlerTests` (Component, fake source): 4 pass; `RebuildTests` (Component): 1 pass; `SyncLogTests` (Component): 2 pass; `SyncIntegrationTests` (Integration): 1 pass; the dataset's side in `DataSourceEndpointsTests`: 1 pass; a link changed by its owner and its job at once in `SyncJobHandlerTests`: 1 pass. The whole of `PrismRag.Connectors.Tests`: 68 pass |
+| `verify`, the unit tier | Green before the commit of WP-8.2 to WP-8.5: `verify` (its architecture rules found three asynchronous methods without a cancellation token, now given one, and a plugin project the build did not know; after the fixes `arch`, `api-check`, `openapi-check` and `web-client-check` pass), unit 4,172. The full gate runs on the commit and is recorded after it |
+
+**Found on the way.** The status of a run waiting for confirmation did not fit the column, 16 characters; it is 32. Two defects of WP-8.1 that its gate found are fixed here: the OpenAPI description and the clients now carry the connector routes (the generation reads a host built first), and a link or data source written by its owner and its job at once keeps both changes (`ConnectorsDbContext` saves again, taking the row's values for the columns it did not change; the scheduler alone still fails on a conflict, `DetectConflicts`).
+
 ### WP-8.1 — Connector framework and conformance kit
 
 **State on 2026-12-04:** complete; waits for WP-1.4 and the ingestion work packages of Phase 5. A workspace's owners and admins create data sources of the connectors the plugins bring, with settings checked against the connector's schema and a key, a user name and password, or a service account's key kept in the secret store; an OAuth source signs in through the authorisation code flow with state and a proof key, its tokens kept in the secret store and renewed before they expire, once when the source refuses one, by one caller at a time, and a revoked grant marks the source as needing authorisation. A source is tested, saved or not, within seven seconds, with the reason of a failure; it is paused, resumed, changed and deleted. A link brings a source's items into a dataset on a schedule (an interval of at least five minutes, or a cron expression in a time zone); its first sync runs at once, and a sync, a rebuild or a resume can be asked for. A sync skips items whose fingerprint is unchanged without fetching them, fetches new and changed ones into their documents with their address and metadata, parses them when the link says, removes the documents of deleted items, saves its checkpoint after each batch and resumes from it without a duplicate, and ends as throttled when the source asks to wait, going on at the time asked for. `TCK-CONNECTOR` checks a connector against a source the fixture changes; it passes against the kit's fake connector. No connector ships yet: they arrive with WP-8.3 and WP-8.4; the scheduler that starts syncs on their schedules, prune and the sync logs with WP-8.2.
@@ -1187,7 +1259,8 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 | Check | Result |
 |---|---|
 | The listed tests of the plan | `DataSourceTests`, `LinkTests`, `FingerprintComparerTests` (Unit): 36 pass; `SyncJobHandlerTests` (Component, fake source): 9 pass; `OAuthFlowServiceTests` (Component, the fake source's authorisation server): 6 pass; `DataSourceEndpointsTests` (Component): 4 pass; `ConnectorKitSelfTests` (Conformance): 9 pass; `ConnectorHttpTests` (Unit, `PrismRag.Infrastructure.Tests`): 9 pass. The tokens are kept in the secret store only: the test host's store is the in-memory one, so their encryption is the Data Protection store's own kit's to show |
-| `verify`, the unit tier | Green before the commit: unit 4,084 (the architecture tests among them; their convention check found the tier missing on `ConnectorHttpTests`, which now names it). The full gate runs on the commit and is recorded after it |
+| `verify`, the unit tier | Green before the commit: unit 4,084 (the architecture tests among them; their convention check found the tier missing on `ConnectorHttpTests`, which now names it) |
+| The gate on aa002d5 | `verify`, the unit and conformance tiers green; the component tier had 16 failures. Fourteen were the database timing out and test containers cancelled while other builds ran beside the gate; two were defects, fixed in the WP-8.2 and WP-8.3 commit: the committed OpenAPI description had none of the module's routes, the generation having read a host built before them, and a link changed by its owner while its sync saved failed with 500 under the row's version. The gate was stopped there and runs whole on that commit |
 
 **Found on the way.** The in-memory job queue told its workers of a job only when it was enqueued, so a delayed job waited for the next enqueue of its queue; it now wakes them when the job falls due, as a polling queue finds it. The row lock of the token renewal read the data source with `SELECT *`, which does not return the concurrency column `xmin`; it names it. The OAuth callback looked for its flow under a system scope without leaving the workspace filter; it reads across workspaces. A collection-level action mapped as `:test` on the group became `/data-sources/:test`; it is a group of its own, as `agents:import` is.
 
@@ -3106,3 +3179,19 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-04 | 8.1 | Throttling pauses the run | The run ends as `throttled` and its sequel is scheduled for the time asked for, under a deduplication key of its own | The queue holds the link's key while the job that throttled runs, so a sequel under it would be dropped |
 | 2026-12-04 | 8.1 | `Concurrency:sync` | The `connectors` queue's concurrency, `PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in both deployments | The job worker's setting of every queue; the plan of WP-8.2 is corrected |
 | 2026-12-04 | 8.1 | (not in the plan) | The routes need `ManageIntegrations` (owners and admins); the catalogue needs `Read`. `documents.source_url` (migration `DocumentSource`) carries an item's address to the index; `Cronos` 0.11.1 (MIT) parses cron schedules in a time zone | FR-ID-020 gives connectors to owners and admins; FR-CON-009 asks for the link back to the source; the pinned versions are corrected |
+| 2026-12-04 | 8.2 | `RebuildCommand` | The rebuild of WP-8.1 (`DataSources.RequestAsync` with the kind `rebuild`); `RebuildTests` check it | WP-8.1 needed it for its routes; it clears the cursor and the fingerprints, and the item rows keep their documents |
+| 2026-12-04 | 8.2 | `SyncConcurrencyLimiter` | No type: the job worker's concurrency of the `connectors` queue | The worker already bounds the jobs of a queue per host |
+| 2026-12-04 | 8.2 | (not in the plan) | A prune is a job of its own (`connectors.prune`, deduplicated per link apart from syncs); a run or link waiting for confirmation is `awaiting_confirmation`, confirmed by `POST …/links/{id}:confirm-prune`, and `:prune` asks for one by hand; `sync_runs.status` widened to 32 (migration `SyncRunStatus`) | A prune and a sync of one link are asked for apart, and still never run at once, by the rule of one running run per link |
+| 2026-12-04 | 8.2 | (not in the plan) | A batch without a checkpoint clears the link's cursor | A connector without a change cursor ends its listing so; keeping the previous checkpoint would start the next sync part way through the listing |
+| 2026-12-04 | 8.2 | (not in the plan) | The scheduler alone moves `next_sync_at` and `next_prune_at` on; a sync no longer does when it ends | Two writers of the time disagreed: a sync by hand would put the next scheduled one off |
+| 2026-12-04 | 8.3 | One plugin project per connector, `PrismRag.Plugins.Connectors.*`, each with its test project | Two plugin projects, `PrismRag.Plugins.Connectors.Storage` (S3, Azure Blob, GCS, WebDAV) and `PrismRag.Plugins.Connectors.Web` (sitemap, RSS, REST), one plugin per connector, and two test projects | The connectors of a kind share their listing, batching and HTTP; each remains a plugin a deployment enables alone |
+| 2026-12-04 | 8.3 | Object stores through their SDKs, with managed identity | Each store over its HTTP API through the guarded client: Signature Version 4 for S3, Shared Key or a shared access signature for Azure, a service account's signed assertion for GCS; no managed identity | The guarded client puts every call under the SSRF guard and the failure mapping; managed identity needs the cloud's identity libraries, left for when a deployment asks |
+| 2026-12-04 | 8.3 | `<Connector>Conformance` against an emulator container or recorded HTTP; `<Connector>Tests` | In-process fakes of each protocol, which also ask to wait; `StorageConnectorTests`, `SitemapConnectorTests`, `RssConnectorTests`, `RestApiConnectorTests`; the kit's `ConnectorFixture.ExternalIdOf` | The fakes run without images and script throttling; a site names its pages by address |
+| 2026-12-04 | 8.3 | Main-content extraction through `HtmlParser` in the sitemap connector | The connector gives the pages as HTML; the HTML parser of the dataset's pipeline extracts their main content at ingestion | One extraction for every HTML document, whatever brought it in |
+| 2026-12-04 | 8.4 | One plugin project per connector | One plugin project, `PrismRag.Plugins.Connectors.Productivity`, one plugin per connector, and one test project | The connectors share their token calls and caches |
+| 2026-12-04 | 8.4 | OAuth for every connector; Google Drive's changes feed alone; GitHub by commits since a cursor; SharePoint site pages; permission metadata | OAuth where a client needs no confidential secret: Microsoft Graph (a public client with PKCE) and Google Drive (an installed-app client, whose secret Google documents as not confidential, in the settings); tokens for Confluence, Notion and GitHub, and app credentials for Graph, Google and GitHub; Google Drive lists first and then reads the changes feed; GitHub reads the branch's tree each sync (unchanged files are not fetched); site pages, attachments of Confluence pages, GitHub discussions and permission metadata are not read | The platform's OAuth flow keeps a client id in the settings and no client secret, which the other sources' OAuth needs; the tree's blob hashes skip unchanged files without a commit walk; the rest waits for WP-10.2 (permissions) or a deployment that asks |
+| 2026-12-04 | 8.4 | Tier 2 as capacity allows | Not built | P3; the plan keeps it for when capacity allows |
+| 2026-12-04 | 8.4 | (kit) A full load gives each item's content | The fetched document contains the item's content | A connector may give the content within a document of its own (HTML of a Confluence page, Markdown of a Notion page) |
+| 2026-12-04 | 8.5 | `JourneyJ5Tests` (E2E + UI) with the fake source protocol behind a real connector plugin | `JourneyJ5Tests` (E2E) through the API, with the real REST connector reading an HTTP server of the test's own; the screens are covered by their Vitest tests, not by a browser journey | The connector plugins call their sources over sockets through the guarded client, which an in-process fake cannot answer; the browser part adds no check the page tests and the API journey do not make |
+| 2026-12-04 | 8.5 | The data-source section in `features/datasets` imported from `features/data-sources` | `DatasetDataSourcesSection` sits in the datasets feature and reads `api/dataSources.ts` | The lint rule of feature boundaries keeps one feature from importing another |
+| 2026-12-04 | 8.5 | (not in the plan) | The REST connector's `itemUrl` setting (with `{id}`) gives each item its address, which citations link back to | Journey J5 cites the source; an API's items carry no address of their own in the mapping |

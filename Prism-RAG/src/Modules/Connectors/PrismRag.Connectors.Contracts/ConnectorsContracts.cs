@@ -143,6 +143,43 @@ public sealed record LinkDto(Guid Id, Guid DataSource, DatasetId Dataset, string
 
     /// <summary>How many of the source's items it holds.</summary>
     public int Items { get; init; }
+
+    /// <summary>The name of the link's data source, as the dataset's list of its sources shows it.</summary>
+    public string? DataSourceName { get; init; }
+}
+
+/// <summary>A link made from a dataset's side: the data source, and the link's settings, the dataset being the route's.</summary>
+/// <param name="DataSource">The data source to link the dataset to.</param>
+public sealed record DatasetLinkRequest(Guid DataSource)
+{
+    /// <summary>What of the source the link brings in, which the connector reads under <c>scope</c>.</summary>
+    public JsonElement? Scope { get; init; }
+
+    /// <summary>How often it syncs: an interval such as <c>30m</c>, or a cron expression of five fields; every 30 minutes when not given.</summary>
+    public string? Schedule { get; init; }
+
+    /// <summary>The time zone of a cron schedule; UTC when not given.</summary>
+    public string? TimeZone { get; init; }
+
+    /// <summary>How often it prunes; daily when not given.</summary>
+    public string? PruneSchedule { get; init; }
+
+    /// <summary>Whether the documents it brings in are parsed at once; true when not given.</summary>
+    public bool? AutoParse { get; init; }
+
+    /// <summary>Whether a prune may remove more than 30 % of its items without confirmation.</summary>
+    public bool? AllowLargeDeletions { get; init; }
+
+    /// <summary>The link's request for the dataset given.</summary>
+    public LinkRequest For(DatasetId dataset) => new(dataset)
+    {
+        Scope = Scope,
+        Schedule = Schedule,
+        TimeZone = TimeZone,
+        PruneSchedule = PruneSchedule,
+        AutoParse = AutoParse,
+        AllowLargeDeletions = AllowLargeDeletions,
+    };
 }
 
 /// <summary>What a sync did to the link's documents.</summary>

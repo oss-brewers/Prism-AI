@@ -36,6 +36,9 @@ public abstract class ConnectorFixture : ConformanceFixture
     /// <summary>Makes the source ask the next call to wait; false when the fixture cannot, and the case is skipped.</summary>
     public virtual Task<bool> ThrottleNextAsync(CancellationToken cancellationToken) => Task.FromResult(false);
 
+    /// <summary>The external id the connector gives an item the kit added under an id; the id itself unless the source names items otherwise, as a site names its pages by address.</summary>
+    public virtual string ExternalIdOf(string id) => id;
+
     /// <summary>The credential of an OAuth connector that the kit renews; null when the connector does not sign in with OAuth.</summary>
     public virtual ConnectorCredential? RenewableCredential => null;
 }
@@ -78,13 +81,15 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
 
         var (items, _) = await SyncAsync(null);
 
-        var found = items.Where(item => !item.IsDeleted && ids.Contains(item.Reference.ExternalId)).ToList();
-        found.Select(item => item.Reference.ExternalId).Distinct().Should().BeEquivalentTo(ids);
+        var external = ids.ToDictionary(Fixture.ExternalIdOf, id => id, StringComparer.Ordinal);
+        var found = items.Where(item => !item.IsDeleted && external.ContainsKey(item.Reference.ExternalId)).ToList();
+        found.Select(item => item.Reference.ExternalId).Distinct().Should().BeEquivalentTo(external.Keys);
         foreach (var item in found)
         {
             await using var content = await Connector.FetchAsync(Fixture.Config, item.Reference, Cancellation);
             using var reader = new StreamReader(content);
-            (await reader.ReadToEndAsync(Cancellation)).Should().Be($"content of {item.Reference.ExternalId}");
+            // A connector may give an item's content within a document of its own, as a page's HTML or Markdown.
+            (await reader.ReadToEndAsync(Cancellation)).Should().Contain($"content of {external[item.Reference.ExternalId]}");
         }
     }
 
@@ -101,10 +106,10 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
         var (items, _) = await SyncAsync(checkpoints.LastOrDefault());
 
         var seen = items.Select(item => item.Reference.ExternalId).ToList();
-        seen.Should().Contain([changed, added]);
+        seen.Should().Contain([Fixture.ExternalIdOf(changed), Fixture.ExternalIdOf(added)]);
         if (Connector.Descriptor.Capabilities.HasFlag(ConnectorCapabilities.IncrementalCursor))
         {
-            seen.Should().NotContain(ids[1], "an item that did not change is not given again by a connector with a cursor");
+            seen.Should().NotContain(Fixture.ExternalIdOf(ids[1]), "an item that did not change is not given again by a connector with a cursor");
         }
     }
 
@@ -123,7 +128,7 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
             var before = batches.Take(at + 1).SelectMany(batch => batch.Items).ToHashSet(StringComparer.Ordinal);
             var (after, _) = await SyncAsync(batches[at].Checkpoint);
             var union = before.Union(after.Select(item => item.Reference.ExternalId)).ToHashSet(StringComparer.Ordinal);
-            union.Should().Contain(ids, $"a run resumed after batch {at + 1} misses nothing");
+            union.Should().Contain(ids.Select(Fixture.ExternalIdOf), $"a run resumed after batch {at + 1} misses nothing");
         }
     }
 
@@ -139,7 +144,7 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
             listed.Add(reference.ExternalId);
         }
 
-        listed.Should().Contain(ids.Skip(1)).And.NotContain(ids[0]).And.OnlyHaveUniqueItems();
+        listed.Should().Contain(ids.Skip(1).Select(Fixture.ExternalIdOf)).And.NotContain(Fixture.ExternalIdOf(ids[0])).And.OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -156,7 +161,7 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
 
         var (items, _) = await SyncAsync(checkpoints.LastOrDefault());
 
-        items.Should().Contain(item => item.Reference.ExternalId == ids[0] && item.IsDeleted);
+        items.Should().Contain(item => item.Reference.ExternalId == Fixture.ExternalIdOf(ids[0]) && item.IsDeleted);
     }
 
     [Fact]
@@ -243,6 +248,12 @@ public sealed class FakeSourceProtocol
     /// <summary>When set, the batch of this number (from 1) of the next sync fails once, as a connection that drops does.</summary>
     public int? FailBeforeBatch { get; set; }
 
+    /// <summary>The items whose fetch fails, as an item the source cannot give does.</summary>
+    public ISet<string> FailFetchOf { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>When set, the next listing fails after this many items, once.</summary>
+    public int? FailEnumerationAfter { get; set; }
+
     /// <summary>How long a token the source gives lasts.</summary>
     public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromHours(1);
 
@@ -310,6 +321,11 @@ public sealed class FakeSourceProtocol
     public string Fetch(string id)
     {
         Interlocked.Increment(ref _fetches);
+        if (FailFetchOf.Contains(id))
+        {
+            throw new PermanentPortException($"The source cannot give the item {id}.");
+        }
+
         lock (_gate)
         {
             return _items.TryGetValue(id, out var item) && !item.Deleted ? item.Content : throw new PermanentPortException($"The item {id} is not at the source.");
@@ -439,8 +455,16 @@ public sealed class FakeConnector(FakeSourceProtocol source, ISecretStore? secre
         ArgumentNullException.ThrowIfNull(request);
         source.Check(await TokenAsync(request.Config, cancellationToken).ConfigureAwait(false));
         var prefix = PrefixOf(request.Config.Settings);
+        var failAfter = source.FailEnumerationAfter;
+        source.FailEnumerationAfter = null;
+        var listed = 0;
         foreach (var (id, version) in source.Snapshot().Where(item => item.Id.StartsWith(prefix, StringComparison.Ordinal)))
         {
+            if (listed++ == failAfter)
+            {
+                throw new TransientPortException("The listing was cut off.");
+            }
+
             yield return new SourceItemRef(id, version.ToString(CultureInfo.InvariantCulture));
         }
     }

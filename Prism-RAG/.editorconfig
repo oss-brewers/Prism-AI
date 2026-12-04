@@ -253,6 +253,11 @@ dotnet_diagnostic.CA2100.severity = none
 [tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
+# RS0030, CA2000: the fake stores of the connector tests hand out clients over themselves, as the guarded factory would; the store owns its handler.
+[tests/PrismRag.Plugins.Connectors.*.Tests/Fake*.cs]
+dotnet_diagnostic.RS0030.severity = none
+dotnet_diagnostic.CA2000.severity = none
+
 # RS0030: the tests of a connector's calls hand them, through a fake factory, a client over a scripted handler, as the guarded factory would.
 [tests/PrismRag.Infrastructure.Tests/Http/ConnectorHttpTests.cs]
 dotnet_diagnostic.RS0030.severity = none

@@ -24,7 +24,8 @@
     "agents": "Agents",
     "memories": "Memories",
     "status": "System status",
-    "files": "Files"
+    "files": "Files",
+    "dataSources": "Data sources"
   },
   "error": {
     "title": "Something went wrong",

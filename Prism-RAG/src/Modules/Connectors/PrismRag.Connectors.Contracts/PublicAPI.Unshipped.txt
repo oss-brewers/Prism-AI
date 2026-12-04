@@ -257,3 +257,30 @@ static PrismRag.Connectors.Contracts.SyncRequestedResponse.operator !=(PrismRag.
 static PrismRag.Connectors.Contracts.SyncRequestedResponse.operator ==(PrismRag.Connectors.Contracts.SyncRequestedResponse? left, PrismRag.Connectors.Contracts.SyncRequestedResponse? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRunDto.operator !=(PrismRag.Connectors.Contracts.SyncRunDto? left, PrismRag.Connectors.Contracts.SyncRunDto? right) -> bool
 static PrismRag.Connectors.Contracts.SyncRunDto.operator ==(PrismRag.Connectors.Contracts.SyncRunDto? left, PrismRag.Connectors.Contracts.SyncRunDto? right) -> bool
+PrismRag.Connectors.Contracts.DatasetLinkRequest
+PrismRag.Connectors.Contracts.DatasetLinkRequest.<Clone>$() -> PrismRag.Connectors.Contracts.DatasetLinkRequest!
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.get -> bool?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AllowLargeDeletions.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.get -> bool?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.AutoParse.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.get -> System.Guid
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DataSource.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.DatasetLinkRequest(System.Guid DataSource) -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Deconstruct(out System.Guid DataSource) -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(PrismRag.Connectors.Contracts.DatasetLinkRequest? other) -> bool
+PrismRag.Connectors.Contracts.DatasetLinkRequest.For(PrismRag.SharedKernel.Ids.DatasetId dataset) -> PrismRag.Connectors.Contracts.LinkRequest!
+PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.PruneSchedule.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Schedule.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.get -> System.Text.Json.JsonElement?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.Scope.init -> void
+PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.get -> string?
+PrismRag.Connectors.Contracts.DatasetLinkRequest.TimeZone.init -> void
+PrismRag.Connectors.Contracts.LinkDto.DataSourceName.get -> string?
+PrismRag.Connectors.Contracts.LinkDto.DataSourceName.init -> void
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.Equals(object? obj) -> bool
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.GetHashCode() -> int
+override PrismRag.Connectors.Contracts.DatasetLinkRequest.ToString() -> string!
+static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator !=(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool
+static PrismRag.Connectors.Contracts.DatasetLinkRequest.operator ==(PrismRag.Connectors.Contracts.DatasetLinkRequest? left, PrismRag.Connectors.Contracts.DatasetLinkRequest? right) -> bool

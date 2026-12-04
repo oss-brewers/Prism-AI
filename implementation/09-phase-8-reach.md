@@ -72,12 +72,12 @@
 
 | Type | Responsibility |
 |---|---|
-| `SyncScheduler` (role `scheduler`, lease-guarded) | Computes `next_sync_at`; enqueues sync jobs with a dedup key per link; default every 30 minutes |
-| `PruneJobHandler` | Snapshot enumeration under a new snapshot id; mark seen; remove documents for unseen items; incomplete enumeration deletes nothing; more than 30 % removals pauses for confirmation unless allowed |
-| `RebuildCommand` | Clears cursor and item state; full sync with external-id matching |
-| `SyncLogQueries` | Runs per data source and per link with counters and errors |
-| `SyncConcurrencyLimiter` | The `connectors` queue's concurrency per worker (`PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in the deployments; WP-8.1 serves the queue) |
-| Dataset integration | Link management from the dataset side (`/datasets/{id}/data-sources`) |
+| `SyncScheduler` (role `scheduler`, lease-guarded) | Each look (every 30 s, `PrismRag:Connectors:Scheduler`) takes the lease `connectors.scheduler`, finds the links of active data sources whose `next_sync_at` or `next_prune_at` is due, schedules their jobs with a deduplication key per link, and moves the times on by the link's schedule, under the link's row version; default every 30 minutes, prune daily |
+| `PruneJob`, `PruneJobHandler` | Snapshot enumeration under a new snapshot id; mark seen; remove documents for unseen items; incomplete enumeration deletes nothing; more than 30 % removals pauses for confirmation unless allowed (the link and the run `awaiting_confirmation`; `POST …/links/{id}:confirm-prune` goes on, `:prune` asks for one by hand); one running run per link, as for a sync |
+| (rebuild) | Delivered with WP-8.1: `DataSources.RequestAsync` with the kind `rebuild` clears the cursor and the items' fingerprints, and the sync fetches every item again into its document |
+| `SyncLogQueries` | Runs per data source (`GET /data-sources/{id}/runs`) and per link (`…/links/{id}/runs`) with counters and errors |
+| (sync concurrency) | No type: the job worker's concurrency of the `connectors` queue (`PrismRag:Jobs:Queues:connectors:Concurrency`, 5 in the deployments; WP-8.1 serves the queue) |
+| Dataset integration | Link management from the dataset side: `GET /datasets/{id}/data-sources` (the dataset's links with their sources' names), `POST` with a `DatasetLinkRequest` |
 
 **Tests**
 
@@ -86,7 +86,7 @@
 | `SyncSchedulerTests` | Component (fake time) | due links enqueued once · paused link skipped · two schedulers do not double-enqueue · cron with time zone |
 | `PruneJobHandlerTests` | Component (fake source) | deleted source item removes its document · incomplete enumeration deletes nothing · 30 % threshold pauses and confirmation proceeds · out-of-scope item pruned after scope change |
 | `RebuildTests` | Component | no duplicate documents after rebuild · cursor reset |
-| `SyncLogTests` | Component | counters match fixture changes (added, updated, removed, skipped, failed) |
+| `SyncLogTests` | Component | counters match fixture changes (added, updated, removed, skipped, failed) · the log of a source for its owners and admins only |
 | `SyncIntegrationTests` | Integration | second sync with no changes ingests nothing (zero fetches, zero ingestion runs) |
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`
@@ -99,24 +99,27 @@
 
 **Requirements:** FR-CON-010 (Tier 1: object stores, WebDAV, sitemap, RSS, REST) · **Size:** L · *Parallel track per connector*
 
-**Code** — `PrismRag.Plugins.Connectors.*`
+**Code** — two plugin projects, `PrismRag.Plugins.Connectors.Storage` and `PrismRag.Plugins.Connectors.Web`, one plugin per connector; every call goes through the guarded client (`ConnectorHttp`), so the SSRF guard and the failure mapping apply to all
 
-| Plugin | Incremental mechanism | Notes |
-|---|---|---|
-| `S3Compatible` | Listing with ETag and last-modified; prefix scope | Covers compatible object stores by endpoint |
-| `AzureBlob`, `GoogleCloudStorage` | Listing with ETag / generation | Managed-identity and key auth |
-| `WebDav` | `PROPFIND` depth traversal with ETag | Basic and token auth |
-| `Sitemap` | `lastmod` per URL; content hash when absent | Robots rules respected; main-content extraction through `HtmlParser` |
-| `Rss` | Item GUID and published date | Fetches linked article body optionally |
-| `RestApi` | Configurable list endpoint, pagination style, id and updated-at fields, content field or detail endpoint | Declarative mapping |
+| Plugin | Connector | Incremental mechanism | Notes |
+|---|---|---|---|
+| `connector.s3` | `S3CompatibleConnector` | `ListObjectsV2` with ETag and last-modified; prefix scope; resumes with `start-after` | Signature Version 4 of its own (`S3Signer`); any compatible store by endpoint, path-style |
+| `connector.azure-blob` | `AzureBlobConnector` | `List Blobs` with ETag | Account key (Shared Key) or a shared access signature; managed identity is not built |
+| `connector.gcs` | `GoogleCloudStorageConnector` | JSON API listing with generation; resumes with `startOffset` | Service account key: a signed assertion (RS256) exchanged for a token, kept until it nearly expires |
+| `connector.webdav` | `WebDavConnector` | `PROPFIND` depth traversal (depth 1 per level, to a set depth) with ETag | Basic and bearer token auth |
+| `connector.sitemap` | `SitemapConnector` | `lastmod` per URL; content hash when absent | Nested sitemap indexes on the site's own host; robots rules respected (longest match, this agent before `*`); the pages are HTML, whose main content the HTML parser extracts at ingestion |
+| `connector.rss` | `RssConnector` | Item GUID and date; content hash when undated | RSS 2.0 and Atom; the item as an HTML document, or the linked article (`fetchArticles`); an item that leaves the feed is gone at the next prune |
+| `connector.rest` | `RestApiConnector` | The updated-at field; the item's hash when absent | Declarative mapping: list endpoint, paging (page, offset, cursor, link), items path, id, updated-at, title and content fields or a detail endpoint; key in a header or bearer, or basic |
 
-**Tests** — one test project per plugin
+A connector that lists everything on each sync gives as each batch's checkpoint its last key, in key order, and none with its last batch (WP-8.2).
+
+**Tests** — one test project per plugin project
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Connector>Conformance` | Conformance (emulator container or recorded HTTP) | derives `TCK-CONNECTOR` |
-| `<Connector>Tests` | Unit | scope filtering · pagination · fingerprint source · error mapping · SSRF guard on configured endpoints |
-| `SitemapConnectorTests` | Unit | nested sitemap indexes · robots disallow respected · unchanged `lastmod` skipped |
+| `<Connector>Conformance` | Conformance (in-process fakes of each protocol) | derives `TCK-CONNECTOR`, with `ConnectorFixture.ExternalIdOf` for a source whose ids are addresses |
+| `StorageConnectorTests`, `RestApiConnectorTests`, `RssConnectorTests` | Unit | scope filtering · pagination · fingerprint source · error mapping · SSRF guard on configured endpoints · the Signature Version 4 example of the S3 documentation · Shared Key · the service account's assertion verified under its public key |
+| `SitemapConnectorTests` | Unit | nested sitemap indexes · robots disallow respected · unchanged `lastmod` skipped · undated pages hashed |
 
 **Coverage:** ≥ 80 % line per plugin · **Verify:** `test-conformance`
 
@@ -126,24 +129,24 @@
 
 **Requirements:** FR-CON-010 (Tier 1: SharePoint, OneDrive, Google Drive, Confluence, Notion, GitHub; Tier 2 as capacity allows) · **Size:** XL · *Parallel track per connector*
 
-**Code** — `PrismRag.Plugins.Connectors.*`
+**Code** — one plugin project, `PrismRag.Plugins.Connectors.Productivity`, one plugin per connector, over the guarded client; `OAuthTokens` (code exchange with the proof key, refresh, token material) and `AppTokenCache` shared by them
 
-| Plugin | Auth | Incremental mechanism | Content |
-|---|---|---|---|
-| `SharePoint`, `OneDrive` | OAuth (delegated and application) | Delta queries | Files and site pages; permissions metadata |
-| `GoogleDrive` | OAuth, service account | Changes feed with page token | Files; native documents exported to Office formats |
-| `Confluence` | OAuth, API token | Content query by last-modified | Pages and attachments; storage format → HTML parser |
-| `Notion` | OAuth, integration token | Search by last-edited | Pages and databases → Markdown blocks |
-| `GitHub` | App installation, token | Commits since cursor; issues and pull requests by updated-at | Repository files (filtered), issues, discussions |
-| Tier 2 | — | — | Gmail, Outlook, IMAP, Slack, Teams, Jira, GitLab, Dropbox, Box, PostgreSQL, MySQL, BigQuery — same work-package shape each |
+| Plugin | Connector | Auth | Incremental mechanism | Content |
+|---|---|---|---|---|
+| `connector.sharepoint`, `connector.onedrive` | `SharePointConnector`, `OneDriveConnector` (`GraphDriveConnector`) | OAuth on behalf of a user (public client with PKCE, no client secret); an application's client credentials (`service_account`: tenantId, clientId, clientSecret) | Delta query; the next link is a page's checkpoint, the delta link the cursor | Files of a drive or a site's document library (found by site and name), a folder scope; deletions from the delta |
+| `connector.google-drive` | `GoogleDriveConnector` | OAuth (an installed-app client, its secret in the settings), service account (optionally acting for a user) | A full listing, then the changes feed from the start token kept | Files, or those directly in a folder; documents, spreadsheets, presentations and drawings exported to Word, Excel, PowerPoint and PDF |
+| `connector.confluence` | `ConfluenceConnector` | E-mail and API token (`basic`), personal access token (`api_key`) | CQL search by last-modified, from the latest change seen | Pages and blog posts of a space or all; the storage format as HTML, which the HTML parser reads |
+| `connector.notion` | `NotionConnector` | Internal integration token | Search by last-edited, back to the latest edit seen | Pages and database rows (as pages) → Markdown of the title, properties and blocks |
+| `connector.github` | `GitHubConnector` | Token, GitHub App installation (a JWT from its private key), none for a public repository | The branch's tree, each file's blob hash its version; issues and pull requests by their time of change | Repository files filtered by extension and folder, issues and pull requests with their comments as Markdown; the spent rate limit as `ThrottledPortException` |
+| Tier 2 | — | — | — | Not built; P3, each the same shape when capacity allows |
 
-**Tests** — one test project per plugin
+**Tests** — `PrismRag.Plugins.Connectors.Productivity.Tests`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Connector>Conformance` | Conformance (recorded HTTP) | derives `TCK-CONNECTOR` including token refresh and throttling |
-| `<Connector>MappingTests` | Unit | source object → `SourceItem` with URL, author, timestamps, path · native format export or conversion · attachment handling · deleted-item signals |
-| `<Connector>LiveTests` | Live | read-only smoke against a test tenant when credentials are present |
+| `<Connector>Conformance` (`OneDrive`, `GoogleDrive`, `Confluence`, `Notion`, `GitHub`) | Conformance (in-process fakes of each API) | derives `TCK-CONNECTOR` including token refresh and throttling |
+| `GraphDriveMappingTests`, `GoogleDriveMappingTests`, `ConfluenceMappingTests`, `NotionMappingTests`, `GitHubMappingTests` | Unit | source object → `SourceItem` with URL, author, timestamps, path · native format export · Markdown of blocks and issues · deleted-item signals · app credentials and token exchange |
+| `ProductivityLiveTests` | Live | read-only smoke against a public repository when `PRISMRAG_LIVE_GITHUB_REPOSITORY` is set |
 
 **Coverage:** ≥ 80 % line per plugin · **Verify:** `test-conformance`
 
@@ -159,18 +162,19 @@
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `prismrag-web/src/features/data-sources` | `DataSourceCatalogPage`, `DataSourceDetailPage` | Catalogue; configuration by `SchemaForm`; OAuth sign-in pop-up flow; test; links with schedule editor; sync now, resume, rebuild; sync logs with counters and errors; prune confirmation prompt |
-| `prismrag-web/src/features/datasets` | Data-source section on dataset settings | Link existing data sources |
-| `PrismRag.Cli` | `source list|add|test|remove`, `source link add|sync|logs` | |
+| `prismrag-web/src/features/data-sources` | `DataSourceCatalogPage`, `DataSourceDetailPage`; `api/dataSources.ts` | Catalogue; configuration by `SchemaForm`, tested before it is created; OAuth sign-in pop-up flow; test; links with schedule editor; sync now, resume, rebuild, prune; sync logs with counters and errors; prune confirmation prompt |
+| `prismrag-web/src/features/datasets` | `DatasetDataSourcesSection` on dataset settings | Link existing data sources (in the datasets feature, as a feature imports no other) |
+| `PrismRag.Cli` | `SourceCommands`: `source list|add|test|remove`, `source link add|sync|logs` (`sync --action sync|resume|rebuild|prune|confirm-prune`) | |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `DataSourceDetailPageTests` | Unit (Vitest) | schema form renders · OAuth state shown (connected, needs authorisation) · sync log table · prune confirmation dialog |
-| `JourneyJ5Tests` | E2E + UI | journey J5 with the fake source protocol behind a real connector plugin |
+| `DataSourceDetailPageTests` (`DataSourcePages.test.tsx`), `DatasetDataSourcesSection.test.tsx` | Unit (Vitest) | schema form renders and tests before creating · OAuth state shown (connected, needs authorisation) and the pop-up opened · sync log table · prune confirmation dialog · a dataset's sources linked |
+| `SourceCommandsTests` | Component | the commands against the API host with the kit's fake connector |
+| `JourneyJ5Tests` | E2E | journey J5 through the API with the real REST connector plugin reading an HTTP server of the test's own: connect and test, link, initial load, a change synced, a deletion pruned, a refused key failing the sync and the sync resumed, a passage citing the source |
 
-**Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-ui`
+**Coverage:** web group thresholds · **Verify:** `ci-pr`, `test-e2e`
 
 **Done when:** exit criterion 1 holds.
 

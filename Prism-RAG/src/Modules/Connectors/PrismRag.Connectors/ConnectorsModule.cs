@@ -29,6 +29,11 @@ public static class ConnectorsModule
         services.AddScoped<DataSources>();
         services.AddScoped<OAuthFlowService>();
         services.AddJobHandler<SyncJob, SyncJobHandler>();
+        services.AddJobHandler<PruneJob, PruneJobHandler>();
+        services.AddScoped<SyncLogQueries>();
+        services.AddOptions<SyncSchedulerOptions>().Bind(configuration.GetSection(SyncSchedulerOptions.Section));
+        services.AddSingleton<SyncScheduler>();
+        services.AddHostedService(provider => provider.GetRequiredService<SyncScheduler>());
         services.AddEndpointModule<ConnectorsEndpointModule>();
         return services;
     }

@@ -93,6 +93,19 @@ services:
       PrismRag__Plugins__Load__Enabled__21: tools.code
       PrismRag__Plugins__Load__Enabled__22: sandbox.container
       PrismRag__Plugins__Load__Enabled__23: sandbox.remote
+      PrismRag__Plugins__Load__Enabled__24: connector.s3
+      PrismRag__Plugins__Load__Enabled__25: connector.azure-blob
+      PrismRag__Plugins__Load__Enabled__26: connector.gcs
+      PrismRag__Plugins__Load__Enabled__27: connector.webdav
+      PrismRag__Plugins__Load__Enabled__28: connector.sitemap
+      PrismRag__Plugins__Load__Enabled__29: connector.rss
+      PrismRag__Plugins__Load__Enabled__30: connector.rest
+      PrismRag__Plugins__Load__Enabled__31: connector.sharepoint
+      PrismRag__Plugins__Load__Enabled__32: connector.onedrive
+      PrismRag__Plugins__Load__Enabled__33: connector.google-drive
+      PrismRag__Plugins__Load__Enabled__34: connector.confluence
+      PrismRag__Plugins__Load__Enabled__35: connector.notion
+      PrismRag__Plugins__Load__Enabled__36: connector.github
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres

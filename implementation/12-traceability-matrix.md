@@ -61,7 +61,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-DS-011, 012 | 5.11, 5.9 | `MetadataFieldCatalogTests`, `DocumentMetadataTests`, `MetadataEnricherTests` |
 | FR-DS-013 | Unscheduled | — |
 | FR-DS-014 | 3.10, 3.13 | `IngestionLogTests`, `IngestionLogPageTests` |
-| FR-DS-015 | 8.2 | `SyncSchedulerTests` |
+| FR-DS-015 | 8.2 | `SyncSchedulerTests`, `DataSourceEndpointsTests` (a dataset's links from its side) |
 | FR-FILE-001, 003…007 | 5.12 | `FileManagerTests`, `PreviewTests`, `FileBrowserPageTests` |
 | FR-FILE-002 | 3.2 | `UploadDocumentsTests`, `StreamingUploadMemoryTests`, `ResumableUploadTests` |
 | FR-FILE-008 | 9.10 | `ContentScannerTests` |
@@ -171,8 +171,9 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | Requirement | WP | Proving tests |
 |---|---|---|
 | FR-CON-001, 002, 004, 006, 009 | 8.1 | `SyncJobHandlerTests`, `OAuthFlowServiceTests`, `FingerprintComparerTests`, `DataSourceEndpointsTests`, `DataSourceTests`, `LinkTests`, `ConnectorHttpTests`, `ConnectorKitSelfTests` (`TCK-CONNECTOR`) |
-| FR-CON-003, 005, 007, 008 | 8.2 | `SyncSchedulerTests`, `PruneJobHandlerTests`, `SyncLogTests`, `SyncIntegrationTests` |
-| FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` |
+| FR-CON-003, 005, 007, 008 | 8.2 | `SyncSchedulerTests`, `PruneJobHandlerTests`, `RebuildTests`, `SyncLogTests`, `SyncIntegrationTests` |
+| FR-CON-001…003, 007 (screens and CLI); journey J5 | 8.5 | `DataSourceDetailPageTests` (`DataSourcePages.test.tsx`), `DatasetDataSourcesSection.test.tsx`, `SourceCommandsTests`, `JourneyJ5Tests` |
+| FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` (8.3: `S3CompatibleConformance`, `AzureBlobConformance`, `GoogleCloudStorageConformance`, `WebDavConformance`, `SitemapConformance`, `RssConformance`, `RestApiConformance`), `StorageConnectorTests`, `SitemapConnectorTests`, `RssConnectorTests`, `RestApiConnectorTests`; 8.4: `OneDriveConformance`, `GoogleDriveConformance`, `ConfluenceConformance`, `NotionConformance`, `GitHubConformance`, the five `…MappingTests` |
 | FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `PermissionSyncTests` |
 | FR-CH-001, 003…007 | 8.6 | `ChannelInboxTests`, `ChannelDispatcherTests`, `ChannelRuntimeServiceTests`, `ChannelWebhookEndpointTests` |
 | FR-CH-002 | 8.7 | `<Channel>Conformance` |

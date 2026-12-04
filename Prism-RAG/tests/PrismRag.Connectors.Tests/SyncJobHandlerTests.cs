@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Connectors.Application;
@@ -146,28 +147,6 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
     }
 
     [Fact]
-    public async Task A_rebuild__fetches_everything_again_into_the_same_documents()
-    {
-        using var owner = await host.OwnerAsync();
-        var prefix = ConnectorsApiHost.Prefix();
-        host.Add(prefix, 3);
-        var dataset = await ConnectorsApiHost.DatasetAsync(owner);
-        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix });
-        var link = await ConnectorsApiHost.LinkAsync(owner, source, dataset);
-        await ConnectorsApiHost.RunsAsync(owner, source, link, 1);
-        var before = await ConnectorsApiHost.DocumentsAsync(owner, dataset);
-
-        var (requested, receipt) = await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/data-sources/{source}/links/{link}:rebuild");
-        var rebuilt = (await ConnectorsApiHost.RunsAsync(owner, source, link, 2))[0];
-        var after = await ConnectorsApiHost.DocumentsAsync(owner, dataset);
-
-        requested.Should().Be(HttpStatusCode.Accepted);
-        receipt.GetProperty("kind").GetString().Should().Be("rebuild");
-        (rebuilt.GetProperty("kind").GetString(), Counter("updated")(rebuilt), Counter("added")(rebuilt)).Should().Be(("rebuild", 3, 0));
-        after.Select(document => document.GetProperty("id").GetString()).Should().BeEquivalentTo(before.Select(document => document.GetProperty("id").GetString()));
-    }
-
-    [Fact]
     public async Task A_source_that_asks_to_wait__pauses_the_run__which_goes_on_after_the_wait()
     {
         using var owner = await host.OwnerAsync();
@@ -267,6 +246,52 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
         var abandoned = runs.EnumerateArray().Single(run => run.GetProperty("id").GetString() == left.ToString());
         (abandoned.GetProperty("status").GetString(), abandoned.GetProperty("error").GetString()).Should().Be(("failed", "The worker that ran it stopped; the next attempt went on from its checkpoint."));
         (runs[0].GetProperty("status").GetString(), Counter("added")(runs[0])).Should().Be(("succeeded", 1));
+    }
+
+    [Fact]
+    public async Task A_link_changed_by_its_owner_and_its_job_at_once__keeps_both_changes__unless_conflicts_are_detected()
+    {
+        using var owner = await host.OwnerAsync();
+        var prefix = ConnectorsApiHost.Prefix();
+        host.Add(prefix, 1);
+        var dataset = await ConnectorsApiHost.DatasetAsync(owner);
+        var source = await ConnectorsApiHost.DataSourceAsync(owner, new { prefix });
+        var link = Guid.Parse(await ConnectorsApiHost.LinkAsync(owner, source, dataset));
+        await ConnectorsApiHost.RunsAsync(owner, source, link.ToString(), 1);
+        var conflicted = false;
+
+        await host.InTeamAsync(async first =>
+        {
+            await using var second = host.Host.App.Services.CreateAsyncScope();
+            var job = first.GetRequiredService<ConnectorsDbContext>();
+            var user = second.ServiceProvider.GetRequiredService<ConnectorsDbContext>();
+            var ofJob = await job.Links.SingleAsync(candidate => candidate.Id == link, TestContext.Current.CancellationToken);
+            var ofUser = await user.Links.SingleAsync(candidate => candidate.Id == link, TestContext.Current.CancellationToken);
+            ofJob.Cursor = "cursor-of-the-job";
+            ofUser.Schedule = "2h";
+            await user.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await job.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            await using var third = host.Host.App.Services.CreateAsyncScope();
+            var scheduler = third.ServiceProvider.GetRequiredService<ConnectorsDbContext>();
+            scheduler.DetectConflicts = true;
+            var stale = await scheduler.Links.SingleAsync(candidate => candidate.Id == link, TestContext.Current.CancellationToken);
+            ofUser.Schedule = "3h";
+            await user.SaveChangesAsync(TestContext.Current.CancellationToken);
+            stale.NextSyncAt = TimeProvider.System.GetUtcNow();
+            try
+            {
+                await scheduler.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                conflicted = true;
+            }
+        });
+
+        var (cursor, schedule) = ((string?)await host.ScalarAsync($"SELECT cursor FROM data_source_links WHERE id = '{link}'"), (string?)await host.ScalarAsync($"SELECT schedule FROM data_source_links WHERE id = '{link}'"));
+        (cursor, schedule).Should().Be(("cursor-of-the-job", "3h"));
+        conflicted.Should().BeTrue("the scheduler leaves a link changed since it looked to whoever came first");
     }
 
     // Runs the sync job of a link, as a worker of the connectors queue would.

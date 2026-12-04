@@ -112,7 +112,7 @@ internal sealed partial class SyncJobHandler(
 
         ArgumentNullException.ThrowIfNull(jobContext);
         var jobId = jobContext.Envelope.JobId;
-        if (await OpenAsync(link, job.Kind, jobId, cancellationToken).ConfigureAwait(false) is not { } run)
+        if (await SyncRuns.OpenAsync(context, clock, link, job.Kind, jobId, cancellationToken).ConfigureAwait(false) is not { } run)
         {
             // Another run of the link is running: it brings the changes in.
             LogAlreadyRunning(logger, link.Id);
@@ -132,11 +132,7 @@ internal sealed partial class SyncJobHandler(
             }
 
             // A fault the run did not expect ends it as failed, so that it does not keep the link from syncing; the job retries.
-            context.ChangeTracker.Clear();
-            var message = failure.Message is { Length: > 2000 } longMessage ? longMessage[..2000] : failure.Message;
-            await context.SyncRuns.Where(candidate => candidate.Id == run.Id).ExecuteUpdateAsync(
-                set => set.SetProperty(candidate => candidate.Status, SyncRunStatuses.Failed).SetProperty(candidate => candidate.Error, message).SetProperty(candidate => candidate.FinishedAt, clock.GetUtcNow()),
-                CancellationToken.None).ConfigureAwait(false);
+            await SyncRuns.FailAsync(context, clock, run.Id, failure.Message, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
     }
@@ -145,39 +141,6 @@ internal sealed partial class SyncJobHandler(
     {
         context.ChangeTracker.Clear();
         return await context.Links.AnyAsync(link => link.Id == id, CancellationToken.None).ConfigureAwait(false);
-    }
-
-    // The run of the job, under the store's rule of one running run per link. A run that an earlier attempt of the same
-    // job left running, because its worker stopped, is ended and a new one goes on from the link's checkpoint; a run of
-    // another job keeps this one from starting, and null is returned.
-    private async Task<SyncRun?> OpenAsync(Link link, string kind, string jobId, CancellationToken cancellationToken)
-    {
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            var run = new SyncRun { Id = IdFactory.System.NewGuid(), WorkspaceId = link.WorkspaceId, LinkId = link.Id, Kind = kind, JobId = jobId, StartedAt = clock.GetUtcNow(), Checkpoint = link.Cursor };
-            context.SyncRuns.Add(run);
-            try
-            {
-                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return run;
-            }
-            catch (DbUpdateException)
-            {
-                context.SyncRuns.Remove(run);
-                var abandoned = await context.SyncRuns.Where(candidate => candidate.LinkId == link.Id && candidate.Status == SyncRunStatuses.Running && candidate.JobId == jobId)
-                    .ExecuteUpdateAsync(
-                        set => set.SetProperty(candidate => candidate.Status, SyncRunStatuses.Failed)
-                            .SetProperty(candidate => candidate.Error, "The worker that ran it stopped; the next attempt went on from its checkpoint.")
-                            .SetProperty(candidate => candidate.FinishedAt, clock.GetUtcNow()),
-                        cancellationToken).ConfigureAwait(false);
-                if (abandoned == 0)
-                {
-                    return null;
-                }
-            }
-        }
-
-        return null;
     }
 
     private async Task<JobOutcome> RunAsync(SyncJob job, IDataSourceConnector connector, DataSource source, Link link, SyncRun run, CancellationToken cancellationToken)
@@ -202,7 +165,8 @@ internal sealed partial class SyncJobHandler(
                         await ProcessAsync(connector, config, link, item, counters, cancellationToken).ConfigureAwait(false);
                     }
 
-                    link.Cursor = batch.Checkpoint ?? link.Cursor;
+                    // A connector without a cursor gives no checkpoint with its last batch: the next sync lists from the start.
+                    link.Cursor = batch.Checkpoint;
                     run.Checkpoint = link.Cursor;
                     run.Counters = counters.ToDto();
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -214,7 +178,7 @@ internal sealed partial class SyncJobHandler(
             {
                 // The source asked to wait: the run goes on from its checkpoint then, without using a retry.
                 SyncJob.Schedule(jobs, context, link, job.Kind, IdFactory.System, throttled.RetryAfter ?? ConnectorHttp.DefaultRetryAfter, sequel: true);
-                return await FinishAsync(run, link, counters, SyncRunStatuses.Throttled, $"The source asked to wait {throttled.RetryAfter ?? ConnectorHttp.DefaultRetryAfter}.", cancellationToken, reschedule: false).ConfigureAwait(false);
+                return await FinishAsync(run, link, counters, SyncRunStatuses.Throttled, $"The source asked to wait {throttled.RetryAfter ?? ConnectorHttp.DefaultRetryAfter}.", cancellationToken).ConfigureAwait(false);
             }
             catch (AuthenticationPortException) when (!renewed && fresh.Value.AuthMethod == "oauth")
             {
@@ -233,7 +197,7 @@ internal sealed partial class SyncJobHandler(
             }
             catch (TransientPortException failure)
             {
-                await FinishAsync(run, link, counters, SyncRunStatuses.Failed, failure.Message, cancellationToken, reschedule: false).ConfigureAwait(false);
+                await FinishAsync(run, link, counters, SyncRunStatuses.Failed, failure.Message, cancellationToken).ConfigureAwait(false);
                 return JobOutcome.Retry(failure.Message);
             }
             catch (PortException failure)
@@ -343,7 +307,7 @@ internal sealed partial class SyncJobHandler(
         }
     }
 
-    private async Task<JobOutcome> FinishAsync(SyncRun run, Link link, Counters counters, string status, string? error, CancellationToken cancellationToken, bool reschedule = true)
+    private async Task<JobOutcome> FinishAsync(SyncRun run, Link link, Counters counters, string status, string? error, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         run.Status = status;
@@ -353,11 +317,6 @@ internal sealed partial class SyncJobHandler(
         if (status == SyncRunStatuses.Succeeded)
         {
             link.LastSyncAt = now;
-        }
-
-        if (reschedule && SyncSchedule.Parse(link.Schedule, link.TimeZone) is { IsSuccess: true } schedule)
-        {
-            link.NextSyncAt = schedule.Value.Next(now);
         }
 
         await context.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);

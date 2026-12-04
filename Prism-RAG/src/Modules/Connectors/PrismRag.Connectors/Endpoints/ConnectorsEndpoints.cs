@@ -7,6 +7,7 @@ using PrismRag.Connectors.Domain;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Connectors.Endpoints;
 
@@ -86,9 +87,33 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
                 .RequirePermission(Permission.ManageIntegrations).Audited($"data_source.link_{action}", "data_source");
         }
 
-        sources.MapGet("/{dataSourceId:guid}/links/{linkId:guid}/runs", async (Guid dataSourceId, Guid linkId, DataSources dataSources, HttpContext context) =>
-                (await dataSources.RunsAsync(dataSourceId, linkId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+        foreach (var (action, confirmed) in new[] { ("prune", false), ("confirm-prune", true) })
+        {
+            sources.MapPost($"/{{dataSourceId:guid}}/links/{{linkId:guid}}:{action}", async (Guid dataSourceId, Guid linkId, DataSources dataSources, HttpContext context) =>
+                    (await dataSources.PruneAsync(dataSourceId, linkId, confirmed, context.RequestAborted).ConfigureAwait(false))
+                        .Match(requested => Results.Accepted(value: requested), error => error.ToProblem()))
+                .WithName(confirmed ? "ConfirmDataSourceLinkPrune" : "PruneDataSourceLink").Produces<SyncRequestedResponse>(StatusCodes.Status202Accepted)
+                .RequirePermission(Permission.ManageIntegrations).Audited($"data_source.link_{action.Replace('-', '_')}", "data_source");
+        }
+
+        sources.MapGet("/{dataSourceId:guid}/links/{linkId:guid}/runs", async (Guid dataSourceId, Guid linkId, SyncLogQueries log, HttpContext context) =>
+                (await log.ForLinkAsync(dataSourceId, linkId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
             .WithName("ListDataSourceLinkRuns").Produces<IReadOnlyList<SyncRunDto>>().RequirePermission(Permission.ManageIntegrations);
+        sources.MapGet("/{dataSourceId:guid}/runs", async (Guid dataSourceId, SyncLogQueries log, HttpContext context) =>
+                (await log.ForDataSourceAsync(dataSourceId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("ListDataSourceRuns").Produces<IReadOnlyList<SyncRunDto>>().RequirePermission(Permission.ManageIntegrations);
+
+        // The links of a dataset, from the dataset's side (FR-DS-015).
+        var datasets = endpoints.MapApiGroup("datasets", "Connectors").Protected();
+        datasets.MapGet("/{datasetId}/data-sources", async (string datasetId, DataSources dataSources, HttpContext context) =>
+                DatasetId.TryParse(datasetId, out var dataset) ? Results.Ok(await dataSources.LinksOfDatasetAsync(dataset, context.RequestAborted).ConfigureAwait(false)) : DataSources.NotFoundDataset.ToProblem())
+            .WithName("ListDatasetDataSources").Produces<IReadOnlyList<LinkDto>>().RequirePermission(Permission.ManageIntegrations);
+        datasets.MapPost("/{datasetId}/data-sources", async (string datasetId, DatasetLinkRequest request, DataSources dataSources, HttpContext context) =>
+                !DatasetId.TryParse(datasetId, out var dataset) ? DataSources.NotFoundDataset.ToProblem()
+                : (await dataSources.CreateLinkAsync(request.DataSource, request.For(dataset), context.RequestAborted).ConfigureAwait(false))
+                    .Match(link => Results.Created(new Uri($"/api/v1/data-sources/{request.DataSource}/links/{link.Id}", UriKind.Relative), link), error => error.ToProblem()))
+            .WithName("CreateDatasetDataSourceLink").Produces<LinkDto>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.ManageIntegrations).Audited("data_source.link_create", "data_source");
 
         endpoints.MapApiGroup("oauth", "Connectors")
             .MapGet("/callback/{connector}", async (string connector, string? code, string? state, string? error, OAuthFlowService oauth, HttpContext context) =>

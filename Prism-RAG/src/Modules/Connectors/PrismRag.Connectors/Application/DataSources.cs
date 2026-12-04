@@ -128,6 +128,8 @@ internal sealed class DataSources(
 
     public static readonly Error LinkNotFound = Error.NotFound(ConnectorErrors.LinkNotFound, "The link does not exist on the data source.");
 
+    public static readonly Error NotFoundDataset = Error.NotFound(ConnectorErrors.LinkInvalid, "The dataset does not exist in the workspace.");
+
     public async Task<IReadOnlyList<DataSourceDto>> ListAsync(CancellationToken cancellationToken) =>
         [.. (await context.DataSources.AsNoTracking().OrderBy(source => source.Name).ThenBy(source => source.Id).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false)).Select(source => source.ToDto())];
 
@@ -377,15 +379,34 @@ internal sealed class DataSources(
         return new SyncRequestedResponse(linkId, kind, queued);
     }
 
-    public async Task<Result<IReadOnlyList<SyncRunDto>>> RunsAsync(Guid id, Guid linkId, CancellationToken cancellationToken)
+    /// <summary>Asks for a prune of a link, or confirms one that waits because it would remove many items.</summary>
+    public async Task<Result<SyncRequestedResponse>> PruneAsync(Guid id, Guid linkId, bool confirmed, CancellationToken cancellationToken)
     {
-        if (!await context.Links.AnyAsync(link => link.Id == linkId && link.DataSourceId == id, cancellationToken).ConfigureAwait(false))
+        if (await context.Links.FirstOrDefaultAsync(link => link.Id == linkId && link.DataSourceId == id, cancellationToken).ConfigureAwait(false) is not { } link)
         {
             return LinkNotFound;
         }
 
-        var runs = await context.SyncRuns.AsNoTracking().Where(run => run.LinkId == linkId).OrderByDescending(run => run.StartedAt).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return runs.Select(run => run.ToDto()).ToList();
+        if (confirmed && link.Status != LinkStatuses.AwaitingConfirmation)
+        {
+            return new ValidationError([new("link", "No prune of the link waits for confirmation.")], ConnectorErrors.LinkInvalid);
+        }
+
+        PruneJob.Schedule(jobs, context, link, confirmed, IdFactory.System);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new SyncRequestedResponse(linkId, SyncRunKinds.Prune, true);
+    }
+
+    /// <summary>The links of a dataset, with the names of their data sources, as the dataset's settings show them.</summary>
+    public async Task<IReadOnlyList<LinkDto>> LinksOfDatasetAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        var links = await context.Links.AsNoTracking().Where(link => link.DatasetId == dataset).OrderBy(link => link.CreatedAt).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var sources = links.Select(link => link.DataSourceId).Distinct().ToList();
+        var names = await context.DataSources.AsNoTracking().Where(source => sources.Contains(source.Id)).ToDictionaryAsync(source => source.Id, source => source.Name, cancellationToken).ConfigureAwait(false);
+        var ids = links.Select(link => link.Id).ToList();
+        var items = await context.SourceItems.AsNoTracking().Where(item => ids.Contains(item.LinkId)).GroupBy(item => item.LinkId)
+            .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(entry => entry.Key, entry => entry.Count, cancellationToken).ConfigureAwait(false);
+        return [.. links.Select(link => link.ToDto(items.GetValueOrDefault(link.Id)) with { DataSourceName = names.GetValueOrDefault(link.DataSourceId) })];
     }
 
     private static ValidationError Unknown(string? connector) => new([new("connectorId", $"No enabled connector is '{connector}'.")], ConnectorErrors.ConnectorUnknown);
