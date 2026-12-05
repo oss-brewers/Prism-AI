@@ -40,6 +40,10 @@ public sealed class NodesPlugin() : PrismRagPluginBase(PluginId, "Agent canvas n
             .AddNodeFactory<IterationNodeFactory>()
             .AddNodeFactory<ParallelNodeFactory>()
             .AddNodeFactory<ToolNodeFactory>()
+            .AddNodeFactory<DataOperationsNodeFactory>()
+            .AddNodeFactory<ListOperationsNodeFactory>()
+            .AddNodeFactory<DocumentGeneratorNodeFactory>()
+            .AddNodeFactory<MultiAgentNodeFactory>()
             .AddToolProvider<BuiltInToolProvider>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, LoopContainerCompiler>());
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IContainerNodeCompiler, IterationContainerCompiler>());

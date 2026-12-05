@@ -21,11 +21,11 @@ namespace PrismRag.Agents.Application;
 internal sealed record StartedRun(RunId Run, Guid Session, IAsyncEnumerable<RunEvent> Events);
 
 /// <summary>
-/// Who starts a run that no member starts (WP-6.11): a webhook's call or an embed's visitor. The run is the agent owner's,
+/// Who starts a run that no member starts (WP-6.11): a webhook's call, an embed's visitor or a schedule (WP-8.10). The run is the agent owner's,
 /// in a session kept apart by <paramref name="ExternalUser"/>, of the published version only.
 /// </summary>
 /// <param name="User">The user the run is recorded under: the agent's owner.</param>
-/// <param name="ExternalUser">Whose session it is: <c>webhook:{id}</c> or <c>embed:{token}</c>.</param>
+/// <param name="ExternalUser">Whose session it is: <c>webhook:{id}</c>, <c>embed:{token}</c> or <c>schedule:{id}</c>.</param>
 /// <param name="Trigger">The trigger the run records.</param>
 internal sealed record RunActor(UserId User, string ExternalUser, string Trigger);
 
@@ -41,6 +41,8 @@ internal static class RunTriggers
     public const string Webhook = "webhook";
 
     public const string Embed = "embed";
+
+    public const string Schedule = "schedule";
 
     public static string ModeOf(string? trigger) => trigger switch
     {
@@ -106,7 +108,7 @@ internal sealed class AgentRuns(
 
         if (actor is not null && request.Mode is { Length: > 0 } and not "published")
         {
-            return new ValidationError("mode", "A webhook or an embed runs the published version only.");
+            return new ValidationError("mode", "A webhook, an embed or a schedule runs the published version only.");
         }
 
         var external = actor?.ExternalUser;

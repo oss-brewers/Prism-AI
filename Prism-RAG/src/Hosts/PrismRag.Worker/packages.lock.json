@@ -397,6 +397,7 @@
       "prismrag.agents": {
         "type": "Project",
         "dependencies": {
+          "Cronos": "[0.11.1, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",
@@ -712,6 +713,8 @@
       "prismrag.plugins.nodes": {
         "type": "Project",
         "dependencies": {
+          "DocumentFormat.OpenXml": "[3.5.1, )",
+          "Markdig": "[1.6.0, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
@@ -892,6 +895,14 @@
       "prismrag.plugins.tools.scholar": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.tools.sql": {
+        "type": "Project",
+        "dependencies": {
+          "MySqlConnector": "[3.0.0, )",
+          "Npgsql": "[10.0.4, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
@@ -1306,6 +1317,12 @@
         "dependencies": {
           "ModelContextProtocol.Core": "[2.4.0]"
         }
+      },
+      "MySqlConnector": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.0, )",
+        "resolved": "3.0.0",
+        "contentHash": "ioYpdWl4xa9iVNsnWzIsYUuSr5MJ3KRZJ69QvzQdfDd1ax6s6GDXs65gCTt/eY/fzG4IiYxCgiu5urWUfk3AwQ=="
       },
       "Npgsql": {
         "type": "CentralTransitive",

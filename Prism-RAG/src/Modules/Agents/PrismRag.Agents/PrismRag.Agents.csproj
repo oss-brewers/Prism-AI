@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The cron expressions of agent schedules (WP-8.10), as the connectors read theirs. -->
+    <PackageReference Include="Cronos" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../PrismRag.Agents.Contracts/PrismRag.Agents.Contracts.csproj" />
     <ProjectReference Include="../../Retrieval/PrismRag.Retrieval.Contracts/PrismRag.Retrieval.Contracts.csproj" />
     <ProjectReference Include="../../Models/PrismRag.Models.Contracts/PrismRag.Models.Contracts.csproj" />

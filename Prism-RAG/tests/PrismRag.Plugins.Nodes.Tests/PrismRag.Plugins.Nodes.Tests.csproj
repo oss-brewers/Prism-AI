@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="PdfPig" />
     <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
     <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />

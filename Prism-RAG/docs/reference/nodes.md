@@ -150,6 +150,51 @@ And one value per item of `outputs`, by its name and type.
 | `timeoutSeconds` | integer | no |  |
 | `allowNetwork` | boolean | no |  |
 
+### Data operations (`data-operations`)
+
+Selects, removes, renames or sets the keys of objects, or keeps those that meet conditions.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `result` | object | The object or array after the operation. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `operation` | string | yes | Operation; one of `select`, `remove`, `rename`, `append`, `filter` |
+| `input` | any | yes | Object or array of objects |
+| `keys` | array | no | Keys |
+| `mapping` | object | no | New names, by key |
+| `values` | object | no | Values to set |
+| `conditions` | array | no | Conditions |
+| `logic` | string | no | How the conditions combine; one of `and`, `or` |
+
+### Document generator (`document-generator`)
+
+Writes content into a PDF, DOCX, XLSX, HTML, Markdown or text file, kept as an attachment.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `file` | object | The file: its name, media type, blob key and size. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `format` | string | yes | Format; one of `pdf`, `docx`, `xlsx`, `html`, `markdown`, `txt` |
+| `fileName` | string | no | File name, without its extension |
+| `content` | string | yes | Content, with references to variables |
+| `rows` | any | no | Rows of the sheet, for XLSX |
+
 ### HTTP request (`http-request`)
 
 Calls a web address and hands on its answer.
@@ -206,6 +251,34 @@ It is a container: its body is a graph of its own.
 | `maxConcurrency` | integer | no | At once |
 | `onItemFailure` | string | no | one of `fail`, `collect` |
 | `outputs` | array | no | Outputs |
+
+### List operations (`list-operations`)
+
+Filters, sorts, takes the first or last items of, or deduplicates a list.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `items` | array | The list after the operation. |
+| `count` | number | How many items it has. |
+| `first` | object | Its first item. |
+| `last` | object | Its last item. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `operation` | string | yes | Operation; one of `filter`, `sort`, `take`, `deduplicate` |
+| `items` | any | yes | List |
+| `conditions` | array | no | Conditions |
+| `logic` | string | no | How the conditions combine; one of `and`, `or` |
+| `key` | string | no | Field to sort or deduplicate by |
+| `order` | string | no | Order; one of `ascending`, `descending` |
+| `count` | integer | no | How many to take |
+| `from` | string | no | Take from; one of `first`, `last` |
 
 ### Loop (`loop`)
 
@@ -301,6 +374,30 @@ Answers with a text, which may hold references, and files.
 | `attachments` | array | no | Files |
 | `saveToMemory` | boolean | no | Save to memory |
 | `memories` | array | no | Memories; names a memory |
+
+### Multi-agent (`multi-agent`)
+
+Runs published agents in sequence, all at once, or hands the question to the one best suited.
+
+**Ports:** `default` (message)
+
+**Writes:**
+
+| Value | Type | Holds |
+|---|---|---|
+| `text` | string | The answer: the last agent's, every agent's, or the chosen agent's. |
+| `answers` | array | Each agent's answer, in order. |
+| `chosen` | string | The agent a hand-off chose. |
+
+**Settings:**
+
+| Setting | Type | Required | What it is |
+|---|---|---|---|
+| `mode` | string | yes | Arrangement; one of `sequential`, `concurrent`, `handoff` |
+| `agents` | array | yes | Agents; names a agent |
+| `question` | string | no | Question; default `"{{sys.query}}"` |
+| `history` | string | no | Conversation so far, handed over with the question |
+| `model` | string | no | Model that chooses the agent, for a hand-off |
 
 ### Parallel (`parallel`)
 

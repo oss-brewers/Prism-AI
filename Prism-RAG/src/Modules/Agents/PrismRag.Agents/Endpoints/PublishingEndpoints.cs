@@ -46,6 +46,23 @@ internal sealed class PublishingEndpointModule : IEndpointModule
                 (await webhooks.CallsAsync(Agent(agentId), webhookId, limit ?? 100, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
             .WithName("ListAgentWebhookCalls").Produces<IReadOnlyList<WebhookCallDto>>().RequirePermission(Permission.Edit, write, Kind);
 
+        // Schedules (FR-AGT-052): whoever may edit the agent manages them; the scheduler role runs them.
+        agents.MapGet("/schedules", async (string agentId, AgentSchedules schedules, HttpContext context) => Results.Ok(await schedules.ListAsync(Agent(agentId), context.RequestAborted).ConfigureAwait(false)))
+            .WithName("ListAgentSchedules").Produces<IReadOnlyList<AgentScheduleDto>>().RequirePermission(Permission.Edit, write, Kind);
+        agents.MapPost("/schedules", async (string agentId, AgentScheduleRequest request, AgentSchedules schedules, HttpContext context) =>
+                (await schedules.CreateAsync(Agent(agentId), request, context.RequestAborted).ConfigureAwait(false))
+                    .Match(made => Results.Created(new Uri($"/api/v1/agents/{agentId}/schedules/{made.Id}", UriKind.Relative), made), error => error.ToProblem()))
+            .WithName("CreateAgentSchedule").Produces<AgentScheduleDto>(StatusCodes.Status201Created).RequirePermission(Permission.Edit, write, Kind).Audited("agent_schedule.create", "agent_schedule");
+        agents.MapGet("/schedules/{scheduleId:guid}", async (string agentId, Guid scheduleId, AgentSchedules schedules, HttpContext context) =>
+                (await schedules.GetAsync(Agent(agentId), scheduleId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("GetAgentSchedule").Produces<AgentScheduleDto>().RequirePermission(Permission.Edit, write, Kind);
+        agents.MapPut("/schedules/{scheduleId:guid}", async (string agentId, Guid scheduleId, AgentScheduleRequest request, AgentSchedules schedules, HttpContext context) =>
+                (await schedules.UpdateAsync(Agent(agentId), scheduleId, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("UpdateAgentSchedule").Produces<AgentScheduleDto>().RequirePermission(Permission.Edit, write, Kind).Audited("agent_schedule.update", "agent_schedule", "scheduleId");
+        agents.MapDelete("/schedules/{scheduleId:guid}", async (string agentId, Guid scheduleId, AgentSchedules schedules, HttpContext context) =>
+                (await schedules.DeleteAsync(Agent(agentId), scheduleId, context.RequestAborted).ConfigureAwait(false)).Match(() => Results.NoContent(), error => error.ToProblem()))
+            .WithName("DeleteAgentSchedule").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Edit, write, Kind).Audited("agent_schedule.delete", "agent_schedule", "scheduleId");
+
         agents.MapGet("/publishing", async (string agentId, Publishing publishing, HttpContext context) => (await publishing.GetAsync(Agent(agentId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
             .WithName("GetAgentPublishing").Produces<PublishSettingsDto>().RequirePermission(Permission.Read, AgentsEndpointModule.ReadScope, Kind);
         agents.MapPut("/publishing", async (string agentId, PublishSettingsDto settings, Publishing publishing, HttpContext context) =>

@@ -11,4 +11,9 @@
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.AI/PrismRag.AI.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
 </Project>

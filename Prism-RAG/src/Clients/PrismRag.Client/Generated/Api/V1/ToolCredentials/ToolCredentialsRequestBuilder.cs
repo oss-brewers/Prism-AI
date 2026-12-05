@@ -4,6 +4,7 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.ToolCredentials.Item;
+using PrismRag.Client.Generated.Api.V1.ToolCredentials.WithCredentialIdTest;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -139,6 +140,16 @@ namespace PrismRag.Client.Generated.Api.V1.ToolCredentials
             requestInfo.Headers.TryAdd("Accept", "application/json");
             requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
+        }
+        /// <summary>
+        /// Builds and executes requests for operations under \api\v1\tool-credentials\{credentialId}:test
+        /// </summary>
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Api.V1.ToolCredentials.WithCredentialIdTest.WithCredentialIdTestRequestBuilder"/></returns>
+        /// <param name="credentialId">The path parameter: credentialId</param>
+        public global::PrismRag.Client.Generated.Api.V1.ToolCredentials.WithCredentialIdTest.WithCredentialIdTestRequestBuilder WithCredentialIdTest(Guid? credentialId)
+        {
+            if(ReferenceEquals(credentialId, null)) throw new ArgumentNullException(nameof(credentialId));
+            return new global::PrismRag.Client.Generated.Api.V1.ToolCredentials.WithCredentialIdTest.WithCredentialIdTestRequestBuilder(PathParameters, RequestAdapter, credentialId);
         }
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.

@@ -231,7 +231,10 @@ describe('AssistantSettingsPanelTests', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Reset to the shipped instructions' }));
     expect(await screen.findByText('The shipped instructions are in use.')).toBeInTheDocument();
-    expect(reset).toHaveLength(1);
+    // The text can come from a refetch before the reset's request is recorded, so wait for the request itself.
+    await waitFor(() => {
+      expect(reset).toHaveLength(1);
+    });
 
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Effort of a question that names none' }),

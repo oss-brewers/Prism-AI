@@ -115,6 +115,7 @@ services:
       PrismRag__Plugins__Load__Enabled__41: channel.telegram
       PrismRag__Plugins__Load__Enabled__42: channel.telegram-polling
       PrismRag__Plugins__Load__Enabled__43: channel.whatsapp
+      PrismRag__Plugins__Load__Enabled__44: tools.sql
       PrismRag__Plugins__JobQueue__Provider: postgres
       PrismRag__Plugins__EventBus__Provider: postgres
       PrismRag__Plugins__Leases__Provider: postgres

@@ -405,7 +405,7 @@ An **agent** is a workflow drawn on a canvas: **nodes** connected by edges, shar
 | FR-AGT-019 | **Parallel** | Runs several branches concurrently and joins when all complete. | P2 |
 | FR-AGT-020 | **Code** | Runs Python or JavaScript in the sandbox (FR-TOOL-020) with declared inputs and outputs. | P1 |
 | FR-AGT-021 | **HTTP request** | Method, URL, headers, query, body with variables; timeout; retries; response parsing; protected against server-side request forgery. | P1 |
-| FR-AGT-022 | **Execute SQL** | Runs read-only SQL against a configured external database (PostgreSQL, MySQL, SQL Server, others by plugin); row and time limits; connection test. | P2 |
+| FR-AGT-022 | **Execute SQL** | Runs read-only SQL against a configured external database (PostgreSQL, MySQL, SQL Server, others by plugin); row and time limits; connection test. SQL Server waits for a driver under a permissive licence (WP-8.10). | P2 |
 | FR-AGT-023 | **Text processing** | Split by delimiter(s); merge by template. | P1 |
 | FR-AGT-024 | **Data operations** | Select, filter, rename, append, remove keys on objects and arrays. | P2 |
 | FR-AGT-025 | **List operations** | Filter, sort, take first/last N, deduplicate. | P2 |

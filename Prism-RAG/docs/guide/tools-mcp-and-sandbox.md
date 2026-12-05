@@ -20,7 +20,7 @@
 
 ## Built-in tools
 
-*Available — WP-6.8 (in review), unless noted.* Their names in an Agent node's settings: `search_datasets`, `web_search`, `web_fetch`, `send_email`, `execute_code`; the HTTP request and Code steps are nodes of their own (see the [node reference](../reference/nodes.md)).
+*Available — WP-6.8 (in review), unless noted.* Their names in an Agent node's settings: `search_datasets`, `web_search`, `web_fetch`, `send_email`, `execute_code`, `execute_sql`; the HTTP request and Code steps are nodes of their own (see the [node reference](../reference/nodes.md)).
 
 | Tool | What it does |
 |---|---|
@@ -29,7 +29,7 @@
 | Web page fetch / extract | Fetches a page and extracts its main content |
 | Wikipedia, arXiv, PubMed, GitHub search | Public research sources |
 | HTTP request | Method, URL, headers, query and body templates, timeout, retries, response parsing, size cap |
-| Execute SQL | Read-only SQL against a configured external database (WP-8.10, R4) |
+| Execute SQL | `execute_sql` (plugin `tools.sql`, WP-8.10): one query (`SELECT`, or `WITH` … `SELECT`) against the database of a credential of kind `database`, whose value is `{"provider": "postgresql" or "mysql", "connectionString": "…"}`. Anything that writes is refused before it runs, and the query runs in a read-only transaction that is rolled back, which stops a write a function hides; `maxRows` (at most 1,000, 100 by default) and `timeoutSeconds` (at most 60, 15 by default) are its settings. The answer holds the columns, the rows, whether they were cut, and a Markdown table; never the connection string. Give the database a user that may only read |
 | Code execution | Runs code in the [sandbox](#code-sandbox) |
 | Email send (SMTP) | Marked as having side effects and requiring approval by default |
 | Current time, calculator | Trivial built-ins |
@@ -127,6 +127,7 @@ The calculation tool of agentic retrieval uses a separate in-process interpreter
 |---|---|---|
 | `/catalog/tools` | The tool catalogue with JSON Schemas for forms | WP-6.3 |
 | `/tool-credentials` | Named tool credentials | WP-6.8 |
+| `/tool-credentials/{id}:test` | Tests a credential with the plugin that knows its kind, such as a database connection | WP-8.10 |
 | `/mcp-servers` (CRUD), `…:test`, `…/tools`, `…:import`, `…:export` | MCP server registrations | WP-6.9 |
 | `/admin/sandbox` (providers, schema, configuration, `:test`) | Sandbox administration | WP-6.10 |
 

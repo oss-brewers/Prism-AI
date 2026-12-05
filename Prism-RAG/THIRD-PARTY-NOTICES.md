@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (229)
+### NuGet packages (231)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -171,9 +171,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
 | ModelContextProtocol | 2.4.0 | Apache-2.0 |
+| ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
+| MySqlConnector | 3.0.0 | MIT |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
@@ -615,7 +617,6 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Microsoft.Testing.Platform | 2.5.3 | MIT |
 | Microsoft.Testing.Platform.MSBuild | 2.5.2 | MIT |
 | Microsoft.Win32.Registry | 5.0.0 | MIT |
-| ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | Mono.Cecil | 0.11.6 | MIT |
 | Namotion.Reflection | 2.1.2 | MIT |
 | NetArchTest.eNhancedEdition | 1.4.5 | MIT |
@@ -637,6 +638,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | System.IO.Abstractions | 17.0.24 | MIT |
 | System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
+| Testcontainers.MySql | 4.17.0 | MIT |
 | TinyMapper.Signed | 4.0.0 | MIT |
 | WireMock.Net.Abstractions | 2.32.0 | MIT |
 | WireMock.Net.Minimal | 2.32.0 | Apache-2.0 |

@@ -9,6 +9,7 @@ using PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Publishing;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Runs;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Schedules;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Tags;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Versions;
@@ -56,6 +57,11 @@ namespace PrismRag.Client.Generated.Api.V1.Agents.Item
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Runs.RunsRequestBuilder Runs
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Runs.RunsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The schedules property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Schedules.SchedulesRequestBuilder Schedules
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Schedules.SchedulesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The sessions property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Sessions.SessionsRequestBuilder Sessions

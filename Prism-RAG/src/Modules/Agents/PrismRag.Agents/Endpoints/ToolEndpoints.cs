@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Agents;
 using PrismRag.Agents.Application;
 using PrismRag.Agents.Contracts;
 using PrismRag.Identity.Contracts;
@@ -22,6 +23,9 @@ internal sealed class ToolEndpointModule : IEndpointModule
             .RequirePermission(Permission.ManageIntegrations).Audited("tool_credential.update", "tool_credential", "credentialId");
         credentials.MapDelete("/{credentialId:guid}", DeleteAsync).WithName("DeleteToolCredential").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.ManageIntegrations).Audited("tool_credential.delete", "tool_credential", "credentialId");
+        credentials.MapPost("/{credentialId:guid}:test", async (Guid credentialId, ToolCredentials store, IEnumerable<IToolCredentialTester> testers, HttpContext context) =>
+                (await store.TestAsync(credentialId, testers, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
+            .WithName("TestToolCredential").Produces<ToolCredentialTestDto>().RequirePermission(Permission.ManageIntegrations);
 
         // The MCP servers (WP-6.9): any member lists them and their tools; registering, testing and changing them is an integration's.
         var mcp = endpoints.MapApiGroup("mcp-servers", "Agents").Protected();

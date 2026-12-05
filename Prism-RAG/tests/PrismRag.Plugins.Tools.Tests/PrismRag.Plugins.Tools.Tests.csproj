@@ -2,7 +2,7 @@
 
   <!--
     Tests of the tool plugins and the web search providers (WP-6.8): each provider against TCK-TOOL or TCK-WEBSEARCH
-    over scripted services (Conformance), the HTTP request node (Unit), the SSRF set and the prompt injection set
+    over scripted services (Conformance), the HTTP request node (Unit), the SQL tool against PostgreSQL and MySQL containers (Integration, WP-8.10), the SSRF set and the prompt injection set
     (Security), and the dataset search tool's citations through an Agent node (Component).
   -->
 
@@ -14,11 +14,14 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Retrieval/PrismRag.Plugins.Tools.Retrieval.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Http/PrismRag.Plugins.Tools.Http.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Web/PrismRag.Plugins.Tools.Web.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Scholar/PrismRag.Plugins.Tools.Scholar.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Email/PrismRag.Plugins.Tools.Email.csproj" />
+    <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/PrismRag.Plugins.Tools.Sql.csproj" />
     <ProjectReference Include="../../src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.SearXng/PrismRag.Plugins.WebSearch.SearXng.csproj" />
     <ProjectReference Include="../../src/Plugins/WebSearch/PrismRag.Plugins.WebSearch.Brave/PrismRag.Plugins.WebSearch.Brave.csproj" />
     <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />

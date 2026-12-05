@@ -95,6 +95,7 @@ public sealed class AgentsHost(PostgresFixture server) : IAsyncLifetime
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, WaitNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.AI.Runs.IRunQuota, QueryQuota>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAgentToolProvider, StubToolProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IToolCredentialTester, StubCredentialTester>());
     }
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
@@ -287,3 +288,14 @@ public sealed record RunStream(HttpStatusCode Status, string? MediaType, string 
 
 /// <summary>One server-sent event: its id, its type, and its data, a run event.</summary>
 public sealed record StreamedEvent(long Id, string Type, JsonElement Data);
+
+/// <summary>Tests credentials of the kind <c>stub-test</c>: <c>good</c> works; anything else fails, with a message that repeats it.</summary>
+internal sealed class StubCredentialTester : IToolCredentialTester
+{
+    public const string Kind = "stub-test";
+
+    string IToolCredentialTester.Kind => Kind;
+
+    public Task<ToolCredentialTestResult> TestAsync(string value, CancellationToken cancellationToken) =>
+        Task.FromResult(value == "good" ? new ToolCredentialTestResult(true, "Connected.") : new ToolCredentialTestResult(false, $"Refused {value}."));
+}

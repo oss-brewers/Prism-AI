@@ -14,6 +14,7 @@ internal static class NodesHarness
         new TextNodeFactory(), new VariableAssignerNodeFactory(), new VariableAggregatorNodeFactory(),
         new AgentNodeFactory(), new CategorizeNodeFactory(), new RetrievalNodeFactory(), new MemoryReadNodeFactory(), new MemoryWriteNodeFactory(),
         new LoopNodeFactory(), new IterationNodeFactory(), new ParallelNodeFactory(), new ToolNodeFactory(),
+        new DataOperationsNodeFactory(), new ListOperationsNodeFactory(), new DocumentGeneratorNodeFactory(), new MultiAgentNodeFactory(),
     ], [new LoopContainerCompiler(), new IterationContainerCompiler(), new ParallelContainerCompiler()]);
 
     public static string Canvas(object[] nodes, object[] edges, object? variables = null) =>

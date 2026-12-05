@@ -522,6 +522,12 @@ public interface IAgentToolProvider
     ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken ct);
 }
 
+public interface IToolCredentialTester            // optional, one per credential kind: POST /tool-credentials/{id}:test runs it with the stored value (WP-8.10)
+{
+    string Kind { get; }                          // such as database
+    Task<ToolCredentialTestResult> TestAsync(string value, CancellationToken ct);   // succeeded, and a message that never repeats the value
+}
+
 public interface IWorkflowNodeFactory
 {
     NodeDescriptor Descriptor { get; }           // type id, category (Agent | Ingestion | Shared), config schema, input/output ports (ConfiguredOutputs: ports a config array names), UI hints; a type has one factory, or one for agent canvases and one for pipelines

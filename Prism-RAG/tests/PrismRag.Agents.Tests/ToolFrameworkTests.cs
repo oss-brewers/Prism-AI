@@ -66,6 +66,29 @@ public sealed class ToolActivatorTests(AgentsHost fixture) : IClassFixture<Agent
     }
 
     [Fact]
+    public async Task A_credential__is_tested_by_the_tester_of_its_kind__without_its_value_in_the_answer()
+    {
+        using var owner = await fixture.OwnerAsync();
+        var suffix = $"{IdFactory.System.NewGuid():N}"[..10];
+        var (_, good, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, "api/v1/tool-credentials", new { name = $"good-{suffix}", kind = StubCredentialTester.Kind, value = "good" });
+        var (_, bad, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, "api/v1/tool-credentials", new { name = $"bad-{suffix}", kind = StubCredentialTester.Kind, value = "wrong-value-here" });
+        var (_, other, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, "api/v1/tool-credentials", new { name = $"other-{suffix}", kind = "api-key", value = "v" });
+
+        var (passed, passedBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/tool-credentials/{good.GetProperty("id").GetString()}:test");
+        var (failed, failedBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/tool-credentials/{bad.GetProperty("id").GetString()}:test");
+        var (untestable, untestableBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/tool-credentials/{other.GetProperty("id").GetString()}:test");
+        var (missing, _, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/tool-credentials/{IdFactory.System.NewGuid()}:test");
+        using var member = await fixture.MemberAsync("editor");
+        var (forbidden, _, _) = await AgentsHost.SendAsync(member, HttpMethod.Post, $"api/v1/tool-credentials/{good.GetProperty("id").GetString()}:test");
+
+        (passed, passedBody.GetProperty("succeeded").GetBoolean(), passedBody.GetProperty("message").GetString()).Should().Be((HttpStatusCode.OK, true, "Connected."));
+        (failed, failedBody.GetProperty("succeeded").GetBoolean()).Should().Be((HttpStatusCode.OK, false));
+        failedBody.GetProperty("message").GetString().Should().Be("Refused [credential].", "the value never comes back");
+        (untestable, untestableBody.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, AgentsErrors.ToolCredentialUntestable));
+        (missing, forbidden).Should().Be((HttpStatusCode.NotFound, HttpStatusCode.Forbidden));
+    }
+
+    [Fact]
     public async Task Credentials__are_revealed_only_into_the_tools_context__and_the_activation_is_the_runs()
     {
         using var owner = await fixture.OwnerAsync();

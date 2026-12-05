@@ -1165,3 +1165,82 @@ PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.get -> System.Collections.Gener
 PrismRag.Agents.Contracts.NodeCatalogItem.Inputs.init -> void
 PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.get -> bool
 PrismRag.Agents.Contracts.NodePortDto.AllowsMultiple.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto
+PrismRag.Agents.Contracts.ToolCredentialTestDto.<Clone>$() -> PrismRag.Agents.Contracts.ToolCredentialTestDto!
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Deconstruct(out bool Succeeded, out string! Message, out long DurationMs) -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.DurationMs.get -> long
+PrismRag.Agents.Contracts.ToolCredentialTestDto.DurationMs.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Equals(PrismRag.Agents.Contracts.ToolCredentialTestDto? other) -> bool
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Message.get -> string!
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Message.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Succeeded.get -> bool
+PrismRag.Agents.Contracts.ToolCredentialTestDto.Succeeded.init -> void
+PrismRag.Agents.Contracts.ToolCredentialTestDto.ToolCredentialTestDto(bool Succeeded, string! Message, long DurationMs) -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ToolCredentialUntestable = "tool_credential.untestable" -> string!
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.ToolCredentialTestDto.ToString() -> string!
+static PrismRag.Agents.Contracts.ToolCredentialTestDto.operator !=(PrismRag.Agents.Contracts.ToolCredentialTestDto? left, PrismRag.Agents.Contracts.ToolCredentialTestDto? right) -> bool
+static PrismRag.Agents.Contracts.ToolCredentialTestDto.operator ==(PrismRag.Agents.Contracts.ToolCredentialTestDto? left, PrismRag.Agents.Contracts.ToolCredentialTestDto? right) -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto
+PrismRag.Agents.Contracts.AgentScheduleDto.<Clone>$() -> PrismRag.Agents.Contracts.AgentScheduleDto!
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentId.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentId.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.AgentScheduleDto(System.Guid Id, string! AgentId, string! Cron, string! TimeZone, string! MissedRunPolicy, bool Enabled, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentScheduleDto.CreatedAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Cron.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.Cron.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Deconstruct(out System.Guid Id, out string! AgentId, out string! Cron, out string! TimeZone, out string! MissedRunPolicy, out bool Enabled, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Enabled.get -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto.Enabled.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Equals(PrismRag.Agents.Contracts.AgentScheduleDto? other) -> bool
+PrismRag.Agents.Contracts.AgentScheduleDto.Id.get -> System.Guid
+PrismRag.Agents.Contracts.AgentScheduleDto.Id.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.AgentScheduleDto.Inputs.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastError.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastError.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunId.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.LastRunId.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.MissedRunPolicy.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.MissedRunPolicy.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.NextRunAt.get -> System.DateTimeOffset?
+PrismRag.Agents.Contracts.AgentScheduleDto.NextRunAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.Query.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleDto.Query.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.TimeZone.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleDto.TimeZone.init -> void
+PrismRag.Agents.Contracts.AgentScheduleDto.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Agents.Contracts.AgentScheduleDto.UpdatedAt.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest
+PrismRag.Agents.Contracts.AgentScheduleRequest.<Clone>$() -> PrismRag.Agents.Contracts.AgentScheduleRequest!
+PrismRag.Agents.Contracts.AgentScheduleRequest.AgentScheduleRequest(string! Cron) -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Cron.get -> string!
+PrismRag.Agents.Contracts.AgentScheduleRequest.Cron.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Deconstruct(out string! Cron) -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Enabled.get -> bool?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Enabled.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Equals(PrismRag.Agents.Contracts.AgentScheduleRequest? other) -> bool
+PrismRag.Agents.Contracts.AgentScheduleRequest.Inputs.get -> System.Text.Json.JsonElement?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Inputs.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.MissedRunPolicy.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.MissedRunPolicy.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.Query.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.Query.init -> void
+PrismRag.Agents.Contracts.AgentScheduleRequest.TimeZone.get -> string?
+PrismRag.Agents.Contracts.AgentScheduleRequest.TimeZone.init -> void
+const PrismRag.Agents.Contracts.AgentsErrors.ScheduleInvalid = "agent_schedule.invalid" -> string!
+const PrismRag.Agents.Contracts.AgentsErrors.ScheduleNotFound = "agent_schedule.not_found" -> string!
+override PrismRag.Agents.Contracts.AgentScheduleDto.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentScheduleDto.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentScheduleDto.ToString() -> string!
+override PrismRag.Agents.Contracts.AgentScheduleRequest.Equals(object? obj) -> bool
+override PrismRag.Agents.Contracts.AgentScheduleRequest.GetHashCode() -> int
+override PrismRag.Agents.Contracts.AgentScheduleRequest.ToString() -> string!
+static PrismRag.Agents.Contracts.AgentScheduleDto.operator !=(PrismRag.Agents.Contracts.AgentScheduleDto? left, PrismRag.Agents.Contracts.AgentScheduleDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleDto.operator ==(PrismRag.Agents.Contracts.AgentScheduleDto? left, PrismRag.Agents.Contracts.AgentScheduleDto? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleRequest.operator !=(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool
+static PrismRag.Agents.Contracts.AgentScheduleRequest.operator ==(PrismRag.Agents.Contracts.AgentScheduleRequest? left, PrismRag.Agents.Contracts.AgentScheduleRequest? right) -> bool

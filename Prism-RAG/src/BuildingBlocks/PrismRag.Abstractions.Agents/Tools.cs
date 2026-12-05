@@ -85,6 +85,25 @@ public interface IAgentToolProvider
     ValueTask<IReadOnlyList<AITool>> CreateToolsAsync(ToolActivationContext context, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Tests a tool credential of one kind (FR-AGT-022): a database connection, for example, by connecting. A plugin
+/// registers one per kind it can test; <c>POST /tool-credentials/{id}:test</c> runs it with the stored value.
+/// </summary>
+public interface IToolCredentialTester
+{
+    /// <summary>The kind of credential it tests, such as <c>database</c>.</summary>
+    string Kind { get; }
+
+    /// <summary>Tests a value of the kind; the result never repeats the value.</summary>
+    Task<ToolCredentialTestResult> TestAsync(string value, CancellationToken cancellationToken);
+}
+
+/// <summary>How a credential's test went.</summary>
+/// <param name="Succeeded">True when the credential worked.</param>
+/// <param name="Message">What happened, without the credential.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record ToolCredentialTestResult(bool Succeeded, string Message);
+
 /// <summary>What the platform hands a context provider factory when an agent is built.</summary>
 public abstract class ContextProviderActivationContext
 {

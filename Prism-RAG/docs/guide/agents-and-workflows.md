@@ -82,13 +82,13 @@ The exact ports, outputs and settings of each type are in the [node reference](.
 | **Variable assigner** | Set, append, add, subtract or clear conversation or loop variables (FR-AGT-026) | R3 |
 | **Variable aggregator** | Merges the outputs of alternative branches into one variable (FR-AGT-027) | R3 |
 | **Tool** | Any registered [tool](tools-mcp-and-sandbox.md) as a step (FR-AGT-030) | R3 |
-| **Execute SQL** | Read-only SQL against a configured external database (PostgreSQL, MySQL, SQL Server, others by plugin), with row and time limits and a connection test (FR-AGT-022) | R4 |
-| **Data operations** | Select, filter, rename, append and remove keys on objects and arrays (FR-AGT-024) | R4 |
-| **List operations** | Filter, sort, take first or last N, deduplicate (FR-AGT-025) | R4 |
-| **Document generator** | PDF, DOCX, XLSX, HTML, Markdown or TXT from content and a template, as a downloadable attachment (FR-AGT-028) | R4 |
+| **Execute SQL** | The **Tool** node with the tool `execute_sql` (plugin `tools.sql`): one read-only query against the PostgreSQL or MySQL database of a `database` credential, with a row cap and a timeout; answers with the rows as JSON and as a Markdown table. A credential's connection is tested with `POST /api/v1/tool-credentials/{id}:test`. SQL Server is not shipped: its driver's native network library is not under a permissive licence (FR-AGT-022) | R4 (built, WP-8.10) |
+| **Data operations** (`data-operations`) | On an object or an array of objects: select, remove, rename, append (a field set from a template), filter by a condition (FR-AGT-024) | R4 (built, WP-8.10) |
+| **List operations** (`list-operations`) | Filter, sort by a field, take the first or last N, deduplicate by a field (FR-AGT-025) | R4 (built, WP-8.10) |
+| **Document generator** (`document-generator`) | PDF, DOCX, XLSX, HTML, Markdown or TXT from Markdown content written with variables, rows becoming a table in DOCX and a sheet in XLSX, and the PDF the text on plain A4 pages; in a run the file is the run's attachment, downloadable like any other (FR-AGT-028) | R4 (built, WP-8.10) |
 | **Memory read / write** | Search memories; save a message to memories (FR-AGT-029); see [Memory](memory.md) | R4 (built, WP-7.8) |
 
-**Multi-agent** (FR-AGT-055, R4): an Agent node can call sub-agents as tools, hand off control, or run agents in sequence or concurrently; a supervisor delegating to two workers is one of the patterns. Sub-agents nest at most 3 deep.
+**Multi-agent** (FR-AGT-055): an Agent node calls sub-agents as tools, which is the supervisor arrangement (WP-6.6). The **Multi-agent** node (`multi-agent`, WP-8.10) arranges published agents three more ways, each agent a child run of this one: *sequential*, each agent given the question and the answer before it, answering with the last; *concurrent*, every agent asked at once, answering with all their answers; and *hand-off*, a model choosing the one agent best suited by the agents' names and descriptions, which gets the question with the conversation so far. Sub-agents nest at most 3 deep.
 
 **Error handling per node** (FR-AGT-047): a retry count and delay, then *fail the run*, *continue with a default output*, or *go to the error branch*.
 
@@ -145,14 +145,14 @@ Exceeding a limit fails the run with a specific error; an infinite loop stops at
 
 ## Publishing and triggers
 
-*Available — WP-6.11, WP-6.12, WP-6.16 (in review); scheduled trigger WP-8.10 (R4), chat channels R4.*
+*Available — WP-6.11, WP-6.12, WP-6.16, the scheduled trigger WP-8.10 and the chat channels WP-8.6 and WP-8.7 (in review).*
 
 | Way in | Behaviour as designed |
 |---|---|
 | **Chat** in the web client | Conversational agents, with sessions |
 | **Public page and widget** (FR-AGT-053) | With an input form for the Begin fields, protected by an [embed token](workspaces-and-accounts.md#embed-tokens) for that agent |
 | **Webhook** (FR-AGT-051) | A per-agent URL `/api/v1/hooks/agents/{agentId}/{path}`, see below |
-| **Schedule** (FR-AGT-052, R4) | A Task-mode agent on a cron schedule with a time zone; starts within 60 seconds of the scheduled time |
+| **Schedule** (FR-AGT-052) | `/api/v1/agents/{agentId}/schedules`: five cron fields read in an IANA time zone (UTC when none is given), the run's query and Begin's fields, and what a run missed while no scheduler ran becomes, `skip` (the default) or `run_once`. A host with the `scheduler` role looks every 15 seconds and starts a run of the published version within the minute, recorded under the agent's owner as a webhook's run is; a run more than 2 minutes late was missed. Times the clocks skip run when they go forward, and times they repeat run once. `PrismRag:Agents:Schedules` sets the interval and the grace |
 | **OpenAI-compatible API** | `model: "agent/{id}"` (WP-6.12); see [APIs, SDKs and the CLI](apis-sdks-and-cli.md#openai-compatible-api) |
 | **Chat channels** | Teams, Slack, Discord and others (R4); see [Data sources and channels](data-sources-and-channels.md#chat-channels) |
 

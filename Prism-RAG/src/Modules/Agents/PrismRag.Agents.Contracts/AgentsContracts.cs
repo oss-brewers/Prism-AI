@@ -16,6 +16,9 @@ public static class AgentsErrors
     /// <summary>Another tool credential of the workspace has the name.</summary>
     public const string ToolCredentialNameTaken = "tool_credential.name_taken";
 
+    /// <summary>No installed plugin can test a tool credential of its kind.</summary>
+    public const string ToolCredentialUntestable = "tool_credential.untestable";
+
     /// <summary>A tool needs a credential its settings do not name, or name one of another kind.</summary>
     public const string ToolCredentialMissing = "tool.credential_missing";
 
@@ -30,6 +33,12 @@ public static class AgentsErrors
 
     /// <summary>Another MCP server of the workspace has the name.</summary>
     public const string McpServerNameTaken = "mcp_server.name_taken";
+
+    /// <summary>No such schedule of the agent.</summary>
+    public const string ScheduleNotFound = "agent_schedule.not_found";
+
+    /// <summary>A field of a schedule is wrong, such as its cron expression or time zone; <c>errors</c> names it.</summary>
+    public const string ScheduleInvalid = "agent_schedule.invalid";
 
     /// <summary>No such webhook of the agent.</summary>
     public const string WebhookNotFound = "webhook.not_found";
@@ -535,6 +544,12 @@ public sealed record UpdateToolCredentialRequest
     public string? Value { get; init; }
 }
 
+/// <summary>How the test of a tool credential went (FR-AGT-022): a database credential connects, for example.</summary>
+/// <param name="Succeeded">True when the credential worked.</param>
+/// <param name="Message">What happened; never the credential.</param>
+/// <param name="DurationMs">How long the test took.</param>
+public sealed record ToolCredentialTestDto(bool Succeeded, string Message, long DurationMs);
+
 /// <summary>The settings of one tool of an MCP server.</summary>
 /// <param name="TimeoutMs">How long a call may take; the operator's default when none is given.</param>
 /// <param name="RequireApproval">Whether a call waits for a person's approval.</param>
@@ -810,4 +825,54 @@ public interface IAgentCompletions
 
     /// <summary>Records a finished run's answer in its session, as the run routes do once a run rests.</summary>
     Task RecordAsync(RunId run, CancellationToken cancellationToken);
+}
+
+/// <summary>A schedule that runs an agent (FR-AGT-052), or a change to one.</summary>
+/// <param name="Cron">When it runs: a five-field cron expression, such as <c>0 9 * * 1-5</c>.</param>
+public sealed record AgentScheduleRequest(string Cron)
+{
+    /// <summary>The time zone the expression is read in, such as <c>Europe/London</c>; UTC when left out.</summary>
+    public string? TimeZone { get; init; }
+
+    /// <summary>The run's query.</summary>
+    public string? Query { get; init; }
+
+    /// <summary>The values of Begin's fields.</summary>
+    public System.Text.Json.JsonElement? Inputs { get; init; }
+
+    /// <summary>What a run missed while no scheduler ran becomes: <c>skip</c> (the default), or <c>run_once</c>.</summary>
+    public string? MissedRunPolicy { get; init; }
+
+    /// <summary>Whether it runs; on when left out.</summary>
+    public bool? Enabled { get; init; }
+}
+
+/// <summary>A schedule of an agent, its next run and how its last run went.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="AgentId">The agent.</param>
+/// <param name="Cron">When it runs.</param>
+/// <param name="TimeZone">The time zone it is read in.</param>
+/// <param name="MissedRunPolicy">What a missed run becomes.</param>
+/// <param name="Enabled">Whether it runs.</param>
+/// <param name="CreatedAt">When it was made.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+public sealed record AgentScheduleDto(Guid Id, string AgentId, string Cron, string TimeZone, string MissedRunPolicy, bool Enabled, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+{
+    /// <summary>The run's query.</summary>
+    public string? Query { get; init; }
+
+    /// <summary>The values of Begin's fields.</summary>
+    public System.Text.Json.JsonElement? Inputs { get; init; }
+
+    /// <summary>When it runs next, while it is enabled.</summary>
+    public DateTimeOffset? NextRunAt { get; init; }
+
+    /// <summary>When it last started a run.</summary>
+    public DateTimeOffset? LastRunAt { get; init; }
+
+    /// <summary>The run it last started.</summary>
+    public string? LastRunId { get; init; }
+
+    /// <summary>Why its last run did not start, or which run it skipped.</summary>
+    public string? LastError { get; init; }
 }

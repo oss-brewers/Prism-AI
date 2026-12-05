@@ -38,6 +38,8 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<AgentWebhook> Webhooks => Set<AgentWebhook>();
 
     public DbSet<WebhookCall> WebhookCalls => Set<WebhookCall>();
+
+    public DbSet<AgentSchedule> Schedules => Set<AgentSchedule>();
 }
 
 /// <summary>The agents, and the sessions, that are not deleted.</summary>
@@ -192,6 +194,27 @@ internal sealed class AgentWebhookConfiguration : IEntityTypeConfiguration<Agent
         builder.Property(webhook => webhook.ResponseMode).HasMaxLength(10);
         builder.HasIndex(webhook => new { webhook.AgentId, webhook.PathToken }).IsUnique();
         builder.HasOne<Agent>().WithMany().HasForeignKey(webhook => webhook.AgentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+[EntityConfigurationFor(typeof(AgentsDbContext))]
+internal sealed class AgentScheduleConfiguration : IEntityTypeConfiguration<AgentSchedule>
+{
+    public void Configure(EntityTypeBuilder<AgentSchedule> builder)
+    {
+        builder.ToTable("agent_schedules");
+        builder.HasKey(schedule => schedule.Id);
+        builder.Property(schedule => schedule.Id).ValueGeneratedNever();
+        builder.Property(schedule => schedule.Cron).HasMaxLength(100);
+        builder.Property(schedule => schedule.TimeZone).HasMaxLength(64);
+        builder.Property(schedule => schedule.Inputs).HasColumnType("jsonb");
+        builder.Property(schedule => schedule.MissedRunPolicy).HasMaxLength(10);
+        builder.Property(schedule => schedule.LastRunId).HasMaxLength(40);
+        builder.Property(schedule => schedule.LastError).HasMaxLength(2000);
+        builder.HasIndex(schedule => schedule.AgentId);
+        // The runner's look: the enabled schedules that are due, across workspaces.
+        builder.HasIndex(schedule => schedule.NextRunAt).HasFilter("enabled");
+        builder.HasOne<Agent>().WithMany().HasForeignKey(schedule => schedule.AgentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

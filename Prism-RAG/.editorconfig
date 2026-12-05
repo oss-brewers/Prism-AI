@@ -215,6 +215,10 @@ dotnet_diagnostic.CA2000.severity = none
 [{src/Plugins/Channels/PrismRag.Plugins.Channels/ChannelSupport.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Slack.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Discord.cs}]
 dotnet_diagnostic.CA2000.severity = none
 
+# CA2100: the SQL tool runs the query an agent gives it, by design; SqlExecutor admits one query that writes nothing, inside a read-only transaction that is rolled back.
+[src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/SqlTool.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 # CA2100: the statements of partition maintenance are the dialect's own, or built from table and partition names that SqlIdentifier has checked.
 [src/BuildingBlocks/PrismRag.Infrastructure/Persistence/Partitions.cs]
 dotnet_diagnostic.CA2100.severity = none

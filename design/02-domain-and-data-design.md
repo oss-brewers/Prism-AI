@@ -170,7 +170,7 @@ A message's references and feedback are kept as JSON on the message (WP-4.7): th
 | `workflow_checkpoints` ws | `run_id`, `checkpoint_id`, `parent_checkpoint_id`, `position`, `created_at`, `envelope` jsonb (format, framework version, definition hash, compressed flag, version, payload SHA-256), `payload` bytea | Section 4.8 |
 | `agent_webhooks` ws | `agent_id`, `path_token`, `methods`, `security` jsonb, `secret_ref`, `ip_allow_list`, `response_mode`, `schema` jsonb | |
 | `webhook_calls` ws (partitioned) | `webhook_id`, `at`, `source`, `outcome`, `run_id`, `latency_ms` | |
-| `agent_schedules` ws | `agent_id`, `cron`, `time_zone`, `inputs` jsonb, `next_run_at`, `enabled` | |
+| `agent_schedules` ws | `agent_id`, `cron`, `time_zone`, `query`, `inputs` jsonb, `missed_run_policy`, `enabled`, `next_run_at` (partial index on the enabled), `last_run_at`, `last_run_id`, `last_error`, `created_by` | The scheduler finds the due rows across workspaces under the lease `agents.schedules`, then works in each one's workspace (WP-8.10) |
 | `mcp_servers` ws | `name`, `transport`, `url`, `headers_secret_ref`, `settings` jsonb, `status` | |
 | `tool_credentials` ws | `name`, `kind`, `secret_ref` | |
 | `attachments` ws | `owner_kind` (`agent` until a run takes it, then `agent_session`), `owner_id`, `agent_id`, `created_by`, `blob_key`, `name`, `media_type`, `size_bytes`, `expires_at` | Run and conversation files; one no run took expires, one a session keeps goes with the session |

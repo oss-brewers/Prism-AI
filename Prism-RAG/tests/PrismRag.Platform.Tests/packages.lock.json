@@ -405,6 +405,7 @@
       "prismrag.agents": {
         "type": "Project",
         "dependencies": {
+          "Cronos": "[0.11.1, )",
           "PrismRag.AI": "[0.1.0, )",
           "PrismRag.Agents.Contracts": "[0.1.0, )",
           "PrismRag.Infrastructure": "[0.1.0, )",

@@ -407,3 +407,20 @@ PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.get -> bool
 PrismRag.Abstractions.Agents.ToolDescriptor.RequiresSandbox.init -> void
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.get -> string?
 PrismRag.Abstractions.Agents.NodeDescriptor.ConfiguredValues.init -> void
+PrismRag.Abstractions.Agents.IToolCredentialTester
+PrismRag.Abstractions.Agents.IToolCredentialTester.Kind.get -> string!
+PrismRag.Abstractions.Agents.IToolCredentialTester.TestAsync(string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Agents.ToolCredentialTestResult!>!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.<Clone>$() -> PrismRag.Abstractions.Agents.ToolCredentialTestResult!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Deconstruct(out bool Succeeded, out string! Message) -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Equals(PrismRag.Abstractions.Agents.ToolCredentialTestResult? other) -> bool
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Message.get -> string!
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Message.init -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Succeeded.get -> bool
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.Succeeded.init -> void
+PrismRag.Abstractions.Agents.ToolCredentialTestResult.ToolCredentialTestResult(bool Succeeded, string! Message) -> void
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.GetHashCode() -> int
+override PrismRag.Abstractions.Agents.ToolCredentialTestResult.ToString() -> string!
+static PrismRag.Abstractions.Agents.ToolCredentialTestResult.operator !=(PrismRag.Abstractions.Agents.ToolCredentialTestResult? left, PrismRag.Abstractions.Agents.ToolCredentialTestResult? right) -> bool
+static PrismRag.Abstractions.Agents.ToolCredentialTestResult.operator ==(PrismRag.Abstractions.Agents.ToolCredentialTestResult? left, PrismRag.Abstractions.Agents.ToolCredentialTestResult? right) -> bool

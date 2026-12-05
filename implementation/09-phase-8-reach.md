@@ -306,28 +306,32 @@ A platform's secrets are fields of its schema with the format `secret`. The Chan
 
 ### WP-8.10 — Additional nodes and scheduled trigger
 
-**Requirements:** FR-AGT-022, 024, 025, 028, 052 · **Size:** L
+**Requirements:** FR-AGT-022, 024, 025, 028, 052, 055 · **Size:** L
 
 **Code**
 
 | Project | Type | Responsibility |
 |---|---|---|
-| `PrismRag.Plugins.Tools.Sql` | `ExecuteSqlNodeFactory`, `SqlToolProvider` | Named database credentials (PostgreSQL, MySQL, SQL Server drivers); read-only transaction; statement timeout; row cap; connection test endpoint; result as rows and Markdown table |
-| `PrismRag.Plugins.Nodes` | `data-operations`, `list-operations` | Select, filter, rename, append, remove keys; filter, sort, take, deduplicate |
-| | `document-generator` | PDF, DOCX, XLSX, HTML, Markdown, TXT writers from content and a template; attachment output |
-| | `multi-agent` presets (FR-AGT-055) | Sequential, concurrent and hand-off arrangements of agent definitions built with the framework's `AgentWorkflowBuilder` and bound as sub-workflows; `parallel` container completion |
-| `PrismRag.Agents` | `AgentSchedule` + `ScheduleRunner` (role `scheduler`) | Cron with time zone; starts detached runs within 60 s; missed-run policy (skip or run once) |
+| `PrismRag.Plugins.Tools.Sql` | `SqlToolProvider` (`execute_sql`), `SqlExecutor`, `SqlCredential`, `DatabaseCredentialTester` | A tool credential of kind `database` naming the driver (`postgresql` through Npgsql, `mysql` through MySqlConnector) and its connection string; one query, refused before it runs when it writes; a read-only transaction, rolled back; statement timeout; row cap; result as rows and a Markdown table; the connection test. As a canvas step it is the Tool node (WP-6.8) with this tool. SQL Server is not shipped: its driver's native network library is under Microsoft's proprietary licence terms |
+| `PrismRag.Abstractions.Agents`, `PrismRag.Agents` | `IToolCredentialTester`, `ToolCredentials.TestAsync` | `POST /tool-credentials/{id}:test` runs the tester a plugin registers for the credential's kind; the answer never holds the value |
+| `PrismRag.Plugins.Nodes` | `data-operations`, `list-operations` | Select, remove, rename, append, filter keys; filter, sort, take first or last N, deduplicate |
+| | `document-generator` | PDF, DOCX, XLSX, HTML, Markdown and TXT writers from Markdown content written with variables, and rows; the file is the run's attachment |
+| | `multi-agent` (FR-AGT-055) | Sequential, concurrent and hand-off arrangements of published agents, each a child run of this one through `ISubAgentInvoker` (WP-6.6); a model chooses the agent of a hand-off. The supervisor arrangement is the Agent node calling agents as tools (WP-6.6) |
+| `PrismRag.Agents` | `AgentSchedule`, `AgentSchedules`, `ScheduleRunner` (role `scheduler`) | `/agents/{agentId}/schedules`; five-field cron (Cronos) read in a time zone; starts detached runs of the published version within 60 s; missed-run policy (skip or run once); table `agent_schedules` under workspace row-level security |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ExecuteSqlNodeTests` | Integration (database containers) | select returns rows · write statement rejected by read-only transaction · timeout enforced · row cap · credentials never in outputs · connection test |
+| `ExecuteSqlNodeTests` | Integration (PostgreSQL and MySQL containers) | select returns rows · write statement refused, and one a function hides stopped by the read-only transaction · timeout enforced · row cap · credentials never in outputs · connection test |
+| `SqlQueryCheckTests` | Unit | the statements that may run and those refused · the credential's form · the Markdown table |
 | `DataOperationsNodeTests`, `ListOperationsNodeTests` | Unit | each operation with edge cases |
-| `DocumentGeneratorNodeTests` | Unit | each format produces a valid file (opened by its parser) · template variables rendered · attachment emitted |
-| `MultiAgentPresetTests` | Component (scripted models) | sequential passes each agent's output to the next · concurrent runs all and merges results · supervisor delegating to two workers produces a combined answer · hand-off transfers control and history |
-| `ScheduleRunnerTests` | Component (fake time) | run starts within 60 s of due time · time zone and daylight-saving transitions · disabled schedule skipped · missed-run policy |
-| `…NodeConformance` | Conformance | `TCK-NODE` for each |
+| `DocumentGeneratorNodeTests`, `DocumentGeneratorRunTests` | Unit | each format produces a valid file (opened by its parser) · template variables rendered · attachment emitted |
+| `MultiAgentPresetTests` | Component (scripted agents and model) | sequential passes each agent's output to the next · concurrent runs all and merges results · hand-off transfers control and history · a failed or missing agent fails the node. The supervisor delegating to workers is `SubAgentBinderTests` and the `multi-agent-supervisor` template's regression case (WP-6.6) |
+| `ScheduleTimeTests` | Unit | time zone and daylight-saving transitions · an expression or zone that cannot be read |
+| `ScheduleRunnerTests` | Component (fake time) | run starts within 60 s of due time, once · disabled schedule skipped · missed-run policy, skip and run once · no look without the scheduler role · the routes |
+| `ToolActivatorTests` | Component | a credential tested by the tester of its kind, its value never in the answer |
+| `…NodeConformance`, `SqlToolConformance` | Conformance | `TCK-NODE` for each node; `TCK-TOOL` for the SQL tool over a PostgreSQL container |
 
 **Coverage:** core thresholds for nodes; tool plugin ≥ 80 % · **Verify:** `test-unit`, `test-integration`, `test-conformance`
 

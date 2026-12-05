@@ -35,10 +35,10 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 5 — Document Intelligence | R2 | 14 | 0 | 14 | 0 | 0 | 0 |
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
-| 8 — Reach | R4 | 11 | 0 | 9 | 0 | 0 | 2 |
+| 8 — Reach | R4 | 11 | 0 | 10 | 0 | 0 | 1 |
 | 9 — General Availability | R3 | 12 | 0 | 0 | 0 | 0 | 12 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **18** | **91** | **0** | **1** | **21** |
+| **Total** |  | **131** | **18** | **92** | **0** | **1** | **20** |
 <!-- summary:end -->
 
 ## Work packages
@@ -199,7 +199,7 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 8.7 | Channel adapters | XL | 8.6 | In review | 2026-12-04 |  | Complete; waits for WP-8.6. The WP-8.7 commit on master; seven channel plugins, each through `TCK-CHANNEL`; see the record |
 | 8.8 | MCP server | M | 5.10 | In review | 2026-12-04 |  | Complete; waits for WP-5.10. The WP-8.8 and WP-8.9 commit on master; `/mcp` with the five tools; see the record |
 | 8.9 | External retrieval API and outbound webhooks | L | 5.10 | In review | 2026-12-04 |  | Complete; waits for WP-5.10. The WP-8.8 and WP-8.9 commit on master; `/api/v1/external/retrieval` and the webhook subscriptions; see the record |
-| 8.10 | Additional nodes: Execute SQL, document generator, data and list operations, scheduled trigger | L | 6.5 | Not started |  |  |  |
+| 8.10 | Additional nodes: Execute SQL, document generator, data and list operations, scheduled trigger | L | 6.5 | In review | 2026-12-04 |  | Complete; waits for WP-6.5. The WP-8.10 commit on master; four nodes, the `tools.sql` plugin, agent schedules; SQL Server not shipped; see the record |
 | 8.11 | R4 release checks and standard-profile completion | M | Phases 7 and 8 | Not started |  |  |  |
 
 ### Phase 9 — General Availability (R3)
@@ -1185,6 +1185,26 @@ Delivered in `spikes/layout` (throw-away, outside the solution): a console harne
 |---|---|
 | The listed tests of the plan | `McpServerTests` (Component, the official client): 6 pass; `McpIsolationTests` (Security): 1 passes; `McpSchemaTests` (Unit, against `Mcp/tools.snapshot.json`): 1 passes |
 | `verify`, the unit tier | `verify` passes. The unit tier: 4,264 of 4,264 .NET tests, the web client 343 of 343, the TypeScript client 15 of 15 |
+
+### WP-8.10 — Additional nodes and scheduled trigger
+
+**State on 2026-12-04:** complete; waits for WP-6.5. Four node types join the built-in plugin: *data operations* and *list operations* reshape objects and arrays; the *document generator* writes PDF, DOCX, XLSX, HTML, Markdown or text from Markdown written with variables, as the run's attachment; and *multi-agent* runs published agents in sequence, all at once, or hands the question with the conversation so far to the one a model chooses, each agent a child run. The plugin `tools.sql` adds the tool `execute_sql`: one read-only query against the PostgreSQL or MySQL database of a `database` credential, in a read-only transaction that is rolled back, with a timeout and a row cap; a credential can now be tested through the plugin that knows its kind. Agents run on schedules: cron in a time zone, started within the minute by the hosts with the `scheduler` role, with a missed run skipped or run once.
+
+| Delivered | Where |
+|---|---|
+| `DataOperationsNodeFactory`, `ListOperationsNodeFactory`, `DataConditions`; `DocumentGeneratorNodeFactory`, `DocumentWriters`; `MultiAgentNodeFactory` | `src/Plugins/Nodes/PrismRag.Plugins.Nodes` |
+| `SqlToolPlugin`, `SqlToolProvider`, `SqlExecutor`, `SqlCredential`, `DatabaseCredentialTester` | `src/Plugins/Tools/PrismRag.Plugins.Tools.Sql` |
+| `IToolCredentialTester`, `ToolCredentialTestResult`; `ToolCredentials.TestAsync` and `POST /tool-credentials/{id}:test` | `src/BuildingBlocks/PrismRag.Abstractions.Agents`, `src/Modules/Agents` |
+| `AgentSchedule`, `AgentSchedules`, `ScheduleRunner`, the schedule routes, `RunTriggers.Schedule`; table `agent_schedules` (migration `Schedules`, under workspace row-level security) | `src/Modules/Agents`, `src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/Agents` |
+| `MySqlConnector` 3.0.0 pinned; the plugin enabled in both deployments and the development settings; the OpenAPI description and both clients; the node reference; the notices | `Directory.Packages.props`, `deploy/compose`, `src/Hosts`, `openapi`, `src/Clients`, `docs/reference/nodes.md`, `THIRD-PARTY-NOTICES.md` |
+| The guides' node catalogue, triggers and tools; design 02, 03 and 04; product FR-AGT-022; the plan; the traceability matrix | `docs/guide`, `design/`, `product/`, `implementation/` |
+
+| Check | Result |
+|---|---|
+| The listed tests of the plan | `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `DocumentGeneratorRunTests` and the three `…NodeConformance` (Unit and Conformance): 33 pass; `MultiAgentPresetTests` (Component) and `MultiAgentNodeConformance`: 9 pass; `ExecuteSqlNodeTests` (Integration, PostgreSQL 17 and MySQL 8.4 containers), `SqlQueryCheckTests` (Unit) and `SqlToolConformance`: 33 pass; `ScheduleTimeTests` (Unit) and `ScheduleRunnerTests` (Component, fake time): 9 pass; the credential test of `ToolActivatorTests`: passes |
+| `verify`, the unit tier | `verify` passes. The unit tier: 4,311 of 4,311 .NET tests, the web client 343 of 343, the TypeScript client 15 of 15 |
+
+**Found on the way.** The architecture rule that only the analyser tokenises text (ADR-023) refused the SQL tool's keyword patterns for their `\b` and `\w`; SQL keywords are ASCII, so the patterns now bound a keyword by any character that is not an ASCII letter, digit or underscore. A test of the assistant settings panel (WP-7.2) failed once under the full unit tier: the page could show the shipped instructions from a refetch before the reset's request was recorded, and the test now waits for the request. An update of the machine's .NET installation removed SDK 10.0.400 during the run; SDK 10.0.404 (runtime 10.0.15), which `global.json` accepts, was installed, and the locked restore needed no change.
 
 ### WP-8.9 — External retrieval API and outbound webhooks
 
@@ -3292,3 +3312,11 @@ Differences between the plan and what was built, and decisions taken while build
 | 2026-12-04 | 8.9 | WireMock | A local Kestrel receiver | No new package; the receiver checks what was posted the same way |
 | 2026-12-04 | 8.9 | Retry on 5xx | Also 408, 429 and no answer; any other answer fails at once | Those are the answers that may succeed when tried again |
 | 2026-12-04 | 8.9 | External retrieval auth errors in the contract's shape | A missing key is refused by authentication (`401`, the API's problem document) before the route; a refused scope (`1002`), a knowledge id not found (`2001`) and a request not valid (`1003`) are in the contract's shape | Authentication runs before the route's filters |
+| 2026-12-04 | 8.10 | `ExecuteSqlNodeFactory` in `PrismRag.Plugins.Tools.Sql` | The tool `execute_sql`; a canvas step is the Tool node with that tool | The Tool node (WP-6.8) already calls any tool with arguments and approval; a second node would repeat it, and the credential is resolved the way every tool's is |
+| 2026-12-04 | 8.10 | PostgreSQL, MySQL and SQL Server drivers | PostgreSQL (Npgsql) and MySQL (MySqlConnector 3.0.0, MIT); SQL Server not shipped, and product FR-AGT-022 says so | `Microsoft.Data.SqlClient` depends on `Microsoft.Data.SqlClient.SNI.runtime`, whose licence is Microsoft's proprietary software licence terms, outside the permitted list (`build/permitted-licences.txt`) |
+| 2026-12-04 | 8.10 | A connection test endpoint of the SQL tool | `POST /tool-credentials/{id}:test`, with a port `IToolCredentialTester` a plugin registers per credential kind | A credential belongs to the workspace, not to a tool; any plugin's kind can be tested the same way |
+| 2026-12-04 | 8.10 | Read-only transaction | The query is also checked before it runs: one statement, `SELECT` or `WITH` … `SELECT`, no word that writes; then the read-only transaction, which is rolled back | The transaction stops a write a function hides; the check refuses plain writes with a clear message, and MySQL's isolation is set at its start |
+| 2026-12-04 | 8.10 | Multi-agent presets built with `AgentWorkflowBuilder` and bound as sub-workflows | A node that runs published agents as child runs through `ISubAgentInvoker` (WP-6.6), in sequence, all at once, or by a hand-off a model chooses | Agents here are canvases run by the run service, not framework agents; child runs keep each agent's events, limits, depth and cost, as the supervisor's sub-agents do |
+| 2026-12-04 | 8.10 | `MultiAgentPresetTests`: a supervisor delegating to two workers | That case is the Agent node's with sub-agents as tools: `SubAgentBinderTests` and the `multi-agent-supervisor` template's regression case (WP-6.6) | The supervisor arrangement was built in WP-6.6 |
+| 2026-12-04 | 8.10 | The document generator's PDF writer | A PDF written by the node itself: the content's text, wrapped, on A4 pages of 11-point Helvetica in the WinAnsi character set (a character outside it is set as `?`); headings, lists and tables are kept as their Markdown text | No permissively licensed .NET library that writes PDF was pinned; the reading test opens each file with PdfPig |
+| 2026-12-04 | 8.10 | Schedules as the maker's runs | A schedule's run is the agent owner's, in a session `schedule:{id}`, as a webhook's is | One rule for every run no member starts (WP-6.11) |

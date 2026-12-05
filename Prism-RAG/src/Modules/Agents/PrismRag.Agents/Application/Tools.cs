@@ -129,6 +129,27 @@ internal sealed partial class ToolCredentials(AgentsDbContext context, IWorkspac
         return Result.Success();
     }
 
+    /// <summary>Tests a credential with the tester of its kind, which a plugin provides; the result never holds the value.</summary>
+    public async Task<Result<ToolCredentialTestDto>> TestAsync(Guid id, IEnumerable<IToolCredentialTester> testers, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(testers);
+        if (await context.ToolCredentials.AsNoTracking().FirstOrDefaultAsync(credential => credential.Id == id, cancellationToken).ConfigureAwait(false) is not { } credential)
+        {
+            return NotFound;
+        }
+
+        if (testers.FirstOrDefault(tester => tester.Kind == credential.Kind) is not { } found)
+        {
+            return Error.Validation(AgentsErrors.ToolCredentialUntestable, $"No installed plugin can test a credential of the kind '{credential.Kind}'.");
+        }
+
+        var value = await secrets.RevealAsync(new SecretRef(credential.SecretRef), cancellationToken).ConfigureAwait(false) ?? string.Empty;
+        var started = timeProvider.GetTimestamp();
+        var result = await found.TestAsync(value, cancellationToken).ConfigureAwait(false);
+        var message = value.Length > 0 ? result.Message.Replace(value, "[credential]", StringComparison.Ordinal) : result.Message;
+        return new ToolCredentialTestDto(result.Succeeded, message, (long)timeProvider.GetElapsedTime(started).TotalMilliseconds);
+    }
+
     /// <summary>The value of the workspace's credential of a name, when it is of the kind; null otherwise.</summary>
     public async Task<string?> RevealAsync(string name, string kind, CancellationToken cancellationToken)
     {

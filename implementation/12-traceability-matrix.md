@@ -151,7 +151,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-AGT-017…019 | 6.7, 8.10 | `IterationNodeTests`, `IterationExecutorTests`, `LoopNodeTests`, `ParallelNodeTests`, `ContainerGoldenGraphs` |
 | FR-AGT-020 | 6.10 | `CodeNodeTests`, `ContainerSandboxConformance` |
 | FR-AGT-021, 030 | 6.8 | `HttpRequestNodeTests`, `<Tool>Conformance` |
-| FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleRunnerTests` |
+| FR-AGT-022, 024, 025, 028, 052 | 8.10 | `ExecuteSqlNodeTests`, `SqlQueryCheckTests`, `SqlToolConformance`, `DataOperationsNodeTests`, `ListOperationsNodeTests`, `DocumentGeneratorNodeTests`, `ScheduleTimeTests`, `ScheduleRunnerTests` |
 | FR-AGT-029 | 7.8 | `MemoryNodesConformance`, `MemoryNodeTests` |
 | FR-AGT-040…042, 046, 049, 050, 054 | 6.4 (6.2: run events), 6.16 | `StartRunTests`, `DebugNodeTests`, `RunEventProjectorAgentTests`, `CancelTests`, `SessionTests`, `RespondTests`, `TraceTests`, `AttachmentTests`, `RunObserveTests`; the web client's `RunPanelTests`, `TracePanelTests`, `TriggersPageTests`; `JourneyJ3Tests` |
 | FR-AGT-043, 044, 048 | 6.2 | `SuspendResumeTests`, `ResumeAcrossRestartTests`, `RecoveryIdempotencyTests`, `RunLimitTests`, `RunLimitCompletionTests`, `ChildRunCoordinatorTests`, `RunAdmissionTests`, `CheckpointEnvelopeTests`, `SuspendedRunScaleTests`, `DurableRunChaosTests` |

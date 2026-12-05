@@ -76,6 +76,14 @@ public static class AgentsModule
         services.AddScoped<Webhooks>();
         services.AddScoped<Publishing>();
         services.AddEndpointModule<PublishingEndpointModule>();
+
+        // Schedules (WP-8.10): the runner starts the due ones on a host with the scheduler role.
+        services.AddScoped<AgentSchedules>();
+        services.AddOptions<ScheduleRunnerOptions>().BindConfiguration(ScheduleRunnerOptions.Section)
+            .Validate(options => options.PollInterval > TimeSpan.Zero && options.PollInterval <= TimeSpan.FromSeconds(60) && options.Grace >= options.PollInterval && options.Lease > TimeSpan.Zero && options.Batch > 0, $"{ScheduleRunnerOptions.Section}: the poll interval is more than zero and at most 60 seconds, the grace at least the interval, and the lease and batch more than zero.")
+            .ValidateOnStart();
+        services.AddSingleton<ScheduleRunner>();
+        services.AddHostedService(provider => provider.GetRequiredService<ScheduleRunner>());
         return services;
     }
 }
