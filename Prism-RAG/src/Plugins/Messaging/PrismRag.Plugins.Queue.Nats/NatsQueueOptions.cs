@@ -1,0 +1,58 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace PrismRag.Plugins.Queue.Nats;
+
+/// <summary>
+/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.nats</c> and from
+/// <c>PrismRag:Plugins:JobQueue:Options</c> and <c>PrismRag:Plugins:EventBus:Options</c>.
+/// </summary>
+public sealed class NatsQueueOptions
+{
+    /// <summary>The server, such as <c>nats://nats:4222</c>.</summary>
+    [Required]
+    public Uri Url { get; set; } = new("nats://localhost:4222");
+
+    /// <summary>A user name, with <see cref="PasswordFile"/>.</summary>
+    public string? Username { get; set; }
+
+    /// <summary>A file that holds the user's password, such as a mounted secret.</summary>
+    public string? PasswordFile { get; set; }
+
+    /// <summary>A NATS credentials file (a user JWT and its key), instead of a user name and password.</summary>
+    public string? CredentialsFile { get; set; }
+
+    /// <summary>
+    /// What the plugin's subjects begin with, and, in capitals, its streams' names, so that one server can serve
+    /// several deployments: <c>prismrag</c> gives the subjects <c>prismrag.jobs.…</c> and <c>prismrag.events</c> and the
+    /// streams <c>PRISMRAG_JOBS</c> and <c>PRISMRAG_EVENTS</c>.
+    /// </summary>
+    [Required]
+    [RegularExpression("^[A-Za-z0-9_-]+$")]
+    public string Prefix { get; set; } = "prismrag";
+
+    /// <summary>How long a worker waits for a signal before it looks for work anyway.</summary>
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long a subscription's handler holds an event before the server gives it to another handler.</summary>
+    public TimeSpan EventVisibilityTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>The wait after an event's first failed delivery; it doubles with every further one.</summary>
+    public TimeSpan EventRetryDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>The longest wait between deliveries of an event.</summary>
+    public TimeSpan EventMaximumRetryDelay { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>After this many deliveries to a subscription, an event is given up for it.</summary>
+    [Range(1, 1000)]
+    public int EventMaximumDeliveries { get; set; } = 20;
+
+    /// <summary>How long an event waits for its subscriptions, at most.</summary>
+    public TimeSpan EventRetention { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>How long a subscription that no host reads from is kept before the server removes it.</summary>
+    public TimeSpan SubscriptionInactivity { get; set; } = TimeSpan.FromDays(1);
+
+    /// <summary>The replicas of each stream, in a cluster.</summary>
+    [Range(1, 5)]
+    public int Replicas { get; set; } = 1;
+}

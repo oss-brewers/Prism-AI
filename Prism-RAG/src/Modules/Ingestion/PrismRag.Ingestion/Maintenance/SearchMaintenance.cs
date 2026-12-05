@@ -5,12 +5,15 @@ using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Storage;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
@@ -146,6 +149,24 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
             : await StartAsync(SearchOperationKinds.Migrate, null, request, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<Result<SearchOperationAccepted>> MigrateStorageAsync(StorageMigrationRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrWhiteSpace(request.Target))
+        {
+            return new ValidationError([new("target", "Name the provider key of the blob store, such as s3.")], SearchMaintenanceErrorCodes.Invalid);
+        }
+
+        if (string.Equals(request.Target, services.GetRequiredService<PortSelectionOptions>().ProviderFor(PortId.BlobStore), StringComparison.Ordinal))
+        {
+            return Error.Conflict(SearchMaintenanceErrorCodes.StorageSameStore, $"The hosts use {request.Target} already.");
+        }
+
+        return services.GetKeyedService<IBlobStore>(request.Target) is null
+            ? Error.NotFound(SearchMaintenanceErrorCodes.StorageUnknownTarget, $"No enabled plugin registers a blob store under the key {request.Target}. Enable its plugin in PrismRag:Plugins:Load:Enabled and configure it.")
+            : await StartAsync(SearchOperationKinds.MigrateStorage, null, request, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Result<SearchOperationAccepted>> VerifyAsync(SearchVerificationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -245,6 +266,7 @@ internal sealed class SearchMaintenanceJobHandler(IngestionDbContext context, Se
                 SearchOperationKinds.Migrate => await maintenance.MigrateAsync(Read<SearchMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Verify => await maintenance.VerifyAsync(Read<SearchVerificationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Rebuild => await maintenance.RebuildAsync(Read<SearchRebuildRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
+                SearchOperationKinds.MigrateStorage => await maintenance.MigrateStorageAsync(Read<StorageMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Reembed => await maintenance.ReembedAsync(row.DatasetId.GetValueOrDefault(), Read<ReembedRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 _ => throw new PermanentPortException($"The maintenance operation {row.Kind} is not known."),
             };
@@ -306,6 +328,26 @@ internal sealed class SearchMaintenance(
 
     /// <summary>How far from one the cosine of a sample's vector and its copy's may be.</summary>
     public const double VectorTolerance = 1e-4;
+
+    /// <summary>
+    /// Copies every blob of the store the hosts use, or of one workspace, into the target store, each verified by its hash;
+    /// a run started again skips what the target holds already.
+    /// </summary>
+    public async Task<StorageMigrationResult> MigrateStorageAsync(StorageMigrationRequest request, Guid operation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var target = services.GetKeyedService<IBlobStore>(request.Target)
+            ?? throw new PermanentPortException($"No enabled plugin registers a blob store under the key {request.Target}.");
+        var source = services.GetRequiredService<PortSelectionOptions>().ProviderFor(PortId.BlobStore) ?? string.Empty;
+        IReadOnlyList<BlobPrefix> prefixes = request.WorkspaceId is { } only ? [BlobPrefix.ForWorkspace(only)] : BlobPrefix.Roots;
+        var copied = await BlobMigrator.CopyAsync(
+            blobs,
+            target,
+            prefixes,
+            (progress, token) => operations.ReportAsync(operation, 0, $"{progress.Copied} blobs copied ({progress.Bytes} bytes), {progress.Skipped} held already.", token),
+            cancellationToken).ConfigureAwait(false);
+        return new StorageMigrationResult(source, request.Target, copied.Copied, copied.Skipped, copied.Bytes);
+    }
 
     /// <summary>The refusal of a target that is not another enabled store, or null for one that is.</summary>
     public static Error? CheckTarget(IServiceProvider services, ISearchIndexProvider search, string? target)

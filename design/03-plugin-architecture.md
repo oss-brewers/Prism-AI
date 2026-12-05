@@ -368,7 +368,9 @@ public interface ILeaseProvider
 }
 ```
 
-Delivery is at-least-once; handlers are idempotent (document 02, section 8). The job *record* (status, attempts, result) lives in the relational store regardless of the queue plugin, so a broker carries only a job id and routing data.
+Delivery is at-least-once; handlers are idempotent (document 02, section 8). The job *record* (status, attempts, result) lives in the relational store regardless of the queue plugin, so a broker carries only a job id and routing data. The broker plugins of WP-9.6 (`queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus`) keep the jobs' rows in the tables of `queue.postgres`, which they require and through which they lease, and carry each job's id, queue and fair-share key to the listening workers as a wake-up signal; a worker still polls at its interval, so a broker outage delays work and loses none. Their event buses are the brokers' own.
+
+The **cache** is the eleventh infrastructure port, optional: its interface is `Microsoft.Extensions.Caching.Distributed.IDistributedCache`, registered with `AddProvider<IDistributedCache, T>(PortId.Cache, key)`, the second level of the platform's caches shared by the hosts (the query vectors of retrieval, WP-9.6). With no provider, or `memory`, each host keeps its caches in its own memory and none is registered; a provider reports a server it cannot reach as a `TransientPortException`, which a cache takes as a miss. A blob store adds `BlobPrefix.Roots`, the prefixes every key lies under, for a walk of the whole store.
 
 ### 7.4 Document processing
 
@@ -690,8 +692,8 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 | Relational database | PostgreSQL | SQL Server, MySQL (tier 2) | R1 / R5 |
 | Search index | `search.postgres` | `search.qdrant`, `search.elasticsearch`, `search.opensearch`, `search.azure-ai-search`, `search.vectordata` (generic bridge), `search.memory` (tests) | R1 / R2–R5 |
 | Blob store | `storage.filesystem` | `storage.s3`, `storage.azure-blob`, `storage.gcs`, `storage.memory` (tests) | R1 / R3 |
-| Job queue, event bus | `queue.postgres` | `queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus`, `queue.memory` (tests) | R1 / R3–R5 |
-| Leases, cache | `leases.postgres`, in-process cache | `cache.redis` (also leases) | R1 / R3 |
+| Job queue, event bus | `queue.postgres` | `queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus` (each keeping the jobs' rows in `queue.postgres`), `queue.memory` (tests) | R1 / R3 |
+| Leases, cache | `queue.postgres` (leases), in-process caches | `cache.redis` (the `Cache` port and leases) | R1 / R3 |
 | Secret store | `secrets.dataprotection` | `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | R1 / R5 |
 | Chat and embedding models | `models.openai`, `models.openai-compatible`, `models.ollama` | `models.azure-openai`, `models.anthropic`, `models.google`, `models.bedrock` | R1 / R2–R3 |
 | Rerank | — | `models.rerank-http` (Cohere/Jina/Voyage-style, text-embeddings-inference) | R2 |
@@ -725,6 +727,8 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 2. Run `prismrag admin search migrate --target qdrant --wait`. A platform administrator's request starts an operation, which a job of the ingestion queue runs: it creates the collections of every dataset's width from the same `CollectionSpec`s, then streams each dataset's records from the current store with `ScanAsync` (every field, the vectors, the records switched off) and writes them with `UpsertAsync`. Vectors are copied, not recomputed. The cursor (`search_migrations`) lists the datasets copied: a migration that stopped carries on with the next one, and one that finished copies them all again.
 3. Run `prismrag admin search verify --target qdrant --wait`: each dataset's count of records in both stores, and samples of it read back from Qdrant by id with the same text, generation and direction of vector. It exits with 1 when a dataset differs. Records are compared rather than rankings, so that two approximate indexes do not disagree about near ties, and because searching is the retrieval module's alone.
 4. Set `SearchIndex:Provider` to `qdrant` and roll the hosts. No application code changes; the same end-to-end suite passes on both stores (FR-EXT-008).
+
+The blob store moves the same way (WP-9.6): enable the target's plugin with its settings, run `prismrag admin storage migrate --target s3 --wait` (optionally `--workspace <id>`), which copies every blob under `BlobPrefix.Roots` with its media type, reads each copy back and compares its SHA-256, and, started again, skips what the target holds already; then set `BlobStore:Provider` and roll the hosts.
 
 If the store was lost, `prismrag admin search rebuild [--dataset id] --wait` builds the index again: it starts an ingestion run with the trigger `rebuild` for every document with an active generation, which reads the parse and chunk results its stage results kept and the vectors of the embedding cache, so no model is called for an unchanged chunk, and applies the document's manual chunk changes again. `prismrag dataset reembed <dataset> --model <model> --wait` embeds every chunk of a dataset again with another model (FR-DS-004): search reads the old vectors until the dataset switches, and the switch is one transaction. A model of another width writes the collection of that width, so each document keeps its generation and only its vectors move; a model of the same width builds a generation of each document beside the active one, which the switch makes active with the model. Meanwhile the dataset's documents are not parsed, and a re-embedding that failed is carried on by asking again with the same model.
 

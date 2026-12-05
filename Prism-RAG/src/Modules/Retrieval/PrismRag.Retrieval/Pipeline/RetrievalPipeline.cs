@@ -2,9 +2,13 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Caching.Distributed;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
@@ -244,24 +248,58 @@ internal sealed class RetrievalMetrics : IDisposable
 
 /// <summary>
 /// The vectors of queries (design document 06, section 5, step 8), by the embedding model and the normalised query,
-/// each kept for a while (ten minutes by default); the oldest are dropped when the cache is full.
+/// each kept for a while (ten minutes by default); the oldest are dropped when the cache is full. With a distributed
+/// cache (the <c>Cache</c> port, WP-9.6) the vectors are shared by the hosts as a second level, so a query embedded on
+/// one host is not embedded again on another; the second level failing is a miss, never a failed retrieval. Callers
+/// asking for a query that is being embedded wait for that embedding instead of making their own.
 /// </summary>
-internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider clock)
+internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider clock, IDistributedCache? shared = null)
 {
     private readonly ConcurrentDictionary<(string Model, string Query), (DateTimeOffset Until, ReadOnlyMemory<float> Vector)> _vectors = new();
+    private readonly ConcurrentDictionary<(string Model, string Query), Lazy<Task<ReadOnlyMemory<float>>>> _pending = new();
 
     public int Count => _vectors.Count;
+
+    /// <summary>The key a vector is shared under: the model and a hash of the query, which may be long.</summary>
+    public static string SharedKey(string model, string query) =>
+        "prismrag:query-vector:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(model + "\n" + query)));
 
     public async Task<ReadOnlyMemory<float>> GetAsync(string model, string query, Func<CancellationToken, Task<ReadOnlyMemory<float>>> embed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(embed);
-        var now = clock.GetUtcNow();
-        if (_vectors.TryGetValue((model, query), out var known) && known.Until > now)
+        var key = (model, query);
+        if (_vectors.TryGetValue(key, out var known) && known.Until > clock.GetUtcNow())
         {
             return known.Vector;
         }
 
-        var vector = await embed(cancellationToken).ConfigureAwait(false);
+        var pending = _pending.GetOrAdd(key, _ => new Lazy<Task<ReadOnlyMemory<float>>>(() => LoadAsync(model, query, embed, cancellationToken)));
+        try
+        {
+            return await pending.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The caller whose embedding this was gave up; this one has not, and embeds the query itself.
+            return await LoadAsync(model, query, embed, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _pending.TryRemove(KeyValuePair.Create(key, pending));
+        }
+    }
+
+    private async Task<ReadOnlyMemory<float>> LoadAsync(string model, string query, Func<CancellationToken, Task<ReadOnlyMemory<float>>> embed, CancellationToken cancellationToken)
+    {
+        var sharedKey = SharedKey(model, query);
+        var vector = await ReadSharedAsync(sharedKey, cancellationToken).ConfigureAwait(false);
+        if (vector is null)
+        {
+            vector = await embed(cancellationToken).ConfigureAwait(false);
+            await WriteSharedAsync(sharedKey, vector.Value, cancellationToken).ConfigureAwait(false);
+        }
+
+        var now = clock.GetUtcNow();
         if (_vectors.Count >= options.QueryEmbeddingCapacity)
         {
             foreach (var stale in _vectors.OrderBy(entry => entry.Value.Until).Take(Math.Max(1, _vectors.Count - options.QueryEmbeddingCapacity + 1)).Select(entry => entry.Key).ToList())
@@ -270,8 +308,46 @@ internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider 
             }
         }
 
-        _vectors[(model, query)] = (now + options.QueryEmbeddingLifetime, vector);
-        return vector;
+        _vectors[(model, query)] = (now + options.QueryEmbeddingLifetime, vector.Value);
+        return vector.Value;
+    }
+
+    private async Task<ReadOnlyMemory<float>?> ReadSharedAsync(string key, CancellationToken cancellationToken)
+    {
+        if (shared is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var bytes = await shared.GetAsync(key, cancellationToken).ConfigureAwait(false);
+            return bytes is { Length: > 0 } && bytes.Length % sizeof(float) == 0
+                ? new ReadOnlyMemory<float>(MemoryMarshal.Cast<byte, float>(bytes).ToArray())
+                : (ReadOnlyMemory<float>?)null;
+        }
+        catch (PortException)
+        {
+            return null;
+        }
+    }
+
+    private async Task WriteSharedAsync(string key, ReadOnlyMemory<float> vector, CancellationToken cancellationToken)
+    {
+        if (shared is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var entry = new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = options.QueryEmbeddingLifetime };
+            await shared.SetAsync(key, MemoryMarshal.AsBytes(vector.Span).ToArray(), entry, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PortException)
+        {
+            // The next host embeds the query itself.
+        }
     }
 }
 

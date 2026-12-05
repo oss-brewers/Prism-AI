@@ -143,7 +143,13 @@
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Storage/">
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.AzureBlob/PrismRag.Plugins.Storage.AzureBlob.csproj" />
     <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.Gcs/PrismRag.Plugins.Storage.Gcs.csproj" />
+    <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.S3/PrismRag.Plugins.Storage.S3.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/Cache/">
+    <Project Path="src/Plugins/Cache/PrismRag.Plugins.Cache.Redis/PrismRag.Plugins.Cache.Redis.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Connectors/">
     <Project Path="src/Plugins/Connectors/PrismRag.Plugins.Connectors.Productivity/PrismRag.Plugins.Connectors.Productivity.csproj" />
@@ -158,7 +164,10 @@
     <Project Path="tests/PrismRag.Plugins.Channels.Tests/PrismRag.Plugins.Channels.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Messaging/">
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.AzureServiceBus/PrismRag.Plugins.Queue.AzureServiceBus.csproj" />
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Nats/PrismRag.Plugins.Queue.Nats.csproj" />
     <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
+    <Project Path="src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/Identity/PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
@@ -189,7 +198,10 @@
     <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.RerankHttp.Tests/PrismRag.Plugins.Models.RerankHttp.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Cache.Redis.Tests/PrismRag.Plugins.Cache.Redis.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Messaging.Tests/PrismRag.Plugins.Messaging.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Storage.Tests/PrismRag.Plugins.Storage.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Qdrant.Tests/PrismRag.Plugins.Search.Qdrant.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />

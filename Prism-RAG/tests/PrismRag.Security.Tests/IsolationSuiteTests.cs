@@ -1219,11 +1219,65 @@ internal sealed class WebhookCallSeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A schedule of an agent of the workspace (Agents); its question is the secret, written as the table's owner.</summary>
+internal sealed class AgentScheduleSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Agents.Domain.AgentSchedule, PrismRag.Agents", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var (agent, _) = await AgentSeeds.AgentAsync(owner, workspace);
+        var secret = $"schedule-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO agent_schedules (id, workspace_id, agent_id, cron, time_zone, query, missed_run_policy, enabled, created_by, created_at, updated_at) "
+            + "SELECT @id, workspace_id, id, '0 9 * * *', 'UTC', @secret, 'skip', false, owner_user_id, now(), now() FROM agents WHERE id = @agent",
+            ("id", IdFactory.System.NewGuid()), ("secret", secret), ("agent", AgentId.Parse(agent).Value));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>An outbound webhook subscription of the workspace (Platform); its name is the secret, written as the table's owner.</summary>
+internal sealed class WebhookSubscriptionSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WebhookSubscription, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"subscription-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO webhook_subscriptions (id, workspace_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
+            + "VALUES (@id, @workspace, @secret, 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now())",
+            ("id", IdFactory.System.NewGuid()), ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+        return new IsolationSeed(secret);
+    }
+}
+
+/// <summary>A delivery of an outbound webhook of the workspace (Platform); its event id is the secret, written as the table's owner.</summary>
+internal sealed class WebhookDeliverySeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.WebhookDelivery, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var secret = $"delivery-{IdFactory.System.NewGuid():N}";
+        await RunSeeds.ExecuteAsync(
+            host,
+            "WITH made AS (INSERT INTO webhook_subscriptions (id, workspace_id, name, url, events, secret_ref, enabled, created_by, created_at, updated_at) "
+            + "VALUES (gen_random_uuid(), @workspace, 'Seeded', 'https://receiver.example/hook', ARRAY['document.parsed'], 'seeded', false, @owner, now(), now()) RETURNING id) "
+            + "INSERT INTO webhook_deliveries (id, workspace_id, subscription_id, event_id, event_type, body, status, attempts, created_at, retry_until) "
+            + "SELECT gen_random_uuid(), @workspace, id, @secret, 'document.parsed', '{}'::jsonb, 'failed', 1, now(), now() FROM made",
+            ("workspace", workspace.Value), ("secret", secret), ("owner", owner.User.Value));
+        return new IsolationSeed(secret);
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

@@ -3345,3 +3345,5 @@ static PrismRag.Abstractions.Documents.TaggedExample.operator !=(PrismRag.Abstra
 static PrismRag.Abstractions.Documents.TaggedExample.operator ==(PrismRag.Abstractions.Documents.TaggedExample? left, PrismRag.Abstractions.Documents.TaggedExample? right) -> bool
 PrismRag.Abstractions.Channels.IChannelConnection
 PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
+static PrismRag.Abstractions.Plugins.PortId.Cache.get -> PrismRag.Abstractions.Plugins.PortId
+static PrismRag.Abstractions.Storage.BlobPrefix.Roots.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobPrefix>!

@@ -258,7 +258,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PORT-002, 009 | 4.12 | `ComposeMinimalSmokeTests`, `StartupTimeTests` |
 | NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests` |
 | NFR-PORT-004, 005 | 9.7 | `KubernetesAssetsTests`, `ComposeFilesTests` |
-| NFR-PORT-006 | 9.6 | `<Storage>BlobStoreConformance`, `ProviderMatrixE2E` |
+| NFR-PORT-006 | 9.6 | `S3BlobStoreConformance`, `AzureBlobStoreConformance`, `GcsBlobStoreConformance`, `S3BlobStoreTests`, `AzureBlobStoreTests`, `GcsBlobStoreTests`, `StorageMigrationTests`, `StorageCommandTests`, `RedisLeaseConformance`, `RedisCacheTests`, `QueryEmbeddingCacheTests`, `NatsJobQueueConformance`, `NatsEventBusConformance`, `RabbitMqJobQueueConformance`, `RabbitMqEventBusConformance`, `ServiceBusJobQueueConformance`, `ServiceBusEventBusConformance`, `NatsQueueTests`, `RabbitMqQueueTests`, `ServiceBusQueueTests`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
 | NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests` |
 | NFR-UX-001…007 | 1.12, 4.10, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `ChatJourneyTests` (axe on the chat page in both themes), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |

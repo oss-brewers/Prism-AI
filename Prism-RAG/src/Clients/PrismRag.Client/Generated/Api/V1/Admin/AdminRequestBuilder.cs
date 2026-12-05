@@ -7,6 +7,7 @@ using PrismRag.Client.Generated.Api.V1.Admin.Sandbox;
 using PrismRag.Client.Generated.Api.V1.Admin.SandboxTest;
 using PrismRag.Client.Generated.Api.V1.Admin.Search;
 using PrismRag.Client.Generated.Api.V1.Admin.Settings;
+using PrismRag.Client.Generated.Api.V1.Admin.Storage;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -43,6 +44,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.Settings.SettingsRequestBuilder Settings
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Settings.SettingsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The storage property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Storage.StorageRequestBuilder Storage
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Storage.StorageRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder"/> and sets the default values.

@@ -623,3 +623,40 @@ static PrismRag.Ingestion.Contracts.SavePipelineDraftRequest.operator !=(PrismRa
 static PrismRag.Ingestion.Contracts.SavePipelineDraftRequest.operator ==(PrismRag.Ingestion.Contracts.SavePipelineDraftRequest? left, PrismRag.Ingestion.Contracts.SavePipelineDraftRequest? right) -> bool
 static PrismRag.Ingestion.Contracts.UpdatePipelineRequest.operator !=(PrismRag.Ingestion.Contracts.UpdatePipelineRequest? left, PrismRag.Ingestion.Contracts.UpdatePipelineRequest? right) -> bool
 static PrismRag.Ingestion.Contracts.UpdatePipelineRequest.operator ==(PrismRag.Ingestion.Contracts.UpdatePipelineRequest? left, PrismRag.Ingestion.Contracts.UpdatePipelineRequest? right) -> bool
+PrismRag.Ingestion.Contracts.StorageMigrationRequest
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.<Clone>$() -> PrismRag.Ingestion.Contracts.StorageMigrationRequest!
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.Deconstruct(out string! Target) -> void
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.Equals(PrismRag.Ingestion.Contracts.StorageMigrationRequest? other) -> bool
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.StorageMigrationRequest(string! Target) -> void
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.Target.get -> string!
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.Target.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.WorkspaceId.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Ingestion.Contracts.StorageMigrationRequest.WorkspaceId.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult
+PrismRag.Ingestion.Contracts.StorageMigrationResult.<Clone>$() -> PrismRag.Ingestion.Contracts.StorageMigrationResult!
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Bytes.get -> long
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Bytes.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Copied.get -> long
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Copied.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Deconstruct(out string! Source, out string! Target, out long Copied, out long Skipped, out long Bytes) -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Equals(PrismRag.Ingestion.Contracts.StorageMigrationResult? other) -> bool
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Skipped.get -> long
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Skipped.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Source.get -> string!
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Source.init -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.StorageMigrationResult(string! Source, string! Target, long Copied, long Skipped, long Bytes) -> void
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Target.get -> string!
+PrismRag.Ingestion.Contracts.StorageMigrationResult.Target.init -> void
+const PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes.StorageSameStore = "storage.same_store" -> string!
+const PrismRag.Ingestion.Contracts.SearchMaintenanceErrorCodes.StorageUnknownTarget = "storage.unknown_target" -> string!
+const PrismRag.Ingestion.Contracts.SearchOperationKinds.MigrateStorage = "storage.migrate" -> string!
+override PrismRag.Ingestion.Contracts.StorageMigrationRequest.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.StorageMigrationRequest.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.StorageMigrationRequest.ToString() -> string!
+override PrismRag.Ingestion.Contracts.StorageMigrationResult.Equals(object? obj) -> bool
+override PrismRag.Ingestion.Contracts.StorageMigrationResult.GetHashCode() -> int
+override PrismRag.Ingestion.Contracts.StorageMigrationResult.ToString() -> string!
+static PrismRag.Ingestion.Contracts.StorageMigrationRequest.operator !=(PrismRag.Ingestion.Contracts.StorageMigrationRequest? left, PrismRag.Ingestion.Contracts.StorageMigrationRequest? right) -> bool
+static PrismRag.Ingestion.Contracts.StorageMigrationRequest.operator ==(PrismRag.Ingestion.Contracts.StorageMigrationRequest? left, PrismRag.Ingestion.Contracts.StorageMigrationRequest? right) -> bool
+static PrismRag.Ingestion.Contracts.StorageMigrationResult.operator !=(PrismRag.Ingestion.Contracts.StorageMigrationResult? left, PrismRag.Ingestion.Contracts.StorageMigrationResult? right) -> bool
+static PrismRag.Ingestion.Contracts.StorageMigrationResult.operator ==(PrismRag.Ingestion.Contracts.StorageMigrationResult? left, PrismRag.Ingestion.Contracts.StorageMigrationResult? right) -> bool

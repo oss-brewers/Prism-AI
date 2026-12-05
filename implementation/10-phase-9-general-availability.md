@@ -187,22 +187,26 @@
 
 | Project | Content |
 |---|---|
-| `PrismRag.Plugins.Storage.S3` | Streaming multipart upload, ranged reads, server-side copy, signed URLs; any compatible endpoint |
-| `PrismRag.Plugins.Storage.AzureBlob`, `.Gcs` | Block upload, ranged reads, signed URLs; managed identity |
-| `PrismRag.Plugins.Cache.Redis` | Distributed second-level cache for `HybridCache`; `ILeaseProvider` with fencing; pub/sub invalidation |
-| `PrismRag.Plugins.Queue.Nats` | JetStream transport carrying job ids; job rows remain authoritative; wake-up signals |
-| `PrismRag.Plugins.Queue.RabbitMq`, `.AzureServiceBus` | Same contract |
-| `PrismRag.Cli` | `admin storage migrate --target` (copy blobs by prefix with verification) |
+| `PrismRag.Plugins.Storage.S3` | Streaming multipart upload from one reused buffer, conditional writes (`If-None-Match`), ranged reads, server-side copy, pre-signed URLs; any compatible endpoint |
+| `PrismRag.Plugins.Storage.AzureBlob`, `.Gcs` | Blocks staged and committed with the hash, or resumable uploads in chunks; ranged reads; server-side copy; signed URLs (account key or user delegation key; a V4 signature when the credential can sign); managed identity or application default credentials |
+| `PrismRag.Abstractions` | `PortId.Cache`, an optional infrastructure port served as `IDistributedCache`; `BlobPrefix.Roots` |
+| `PrismRag.Plugins.Cache.Redis` | `IDistributedCache` on Redis or Valkey, the second level of the query vectors' cache (`QueryEmbeddingCache`, which also embeds a query once for callers asking at once); `ILeaseProvider` with fencing |
+| `PrismRag.Plugins.Queue.Nats` | JetStream transport carrying job ids as wake-up signals; the job rows of `queue.postgres` remain authoritative; the event bus on durable JetStream consumers |
+| `PrismRag.Plugins.Queue.RabbitMq`, `.AzureServiceBus` | Same contract: a topic exchange, or a topic with a filtered subscription per listener, for the signals; a durable queue with a delay queue, or a subscription that dead-letters, for the events |
+| `PrismRag.Infrastructure`, `PrismRag.Ingestion`, `PrismRag.Cli` | `BlobMigrator`; the operation `storage.migrate` behind `POST /api/v1/admin/storage/migrate`; `admin storage migrate --target [--workspace] [--wait]` (copy blobs by prefix with verification, resumable) |
+| `PrismRag.AppHost` | `PrismRag:AppHost:Storage=s3`, `Queue=nats`, `Cache=valkey`, each a container the hosts are given |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Storage>BlobStoreConformance` | Conformance (emulator containers) | derive `TCK-BLOB` |
-| `RedisLeaseConformance`, `RedisCacheTests` | Conformance, Integration | `TCK-LEASE`; cross-instance invalidation; stampede protection |
-| `<Broker>JobQueueConformance`, `<Broker>EventBusConformance` | Conformance (containers) | derive `TCK-QUEUE` and `TCK-BUS`; broker outage → jobs still recoverable from rows after reconnect |
-| `StorageMigrationTests` | Integration | filesystem → S3-compatible copy verified by hash; resumable |
-| `ProviderMatrixE2E` | E2E (nightly matrix) | end-to-end suite on each combination: {PostgreSQL, Qdrant} search × {filesystem, S3} storage × {PostgreSQL, NATS} queue |
+| `S3BlobStoreConformance`, `AzureBlobStoreConformance`, `GcsBlobStoreConformance` | Conformance (emulator containers: RustFS, Azurite, fake-gcs-server) | derive `TCK-BLOB` |
+| `S3BlobStoreTests`, `AzureBlobStoreTests`, `GcsBlobStoreTests`; `S3ErrorTests`, `AzureBlobErrorTests`, `GcsSigningTests` | Integration; Unit | signed URL read without credentials; a blob larger than a part, block or chunk; a conditional write in parts; prefixes apart; health checks; error translation; signing |
+| `RedisLeaseConformance`, `RedisCacheTests`, `QueryEmbeddingCacheTests` | Conformance, Integration, Unit | `TCK-LEASE`; what one host writes or removes the other sees at once; expiry (absolute, sliding); a password from its file; a vector shared between hosts; stampede protection; a second level that fails is a miss |
+| `<Broker>JobQueueConformance`, `<Broker>EventBusConformance` | Conformance (containers: NATS, RabbitMQ, the Service Bus emulator) | derive `TCK-QUEUE` and `TCK-BUS` |
+| `NatsQueueTests`, `RabbitMqQueueTests`, `ServiceBusQueueTests`, `BrokerSharedTests` | Integration, Unit | broker outage → jobs still written and found by polling, and signals resume; a worker woken at once; what a signal carries; a failing event given up or dead-lettered without holding up the next |
+| `StorageMigrationTests`, `StorageCommandTests` | Integration, Component | filesystem → S3-compatible copy verified by hash; resumable; a copy that reads back different fails; the CLI's migration and its refusals |
+| `ProviderMatrixE2E` | E2E (one combination in every run; the nightly matrix, `PRISMRAG_E2E_MATRIX=1`) | end-to-end suite on each combination: {PostgreSQL, Qdrant} search × {filesystem, S3} storage × {PostgreSQL, NATS} queue |
 
 **Coverage:** plugins ≥ 80 % · **Verify:** `test-conformance`, nightly matrix
 

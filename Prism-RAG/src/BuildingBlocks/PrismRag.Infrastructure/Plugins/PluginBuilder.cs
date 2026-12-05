@@ -31,6 +31,7 @@ internal static class InfrastructurePorts
         [typeof(ISecretStore)] = PortId.SecretStore,
         [typeof(ICodeSandbox)] = PortId.Sandbox,
         [typeof(IUsageSink)] = PortId.UsageSink,
+        [typeof(Microsoft.Extensions.Caching.Distributed.IDistributedCache)] = PortId.Cache,
     };
 
     public static bool TryGetPort(Type serviceType, out PortId port) => _byType.TryGetValue(serviceType, out port);

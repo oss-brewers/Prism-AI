@@ -37,8 +37,9 @@ public static class PluginServiceCollectionExtensions
 
         var registry = PluginHost.Load(services, configuration, environment, catalog, PluginLoadOptions.FromConfiguration(configuration));
 
+        var selection = PortSelectionOptions.FromConfiguration(configuration);
         services.AddSingleton(registry);
-        services.AddSingleton(PortSelectionOptions.FromConfiguration(configuration));
+        services.AddSingleton(selection);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<Text.AnalyzerRegistry>();
         services.AddSingleton(typeof(PortResolver<>));
@@ -49,6 +50,12 @@ public static class PluginServiceCollectionExtensions
         AddSelected<IJobQueue>(services);
         AddSelected<IEventBus>(services);
         AddSelected<ILeaseProvider>(services);
+
+        // The cache is optional: without a provider, each host keeps its caches in its own memory and asks for none.
+        if (selection.ProviderFor(Abstractions.Plugins.PortId.Cache) is not null)
+        {
+            AddSelected<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(services);
+        }
 
         // A port whose interface lives in another contract assembly, such as the workflow host, is selected the same way.
         foreach (var serviceType in registry.Registrations

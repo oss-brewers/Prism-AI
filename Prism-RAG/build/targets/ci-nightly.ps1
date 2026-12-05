@@ -4,6 +4,9 @@ param([Parameter(Mandatory)][hashtable]$Context)
 
 Invoke-Target -Name 'ci-pr' -Context $Context
 
+# The end-to-end suite runs every combination of the provider matrix (WP-9.6) at night; a change runs one of them.
+$env:PRISMRAG_E2E_MATRIX = '1'
+
 Invoke-TargetSequence -Context $Context -Steps @(
     @{ Name = 'test-conformance'; Context = (Copy-Context $Context @{ Changed = $false }) },
     @{ Name = 'test-e2e'; Context = (Copy-Context $Context @{ Smoke = $false }) },

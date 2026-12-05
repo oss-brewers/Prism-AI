@@ -38,7 +38,7 @@ internal static class SearchCommands
         return command;
     }
 
-    private static Option<bool> Wait() => new("--wait") { Description = "Follow the operation until it ends, and print its result." };
+    internal static Option<bool> Wait() => new("--wait") { Description = "Follow the operation until it ends, and print its result." };
 
     private static Option<string> Target() => new("--target") { Description = "The provider key of the other store, such as qdrant. Its plugin must be enabled on the hosts.", Required = true };
 
@@ -70,7 +70,7 @@ internal static class SearchCommands
         return command;
     }
 
-    private static Func<ParseResult, CancellationToken, Task<int>> Admin(CliEnvironment environment, Option<bool> wait, string what, Func<CommandContext, (string Path, object Body)> request) =>
+    internal static Func<ParseResult, CancellationToken, Task<int>> Admin(CliEnvironment environment, Option<bool> wait, string what, Func<CommandContext, (string Path, object Body)> request) =>
         CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = DatasetCommands.Api.Connect(context);

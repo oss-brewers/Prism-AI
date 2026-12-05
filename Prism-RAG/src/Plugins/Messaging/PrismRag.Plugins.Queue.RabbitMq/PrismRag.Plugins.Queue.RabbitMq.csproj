@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RabbitMQ for the job queue and the event bus (plugin queue.rabbitmq): the jobs' rows stay in PostgreSQL and a topic
+    exchange carries their ids to the workers; the events go through a fanout exchange to a durable queue per
+    subscription, with a delay queue for the deliveries that failed.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <Compile Include="../BrokerShared.cs" Link="BrokerShared.cs" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Messaging.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

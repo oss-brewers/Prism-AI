@@ -25,13 +25,14 @@ Provider ids and release targets come from the provider matrix in [design 03 §1
 | Port id | Kind | Interface | Register with | Kit | Status |
 |---|---|---|---|---|---|
 | `SearchIndex` | Infrastructure (required) | `ISearchIndexProvider` | `AddSearchIndexProvider<T>(key)` | `TCK-SEARCH` | `search.postgres` (`postgres`, the default); the test double `memory` |
-| `BlobStore` | Infrastructure (required) | `IBlobStore` | `AddBlobStore<T>(key)` | `TCK-BLOB` | **Implementation available** (`filesystem`) |
-| `JobQueue` | Infrastructure (required) | `IJobQueue` | `AddJobQueue<T>(key)` | `TCK-QUEUE` | **Implementation available** (`postgres`) |
-| `EventBus` | Infrastructure (required) | `IEventBus` | `AddEventBus<T>(key)` | `TCK-BUS` | **Implementation available** (`postgres`) |
-| `Leases` | Infrastructure (required) | `ILeaseProvider` | `AddLeaseProvider<T>(key)` | `TCK-LEASE` | **Implementation available** (`postgres`) |
+| `BlobStore` | Infrastructure (required) | `IBlobStore` | `AddBlobStore<T>(key)` | `TCK-BLOB` | **Implementations available** (`filesystem`, `s3`, `azure-blob`, `gcs`) |
+| `JobQueue` | Infrastructure (required) | `IJobQueue` | `AddJobQueue<T>(key)` | `TCK-QUEUE` | **Implementations available** (`postgres`, `nats`, `rabbitmq`, `azure-service-bus`) |
+| `EventBus` | Infrastructure (required) | `IEventBus` | `AddEventBus<T>(key)` | `TCK-BUS` | **Implementations available** (`postgres`, `nats`, `rabbitmq`, `azure-service-bus`) |
+| `Leases` | Infrastructure (required) | `ILeaseProvider` | `AddLeaseProvider<T>(key)` | `TCK-LEASE` | **Implementations available** (`postgres`, `redis`) |
 | `SecretStore` | Infrastructure (required) | `ISecretStore` | `AddSecretStore<T>(key)` | `TCK-SECRET` | **Implementation available** (`dataprotection`) |
 | `Sandbox` | Infrastructure (optional) | `ICodeSandbox` | `AddCodeSandbox<T>(key)` | `TCK-SANDBOX` (WP-6.10) | Test double only (`memory`, a fake) |
 | `UsageSink` | Infrastructure (optional) | `IUsageSink` | `AddUsageSink<T>(key)` | — | Contract only |
+| `Cache` | Infrastructure (optional) | `IDistributedCache` | `AddProvider<IDistributedCache, T>(PortId.Cache, key)` | — | **Implementation available** (`redis`); `memory`, the default, means none |
 | `ModelProvider` | Catalogue | `IModelProviderPlugin` (+ factories) | `AddModelProvider<T>()` | `TCK-MODEL-CHAT`, `-EMBED` (WP-2.5), `-RERANK` (WP-5.10) | Contract only |
 | `DocumentParser` | Catalogue | `IDocumentParser` | `AddDocumentParser<T>()` | `TCK-PARSER` (WP-3.7) | Contract only |
 | `LayoutAnalyzer` | Catalogue | `ILayoutAnalyzer` | `AddLayoutAnalyzer<T>()` | — | Contract only |
@@ -101,7 +102,7 @@ Every request takes an `IndexScope` (workspace plus datasets) as a constructor a
 | `Task CopyAsync(BlobKey source, BlobKey destination, CancellationToken)` | Copy |
 | `Task<Uri?> CreateReadUrlAsync(BlobKey key, TimeSpan lifetime, CancellationToken)` | A time-limited browser URL, or null without `SignedUrls` |
 
-A `BlobKey` can only be built in the documented layout (`ws/<workspace>/…` or `platform/…`) through factories such as `BlobKey.ContentAddressed`, `ParsedDocument`, `Chunks`, `DocumentImage`, `Artifact`, `Run`, `Temporary` and `ModelPack`; `BlobKey.Parse` applies the same rules. `BlobPrefix` has `ForWorkspace`, `ForDocument`, `ForRun`, `Temporary` and `ModelPack`.
+A `BlobKey` can only be built in the documented layout (`ws/<workspace>/…` or `platform/…`) through factories such as `BlobKey.ContentAddressed`, `ParsedDocument`, `Chunks`, `DocumentImage`, `Artifact`, `Run`, `Temporary` and `ModelPack`; `BlobKey.Parse` applies the same rules. `BlobPrefix` has `ForWorkspace`, `ForDocument`, `ForRun`, `Temporary` and `ModelPack`, and `Roots`, the two prefixes every key lies under, which a walk of the whole store lists (WP-9.6).
 
 **Kit:** `TCK-BLOB` (17 cases) — available now.
 
@@ -109,7 +110,11 @@ A `BlobKey` can only be built in the documented layout (`ws/<workspace>/…` or 
 |---|---|---|
 | `storage.filesystem` (the default; content, key, media type, length, SHA-256 and metadata in one file; atomic replace) | `filesystem` | **Available now** (WP-1.5, Done). Options: `Root` (required), `FsyncOnWrite` (default `true`) |
 | `testing.memory` → `InMemoryBlobStore` | `memory` | Tests and development only |
-| `storage.s3`, `storage.azure-blob`, `storage.gcs` | | Designed — WP-9.6 (R3) |
+| `storage.s3` (Amazon S3 or any S3-compatible server: parts from one reused buffer, conditional writes, pre-signed URLs) | `s3` | **Available now** (WP-9.6). Options: `Bucket` (required), `ServiceUrl`, `Region` (`us-east-1`), `ForcePathStyle`, `AccessKeyId`, `SecretAccessKey` or `SecretAccessKeyFile` (else the environment's credentials), `Prefix`, `PartSizeMegabytes` (16, 5–512), `CreateBucket` (`false`) |
+| `storage.azure-blob` (block blobs committed with their hash; account-key or user-delegation SAS) | `azure-blob` | **Available now** (WP-9.6). Options: `Container` (required), `ConnectionString` or `ConnectionStringFile`, or `ServiceUri` with the host's identity (`ManagedIdentityClientId`); `Prefix`, `BlockSizeMegabytes` (8), `CreateContainer` (`false`) |
+| `storage.gcs` (resumable uploads; V4 signed URLs when the credential can sign) | `gcs` | **Available now** (WP-9.6). Options: `Bucket` (required), `CredentialsFile` (else application default credentials), `BaseUri` and `Unauthenticated` (an emulator), `Prefix`, `ChunkSizeMegabytes` (8), `CreateBucket` and `ProjectId` |
+
+`prismrag admin storage migrate --target <key> [--workspace <id>] --wait` copies every blob into another enabled store, each read back and verified by its SHA-256; started again, it skips what the target holds already.
 
 ### JobQueue — `IJobQueue`
 
@@ -131,7 +136,7 @@ A `BlobKey` can only be built in the documented layout (`ws/<workspace>/…` or 
 |---|---|---|
 | `queue.postgres` (one plugin serving the queue, the bus and the leases, with a lease reaper) | `postgres` | **Available now** (WP-1.4, complete, in review). Options below |
 | `testing.memory` → `InMemoryJobQueue` | `memory` | Tests and development only |
-| `queue.nats`, `queue.rabbitmq` | | Designed — WP-9.6 (R3); `queue.azure-service-bus` is in the provider matrix for later releases |
+| `queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus` | `nats`, `rabbitmq`, `azure-service-bus` | **Available now** (WP-9.6). Each needs `queue.postgres` enabled: the jobs' rows stay in its tables, where they are leased, and the broker carries each job's id, queue and fair-share key to the workers as a wake-up signal (a worker still polls, so an outage delays work and loses none). The event bus is the broker's own |
 
 `queue.postgres` options (`QueuePostgresOptions`): `ConnectionString` (required), `PollInterval` (5 s), `MaximumLeases` (10, range 1–1000), `ReaperInterval` (30 s), `EventVisibilityTimeout` (5 min), `EventRetryDelay` (1 s), `EventMaximumRetryDelay` (5 min), `EventMaximumDeliveries` (20, range 1–1000), `EventRetention` (1 h). Its tables are created by the migrator from `QueuePostgresSchema`, whether or not a host enables the plugin.
 
@@ -146,7 +151,7 @@ A `BlobKey` can only be built in the documented layout (`ws/<workspace>/…` or 
 | `Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken)` | Publish |
 | `IAsyncDisposable Subscribe(string subscription, Func<IntegrationEvent, CancellationToken, Task> handler)` | A durable, named subscription; handlers in several hosts share it; disposing ends it |
 
-Payload types implement `IIntegrationEventPayload` with a `static abstract string EventType`. **Kit:** `TCK-BUS` (4 cases). **Providers:** `queue.postgres` (key `postgres`, durable subscriptions with one delivery row per subscription and event), `testing.memory`; brokers with WP-9.6.
+Payload types implement `IIntegrationEventPayload` with a `static abstract string EventType`. **Kit:** `TCK-BUS` (4 cases). **Providers:** `queue.postgres` (key `postgres`, durable subscriptions with one delivery row per subscription and event), `queue.nats` (a durable JetStream consumer per subscription), `queue.rabbitmq` (a durable queue per subscription, and a delay queue for retries), `queue.azure-service-bus` (a topic subscription per name, dead-lettering after the last delivery), `testing.memory`.
 
 ### Leases — `ILeaseProvider`
 
@@ -158,7 +163,11 @@ Payload types implement `IIntegrationEventPayload` with a `static abstract strin
 | `ILease.Resource`, `FencingToken` (grows with every grant), `IsHeld` | State |
 | `ILease.RenewAsync(TimeSpan ttl, …)` → `bool`, `ReleaseAsync(…)`, `DisposeAsync()` | Lifecycle |
 
-**Kit:** `TCK-LEASE` (8 cases). **Providers:** `queue.postgres` (key `postgres`), `testing.memory`; `cache.redis` (also leases) with WP-9.6.
+**Kit:** `TCK-LEASE` (8 cases). **Providers:** `queue.postgres` (key `postgres`), `cache.redis` (key `redis`: a key set only when absent with the lease's time to live, a fencing counter beside it, renew and release by the holder's token), `testing.memory`.
+
+### Cache — `IDistributedCache` (optional)
+
+**Namespace:** `Microsoft.Extensions.Caching.Distributed` · **For:** the second level of the platform's caches, shared by its hosts (WP-9.6): today the query vectors of retrieval, so a query embedded on one host is not embedded again on another. Without a provider, or with `memory`, each host keeps its caches in its own memory and nothing is registered. The second level failing is a miss, never a failure: a provider reports an unreachable server as a `TransientPortException`. **Providers:** `cache.redis` (key `redis`; Redis or Valkey; options `Configuration` (`localhost:6379`), `PasswordFile`, `KeyPrefix` (`prismrag:`)), which serves `Leases` as well.
 
 ### SecretStore — `ISecretStore`
 

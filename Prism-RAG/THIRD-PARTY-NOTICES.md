@@ -6,12 +6,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (231)
+### NuGet packages (279)
 
 | Package | Version | Licence |
 |---|---|---|
 | Acornima | 1.9.1 | BSD-3-Clause |
 | AngleSharp | 1.10.5 | MIT |
+| Apache.Arrow | 22.1.0 | see LICENSE.txt in the package |
 | Aspire.Hosting | 17.0.0 | MIT |
 | Aspire.Hosting.AppHost | 17.0.0 | MIT |
 | Aspire.Hosting.Dotnet | 17.0.0 | MIT |
@@ -19,6 +20,16 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Aspire.Hosting.PostgreSQL | 17.0.0 | MIT |
 | AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
+| AWSSDK.Core | 4.1.1.1 | Apache-2.0 |
+| AWSSDK.Extensions.Numerics | 4.1.0 | Apache-2.0 |
+| AWSSDK.S3 | 4.1.2 | Apache-2.0 |
+| Azure.Core | 1.60.0 | MIT |
+| Azure.Core | 1.62.0 | MIT |
+| Azure.Core.Amqp | 1.3.1 | MIT |
+| Azure.Identity | 1.21.0 | MIT |
+| Azure.Messaging.ServiceBus | 7.21.0 | MIT |
+| Azure.Storage.Blobs | 12.30.2 | MIT |
+| Azure.Storage.Common | 12.29.1 | MIT |
 | bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
@@ -39,6 +50,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | FluentValidation | 12.2.0 | Apache-2.0 |
 | Fluid.Core | 3.0.0 | MIT |
 | Fractions | 7.3.0 | see license.txt in the package |
+| Google.Api.Gax | 4.13.1 | BSD-3-Clause |
+| Google.Api.Gax.Rest | 4.13.1 | BSD-3-Clause |
+| Google.Apis | 1.76.0 | Apache-2.0 |
+| Google.Apis.Auth | 1.76.0 | Apache-2.0 |
+| Google.Apis.Core | 1.76.0 | Apache-2.0 |
+| Google.Apis.Storage.v1 | 1.76.0.4250 | Apache-2.0 |
+| Google.Cloud.Storage.V1 | 5.1.0 | Apache-2.0 |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.31.0 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -68,7 +86,11 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.AspNetCore.DataProtection | 10.0.15 | MIT |
 | Microsoft.AspNetCore.DataProtection.Abstractions | 10.0.15 | MIT |
 | Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
+| Microsoft.Azure.Amqp | 2.7.0 | MIT |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.10 | MIT |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
+| Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.Build.Framework | 18.0.2 | MIT |
 | Microsoft.CodeAnalysis.Analyzers | 3.11.0 | MIT |
 | Microsoft.CodeAnalysis.BannedApiAnalyzers | 5.6.0 | MIT |
@@ -147,6 +169,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Telemetry | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
+| Microsoft.Identity.Client | 4.84.2 | MIT |
+| Microsoft.Identity.Client.Extensions.Msal | 4.84.2 | MIT |
+| Microsoft.IdentityModel.Abstractions | 8.14.0 | MIT |
 | Microsoft.IO.RecyclableMemoryStream | 3.0.1 | MIT |
 | Microsoft.Kiota.Abstractions | 2.2.0 | MIT |
 | Microsoft.Kiota.Bundle | 2.2.0 | MIT |
@@ -176,6 +201,18 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
 | MySqlConnector | 3.0.0 | MIT |
+| NATS.Client.Abstractions | 3.4.1 | Apache-2.0 |
+| NATS.Client.Core | 3.4.1 | Apache-2.0 |
+| NATS.Client.Hosting | 3.4.1 | Apache-2.0 |
+| NATS.Client.JetStream | 3.4.1 | Apache-2.0 |
+| NATS.Client.KeyValueStore | 3.4.1 | Apache-2.0 |
+| NATS.Client.ObjectStore | 3.4.1 | Apache-2.0 |
+| NATS.Client.Serializers.Json | 3.4.1 | Apache-2.0 |
+| NATS.Client.Services | 3.4.1 | Apache-2.0 |
+| NATS.Client.Simplified | 3.4.1 | Apache-2.0 |
+| NATS.Extensions.Microsoft.DependencyInjection | 3.4.1 | Apache-2.0 |
+| NATS.Net | 3.4.1 | Apache-2.0 |
+| NATS.NKeys | 1.0.1 | Apache-2.0 |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
@@ -202,6 +239,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | PolyType | 1.3.1 | MIT |
 | Qdrant.Client | 1.20.0 | Apache-2.0 |
 | QRCoder | 1.8.0 | MIT |
+| RabbitMQ.Client | 7.3.0 | Apache-2.0 OR MPL-2.0 |
+| RESPite | 3.4.35 | MIT |
 | Semver | 3.0.0 | MIT |
 | SharpZipLib | 1.4.2 | MIT |
 | SkiaSharp | 4.157.0 | MIT |
@@ -211,10 +250,14 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Spectre.Console | 0.57.2 | MIT |
 | Spectre.Console.Ansi | 0.57.2 | MIT |
 | SSH.NET | 2026.0.0 | MIT |
+| StackExchange.Redis | 3.4.35 | MIT |
 | Std.UriTemplate | 2.0.13 | Apache-2.0 |
 | StreamJsonRpc | 2.25.29 | MIT |
+| System.ClientModel | 1.14.0 | MIT |
+| System.ClientModel | 1.15.0 | MIT |
 | System.ClientModel | 1.16.0 | MIT |
 | System.CodeDom | 6.0.0 | MIT |
+| System.CodeDom | 7.0.0 | MIT |
 | System.CommandLine | 3.0.0 | MIT |
 | System.Composition | 9.0.0 | MIT |
 | System.Composition.AttributedModel | 9.0.0 | MIT |
@@ -225,13 +268,18 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.Diagnostics.DiagnosticSource | 11.0.0 | MIT |
 | System.Diagnostics.EventLog | 10.0.15 | MIT |
 | System.Drawing.Common | 6.0.0 | MIT |
-| System.IO.Hashing | 10.0.15 | MIT |
+| System.IO.Hashing | 10.0.13 | MIT |
+| System.IO.Hashing | 10.0.9 | MIT |
+| System.IO.Hashing | 11.0.0 | MIT |
 | System.IO.Packaging | 10.0.2 | MIT |
+| System.Management | 7.0.2 | MIT |
 | System.Memory.Data | 10.0.10 | MIT |
+| System.Memory.Data | 10.0.9 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.13 | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
+| System.Security.Cryptography.ProtectedData | 4.5.0 | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT |
 | System.Security.Cryptography.Xml | 10.0.15 | MIT |
 | System.Threading.RateLimiting | 8.0.0 | MIT |
 | Testcontainers | 4.17.0 | MIT |
@@ -516,7 +564,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (133)
+### NuGet packages (136)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -598,7 +646,6 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Microsoft.ApplicationInsights | 2.23.0 | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
 | Microsoft.AspNetCore.TestHost | 10.0.15 | MIT |
-| Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
 | Microsoft.DiaSymReader | 2.2.10 | MIT |
 | Microsoft.Extensions.AI.Evaluation | 11.0.1 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
@@ -638,7 +685,11 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | System.IO.Abstractions | 17.0.24 | MIT |
 | System.Numerics.Tensors | 9.0.0 | MIT |
 | System.Security.AccessControl | 6.0.1 | MIT |
+| Testcontainers.Azurite | 4.17.0 | MIT |
+| Testcontainers.MsSql | 4.17.0 | MIT |
 | Testcontainers.MySql | 4.17.0 | MIT |
+| Testcontainers.RabbitMq | 4.17.0 | MIT |
+| Testcontainers.ServiceBus | 4.17.0 | MIT |
 | TinyMapper.Signed | 4.0.0 | MIT |
 | WireMock.Net.Abstractions | 2.32.0 | MIT |
 | WireMock.Net.Minimal | 2.32.0 | Apache-2.0 |

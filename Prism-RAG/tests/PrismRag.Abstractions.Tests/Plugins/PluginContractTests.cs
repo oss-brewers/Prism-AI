@@ -122,9 +122,10 @@ public sealed class PluginManifestTests
         PortId.SearchIndex.IsInfrastructure.Should().BeTrue();
         PortId.UsageSink.IsInfrastructure.Should().BeTrue();
         PortId.WorkflowHost.IsInfrastructure.Should().BeTrue();
+        PortId.Cache.IsInfrastructure.Should().BeTrue("the distributed cache is an optional infrastructure port (WP-9.6)");
         PortId.ModelProvider.IsInfrastructure.Should().BeFalse();
         PortId.WorkflowNode.IsInfrastructure.Should().BeFalse();
-        PortId.Infrastructure.Should().HaveCount(9).And.OnlyHaveUniqueItems();
+        PortId.Infrastructure.Should().HaveCount(10).And.OnlyHaveUniqueItems();
         PortId.BlobStore.ToString().Should().Be("BlobStore");
         PortId.BlobStore.Should().Be(new PortId("BlobStore"));
     }
@@ -137,7 +138,7 @@ public sealed class PluginManifestTests
             .Select(property => (Name: property.Name, Port: (PortId)property.GetValue(null)!))
             .ToArray();
 
-        ports.Should().HaveCount(24);
+        ports.Should().HaveCount(25);
         ports.Should().OnlyContain(entry => entry.Port.Value == entry.Name);
     }
 

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The cloud blob stores of WP-9.6, each against a local server that speaks its protocol: TCK-BLOB (Conformance), the
+    store's own cases on the server (Integration), and the translation of its errors (Unit). The file-system store has
+    a project of its own.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The large-object case of TCK-BLOB bounds the memory of the whole process, so no other case may run beside it. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.Azurite" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.AzureBlob/PrismRag.Plugins.Storage.AzureBlob.csproj" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.Gcs/PrismRag.Plugins.Storage.Gcs.csproj" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.S3/PrismRag.Plugins.Storage.S3.csproj" />
+    <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

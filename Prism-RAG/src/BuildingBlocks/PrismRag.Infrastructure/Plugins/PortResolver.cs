@@ -13,6 +13,9 @@ public sealed class PortSelectionOptions
     /// <summary>The value that means "no provider" for a port that can do without one.</summary>
     public const string None = "none";
 
+    /// <summary>The value of the cache that keeps every host's caches in its own memory: no second level.</summary>
+    public const string InProcess = "memory";
+
     private readonly Dictionary<PortId, string> _providers = [];
 
     /// <summary>
@@ -31,7 +34,8 @@ public sealed class PortSelectionOptions
         foreach (var port in PortId.Infrastructure)
         {
             var key = configuration[SettingPath(port)]?.Trim();
-            if (!string.IsNullOrEmpty(key) && !string.Equals(key, None, StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(key) && !string.Equals(key, None, StringComparison.OrdinalIgnoreCase)
+                && !(port == PortId.Cache && string.Equals(key, InProcess, StringComparison.OrdinalIgnoreCase)))
             {
                 options._providers[port] = key;
             }

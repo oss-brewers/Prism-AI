@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Azure Service Bus for the job queue and the event bus (plugin queue.azure-service-bus): the jobs' rows stay in
+    PostgreSQL and a topic carries their ids to the workers; the events go through a topic with a subscription per
+    subscriber name, which dead-letters an event after its last delivery.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" />
+    <Compile Include="../BrokerShared.cs" Link="BrokerShared.cs" />
+    <InternalsVisibleTo Include="PrismRag.Plugins.Messaging.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

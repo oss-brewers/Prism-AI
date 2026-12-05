@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql" />
+    <!-- The broker plugins keep their jobs in these rows; their tests make the rows directly. -->
+    <InternalsVisibleTo Include="PrismRag.Plugins.Messaging.Tests" />
   </ItemGroup>
 
   <ItemGroup>

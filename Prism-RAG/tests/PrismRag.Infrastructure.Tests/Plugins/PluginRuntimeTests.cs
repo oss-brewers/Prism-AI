@@ -54,6 +54,36 @@ public sealed class PortResolverTests
         provider.GetRequiredService<IBlobStore>().Should().BeSameAs(store, "application code asks for the port itself");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("memory")]
+    [InlineData("none")]
+    public void The_cache__without_a_provider__is_not_registered__so_each_host_keeps_its_caches_in_its_own_memory(string? selected)
+    {
+        var cache = TestPlugins.Candidate(TestPlugins.Manifest("test.cache", PortId.Cache), builder =>
+        {
+            builder.Services.AddOptions<Microsoft.Extensions.Caching.Memory.MemoryDistributedCacheOptions>();
+            builder.AddProvider<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>(PortId.Cache, "fake");
+        });
+        using var provider = selected is null ? TestHost.Build([cache]) : TestHost.Build([cache], ("PrismRag:Plugins:Cache:Provider", selected));
+
+        provider.GetService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>().Should().BeNull();
+        PortSelectionOptions.IsRequired(PortId.Cache).Should().BeFalse();
+    }
+
+    [Fact]
+    public void The_cache__with_a_provider__is_the_selected_one()
+    {
+        var cache = TestPlugins.Candidate(TestPlugins.Manifest("test.cache", PortId.Cache), builder =>
+        {
+            builder.Services.AddOptions<Microsoft.Extensions.Caching.Memory.MemoryDistributedCacheOptions>();
+            builder.AddProvider<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>(PortId.Cache, "fake");
+        });
+        using var provider = TestHost.Build([cache], ("PrismRag:Plugins:Cache:Provider", "fake"));
+
+        provider.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>().Should().BeOfType<Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>();
+    }
+
     [Fact]
     public void Resolve__a_port_of_another_contract_assembly__the_workflow_host__resolves_to_the_selected_provider()
     {

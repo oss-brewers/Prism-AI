@@ -1651,6 +1651,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/storage/migrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrateBlobStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingestion-runs": {
         parameters: {
             query?: never;
@@ -8867,6 +8883,16 @@ export interface components {
             files?: null | string[];
             /** @description Whether the events are streamed (the default) or the run is answered once it rests. */
             stream?: boolean;
+        };
+        /**
+         * @description Copies every blob of the store the hosts use into another (WP-9.6, `prismrag admin storage migrate`), each read back
+         *     and verified by its hash; a migration started again skips what the target holds already.
+         */
+        StorageMigrationRequest: {
+            /** @description The provider key of the store to copy into, such as `s3`; its plugin must be enabled. */
+            target: string;
+            /** @description Only the blobs of this workspace; every blob of the store when none is given. */
+            workspaceId?: string;
         };
         /** Format: binary */
         Stream: string;
@@ -18896,6 +18922,75 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SearchRebuildRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOperationAccepted"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    MigrateBlobStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageMigrationRequest"];
             };
         };
         responses: {

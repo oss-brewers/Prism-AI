@@ -6,6 +6,25 @@ namespace PrismRag.Ingestion.Contracts;
 /// <param name="Target">The provider key of the store to copy into, such as <c>qdrant</c>; its plugin must be enabled.</param>
 public sealed record SearchMigrationRequest(string Target);
 
+/// <summary>
+/// Copies every blob of the store the hosts use into another (WP-9.6, <c>prismrag admin storage migrate</c>), each read back
+/// and verified by its hash; a migration started again skips what the target holds already.
+/// </summary>
+/// <param name="Target">The provider key of the store to copy into, such as <c>s3</c>; its plugin must be enabled.</param>
+public sealed record StorageMigrationRequest(string Target)
+{
+    /// <summary>Only the blobs of this workspace; every blob of the store when none is given.</summary>
+    public WorkspaceId? WorkspaceId { get; init; }
+}
+
+/// <summary>What a migration of the blob store did, as its operation's result.</summary>
+/// <param name="Source">The provider key of the store copied from.</param>
+/// <param name="Target">The provider key of the store copied into.</param>
+/// <param name="Copied">The blobs copied and verified by this run.</param>
+/// <param name="Skipped">The blobs the target held already with the same content.</param>
+/// <param name="Bytes">The bytes copied by this run.</param>
+public sealed record StorageMigrationResult(string Source, string Target, long Copied, long Skipped, long Bytes);
+
 /// <summary>Compares the search store the hosts use with another, dataset by dataset.</summary>
 /// <param name="Target">The provider key of the store to compare with.</param>
 /// <param name="Samples">How many records of each dataset are read back from the other store and compared.</param>
@@ -81,6 +100,9 @@ public static class SearchOperationKinds
 
     /// <summary>A re-embedding of a dataset.</summary>
     public const string Reembed = "dataset.reembed";
+
+    /// <summary>A migration of the blob store into another.</summary>
+    public const string MigrateStorage = "storage.migrate";
 }
 
 /// <summary>The stable codes of the maintenance errors.</summary>
@@ -94,6 +116,12 @@ public static class SearchMaintenanceErrorCodes
 
     /// <summary>The request is not valid.</summary>
     public const string Invalid = "search.invalid";
+
+    /// <summary>No enabled plugin registers a blob store under the key given.</summary>
+    public const string StorageUnknownTarget = "storage.unknown_target";
+
+    /// <summary>The blob store given is the one the hosts use.</summary>
+    public const string StorageSameStore = "storage.same_store";
 
     /// <summary>The dataset is being embedded again: its documents are not parsed meanwhile.</summary>
     public const string Reembedding = "ingestion.reembedding";

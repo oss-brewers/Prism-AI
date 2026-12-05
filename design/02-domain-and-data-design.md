@@ -366,7 +366,7 @@ Enqueuing a job is itself an outbox effect (`IJobScheduler` adds the row to the 
 
 **Schema.** The plugin keeps these tables in the platform's database and ships them as ordered SQL scripts (`PluginSchema`). The migrator applies them, with a history table of their own, because the hosts' database role cannot change the schema (ADR-015).
 
-Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative, so status, retries and dead-lettering behave identically across plugins.
+Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative, so status, retries and dead-lettering behave identically across plugins. In WP-9.6 each broker plugin keeps the rows in these tables, leases through them, and publishes the envelope as a wake-up signal to the workers listening on its queue: a NATS subject per queue in a memory stream, a RabbitMQ topic exchange routed by queue, a Service Bus topic with a subscription per listener filtered to its queue. A signal that cannot be sent within five seconds is given up, as the row is written; a worker that hears nothing polls at its interval, so a broker outage delays work and loses none. Their event buses are the brokers' own: a durable JetStream consumer, a durable RabbitMQ queue with a delay queue for retries, or a Service Bus subscription per subscription name, each shared by the hosts that subscribe under it, retried with a delay that doubles, and given up (on Service Bus, dead-lettered) after the last delivery.
 
 ## 9. Caching
 
@@ -380,9 +380,9 @@ Broker plugins (NATS JetStream, RabbitMQ, Azure Service Bus) carry only `{ jobId
 | Compiled workflows | definition hash | Size-bounded | Never (content-addressed) |
 | Embeddings | model key, text hash | Persistent table, age-evicted | — |
 | Parse results | blob hash, parser id and version, options hash | With the generation | — |
-| Query embeddings | model key, normalised query | 10 min | — |
+| Query embeddings | model key, normalised query; shared under `prismrag:query-vector:<SHA-256 of both>` | 10 min, in each host and in the second level | — (content-addressed) |
 
-`HybridCache` provides in-process caching with optional distributed second level and stampede protection. Event-driven invalidation travels on `IEventBus`, except where every host must evict at once: a bus subscription is shared by the hosts of a consumer, so each event reaches one of them. The membership cache is evicted by a database notification instead.
+The caches are in-process. The `Cache` port (WP-9.6, `cache.redis` on Redis or Valkey) is the optional distributed second level, as an `IDistributedCache`; today the query embeddings use it, so a query embedded on one host is read by the others instead of embedded again, and callers asking at once for a query being embedded wait for that one embedding (stampede protection). The second level failing is a miss. `HybridCache` was the design's choice for this; it is not used, as no cache yet needs its tags or its invalidation, and a cache that does can take it over the same port. Event-driven invalidation travels on `IEventBus`, except where every host must evict at once: a bus subscription is shared by the hosts of a consumer, so each event reaches one of them. The membership cache is evicted by a database notification instead.
 
 ## 10. Migrations
 

@@ -11358,6 +11358,86 @@
         }
       }
     },
+    "/api/v1/admin/storage/migrate": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "MigrateBlobStore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageMigrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOperationAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ingestion-runs": {
       "get": {
         "tags": [
@@ -42530,6 +42610,24 @@
         "additionalProperties": false,
         "description": "A run of an agent to start (FR-AGT-040): a message or a task\u0027s form, in a session, of the published version or, to test, the draft."
       },
+      "StorageMigrationRequest": {
+        "required": [
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The provider key of the store to copy into, such as \u0060s3\u0060; its plugin must be enabled."
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Only the blobs of this workspace; every blob of the store when none is given."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Copies every blob of the store the hosts use into another (WP-9.6, \u0060prismrag admin storage migrate\u0060), each read back\nand verified by its hash; a migration started again skips what the target holds already."
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -44903,6 +45001,8 @@
     "setting.invalid",
     "setting.unknown",
     "setting.wrong_scope",
+    "storage.same_store",
+    "storage.unknown_target",
     "upload.hash_mismatch",
     "upload.no_files",
     "upload.not_found",

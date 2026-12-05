@@ -55,6 +55,11 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         search.MapPost("/rebuild", RebuildAsync).WithName("RebuildSearchIndex").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
             .RequirePlatformAdmin("Builds the search index again from the stage results and the embedding cache.").Audited("search.rebuild");
 
+        // The blob store's migration into another (WP-9.6), the platform's too: a store holds every workspace's files.
+        var storage = endpoints.MapApiGroup("admin/storage", "Administration").Protected();
+        storage.MapPost("/migrate", MigrateStorageAsync).WithName("MigrateBlobStore").Produces<SearchOperationAccepted>(StatusCodes.Status202Accepted)
+            .RequirePlatformAdmin("Copies every blob of the blob store into another, each verified by its hash.").Audited("storage.migrate");
+
         var runs = endpoints.MapApiGroup("ingestion-runs", "Ingestion").Protected();
         runs.MapGet("/", ListWorkspaceRunsAsync).WithName("ListIngestionRuns").Produces<Page<IngestionRunDto>>().RequirePermission(Permission.Read, ReadScope);
         runs.MapGet("/{runId}", GetRunAsync).WithName("GetIngestionRun").Produces<IngestionRunDetailDto>().RequirePermission(Permission.Read, ReadScope);
@@ -78,6 +83,9 @@ internal sealed class IngestionEndpointModule : IEndpointModule
 
     private static async Task<IResult> MigrateAsync(SearchMigrationRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
         Accepted(await starter.MigrateAsync(request, context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> MigrateStorageAsync(StorageMigrationRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
+        Accepted(await starter.MigrateStorageAsync(request, context.RequestAborted).ConfigureAwait(false));
 
     private static async Task<IResult> VerifyAsync(SearchVerificationRequest request, Maintenance.SearchMaintenanceStarter starter, HttpContext context) =>
         Accepted(await starter.VerifyAsync(request, context.RequestAborted).ConfigureAwait(false));

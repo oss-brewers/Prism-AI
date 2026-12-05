@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Redis cache and leases (WP-9.6) on a Valkey container: TCK-LEASE (Conformance), the cache shared by two hosts
+    and its expiry (Integration), and the plugin's registration (Unit).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers" />
+    <ProjectReference Include="../../src/Plugins/Cache/PrismRag.Plugins.Cache.Redis/PrismRag.Plugins.Cache.Redis.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

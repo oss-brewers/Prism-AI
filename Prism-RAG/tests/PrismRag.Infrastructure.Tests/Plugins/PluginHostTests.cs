@@ -302,6 +302,7 @@ public sealed class PluginHostTests
             .AddCodeSandbox<FakeSandbox>("fake")
             .AddUsageSink<FakeUsageSink>("fake")
             .AddWorkflowHost<FakeWorkflowHost>("fake")
+            .AddProvider<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>(PortId.Cache, "fake")
             .AddModelProvider<FakeModelProvider>()
             .AddDocumentParser<FakeParser>()
             .AddLayoutAnalyzer<FakeLayoutAnalyzer>()

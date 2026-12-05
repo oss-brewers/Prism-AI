@@ -587,6 +587,79 @@ public sealed class QueryEmbeddingCacheTests
     }
 
     [Fact]
+    public async Task A_vector_one_host_embedded__is_read_by_another_from_the_shared_cache_without_embedding()
+    {
+        var shared = new Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache(Microsoft.Extensions.Options.Options.Create(new Microsoft.Extensions.Caching.Memory.MemoryDistributedCacheOptions()));
+        var first = new QueryEmbeddingCache(new PipelineOptions(), TimeProvider.System, shared);
+        var second = new QueryEmbeddingCache(new PipelineOptions(), TimeProvider.System, shared);
+        var calls = 0;
+        Task<ReadOnlyMemory<float>> Embed(CancellationToken _)
+        {
+            calls++;
+            return Task.FromResult<ReadOnlyMemory<float>>(new[] { 0.25f, -1.5f, 3f });
+        }
+
+        await first.GetAsync("embed@main", "pension scheme", Embed, TestContext.Current.CancellationToken);
+        var read = await second.GetAsync("embed@main", "pension scheme", Embed, TestContext.Current.CancellationToken);
+        await second.GetAsync("embed@other", "pension scheme", Embed, TestContext.Current.CancellationToken);
+
+        read.ToArray().Should().Equal(0.25f, -1.5f, 3f);
+        calls.Should().Be(2, "the second host read the first host's vector, and another model is another vector");
+        QueryEmbeddingCache.SharedKey("embed@main", "pension scheme").Should().StartWith("prismrag:query-vector:").And.HaveLength(22 + 64);
+    }
+
+    [Fact]
+    public async Task Callers_asking_at_once_for_a_query__wait_for_one_embedding()
+    {
+        var cache = new QueryEmbeddingCache(new PipelineOptions(), TimeProvider.System);
+        var release = new TaskCompletionSource<ReadOnlyMemory<float>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        Task<ReadOnlyMemory<float>> Embed(CancellationToken _)
+        {
+            Interlocked.Increment(ref calls);
+            return release.Task;
+        }
+
+        var callers = Enumerable.Range(0, 32).Select(_ => cache.GetAsync("m", "q", Embed, TestContext.Current.CancellationToken)).ToList();
+        release.SetResult(new float[] { 7 });
+        var vectors = await Task.WhenAll(callers);
+
+        calls.Should().Be(1, "the stampede of a popular query embeds it once");
+        vectors.Select(vector => vector.ToArray()[0]).Should().OnlyContain(first => first == 7);
+    }
+
+    [Fact]
+    public async Task A_caller_whose_embedding_was_given_up__by_the_caller_who_started_it__embeds_the_query_itself()
+    {
+        var cache = new QueryEmbeddingCache(new PipelineOptions(), TimeProvider.System);
+        using var first = new CancellationTokenSource();
+        var calls = 0;
+        async Task<ReadOnlyMemory<float>> Embed(CancellationToken token)
+        {
+            Interlocked.Increment(ref calls);
+            await Task.Delay(TimeSpan.FromSeconds(30), token);
+            return new float[] { 1 };
+        }
+
+        var started = cache.GetAsync("m", "q", Embed, first.Token);
+        var waiting = cache.GetAsync("m", "q", token => Task.FromResult<ReadOnlyMemory<float>>(new float[] { 2 }), TestContext.Current.CancellationToken);
+        await first.CancelAsync();
+
+        await FluentActions.Awaiting(() => started).Should().ThrowAsync<OperationCanceledException>();
+        (await waiting).Span[0].Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_shared_cache_that_fails__is_a_miss__and_the_query_is_embedded()
+    {
+        var cache = new QueryEmbeddingCache(new PipelineOptions(), TimeProvider.System, new FailingCache());
+
+        var vector = await cache.GetAsync("m", "q", _ => Task.FromResult<ReadOnlyMemory<float>>(new float[] { 4 }), TestContext.Current.CancellationToken);
+
+        vector.Span[0].Should().Be(4);
+    }
+
+    [Fact]
     public async Task The_service_embeds_a_repeated_query_once()
     {
         using var harness = new RetrievalHarness();
@@ -803,4 +876,26 @@ public sealed class RetrievalCheckTests
         FluentActions.Invoking(() => RetrievalService.SettingsProblem(null!, [])).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => RetrievalService.SettingsProblem(RetrievalSettings.Default, null!)).Should().Throw<ArgumentNullException>();
     }
+}
+
+/// <summary>A distributed cache whose server cannot be reached.</summary>
+internal sealed class FailingCache : Microsoft.Extensions.Caching.Distributed.IDistributedCache
+{
+    public byte[]? Get(string key) => throw Unreachable();
+
+    public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => throw Unreachable();
+
+    public void Set(string key, byte[] value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions options) => throw Unreachable();
+
+    public Task SetAsync(string key, byte[] value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions options, CancellationToken token = default) => throw Unreachable();
+
+    public void Refresh(string key) => throw Unreachable();
+
+    public Task RefreshAsync(string key, CancellationToken token = default) => throw Unreachable();
+
+    public void Remove(string key) => throw Unreachable();
+
+    public Task RemoveAsync(string key, CancellationToken token = default) => throw Unreachable();
+
+    private static PrismRag.Abstractions.Errors.TransientPortException Unreachable() => new("The cache cannot be reached.");
 }

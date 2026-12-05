@@ -254,6 +254,12 @@ public readonly record struct BlobPrefix
     /// <summary>True for the default value, which selects nothing.</summary>
     public bool IsEmpty => string.IsNullOrEmpty(Value);
 
+    /// <summary>
+    /// The prefixes every key lies under, the workspaces' and the platform's, so that a walk of them is a walk of the
+    /// whole store, as a migration into another store makes (WP-9.6).
+    /// </summary>
+    public static IReadOnlyList<BlobPrefix> Roots { get; } = [new($"{BlobKey.WorkspaceRoot}/"), new($"{BlobKey.PlatformRoot}/")];
+
     /// <summary>Everything a workspace owns.</summary>
     public static BlobPrefix ForWorkspace(WorkspaceId workspace) => Create(workspace);
 

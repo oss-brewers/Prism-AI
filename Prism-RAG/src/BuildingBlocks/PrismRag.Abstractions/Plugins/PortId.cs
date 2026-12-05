@@ -36,6 +36,12 @@ public readonly record struct PortId(string Value)
     /// <summary>The workflow host, which executes runs and keeps them durable (ADR-028).</summary>
     public static PortId WorkflowHost { get; } = new("WorkflowHost");
 
+    /// <summary>
+    /// The distributed cache, the second level of the platform's caches shared by its hosts. Optional: without a
+    /// provider (or with <c>memory</c>), each host keeps its caches in its own memory.
+    /// </summary>
+    public static PortId Cache { get; } = new("Cache");
+
     // Catalogue ports: many implementations are active together.
 
     /// <summary>Model providers.</summary>
@@ -85,7 +91,7 @@ public readonly record struct PortId(string Value)
 
     /// <summary>The infrastructure ports, in the order the host checks them at start-up.</summary>
     public static IReadOnlyList<PortId> Infrastructure { get; } =
-        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost];
+        [SearchIndex, BlobStore, JobQueue, EventBus, Leases, SecretStore, Sandbox, UsageSink, WorkflowHost, Cache];
 
     /// <summary>True for a port that one named provider serves; false for a catalogue port.</summary>
     public bool IsInfrastructure => Infrastructure.Contains(this);

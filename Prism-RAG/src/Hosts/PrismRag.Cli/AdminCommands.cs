@@ -9,7 +9,7 @@ internal static class AdminCommands
 {
     public static Command Build(CliEnvironment environment)
     {
-        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store.");
+        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store.");
         admin.Add(Bootstrap(environment));
         admin.Add(Migrate(environment));
         admin.Add(Status(environment));
@@ -21,6 +21,7 @@ internal static class AdminCommands
         admin.Add(compose);
         admin.Add(ModelPackCommands.Build(environment));
         admin.Add(SearchCommands.Build(environment));
+        admin.Add(StorageCommands.Build(environment));
         return admin;
     }
 

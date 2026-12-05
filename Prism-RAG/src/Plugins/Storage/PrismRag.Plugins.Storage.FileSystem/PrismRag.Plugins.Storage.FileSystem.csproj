@@ -4,6 +4,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <!-- The migration into the cloud stores (WP-9.6) is tested from this store. -->
+    <InternalsVisibleTo Include="PrismRag.Plugins.Storage.Tests" />
   </ItemGroup>
 
 </Project>
