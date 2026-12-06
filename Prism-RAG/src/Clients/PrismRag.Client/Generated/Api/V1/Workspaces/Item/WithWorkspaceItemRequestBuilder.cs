@@ -9,6 +9,7 @@ using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Leave;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention;
+using PrismRag.Client.Generated.Api.V1.Workspaces.Item.TraceExport;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Usage;
 using PrismRag.Client.Generated.Models;
@@ -54,6 +55,11 @@ namespace PrismRag.Client.Generated.Api.V1.Workspaces.Item
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention.RetentionRequestBuilder Retention
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention.RetentionRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The traceExport property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.TraceExport.TraceExportRequestBuilder TraceExport
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.TraceExport.TraceExportRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The transfer property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer.TransferRequestBuilder Transfer

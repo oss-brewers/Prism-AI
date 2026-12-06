@@ -36,9 +36,9 @@ The code lives in the `Prism-RAG/` folder of this repository. Commands in this f
 | 6 — Agents and Workflows | R3 | 18 | 3 | 14 | 0 | 1 | 0 |
 | 7 — Knowledge Depth | R4 | 11 | 0 | 11 | 0 | 0 | 0 |
 | 8 — Reach | R4 | 11 | 1 | 10 | 0 | 0 | 0 |
-| 9 — General Availability | R3 | 12 | 0 | 6 | 0 | 0 | 6 |
+| 9 — General Availability | R3 | 12 | 0 | 7 | 0 | 0 | 5 |
 | 10 — Enterprise Hardening | R5 | 7 | 0 | 0 | 0 | 0 | 7 |
-| **Total** |  | **131** | **19** | **98** | **0** | **1** | **13** |
+| **Total** |  | **131** | **19** | **99** | **0** | **1** | **12** |
 <!-- summary:end -->
 
 ## Work packages
