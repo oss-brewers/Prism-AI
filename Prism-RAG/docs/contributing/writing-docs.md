@@ -25,7 +25,7 @@ This wiki is written for every reader, from someone who has never run Prism-RAG 
 2. **One status line** directly under it:
 
    ```markdown
-   **Level:** Beginner → Advanced · **Status:** Partly available — the API and the CLI exist; the admin console arrives with WP-9.2 (release R3)
+   **Level:** Beginner → Advanced · **Status:** Partly available — the API, the CLI and the admin console exist; quotas arrive with WP-9.3 (release R3)
    ```
 
 3. **"In short"**: two to four plain sentences that a newcomer can read alone.

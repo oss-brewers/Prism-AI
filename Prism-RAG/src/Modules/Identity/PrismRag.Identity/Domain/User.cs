@@ -258,7 +258,18 @@ internal sealed class User : AggregateRoot<UserId>
     }
 
     /// <summary>Lets the user sign in again.</summary>
-    public void Enable() => Status = UserStatus.Active;
+    public void Enable()
+    {
+        Status = UserStatus.Active;
+        FailedSignIns = 0;
+        LockedUntil = null;
+    }
+
+    /// <summary>Makes the user a platform administrator, or no longer one (FR-ADM-001).</summary>
+    public void SetPlatformAdmin(bool isPlatformAdmin) => IsPlatformAdmin = isPlatformAdmin;
+
+    /// <summary>Marks the address confirmed by an administrator who created the account.</summary>
+    public void ConfirmByAdministrator() => EmailConfirmed = true;
 
     /// <summary>Changes the display name and the preferences; each given value is checked.</summary>
     public Result ChangeProfile(string? displayName, string? locale, string? timeZone, string? theme)

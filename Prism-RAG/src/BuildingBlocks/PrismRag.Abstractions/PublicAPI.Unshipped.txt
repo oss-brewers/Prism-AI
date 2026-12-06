@@ -3348,3 +3348,29 @@ PrismRag.Abstractions.Channels.IChannelConnection
 PrismRag.Abstractions.Channels.IChannelConnection.Completion.get -> System.Threading.Tasks.Task!
 static PrismRag.Abstractions.Plugins.PortId.Cache.get -> PrismRag.Abstractions.Plugins.PortId
 static PrismRag.Abstractions.Storage.BlobPrefix.Roots.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Storage.BlobPrefix>!
+PrismRag.Abstractions.Messaging.DeadLetter
+PrismRag.Abstractions.Messaging.DeadLetter.<Clone>$() -> PrismRag.Abstractions.Messaging.DeadLetter!
+PrismRag.Abstractions.Messaging.DeadLetter.Attempts.get -> int
+PrismRag.Abstractions.Messaging.DeadLetter.Attempts.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.get -> System.DateTimeOffset
+PrismRag.Abstractions.Messaging.DeadLetter.DeadAt.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.DeadLetter(string! Id, PrismRag.Abstractions.Messaging.JobEnvelope! Job, int Attempts, string! Reason, System.DateTimeOffset EnqueuedAt, System.DateTimeOffset DeadAt) -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Deconstruct(out string! Id, out PrismRag.Abstractions.Messaging.JobEnvelope! Job, out int Attempts, out string! Reason, out System.DateTimeOffset EnqueuedAt, out System.DateTimeOffset DeadAt) -> void
+PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.get -> System.DateTimeOffset
+PrismRag.Abstractions.Messaging.DeadLetter.EnqueuedAt.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Equals(PrismRag.Abstractions.Messaging.DeadLetter? other) -> bool
+PrismRag.Abstractions.Messaging.DeadLetter.Id.get -> string!
+PrismRag.Abstractions.Messaging.DeadLetter.Id.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Job.get -> PrismRag.Abstractions.Messaging.JobEnvelope!
+PrismRag.Abstractions.Messaging.DeadLetter.Job.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.Reason.get -> string!
+PrismRag.Abstractions.Messaging.DeadLetter.Reason.init -> void
+PrismRag.Abstractions.Messaging.IDeadLetterQueue
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.DiscardAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.ListDeadLettersAsync(string? queue, string? after, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Abstractions.Messaging.DeadLetter!>!>!
+PrismRag.Abstractions.Messaging.IDeadLetterQueue.RedriveAsync(string! id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Abstractions.Messaging.JobEnvelope?>!
+override PrismRag.Abstractions.Messaging.DeadLetter.Equals(object? obj) -> bool
+override PrismRag.Abstractions.Messaging.DeadLetter.GetHashCode() -> int
+override PrismRag.Abstractions.Messaging.DeadLetter.ToString() -> string!
+static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
+static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool

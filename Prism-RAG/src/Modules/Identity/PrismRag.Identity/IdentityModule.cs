@@ -24,7 +24,8 @@ namespace PrismRag.Identity;
 /// The Identity module as a host sees it: users, local sign-in with server-side cookie sessions, password reset,
 /// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
 /// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9); external sign-in, and the deletion of
-/// accounts and workspaces (WP-9.1). The API host registers it and maps its endpoints.
+/// accounts and workspaces (WP-9.1); the administration of users and workspaces, and the registration mode as a runtime
+/// setting (WP-9.2). The API host registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -41,6 +42,8 @@ public static class IdentityModule
         var options = new IdentityModuleOptions();
         configuration.GetSection(IdentityModuleOptions.Section).Bind(options);
         services.AddSingleton(options);
+        services.AddSingleton<RegistrationPolicy>();
+        services.AddRegistrationSetting();
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<IdentityDbContext>();
         services.AddPrismRagDispatching();
@@ -134,5 +137,6 @@ internal sealed class IdentityEndpointModule : IEndpointModule
         AuthEndpoints.Map(endpoints);
         WorkspaceEndpoints.Map(endpoints);
         ApiKeyEndpoints.Map(endpoints);
+        UserAdministrationEndpoints.Map(endpoints);
     }
 }

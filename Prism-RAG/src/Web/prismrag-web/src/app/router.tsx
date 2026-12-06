@@ -41,6 +41,29 @@ export function requirePlatformAdmin(queryClient: QueryClient) {
   };
 }
 
+type AdminPageName =
+  | 'AdminSettingsPage'
+  | 'UsersPage'
+  | 'WorkspacesPage'
+  | 'StatusPage'
+  | 'PluginsPage'
+  | 'SandboxPage'
+  | 'JobsPage'
+  | 'AuditPage';
+
+/** The administration console's pages (FR-ADM-001…005, 008), each behind the platform-admin guard. */
+const adminPages: readonly (readonly [string, AdminPageName])[] = [
+  ['admin', 'AdminSettingsPage'],
+  ['admin/settings', 'AdminSettingsPage'],
+  ['admin/users', 'UsersPage'],
+  ['admin/workspaces', 'WorkspacesPage'],
+  ['admin/status', 'StatusPage'],
+  ['admin/plugins', 'PluginsPage'],
+  ['admin/sandbox', 'SandboxPage'],
+  ['admin/jobs', 'JobsPage'],
+  ['admin/audit', 'AuditPage'],
+];
+
 /**
  * The route table. Feature pages are lazy routes, so that only the shell is loaded up front; the pages behind the
  * shell need a session, and the administration pages a platform administrator.
@@ -67,6 +90,16 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
   };
   const datasets = (page: 'DatasetListPage' | 'DocumentsPage' | 'IngestionLogPage') => async () => {
     const pages = await import('@/features/datasets/DatasetPages');
+    return { Component: pages[page] };
+  };
+  const admin = (page: AdminPageName) => async () => {
+    await loadNamespaces('admin');
+    if (page === 'StatusPage') {
+      const { StatusPage } = await import('@/features/admin/StatusPage');
+      return { Component: StatusPage };
+    }
+
+    const pages = await import('@/features/admin/AdminPages');
     return { Component: pages[page] };
   };
   const modelProviders = async () => {
@@ -324,24 +357,11 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
           },
         },
         ...(flags.administration
-          ? [
-              {
-                path: 'admin',
-                loader: requirePlatformAdmin(queryClient),
-                lazy: async () => {
-                  const { AdministrationPage } = await import('./AdministrationPage');
-                  return { Component: AdministrationPage };
-                },
-              },
-              {
-                path: 'admin/status',
-                loader: requirePlatformAdmin(queryClient),
-                lazy: async () => {
-                  const { StatusPage } = await import('@/features/admin/StatusPage');
-                  return { Component: StatusPage };
-                },
-              },
-            ]
+          ? adminPages.map(([path, page]) => ({
+              path,
+              loader: requirePlatformAdmin(queryClient),
+              lazy: admin(page),
+            }))
           : []),
         { path: '*', element: <RouteError notFound /> },
       ],

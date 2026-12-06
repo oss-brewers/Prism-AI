@@ -228,7 +228,7 @@ Anonymous (the web client reads it before sign-in). It reports the host, its rol
 }
 ```
 
-The values above are illustrative. `status` is `enabled` or `disabled`; `health` is `healthy`, `degraded`, `unhealthy`, or null for a plugin without a health check. `telemetry.exporting` is true when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; `serviceName` is `OTEL_SERVICE_NAME` or the application name. The endpoint does not report which provider key is selected for each port, nor the registrations of each plugin; the planned `GET /api/v1/admin/plugins` (WP-9.2, R3) is meant for that.
+The values above are illustrative. `status` is `enabled` or `disabled`; `health` is `healthy`, `degraded`, `unhealthy`, or null for a plugin without a health check. `telemetry.exporting` is true when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; `serviceName` is `OTEL_SERVICE_NAME` or the application name. The endpoint does not report which provider key is selected for each port, nor the registrations of each plugin; `GET /api/v1/admin/plugins` (WP-9.2, platform administrators) does, with the state of each plugin's settings and their validation errors (see [Administration](../guide/administration.md#plugin-inventory)).
 
 ### Other views
 

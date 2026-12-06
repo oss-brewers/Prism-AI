@@ -100,7 +100,7 @@ The API host holds no request state, the membership and settings caches are evic
 
 ### Watch the queue
 
-Look at `prismrag.jobs.queue.depth` and `prismrag.jobs.queue.age` per queue in the dashboard ([Monitoring and health](monitoring-and-health.md)). A growing age means the workers serving that queue cannot keep up: add workers or concurrency. A non-zero `prismrag.jobs.queue.dead` means jobs were set aside; the tools to inspect and re-drive them (`prismrag admin jobs`) arrive with WP-9.2 and WP-9.4 (R3).
+Look at `prismrag.jobs.queue.depth` and `prismrag.jobs.queue.age` per queue in the dashboard ([Monitoring and health](monitoring-and-health.md)). A growing age means the workers serving that queue cannot keep up: add workers or concurrency. A non-zero `prismrag.jobs.queue.dead` means jobs were set aside; inspect, re-drive or discard them on the admin console's **Dead-lettered jobs** page or through `/api/v1/admin/jobs/dead-letters` ([Administration](../guide/administration.md#dead-lettered-jobs)); `prismrag admin jobs` arrives with WP-9.4 (R3). Raise a queue's concurrency at run time with the setting `jobs.concurrency`.
 
 ## Reference
 

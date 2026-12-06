@@ -12,7 +12,7 @@ This section is for the people who install, configure, run, watch and upgrade Pr
 |---|---|
 | API host, worker, migrator, CLI and the Aspire application model | Container images and Docker Compose profiles (WP-4.12, R1) |
 | PostgreSQL with the schema version guard and row-level security | A search store (WP-3.3, R1): without it there is no production deployment |
-| Host roles, the job queue with leases and retries, the outbox and inbox | The admin console and system status (WP-9.2, R3) |
+| Host roles, the job queue with leases and retries, the outbox and inbox; the admin console with the system status, host heartbeats and dead-lettered jobs (WP-9.2) | Usage, quotas and retention (WP-9.3, R3) |
 | Health endpoints, OpenTelemetry with OTLP export, the audit log | Dashboards, alerts, the telemetry content policy (WP-9.8, R3) |
 | HTTPS enforcement, secure cookies, rate limits, encrypted secret store | Trusted-proxy handling, the SSRF guard, the sandbox, external sign-in |
 | `prismrag admin bootstrap`, `migrate`, `status`, `config explain` | `prismrag admin settings`, `jobs`, `plugins`, `diagnostics` and the rest (WP-9.4, R3) |

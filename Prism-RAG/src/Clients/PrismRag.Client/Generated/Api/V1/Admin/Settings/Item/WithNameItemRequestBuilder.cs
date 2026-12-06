@@ -33,6 +33,33 @@ namespace PrismRag.Client.Generated.Api.V1.Admin.Settings.Item
         public WithNameItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/admin/settings/{name}", rawUrl)
         {
         }
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 400 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::PrismRag.Client.Generated.Models.Problem">When receiving a 409 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToDeleteRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "401", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
         /// <param name="body">A new value for a setting.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -61,6 +88,22 @@ namespace PrismRag.Client.Generated.Api.V1.Admin.Settings.Item
                 { "409", global::PrismRag.Client.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.DELETE, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/problem+json");
+            return requestInfo;
         }
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">A new value for a setting.</param>

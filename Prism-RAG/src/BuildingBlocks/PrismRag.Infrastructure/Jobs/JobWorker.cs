@@ -8,8 +8,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Tenancy;
+using PrismRag.Platform.Contracts;
 
 namespace PrismRag.Infrastructure.Jobs;
 
@@ -21,6 +23,25 @@ public sealed class JobQueueOptions
 
     /// <summary>How long a lease lasts before it is renewed. The worker renews at a third of it.</summary>
     public TimeSpan VisibilityTimeout { get; set; } = TimeSpan.FromMinutes(5);
+}
+
+/// <summary>The runtime settings of the job workers (FR-ADM-003).</summary>
+public static class JobSettings
+{
+    /// <summary>The most jobs of one queue a host may run at once.</summary>
+    public const int MaximumConcurrency = 256;
+
+    /// <summary>
+    /// How many jobs of each queue every host that serves it runs at once, by queue name, overriding the configured
+    /// concurrency (<c>PrismRag:Jobs:Queues:{queue}:Concurrency</c>); a queue not named keeps its configured value. A
+    /// change applies on every host within seconds, to the jobs it leases next.
+    /// </summary>
+    public static readonly SettingKey<Dictionary<string, int>> Concurrency = new(
+        "jobs.concurrency",
+        [],
+        SettingScope.Platform,
+        "How many jobs of each queue every host that serves it runs at once, by queue name, such as {\"ingestion\": 4}; a queue not named keeps its configured concurrency.",
+        value => value.All(entry => entry.Key.Length > 0 && entry.Value is >= 1 and <= MaximumConcurrency) ? null : $"Give each queue by name a number from 1 to {MaximumConcurrency}.");
 }
 
 /// <summary>The queues a host's worker serves, read from <c>PrismRag:Jobs</c>.</summary>
@@ -69,8 +90,16 @@ public sealed class JobMetrics : IDisposable
         _outcomes = _meter.CreateCounter<long>("prismrag.jobs.outcomes", "{job}", "Jobs that ended, by outcome.");
     }
 
+    private readonly ConcurrentDictionary<string, int> _limits = new(StringComparer.Ordinal);
+
     /// <summary>The last statistics read, by queue.</summary>
     public IReadOnlyDictionary<string, QueueStats> Statistics => _stats;
+
+    /// <summary>How many jobs of each served queue this host runs at once now, by queue.</summary>
+    public IReadOnlyDictionary<string, int> Concurrency => _limits;
+
+    /// <summary>Records how many jobs of a queue this host runs at once.</summary>
+    public void Limit(string queue, int concurrency) => _limits[queue] = concurrency;
 
     /// <summary>Records the statistics of a queue.</summary>
     public void Observe(QueueStats stats)
@@ -106,8 +135,12 @@ public sealed partial class JobWorker(
     JobWorkerOptions options,
     IServiceScopeFactory scopes,
     TimeProvider timeProvider,
-    ILogger<JobWorker> logger) : BackgroundService
+    ILogger<JobWorker> logger,
+    ISettings? settings = null) : BackgroundService
 {
+    /// <summary>How long a worker whose every slot is taken waits before it reads its concurrency again.</summary>
+    internal static readonly TimeSpan ConcurrencyRefresh = TimeSpan.FromSeconds(5);
+
     /// <summary>The name of the source of the job activities, for listeners.</summary>
     public const string SourceName = "PrismRag.Jobs";
 
@@ -124,7 +157,8 @@ public sealed partial class JobWorker(
 
     private async Task ServeAsync(string name, JobQueueOptions served, CancellationToken stoppingToken)
     {
-        var slots = new SemaphoreSlim(served.Concurrency, served.Concurrency);
+        var slots = new JobSlots(served.Concurrency);
+        metrics.Limit(name, served.Concurrency);
         var running = new ConcurrentDictionary<Guid, Task>();
         try
         {
@@ -140,12 +174,7 @@ public sealed partial class JobWorker(
                             // Lease until the queue has nothing more or every slot is taken; a finished job frees a slot.
                             while (true)
                             {
-                                await slots.WaitAsync(stoppingToken).ConfigureAwait(false);
-                                var free = 1;
-                                while (free < served.Concurrency && await slots.WaitAsync(0, CancellationToken.None).ConfigureAwait(false))
-                                {
-                                    free++;
-                                }
+                                var free = await TakeSlotsAsync(name, served, slots, stoppingToken).ConfigureAwait(false);
 
                                 IReadOnlyList<LeasedJob> leased;
                                 try
@@ -208,7 +237,51 @@ public sealed partial class JobWorker(
         {
             // Running jobs see the stop through their token and give themselves back; wait for them.
             await Task.WhenAll(running.Values).ConfigureAwait(false);
-            slots.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Takes every free slot once one is free, after reading the queue's concurrency from the runtime settings; while
+    /// every slot is taken it reads the concurrency again at intervals, so that a raised limit applies at once.
+    /// </summary>
+    private async Task<int> TakeSlotsAsync(string name, JobQueueOptions served, JobSlots slots, CancellationToken stoppingToken)
+    {
+        while (true)
+        {
+            var limit = await ConcurrencyAsync(name, served, stoppingToken).ConfigureAwait(false);
+            if (slots.Limit != limit)
+            {
+                slots.Limit = limit;
+                metrics.Limit(name, limit);
+            }
+
+            var taken = slots.TryTakeAll();
+            if (taken > 0)
+            {
+                return taken;
+            }
+
+            await slots.WaitAsync(ConcurrencyRefresh, timeProvider, stoppingToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<int> ConcurrencyAsync(string name, JobQueueOptions served, CancellationToken stoppingToken)
+    {
+        if (settings is null)
+        {
+            return served.Concurrency;
+        }
+
+        try
+        {
+            var overrides = await settings.GetAsync(JobSettings.Concurrency, null, stoppingToken).ConfigureAwait(false);
+            return overrides.TryGetValue(name, out var concurrency) && concurrency is >= 1 and <= JobSettings.MaximumConcurrency ? concurrency : served.Concurrency;
+        }
+        catch (Exception exception) when (exception is System.Data.Common.DbException or InvalidOperationException or TimeoutException)
+        {
+            // Without the settings the configured concurrency serves.
+            LogQueueFailed(logger, name, exception);
+            return served.Concurrency;
         }
     }
 
@@ -426,6 +499,104 @@ public sealed partial class JobWorker(
     private static partial void LogRenewFailed(ILogger logger, Exception exception);
 }
 
+/// <summary>
+/// The slots of one queue's jobs in a worker: how many may run at once, a limit that can change while jobs run. Taking
+/// never goes over the limit; a lowered limit lets the running jobs finish and takes no more until they are under it.
+/// </summary>
+internal sealed class JobSlots(int limit)
+{
+    private readonly Lock _gate = new();
+    private TaskCompletionSource _freed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _limit = limit;
+    private int _taken;
+
+    /// <summary>How many jobs may run at once.</summary>
+    public int Limit
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _limit;
+            }
+        }
+
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            lock (_gate)
+            {
+                _limit = value;
+                Signal();
+            }
+        }
+    }
+
+    /// <summary>How many are taken.</summary>
+    public int Taken
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _taken;
+            }
+        }
+    }
+
+    /// <summary>Takes every free slot; none when none is free.</summary>
+    public int TryTakeAll()
+    {
+        lock (_gate)
+        {
+            var free = Math.Max(0, _limit - _taken);
+            _taken += free;
+            return free;
+        }
+    }
+
+    /// <summary>Gives slots back.</summary>
+    public void Release(int count = 1)
+    {
+        lock (_gate)
+        {
+            _taken = Math.Max(0, _taken - count);
+            Signal();
+        }
+    }
+
+    /// <summary>Waits until a slot is given back or the limit changes, or for the time given, whichever comes first.</summary>
+    public async Task WaitAsync(TimeSpan timeout, TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        Task freed;
+        lock (_gate)
+        {
+            if (_taken < _limit)
+            {
+                return;
+            }
+
+            freed = _freed.Task;
+        }
+
+        try
+        {
+            await freed.WaitAsync(timeout, timeProvider, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // Time to read the limit again.
+        }
+    }
+
+    private void Signal()
+    {
+        var freed = _freed;
+        _freed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        freed.TrySetResult();
+    }
+}
+
 /// <summary>Registers the job framework.</summary>
 public static class JobWorkerServiceCollectionExtensions
 {
@@ -449,6 +620,7 @@ public static class JobWorkerServiceCollectionExtensions
         services.AddSingleton(provider => new JobRegistry(provider.GetServices<JobRegistration>()));
         services.AddSingleton(new JobRetryPolicy(options.Retry));
         services.AddSingleton<JobMetrics>();
+        services.AddSetting(JobSettings.Concurrency);
         if (options.Queues.Count > 0)
         {
             services.AddSingleton<IHostedService>(provider => Selected(provider) is { } queue

@@ -11,7 +11,7 @@ namespace PrismRag.Testing.Plugins;
 /// test moves the clock to make a lease expire or a delay pass. It honours the semantics of the port:
 /// at-least-once delivery, leases that expire, priorities, delays, deduplication and fair sharing.
 /// </summary>
-public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQueue
+public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQueue, IDeadLetterQueue
 {
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
     private readonly Lock _gate = new();
@@ -55,6 +55,7 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
 
             _entries.Add(new Entry(job, ++_sequence)
             {
+                EnqueuedAt = _timeProvider.GetUtcNow(),
                 Priority = options?.Priority ?? 0,
                 DeduplicationKey = options?.DeduplicationKey,
                 VisibleAt = _timeProvider.GetUtcNow() + (options?.Delay ?? TimeSpan.Zero),
@@ -161,9 +162,53 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
             entry.Token = null;
             entry.LeasedUntil = null;
             entry.DeadLetterReason = reason;
+            entry.DeadAt = _timeProvider.GetUtcNow();
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<DeadLetter>> ListDeadLettersAsync(string? queue, string? after, int limit, CancellationToken cancellationToken)
+    {
+        var before = long.TryParse(after, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : long.MaxValue;
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<DeadLetter>>([.. _entries
+                .Where(entry => entry.DeadLetterReason is not null && (queue is null || entry.Job.Queue == queue) && entry.Sequence < before)
+                .OrderByDescending(entry => entry.Sequence)
+                .Take(Math.Clamp(limit, 1, 200))
+                .Select(entry => new DeadLetter(entry.Sequence.ToString(CultureInfo.InvariantCulture), entry.Job, entry.Attempt, entry.DeadLetterReason!, entry.EnqueuedAt, entry.DeadAt ?? entry.EnqueuedAt))]);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<JobEnvelope?> RedriveAsync(string id, CancellationToken cancellationToken)
+    {
+        JobEnvelope job;
+        lock (_gate)
+        {
+            if (DeadEntry(id) is not { } entry)
+            {
+                return Task.FromResult<JobEnvelope?>(null);
+            }
+
+            _entries.Remove(entry);
+            job = entry.Job;
+            _entries.Add(new Entry(job, ++_sequence) { Priority = entry.Priority, VisibleAt = _timeProvider.GetUtcNow(), EnqueuedAt = _timeProvider.GetUtcNow() });
+        }
+
+        Signal(job.Queue);
+        return Task.FromResult<JobEnvelope?>(job);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> DiscardAsync(string id, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(DeadEntry(id) is { } entry && _entries.Remove(entry));
+        }
     }
 
     /// <inheritdoc />
@@ -245,6 +290,11 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         return candidates.Where(entry => (entry.Job.FairShareKey ?? string.Empty) == key).MinBy(entry => entry.Sequence);
     }
 
+    private Entry? DeadEntry(string id) =>
+        long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var sequence)
+            ? _entries.Find(entry => entry.Sequence == sequence && entry.DeadLetterReason is not null)
+            : null;
+
     private Entry Held(LeaseToken token, DateTimeOffset now) =>
         _entries.Find(entry => entry.Token == token && entry.IsLeased(now))
             ?? throw new PermanentPortException("The lease is no longer held: it expired, or the job was completed or given back.");
@@ -311,6 +361,10 @@ public sealed class InMemoryJobQueue(TimeProvider? timeProvider = null) : IJobQu
         public DateTimeOffset? LeasedUntil { get; set; }
 
         public string? DeadLetterReason { get; set; }
+
+        public DateTimeOffset EnqueuedAt { get; init; }
+
+        public DateTimeOffset? DeadAt { get; set; }
 
         public bool IsLeased(DateTimeOffset now) => Token is not null && LeasedUntil > now;
     }

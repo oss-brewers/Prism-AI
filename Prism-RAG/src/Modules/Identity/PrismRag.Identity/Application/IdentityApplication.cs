@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
@@ -22,6 +23,23 @@ internal enum RegistrationMode
 
     /// <summary>Only people invited to a workspace, with the token of a pending invitation of their address.</summary>
     InvitationOnly,
+}
+
+/// <summary>
+/// Who may register now (FR-ADM-001, 003): the runtime setting <c>identity.registration</c> when an administrator set
+/// it (<see cref="RegistrationSetting"/>), otherwise <c>PrismRag:Identity:Registration</c> as the host was started with.
+/// A change applies on every host within seconds.
+/// </summary>
+internal sealed class RegistrationPolicy(IdentityModuleOptions options, IServiceProvider services)
+{
+    public async Task<RegistrationMode> ModeAsync(CancellationToken cancellationToken) =>
+        await RegistrationSetting.ReadAsync(services, cancellationToken).ConfigureAwait(false) switch
+        {
+            "closed" => RegistrationMode.Closed,
+            "open" => RegistrationMode.Open,
+            "invitation-only" => RegistrationMode.InvitationOnly,
+            _ => options.Registration,
+        };
 }
 
 /// <summary>How the module sends email; with no host, emails are not sent.</summary>
@@ -211,12 +229,13 @@ internal sealed class PasswordValidators(IdentityModuleOptions options) :
 /// Registers a user when registration is open. A taken address is answered exactly as a new one, so that the
 /// endpoint cannot be used to find out who has an account; the owner of the address is emailed instead.
 /// </summary>
-internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
+internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, RegistrationPolicy registration, TimeProvider timeProvider) :
     ICommandHandler<RegisterUserCommand, RegistrationOutcome>
 {
     public async Task<Result<RegistrationOutcome>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
     {
-        if (options.Registration == RegistrationMode.Closed)
+        var mode = await registration.ModeAsync(cancellationToken).ConfigureAwait(false);
+        if (mode == RegistrationMode.Closed)
         {
             return IdentityErrors.RegistrationClosed;
         }
@@ -227,7 +246,7 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
             return normalised.Error;
         }
 
-        if (options.Registration == RegistrationMode.InvitationOnly && !await IsInvitedAsync(normalised.Value, command.InvitationToken, cancellationToken).ConfigureAwait(false))
+        if (mode == RegistrationMode.InvitationOnly && !await IsInvitedAsync(normalised.Value, command.InvitationToken, cancellationToken).ConfigureAwait(false))
         {
             return IdentityErrors.RegistrationClosed;
         }

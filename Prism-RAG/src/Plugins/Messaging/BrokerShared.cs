@@ -15,7 +15,7 @@ namespace PrismRag.Plugins.Messaging;
 /// the workers listening on the queue, which wakes them at once; a worker that hears nothing looks anyway after the
 /// poll interval, so a broker outage delays work and never loses it, because the rows are still there.
 /// </summary>
-internal abstract class SignalledJobQueue(IJobQueue rows, TimeSpan pollInterval) : IJobQueue
+internal abstract class SignalledJobQueue(IJobQueue rows, TimeSpan pollInterval) : IJobQueue, IDeadLetterQueue
 {
     /// <summary>The longest a signal may take. A broker that does not answer must not hold up a job whose row is written.</summary>
     internal static readonly TimeSpan SignalTimeout = TimeSpan.FromSeconds(5);
@@ -54,6 +54,26 @@ internal abstract class SignalledJobQueue(IJobQueue rows, TimeSpan pollInterval)
 
     /// <inheritdoc />
     public Task<QueueStats> GetStatsAsync(string queue, CancellationToken cancellationToken) => rows.GetStatsAsync(queue, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<DeadLetter>> ListDeadLettersAsync(string? queue, string? after, int limit, CancellationToken cancellationToken) =>
+        rows is IDeadLetterQueue letters ? letters.ListDeadLettersAsync(queue, after, limit, cancellationToken) : Task.FromResult<IReadOnlyList<DeadLetter>>([]);
+
+    /// <summary>Re-drives a dead letter in the rows, and wakes the workers of its queue as an enqueue does.</summary>
+    public async Task<JobEnvelope?> RedriveAsync(string id, CancellationToken cancellationToken)
+    {
+        if (rows is not IDeadLetterQueue letters || await letters.RedriveAsync(id, cancellationToken).ConfigureAwait(false) is not { } job)
+        {
+            return null;
+        }
+
+        await TrySignalAsync(new JobSignal(job.JobId, job.Queue, job.FairShareKey), cancellationToken).ConfigureAwait(false);
+        return job;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> DiscardAsync(string id, CancellationToken cancellationToken) =>
+        rows is IDeadLetterQueue letters ? letters.DiscardAsync(id, cancellationToken) : Task.FromResult(false);
 
     /// <inheritdoc />
     public async IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, [EnumeratorCancellation] CancellationToken cancellationToken)

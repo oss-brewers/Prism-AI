@@ -108,7 +108,7 @@ Static configuration is read once, when a host starts. A handful of values must 
 
 A platform administrator lists them with `GET /api/v1/admin/settings` and changes one with `PUT /api/v1/admin/settings/{name}` and a body `{"value": …}`. Every change writes an audit record (`setting.change`). The body limit of the authentication routes is fixed at 64 KiB and is not a setting.
 
-**Designed:** `prismrag admin settings` and the admin console page arrive with WP-9.4 and WP-9.2 (release R3); the design also moves the log level, concurrency, feature flags and the registration mode into runtime settings (design document 07, section 8).
+The admin console's **Settings** page lists and changes them too (WP-9.2), with three more settings: `logging.level` (the least severe level every host writes, applied within seconds), `identity.registration` (the registration mode, which overrides `PrismRag:Identity:Registration` while it is set) and `jobs.concurrency` (each queue's concurrency on every host that serves it, which overrides `PrismRag:Jobs:Queues:{queue}:Concurrency`); see [Administration](../guide/administration.md#settings-available-now). `prismrag admin settings` arrives with WP-9.4 (R3); default quotas with WP-9.3 (R3).
 
 ## Tasks
 

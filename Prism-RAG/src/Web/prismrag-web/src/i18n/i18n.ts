@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import type adminStrings from './locales/en/admin.json';
 import type agentsStrings from './locales/en/agents.json';
 import auth from './locales/en/auth.json';
 import type canvasStrings from './locales/en/canvas.json';
@@ -18,11 +19,12 @@ export const resources = { en: { common, auth, settings, models, datasets, chat,
 
 /**
  * The namespaces of the features whose strings arrive with their code, not with the shell, so that the scripts the
- * browser loads before the shell renders stay within their budget: the canvas and the agents' pages.
+ * browser loads before the shell renders stay within their budget: the canvas, the agents' pages and the administration.
  */
 export const lazyNamespaces = {
   canvas: () => import('./locales/en/canvas.json'),
   agents: () => import('./locales/en/agents.json'),
+  admin: () => import('./locales/en/admin.json'),
 } as const;
 
 export type LazyNamespace = keyof typeof lazyNamespaces;
@@ -31,6 +33,7 @@ export type LazyNamespace = keyof typeof lazyNamespaces;
 export type Resources = (typeof resources)['en'] & {
   readonly canvas: typeof canvasStrings;
   readonly agents: typeof agentsStrings;
+  readonly admin: typeof adminStrings;
 };
 
 export const i18n = i18next.createInstance();

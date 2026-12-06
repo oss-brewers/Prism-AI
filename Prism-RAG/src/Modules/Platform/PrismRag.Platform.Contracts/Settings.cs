@@ -36,6 +36,9 @@ public sealed record SettingKey<T>(string Name, T Default, SettingScope Scope, s
     public object? DefaultValue => Default;
 
     /// <inheritdoc />
+    public IReadOnlyList<string>? Choices { get; init; }
+
+    /// <inheritdoc />
     public string? Check(object? value) => value is T typed ? Validate?.Invoke(typed) : $"The value of {Name} must be a {typeof(T).Name}.";
 }
 
@@ -57,6 +60,9 @@ public interface ISettingKey
     /// <summary>The value while nobody has set one.</summary>
     object? DefaultValue { get; }
 
+    /// <summary>The values a setting of text may take, when it is one of a few; null otherwise.</summary>
+    IReadOnlyList<string>? Choices { get; }
+
     /// <summary>Null when the value is valid for the setting, otherwise why not.</summary>
     string? Check(object? value);
 }
@@ -74,13 +80,16 @@ public interface ISettings
     Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken);
 }
 
-/// <summary>A setting as the administration endpoints show it.</summary>
+/// <summary>A setting as the administration endpoints show it: an entry of the runtime settings catalogue (FR-ADM-003).</summary>
 /// <param name="Name">The setting's name.</param>
 /// <param name="Description">What it governs.</param>
 /// <param name="Scope">Where it may be set: <c>platform</c>, <c>workspace</c> or <c>both</c>.</param>
 /// <param name="Default">The default value, as JSON text.</param>
 /// <param name="Value">The platform's value, as JSON text, when one is set.</param>
-public sealed record SettingResponse(string Name, string Description, string Scope, string Default, string? Value);
+/// <param name="Group">What it belongs to: the part of its name before the first dot, such as <c>ratelimit</c>.</param>
+/// <param name="Type">The kind of value: <c>integer</c>, <c>boolean</c>, <c>string</c> or <c>json</c>.</param>
+/// <param name="Choices">The values a text setting may take, when it is one of a few.</param>
+public sealed record SettingResponse(string Name, string Description, string Scope, string Default, string? Value, string Group, string Type, IReadOnlyList<string>? Choices);
 
 /// <summary>A new value for a setting.</summary>
 /// <param name="Value">The value, as JSON (a number, a string, a boolean…).</param>

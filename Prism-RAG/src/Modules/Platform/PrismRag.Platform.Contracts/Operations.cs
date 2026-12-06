@@ -41,3 +41,10 @@ public static class OperationErrorCodes
     /// <summary>The operation does not exist in this workspace.</summary>
     public const string NotFound = "operation.not_found";
 }
+
+/// <summary>The stable codes of the platform administration's errors (WP-9.2).</summary>
+public static class AdministrationErrorCodes
+{
+    /// <summary>No dead letter has this id, or the queue keeps none.</summary>
+    public const string DeadLetterNotFound = "job.dead_letter_not_found";
+}

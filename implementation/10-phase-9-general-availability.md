@@ -95,20 +95,26 @@
 
 | Project | Item | Responsibility |
 |---|---|---|
-| `PrismRag.Platform` | Admin endpoints `/admin/users` (list, create, activate/deactivate, reset password, grant/revoke admin, delete), `/admin/workspaces`, `/admin/status`, `/admin/settings`, `/admin/plugins`, `/admin/jobs` (dead letters: list, re-drive, discard), `/admin/audit` | Platform-admin policy on the whole group |
-| | `SystemStatusService` | Dependency health, host heartbeats with roles and versions (missing after 30 s), queue depth and age, active runs, provider health |
-| | `RuntimeSettingsCatalog` | Typed, validated settings with descriptions: log level, registration mode, concurrency, limits, quotas defaults, feature flags; change propagated within 10 s |
-| `prismrag-web/src/features/admin` | Pages for users, workspaces, status, settings, plugins, sandbox, jobs, audit | Route guard on the platform-admin claim |
+| `PrismRag.Platform` | Admin endpoints `/admin/status`, `/admin/settings` (list, set, reset), `/admin/plugins`, `/admin/jobs/dead-letters` (list, re-drive, discard), `/admin/audit` | Platform-admin policy on the whole group; every change audited |
+| `PrismRag.Identity` | Admin endpoints `/admin/users` (list, create, activate/deactivate, reset password, grant/revoke admin, delete), `/admin/workspaces` (list, delete) | The module that keeps the users, their sessions and the workspaces maps them; the last active platform administrator is kept |
+| `PrismRag.Platform` | `SystemStatusService`, `DependencyHealth`, `PostgresHostHeartbeatWriter` (table `host_heartbeats`) | Dependency health, host heartbeats with roles, versions and served queues (missing after 30 s), queue depth and age, active jobs and runs (`IActiveWorkCounter`), provider health |
+| | `RuntimeSettingsCatalog`, `RuntimeLogLevel` | Typed, validated settings with descriptions, types and choices: log level (`logging.level`), registration mode (`identity.registration`), job concurrency (`jobs.concurrency`), the rate and body limits; change propagated within 10 s |
+| | `PluginInventory` | Version, kind, capabilities, providers, health and configuration status, a misconfigured plugin with its validation error (`PluginHost.SettingsProblems`) |
+| `PrismRag.Abstractions`, `queue.postgres`, broker plugins | `IDeadLetterQueue`, `DeadLetter` | The dead letters an operator lists, re-drives once and discards |
+| `prismrag-web/src/features/admin` | Pages for settings, users, workspaces, status, plugins, sandbox, jobs, audit | Route guard on the platform-admin claim |
+
+Quota defaults join the settings catalogue with the quotas (WP-9.3); feature flags join it when a feature can be switched at run time. The `admin` CLI commands are WP-9.4's.
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `AdminEndpointsTests` | Component | non-admin → 403 on every admin route (generated) · deactivate blocks sign-in · reset password invalidates sessions · cannot remove the last platform admin |
-| `SystemStatusServiceTests` | Component (fake time) | stopped worker shown missing within 30 s · degraded dependency reported · queue metrics accurate |
-| `RuntimeSettingsTests` | Integration (two hosts) | log-level change effective on both within 10 s · invalid value rejected |
-| `DeadLetterTests` | Component | list shows error and payload summary · re-drive re-enqueues once · discard removes |
-| Admin page tests | Unit (Vitest) + UI | states, confirmations, guard redirects |
+| `AdminEndpointsTests` (`PrismRag.Identity.Tests`, the whole API host) | Component | non-admin → 403 and anonymous → 401 on every admin route (generated) · deactivate blocks sign-in and ends sessions · reset password invalidates sessions · cannot remove, deactivate or delete the last platform admin · users and workspaces listed, searched, created, deleted · registration mode at run time · status, plugins and settings answer · dead letters through the API |
+| `SystemStatusServiceTests` | Component (fake time) | stopped worker shown missing within 30 s · degraded dependency reported · queue metrics accurate · heartbeat records served queues |
+| `RuntimeSettingsTests` | Integration (two hosts) | log-level change effective on both within 10 s · invalid value rejected · the catalogue's types, groups and choices |
+| `PluginInventoryTests` | Unit | a misconfigured plugin shows its validation error · providers, selection and health |
+| `DeadLetterTests` (`PrismRag.Plugins.Queue.Postgres.Tests`) | Component | list shows error and job · re-drive re-enqueues once · discard removes |
+| `AdminGuardTests`, `UsersPageTests`, `WorkspacesPageTests`, `AdminSettingsPageTests`, `PluginsPageTests`, `JobsPageTests`, `AuditPageTests`, `SandboxPageTests`, `StatusPageTests` | Unit (Vitest) + UI | states, confirmations, guard redirects |
 
 **Coverage:** core thresholds; web group · **Verify:** `ci-pr`, `test-ui`
 

@@ -62,7 +62,7 @@ Whether people can create their own accounts is set by `PrismRag:Identity:Regist
 
 | Mode | Who can register |
 |---|---|
-| `Closed` (default) | Nobody. Accounts come from bootstrap and, later, from administrators (admin console, WP-9.2). |
+| `Closed` (default) | Nobody. Accounts come from bootstrap and from platform administrators (the admin console's **Users** page). |
 | `Open` | Anyone with an email address. |
 | `InvitationOnly` | Only people holding a pending invitation to a workspace for their own address; the registration request carries the invitation token. |
 
@@ -249,7 +249,6 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
 | Private assistants and conversations | Assistants and their conversations are private to their creator unless shared (FR-ID-023) | WP-4.6, WP-4.7 (R1) |
-| User administration | List, create, activate and deactivate users, reset passwords, grant platform administration (FR-ADM-001); see [Administration](administration.md) | WP-9.2 (R3) |
 | Multi-factor authentication | TOTP and passkeys per user; workspace owners can require a second factor (FR-ID-005) | WP-10.1 (R5) |
 | OAuth access tokens for programs | JWT bearer tokens from a configured authority, mapped to a user by subject, workspace from `X-Workspace-Id` | Design 07 §2; not assigned to a work package in the traceability matrix |
 

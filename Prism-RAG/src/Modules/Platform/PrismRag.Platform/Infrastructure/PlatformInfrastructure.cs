@@ -54,7 +54,7 @@ internal sealed class AuditEventRow
     public string Hash { get; private set; } = string.Empty;
 }
 
-/// <summary>The platform's tables: <c>platform_settings</c>, <c>workspace_settings</c>, <c>operations</c> and <c>audit_events</c>.</summary>
+/// <summary>The platform's tables: <c>platform_settings</c>, <c>workspace_settings</c>, <c>operations</c>, <c>audit_events</c>, the webhooks' and <c>host_heartbeats</c>.</summary>
 internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : ModuleDbContext<PlatformPersistence>(options)
 {
     public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
@@ -68,6 +68,8 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
+    public DbSet<Administration.HostHeartbeatRow> HostHeartbeats => Set<Administration.HostHeartbeatRow>();
 }
 
 [EntityConfigurationFor(typeof(PlatformDbContext))]
@@ -453,16 +455,52 @@ internal sealed class SettingsService(IServiceScopeFactory scopes, IEnumerable<I
     /// <summary>The platform's stored value of a setting, as JSON text, if any.</summary>
     public Task<string?> PlatformValueAsync(string key, CancellationToken cancellationToken) => StoredAsync(key, null, cancellationToken);
 
+    /// <summary>
+    /// Removes the platform's value of a setting, so that its default applies again, and tells every host. Succeeds
+    /// when nothing was set.
+    /// </summary>
+    public async Task<Result> ResetAsync(ISettingKey key, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!Keys.ContainsKey(key.Name))
+        {
+            return Error.NotFound(SettingErrorCodes.Unknown, $"No setting is named {key.Name}.");
+        }
+
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await context.PlatformSettings.Where(setting => setting.Key == key.Name).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Database.ExecuteSqlRawAsync(PostgresDialect.Instance.Notify("channel", "payload"), [new NpgsqlParameter("channel", Channel), new NpgsqlParameter("payload", Payload(key.Name, null))], cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        Evict(key.Name, null);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Raised after a setting's cached value was dropped on this host, because it changed here or on another host, with
+    /// the setting's name; with <see cref="AllSettings"/> when every cached value was dropped.
+    /// </summary>
+    public event Action<string>? Changed;
+
+    /// <summary>The name <see cref="Changed"/> carries when every setting may have changed.</summary>
+    public const string AllSettings = "*";
+
     public void Evict(string key, WorkspaceId? workspace)
     {
         Interlocked.Increment(ref _generation);
         _cache.TryRemove((key, workspace), out _);
+        Changed?.Invoke(key);
     }
 
     public void Clear()
     {
         Interlocked.Increment(ref _generation);
         _cache.Clear();
+        Changed?.Invoke(AllSettings);
     }
 
     public static string Payload(string key, WorkspaceId? workspace) => workspace is { } named ? $"{key}|{named.Value}" : key;

@@ -161,6 +161,36 @@ public interface IJobQueue
     IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken cancellationToken);
 }
 
+/// <summary>A job a queue gave up on and set aside for an operator (design document 02, section 8.2).</summary>
+/// <param name="Id">The queue's id of the dead letter, which re-driving or discarding it names.</param>
+/// <param name="Job">The job, as it was enqueued.</param>
+/// <param name="Attempts">How many times it was leased.</param>
+/// <param name="Reason">Why it was set aside: the last error.</param>
+/// <param name="EnqueuedAt">When it was first enqueued.</param>
+/// <param name="DeadAt">When it was set aside.</param>
+[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
+public sealed record DeadLetter(string Id, JobEnvelope Job, int Attempts, string Reason, DateTimeOffset EnqueuedAt, DateTimeOffset DeadAt);
+
+/// <summary>
+/// The dead letters of a job queue, for the administration console (FR-ADM-002, NFR-AVAIL-009): a queue that keeps
+/// what it set aside implements it beside <see cref="IJobQueue"/>, and an operator lists, re-drives or discards them.
+/// </summary>
+public interface IDeadLetterQueue
+{
+    /// <summary>The dead letters, newest first: of one queue or of all, after the id of the last one of a previous page.</summary>
+    Task<IReadOnlyList<DeadLetter>> ListDeadLettersAsync(string? queue, string? after, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts a dead letter back on its queue as a new job with its attempts reset, and removes it from the dead letters,
+    /// in one step: a second call for the same id finds nothing. Returns the job put back, or null when there is no
+    /// such dead letter.
+    /// </summary>
+    Task<JobEnvelope?> RedriveAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>Removes a dead letter for good. False when there is no such dead letter.</summary>
+    Task<bool> DiscardAsync(string id, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Something that happened in one module and that others may react to, in a form that crosses process
 /// boundaries: a type name and a JSON payload.

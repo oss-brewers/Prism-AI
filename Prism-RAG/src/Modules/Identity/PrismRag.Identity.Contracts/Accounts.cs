@@ -159,4 +159,10 @@ public static class IdentityErrorCodes
 
     /// <summary>The address or the password typed as the confirmation of a deletion is wrong.</summary>
     public const string DeletionUnconfirmed = "account.deletion_unconfirmed";
+
+    /// <summary>An administrator created an account with an address another account has.</summary>
+    public const string EmailTaken = "user.email_taken";
+
+    /// <summary>The change would leave the platform without an active platform administrator (FR-ADM-001).</summary>
+    public const string LastPlatformAdmin = "user.last_platform_admin";
 }

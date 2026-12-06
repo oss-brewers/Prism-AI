@@ -3,11 +3,16 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin.Audit;
+using PrismRag.Client.Generated.Api.V1.Admin.Jobs;
+using PrismRag.Client.Generated.Api.V1.Admin.Plugins;
 using PrismRag.Client.Generated.Api.V1.Admin.Sandbox;
 using PrismRag.Client.Generated.Api.V1.Admin.SandboxTest;
 using PrismRag.Client.Generated.Api.V1.Admin.Search;
 using PrismRag.Client.Generated.Api.V1.Admin.Settings;
+using PrismRag.Client.Generated.Api.V1.Admin.Status;
 using PrismRag.Client.Generated.Api.V1.Admin.Storage;
+using PrismRag.Client.Generated.Api.V1.Admin.Users;
+using PrismRag.Client.Generated.Api.V1.Admin.Workspaces;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -24,6 +29,16 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.Audit.AuditRequestBuilder Audit
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Audit.AuditRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The jobs property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Jobs.JobsRequestBuilder Jobs
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Jobs.JobsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The plugins property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Plugins.PluginsRequestBuilder Plugins
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Plugins.PluginsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The sandbox property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Sandbox.SandboxRequestBuilder Sandbox
@@ -45,10 +60,25 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Settings.SettingsRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The status property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Status.StatusRequestBuilder Status
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Status.StatusRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The storage property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Storage.StorageRequestBuilder Storage
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Storage.StorageRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The users property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder Users
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The workspaces property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Workspaces.WorkspacesRequestBuilder Workspaces
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Workspaces.WorkspacesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Admin.AdminRequestBuilder"/> and sets the default values.

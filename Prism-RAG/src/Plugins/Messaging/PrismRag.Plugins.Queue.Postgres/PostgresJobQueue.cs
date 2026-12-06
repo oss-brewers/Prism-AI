@@ -12,7 +12,7 @@ namespace PrismRag.Plugins.Queue.Postgres;
 /// the jobs each key has leased: the key with the fewest goes next, then priority, then age. Enqueuing notifies
 /// the queue's waiting workers. Times come from the <see cref="TimeProvider"/>, so that tests control them.
 /// </summary>
-internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider timeProvider) : IJobQueue
+internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider timeProvider) : IJobQueue, IDeadLetterQueue
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
@@ -107,6 +107,29 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
         FROM jobs
         WHERE queue = @queue
         """;
+
+    private const string DeadLetters = """
+        SELECT id, payload::text, attempt, reason, enqueued_at, dead_at
+        FROM job_dead_letters
+        WHERE (@queue::varchar IS NULL OR queue = @queue) AND (@after::bigint IS NULL OR id < @after)
+        ORDER BY id DESC
+        LIMIT @limit
+        """;
+
+    // The dead letter goes back as a new row with its attempts reset, and leaves the dead letters, in one statement: a
+    // second re-drive of the same id finds nothing.
+    private const string Redrive = $"""
+        WITH revived AS (
+            DELETE FROM job_dead_letters WHERE id = @id
+            RETURNING queue, job_id, job_type, payload, workspace_id, fair_key, priority),
+        inserted AS (
+            INSERT INTO jobs (queue, job_id, job_type, payload, workspace_id, fair_key, priority, status, available_at, max_attempts, enqueued_at)
+            SELECT queue, job_id, job_type, payload, workspace_id, fair_key, priority, 'ready', @now, @max_attempts, @now FROM revived
+            RETURNING queue, payload)
+        SELECT payload::text, pg_notify('{QueueDatabase.JobsChannel}', queue)::text FROM inserted
+        """;
+
+    private const string Discard = "DELETE FROM job_dead_letters WHERE id = @id";
 
     /// <inheritdoc />
     public QueueCapabilities Capabilities =>
@@ -281,6 +304,70 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
             }
         }
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DeadLetter>> ListDeadLettersAsync(string? queue, string? after, int limit, CancellationToken cancellationToken)
+    {
+        var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var command = QueueDatabase.Command(connection, DeadLetters, ("queue", queue), ("after", IdOf(after)), ("limit", Math.Clamp(limit, 1, 200)));
+            await using (command.ConfigureAwait(false))
+            {
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    var letters = new List<DeadLetter>();
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        letters.Add(new DeadLetter(
+                            reader.GetInt64(0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            JsonSerializer.Deserialize<JobEnvelope>(reader.GetString(1), _json)!,
+                            reader.GetInt32(2),
+                            reader.GetString(3),
+                            await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken).ConfigureAwait(false),
+                            await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken).ConfigureAwait(false)));
+                    }
+
+                    return letters;
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<JobEnvelope?> RedriveAsync(string id, CancellationToken cancellationToken)
+    {
+        if (IdOf(id) is not { } key)
+        {
+            return null;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var command = QueueDatabase.Command(connection, Redrive, ("id", key), ("now", now), ("max_attempts", database.Options.MaximumLeases));
+            await using (command.ConfigureAwait(false))
+            {
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    return await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
+                        ? JsonSerializer.Deserialize<JobEnvelope>(reader.GetString(0), _json)
+                        : null;
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> DiscardAsync(string id, CancellationToken cancellationToken) =>
+        IdOf(id) is { } key && await database.ExecuteAsync(Discard, cancellationToken, ("id", key)).ConfigureAwait(false) > 0;
+
+    // A dead letter's id is the number of its job's row; anything else names none.
+    private static long? IdOf(string? id) =>
+        long.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static Guid Guid(LeaseToken token) =>
         System.Guid.TryParseExact(token.Value, "N", out var value)

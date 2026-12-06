@@ -356,6 +356,13 @@ public interface IJobQueue
     IAsyncEnumerable<QueueSignal> WaitForWorkAsync(string queue, CancellationToken ct);     // wake-up hints; polling fallback
 }
 
+public interface IDeadLetterQueue   // optional, beside IJobQueue: the dead letters an operator reaches (WP-9.2)
+{
+    Task<IReadOnlyList<DeadLetter>> ListDeadLettersAsync(string? queue, string? after, int limit, CancellationToken ct);  // newest first
+    Task<JobEnvelope?> RedriveAsync(string id, CancellationToken ct);   // back on its queue, attempts reset, in one step: once only
+    Task<bool> DiscardAsync(string id, CancellationToken ct);
+}
+
 public interface IEventBus
 {
     Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken ct);
@@ -368,7 +375,7 @@ public interface ILeaseProvider
 }
 ```
 
-Delivery is at-least-once; handlers are idempotent (document 02, section 8). The job *record* (status, attempts, result) lives in the relational store regardless of the queue plugin, so a broker carries only a job id and routing data. The broker plugins of WP-9.6 (`queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus`) keep the jobs' rows in the tables of `queue.postgres`, which they require and through which they lease, and carry each job's id, queue and fair-share key to the listening workers as a wake-up signal; a listener also signals once each time it starts to listen, since a job signalled before then reached no one; a worker still polls at its interval, so a broker outage delays work and loses none. Their event buses are the brokers' own.
+Delivery is at-least-once; handlers are idempotent (document 02, section 8). The job *record* (status, attempts, result) lives in the relational store regardless of the queue plugin, so a broker carries only a job id and routing data. The broker plugins of WP-9.6 (`queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus`) keep the jobs' rows in the tables of `queue.postgres`, which they require and through which they lease, and carry each job's id, queue and fair-share key to the listening workers as a wake-up signal; a listener also signals once each time it starts to listen, since a job signalled before then reached no one; a worker still polls at its interval, so a broker outage delays work and loses none. Their event buses are the brokers' own. A queue that keeps its dead letters where an operator can reach them implements `IDeadLetterQueue` beside the port (`queue.postgres`, and the broker plugins through its tables); the admin console lists, re-drives and discards them, and shows a queue without it as keeping none.
 
 The **cache** is the eleventh infrastructure port, optional: its interface is `Microsoft.Extensions.Caching.Distributed.IDistributedCache`, registered with `AddProvider<IDistributedCache, T>(PortId.Cache, key)`, the second level of the platform's caches shared by the hosts (the query vectors of retrieval, WP-9.6). With no provider, or `memory`, each host keeps its caches in its own memory and none is registered; a provider reports a server it cannot reach as a `TransientPortException`, which a cache takes as a miss. A blob store adds `BlobPrefix.Roots`, the prefixes every key lies under, for a walk of the whole store.
 

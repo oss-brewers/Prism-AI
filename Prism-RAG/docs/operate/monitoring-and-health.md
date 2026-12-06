@@ -1,6 +1,6 @@
 # Monitoring and health
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the health endpoints, OpenTelemetry logs, metrics and traces with OTLP export, the Aspire dashboard, the job metrics and the audit log exist; the admin status page, host heartbeats, dashboards and alert rules, the telemetry content policy and per-workspace trace export arrive with WP-9.2 and WP-9.8 (release R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — the health endpoints, OpenTelemetry logs, metrics and traces with OTLP export, the Aspire dashboard, the job metrics, the audit log, host heartbeats and the admin console's system status exist; dashboards and alert rules, the telemetry content policy and per-workspace trace export arrive with WP-9.8 (release R3)
 
 ## In short
 
@@ -71,6 +71,10 @@ curl -fsS http://localhost:8080/health/ready
 
 `-f` makes `curl` fail on the 503 of an unhealthy host.
 
+### Watch the system status
+
+A platform administrator opens **System status** in the web client, or calls `GET /api/v1/admin/status` with their session. It shows the health of the database and of every selected provider, checked when asked; every host heard from in the last day, with its roles, version and last heartbeat (each host writes one every 15 seconds to `host_heartbeats`, and one silent for more than 30 seconds is **missing**); the depth, age and dead letters of every queue a running host serves; and the jobs and runs in flight. See [Administration](../guide/administration.md#system-status).
+
 ### Read and verify the audit log
 
 A platform administrator can:
@@ -110,15 +114,14 @@ The queue gauges are refreshed every `PrismRag:Jobs:StatisticsInterval` (15 s by
 
 ### Audited actions
 
-`auth.sign_in`, `auth.sign_out`, `auth.bootstrap`, `auth.password_change`, `auth.password_reset`, `api_key.create`, `api_key.revoke`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_invite`, `workspace.member_remove`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.invitation_accept`, `workspace.invitation_decline`, `workspace.invitation_revoke`, `setting.change`.
+`auth.sign_in`, `auth.sign_out`, `auth.bootstrap`, `auth.password_change`, `auth.password_reset`, `api_key.create`, `api_key.revoke`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_invite`, `workspace.member_remove`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.invitation_accept`, `workspace.invitation_decline`, `workspace.invitation_revoke`, `setting.change`, `setting.reset`, the admin console's `admin.*` actions, `job.redrive` and `job.discard` (see [Administration](../guide/administration.md#reading-exporting-and-verifying)).
 
 ### Designed, not yet built
 
 | Item | Arrives with |
 |---|---|
 | Npgsql/EF Core, `Microsoft.Extensions.AI` and Agent Framework instrumentation in traces (design document 07, section 7.1) | With the work packages that bring model calls (Phase 2) and agents (Phase 6); database instrumentation is not yet registered |
-| Host heartbeats in `host_heartbeats`: today `HostHeartbeatService` writes every 15 s to a writer that records nothing | Consumed by the system status of WP-9.2 (R3) |
-| `GET /api/v1/admin/status`, the admin console status page, queue and dead-letter views (`prismrag admin jobs`) | WP-9.2, WP-9.4 (R3) |
+| `prismrag admin jobs`, and the system status from `prismrag admin status` | WP-9.4 (R3); the API and the console have them now ([Administration](../guide/administration.md#system-status)) |
 | Telemetry content policy (no prompt, completion or document text recorded by default; opt-in capture through the redactor) | WP-9.8 (R3) |
 | Per-workspace trace export to a workspace's own OTLP endpoint | WP-9.8 (R3) |
 | Dashboards and alert rules under `deploy/observability/` (queue age, error rate, provider breaker, dead letters, disk and memory) | WP-9.8 (R3) |

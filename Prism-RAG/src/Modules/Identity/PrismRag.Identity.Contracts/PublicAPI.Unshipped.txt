@@ -681,3 +681,5 @@ static PrismRag.Identity.Contracts.ResendConfirmationRequest.operator ==(PrismRa
 static PrismRag.Identity.Contracts.UserDeleted.EventType.get -> string!
 static PrismRag.Identity.Contracts.UserDeleted.operator !=(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
 static PrismRag.Identity.Contracts.UserDeleted.operator ==(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
+const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailTaken = "user.email_taken" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.LastPlatformAdmin = "user.last_platform_admin" -> string!

@@ -207,7 +207,7 @@ A workspace may register its own OTLP endpoint and headers (stored as secrets). 
 
 ### 7.4 Health
 
-`/health/live` reports process liveness only. `/health/ready` aggregates required dependencies for the host's roles (database, search store, blob store, queue) and plugin health checks. A degraded optional dependency (for example a model provider) is reported but does not fail readiness. `host_heartbeats` feeds the system-status page.
+`/health/live` reports process liveness only. `/health/ready` aggregates required dependencies for the host's roles (database, search store, blob store, queue) and plugin health checks. A degraded optional dependency (for example a model provider) is reported but does not fail readiness. `host_heartbeats` feeds the system-status page (`GET /api/v1/admin/status`): the dependencies' health checked when asked, the hosts (missing after 30 seconds without a heartbeat), the queues served, the work in flight and the providers' circuits.
 
 ## 8. Configuration
 
@@ -216,7 +216,7 @@ A workspace may register its own OTLP endpoint and headers (stored as secrets). 
 | `appsettings.json` | Non-secret defaults shipped with the build |
 | Environment variables, mounted files | Deployment settings |
 | Secret providers (environment, mounted secrets, key vault configuration provider) | Connection strings and bootstrap secrets |
-| Runtime settings table | Operator-changeable values (log level, limits, concurrency, feature flags, registration mode); cached and refreshed on a change event |
+| Runtime settings table | Operator-changeable values (log level `logging.level`, limits, job concurrency `jobs.concurrency`, registration mode `identity.registration`; quota defaults with WP-9.3, feature flags once a feature can be switched); cached and refreshed on a change event. The log level is applied on every host when the change event arrives, as a logging rule after the configured ones |
 
 Rules: every options class has data-annotation and custom validators run at start-up (`ValidateOnStart`); invalid configuration stops the host naming the key; `prismrag admin config explain` prints the effective, masked configuration and its source; documentation of all options is generated from the options types and their XML comments (NFR-MNT-011).
 
@@ -286,7 +286,8 @@ The restore drill (FR-ADM-010) restores database and blobs to a point in time, r
 | Need | Where |
 |---|---|
 | System status, hosts, queues, dependency health | Admin console; `GET /api/v1/admin/status`; `prismrag admin status` |
-| Dead-lettered jobs: inspect, re-drive, discard | Admin console; `prismrag admin jobs` |
+| Users and workspaces | Admin console; `/api/v1/admin/users`, `/api/v1/admin/workspaces` (mapped by the Identity module, which keeps them) |
+| Dead-lettered jobs: inspect, re-drive, discard | Admin console; `/api/v1/admin/jobs/dead-letters`; `prismrag admin jobs` |
 | Runtime settings | Admin console; `prismrag admin settings` |
 | Plugin inventory and health | Admin console; `prismrag admin plugins list` |
 | Index maintenance: rebuild, migrate, verify | `prismrag admin search rebuild\|migrate\|verify` over `POST /api/v1/admin/search/{rebuild,migrate,verify}` (platform administrators), each an operation followed at `/api/v1/operations/{id}`; a dataset's re-embedding is `prismrag dataset reembed` over `POST /api/v1/datasets/{id}/reembed` (the dataset's editors) |

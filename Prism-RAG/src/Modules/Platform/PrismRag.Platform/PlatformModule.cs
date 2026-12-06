@@ -1,9 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Platform.Administration;
 using PrismRag.Platform.Application;
 using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Endpoints;
@@ -14,8 +18,9 @@ namespace PrismRag.Platform;
 
 /// <summary>
 /// The Platform module as a host sees it: runtime settings, the audit log, long-running operations and the system
-/// information (WP-1.11), and the upkeep of every module's partitioned tables on the scheduler role (WP-2.7). The API
-/// host registers it; its routes are mapped with every module's.
+/// information (WP-1.11), the upkeep of every module's partitioned tables on the scheduler role (WP-2.7), and the
+/// administration of the platform: the settings catalogue, the hosts' heartbeats, the system status, the plugin
+/// inventory and the dead letters (WP-9.2). Both hosts register it; the API host maps its routes with every module's.
 /// </summary>
 public static class PlatformModule
 {
@@ -40,6 +45,23 @@ public static class PlatformModule
             services.AddPartitionedTable(AuditTables.Events, monthsAhead: 3, retentionMonths: null);
             services.AddSingleton<PartitionMaintenance>();
             services.AddHostedService<PartitionMaintenanceJob>();
+        }
+
+        // The administration of WP-9.2: the settings catalogue, the log level every host applies, the hosts' heartbeats,
+        // the system status and the plugin inventory.
+        services.AddSingleton<RuntimeSettingsCatalog>();
+        services.AddSetting(PlatformSettings.LogLevel);
+        services.AddSingleton<RuntimeLogLevel>();
+        services.AddSingleton<IConfigureOptions<LoggerFilterOptions>>(provider => provider.GetRequiredService<RuntimeLogLevel>());
+        services.AddSingleton<IOptionsChangeTokenSource<LoggerFilterOptions>>(provider => provider.GetRequiredService<RuntimeLogLevel>());
+        services.AddSingleton<RuntimeLogLevelApplier>();
+        services.AddHostedService(provider => provider.GetRequiredService<RuntimeLogLevelApplier>());
+        services.TryAddSingleton<IDependencyHealth, DependencyHealth>();
+        services.AddSingleton<SystemStatusService>();
+        services.AddSingleton<PluginInventory>();
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
+        {
+            services.Replace(ServiceDescriptor.Singleton<IHostHeartbeatWriter, PostgresHostHeartbeatWriter>());
         }
 
         services.AddScoped<AuditLogReader>();

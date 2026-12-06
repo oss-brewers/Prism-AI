@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Platform.Administration;
 using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Infrastructure;
 using PrismRag.SharedKernel;
@@ -13,14 +14,15 @@ namespace PrismRag.Platform.Endpoints;
 
 /// <summary>
 /// The Platform module's routes: <c>/api/v1/operations/{id}</c> for a member of the operation's workspace,
-/// <c>/api/v1/admin/settings</c> and <c>/api/v1/admin/audit</c> for platform administrators (FR-ADM-003, 008), and
-/// <c>/api/v1/system/info</c>.
+/// <c>/api/v1/admin/settings</c>, <c>/api/v1/admin/audit</c>, <c>/api/v1/admin/status</c>, <c>/api/v1/admin/plugins</c>
+/// and <c>/api/v1/admin/jobs</c> for platform administrators (FR-ADM-002, 003, 005, 008), and <c>/api/v1/system/info</c>.
 /// </summary>
 internal sealed class PlatformEndpointModule : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapSystemEndpoints();
+        endpoints.MapAdministration();
 
         var operations = endpoints.MapApiGroup("operations", "Operations").Protected();
         operations.MapGet("/{operationId:guid}", GetOperationAsync).WithName("GetOperation").Produces<OperationResponse>().RequirePermission(Permission.Read);
@@ -28,6 +30,7 @@ internal sealed class PlatformEndpointModule : IEndpointModule
         var settings = endpoints.MapApiGroup("admin/settings", "Administration").Protected();
         settings.MapGet("/", ListSettingsAsync).WithName("ListSettings").Produces<IReadOnlyList<SettingResponse>>().RequirePlatformAdmin("The platform's runtime settings.");
         settings.MapPut("/{name}", SetSettingAsync).WithName("SetSetting").Produces(StatusCodes.Status204NoContent).RequirePlatformAdmin("Changes a runtime setting of the platform.").Audited("setting.change", "setting", "name");
+        settings.MapDelete("/{name}", ResetSettingAsync).WithName("ResetSetting").Produces(StatusCodes.Status204NoContent).RequirePlatformAdmin("Returns a runtime setting of the platform to its default.").Audited("setting.reset", "setting", "name");
 
         var audit = endpoints.MapApiGroup("admin/audit", "Administration").Protected();
         audit.MapGet("/", ListAuditAsync).WithName("ListAuditEvents").Produces<IReadOnlyList<AuditEventResponse>>().RequirePlatformAdmin("The audit log of the platform.");
@@ -40,15 +43,18 @@ internal sealed class PlatformEndpointModule : IEndpointModule
             ? Results.Ok(operation)
             : Error.NotFound(OperationErrorCodes.NotFound, "There is no operation with this id in this workspace.").ToProblem();
 
-    private static async Task<IResult> ListSettingsAsync(SettingsService settings, HttpContext context)
+    private static async Task<IResult> ListSettingsAsync(RuntimeSettingsCatalog catalog, HttpContext context) =>
+        Results.Ok(await catalog.ListAsync(context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> ResetSettingAsync(string name, SettingsService settings, HttpContext context)
     {
-        var list = new List<SettingResponse>();
-        foreach (var key in settings.Keys.Values.OrderBy(key => key.Name, StringComparer.Ordinal))
+        if (!settings.Keys.TryGetValue(name, out var key))
         {
-            list.Add(new SettingResponse(key.Name, key.Description, ScopeName(key.Scope), JsonSerializer.Serialize(key.DefaultValue, key.ValueType), await settings.PlatformValueAsync(key.Name, context.RequestAborted).ConfigureAwait(false)));
+            return Error.NotFound(SettingErrorCodes.Unknown, $"No setting is named {name}.").ToProblem();
         }
 
-        return Results.Ok(list);
+        var result = await settings.ResetAsync(key, context.RequestAborted).ConfigureAwait(false);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task<IResult> SetSettingAsync(string name, SetSettingRequest request, SettingsService settings, HttpContext context)
@@ -94,11 +100,4 @@ internal sealed class PlatformEndpointModule : IEndpointModule
 
     private static async Task<IResult> VerifyAuditAsync(AuditLogReader reader, HttpContext context) =>
         Results.Ok(await reader.VerifyAsync(context.RequestAborted).ConfigureAwait(false));
-
-    private static string ScopeName(SettingScope scope) => scope switch
-    {
-        SettingScope.Platform => "platform",
-        SettingScope.Workspace => "workspace",
-        _ => "both",
-    };
 }

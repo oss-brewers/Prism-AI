@@ -224,6 +224,31 @@ public static class PluginHost
         }
     }
 
+    /// <summary>
+    /// What is wrong with a plugin's settings as the configuration gives them now (FR-ADM-005), each problem naming
+    /// the setting it concerns, as the host's start would report it; none when they are valid or the plugin has none.
+    /// The plugin inventory shows them, so that a plugin that is present but misconfigured says why.
+    /// </summary>
+    public static IReadOnlyList<string> SettingsProblems(PluginManifest manifest, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (manifest.OptionsType is not { } optionsType)
+        {
+            return [];
+        }
+
+        try
+        {
+            BindOptions(manifest, optionsType, SettingsOf(manifest, configuration));
+            return [];
+        }
+        catch (PluginLoadException exception)
+        {
+            return [exception.Message];
+        }
+    }
+
     private static object BindOptions(PluginManifest manifest, Type optionsType, IConfiguration settings)
     {
         var path = SettingsPathOf(manifest);

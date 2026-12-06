@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Agents;
 using PrismRag.AI.Canvas;
+using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 
@@ -43,6 +44,7 @@ public static class RunsServiceCollectionExtensions
         services.TryAddSingleton<IWorkflowSource>(provider => provider.GetRequiredService<WorkflowRunService>());
         services.TryAddSingleton<IHostRunObserver>(provider => provider.GetRequiredService<WorkflowRunService>());
         services.TryAddScoped<IRunQueries, RunQueries>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IActiveWorkCounter, ActiveRunCounter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkflowNodeFactory, DebugSeedNodeFactory>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIntegrationEventMapper, RunEventMapper>());
         services.AddSingleton<CheckpointRetentionJob>();
