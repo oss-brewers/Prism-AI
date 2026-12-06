@@ -1,12 +1,18 @@
 # The release of a version (WP-9.12; design 10, section 9): on a tag v<version>, the full check, the release tier (the
-# upgrade test from the previous release and the restore drill), then the images for both architectures signed and
-# attested, the NuGet packages, the release notes from the changes, and the documentation site. Started by hand, it is a
-# dry run: everything is built and kept as the run's artifacts, and nothing is published, signed or pushed.
+# upgrade test from the previous release, the restore drill, and the smoke tests of the packed npm package and the
+# generated Python client), then the images for both architectures signed and attested, the NuGet packages (the client,
+# the CLI as a .NET tool and the toolkits), the CLI's self-contained binaries, the npm package of the TypeScript client,
+# the Python client (WP-9.4), the release notes from the changes, and the documentation site. Started by hand, it is a dry
+# run: everything is built and kept as the run's artifacts, and nothing is published, signed or pushed.
 #
-# Nothing here holds a key. Images are signed keyless with Sigstore through the workflow's OIDC token, and attested with
-# GitHub's artifact attestations; the packages go to nuget.org by trusted publishing (NuGet/login, OIDC); the registry is
+# Nothing here holds a key or a token of a registry. Images are signed keyless with Sigstore through the workflow's OIDC
+# token, and attested with GitHub's artifact attestations; the NuGet packages go to nuget.org by trusted publishing
+# (NuGet/login, OIDC), the npm package to the npm registry by trusted publishing with its provenance statement (npm's
+# OIDC exchange, npm 11.5.1 or later), and the Python client to PyPI by trusted publishing; the registry of the images is
 # GitHub's, with the workflow's own token. The repository variables it reads, by name: NUGET_USER (the nuget.org account
 # of the trusted-publishing policy) and RELEASE_ATTESTATIONS (the criteria the release manager attests, for release-check).
+# The npm package @prismrag/client and the PyPI project prismrag-client name this repository and this workflow as their
+# trusted publisher.
 name: release
 
 on:
@@ -137,10 +143,21 @@ jobs:
           echo "PRISMRAG_UPGRADE_FROM=${previous#v}" >> "$GITHUB_ENV"
           echo "PRISMRAG_IMAGE_PREFIX=${REGISTRY}" >> "$GITHUB_ENV"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
       - name: Restore and build
         run: |
           ./build.ps1 restore
           ./build.ps1 build -Configuration Release
+
+      - name: The npm package and the Python client, for their smoke tests
+        # GeneratedClientSmokeTests (WP-9.4) installs the packed npm package into a clean Node.js project and the wheel
+        # into a clean virtual environment. The generator of the Python client runs in Docker.
+        run: |
+          ./build.ps1 pack -Configuration Release
+          ./build.ps1 python-client
 
       - name: Images
         # The images of this version, also under the registry's name, beside which the previous release's are pulled.
@@ -194,6 +211,10 @@ jobs:
           cache: npm
           cache-dependency-path: Prism-RAG/package-lock.json
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
       - uses: docker/setup-qemu-action@v3
 
       - uses: docker/setup-buildx-action@v3
@@ -207,9 +228,13 @@ jobs:
         run: ./build.ps1 images -Configuration Release
 
       - name: Packages
+        # The NuGet packages, the CLI's self-contained binaries for each runtime, the npm package, and the Python client.
+        env:
+          PRISMRAG_CLI_RUNTIMES: linux-x64,linux-arm64,win-x64,osx-x64,osx-arm64
         run: |
           dotnet build PrismRag.slnx --configuration Release --no-restore -warnaserror
           ./build.ps1 pack -Configuration Release
+          ./build.ps1 python-client
 
       - name: Release notes
         run: ./build.ps1 release-notes
@@ -220,6 +245,9 @@ jobs:
           name: release-${{ env.PRISMRAG_VERSION }}
           path: |
             Prism-RAG/artifacts/packages/*.nupkg
+            Prism-RAG/artifacts/packages/cli/
+            Prism-RAG/artifacts/packages/npm/
+            Prism-RAG/artifacts/packages/python/
             Prism-RAG/artifacts/images/sbom/
             Prism-RAG/artifacts/images/scan/
             Prism-RAG/artifacts/release/notes.md
@@ -311,7 +339,10 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: Prism-RAG/artifacts/packages/*.nupkg
+          subject-path: |
+            Prism-RAG/artifacts/packages/*.nupkg
+            Prism-RAG/artifacts/packages/cli/*
+            Prism-RAG/artifacts/packages/python/*.whl
 
       - name: Sign in to nuget.org by trusted publishing
         id: nuget
@@ -326,12 +357,27 @@ jobs:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: dotnet nuget push 'artifacts/packages/*.nupkg' --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
 
+      - name: Publish the npm package by trusted publishing, with its provenance
+        # npm exchanges the workflow's OIDC token for a short-lived publish token (npm 11.5.1 or later); no token is stored.
+        if: github.ref_type == 'tag'
+        run: |
+          $tarball = (Get-ChildItem artifacts/packages/npm/*.tgz | Select-Object -First 1).FullName
+          npx --yes npm@11.5.1 publish $tarball --access public --provenance
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the npm package failed.' }
+
+      - name: Publish the Python client to PyPI by trusted publishing
+        if: github.ref_type == 'tag'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: Prism-RAG/artifacts/packages/python/
+          skip-existing: true
+
       - name: The release, with its notes, packages and bills of materials
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $assets = @(Get-ChildItem artifacts/packages/*.nupkg) + @(Get-ChildItem artifacts/images/sbom/*.spdx.json) | ForEach-Object FullName
+          $assets = @(Get-ChildItem artifacts/packages/*.nupkg) + @(Get-ChildItem artifacts/packages/cli/*) + @(Get-ChildItem artifacts/packages/npm/*.tgz) + @(Get-ChildItem artifacts/packages/python/*.whl) + @(Get-ChildItem artifacts/images/sbom/*.spdx.json) | ForEach-Object FullName
           gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --title "Prism-RAG $env:PRISMRAG_VERSION" --notes-file artifacts/release/notes.md @assets
           if ($LASTEXITCODE -ne 0) { throw 'The release could not be created.' }
 
