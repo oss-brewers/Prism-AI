@@ -165,6 +165,18 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
     }
 
     [Theory]
+    [InlineData("""{"type":"object","properties":{"token":{"type":"string","format":"secret"},"name":{"type":"string"},"size":{"format":5},"flag":true}}""", "token")]
+    [InlineData("""{"type":"object","properties":[{"token":{"format":"secret"}}]}""", "")]
+    [InlineData("""{"type":"object"}""", "")]
+    [InlineData("""["not","a","schema"]""", "")]
+    public void The_settings_a_schema_marks_as_secret__are_its_top_level_properties_with_the_secret_format(string schema, string secret)
+    {
+        using var document = JsonDocument.Parse(schema);
+
+        ChannelService.SecretFields(document.RootElement).Should().Equal(secret.Length == 0 ? [] : [secret]);
+    }
+
+    [Theory]
     [InlineData("one plain value")]
     [InlineData("42")]
     public async Task A_secret_kept_as_one_value__has_no_fields_to_carry_into_a_plugin_whose_settings_are_secret(string kept)
