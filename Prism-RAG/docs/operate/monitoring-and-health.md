@@ -102,7 +102,6 @@ Every instrument and source, with its attributes and its name in a Prometheus-co
 | Item | Arrives with |
 |---|---|
 | Npgsql/EF Core instrumentation in traces (design document 07, section 7.1); the model, agent and workflow spans exist ([Telemetry](telemetry.md)) | Not yet planned in a work package: database instrumentation is not registered |
-| `prismrag admin jobs`, and the system status from `prismrag admin status` | WP-9.4 (R3); the API and the console have them now ([Administration](../guide/administration.md#system-status)) |
 | A route for a workspace's opt-in to model content capture (`telemetry.capture_model_content`) | Not yet planned; the settings service sets it ([Telemetry](telemetry.md#opt-a-workspace-into-content-capture)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` set through a Compose `observability` profile with a collector and dashboard | WP-8.11 (R4) |
 

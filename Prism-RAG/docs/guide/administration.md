@@ -1,6 +1,6 @@
 # Administration
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (awaiting review, [below](#per-workspace-trace-export)); the remaining `admin` CLI commands with WP-9.4 (R3)
+**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (awaiting review, [below](#per-workspace-trace-export)); the remaining `admin` CLI commands and the rotation of the secret store's keys with WP-9.4 (awaiting review, [below](#the-cli))
 
 ## In short
 
@@ -59,9 +59,9 @@ The platform always keeps an active platform administrator: removing the role fr
 
 | Task | API | CLI |
 |---|---|---|
-| List every setting with its description, scope, default and platform value | `GET /api/v1/admin/settings` | Designed: `prismrag admin settings get` (WP-9.4) |
-| Change one | `PUT /api/v1/admin/settings/{name}` with `{ "value": <json> }`; `204` | Designed: `prismrag admin settings set` |
-| Return one to its default | `DELETE /api/v1/admin/settings/{name}`; `204` | — |
+| List every setting with its description, scope, default and platform value | `GET /api/v1/admin/settings` | `prismrag admin settings list`, `settings get <name>` |
+| Change one | `PUT /api/v1/admin/settings/{name}` with `{ "value": <json> }`; `204` | `prismrag admin settings set <name> <value>` |
+| Return one to its default | `DELETE /api/v1/admin/settings/{name}`; `204` | `prismrag admin settings reset <name>` |
 
 The administration routes need a platform administrator's **session**: an API key does not carry the platform-administrator flag, so it is refused even when its owner is one. From a script, sign in with a cookie jar as shown in [Signing in from a script](workspaces-and-accounts.md#signing-in-from-a-script), then:
 
@@ -130,7 +130,7 @@ The console's **Audit log** page lists the records with these filters and links 
 
 ## System information and plugins
 
-*Available now.* `GET /api/v1/system/info` (no sign-in needed; the web client reads it before sign-in) and `prismrag admin status` report:
+*Available now.* `GET /api/v1/system/info` (no sign-in needed; the web client reads it before sign-in) and `prismrag admin status` report (the command adds the system status below for a platform administrator):
 
 | Field | Meaning |
 |---|---|
@@ -244,6 +244,22 @@ An Owner or Admin exports the workspace's configuration and content (NFR-PRIV-00
 
 Deleting a document, a dataset or a workspace removes what was derived from it (NFR-PRIV-003): its chunks and their vectors, its parsed form, images and stage results, the vectors and enrichment answers first cached from its text, and, for a workspace, every row, index record, message, memory and blob. A platform administrator checks that nothing remains with `GET /api/v1/admin/deletion-check?kind={document|dataset|workspace}&id=&workspace=&dataset=` (a document may name its dataset, where its index records were): the answer lists what was looked in (`database`, `blobs`, and each module's probe) and every **remnant**, with where it is and how many; `complete` is true when there is none. The usage records, operations, webhook deliveries, the ingestion log and the pipelines' run records keep a deleted document's id, without its content, for their own retention, and are not counted; so do the audit log and the message queues. Quota counters stop when a workspace's deletion is requested, and the hourly retention pass removes any counter or limit a deleted workspace was left with. The content's blob goes once nothing refers to it, after the blob collector's grace period of 24 hours.
 
+## The CLI
+
+*Available (WP-9.4, awaiting review).* The `prismrag admin` commands over the routes of this page, for a platform administrator's profile signed in with a password (a session: an API key is refused by the administration routes). Each takes `--output json`; one that deletes, discards or rotates asks first, and needs `--yes` when nobody is at the terminal.
+
+| Command | Does |
+|---|---|
+| `prismrag admin status` | The system information; for a platform administrator also the state, the dependencies, the hosts and the queues of the system status |
+| `prismrag admin users list [--search] [--status]`, `create --email --display-name --password-stdin [--platform-admin]`, `activate`, `deactivate`, `grant-admin`, `revoke-admin`, `delete <user> [--yes]` | Users and workspaces above; a user is named by its id or address |
+| `prismrag admin workspaces list [--search]`, `delete <workspace> [--yes]` | Every workspace of the deployment |
+| `prismrag admin settings list`, `get <name>`, `set <name> <value>`, `reset <name>` | The runtime settings; a value that reads as a number or `true`/`false` is sent as one |
+| `prismrag admin plugins list` | The plugin inventory |
+| `prismrag admin jobs list [--queue]`, `redrive <id>`, `discard <id> [--yes]` | The dead-lettered jobs |
+| `prismrag admin secrets rotate [--yes]` | Rotates the keys of the secret store over `POST /api/v1/admin/secrets/rotate` (`204`, audited as `secrets.rotate`): a new key is active at once, the older ones are retired, and every stored secret is encrypted again with the new one. Back up the key ring afterwards ([Backup and restore](../operate/backup-and-restore.md)) |
+| `prismrag admin diagnostics [--out <zip>] [--directory <host-folder>]` | A bundle for support: the system information, status, plugins, runtime settings and dead letters (the recent errors), the CLI's version, and with `--directory` the configuration a host in that folder reads, secrets masked. A part the profile may not read records why |
+| `prismrag admin search …`, `storage migrate`, `models install\|list\|verify`, `config explain`, `migrate`, `bootstrap`, `compose init` | As described in their sections and in [Database and migrations](../operate/database-and-migrations.md) |
+
 ## Configuration and migrations from the CLI
 
 *Available now.* Run on the machine where a host runs:
@@ -269,7 +285,6 @@ The request names the workspace in the `X-Workspace-Id` header too. Prompts and 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
 | **Search store maintenance** (design 03 §13.1) | Available (WP-5.13): `prismrag admin search migrate --target qdrant`, `verify --target qdrant [--samples n]` and `rebuild [--dataset id]`, each with `--wait` to follow its operation; see [Database and migrations](../operate/database-and-migrations.md#move-the-search-store-to-qdrant) | WP-5.13 (R2) |
-| **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `jobs`, `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors); `prismrag admin status` shows the system status | WP-9.4 (R3) |
 | **Backup, restore and upgrades** (FR-ADM-010, 011) | Documented and exercised procedures; zero-downtime upgrade within a minor version | Available (WP-9.12, R3): [Backup and restore](../operate/backup-and-restore.md), [Upgrade](../deploy/upgrade.md) |
 | **Interface languages** (FR-ADM-013) | English now (with a pseudo-locale for testing); a localisation framework and at least four more languages, with right-to-left layout, by GA | WP-9.11 (R3) |
 
@@ -290,6 +305,7 @@ Every route under `/api/v1/admin` (the users and workspaces, the status, plugins
 | `GET /api/v1/admin/quotas/{workspace}` | `WorkspaceQuotasResponse` |
 | `PUT /api/v1/admin/quotas/{workspace}/{kind}` | `WorkspaceQuotasResponse`; `quota.unknown_kind` (404), `quota.invalid` (400) |
 | `GET /api/v1/admin/deletion-check?kind=&id=&workspace=&dataset=` | `DeletionReportResponse`; `deletion.invalid_target` (400) |
+| `POST /api/v1/admin/secrets/rotate` | `204`: the secret store's keys rotated and every stored secret encrypted again (WP-9.4) |
 | `GET /api/v1/system/info` | System information (anonymous) |
 | `GET /api/v1/system/providers` | `[{ instance, state, since }]`: each model provider instance whose circuit has changed state in this host, with `closed`, `open` or `half-open` |
 | `GET /api/v1/operations/{operationId}` | An operation of the current workspace (any member); `operation.not_found` (404) |

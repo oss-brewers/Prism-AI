@@ -253,7 +253,7 @@ Events are persisted before delivery, so a client reconnecting with `Last-Event-
 | `/api/v1/hooks/agents/{agentId}/{path}`; `/api/v1/public/agents/{id}…` | Webhooks; public (WP-6.11) |
 | `/pipelines…` (CRUD, draft, validate, publish, versions, export, import); `POST /pipelines/{id}:test` (SSE); `GET /pipelines?type=builtin` | Pipelines (WP-6.13) |
 
-API keys need the `agents:run` scope to run agents. Designed CLI: `prismrag agent list|export|import|publish|run|runs list|get|cancel`, `prismrag pipeline list|export|import|publish|test` (WP-9.4).
+API keys need the `agents:run` scope to run agents. The CLI (WP-9.4, awaiting review): `prismrag agent list|get|create|delete|export|import|publish|run|runs list|get|cancel` (`run` streams the run) and `prismrag pipeline list|get|delete|export|import|publish|test`; see [APIs, SDKs and the CLI](apis-sdks-and-cli.md#the-prismrag-cli).
 
 ### Choice of workflow host
 

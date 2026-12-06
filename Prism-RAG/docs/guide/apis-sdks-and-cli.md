@@ -1,6 +1,6 @@
 # APIs, SDKs and the CLI
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the REST API conventions, the API description, the .NET and TypeScript client libraries and the `prismrag` CLI (`auth`, `workspace`, `key`, `admin`) are available now (WP-1.11 and WP-1.12, awaiting review). The OpenAI-compatible API arrives with WP-4.9 (release R1) and WP-6.12 (R3); embed widgets with WP-6.11 and WP-6.14 (R3); the full CLI and client helpers with WP-9.4 (R3); the MCP server, the external retrieval API and outbound webhooks are available (WP-8.8 and WP-8.9)
+**Level:** Beginner → Advanced · **Status:** Partly available — the REST API conventions, the API description, the .NET, TypeScript and Python client libraries with their helpers, and the `prismrag` CLI with every command area and shell completion are available now (WP-1.11, WP-1.12 and WP-9.4, awaiting review). The OpenAI-compatible API arrives with WP-4.9 (release R1) and WP-6.12 (R3); embed widgets with WP-6.11 and WP-6.14 (R3); the MCP server, the external retrieval API and outbound webhooks are available (WP-8.8 and WP-8.9)
 
 ## In short
 
@@ -145,11 +145,11 @@ A refused request gets `429` with `Retry-After`, or `413` for a body too large. 
 
 ## Client libraries
 
-*Available now* in the repository (not yet published to NuGet or npm: publication arrives with WP-9.4, R3).
+*Available now* (WP-1.12; completed by WP-9.4, awaiting review). The release pipeline publishes them for each release tag: `PrismRag.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI, each by trusted publishing; until the first release, build them with `./build.ps1 pack` and `./build.ps1 python-client`. A quick start of at most 30 lines in each language, which uploads a document, waits for its ingestion and asks an assistant about it, is in [`docs/samples`](../samples/README.md).
 
 ### .NET: `PrismRag.Client`
 
-A client generated with Kiota from `openapi/v1.json`, wrapped by `PrismRagClient`, which adds authentication, the workspace header, the anti-forgery token for sessions, and retries. The `prismrag` CLI is built on it.
+A client generated with Kiota from `openapi/v1.json`, wrapped by `PrismRagClient`, which adds authentication, the workspace header, the anti-forgery token for sessions, retries, and a convenience layer for the common tasks. The `prismrag` CLI is built on it. It targets .NET 10.
 
 ```csharp
 using PrismRag.Client;
@@ -157,7 +157,7 @@ using PrismRag.Client;
 using var client = PrismRagClient.Create(new PrismRagClientOptions
 {
     BaseAddress = new Uri("https://rag.example.com"),
-    ApiKey = Environment.GetEnvironmentVariable("MY_APP_API_KEY"),
+    ApiKey = Environment.GetEnvironmentVariable("MY_APP_API_KEY"), // <your-api-key>
 });
 
 var me = await client.V1.Me.GetAsync();
@@ -173,18 +173,36 @@ Console.WriteLine($"{me?.DisplayName} <{me?.Email}>");
 | `MaxRetries` | `3` | Retries of a request refused with 429, 503 or 504, after the time the server asks for |
 | `Transport`, `Timeout` | — | Custom handler; request timeout |
 
-Errors surface as the generated `Problem` exception with the stable code; `Problems.Describe` formats one for people. `StreamEventsAsync` follows an event stream with reconnection; `PostEventsAsync` posts a request whose answer is an event stream, such as the playground's, without retrying or resuming it; `client.Http` is the underlying `HttpClient` with the same credential, for anything the generated API does not cover.
+Errors surface as the generated `Problem` exception with the stable code; `Problems.Describe` formats one for people. `StreamEventsAsync` follows an event stream with reconnection; `PostEventsAsync` posts a request whose answer is an event stream, without retrying or resuming it; `client.Http` is the underlying `HttpClient` with the same credential, for anything the generated API does not cover.
+
+The convenience layer (WP-9.4):
+
+| Member | What it does |
+|---|---|
+| `client.Datasets.UploadAsync(dataset, stream, fileName, options)`, `UploadFileAsync(dataset, path, options)` | Sends a file in parts through a resumable upload session (8 MiB parts by default). A part that fails is sent again after the session says whether it arrived, up to `MaxAttempts`; the parts that arrived are never sent twice. When a part cannot be sent, `UploadInterruptedException` names the session: upload the same file again with `UploadOptions.UploadId` and only the missing parts go. `AutoParse` parses the document at once |
+| `client.Documents.WaitForIngestionAsync(dataset, document, options)` | Polls the document until its ingestion ends: answers it on success; throws `IngestionFailedException` with the failed run's stage and error on failure or cancellation, and `TimeoutException` after `Timeout` |
+| `client.Assistants.AskAsync(assistant, question)`, `CompleteAsync(assistant, request)` | Streams an answer as `AssistantEvent`s, typed by `AssistantEventKind` (`Started`, `Retrieval`, `Progress`, `Reasoning`, `Content`, `Citations`, `Usage`, `Completed`, `Error`), with `Text`, `Conversation`, `FinishReason`, `Code` and the event's JSON `Data` |
+| `client.Agents.RunAsync(agent, query)`, `StartRunAsync(agent, request)` | Streams a run as `AgentRunEvent`s, typed by `AgentRunEventKind` (run, node, content, reasoning, tool, input and approval requests, suspension, completion, failure, cancellation), with `RunId`, `NodeId`, `Text`, `IsFinal` and the event's `Data` |
+
+```csharp
+var uploaded = await client.Datasets.UploadFileAsync(datasetId, "handbook.pdf", new UploadOptions { AutoParse = true });
+var document = await client.Documents.WaitForIngestionAsync(datasetId, uploaded.Id!);
+await foreach (var item in client.Assistants.AskAsync(assistantId, "How long is annual leave?"))
+{
+    if (item.Kind == AssistantEventKind.Content) Console.Write(item.Text);
+}
+```
 
 ### TypeScript: `@prismrag/client`
 
-The web client itself is built on it. It exports the generated types (`paths`, `components`, `operations`), `createPrismRagClient` (a typed fetch client) and `streamEvents`.
+The web client itself is built on it. It runs in browsers and in Node.js 22 or later, and exports the generated types (`paths`, `components`, `operations`), `createPrismRagClient` (a typed fetch client), `streamEvents`, and `createPrismRag`, the typed client with the same helpers as the .NET client.
 
 ```ts
-import { createPrismRagClient, ApiError } from '@prismrag/client';
+import { createPrismRag, ApiError } from '@prismrag/client';
 
-const api = createPrismRagClient({ baseUrl: 'https://rag.example.com', apiKey: process.env.MY_APP_API_KEY });
+const prism = createPrismRag({ baseUrl: 'https://rag.example.com', apiKey: process.env.MY_APP_API_KEY });
 try {
-  const { data } = await api.GET('/api/v1/workspaces');
+  const { data } = await prism.api.GET('/api/v1/workspaces');
   console.log(data);
 } catch (e) {
   if (e instanceof ApiError) console.error(e.code, e.traceId);
@@ -201,41 +219,74 @@ try {
 
 Every problem document becomes an `ApiError` with `status`, `code`, `errors` and `traceId` (`network.failed` with status 0 when no answer came). `streamEvents` yields typed events, skips heartbeats and reconnects with `Last-Event-ID` (3 retries by default).
 
-### Designed additions (WP-9.4, R3)
+| Helper | What it does |
+|---|---|
+| `prism.datasets.upload(dataset, blob, fileName, options)` | The resumable upload in parts, as in .NET; `UploadInterruptedError` names the session to resume with `uploadId` |
+| `prism.documents.waitForIngestion(dataset, document, options)` | Resolves with the document on success; rejects with `IngestionFailedError` (with the run's stage and error) on failure, and with a `TimeoutError` after `timeout` |
+| `prism.assistants.ask(assistant, question \| request)` | An async iterator of the answer's events, typed by name (`AssistantEvent`) |
+| `prism.agents.run(agent, query \| request)` | An async iterator of the run's events (`AgentRunEvent`) |
 
-- .NET convenience layer: `Datasets.UploadAsync` (resumable), `Documents.WaitForIngestionAsync`, `Assistants.AskAsync` and `Agents.RunAsync` returning `IAsyncEnumerable` of typed events; NuGet package with README and samples.
-- The same helpers in TypeScript, published to npm.
-- A Python client generated from the description (FR-API-031, P2).
-- A quick-start sample of at most 30 lines that uploads a document and asks a question (`docs/samples`, planned).
+### Python: `prismrag-client`
+
+Generated from the description with OpenAPI Generator for each release (FR-API-031, P2), for Python 3.9 or later; it depends on `urllib3`, `pydantic`, `python-dateutil` and `typing-extensions`. Every route is a method of an API class (`KnowledgeApi`, `ConversationsApi`, `AgentsApi`, …). A stream is read with the `*_without_preload_content` method and `prismrag_client.events.stream_events`:
+
+```python
+import os
+import prismrag_client as prism
+from prismrag_client.events import stream_events
+
+configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+with prism.ApiClient(configuration) as client:
+    print([dataset.name for dataset in prism.KnowledgeApi(client).list_datasets().items])
+    request = prism.CompletionRequest(question="How long is annual leave?", stream=True)
+    answer = prism.ConversationsApi(client).create_completion_without_preload_content("<assistant-id>", request)
+    for event in stream_events(answer):
+        if event.event == "content.delta":
+            print(event.data.get("text") or "", end="")
+```
 
 ## The `prismrag` CLI
 
-*Available now:* `auth`, `workspace`, `key` and `admin`. Run from the source tree with `dotnet run --project src/Hosts/PrismRag.Cli --`, or build it. Packaging as a .NET tool and a self-contained binary arrives with WP-9.4.
+*Available now* (WP-1.12, the feature work packages and WP-9.4, awaiting review). Install it as a .NET tool (`dotnet tool install -g PrismRag.Cli`, which needs the .NET 10 runtime), or take the self-contained binary of your platform from a release (`prismrag-<version>-<runtime>.zip` or `.tar.gz`, for `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`; the macOS binaries are not signed). `./build.ps1 pack` makes both locally into `artifacts/packages`. From the source tree, `dotnet run --project src/Hosts/PrismRag.Cli --` runs it.
 
-### Commands available now
+### Commands
 
-| Command | What it does |
+Every command takes `--output json` (`-o json`) and then writes one JSON document to standard output; a streamed answer or run is written as one document when it ends. Global options: `--profile <name>` and `--output table|json`. Results go to standard output, guidance and progress to standard error. A dataset, assistant, agent or pipeline is named by its id or its name; a user by its id or address.
+
+| Area | Commands |
 |---|---|
-| `prismrag auth login --server <url> [--email <e>] [--password-stdin \| --api-key-stdin]` | Sign in with a password (a session) or an API key; keeps the credential in the profile and makes the profile current |
-| `prismrag auth logout` | End the session and forget the credential; the profile keeps its server and workspace |
-| `prismrag auth status` | Show the profile, server, user, workspace and credential |
-| `prismrag workspace list` | Your workspaces; the current one is marked |
-| `prismrag workspace use <id-or-name \| personal>` | Make later commands act in a workspace |
-| `prismrag key list` | Your keys in the current workspace |
-| `prismrag key create --name <n> --scope <s> [--scope <s>…] [--expires <date>]` | Create a key; its secret is shown once (needs a session, not a key) |
-| `prismrag key revoke <id> [--yes]` | Revoke a key; `--yes` is required when nobody is at the terminal |
-| `prismrag provider catalog`, `provider instance list|add|check|remove`, `provider models list|enable|disable|add|remove`, `provider default get|set|reset` | The workspace's model providers, their models and its default models; see [Model providers](model-providers.md#the-cli-available-wp-29) |
-| `prismrag model chat [--model <ref>] [prompt…]`, `prismrag model embed [--model <ref>] [text…]` | The playground: try a model; the answer of `chat` is printed as it arrives |
-| `prismrag admin bootstrap --server <url> [--code] [--email] [--display-name] [--password-stdin]` | Create the first platform administrator with the code from the API host's log; the profile then names the server, so `auth login` needs no `--server` |
-| `prismrag admin migrate [--dry-run] [--connection-string] [--migrator]` | Run the migrator on this machine, then report each module; `--dry-run` lists pending migrations |
-| `prismrag admin status` | The deployment's version, environment, host roles and plugins (from `GET /api/v1/system/info`) |
-| `prismrag admin config explain [--directory] [--environment]` | Every setting a host started in that folder would read, where it comes from, secrets masked |
+| `auth` | `login --server <url> [--email <e>] [--password-stdin \| --api-key-stdin]`, `logout`, `status` |
+| `workspace` | `list`, `use <id-or-name \| personal>`, `members list`, `members invite --email <e> [--role <r>]`, `members remove <user-or-email> [--yes]` |
+| `key` | `list`, `create --name <n> --scope <s>… [--expires <date>]` (its secret is shown once; needs a session), `revoke <id> [--yes]` |
+| `provider` | `catalog`, `instance list\|add\|check\|remove`, `models list\|enable\|disable\|add\|remove`, `default get\|set\|reset`; see [Model providers](model-providers.md#the-cli-available-wp-29) |
+| `model` | `chat`, `embed`, `rerank --query <q> <text>…`, `transcribe <audio-file>`, `speak <text>… --out <file.mp3\|.wav\|.ogg>`: the playground from the terminal |
+| `source` | `list`, `add`, `test`, `remove`, `link add\|sync\|logs`: data sources; see [Data sources and channels](data-sources-and-channels.md) |
+| `dataset` | `list`, `create --name <n>`, `get`, `update`, `delete`, `stats`, `reembed --model <ref>` |
+| `document` | `list`, `upload <dataset> <file>… [--parse \| --wait]`, `parse`, `cancel`, `status`, `delete`, `download --out <file>` |
+| `chunk` | `list`, `get`, `update [--text] [--available] [--keyword]… [--question]… [--tag]…`, `delete` |
+| `retrieve` | `<question> --dataset <d>… [--top-n] [--threshold] [--keyword-weight] [--candidates] [--fusion] [--offset] [--trace]` |
+| `assistant` | `list`, `get`, `create --name <n> [--dataset <d>]…`, `delete`, `ask <assistant> <question…> [--conversation] [--mode]` (streams the answer, then its citations) |
+| `agent` | `list`, `get`, `create --name <n> [--template]`, `delete`, `export [--out <file>]`, `import <file>`, `publish [--notes]`, `run <agent> [query…] [--input name=value]… [--session] [--test]` (streams the run), `runs list\|get\|cancel` |
+| `pipeline` | `list`, `get`, `delete`, `export [--version] [--out <file>]`, `import <file>`, `publish [--notes]`, `test <pipeline> <sample-file>` |
+| `admin` | `bootstrap`, `migrate`, `status`, `config explain`, `compose init`; `users list\|create\|activate\|deactivate\|grant-admin\|revoke-admin\|delete`; `workspaces list\|delete`; `settings list\|get\|set\|reset`; `plugins list`; `jobs list\|redrive\|discard`; `secrets rotate`; `diagnostics [--out <zip>] [--directory <host-folder>]`; `models install\|list\|verify`; `search migrate\|verify\|rebuild`; `storage migrate`; see [Administration](administration.md#the-cli) |
+| `completion` | `bash`, `zsh`, `fish` or `pwsh`: the shell's completion script |
 
-Global options on every command: `--profile <name>` and `--output table|json` (`-o`). Results go to standard output, guidance to standard error.
+Deleting, revoking, removing, discarding and rotating ask first; `--yes` is required when nobody is at the terminal. `admin status` shows the version, environment, host roles and plugins, and to a platform administrator also the health of the dependencies, hosts and queues. `admin diagnostics` writes a zip for support: the system information, status, plugins, runtime settings and dead letters (the recent errors), and with `--directory` a host's configuration with its secrets masked.
+
+### Shell completion
+
+`prismrag completion <shell>` prints a script that asks the installed tool for its completions (the `[suggest]` directive), so they always match its version:
+
+```sh
+prismrag completion bash >> ~/.bashrc                                    # bash
+prismrag completion zsh >> ~/.zshrc                                      # zsh
+prismrag completion fish > ~/.config/fish/completions/prismrag.fish      # fish
+prismrag completion pwsh >> $PROFILE                                     # PowerShell
+```
 
 ### Profiles
 
-A **profile** is a stored connection: server, workspace and credential (API key or session cookies). Profiles live in `profiles.json` in the user configuration folder (`%APPDATA%\prismrag` on Windows, the equivalent on Linux and macOS), readable by its owner only. The profile used is `--profile`, else `PRISMRAG_PROFILE`, else the one signed in last, else `default`.
+A **profile** is a stored connection: server, workspace and credential (API key or session cookies). Profiles live in `profiles.json` in the user configuration folder (`%APPDATA%\prismrag` on Windows, the equivalent on Linux and macOS), readable by its owner only. The profile used is `--profile`, else `PRISMRAG_PROFILE`, else the one signed in last, else `default`. There is no global `--workspace` option: `workspace use` sets the profile's.
 
 | Variable | Meaning |
 |---|---|
@@ -248,7 +299,7 @@ A **profile** is a stored connection: server, workspace and credential (API key 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | The deployment refused the request or could not be reached |
+| 1 | The deployment refused the request or could not be reached, or a streamed answer, run or wait ended in failure |
 | 2 | The command line was wrong |
 | 3 | No profile, or not signed in (the message says how to sign in) |
 
@@ -257,12 +308,9 @@ A **profile** is a stored connection: server, workspace and credential (API key 
 ```powershell
 # CI: sign in with a key from a secret store, then act.
 $env:CI_API_KEY | prismrag auth login --server https://rag.example.com --api-key-stdin --profile ci
-prismrag workspace list --profile ci --output json
+prismrag document upload Handbook ./handbook.pdf --wait --profile ci --output json
+prismrag assistant ask Support "How long is the warranty?" --profile ci --output json
 ```
-
-### Designed commands (WP-9.4 and the feature work packages)
-
-The full command set of [product 05 §9](../../../product/05-api-and-integration-surface.md#9-command-line-client): `workspace members list|invite|remove`; `dataset`, `document`, `chunk` (from WP-3.13); `retrieve`; `assistant` (`ask` streams); `agent` (`run` streams, `runs list|get|cancel`); `pipeline`; `model` (a terminal playground); `admin status|users|settings get|set|plugins list|jobs|search …|models install|secrets rotate|diagnostics`; shell completion. Product 05 §9 also names a global `--workspace` option, which the current CLI does not have; use `workspace use` or the profile instead.
 
 ## OpenAI-compatible API
 

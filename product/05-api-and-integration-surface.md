@@ -59,7 +59,7 @@ Collections are plural nouns; identifiers are opaque strings. Nested paths are u
 | Webhook subscription | `/webhook-subscriptions` | deliveries, redeliver |
 | Operation | `/operations/{id}` | status of long-running work |
 | Workspace data | `/workspaces/{id}/usage`, `/quotas`, `/retention`, `/exports` | usage report and CSV export, quota use, retention periods, workspace export and its time-limited download |
-| Admin | `/admin/*` | users, workspaces, status, settings, plugins, sandbox, quotas, audit, deletion check |
+| Admin | `/admin/*` | users, workspaces, status, settings, plugins, sandbox, quotas, audit, deletion check, dead-lettered jobs, rotation of the secret store's keys |
 
 ## 3. Conventions
 
@@ -161,31 +161,35 @@ Event types: `document.ingested`, `document.failed`, `dataset.deleted`, `sync.co
 
 ## 9. Command-line client
 
-`prismrag <area> <verb> [options]`, with `--output table|json`, `--workspace`, `--profile` (stored connection), and non-interactive authentication by API key.
+`prismrag <area> <verb> [options]`, with `--output table|json` on every command, `--profile` (stored connection), and non-interactive authentication by API key. The workspace a command acts in is the profile's, chosen with `workspace use`. Shell completion for bash, zsh, fish and PowerShell comes from `prismrag completion <shell>`. The CLI ships as a .NET tool (`PrismRag.Cli`) and as a self-contained binary per platform.
 
 | Area | Verbs |
 |---|---|
 | `auth` | `login`, `logout`, `status` |
 | `workspace` | `list`, `use`, `members list|invite|remove` |
 | `provider` | `catalog`, `instance list|add|check|remove`, `models list|enable|disable|add|remove`, `default get|set|reset` |
-| `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats` |
+| `source` | `list`, `add`, `test`, `remove`, `link add|sync|logs` |
+| `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats`, `reembed` |
 | `document` | `list`, `upload`, `parse`, `cancel`, `status`, `delete`, `download` |
 | `chunk` | `list`, `get`, `update`, `delete` |
 | `retrieve` | query with all retrieval options |
-| `assistant` | `list`, `create`, `ask` (streams), `delete` |
-| `agent` | `list`, `export`, `import`, `publish`, `run` (streams), `runs list|get|cancel` |
-| `pipeline` | `list`, `export`, `import`, `publish`, `test` |
+| `assistant` | `list`, `get`, `create`, `ask` (streams), `delete` |
+| `agent` | `list`, `get`, `create`, `delete`, `export`, `import`, `publish`, `run` (streams), `runs list|get|cancel` |
+| `pipeline` | `list`, `get`, `delete`, `export`, `import`, `publish`, `test` |
 | `key` | `list`, `create`, `revoke` |
-| `admin` | `status`, `users …`, `settings get|set`, `plugins list`, `migrate`, `bootstrap` |
+| `admin` | `status`, `users list|create|activate|deactivate|grant-admin|revoke-admin|delete`, `workspaces list|delete`, `settings list|get|set|reset`, `plugins list`, `jobs list|redrive|discard`, `secrets rotate`, `diagnostics`, `models install|list|verify`, `search migrate|verify|rebuild`, `storage migrate`, `config explain`, `compose init`, `migrate`, `bootstrap` |
 | `model` | `chat`, `embed`, `rerank`, `transcribe`, `speak` (playground from the terminal) |
+| `completion` | `bash`, `zsh`, `fish`, `pwsh` |
 
 ## 10. Client libraries
 
 | Library | Source | Notes |
 |---|---|---|
-| .NET (`PrismRag.Client`) | Generated from OpenAPI, with hand-written streaming helpers returning `IAsyncEnumerable` of typed events | Targets .NET 8 and later |
-| TypeScript (`@prismrag/client`) | Types generated from OpenAPI, with a typed fetch client and a streaming helper returning an async iterator of typed events | Runs in browsers and Node.js; the web client is built on it |
-| Python | Generated from OpenAPI | Published per release |
+| .NET (`PrismRag.Client`) | Generated from OpenAPI, with hand-written helpers: a resumable upload in parts, a wait for ingestion, and assistant answers and agent runs streamed as `IAsyncEnumerable` of typed events | Targets .NET 10; published to NuGet per release |
+| TypeScript (`@prismrag/client`) | Types generated from OpenAPI, with a typed fetch client, a streaming helper returning an async iterator of typed events, and the same helpers as the .NET client | Runs in browsers and Node.js 22 or later; the web client is built on it; published to npm per release with its provenance |
+| Python (`prismrag-client`) | Generated from OpenAPI in the release pipeline, with a hand-written reader of event streams | Python 3.9 or later; published to PyPI per release |
+
+Each library has a quick-start sample of at most 30 lines that uploads a document and asks a question (`docs/samples`).
 
 ## 11. Plugin SDK (developer contract)
 

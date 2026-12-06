@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Platform.Administration;
@@ -31,7 +32,7 @@ internal sealed record DeadLetterResponse(string Id, string Queue, string JobTyp
 
 /// <summary>
 /// The platform administration routes of the Platform module (FR-ADM-002, 003, 005, NFR-AVAIL-009): the system status,
-/// the plugin inventory and the dead letters of the job queue, for platform administrators only.
+/// the plugin inventory, the dead letters of the job queue and the rotation of the secret store's keys, for platform administrators only.
 /// </summary>
 internal static class AdministrationEndpoints
 {
@@ -55,6 +56,11 @@ internal static class AdministrationEndpoints
             .RequirePlatformAdmin("Puts a job the queue gave up on back on its queue.").Audited("job.redrive", "dead_letter", "deadLetterId");
         jobs.MapDelete("/dead-letters/{deadLetterId}", DiscardAsync).WithName("DiscardDeadLetter").Produces(StatusCodes.Status204NoContent)
             .RequirePlatformAdmin("Removes a job the queue gave up on for good.").Audited("job.discard", "dead_letter", "deadLetterId");
+
+        // The secret store's keys (design document 07, section 4): a new key at once, every stored secret encrypted again with it (WP-9.4).
+        var secrets = endpoints.MapApiGroup("admin/secrets", "Administration").Protected();
+        secrets.MapPost("/rotate", RotateSecretsAsync).WithName("RotateSecretKeys").Produces(StatusCodes.Status204NoContent)
+            .RequirePlatformAdmin("Rotates the keys of the secret store and encrypts every stored secret again with the new one.").Audited("secrets.rotate");
         return endpoints;
     }
 
@@ -62,6 +68,12 @@ internal static class AdministrationEndpoints
         Results.Ok(await status.GetAsync(context.RequestAborted).ConfigureAwait(false));
 
     private static IResult ListPlugins(PluginInventory inventory) => Results.Ok(inventory.List());
+
+    private static async Task<IResult> RotateSecretsAsync(ISecretStore secrets, HttpContext context)
+    {
+        await secrets.RotateKeysAsync(context.RequestAborted).ConfigureAwait(false);
+        return Results.NoContent();
+    }
 
     private static async Task<IResult> ListDeadLettersAsync(HttpContext context, string? queue = null, string? after = null, int limit = 50)
     {

@@ -1,5 +1,5 @@
 {
-  "$comment": "The tools of the deployment targets and tests (WP-9.7), pinned by version and checksum. Binaries are downloaded into artifacts/tools/<name>-<version> and checked against the SHA-256 here; images run with Docker, pinned by digest (kubeconform among them: it fetches its schemas itself, and a container reaches them on every machine); manifests are applied to a test cluster. All are Apache-2.0. ./build.ps1 deploy-assets, ./build.ps1 images and the end-to-end tests read this file.",
+  "$comment": "The tools of the deployment targets and tests (WP-9.7), pinned by version and checksum. Binaries are downloaded into artifacts/tools/<name>-<version> and checked against the SHA-256 here; images run with Docker, pinned by digest (kubeconform among them: it fetches its schemas itself, and a container reaches them on every machine); manifests are applied to a test cluster. All are Apache-2.0. ./build.ps1 deploy-assets, ./build.ps1 images, ./build.ps1 python-client (the generator of the Python client, WP-9.4) and the end-to-end tests read this file.",
   "binaries": {
     "kubectl": {
       "version": "1.37.3",
@@ -55,6 +55,10 @@
     },
     "syft": {
       "image": "anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a",
+      "licence": "Apache-2.0"
+    },
+    "openapiGenerator": {
+      "image": "openapitools/openapi-generator-cli:v7.17.0@sha256:868b97eb4e5080d2cdfd5b3eeaa4d52e4bbb7c56f14e234b08b0b0bc4f38a78f",
       "licence": "Apache-2.0"
     },
     "kindNode": {

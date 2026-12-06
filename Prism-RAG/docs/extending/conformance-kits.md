@@ -129,7 +129,7 @@ In your own plugin repository, run `dotnet test --project <Your>.Tests` with a `
 | `PrismRag.Testing` | The toolkit above |
 | `PrismRag.Conformance` | The kits, depending on `PrismRag.Testing` |
 
-`PrismRag.Plugins.Sdk` and the contract assemblies are not packed yet, and no package is published to a feed; the remaining packages join with WP-9.4 (R3). Until then, reference the kits from a source tree (the template's `--sdk-source`). The design says a plugin will state the kit version it passes in its package metadata ([design 03 §12](../../../design/03-plugin-architecture.md#12-contract-versioning)); kits are versioned with the contracts.
+`./build.ps1 pack` also packs `PrismRag.Plugins.Sdk` and the contracts it rests on (`PrismRag.Abstractions`, `PrismRag.Abstractions.Agents`, `PrismRag.SharedKernel`) since WP-9.4, and the release workflow publishes every package to nuget.org for a release tag. Until the first release, reference the kits from a source tree (the template's `--sdk-source`), or add `artifacts/packages` as a local feed. The design says a plugin will state the kit version it passes in its package metadata ([design 03 §12](../../../design/03-plugin-architecture.md#12-contract-versioning)); kits are versioned with the contracts.
 
 ## Related
 

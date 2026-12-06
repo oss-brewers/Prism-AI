@@ -1,6 +1,6 @@
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 
-import type { paths } from './schema';
+import type { paths } from './schema.js';
 
 /** How a client reaches the API. */
 export interface PrismRagClientOptions {

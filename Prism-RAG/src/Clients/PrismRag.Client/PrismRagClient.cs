@@ -31,6 +31,10 @@ public sealed class PrismRagClient : IDisposable
         _adapter = adapter;
         _options = options;
         Api = new PrismRagApiClient(adapter);
+        Datasets = new DatasetOperations(this);
+        Documents = new DocumentOperations(this);
+        Assistants = new AssistantOperations(this);
+        Agents = new AgentOperations(this);
     }
 
     /// <summary>The workspace the following requests act in, such as one switched to after signing in; the personal one when null.</summary>
@@ -45,6 +49,18 @@ public sealed class PrismRagClient : IDisposable
 
     /// <summary>Version 1 of the management API, such as <c>V1.Me.GetAsync()</c>.</summary>
     public V1RequestBuilder V1 => Api.Api.V1;
+
+    /// <summary>Datasets beyond the generated API: <see cref="DatasetOperations.UploadAsync(string, Stream, string, UploadOptions?, CancellationToken)"/>, a file sent in parts that resumes after a failed part.</summary>
+    public DatasetOperations Datasets { get; }
+
+    /// <summary>Documents beyond the generated API: <see cref="DocumentOperations.WaitForIngestionAsync"/>.</summary>
+    public DocumentOperations Documents { get; }
+
+    /// <summary>Chat assistants beyond the generated API: <see cref="AssistantOperations.AskAsync(string, string, CancellationToken)"/>, an answer streamed as typed events.</summary>
+    public AssistantOperations Assistants { get; }
+
+    /// <summary>Agents beyond the generated API: <see cref="AgentOperations.RunAsync(string, string, CancellationToken)"/>, a run streamed as typed events.</summary>
+    public AgentOperations Agents { get; }
 
     /// <summary>The HTTP client underneath, with the same credential, workspace and retries, for what the generated API does not cover.</summary>
     public HttpClient Http => _http;

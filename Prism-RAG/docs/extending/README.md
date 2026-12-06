@@ -185,7 +185,7 @@ From [design 03 §4](../../../design/03-plugin-architecture.md#4-plugin-entry-po
 | Plugins `queue.postgres`, `storage.filesystem`, `secrets.dataprotection` | Available now in code (WP-1.4, WP-1.5, WP-1.6) |
 | In-memory plugin `testing.memory` | Available now, for tests and development only |
 | Every other provider in the provider matrix | Designed; see [Port reference](port-reference.md) for the work package of each |
-| `GET /api/v1/admin/plugins` and the console's **Plugins** page | Available now (WP-9.2): every plugin with its providers, health and the validation errors of its settings. `prismrag admin plugins list` arrives with WP-9.4 (R3) |
+| `GET /api/v1/admin/plugins` and the console's **Plugins** page | Available now (WP-9.2): every plugin with its providers, health and the validation errors of its settings. `prismrag admin plugins list` gives the same (WP-9.4, awaiting review) |
 
 Check [`implementation/STATUS.md`](../../../implementation/STATUS.md) for the current state of every work package.
 

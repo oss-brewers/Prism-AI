@@ -147,9 +147,9 @@ historyBudget   = min(30 % of inputBudget, tokens(history))
 knowledgeBudget = inputBudget − promptTokens − historyBudget − tokens(question)
 ```
 
-### Designed CLI
+### The CLI
 
-`prismrag assistant list|create|ask|delete`; `ask` streams the answer (WP-9.4).
+*Available (WP-9.4, awaiting review).* `prismrag assistant list|get|create|delete|ask`; `ask <assistant> <question…>` prints the answer as it arrives and then the conversation to continue with `--conversation`. See [APIs, SDKs and the CLI](apis-sdks-and-cli.md#the-prismrag-cli).
 
 ## Related
 

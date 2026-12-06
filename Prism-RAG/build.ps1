@@ -79,7 +79,8 @@ $targets = [ordered]@{
     'deps-check'       = @{ Does = 'Fail when a project outside build/PreviewAdapters.txt resolves a pre-release package'; From = 'WP-0.1' }
     'notices'          = @{ Does = 'Regenerate THIRD-PARTY-NOTICES.md from the lock files (-Check verifies it)'; From = 'WP-0.1' }
     'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
-    'pack'             = @{ Does = 'Build the NuGet packages (the test toolkit and the conformance kits; the rest joins with WP-9.4)'; From = 'WP-0.7' }
+    'pack'             = @{ Does = 'Build the NuGet packages, the CLI tool and its self-contained binaries, and the npm package'; From = 'WP-0.7' }
+    'python-client'    = @{ Does = 'Generate the Python client from openapi/v1.json and build its wheel (Docker, Python)'; From = 'WP-9.4' }
     'images'           = @{ Does = 'Build the container images of the Compose profiles into the local Docker'; From = 'WP-4.12' }
     'release-check'    = @{ Does = 'Traceability, the exit criteria of the releases and the documentation links'; From = 'WP-4.12' }
     'release-notes'    = @{ Does = 'Write the release notes from the changes since the previous release tag'; From = 'WP-9.12' }

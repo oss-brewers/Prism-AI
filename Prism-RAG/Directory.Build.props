@@ -67,6 +67,11 @@
     <RestorePackagesWithLockFile Condition="'$(IsAotCompatible)' != 'true'">true</RestorePackagesWithLockFile>
     <!-- ./build.ps1 restore passes LockedRestore; the command-line switch would also force the projects that have no lock file. -->
     <RestoreLockedMode Condition="'$(IsAotCompatible)' != 'true' And ('$(LockedRestore)' == 'true' Or '$(ContinuousIntegrationBuild)' == 'true')">true</RestoreLockedMode>
+    <!--
+      A restore for one runtime (./build.ps1 pack publishes the CLI self-contained) needs runtime packs that the committed
+      lock files of the portable build do not list: it names a folder for lock files of its own, one a project.
+    -->
+    <NuGetLockFilePath Condition="'$(PrismRagLockFileDirectory)' != ''">$(PrismRagLockFileDirectory)/$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <!-- Known-vulnerability findings stay visible as warnings. The scan target is the gate for them,

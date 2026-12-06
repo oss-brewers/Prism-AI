@@ -183,7 +183,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-API-011, 021 | 10.6 | `A2AAdapterTests`, `AgUiAdapterTests` |
 | FR-API-012, 040 | 8.9 | `ExternalRetrievalTests`, `WebhookSubscriptionTests`, `WebhookEventCoverageTests`, `SyncRunEventTests` |
 | FR-API-020 | 8.8 | `McpServerTests`, `McpIsolationTests`, `McpSchemaTests` |
-| FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
+| FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests`, `TypeScriptClientHelpersTests`; the packed npm package and the Python client: `GeneratedClientSmokeTests` (release tier) |
 | FR-ADM-001…003, 005, 008 | 1.11, 9.2 | `SettingsTests`, `AuditLogTests`, `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `PluginInventoryTests`, `DeadLetterTests`, `UsersPageTests`, `WorkspacesPageTests`, `AdminSettingsPageTests`, `PluginsPageTests`, `JobsPageTests`, `AuditPageTests`, `AdminGuardTests`, `StatusPageTests` |
 | FR-ADM-004 | 6.10, 9.2 | `SandboxAdminTests`, `SandboxPageTests` |
 | FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `QuotaAdmissionTests`, `RetentionJobsTests` |

@@ -6,6 +6,15 @@
     that has nothing to do with agents never loads it.
   -->
 
+  <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismRag.Abstractions.Agents</PackageId>
+    <Description>The Prism-RAG ports that mention Agent Framework types: tool providers, workflow node factories and context provider factories.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;plugins;sdk;agents</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Agents.AI.Abstractions" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />

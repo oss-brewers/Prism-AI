@@ -6,6 +6,15 @@
     its public surface is a contract: the baseline in PublicAPI.*.txt is enforced on every build.
   -->
 
+  <!-- Published as a NuGet package for plugin authors (WP-9.4; ./build.ps1 pack). -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismRag.Abstractions</PackageId>
+    <Description>The ports of Prism-RAG (search, storage, queue, parsers, chunkers, connectors, channels, sandbox, secrets) and the plugin manifest contracts, which plugins compile against.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;plugins;sdk;contracts</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />

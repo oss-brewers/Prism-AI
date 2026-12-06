@@ -2,7 +2,7 @@
   "name": "@prismrag/client",
   "version": "0.1.0",
   "private": true,
-  "description": "Typed client for the Prism-RAG public API: schema types generated from the OpenAPI description, a typed fetch client and a server-sent-event helper.",
+  "description": "Typed client for the Prism-RAG public API: schema types generated from the OpenAPI description, a typed fetch client, a server-sent-event helper, and helpers for resumable uploads, waiting for ingestion and typed answer and run streams.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -13,7 +13,8 @@
     "check": "node scripts/generate.mjs --check",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "pack:npm": "node scripts/pack.mjs"
   },
   "dependencies": {
     "eventsource-parser": "4.1.3",

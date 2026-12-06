@@ -441,7 +441,7 @@ A React single-page application in TypeScript (ADR-016). Versions were verified 
 | Sanitising HTML previews | `dompurify` | 3.5.0 |
 | Lint and format | `eslint` with `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`; `prettier` | 10.15.0; 8.74.0; 7.1.1; 6.10.2; 3.10.1 |
 
-The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrators) is generated separately with Kiota 2.2.0 from the same OpenAPI description.
+The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrators) is generated separately with Kiota 2.2.0 from the same OpenAPI description. The Python client (`prismrag-client`, WP-9.4) is generated in the release pipeline with OpenAPI Generator 7.17.0 (its `python` generator, Apache-2.0), run from the image `openapitools/openapi-generator-cli` pinned by digest in `build/tools.json`, from an OpenAPI 3.0 copy of the description; the generated package depends on `urllib3`, `pydantic`, `python-dateutil` and `typing-extensions` (MIT, Apache-2.0 or BSD, and the PSF licence of Python itself), within the ranges the generator writes. The npm package is published with npm 11.5.1, the first version with trusted publishing.
 
 ### 10.6 Testing and quality
 

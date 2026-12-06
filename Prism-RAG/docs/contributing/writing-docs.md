@@ -94,7 +94,7 @@ These pages belong to later work packages, which write them as part of their del
 | Path | Content | Written by |
 |---|---|---|
 | `docs/quickstart.md` | Journey J1 from `docker compose up` to the first cited answer | WP-4.12 (R1) |
-| `docs/samples/` | Quick-start sample (≤ 30 lines): upload a document and ask a question | WP-9.4 (R3) |
+| `docs/samples/` | Quick-start samples (≤ 30 lines) in .NET, TypeScript and Python: upload a document and ask a question; run by `QuickStartSampleTests` and `GeneratedClientSmokeTests` | WP-9.4 (R3) |
 | `docs/deploy/*.md` | Per-profile guides, sizing, TLS, reverse proxy, upgrade | WP-9.7 (R3) |
 | `docs/operate/telemetry.md` | Signals, attributes, content policy | WP-9.8 (R3) |
 

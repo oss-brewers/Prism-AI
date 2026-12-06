@@ -1,14 +1,30 @@
-# Packs the projects that ship as NuGet packages into artifacts/packages: the test toolkit and the
-# conformance kits, which plugin authors reference. A project opts in with IsPackable.
+# Packs what the release publishes into artifacts/packages (WP-0.7, WP-9.4):
+#
+# - the NuGet packages of the projects that set IsPackable: the plugin SDK and the contracts it rests on
+#   (PrismRag.Plugins.Sdk, PrismRag.Abstractions, PrismRag.Abstractions.Agents, PrismRag.SharedKernel), the test
+#   toolkit and the conformance kits, which plugin authors reference, the .NET client (PrismRag.Client) and the CLI as
+#   a .NET tool (PrismRag.Cli);
+# - the CLI as a self-contained single-file binary for each runtime of PRISMRAG_CLI_RUNTIMES (runtime identifiers
+#   separated by commas; this machine's runtime when not set), archived in artifacts/packages/cli;
+# - the npm package of the TypeScript client (@prismrag/client) in artifacts/packages/npm, compiled to ES modules with
+#   declarations by src/Clients/prismrag-client-ts/scripts/pack.mjs.
+#
+# PRISMRAG_VERSION names the version of the npm package and of the binaries' archives; the NuGet packages carry the
+# version the build gives them. The release workflow publishes them for a tag. The Python client is generated and built
+# by the python-client target.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 $output = Join-Path $Context.ArtifactsRoot 'packages'
+foreach ($folder in (Join-Path $output 'npm'), (Join-Path $output 'cli')) {
+    if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+}
+
 if (Test-Path -LiteralPath $output) {
     Get-ChildItem -LiteralPath $output -Filter *.nupkg | Remove-Item -Force
 }
 
-Write-Step 'Packing the toolkit packages'
+Write-Step 'Packing the NuGet packages'
 $packable = @(Get-ChildItem -LiteralPath $Context.SolutionRoot -Recurse -Filter *.csproj |
     Where-Object { $_.FullName -notmatch '[\\/](bin|obj|node_modules|artifacts)[\\/]' -and [IO.File]::ReadAllText($_.FullName) -match '<IsPackable>\s*true\s*</IsPackable>' } |
     Sort-Object FullName)
@@ -17,10 +33,45 @@ foreach ($project in $packable) {
 }
 
 $packages = @(Get-ChildItem -LiteralPath $output -Filter *.nupkg | Sort-Object Name)
-foreach ($expected in 'PrismRag.Testing', 'PrismRag.Conformance') {
+foreach ($expected in 'PrismRag.SharedKernel', 'PrismRag.Abstractions', 'PrismRag.Abstractions.Agents', 'PrismRag.Plugins.Sdk', 'PrismRag.Testing', 'PrismRag.Conformance', 'PrismRag.Client', 'PrismRag.Cli') {
     if (-not ($packages | Where-Object { $_.Name -like "$expected.[0-9]*.nupkg" })) {
         throw "The package '$expected' was not produced."
     }
 }
 
 Write-Host "Packed $($packages.Count) package(s): $(($packages | ForEach-Object Name) -join ', ')."
+
+Write-Step 'Publishing the CLI as self-contained binaries'
+$runtimes = if ($env:PRISMRAG_CLI_RUNTIMES) { @($env:PRISMRAG_CLI_RUNTIMES -split '[,\s]+' | Where-Object { $_ }) } else {
+    @([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)
+}
+$cli = Join-Path $Context.SolutionRoot 'src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj'
+$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION -replace '^v', '' } else {
+    [regex]::Match([System.IO.File]::ReadAllText((Join-Path $Context.SolutionRoot 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
+}
+$archives = Join-Path $output 'cli'
+New-Item -ItemType Directory -Force -Path $archives | Out-Null
+foreach ($runtime in $runtimes) {
+    $publish = Join-Path $Context.ArtifactsRoot "cli/$runtime"
+    if (Test-Path -LiteralPath $publish) { Remove-Item -LiteralPath $publish -Recurse -Force }
+
+    # A runtime's restore needs its runtime packs, which the committed lock files of the portable build do not list. It
+    # writes lock files of its own beside the output instead (Directory.Build.props, PrismRagLockFileDirectory); the
+    # versions still come from Directory.Packages.props.
+    Invoke-Tool dotnet publish $cli --nologo -v q --configuration $Context.Configuration --runtime $runtime --self-contained `
+        '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=none' '-p:RestoreLockedMode=false' `
+        "-p:PrismRagLockFileDirectory=$(Join-Path $Context.ArtifactsRoot "cli/$runtime-locks")" --output $publish
+
+    $name = "prismrag-$version-$runtime"
+    if ($runtime -like 'win-*') {
+        Compress-Archive -Path (Join-Path $publish '*') -DestinationPath (Join-Path $archives "$name.zip") -Force
+    }
+    else {
+        Invoke-Tool tar -czf (Join-Path $archives "$name.tar.gz") -C $publish .
+    }
+}
+
+Write-Host "Published the CLI for $($runtimes -join ', ') into $archives."
+
+Write-Step 'Packing the npm package of the TypeScript client'
+Invoke-Tool node (Join-Path $Context.SolutionRoot 'src/Clients/prismrag-client-ts/scripts/pack.mjs') --version $version --out (Join-Path $output 'npm')

@@ -15,7 +15,7 @@ This section is for the people who install, configure, run, watch and upgrade Pr
 | Host roles, the job queue with leases and retries, the outbox and inbox; the admin console with the system status, host heartbeats and dead-lettered jobs (WP-9.2) | Usage, quotas and retention (WP-9.3, R3) |
 | Health endpoints, OpenTelemetry with OTLP export, the audit log; the telemetry content policy, per-workspace trace export, dashboards and alert rules (WP-9.8) | Database instrumentation in traces |
 | HTTPS enforcement, secure cookies, rate limits, encrypted secret store | Trusted-proxy handling, the SSRF guard, the sandbox, external sign-in |
-| `prismrag admin bootstrap`, `migrate`, `status`, `config explain` | `prismrag admin settings`, `jobs`, `plugins`, `diagnostics` and the rest (WP-9.4, R3) |
+| `prismrag admin bootstrap`, `migrate`, `status`, `config explain`, `settings`, `jobs`, `plugins`, `users`, `secrets rotate`, `diagnostics` (WP-9.4, awaiting review) | — |
 
 The authoritative record is [`implementation/STATUS.md`](../../../implementation/STATUS.md); a readable summary is [Current status](../current-status.md).
 

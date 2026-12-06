@@ -1,6 +1,6 @@
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 
-import { apiErrorOf } from './client';
+import { apiErrorOf } from './client.js';
 
 /** One server-sent event: its id, its name and its data as JSON. */
 export interface ServerEvent<T = unknown> {

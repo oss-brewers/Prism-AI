@@ -159,24 +159,27 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 | Project | Item |
 |---|---|
-| `PrismRag.Cli` | All command areas of product document 05 §9: `assistant`, `agent`, `pipeline`, `retrieve`, `model`, `admin` (status, users, settings, plugins, jobs, search migrate/verify/rebuild, models install, secrets rotate, diagnostics); shell completion; packaged as a .NET tool and a self-contained binary |
-| `PrismRag.Client` | Hand-written convenience layer over the generated client: `Datasets.UploadAsync` (resumable), `Documents.WaitForIngestionAsync`, `Assistants.AskAsync` and `Agents.RunAsync` returning `IAsyncEnumerable` of typed events; NuGet package with README and samples |
-| `@prismrag/client` (TypeScript) | Already used by the web client since WP-1.12; here it gains the same convenience helpers (resumable upload, wait for ingestion, typed completion and run streams), a README with samples, and publication to the npm registry in the release pipeline |
-| Python client | Generated from `openapi/v1.json` in the release pipeline with smoke tests |
-| `docs/samples` | Quick-start sample (≤ 30 lines): upload a document and ask a question |
+| `PrismRag.Cli` | All command areas of product document 05 §9: `assistant list|get|create|delete|ask` (streams), `agent list|get|create|delete|export|import|publish|run` (streams) and `runs list|get|cancel`, `pipeline list|get|delete|export|import|publish|test`, `retrieve`, `model chat|embed|rerank|transcribe|speak`, `workspace members list|invite|remove`, `chunk get|update|delete`, and `admin status` (with the system status), `users list|create|activate|deactivate|grant-admin|revoke-admin|delete`, `workspaces list|delete`, `settings list|get|set|reset`, `plugins list`, `jobs list|redrive|discard`, `secrets rotate`, `diagnostics` (beside `search migrate|verify|rebuild` and `models install` of earlier work packages); every command with `--output json`; a dataset, assistant, agent or pipeline named by its id or its name; `completion bash|zsh|fish|pwsh` over the `[suggest]` directive; packaged as a .NET tool (`PrismRag.Cli`) and as a self-contained single-file binary per runtime by `./build.ps1 pack` (`PRISMRAG_CLI_RUNTIMES`) |
+| `PrismRag.Platform` | `POST /api/v1/admin/secrets/rotate` (platform administrators, audited as `secrets.rotate`) over the secret store's `RotateKeysAsync`, for `admin secrets rotate` |
+| `PrismRag.Client` | Hand-written convenience layer over the generated client: `Datasets.UploadAsync` and `UploadFileAsync` (resumable, in parts; `UploadInterruptedException` names the session to resume with `UploadOptions.UploadId`), `Documents.WaitForIngestionAsync` (`IngestionFailedException` with the failed run), `Assistants.AskAsync`/`CompleteAsync` and `Agents.RunAsync`/`StartRunAsync` returning `IAsyncEnumerable` of typed events (`AssistantEvent`, `AgentRunEvent`); NuGet package with README and the quick-start sample |
+| Plugin SDK packages | `PrismRag.SharedKernel`, `PrismRag.Abstractions`, `PrismRag.Abstractions.Agents` and `PrismRag.Plugins.Sdk` packable, beside the toolkits of WP-0.7 |
+| `@prismrag/client` (TypeScript) | Already used by the web client since WP-1.12; here it gains the same helpers (`createPrismRag`: `datasets.upload`, `documents.waitForIngestion`, `assistants.ask`, `agents.run`), a README with samples, a build to ES modules with declarations (`scripts/pack.mjs`), and publication to the npm registry in the release pipeline, for tags only, by trusted publishing with its provenance statement (OIDC, no stored token) |
+| Python client | Generated from an OpenAPI 3.0 copy of `openapi/v1.json` (`build/lib/OpenApi30.psm1`) by OpenAPI Generator's `python` generator (Apache-2.0; urllib3, pydantic, python-dateutil, typing-extensions), run from its image pinned by digest, by `./build.ps1 python-client`; a hand-written reader of event streams (`src/Clients/prismrag-client-python`); built and smoke-tested in the release pipeline, and published to PyPI for tags by trusted publishing |
+| `docs/samples` | Quick-start samples (≤ 30 lines) in .NET (a file-based program), TypeScript and Python: upload a document, wait for its ingestion and ask a question |
+| `.github/workflows/release.yml` | The npm package and the Python client for the release tier's smoke tests; the CLI binaries for five runtimes, the npm package and the wheel among the release's assets, attested; npm and PyPI publication for tags |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `CliCommandCoverageTests` | Unit | every documented command exists with list/get/create/delete where applicable and supports `--output json` |
-| `CliJourneyTests` | E2E | journey J4 steps from the terminal |
-| `ClientConvenienceTests` | Component | upload helper resumes after an interrupted part · wait helper completes on Succeeded and throws on Failed with the run error · typed event streams |
-| `QuickStartSampleTests` | E2E | the documented sample compiles and runs against the test host |
-| `TypeScriptClientHelpersTests` | Unit (Vitest) | upload helper resumes after an interrupted part · wait helper resolves on Succeeded and rejects on Failed with the run error · stream helpers yield typed events |
-| `GeneratedClientSmokeTests` | E2E (release) | the packed npm package installs into a clean Node.js project and the Python client both list datasets and stream a chat |
+| `CliCommandCoverageTests` | Unit | every documented command exists and parses with `--output json` · every area has list/get/create/delete where applicable · every command takes `--output json` · the new commands write one JSON document against a stubbed deployment · names resolve to ids · the completion script of each shell · the `[suggest]` directive completes the word at the cursor |
+| `CliJourneyTests` | E2E | journey J4's steps from the terminal: an API key and a profile signed in with it; with the key, an upload followed to its end, an assistant's streamed answer, a retrieval and an agent run; the plugins and the system status; the key revoked |
+| `ClientConvenienceTests` | Component | upload helper resumes after an interrupted part (an answer lost after the part was stored, a part that never arrived) · carries on with the session of an upload that stopped · wait helper completes on Succeeded, throws on Failed with the run error, gives up after its timeout · typed event streams of an answer and a run · every event name of the contract has its kind |
+| `QuickStartSampleTests` | E2E | each sample holds at most 30 lines and no key · the .NET sample compiles and runs against the test host on a port |
+| `TypeScriptClientHelpersTests` | Unit (Vitest) | upload helper resumes after an interrupted part · stops with the session and resumes it · wait helper resolves on Succeeded, rejects on Failed with the run error, gives up after its timeout · stream helpers yield typed events · a failure before a stream begins rejects with the problem |
+| `GeneratedClientSmokeTests` | Release | the packed npm package installs into a clean Node.js project, and the Python client into a clean virtual environment; each lists datasets and runs its quick-start sample, which streams an answer |
 
-**Coverage:** default thresholds · **Verify:** `ci-pr`, release pipeline
+**Coverage:** default thresholds · **Verify:** `ci-pr`, `test-release`, release pipeline
 
 ---
 

@@ -52,7 +52,8 @@ PrismRag__Plugins__SecretStore__Options__Key=<32 random bytes, base64>
 - **Available:** in the `Production` environment the plugin refuses `None` and the host does not start (see [Troubleshooting](troubleshooting.md)). Keys of the ring are used for 90 days (`KeyLifetime`) before a new one takes over; old keys stay to read old secrets.
 - **Watch out:** the check is for the environment named `Production`. A host run as, say, `Staging` is not refused; set `KeyEncryption` there too.
 - **You do:** generate the key from a cryptographic random source, store it in your orchestrator's secret mechanism, and back it up apart from the database. Without it, stored secrets are unreadable after a restore.
-- **Designed:** the key from a mounted file (`PrismRag:Security:KeyEncryptionKeyFile`, WP-4.12), key-vault plugins (the projects `PrismRag.Plugins.Secrets.AzureKeyVault` and `PrismRag.Plugins.Secrets.Vault` of the solution plan, not yet started), and `prismrag admin secrets rotate` (WP-9.4, R3).
+- **Designed:** the key from a mounted file (`PrismRag:Security:KeyEncryptionKeyFile`, WP-4.12), key-vault plugins (the projects `PrismRag.Plugins.Secrets.AzureKeyVault` and `PrismRag.Plugins.Secrets.Vault` of the solution plan, not yet started).
+- **Rotation:** `prismrag admin secrets rotate` (WP-9.4, awaiting review; `POST /api/v1/admin/secrets/rotate`) makes a new key active at once, retires the older ones and encrypts every stored secret again with the new key. Back up the key ring afterwards.
 
 ### 3. The API host's own Data Protection keys
 

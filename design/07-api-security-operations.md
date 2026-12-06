@@ -307,11 +307,11 @@ The restore drill (FR-ADM-010, `RestoreDrillTests`) restores database and blobs 
 | Need | Where |
 |---|---|
 | System status, hosts, queues, dependency health | Admin console; `GET /api/v1/admin/status`; `prismrag admin status` |
-| Users and workspaces | Admin console; `/api/v1/admin/users`, `/api/v1/admin/workspaces` (mapped by the Identity module, which keeps them) |
-| Dead-lettered jobs: inspect, re-drive, discard | Admin console; `/api/v1/admin/jobs/dead-letters`; `prismrag admin jobs` |
-| Runtime settings | Admin console; `prismrag admin settings` |
-| Plugin inventory and health | Admin console; `prismrag admin plugins list` |
+| Users and workspaces | Admin console; `/api/v1/admin/users`, `/api/v1/admin/workspaces` (mapped by the Identity module, which keeps them); `prismrag admin users …`, `prismrag admin workspaces list|delete` |
+| Dead-lettered jobs: inspect, re-drive, discard | Admin console; `/api/v1/admin/jobs/dead-letters`; `prismrag admin jobs list|redrive|discard` |
+| Runtime settings | Admin console; `prismrag admin settings list|get|set|reset` |
+| Plugin inventory and health | Admin console; `/api/v1/admin/plugins`; `prismrag admin plugins list` |
 | Index maintenance: rebuild, migrate, verify | `prismrag admin search rebuild\|migrate\|verify` over `POST /api/v1/admin/search/{rebuild,migrate,verify}` (platform administrators), each an operation followed at `/api/v1/operations/{id}`; a dataset's re-embedding is `prismrag dataset reembed` over `POST /api/v1/datasets/{id}/reembed` (the dataset's editors) |
 | Model pack installation | `prismrag admin models install` |
-| Key rotation | `prismrag admin secrets rotate` |
-| Diagnostics bundle (masked configuration, versions, recent errors) | `prismrag admin diagnostics` |
+| Key rotation | `prismrag admin secrets rotate` over `POST /api/v1/admin/secrets/rotate` (platform administrators; audited as `secrets.rotate`), which calls the secret store's `RotateKeysAsync` (§4) |
+| Diagnostics bundle (masked configuration, versions, recent errors) | `prismrag admin diagnostics`: a zip the CLI assembles from the system information, the system status, the plugin inventory, the runtime settings and the dead letters (the recent errors), with a host's configuration masked by `admin config explain`'s reader when a folder is named; no route of its own |

@@ -10,6 +10,7 @@ using PrismRag.Client.Generated.Api.V1.Admin.Quotas;
 using PrismRag.Client.Generated.Api.V1.Admin.Sandbox;
 using PrismRag.Client.Generated.Api.V1.Admin.SandboxTest;
 using PrismRag.Client.Generated.Api.V1.Admin.Search;
+using PrismRag.Client.Generated.Api.V1.Admin.Secrets;
 using PrismRag.Client.Generated.Api.V1.Admin.Settings;
 using PrismRag.Client.Generated.Api.V1.Admin.Status;
 using PrismRag.Client.Generated.Api.V1.Admin.Storage;
@@ -66,6 +67,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.Search.SearchRequestBuilder Search
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Search.SearchRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The secrets property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Secrets.SecretsRequestBuilder Secrets
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Secrets.SecretsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The settings property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Settings.SettingsRequestBuilder Settings

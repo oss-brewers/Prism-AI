@@ -14,6 +14,20 @@
     <ContainerRepository>prismrag/cli</ContainerRepository>
   </PropertyGroup>
 
+  <!--
+    Packaged as a .NET tool (dotnet tool install -g PrismRag.Cli), and published by ./build.ps1 pack as a self-contained
+    single-file binary for each runtime of PRISMRAG_CLI_RUNTIMES (WP-9.4).
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>prismrag</ToolCommandName>
+    <PackageId>PrismRag.Cli</PackageId>
+    <Description>The prismrag command-line tool: administration and scripting of a Prism-RAG deployment, with table or JSON output and shell completion.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;rag;cli;tool</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="Spectre.Console" />
@@ -24,5 +38,17 @@
     <!-- The model packs, their manifests and their installer, for admin models (WP-5.2). -->
     <ProjectReference Include="../../Plugins/Parsing/PrismRag.Plugins.Parsing.Layout.Onnx/PrismRag.Plugins.Parsing.Layout.Onnx.csproj" />
   </ItemGroup>
+
+  <!--
+    The tool and the binaries leave out the native libraries of the ONNX runtime and of SkiaSharp, which the layout
+    plugin brings for parsing: the CLI only reads and installs model packs, and with every platform's libraries the tool
+    package would pass nuget.org's size limit.
+  -->
+  <Target Name="PrismRagCliWithoutParserNatives" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_PrismRagParserNative Include="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.AssetType)' == 'native' And ('%(ResolvedFileToPublish.NuGetPackageId)' == 'Microsoft.ML.OnnxRuntime' Or $([System.String]::Copy('%(ResolvedFileToPublish.NuGetPackageId)').StartsWith('SkiaSharp')))" />
+      <ResolvedFileToPublish Remove="@(_PrismRagParserNative)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

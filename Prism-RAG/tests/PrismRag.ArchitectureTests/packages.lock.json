@@ -1038,15 +1038,6 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "prismrag": {
-        "type": "Project",
-        "dependencies": {
-          "PrismRag.Client": "[0.1.0, )",
-          "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
-          "Spectre.Console": "[0.57.2, )",
-          "System.CommandLine": "[3.0.0, )"
-        }
-      },
       "prismrag.abstractions": {
         "type": "Project",
         "dependencies": {
@@ -1184,6 +1175,15 @@
         "type": "Project",
         "dependencies": {
           "PrismRag.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "prismrag.cli": {
+        "type": "Project",
+        "dependencies": {
+          "PrismRag.Client": "[0.1.0, )",
+          "PrismRag.Plugins.Parsing.Layout.Onnx": "[0.1.0, )",
+          "Spectre.Console": "[0.57.2, )",
+          "System.CommandLine": "[3.0.0, )"
         }
       },
       "prismrag.client": {

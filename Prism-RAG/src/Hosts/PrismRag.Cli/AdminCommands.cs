@@ -4,12 +4,16 @@ using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Cli;
 
-/// <summary><c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>, <c>admin models</c> and <c>admin search</c>.</summary>
+/// <summary>
+/// <c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
+/// <c>admin models</c>, <c>admin search</c>, <c>admin storage</c>, and the platform administrator's commands of
+/// <see cref="PlatformCommands"/>.
+/// </summary>
 internal static class AdminCommands
 {
     public static Command Build(CliEnvironment environment)
     {
-        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store.");
+        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its users, workspaces, settings, plugins, failed jobs and secret keys.");
         admin.Add(Bootstrap(environment));
         admin.Add(Migrate(environment));
         admin.Add(Status(environment));
@@ -22,6 +26,11 @@ internal static class AdminCommands
         admin.Add(ModelPackCommands.Build(environment));
         admin.Add(SearchCommands.Build(environment));
         admin.Add(StorageCommands.Build(environment));
+        foreach (var command in PlatformCommands.Build(environment))
+        {
+            admin.Add(command);
+        }
+
         return admin;
     }
 
@@ -196,21 +205,61 @@ internal static class AdminCommands
 
     private static Command Status(CliEnvironment environment)
     {
-        var command = new Command("status", "Show the deployment's version, environment, host roles and plugins.");
+        var command = new Command("status", "Show the deployment's version, environment, host roles and plugins; for a platform administrator also the health of its dependencies, its hosts and its queues.");
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             var profile = context.FindProfile() is { Server: not null } known
                 ? known
                 : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
-            using var connected = context.Connect(profile);
-            var info = await connected.Client.V1.System.Info.GetAsync(cancellationToken: cancellationToken);
+            using var api = new DatasetCommands.Api(context.Connect(profile));
+            var info = await api.Client.V1.System.Info.GetAsync(cancellationToken: cancellationToken);
+
+            // The system status is the platform administrators'; anyone else sees what the system information tells.
+            System.Text.Json.JsonElement? system = null;
+            if (profile.SignedIn)
+            {
+                try
+                {
+                    system = await api.SendAsync(HttpMethod.Get, "api/v1/admin/status", cancellationToken: cancellationToken);
+                }
+                catch (CliException failure) when (failure.ExitCode is CliExitCodes.Failed or CliExitCodes.NotSignedIn)
+                {
+                    context.Output.Message("The health of the dependencies, hosts and queues is shown to platform administrators only.");
+                }
+            }
+
             if (context.Output.Format == OutputFormat.Json)
             {
-                context.Output.Result(new { info?.Product, info?.Version, info?.Environment, roles = info?.Roles ?? [], plugins = (info?.Plugins ?? []).Select(plugin => new { plugin.Id, plugin.Version, plugin.Status, plugin.Health }) }, string.Empty);
+                context.Output.Result(new { info?.Product, info?.Version, info?.Environment, roles = info?.Roles ?? [], plugins = (info?.Plugins ?? []).Select(plugin => new { plugin.Id, plugin.Version, plugin.Status, plugin.Health }), status = system }, string.Empty);
                 return CliExitCodes.Success;
             }
 
             context.Output.Result(new { }, $"{info?.Product} {info?.Version} ({info?.Environment}) at {profile.Server}; host roles: {string.Join(", ", info?.Roles ?? [])}");
+            if (system is { } status)
+            {
+                context.Output.Result(new { }, $"State: {DatasetCommands.Text(status, "state")}");
+                context.Output.Rows(
+                    [.. DatasetCommands.Items(status.GetProperty("dependencies"))],
+                    ("Dependency", row => DatasetCommands.Text(row, "name")),
+                    ("Provider", row => DatasetCommands.Text(row, "provider")),
+                    ("State", row => DatasetCommands.Text(row, "state")),
+                    ("Description", row => DatasetCommands.Text(row, "description")));
+                context.Output.Rows(
+                    [.. DatasetCommands.Items(status.GetProperty("hosts"))],
+                    ("Host", row => DatasetCommands.Text(row, "hostId")),
+                    ("Kind", row => DatasetCommands.Text(row, "kind")),
+                    ("Version", row => DatasetCommands.Text(row, "version")),
+                    ("State", row => DatasetCommands.Text(row, "state")),
+                    ("Last seen", row => DatasetCommands.Text(row, "lastSeenAt")));
+                context.Output.Rows(
+                    [.. DatasetCommands.Items(status.GetProperty("queues"))],
+                    ("Queue", row => DatasetCommands.Text(row, "queue")),
+                    ("Ready", row => DatasetCommands.Number(row, "ready")),
+                    ("Leased", row => DatasetCommands.Number(row, "leased")),
+                    ("Delayed", row => DatasetCommands.Number(row, "delayed")),
+                    ("Dead", row => DatasetCommands.Number(row, "deadLettered")));
+            }
+
             context.Output.Rows(
                 info?.Plugins ?? [],
                 ("Plugin", plugin => plugin.Id),

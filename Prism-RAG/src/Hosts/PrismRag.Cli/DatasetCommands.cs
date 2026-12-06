@@ -37,8 +37,11 @@ internal static class DatasetCommands
         document.Add(Download(environment));
         yield return document;
 
-        var chunk = new Command("chunk", "Read the chunks of a document.");
+        var chunk = new Command("chunk", "Read the chunks of a document, change one by hand, or delete one.");
         chunk.Add(ListChunks(environment));
+        chunk.Add(GetChunk(environment));
+        chunk.Add(UpdateChunk(environment));
+        chunk.Add(DeleteChunk(environment));
         yield return chunk;
 
         yield return Retrieve(environment);
@@ -394,6 +397,105 @@ internal static class DatasetCommands
         return command;
     }
 
+    private static Argument<string> ChunkArgument() => new("chunk") { Description = "The chunk's id, as chunk list -o json shows it." };
+
+    private static Command GetChunk(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var chunk = ChunkArgument();
+        var command = new Command("get", "Show a chunk: its text, pages, keywords, questions and tags.") { dataset, document, chunk };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var wanted = context.Parsed.GetValue(chunk)!;
+            var path = $"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}/chunks?limit=200";
+            for (string? cursor = null; ;)
+            {
+                var page = await api.SendAsync(HttpMethod.Get, cursor is null ? path : $"{path}&cursor={Uri.EscapeDataString(cursor)}", cancellationToken: cancellationToken);
+                if (Items(page).FirstOrDefault(item => Text(item, "id") == wanted) is { ValueKind: JsonValueKind.Object } found)
+                {
+                    context.Output.Result(found, $"#{Number(found, "ordinal")} ({Number(found, "tokenCount")} tokens, {(found.GetProperty("available").GetBoolean() ? "available" : "not available")}){Environment.NewLine}{Text(found, "text")}");
+                    return CliExitCodes.Success;
+                }
+
+                cursor = Text(page, "nextCursor");
+                if (cursor is null)
+                {
+                    throw new CliException($"The document has no chunk {wanted}; see prismrag chunk list.");
+                }
+            }
+        }));
+        return command;
+    }
+
+    private static Command UpdateChunk(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var chunk = ChunkArgument();
+        var text = new Option<string?>("--text") { Description = "The chunk's new text; it is embedded again." };
+        var available = new Option<bool?>("--available") { Description = "true to let retrieval use the chunk, false to keep it out." };
+        var keywords = new Option<string[]>("--keyword") { Description = "A keyword that finds the chunk; replaces the ones it has. Repeat for more.", AllowMultipleArgumentsPerToken = true };
+        var questions = new Option<string[]>("--question") { Description = "A question the chunk answers; replaces the ones it has. Repeat for more.", AllowMultipleArgumentsPerToken = true };
+        var tags = new Option<string[]>("--tag") { Description = "A tag of the chunk; replaces the ones it has. Repeat for more.", AllowMultipleArgumentsPerToken = true };
+        var command = new Command("update", "Change a chunk by hand: its text, keywords, questions, tags or availability. A change by hand survives a new parse.") { dataset, document, chunk, text, available, keywords, questions, tags };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var change = new Dictionary<string, object?>(StringComparer.Ordinal);
+            Put(change, "text", context.Parsed.GetValue(text));
+            if (context.Parsed.GetValue(available) is { } flag)
+            {
+                change["available"] = flag;
+            }
+
+            foreach (var (name, option) in new[] { ("keywords", keywords), ("questions", questions), ("tags", tags) })
+            {
+                if (context.Parsed.GetValue(option) is { Length: > 0 } values)
+                {
+                    change[name] = values;
+                }
+            }
+
+            if (change.Count == 0)
+            {
+                throw new CliException("Give --text, --available, --keyword, --question or --tag.", CliExitCodes.Usage);
+            }
+
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var updated = await api.SendAsync(HttpMethod.Patch, $"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}/chunks/{Uri.EscapeDataString(context.Parsed.GetValue(chunk)!)}", change, cancellationToken: cancellationToken);
+            context.Output.Result(updated, $"Updated the chunk {context.Parsed.GetValue(chunk)}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    private static Command DeleteChunk(CliEnvironment environment)
+    {
+        var dataset = DatasetArgument();
+        var document = new Argument<string>("document") { Description = "The document's id." };
+        var chunk = ChunkArgument();
+        var yes = new Option<bool>("--yes", "-y") { Description = "Delete without asking; needed when no one is at the terminal." };
+        var command = new Command("delete", "Delete a chunk; retrieval no longer finds it, and a new parse does not bring it back.") { dataset, document, chunk, yes };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            using var api = Api.Connect(context);
+            var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
+            var chunkId = context.Parsed.GetValue(chunk)!;
+            if (!Confirmed(context, context.Parsed.GetValue(yes), $"Delete the chunk {chunkId}?"))
+            {
+                return CliExitCodes.Success;
+            }
+
+            await api.SendAsync(HttpMethod.Delete, $"api/v1/datasets/{id}/documents/{context.Parsed.GetValue(document)}/chunks/{Uri.EscapeDataString(chunkId)}", cancellationToken: cancellationToken);
+            context.Output.Result(new { id = chunkId, deleted = true }, $"Deleted the chunk {chunkId}.");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
     // retrieve (WP-4.4): a retrieval over datasets with every setting of design 06 section 1.1 the route takes, as a table
     // of the ranked chunks with their three scores, or the whole response as JSON; the trace goes to standard error.
     private static Command Retrieve(CliEnvironment environment)
@@ -487,7 +589,7 @@ internal static class DatasetCommands
 
     private static string? Score(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble().ToString("0.000", CultureInfo.InvariantCulture) : null;
-    private static bool Confirmed(CommandContext context, bool yes, string question)
+    internal static bool Confirmed(CommandContext context, bool yes, string question)
     {
         if (yes)
         {
@@ -508,7 +610,7 @@ internal static class DatasetCommands
         return false;
     }
 
-    private static void Put(Dictionary<string, object?> body, string name, string? value)
+    internal static void Put(Dictionary<string, object?> body, string name, string? value)
     {
         if (value is { Length: > 0 })
         {
@@ -516,10 +618,18 @@ internal static class DatasetCommands
         }
     }
 
-    private static string? Text(JsonElement element, string property) =>
+    /// <summary>The items of a list: the array itself, or the <c>items</c> of a page.</summary>
+    internal static IEnumerable<JsonElement> Items(JsonElement list) => list.ValueKind switch
+    {
+        JsonValueKind.Array => list.EnumerateArray(),
+        JsonValueKind.Object when list.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array => items.EnumerateArray(),
+        _ => [],
+    };
+
+    internal static string? Text(JsonElement element, string property) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private static string? Number(JsonElement element, string property) =>
+    internal static string? Number(JsonElement element, string property) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetRawText() : null;
 
     /// <summary>The API's routes over the client's HTTP pipeline, which carries the credential, the workspace and the anti-forgery token.</summary>
@@ -528,6 +638,59 @@ internal static class DatasetCommands
 #pragma warning disable CA2000 // The Api owns the connected client and disposes it with itself.
         public static Api Connect(CommandContext context) => new(context.Connect(context.SignedInProfile()));
 #pragma warning restore CA2000
+
+        /// <summary>The client underneath, for the convenience layer's streams.</summary>
+        public PrismRag.Client.PrismRagClient Client => connected.Client;
+
+        /// <summary>
+        /// The id of a resource named by its id or by its name, from a list of them: an array, or a page with
+        /// <c>items</c>. The name is matched without regard to case, and must name one resource.
+        /// </summary>
+        /// <param name="listPath">The list, such as <c>api/v1/agents?limit=200</c>.</param>
+        /// <param name="named">The id or the name.</param>
+        /// <param name="noun">The resource in a sentence, such as <c>agent</c>.</param>
+        /// <param name="listCommand">The command that lists them, for the guidance.</param>
+        /// <param name="nameProperty">The property that holds the name.</param>
+        /// <param name="idProperty">The property that holds the id.</param>
+        /// <param name="cancellationToken">Stops the request.</param>
+        public async Task<string> IdOfAsync(string listPath, string named, string noun, string listCommand, CancellationToken cancellationToken, string nameProperty = "name", string idProperty = "id")
+        {
+            var list = await SendAsync(HttpMethod.Get, listPath, cancellationToken: cancellationToken);
+            var items = Items(list).ToList();
+            if (items.FirstOrDefault(item => Text(item, idProperty) == named) is { ValueKind: JsonValueKind.Object } byId)
+            {
+                return Text(byId, idProperty)!;
+            }
+
+            var byName = items.Where(item => string.Equals(Text(item, nameProperty), named, StringComparison.OrdinalIgnoreCase)).ToList();
+            return byName.Count switch
+            {
+                1 => Text(byName[0], idProperty)!,
+                0 => throw new CliException($"There is no {noun} '{named}' here; see {listCommand}."),
+                _ => throw new CliException($"More than one {noun} is called '{named}'; name it by its id, as {listCommand} shows it."),
+            };
+        }
+
+        /// <summary>Sends a request whose answer is a stream of server-sent events, and reads them to the end.</summary>
+        public async IAsyncEnumerable<PrismRag.Client.ServerEvent> StreamAsync(HttpMethod method, string path, HttpContent? content, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = content };
+            request.Headers.Accept.ParseAdd("text/event-stream");
+            using var response = await connected.Client.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                await FailAsync(response, cancellationToken);
+            }
+
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using (stream)
+            {
+                await foreach (var item in new PrismRag.Client.ServerSentEventReader(stream).ReadAsync(cancellationToken))
+                {
+                    yield return item;
+                }
+            }
+        }
 
         /// <summary>The id of a dataset named by its id or by its name.</summary>
         public async Task<string> DatasetIdAsync(string named, CancellationToken cancellationToken)

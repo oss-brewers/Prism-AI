@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Level:** Beginner → Advanced · **Status:** Available now — for what exists today (start-up checks of the hosts, plugins, migrator, bootstrap and the CLI). The diagnostics bundle `prismrag admin diagnostics` is designed and arrives with WP-9.4 (release R3)
+**Level:** Beginner → Advanced · **Status:** Available now — for what exists today (start-up checks of the hosts, plugins, migrator, bootstrap and the CLI). The diagnostics bundle `prismrag admin diagnostics` (WP-9.4, awaiting review) writes the system information, status, plugins, runtime settings and dead letters, with a host's masked configuration, into one zip for support
 
 ## In short
 

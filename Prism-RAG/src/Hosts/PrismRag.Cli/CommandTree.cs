@@ -44,8 +44,9 @@ internal sealed class CliException : Exception
 }
 
 /// <summary>
-/// The command tree of <c>prismrag</c>: <c>auth</c>, <c>workspace</c>, <c>key</c>, <c>provider</c>, <c>model</c>, <c>dataset</c>, <c>document</c>, <c>chunk</c> and <c>admin</c>, with
-/// <c>--profile</c> and <c>--output</c> on every command.
+/// The command tree of <c>prismrag</c>: <c>auth</c>, <c>workspace</c>, <c>key</c>, <c>source</c>, <c>provider</c>, <c>model</c>, <c>dataset</c>,
+/// <c>document</c>, <c>chunk</c>, <c>retrieve</c>, <c>assistant</c>, <c>agent</c>, <c>pipeline</c>, <c>admin</c> and <c>completion</c>
+/// (product document 05, section 9), with <c>--profile</c> and <c>--output</c> on every command.
 /// </summary>
 internal static class CommandTree
 {
@@ -73,7 +74,7 @@ internal static class CommandTree
     /// <summary>Builds the command tree for an environment.</summary>
     public static RootCommand Build(CliEnvironment environment)
     {
-        var root = new RootCommand("The command-line tool of Prism-RAG: sign in, choose a workspace, manage API keys and model providers, try models, manage datasets and their documents, and administer a deployment.")
+        var root = new RootCommand("The command-line tool of Prism-RAG: sign in, choose a workspace, manage API keys and model providers, try models, manage datasets and their documents, retrieve, ask assistants, run agents, manage ingestion pipelines, and administer a deployment.")
         {
             ProfileOption,
             OutputOption,
@@ -89,7 +90,11 @@ internal static class CommandTree
             root.Add(command);
         }
 
+        root.Add(AssistantCommands.Build(environment));
+        root.Add(AgentCommands.Build(environment));
+        root.Add(PipelineCommands.Build(environment));
         root.Add(AdminCommands.Build(environment));
+        root.Add(CompletionCommands.Build(environment));
         return root;
     }
 

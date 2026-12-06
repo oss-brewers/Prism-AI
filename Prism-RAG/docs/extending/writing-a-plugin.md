@@ -86,7 +86,7 @@ dotnet build Acme.sln
 
 ### Why the template needs a source tree
 
-Without `--sdk-source`, the generated projects reference the packages `PrismRag.Plugins.Sdk` and `PrismRag.Conformance` at version `0.1.0`. Neither is published to a feed. `./build.ps1 pack` produces `PrismRag.Conformance` and `PrismRag.Testing` into `artifacts/packages`, but not `PrismRag.Plugins.Sdk` (it is not packable yet; the remaining packages join with WP-9.4). So today, use `--sdk-source`.
+Without `--sdk-source`, the generated projects reference the packages `PrismRag.Plugins.Sdk` and `PrismRag.Conformance` at version `0.1.0`. The release workflow publishes them to nuget.org for a release tag (WP-9.4); before the first release, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
 
 ## Step 3 — The entry point and manifest
 
