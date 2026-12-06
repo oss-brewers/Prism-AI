@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-settings
+data:
+  PrismRag__PublicUrl: http://localhost:30080
+  # Reached on this machine only, over plain HTTP.
+  PrismRag__Security__AllowPlainHttp: 'true'
+  PrismRag__Plugins__Catalogue__storage.s3__ServiceUrl: http://objectstore:9000
+  PrismRag__Plugins__Catalogue__storage.s3__CreateBucket: 'true'

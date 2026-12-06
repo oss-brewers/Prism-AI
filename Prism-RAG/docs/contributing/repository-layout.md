@@ -45,7 +45,7 @@ Prism-RAG/
 └─ artifacts/                           build output (git-ignored): test results, coverage, packages, tools
 ```
 
-`deploy/` (Compose files, Kubernetes assets, dashboards, alert rules) is in the plan but does not exist yet; it arrives with WP-4.12, WP-9.7 and WP-9.8.
+`deploy/` holds the Docker Compose profiles (`deploy/compose`, WP-4.12, WP-5.14, WP-8.11, WP-9.7), the Kubernetes manifests of the Scale profile (`deploy/kubernetes`, WP-9.7) and the sandbox executor's image (`deploy/images`, WP-8.11); dashboards and alert rules arrive with WP-9.8.
 
 ### `build/`
 

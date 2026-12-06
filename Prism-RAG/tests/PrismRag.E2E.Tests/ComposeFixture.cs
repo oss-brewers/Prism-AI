@@ -35,12 +35,16 @@ public class ComposeFixture : IAsyncLifetime
     /// <summary>The bootstrap code the profile was given.</summary>
     public string BootstrapCode { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
-    public Uri Address => new($"http://localhost:{Port}/");
+    /// <summary>Where the tests reach the API.</summary>
+    public virtual Uri Address => new($"http://localhost:{Port}/");
+
+    /// <summary>The handler the tests' clients send with; null for the default one.</summary>
+    public virtual HttpMessageHandler? CreateTransport() => null;
 
     public ScriptedOpenAIEndpoint Endpoint => _endpoint ?? throw new InvalidOperationException("The fixture was not started.");
 
     /// <summary>The base address of the scripted endpoint as the deployment's container reaches it.</summary>
-    public Uri EndpointFromContainer => new($"http://host.docker.internal:{Endpoint.Port}/v1");
+    public virtual Uri EndpointFromContainer => new($"http://host.docker.internal:{Endpoint.Port}/v1");
 
     /// <summary>The administrator signed in for the tests, until a restart ends the session.</summary>
     public PrismRag.Client.PrismRagClient? Administrator { get; set; }
@@ -82,7 +86,7 @@ public class ComposeFixture : IAsyncLifetime
               PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
         """;
 
-    public async ValueTask InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         _endpoint = await ScriptedOpenAIEndpoint.StartAsync(CancellationToken.None);
         await EnsureImagesAsync();
@@ -138,7 +142,7 @@ public class ComposeFixture : IAsyncLifetime
             ["PRISMRAG_VERSION"] = Version,
             ["PRISMRAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["PRISMRAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
-            ["PRISMRAG_ALLOW_PLAIN_HTTP"] = "true",
+            ["PRISMRAG_ALLOW_PLAIN_HTTP"] = Address.Scheme == Uri.UriSchemeHttp ? "true" : "false",
         };
         return DockerAsync(compose, settings);
     }

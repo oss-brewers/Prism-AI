@@ -1,0 +1,92 @@
+# The settings of the Prism-RAG pods, as environment variables (a key PrismRag:Host:Roles is PrismRag__Host__Roles). The
+# secrets are never here: they are the files of the secret prismrag-secrets, mounted at /run/secrets, and read through
+# the …File settings. An overlay changes what a deployment changes: where PostgreSQL and the object store are, the public
+# address, the providers. Every key is one the hosts read (the options catalogue; ComposeFilesTests and
+# KubernetesManifestTests check it).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-database
+data:
+  PrismRag__Database__Host: postgres
+  PrismRag__Database__Port: '5432'
+  PrismRag__Database__Name: prismrag
+  PrismRag__Database__OwnerUser: prismrag_owner
+  PrismRag__Database__PasswordFile: /run/secrets/postgres_password
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-settings
+data:
+  PrismRag__PublicUrl: https://prismrag.example.com
+  # The plugins the hosts load; a production host loads only those it is told to.
+  PrismRag__Plugins__Load__Enabled__0: queue.postgres
+  PrismRag__Plugins__Load__Enabled__1: search.postgres
+  PrismRag__Plugins__Load__Enabled__2: storage.s3
+  PrismRag__Plugins__Load__Enabled__3: secrets.dataprotection
+  PrismRag__Plugins__Load__Enabled__4: analysis.standard
+  PrismRag__Plugins__Load__Enabled__5: analysis.cjk
+  PrismRag__Plugins__Load__Enabled__6: parsing.text
+  PrismRag__Plugins__Load__Enabled__7: parsing.web
+  PrismRag__Plugins__Load__Enabled__8: parsing.office
+  PrismRag__Plugins__Load__Enabled__9: parsing.pdf
+  PrismRag__Plugins__Load__Enabled__10: layout.onnx
+  PrismRag__Plugins__Load__Enabled__11: chunking.builtin
+  PrismRag__Plugins__Load__Enabled__12: models.openai
+  PrismRag__Plugins__Load__Enabled__13: models.openai-compatible
+  PrismRag__Plugins__Load__Enabled__14: models.ollama
+  PrismRag__Plugins__Load__Enabled__15: workflowhost.inprocess
+  PrismRag__Plugins__Load__Enabled__16: nodes.builtin
+  PrismRag__Plugins__Load__Enabled__17: tools.retrieval
+  PrismRag__Plugins__Load__Enabled__18: tools.http
+  PrismRag__Plugins__Load__Enabled__19: tools.web
+  PrismRag__Plugins__Load__Enabled__20: tools.scholar
+  PrismRag__Plugins__Load__Enabled__21: tools.email
+  PrismRag__Plugins__Load__Enabled__22: tools.mcp
+  PrismRag__Plugins__Load__Enabled__23: tools.code
+  PrismRag__Plugins__Load__Enabled__24: sandbox.remote
+  PrismRag__Plugins__Load__Enabled__25: connector.s3
+  PrismRag__Plugins__Load__Enabled__26: connector.azure-blob
+  PrismRag__Plugins__Load__Enabled__27: connector.gcs
+  PrismRag__Plugins__Load__Enabled__28: connector.webdav
+  PrismRag__Plugins__Load__Enabled__29: connector.sitemap
+  PrismRag__Plugins__Load__Enabled__30: connector.rss
+  PrismRag__Plugins__Load__Enabled__31: connector.rest
+  PrismRag__Plugins__Load__Enabled__32: connector.sharepoint
+  PrismRag__Plugins__Load__Enabled__33: connector.onedrive
+  PrismRag__Plugins__Load__Enabled__34: connector.google-drive
+  PrismRag__Plugins__Load__Enabled__35: connector.confluence
+  PrismRag__Plugins__Load__Enabled__36: connector.notion
+  PrismRag__Plugins__Load__Enabled__37: connector.github
+  PrismRag__Plugins__Load__Enabled__38: channel.teams
+  PrismRag__Plugins__Load__Enabled__39: channel.slack
+  PrismRag__Plugins__Load__Enabled__40: channel.slack-socket
+  PrismRag__Plugins__Load__Enabled__41: channel.discord
+  PrismRag__Plugins__Load__Enabled__42: channel.telegram
+  PrismRag__Plugins__Load__Enabled__43: channel.telegram-polling
+  PrismRag__Plugins__Load__Enabled__44: channel.whatsapp
+  PrismRag__Plugins__Load__Enabled__45: tools.sql
+  # The providers of the infrastructure ports: PostgreSQL for search, the queue, the bus and the leases, an S3-compatible
+  # store for the blobs. An overlay switches them (queue.nats, cache.redis, search.qdrant) with the plugin's settings.
+  PrismRag__Plugins__SearchIndex__Provider: postgres
+  PrismRag__Plugins__JobQueue__Provider: postgres
+  PrismRag__Plugins__EventBus__Provider: postgres
+  PrismRag__Plugins__Leases__Provider: postgres
+  PrismRag__Plugins__Cache__Provider: memory
+  PrismRag__Plugins__BlobStore__Provider: s3
+  PrismRag__Plugins__Catalogue__storage.s3__ServiceUrl: http://objectstore:9000
+  PrismRag__Plugins__Catalogue__storage.s3__Region: us-east-1
+  PrismRag__Plugins__Catalogue__storage.s3__Bucket: prismrag
+  PrismRag__Plugins__Catalogue__storage.s3__AccessKeyId: prismrag
+  PrismRag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile: /run/secrets/s3_secret_key
+  PrismRag__Plugins__Catalogue__storage.s3__CreateBucket: 'false'
+  PrismRag__Plugins__Sandbox__Provider: none
+  PrismRag__Plugins__SecretStore__Provider: dataprotection
+  PrismRag__Plugins__WorkflowHost__Provider: inprocess
+  PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
+  PrismRag__Security__BootstrapTokenFile: /run/secrets/bootstrap_token
+  PrismRag__Security__AllowPlainHttp: 'false'
+  PrismRag__Identity__Registration: closed
+  # The window a stopping host keeps serving the requests and the work it has (seconds), within the pods' grace period.
+  PrismRag__Host__ShutdownDrainSeconds: '30'

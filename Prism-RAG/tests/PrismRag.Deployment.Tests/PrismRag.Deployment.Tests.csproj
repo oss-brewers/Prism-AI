@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The deployment assets of WP-9.7 against the code (Unit): the Compose files of deploy/compose and the Kubernetes
+    manifests of deploy/kubernetes are read and checked against the options catalogue, the keys the hosts read, which is
+    built here from the hosts' assemblies; the hosts are referenced for that alone. `docker compose config` checks each
+    Compose file and profile; a machine without Docker skips those cases.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hosts/PrismRag.Api/PrismRag.Api.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj" />
+  </ItemGroup>
+
+</Project>

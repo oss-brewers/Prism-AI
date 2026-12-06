@@ -33,12 +33,28 @@ public sealed class MigratorArgumentsTests
         parsed.Options.TargetMigration.Should().Be("0");
     }
 
+    [Fact]
+    public void Parse__wait__changes_nothing_and_waits_for_the_given_seconds()
+    {
+        var parsed = MigratorArguments.Parse(["--wait", "90", "--ConnectionStrings:prismrag", "Host=db"]);
+
+        parsed.Error.Should().BeNull();
+        parsed.Wait.Should().Be(TimeSpan.FromSeconds(90));
+        parsed.HostArguments.Should().Equal("--ConnectionStrings:prismrag", "Host=db");
+        MigratorArguments.Parse([]).Wait.Should().BeNull();
+    }
+
     [Theory]
     [InlineData("--target")]
     [InlineData("--target", "infrastructure")]
     [InlineData("--target", ":0")]
     [InlineData("--target", "infrastructure:")]
     [InlineData("--dry-run", "--target", "infrastructure:0")]
+    [InlineData("--wait")]
+    [InlineData("--wait", "soon")]
+    [InlineData("--wait", "0")]
+    [InlineData("--wait", "60", "--dry-run")]
+    [InlineData("--target", "infrastructure:0", "--wait", "60")]
     public void Parse__wrong_command_line__is_an_error_with_the_usage(params string[] args)
     {
         var parsed = MigratorArguments.Parse(args);

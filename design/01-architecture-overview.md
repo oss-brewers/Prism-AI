@@ -339,7 +339,7 @@ One build, several ways to run it.
 | Sandbox | Optional | Container sandbox | Remote executor pool |
 | Upper bound | ~1 M chunks | ~5 M chunks on PostgreSQL; more with a specialised store | 100 M chunks |
 
-One Aspire application model (`PrismRag.AppHost`) describes the system for local orchestration and for generating the Kubernetes manifests of the Scale profile. The Minimal and Standard profiles ship as maintained Docker Compose files with optional service profiles (search store, object storage, cache, broker, sandbox, observability); their specification is `../implementation/13-docker-compose.md`, and automated tests keep them valid and consistent with the application's options.
+One Aspire application model (`PrismRag.AppHost`) describes the system for local orchestration and the end-to-end test host. The Scale profile ships as maintained Kustomize manifests (`deploy/kubernetes`: a base, a component for the layout model pack, and overlays for a production cluster and for a cluster on one machine; WP-9.7), and the Minimal and Standard profiles as maintained Docker Compose files with optional service profiles (search store, object storage, cache, broker, sandbox, observability); their specification is `../implementation/13-docker-compose.md`, and automated tests keep them valid and consistent with the application's options.
 
 ## 10. Technology stack
 
@@ -355,7 +355,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Web framework | ASP.NET Core minimal APIs | 10.0.x | Built-in OpenAPI, validation, server-sent events |
 | API description | `Microsoft.AspNetCore.OpenApi`, Scalar | 10.0.x, 3.2.0 | OpenAPI 3.1 |
 | Validation | FluentValidation | 12.2.0 | Plus data-annotation validation on options |
-| Orchestration | Aspire | 17.0.0 | AppHost, hosting integrations (including the JavaScript integration that runs the web client's dev server), test host, Kubernetes publisher |
+| Orchestration | Aspire | 17.0.0 | AppHost, hosting integrations (including the JavaScript integration that runs the web client's dev server), test host. Not the Kubernetes publisher: the Scale profile's manifests are maintained, not generated (WP-9.7) |
 | Resilience | `Microsoft.Extensions.Http.Resilience` (Polly 8) | 11.0.1 | Standard pipelines per named client |
 | Caching | `Microsoft.Extensions.Caching.Hybrid` | 11.0.1 | In-process L1, optional distributed L2 |
 | Feature flags | `Microsoft.FeatureManagement.AspNetCore` | 4.8.0 | |
@@ -461,6 +461,7 @@ The .NET client library (`PrismRag.Client`, used by the CLI and by .NET integrat
 | Mutation testing | Stryker.NET | 5.1.0 |
 | Benchmarks | BenchmarkDotNet | 0.15.8 |
 | Time control | `Microsoft.Extensions.TimeProvider.Testing` | 11.0.1 |
+| Deployment assets (WP-9.7) | YamlDotNet (the deployment tests); kubectl and its kustomize, kind with the node image `kindest/node` 1.37.0, kubeconform, KEDA (the test cluster's autoscaler); syft and Trivy (the images' bills of materials and scan) — all Apache-2.0 but YamlDotNet (MIT), pinned in `build/tools.json` | 18.1.1; 1.37.3, 0.33.0, 0.8.0, 2.21.1; 1.57.2, 0.77.0 |
 
 Assertion and mocking libraries were chosen for permissive licences; libraries that moved to commercial licensing are not used.
 

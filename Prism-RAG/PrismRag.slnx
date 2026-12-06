@@ -184,6 +184,7 @@
     <Project Path="tests/PrismRag.Client.Tests/PrismRag.Client.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance.Tests/PrismRag.Conformance.Tests.csproj" />
     <Project Path="tests/PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <Project Path="tests/PrismRag.Deployment.Tests/PrismRag.Deployment.Tests.csproj" />
     <Project Path="tests/PrismRag.E2E.Tests/PrismRag.E2E.Tests.csproj" />
     <Project Path="tests/PrismRag.Evaluation/PrismRag.Evaluation.csproj" />
     <Project Path="tests/PrismRag.Evaluation.Tests/PrismRag.Evaluation.Tests.csproj" />

@@ -1,0 +1,44 @@
+# The Scale profile for a production cluster (docs/deploy/kubernetes.md). Edit settings.yaml (where PostgreSQL and the
+# object store are, the public address, the ingress controller's network) and the host of the ingress, then:
+#
+#   kubectl create namespace prismrag
+#   kubectl -n prismrag create secret generic prismrag-secrets --from-file=postgres_password \
+#     --from-file=key_encryption_key --from-file=bootstrap_token --from-file=s3_secret_key
+#   kubectl apply -k deploy/kubernetes/overlays/scale
+#
+# The cluster needs KEDA (the ingestion workers' autoscaler), a metrics server (the API's), and an ingress controller;
+# the annotations below are ingress-nginx's.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: prismrag
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/layout
+
+patches:
+  - path: settings.yaml
+  - target:
+      kind: Ingress
+      name: prismrag-api
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          nginx.ingress.kubernetes.io/proxy-body-size: 1g
+          nginx.ingress.kubernetes.io/proxy-buffering: 'off'
+          nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+
+# The release to deploy, and the registry it is pulled from.
+images:
+  - name: prismrag/api
+    newTag: 0.1.0
+  - name: prismrag/worker
+    newTag: 0.1.0
+  - name: prismrag/migrator
+    newTag: 0.1.0
+  - name: prismrag/cli
+    newTag: 0.1.0

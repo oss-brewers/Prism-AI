@@ -1,0 +1,35 @@
+# The Scale profile on Kubernetes (WP-9.7; design document 01, section 9; docs/deploy/kubernetes.md): the API and each
+# group of worker roles as deployments of their own, the migrator as a job the hosts wait for, autoscalers on CPU (the API)
+# and on queue depth (the ingestion workers, through KEDA), disruption budgets, and network policies. PostgreSQL, the
+# object store and the secrets are the cluster's: an overlay says where they are (overlays/scale), or brings small ones
+# of its own to try the profile on a laptop cluster (overlays/local).
+#
+#   kubectl create secret generic prismrag-secrets --from-file=postgres_password --from-file=key_encryption_key \
+#     --from-file=bootstrap_token --from-file=s3_secret_key       # made by `prismrag admin compose init`, or by hand
+#   kubectl apply -k deploy/kubernetes/overlays/scale
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: prismrag
+    includeTemplates: true
+
+resources:
+  - serviceaccount.yaml
+  - settings.yaml
+  - migrator.yaml
+  - api.yaml
+  - worker-ingestion.yaml
+  - worker-background.yaml
+  - networkpolicy.yaml
+  - ingress.yaml
+
+# The release of every Prism-RAG image; an overlay sets the registry and the tag of the release it deploys.
+images:
+  - name: prismrag/api
+    newTag: 0.1.0
+  - name: prismrag/worker
+    newTag: 0.1.0
+  - name: prismrag/migrator
+    newTag: 0.1.0

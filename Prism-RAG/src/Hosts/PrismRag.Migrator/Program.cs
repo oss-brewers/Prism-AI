@@ -28,6 +28,23 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return MigratorExitCodes.NoDatabase;
 }
 
+// --wait: change nothing, and wait for the schema a migrator run elsewhere records (a host's init container on Kubernetes).
+if (arguments.Wait is { } wait)
+{
+    var guard = new SchemaVersionGuard(
+        new PostgresSchemaInfoReader(new PersistenceOptions { ConnectionString = connectionString }),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<SchemaVersionGuard>.Instance);
+    var reason = await SchemaWait.WaitAsync(guard, wait, SchemaWait.Interval, TimeProvider.System, CancellationToken.None);
+    if (reason is not null)
+    {
+        await Console.Error.WriteLineAsync($"The schema was not ready within {wait.TotalSeconds:0} seconds: {reason}");
+        return MigratorExitCodes.Failed;
+    }
+
+    Console.WriteLine($"The database is at a schema this release runs against ({RelationalSchema.Current} or a later minor version).");
+    return MigratorExitCodes.Success;
+}
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
 builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString));

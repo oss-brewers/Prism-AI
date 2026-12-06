@@ -230,25 +230,27 @@ Graceful shutdown: on a stop signal the host stops accepting requests and leasin
 
 ### 10.1 Application model
 
-`PrismRag.AppHost` (Aspire) declares resources and their relationships once: PostgreSQL, optional search store, object storage, cache, broker, the API, worker roles, the migrator as a run-to-completion step, and the sandbox. From it:
+`PrismRag.AppHost` (Aspire) declares resources and their relationships once: PostgreSQL, optional search store, object storage, cache, broker, the API, the worker, and the migrator as a run-to-completion step. `dotnet run --project src/Hosts/PrismRag.AppHost` starts everything with the dashboard for local development, and the end-to-end tests start it through the Aspire test host.
 
-| Target | Output |
+The deployments are maintained assets, checked against the code:
+
+| Target | Assets |
 |---|---|
-| Local development | `dotnet run --project src/Hosts/PrismRag.AppHost` starts everything with the dashboard |
-| Kubernetes | Generated manifests for the Scale profile: deployments per role, services, config maps, secrets references, horizontal autoscalers |
+| Minimal and Standard profiles | **Docker Compose** files under `deploy/compose/` (development dependencies, minimal, standard with optional service profiles, the TLS proxy and air-gapped overlays), specified in `../implementation/13-docker-compose.md` |
+| Scale profile | **Kustomize** manifests under `deploy/kubernetes/` (WP-9.7): deployments per group of roles (the API, the ingestion workers, the other background roles), services, an ingress, config maps, secret references, the migrator job that each host's init container waits for (`PrismRag.Migrator --wait`), a horizontal autoscaler for the API and a KEDA scaler on the ingestion queue's depth, disruption budgets and network policies; a component that installs the layout model pack; overlays for a production cluster and for a cluster on one machine |
 
-The Minimal and Standard profiles are delivered as maintained **Docker Compose** files under `deploy/compose/` (development dependencies, minimal, standard with optional service profiles), specified in `../implementation/13-docker-compose.md`. Tests parse those files and assert that they stay valid, reference only existing options, carry no default credentials, and keep the required security settings.
+Tests parse those files and assert that they stay valid, give the hosts only keys the code reads (the options catalogue, built from the hosts' assemblies), carry no default credentials, and keep the required security settings; the rendered Kubernetes overlays are validated against the API's schemas. The manifests are maintained rather than generated from the application model: the model is shaped for development, and the Scale profile's job ordering, scalers, budgets and policies are not what a generator produces (WP-9.7).
 
 ### 10.2 Images
 
-Built with the SDK's container support; base: the chiselled ASP.NET Core runtime image pinned by digest; non-root user; read-only root filesystem; writable temporary volume only. The worker image adds the native assets for the parser host. Images are scanned, signed and published with an SBOM.
+Built with the SDK's container support; base: the chiselled ASP.NET Core runtime image pinned by the digest of its multi-platform index; non-root user; read-only root filesystem; writable temporary volume only; x64 and arm64. The worker image adds the native assets for the parser host. Each image is given an SBOM and scanned when it is built (WP-9.7), and signed when it is published to a registry (WP-9.12).
 
 ### 10.3 Scaling signals
 
 | Component | Signal |
 |---|---|
 | API | CPU and open streams |
-| Ingestion workers | Queue depth and oldest-job age for `ingestion` |
+| Ingestion workers | Queue depth for `ingestion` (KEDA's `postgresql` scaler on the queue's table in the Scale profile, WP-9.7); oldest-job age as a metric |
 | Compilation, sync, runs, channels | Their own queue depth and age |
 | Scheduler | Fixed at two instances (lease-guarded) |
 

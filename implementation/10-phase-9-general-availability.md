@@ -220,20 +220,23 @@
 
 | Item | Content |
 |---|---|
-| Container images | `prismrag-api`, `prismrag-worker` (with parser-host native assets), `prismrag-migrator`, `prismrag-cli`, sandbox language images; multi-architecture (x64, arm64); non-root; read-only root; pinned base digests; SBOM and signature |
-| `deploy/compose/` | `dev`, `minimal`, `standard` — the complete specification is document 13 |
-| `deploy/kubernetes/` | Manifests generated from `PrismRag.AppHost` and curated overlays: deployments per role, services, ingress, config maps, secret references, migrator job, horizontal autoscalers on queue metrics, pod disruption budgets, network policies |
-| `PrismRag.AppHost` | Complete application model (all resources and roles) used for local orchestration, the end-to-end test host and manifest generation |
-| `build/targets/deploy-assets.ps1` | Generates Kubernetes assets; validates Compose files (`docker compose config`); checks image tags and environment variable names against the options catalogue |
-| `docs/deploy/*.md` | Per-profile guides, sizing, TLS, reverse proxy, upgrade |
+| Container images (`build/targets/images.ps1`) | `prismrag/api`, `prismrag/worker` (with parser-host native assets), `prismrag/migrator`, `prismrag/cli`, `prismrag/sandbox-executor` (the sandbox's languages); x64 and arm64, each platform built and tagged `<version>-amd64` and `<version>-arm64` (`PRISMRAG_IMAGE_PLATFORMS`), the first also `<version>`; non-root; read-only root; base images pinned by the digest of their multi-platform index; an SPDX bill of materials (syft) and a vulnerability report (trivy) for each image and platform under `artifacts/images`. One multi-architecture tag and the signatures come with publication to a registry (WP-9.12) |
+| `deploy/compose/` | `dev`, `minimal`, `standard` — the complete specification is document 13; the air-gapped overlay `standard/compose.airgap.yaml`; health checks on every development service |
+| `deploy/kubernetes/` | Kustomize manifests: a base (deployments per group of roles — the API, the ingestion workers, the other background roles —, services, ingress, config maps, secret references, the migrator job, a horizontal autoscaler for the API, a KEDA scaler on the ingestion queue's depth, pod disruption budgets, network policies), a component that installs the layout model pack, and the overlays `scale` (a production cluster) and `local` (a cluster on one machine, with PostgreSQL and an object store in the namespace) |
+| `PrismRag.Migrator` | `--wait <seconds>`: changes nothing and waits until the database is at a schema the release runs against (`SchemaWait`, the hosts' `SchemaVersionGuard`); each host pod's init container, so the hosts start after the migration job |
+| `build/targets/deploy-assets.ps1`, `build/tools.json`, `build/lib/Tools.psm1` | Checks the Compose files and the Kubernetes manifests against the options catalogue (the deployment tests), renders each overlay and validates it with kubeconform, pins the third-party images by digest (`artifacts/deploy`); the pinned tools (kubectl, kind, kubeconform, syft, trivy, KEDA's manifest), downloaded into `artifacts/tools` and checked by SHA-256, or run as images pinned by digest |
+| `tests/PrismRag.Deployment.Tests` | `OptionsCatalogue`: every configuration key the hosts read, built from their assemblies (options types bound from a section, each plugin's options under `Catalogue:<id>` and its infrastructure ports' `Options`, each port's `Provider`, the keys read by name) |
+| `docs/deploy/*.md` | Per-profile guides (Minimal, Standard, Kubernetes, air-gapped), images, sizing, TLS and reverse proxy, upgrade |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `ComposeFilesTests` | Unit | `docker compose config` succeeds for every file and profile combination · every environment variable referenced exists in the options catalogue · no default credentials present · every service has a health check |
+| `ComposeFilesTests` | Unit | `docker compose config` succeeds for every file and profile combination · every variable given to a Prism-RAG container exists in the options catalogue · every interpolated variable is documented in `.env.example` · no default credentials present · secrets are files · every long-running service has a health check (the observability profile's collector and dashboard excepted, document 13 §8) · the security settings of document 13 §8 · images pinned · the air-gapped overlay leaves a route out to the proxy alone |
+| `KubernetesManifestTests`, `OptionsCatalogueTests` | Unit | every setting and variable of a Prism-RAG container is in the options catalogue · pods non-root, read-only, without capabilities or token, memory bounded · every deployment probed, waiting for the migration, with a disruption budget and `maxUnavailable: 0` · the ingestion workers scaled on queue depth · secrets references only · default-deny ingress · release image tags · every file named by its kustomization; the catalogue's keys |
+| `SchemaWaitTests` | Unit | the wait ends once the schema is recorded, through an unreachable database and an older schema · a schema never recorded ends it with the reason · a newer major schema is not one to run against |
 | `ComposeMinimalSmokeTests`, `ComposeStandardFullSmokeTests` | E2E | as defined in WP-4.12 and WP-8.11, on release images |
-| `ImageTests` | E2E | runs as non-root · read-only root filesystem works · image scan has no high or critical finding · SBOM present · both architectures start |
+| `ImageTests` | E2E | runs as non-root · read-only root filesystem works · image scan has no high or critical finding · SBOM present · both architectures start (arm64 under emulation) |
 | `AirGappedDeploymentTests` | E2E | with outbound network blocked, the standard profile starts, installs the layout model pack from an offline bundle, and completes ingest-and-ask against a local model endpoint |
 | `KubernetesAssetsTests` | E2E (cluster in CI) | manifests apply to a test cluster · migrator job completes before deployments become ready · autoscaler reacts to queue depth · rolling update keeps the API available |
 

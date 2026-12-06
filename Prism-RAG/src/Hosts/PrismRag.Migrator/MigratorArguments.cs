@@ -1,8 +1,10 @@
+using System.Globalization;
+
 namespace PrismRag.Migrator;
 
 /// <summary>
 /// The migrator's own arguments, taken out of the command line before the rest goes to the host as
-/// configuration: <c>--dry-run</c>, and <c>--target &lt;module&gt;:&lt;migration&gt;</c>.
+/// configuration: <c>--dry-run</c>, <c>--target &lt;module&gt;:&lt;migration&gt;</c>, and <c>--wait &lt;seconds&gt;</c>.
 /// </summary>
 /// <param name="Options">What the run is asked to do.</param>
 /// <param name="HostArguments">The arguments left for the host's configuration.</param>
@@ -12,15 +14,21 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
     /// <summary>How the migrator is used.</summary>
     public const string Usage =
         """
-        Usage: PrismRag.Migrator [--dry-run] [--target <module>:<migration>] [configuration...]
+        Usage: PrismRag.Migrator [--dry-run] [--target <module>:<migration>] [--wait <seconds>] [configuration...]
 
           --dry-run                      List the pending migrations of every module and change nothing.
           --target <module>:<migration>  Move one module to the given migration, up or down; 0 undoes them all.
                                          For development only: no schema version is recorded afterwards.
+          --wait <seconds>               Change nothing: wait up to the given seconds until the database is at a schema
+                                         this release runs against, as a migrator run elsewhere records it, then exit.
+                                         A host's init container runs it, so that the host starts after the migration.
 
         The database is the connection string ConnectionStrings:prismrag, from the environment
         (ConnectionStrings__prismrag) or the command line (--ConnectionStrings:prismrag "<connection string>").
         """;
+
+    /// <summary>With <c>--wait</c>: how long to wait for the schema; null for a run that migrates.</summary>
+    public TimeSpan? Wait { get; init; }
 
     /// <summary>Reads the command line.</summary>
     public static MigratorArguments Parse(IReadOnlyList<string> args)
@@ -29,6 +37,7 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
         var dryRun = false;
         string? module = null;
         string? migration = null;
+        TimeSpan? wait = null;
         var rest = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -54,6 +63,14 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
                     module = value[..colon];
                     migration = value[(colon + 1)..];
                     break;
+                case "--wait":
+                    if (i + 1 >= args.Count || !int.TryParse(args[++i], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) || seconds <= 0)
+                    {
+                        return Failed("--wait needs a number of seconds greater than 0.");
+                    }
+
+                    wait = TimeSpan.FromSeconds(seconds);
+                    break;
                 case "--help" or "-h" or "-?":
                     return Failed(null);
                 default:
@@ -67,7 +84,12 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
             return Failed("--dry-run and --target cannot be used together.");
         }
 
-        return new MigratorArguments(new MigrationRunOptions(dryRun, module, migration), [.. rest], Error: null);
+        if (wait is not null && (dryRun || module is not null))
+        {
+            return Failed("--wait changes nothing, and cannot be used with --dry-run or --target.");
+        }
+
+        return new MigratorArguments(new MigrationRunOptions(dryRun, module, migration), [.. rest], Error: null) { Wait = wait };
 
         static MigratorArguments Failed(string? message) =>
             new(new MigrationRunOptions(), [], message is null ? Usage : message + Environment.NewLine + Environment.NewLine + Usage);
@@ -77,10 +99,10 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
 /// <summary>The exit codes of the migrator.</summary>
 internal static class MigratorExitCodes
 {
-    /// <summary>Everything was applied, or the dry run listed it.</summary>
+    /// <summary>Everything was applied, or the dry run listed it, or the schema awaited was found.</summary>
     public const int Success = 0;
 
-    /// <summary>A migration or a seed failed. The log says which.</summary>
+    /// <summary>A migration or a seed failed, or the schema awaited was not found in time. The log says which.</summary>
     public const int Failed = 1;
 
     /// <summary>The command line was wrong, or help was asked for.</summary>

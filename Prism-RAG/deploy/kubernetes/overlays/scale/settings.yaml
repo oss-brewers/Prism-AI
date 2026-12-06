@@ -1,0 +1,23 @@
+# The settings of this deployment. Every value here is an example to replace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-database
+data:
+  # A managed or highly available PostgreSQL 17 with pgvector; the owner's password is the secret's postgres_password.
+  PrismRag__Database__Host: postgres.database.svc.cluster.local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prismrag-settings
+data:
+  PrismRag__PublicUrl: https://prismrag.example.com
+  # The S3-compatible object store (empty for Amazon S3 itself), its region and bucket, and the access key id; the
+  # secret key is the secret's s3_secret_key.
+  PrismRag__Plugins__Catalogue__storage.s3__ServiceUrl: https://s3.example.com
+  PrismRag__Plugins__Catalogue__storage.s3__Region: us-east-1
+  PrismRag__Plugins__Catalogue__storage.s3__Bucket: prismrag
+  PrismRag__Plugins__Catalogue__storage.s3__AccessKeyId: prismrag
+  # The pod network of the ingress controller, whose X-Forwarded-* headers the API trusts.
+  PrismRag__ForwardedHeaders__KnownNetworks__0: 10.0.0.0/8

@@ -35,7 +35,7 @@ internal static class Journey
             return signedIn;
         }
 
-        using (var anonymous = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0 }))
+        using (var anonymous = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport() }))
         {
             try
             {
@@ -47,7 +47,7 @@ internal static class Journey
             }
         }
 
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0 });
+        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport() });
         await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = Password }, cancellationToken: Cancellation);
         await SendAsync(client, HttpMethod.Put, "api/v1/admin/settings/ratelimit.authentication_per_minute", new { value = 1000 });
         fixture.Administrator = client;
@@ -206,7 +206,7 @@ public sealed class StartupTimeTests(ComposeFixture fixture)
         (await fixture.ComposeAsync("restart", "prismrag")).ExitCode.Should().Be(0);
         fixture.Administrator?.Dispose();
         fixture.Administrator = null;
-        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0 });
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, MaxRetries = 0, Transport = fixture.CreateTransport() });
         while (true)
         {
             try

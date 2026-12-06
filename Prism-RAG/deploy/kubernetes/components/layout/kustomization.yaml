@@ -1,0 +1,12 @@
+# The layout model pack for the ingestion workers (design document 05, section 6.3): an init container installs it into
+# the workers' models folder before they start, each file checked against its SHA-256. In a cluster without internet
+# access, give it `--bundle <folder>` and mount the offline bundle there (docs/deploy/air-gapped.md).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - path: model-pack.yaml
+
+images:
+  - name: prismrag/cli
+    newTag: 0.1.0

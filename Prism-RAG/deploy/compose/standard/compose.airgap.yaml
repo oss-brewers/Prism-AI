@@ -1,0 +1,47 @@
+# The air-gapped overlay of the Standard profile (WP-9.7, NFR-PORT-007), laid over the proxy overlay:
+#
+#   docker compose -f compose.yaml -f compose.proxy.yaml -f compose.airgap.yaml --profile layout up -d --wait
+#
+# No container has a route out of the machine but the proxy, which users reach: every network of the profile is internal,
+# and the API is reached through the proxy on the internal front network. The layout model pack is installed from an
+# offline bundle, the folder PRISMRAG_MODEL_BUNDLE (made on a connected machine with
+# `prismrag admin models install <pack> --dir <folder>`; the bundle is the pack's folder inside it), with no network at
+# all. Models are served by an endpoint on the backend network, such as the ollama profile's server with its models
+# copied into its volume, or a model server of the site that joins the backend network.
+services:
+  proxy:
+    networks: !override [edge, front]
+
+  api:
+    networks: !override [backend, sandbox, front]
+    environment:
+      PrismRag__ForwardedHeaders__KnownNetworks__0: ${PRISMRAG_FRONT_SUBNET:-172.31.251.0/24}
+
+  model-pack:
+    command:
+      [
+        'admin',
+        'models',
+        'install',
+        '${PRISMRAG_MODEL_PACK:-c-balanced}',
+        '--dir',
+        '/var/lib/prismrag/models',
+        '--bundle',
+        '/bundle',
+      ]
+    volumes:
+      - ${PRISMRAG_MODEL_BUNDLE:?set PRISMRAG_MODEL_BUNDLE to the folder of the offline model bundle}:/bundle:ro
+    networks: !reset []
+    network_mode: none
+
+networks:
+  backend:
+    internal: true
+  egress:
+    internal: true
+  # Between the proxy and the API, with no route out; its subnet is fixed, as the API trusts forwarded headers from it.
+  front:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${PRISMRAG_FRONT_SUBNET:-172.31.251.0/24}

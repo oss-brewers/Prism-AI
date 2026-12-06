@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prismrag-worker-ingestion
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: model-pack
+          image: prismrag/cli
+          args: ['admin', 'models', 'install', 'c-balanced', '--dir', '/var/lib/prismrag/models']
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: models
+              mountPath: /var/lib/prismrag/models
+            - name: tmp
+              mountPath: /tmp

@@ -1,6 +1,6 @@
 # Deployment profiles
 
-**Level:** Beginner → Advanced · **Status:** Available — the Minimal Docker Compose profile (WP-4.12, release R1) and the first version of the Standard profile (WP-5.14, R2), with the container images they run; the Standard profile's remaining service profiles arrive with WP-8.11 (R4) and the Kubernetes assets with WP-9.7 (R3)
+**Level:** Beginner → Advanced · **Status:** Available — the Minimal Docker Compose profile (WP-4.12, release R1), the Standard profile (WP-5.14, R2; its remaining service profiles WP-8.11, R4), the container images they run, and the Kubernetes assets of the Scale profile (WP-9.7, R3); the per-profile guides are in [Deploying Prism-RAG](../deploy/README.md)
 
 ## In short
 
@@ -71,7 +71,7 @@ The profiles come from design document 01, section 9.
 | Blob store | Local volume | Shared volume, or S3-compatible storage (`s3` profile) | S3-compatible, Azure Blob or Google Cloud Storage |
 | Queue, leases, cache | PostgreSQL | PostgreSQL; NATS JetStream (`nats` profile) and Valkey (`valkey` profile) | NATS JetStream, RabbitMQ or Azure Service Bus; Redis/Valkey |
 | Upper bound | ~1 M chunks | ~5 M chunks on PostgreSQL; more with Qdrant | 100 M chunks |
-| Delivered as | [`deploy/compose/minimal`](../../deploy/compose/minimal) | [`deploy/compose/standard`](../../deploy/compose/standard) | Kubernetes manifests generated from `PrismRag.AppHost` (WP-9.7) |
+| Delivered as | [`deploy/compose/minimal`](../../deploy/compose/minimal) | [`deploy/compose/standard`](../../deploy/compose/standard) | [`deploy/kubernetes`](../../deploy/kubernetes): Kustomize manifests (WP-9.7; [guide](../deploy/kubernetes.md)) |
 
 ## Tasks
 
@@ -175,7 +175,7 @@ Webhooks, those of agents and those of chat channels, are limited to `ratelimit.
 | Images | `api`, `worker`, `migrator`, `cli` and `sandbox-executor` under `${PRISMRAG_IMAGE_PREFIX}` (`prismrag`), built by `./build.ps1 images` |
 | Compose folders | `deploy/compose/dev`, `minimal`, `standard`, `secrets` |
 | Health check | `dotnet PrismRag.Api.dll --healthcheck`, `dotnet PrismRag.Worker.dll --healthcheck` |
-| Build targets | `images` (`-Project` api, migrator, worker or cli), `deploy-assets` (WP-9.7) |
+| Build targets | `images` (`-Project` api, migrator, worker, cli or sandbox-executor; `PRISMRAG_IMAGE_PLATFORMS` for both architectures), `deploy-assets` (WP-9.7) |
 
 ## Related
 

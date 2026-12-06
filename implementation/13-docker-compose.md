@@ -18,6 +18,7 @@ deploy/compose/
 ├─ standard/
 │  ├─ compose.yaml            postgres + migrator + api + worker (+ optional profiles)
 │  ├─ compose.proxy.yaml      optional TLS reverse proxy overlay
+│  ├─ compose.airgap.yaml     optional air-gapped overlay, over the proxy overlay (WP-9.7)
 │  ├─ otel-collector.yaml     collector configuration for the observability profile
 │  ├─ .env.example
 │  └─ README.md
@@ -37,9 +38,9 @@ deploy/compose/
 | `${PRISMRAG_IMAGE_PREFIX}/cli:${PRISMRAG_VERSION}` | `src/Hosts/PrismRag.Cli` | Administration and one-off jobs |
 | `${PRISMRAG_IMAGE_PREFIX}/sandbox-executor:${PRISMRAG_VERSION}` | Remote sandbox executor | Used by the `sandbox` profile |
 
-Images are produced by `./build.ps1 images` with the .NET SDK's container support (no Dockerfile): chiselled runtime base pinned by digest, non-root user, linux/amd64 and linux/arm64. Publishing the API first builds the React web client (`npm ci`, then the production build) and embeds its static files, so the build machine needs Node.js but the image does not. Because the base image has no shell or HTTP client, each host implements a `--healthcheck` argument that calls its own health endpoint and exits 0 or 1; Compose health checks use it.
+Images are produced by `./build.ps1 images` with the .NET SDK's container support (no Dockerfile; the sandbox executor's from `deploy/images/sandbox-executor/Dockerfile`): chiselled runtime base pinned by the digest of its multi-platform index, non-root user, linux/amd64 and linux/arm64. Each platform is built on its own (`PRISMRAG_IMAGE_PLATFORMS`) and tagged `<version>-amd64` or `<version>-arm64`, the first also `<version>`; each image of each platform gets an SPDX bill of materials and a vulnerability report under `artifacts/images` (WP-9.7). One multi-architecture tag and the images' signatures come with publication to a registry (WP-9.12). Publishing the API first builds the React web client (`npm ci`, then the production build) and embeds its static files, so the build machine needs Node.js but the image does not. Because the base image has no shell or HTTP client, each host implements a `--healthcheck` argument that calls its own health endpoint and exits 0 or 1; Compose health checks use it.
 
-Third-party images are pinned by tag in `.env` and, for releases, by digest.
+Third-party images are pinned by tag in `.env` and, for releases, by digest: `./build.ps1 deploy-assets` writes the digests to `artifacts/deploy/images.lock.env`.
 
 ## 3. Minimal profile
 
@@ -455,6 +456,13 @@ Profiles combine: `docker compose --profile qdrant --profile valkey --profile ob
 
 `compose.proxy.yaml` adds a reverse proxy (Caddy, `CADDY_IMAGE`, Apache-2.0) that terminates TLS for `PRISMRAG_DOMAIN` (`tls internal` by default, or an ACME account's address in `PRISMRAG_TLS`), forwards to `api:8080` with `flush_interval -1` so that `text/event-stream` is not buffered, sets a 1 GiB body limit for uploads, and passes `X-Forwarded-*` headers; its configuration is `Caddyfile` beside the Compose file. The API publishes no port behind it (`ports: !reset []`) and joins the proxy's `edge` network, whose subnet is fixed (`PRISMRAG_EDGE_SUBNET`, `172.31.250.0/24`), and `PrismRag__ForwardedHeaders__KnownNetworks__0` is set to that subnet so that client addresses and the scheme are trusted only from it.
 
+### 4.4 Air-gapped overlay
+
+`compose.airgap.yaml` (WP-9.7, NFR-PORT-007), laid over `compose.proxy.yaml`, leaves a route out of the machine to the proxy alone: the `backend` and `egress` networks become internal, the API leaves the proxy's `edge` network for an internal `front` network shared with the proxy (`PRISMRAG_FRONT_SUBNET`, `172.31.251.0/24`, which `PrismRag__ForwardedHeaders__KnownNetworks__0` names instead), and the `layout` profile's `model-pack` job installs the pack with `--bundle /bundle` from the folder `PRISMRAG_MODEL_BUNDLE` (required), mounted read-only, with `network_mode: none`. The bundle is made on a connected machine with `prismrag admin models install <pack> --dir <folder>`; it is the pack's folder inside it. Models are served on the backend network: the `ollama` profile with its models copied into its volume, or the site's own model server.
+
+```bash
+docker compose -f compose.yaml -f compose.proxy.yaml -f compose.airgap.yaml --profile layout up -d --wait
+```
 ## 5. Development dependencies
 
 For developers who run the hosts from an IDE or with `dotnet run` and do not use the Aspire AppHost.
@@ -482,28 +490,49 @@ services:
   mail:
     image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.27}
     ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   qdrant:
     profiles: [qdrant]
     image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
     ports: ['127.0.0.1:6333:6333', '127.0.0.1:6334:6334']
+    healthcheck:
+      test: ['CMD-SHELL', "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   valkey:
     profiles: [valkey]
-    image: ${VALKEY_IMAGE:-valkey/valkey:8}
+    image: ${VALKEY_IMAGE:-valkey/valkey:8.1}
     ports: ['127.0.0.1:6379:6379']
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
+  # The Alpine image, which has the wget of the health check.
   nats:
     profiles: [nats]
-    image: ${NATS_IMAGE:-nats:2}
-    command: ['--jetstream']
+    image: ${NATS_IMAGE:-nats:2.15-alpine}
+    command: ['--jetstream', '--http_port', '8222']
     ports: ['127.0.0.1:4222:4222']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8222/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   pgdata:
 ```
 
-All ports bind to loopback. The development password comes from the developer's own `.env`; nothing is committed.
+All ports bind to loopback, and every service has a health check (WP-9.7), so `up --wait` returns once they answer. The development password comes from the developer's own `.env`; nothing is committed.
 
 ## 6. Environment variables
 
@@ -530,6 +559,7 @@ All ports bind to loopback. The development password comes from the developer's 
 | `PRISMRAG_MODEL_PACK` | `c-balanced` | Layout model pack installed by the `layout` job |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | Telemetry destination |
 | `PRISMRAG_DOMAIN`, `PRISMRAG_TLS`, `PRISMRAG_HTTPS_PORT`, `PRISMRAG_PROXY_HTTP_PORT`, `PRISMRAG_EDGE_SUBNET` | `localhost`, `internal`, `443`, `80`, `172.31.250.0/24` | The proxy overlay (section 4.3) |
+| `PRISMRAG_FRONT_SUBNET`, `PRISMRAG_MODEL_BUNDLE` | `172.31.251.0/24`, *(required by the overlay)* | The air-gapped overlay (section 4.4): the network between the proxy and the API, and the folder of the offline model bundle |
 | `SANDBOX_MAX_CONCURRENT`, `DASHBOARD_PORT`, `VALKEY_MAXMEMORY` | `4`, `18888`, `512mb` | The executor's programs at once; the dashboard's port on this machine; Valkey's memory |
 | `POSTGRES_IMAGE`, `BUSYBOX_IMAGE`, `MAILPIT_IMAGE`, `QDRANT_IMAGE`, `VALKEY_IMAGE`, `NATS_IMAGE`, `OLLAMA_IMAGE`, `OTEL_COLLECTOR_IMAGE`, `ASPIRE_DASHBOARD_IMAGE`, `S3_IMAGE`, `CADDY_IMAGE` | as listed | Third-party image pins |
 | `POSTGRES_SHARED_BUFFERS`, `POSTGRES_MAX_CONNECTIONS` | `1GB`, `200` | Database tuning |
@@ -563,7 +593,7 @@ Secrets are never environment variables: they are files under `deploy/compose/se
 | 4 | Only the API (or the proxy) publishes a port. Databases, stores, brokers and the sandbox are reachable only on internal networks. Development files bind to loopback. |
 | 5 | The sandbox executor is on an internal network without a route to backend services or the internet. The Docker socket is never mounted into any container. |
 | 6 | Third-party images are pinned (tag in `.env`, digest in release assets). |
-| 7 | Every long-running service has a health check; application services wait for dependencies with `condition`. |
+| 7 | Every long-running service has a health check; application services wait for dependencies with `condition`. The observability profile's collector and dashboard are the exception: their vendors' images carry no program a check could run, and nothing waits on them, as the hosts send telemetry without waiting for it (WP-9.7). |
 | 8 | The dashboard and any administrative UI of third-party services are not published beyond loopback. |
 | 9 | The application connects to PostgreSQL as a non-owner role created by the migrator; only the migrator uses the owner credentials. |
 
@@ -574,7 +604,7 @@ Secrets are never environment variables: they are files under `deploy/compose/se
 | WP-4.12 | `deploy/compose/dev`, `deploy/compose/minimal`, `.env.example`, `prismrag admin compose init`, host `--healthcheck` argument, quick start | `ComposeMinimalSmokeTests`: healthy within 120 s; migrator exits 0 before the API starts; bootstrap → upload → ask with citation; data survives `down`/`up`; non-root and read-only checks |
 | WP-5.14 | `deploy/compose/standard` (API, worker, `layout`, `qdrant`) | `ComposeStandardSmokeTests`: ingestion runs in the worker container; `layout` job installs the pack; Qdrant profile serves search |
 | WP-8.11 | Remaining profiles (`s3`, `valkey`, `nats`, `sandbox`, `observability`, `ollama`), proxy overlay, the `prismrag/sandbox-executor` image (`deploy/images/sandbox-executor`), `objectstore.env.example`, `otel-collector.yaml`, `Caddyfile`, the `s3_secret_key` secret of `admin compose init` | `ComposeStandardFullSmokeTests`: every profile with the proxy overlay reaches healthy and passes a short ingest-and-ask scenario; the sandbox runs a program for the API and has no route to the backend or the internet; the proxy serves the API over TLS. `ExecutorSandboxConformance`: `TCK-SANDBOX` against the executor's image on an internal network |
-| WP-9.7 | Release hardening: digests, multi-architecture images, documentation | `ComposeFilesTests`: `docker compose config` valid for every file and profile; every referenced variable exists in the options catalogue; no default credentials; every service has a health check; security settings of section 8 present |
+| WP-9.7 | Release hardening: third-party digests (`deploy-assets`), images for both architectures with bills of materials and scans, health checks for the development services, the air-gapped overlay `compose.airgap.yaml`, documentation (`docs/deploy`) | `ComposeFilesTests`: `docker compose config` valid for every file and profile combination; every variable given to a Prism-RAG container exists in the options catalogue; every interpolated variable documented in `.env.example`; no default credentials; secrets are files; every long-running service has a health check (rule 7's exception); security settings of section 8 present; images pinned; the air-gapped overlay's networks. `AirGappedDeploymentTests`: with only the proxy routed out, the profile starts, installs the layout pack from the bundle, and answers from a local model endpoint. `ImageTests` |
 
 `ComposeFilesTests` parses the YAML and asserts the rules of section 8 mechanically, so a later edit cannot silently weaken them.
 

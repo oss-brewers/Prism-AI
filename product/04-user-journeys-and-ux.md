@@ -58,7 +58,7 @@ Journeys describe the intended experience end to end and name the requirements t
 
 ### J7 — Operating the platform (Omar) · R3
 
-1. Omar deploys the scale profile from generated manifests, with separate ingestion and run workers. *(NFR-PORT-004…005)*
+1. Omar deploys the scale profile from the manifests that ship with the product, with separate ingestion and run workers. *(NFR-PORT-004…005)*
 2. The admin console shows hosts, queue depths and dependency health; an alert fires on queue age. *(FR-ADM-002, NFR-OBS-007)*
 3. He raises ingestion concurrency at runtime, sets workspace quotas and reviews usage. *(FR-ADM-003, 006, 007)*
 4. He upgrades: runs the migration step, then rolls the hosts; suspended agent runs resume afterwards. *(FR-ADM-011, NFR-AVAIL-004, NFR-COMP-003)*

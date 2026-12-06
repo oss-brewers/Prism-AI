@@ -31,7 +31,7 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
 
-A page on telemetry signals, attributes and the content policy (`telemetry.md`) arrives with WP-9.8, and per-profile deployment guides under `docs/deploy/` with WP-9.7.
+A page on telemetry signals, attributes and the content policy (`telemetry.md`) arrives with WP-9.8. The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).
 
 ## Where to start
 

@@ -1,6 +1,6 @@
 # Building and testing
 
-**Level:** Beginner → Advanced · **Status:** Available now — every target listed by `./build.ps1` without a `-` marker runs today; `test-eval` (WP-4.11), `bench` (WP-9.9), `images` (WP-4.12) and `deploy-assets` (WP-9.7) are designed and not runnable yet
+**Level:** Beginner → Advanced · **Status:** Available now — every target listed by `./build.ps1` without a `-` marker runs today; `bench` (WP-9.9) is designed and not runnable yet
 
 ## In short
 
@@ -65,6 +65,8 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files | `-Check` fails when it is stale |
 | `status` | Regenerates the summary and tables of `implementation/STATUS.md` from the phase files | `-Check` fails when stale or when a tracking rule is broken |
 | `pack` | NuGet packages of the test toolkit and the conformance kits into `artifacts/packages` | |
+| `images` | The container images into the local Docker, each with its bill of materials and vulnerability report under `artifacts/images` ([Images](../deploy/images.md)) | `-Project <image>`; `PRISMRAG_IMAGE_PLATFORMS=linux-x64,linux-arm64` for both architectures |
+| `deploy-assets` | Checks the Compose files and the Kubernetes manifests against the options catalogue (`PrismRag.Deployment.Tests`), renders and validates each Kubernetes overlay, pins the third-party images by digest; output under `artifacts/deploy` | |
 | `verify` | `format`, `web-lint`, `build`, `status -Check`, `deps-check`, `arch`, `api-check`, `openapi-check`, `web-client-check` | |
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `pack`, `scan` | |
 | `ci-nightly` | `ci-pr`, then full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` | |
@@ -75,12 +77,9 @@ Not runnable yet (marked `-` in the listing):
 
 | Target | Arrives with |
 |---|---|
-| `test-eval` — evaluation run compared with the baseline | WP-4.11 (R1) |
 | `bench` — benchmarks compared with stored baselines | WP-9.9 (R3) |
-| `images` — container images and SBOMs | WP-4.12 (R1) |
-| `deploy-assets` — Kubernetes assets and Compose validation | WP-9.7 (R3) |
 
-Run directly, a missing target fails with `The target '<name>' is not implemented yet. It arrives with WP-x.y.` Inside a composite target (`verify`, `ci-pr`, `ci-nightly`) a missing step is skipped and listed at the end, so the composites grow stricter as the plan is executed. `ci-nightly` therefore skips `test-eval` and `bench` today.
+Run directly, a missing target fails with `The target '<name>' is not implemented yet. It arrives with WP-x.y.` Inside a composite target (`verify`, `ci-pr`, `ci-nightly`) a missing step is skipped and listed at the end, so the composites grow stricter as the plan is executed. `ci-nightly` therefore skips `bench` today.
 
 `ci-pr` includes the slow clean npm install. Run it when you want to reproduce the pipeline exactly; `verify` plus the tiers you touched is the usual loop.
 

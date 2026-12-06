@@ -155,7 +155,8 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 | `<Project>.Tests` (one per `src` project) | Unit, Component | Tests for that project |
 | `PrismRag.Plugins.<X>.Tests` | Conformance | Derived conformance classes plus plugin-specific tests |
 | `PrismRag.IntegrationTests` | Integration | Cross-module flows on real infrastructure |
-| `PrismRag.E2E.Tests` | E2E | Journeys through the public API on the Aspire test host |
+| `PrismRag.E2E.Tests` | E2E | Journeys through the public API on the Aspire test host; the Compose deployments, the images and a Kubernetes cluster in Docker (WP-9.7) |
+| `PrismRag.Deployment.Tests` | Unit | The Compose files and the Kubernetes manifests against the options catalogue, built from the hosts' assemblies (WP-9.7) |
 | `PrismRag.Security.Tests` | Security | Isolation suite, authorization matrix, SSRF, XSS, sandbox, injection fixtures |
 | `PrismRag.ArchitectureTests` | Unit | Dependency and convention rules |
 | `PrismRag.FrameworkProbe` | Unit | Compiles against every Agent Framework member the product uses |
@@ -209,7 +210,7 @@ Central versions, grouped. Versions are those verified on 2026-11-23 (design doc
 | .NET client generation | `Microsoft.Kiota.Bundle` 2.2.0 |
 | Aspire web integration | `Aspire.Hosting.JavaScript` 17.0.0 (runs the Vite dev server from the AppHost) |
 | Browser tests | `Microsoft.Playwright` 1.65.1; `Deque.AxeCore.Playwright` 4.14.0 |
-| Tests | `xunit.v3.mtp-v2` 4.0.3 (the Microsoft.Testing.Platform 2 flavour of xUnit v3); `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0; `Microsoft.Testing.Extensions.TrxReport` 2.5.3; `AwesomeAssertions` 9.6.0; `NSubstitute` 6.2.0; `Verify.XunitV3` 33.7.2; `CsCheck` 5.0.1; `Bogus` 35.6.5; `Testcontainers.*` 4.17.0; `WireMock.Net.Minimal` 2.32.0; `Aspire.Hosting.Testing` 17.0.0; `NetArchTest.eNhancedEdition` 1.4.5; `BenchmarkDotNet` 0.15.8; `Microsoft.Extensions.TimeProvider.Testing` 11.0.1 |
+| Tests | `xunit.v3.mtp-v2` 4.0.3 (the Microsoft.Testing.Platform 2 flavour of xUnit v3); `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0; `Microsoft.Testing.Extensions.TrxReport` 2.5.3; `AwesomeAssertions` 9.6.0; `NSubstitute` 6.2.0; `Verify.XunitV3` 33.7.2; `CsCheck` 5.0.1; `Bogus` 35.6.5; `Testcontainers.*` 4.17.0; `WireMock.Net.Minimal` 2.32.0; `Aspire.Hosting.Testing` 17.0.0; `NetArchTest.eNhancedEdition` 1.4.5; `BenchmarkDotNet` 0.15.8; `Microsoft.Extensions.TimeProvider.Testing` 11.0.1; `YamlDotNet` 18.1.1 (the deployment tests, WP-9.7) |
 
 Preview Agent Framework packages are **not** in the central file's default group; an optional adapter project that needs one declares it under a separate, clearly labelled `Preview` item group.
 
@@ -366,8 +367,8 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `bench` | Runs benchmarks and compares with stored baselines |
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
 | `pack` | Builds NuGet packages (`Abstractions`, `Plugins.Sdk`, `Conformance`, `Testing`, `Client`) and the npm package `@prismrag/client`. From WP-0.7 it packs every project that sets `IsPackable` (`Testing` and `Conformance`) and runs in `ci-pr`; the others and the npm package join with WP-9.4 |
-| `images` | Publishes container images for the API (with the built web client), worker and migrator; generates SBOMs |
-| `deploy-assets` | Generates Kubernetes assets from the AppHost; validates the Compose files |
+| `images` | Builds the container images (API with the built web client, worker, migrator, CLI, sandbox executor) into the local Docker for each platform of `PRISMRAG_IMAGE_PLATFORMS` (linux-x64, linux-arm64); writes an SPDX bill of materials and a vulnerability report for each (WP-9.7) |
+| `deploy-assets` | Checks the Compose files and the Kubernetes manifests against the options catalogue (`PrismRag.Deployment.Tests`), renders and validates each Kubernetes overlay with the tools pinned in `build/tools.json`, and pins the third-party images by digest (WP-9.7) |
 | `deps-check` | Fails when a project that is not listed in `build/PreviewAdapters.txt` resolves a pre-release package |
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files and package metadata (`-Check` fails when it is out of date) |
 | `status` | Regenerates the summary and table structure of `implementation/STATUS.md` from the phase files (`-Check` fails when the tracker is stale or breaks a tracking rule) |
