@@ -7,6 +7,7 @@ using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.SharedKernel.Domain;
@@ -268,6 +269,51 @@ internal sealed class DatasetRefResolver(KnowledgeDbContext context) : IResource
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null ? null : new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope);
     }
+}
+
+/// <summary>
+/// Finds the document a request names in <c>{documentId}</c>, in whichever workspace it is, for the routes of a document
+/// by its id alone: the dataset's owner and sharing scope decide for members, and its uploader keeps read, update and
+/// delete on it after losing access to the dataset or the workspace (FR-ID-022). The lookup crosses workspaces in a
+/// system scope, as the caller may no longer belong to the document's; the permission service decides the rest.
+/// </summary>
+internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScope system) : IResourceRefResolver
+{
+    /// <summary>The kind of resource a document is.</summary>
+    public const string Kind = "document";
+
+    /// <summary>The route value that names a document.</summary>
+    public const string RouteValue = "documentId";
+
+    string IResourceRefResolver.Kind => Kind;
+
+    public async ValueTask<ResourceRef?> ResolveAsync(HttpContext httpContext, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        if (!DocumentId.TryParse(httpContext.Request.RouteValues[RouteValue]?.ToString(), out var id))
+        {
+            return null;
+        }
+
+        using (system.Begin("Finding the workspace of a document named by its id, for its uploader (FR-ID-022)"))
+        {
+            var found = await (from document in context.Documents.AcrossWorkspaces()
+                               join dataset in context.Datasets.AcrossWorkspaces() on document.DatasetId equals dataset.Id
+                               where document.Id == id && dataset.DeletedAt == null
+                               select new { dataset.WorkspaceId, DatasetId = dataset.Id, dataset.OwnerUserId, dataset.SharingScope, document.UploadedBy })
+                .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            if (found is null)
+            {
+                return null;
+            }
+
+            httpContext.Items[DatasetItem] = (found.WorkspaceId, found.DatasetId);
+            return new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope) { Uploader = found.UploadedBy };
+        }
+    }
+
+    /// <summary>The key under which the resolver leaves the document's workspace and dataset for the route's handler.</summary>
+    public const string DatasetItem = "PrismRag.Knowledge.DocumentDataset";
 }
 
 /// <summary>Turns the datasets' domain events into the integration events of the contracts.</summary>

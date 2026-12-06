@@ -456,6 +456,48 @@ internal sealed class DatasetPurgeJobHandler(KnowledgeDbContext context, ISearch
 }
 
 /// <summary>
+/// The index records of a deleted workspace's datasets, live or deleted, removed by their scope when the workspace's
+/// deletion job runs (design document 02, section 11). The job runs in the workspace's scope, so the datasets read are
+/// that workspace's; its rows and blobs go after this, by the job itself.
+/// </summary>
+internal sealed class KnowledgeIndexEraser(KnowledgeDbContext context, ISearchIndexProvider search) : IWorkspaceDataEraser
+{
+    public string Name => "knowledge.index";
+
+    public async Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        var datasets = await context.Datasets.Where(dataset => dataset.WorkspaceId == workspace)
+            .Select(dataset => new { dataset.Id, dataset.EmbeddingDimensions }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var group in datasets.GroupBy(dataset => dataset.EmbeddingDimensions))
+        {
+            if (!await CollectionExistsAsync(group.Key, cancellationToken).ConfigureAwait(false))
+            {
+                continue;
+            }
+
+            var index = search.GetIndex(CollectionName.Chunks(group.Key));
+            foreach (var dataset in group)
+            {
+                await index.DeleteAsync(new IndexScope(workspace, dataset.Id), Filter.Eq(IndexFields.DatasetId, dataset.Id.ToString()), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<bool> CollectionExistsAsync(int dimensions, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await search.GetStatsAsync(CollectionName.Chunks(dimensions), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (PermanentPortException)
+        {
+            return false;
+        }
+    }
+}
+
+/// <summary>
 /// A dataset's pinned pipeline version (FR-DS-006): one asked for must be a published version the caller may select; the
 /// empty id unpins; none asked for keeps the one pinned before, whatever else of the parsing mode changes.
 /// </summary>

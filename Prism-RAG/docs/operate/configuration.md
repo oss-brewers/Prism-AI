@@ -253,6 +253,20 @@ The plugins that exist today, with their settings:
 | `PrismRag:Identity:Smtp:EnableSsl` | `true` | |
 | `PrismRag:Identity:Smtp:From` | *(none)* | Sender address |
 | `PrismRag:Identity:Smtp:UserName`, `PrismRag:Identity:Smtp:Password` | *(none)* | SMTP credentials |
+| `PrismRag:Identity:ExternalProviders:{id}:Kind` | `Oidc` | An external sign-in provider (FR-ID-003), under an id of lower-case letters, digits and hyphens: `Microsoft` (Entra ID), `Google`, `GitHub` or `Oidc` (any OpenID Connect issuer) |
+| `…:{id}:ClientId` | *(none)* | The client id the provider registered; a provider without one is not offered |
+| `…:{id}:ClientSecret` | *(none)* | The client secret, from the deployment's secret source (for example `PrismRag__Identity__ExternalProviders__corp__ClientSecret`); without it the platform signs in as a public client, with PKCE alone |
+| `…:{id}:Authority` | by kind | The issuer of an `Oidc` provider (required); for `GitHub`, a GitHub Enterprise server instead of `https://github.com` |
+| `…:{id}:TenantId` | `common` | Microsoft: a tenant id or domain, `organizations` or `common` |
+| `…:{id}:ApiUrl` | `https://api.github.com` | GitHub: the API of a GitHub Enterprise server |
+| `…:{id}:DisplayName` | the kind's name | The name on the sign-in button |
+| `…:{id}:Scopes` | `openid email profile` (`read:user user:email` for GitHub) | The scopes asked for |
+| `…:{id}:Enabled` | `true` | `false` keeps the provider configured but neither offered nor accepted |
+| `…:{id}:AllowRegistration` | `true` | Open an account for a verified address that has none; `false` signs existing accounts in only |
+| `…:{id}:AssumeEmailVerified` | `false` | Trust an address the provider does not say it verified, as for a single-tenant Entra ID directory whose administrators set the addresses |
+| `…:{id}:RequireHttps` | `true` | Refuse a provider whose endpoints are not HTTPS; turn off only for a provider on a development machine |
+
+The provider's redirect address to register is `{PublicBaseUrl}/api/v1/auth/external/{id}/callback` (the request's own address when `PublicBaseUrl` is not set). When SMTP is configured, an account signs in only once its address is confirmed (FR-ID-004).
 
 ### What changes outside Development
 

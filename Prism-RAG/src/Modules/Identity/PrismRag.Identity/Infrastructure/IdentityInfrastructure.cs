@@ -298,6 +298,9 @@ internal sealed class IdentityEventMapper : IIntegrationEventMapper
             case UserCreated created:
                 yield return OutgoingEvent.Of(new UserRegistered(created.UserId, created.Email, created.DisplayName, created.IsPlatformAdmin));
                 break;
+            case UserErased erased:
+                yield return OutgoingEvent.Of(new UserDeleted(erased.UserId));
+                break;
             case WorkspaceOpened opened:
                 yield return OutgoingEvent.Of(new WorkspaceCreated(opened.WorkspaceId, opened.Name, opened.Owner, opened.IsPersonal), opened.WorkspaceId);
                 break;

@@ -14,13 +14,13 @@ Every requirement in `../product/` is traced to the work package that delivers i
 |---|---|---|
 | FR-ID-001, 002 | 1.7 | `RegisterUserHandlerTests`, `SignInHandlerTests`, `AuthEndpointsTests` |
 | FR-ID-003 | 9.1 | `ExternalLoginTests` |
-| FR-ID-004 | 1.7, 9.1 | `PasswordResetTests` |
+| FR-ID-004 | 1.7, 9.1 | `PasswordResetTests`, `EmailConfirmationTests` |
 | FR-ID-005 | 10.1 | `MfaServiceTests`, `WorkspaceMfaPolicyTests`, `PasskeyFlowTests` |
 | FR-ID-006 | 1.7 | `BootstrapHandlerTests` |
 | FR-ID-010, 011, 013 | 1.8 | `WorkspaceTests`, `PersonalWorkspaceTests`, `InvitationFlowTests`, `MembershipChangeTests`, `WorkspaceResolutionTests`, `WorkspaceEndpointsTests` |
 | FR-ID-012 | 1.10, 9.1 | `RoleMatrixTests`, `ViewerEditorMatrixTests` |
 | FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `AuthorizationMatrixTests` |
-| FR-ID-022 | 9.1 | `UploaderAccessTests` |
+| FR-ID-022 | 9.1 | `UploaderAccessTests`, `ViewerEditorMatrixTests` |
 | FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ListAssistantsTests`, `AuthorizationMatrixTests`, `ConversationCommandsTests`, `IsolationSuiteTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |

@@ -9,6 +9,7 @@ import { renderRoutes } from '@/test/render';
 import {
   AcceptInvitationPage,
   BootstrapPage,
+  ConfirmEmailPage,
   ForgotPasswordPage,
   RegisterPage,
   ResetPasswordPage,
@@ -21,6 +22,7 @@ const routes = [
   { path: '/bootstrap', element: <BootstrapPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/confirm-email', element: <ConfirmEmailPage /> },
   { path: '/accept-invitation', element: <AcceptInvitationPage /> },
   { path: '/', element: <p>Home page</p> },
   { path: '/elsewhere', element: <p>Where I was going</p> },
@@ -64,6 +66,67 @@ describe('SignInPageTests', () => {
 
     expect(await screen.findByRole('button', { name: 'Signing in…' })).toBeDisabled();
     expect(await screen.findByText('The email or the password is wrong.')).toBeInTheDocument();
+  });
+
+  it('offers each configured provider, which starts its sign-in and comes back where the user was going', async () => {
+    signedIn(null);
+    answer('get', '/api/v1/auth/external', [
+      { id: 'corp', displayName: 'Contoso', kind: 'microsoft' },
+      { id: 'github', displayName: 'GitHub', kind: 'github' },
+    ]);
+
+    const { container } = renderRoutes(routes, '/sign-in?returnTo=%2Felsewhere');
+
+    const contoso = await screen.findByRole('link', { name: 'Continue with Contoso' });
+    expect(contoso).toHaveAttribute('href', '/api/v1/auth/external/corp/start?returnUrl=%2Felsewhere');
+    expect(screen.getByRole('link', { name: 'Continue with GitHub' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/external/github/start?returnUrl=%2Felsewhere',
+    );
+    expect(screen.getByRole('navigation', { name: 'Other ways to sign in' })).toBeInTheDocument();
+    expect(await findAccessibilityViolations(container)).toEqual([]);
+  });
+
+  it('explains the error a sign-in through a provider came back with', async () => {
+    signedIn(null);
+
+    renderRoutes(routes, '/sign-in?error=auth.external_email_unverified');
+
+    expect(
+      await screen.findByText(
+        'The provider did not confirm an email address for you, so no account can be opened or linked with it.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('offers a new confirmation link when the address waits for confirmation', async () => {
+    signedIn(null);
+    answer('post', '/api/v1/auth/sign-in', () =>
+      problem(403, 'auth.email_unconfirmed', 'Confirm your email address first.'),
+    );
+    const resent = answer('post', '/api/v1/auth/email/resend', null, 202);
+
+    renderRoutes(routes, '/sign-in');
+    await userEvent.type(screen.getByLabelText(/Email address/), 'priya@example.com');
+    await userEvent.type(screen.getByLabelText(/Password/), 'a long enough passphrase');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Send a new confirmation link' }));
+
+    expect(
+      await screen.findByText('If the address waits for confirmation, a new link is on its way.'),
+    ).toBeInTheDocument();
+    expect(await resent[0]?.json()).toEqual({ email: 'priya@example.com' });
+  });
+
+  it('confirms an address with the token of its link', async () => {
+    signedIn(null);
+    const confirmed = answer('post', '/api/v1/auth/email/confirm', null, 204);
+
+    renderRoutes(routes, '/confirm-email?token=confirm-token');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm address' }));
+
+    expect(await screen.findByText('Your address is confirmed. You can sign in now.')).toBeInTheDocument();
+    expect(await confirmed[0]?.json()).toEqual({ token: 'confirm-token' });
   });
 
   it('shows validation messages by field', async () => {

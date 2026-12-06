@@ -282,6 +282,7 @@ public sealed class SignInHandlerTests(PostgresFixture server)
     {
         var identity = await IdentityHarness.CreateAsync(server, [("PrismRag:Identity:Registration", "Open"), .. settings]);
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
+        await identity.SendAsync(new ConfirmEmailCommand(identity.Email.LastToken));
         return identity;
     }
 }
@@ -343,7 +344,7 @@ public sealed class PasswordResetTests(PostgresFixture server)
     [Fact]
     public async Task Confirm__the_emailed_token__confirms_the_address_once()
     {
-        await using var identity = await HarnessWithUserAsync();
+        await using var identity = await HarnessWithUserAsync(confirmed: false);
         var token = identity.Email.LastToken;
 
         var first = await identity.SendAsync(new ConfirmEmailCommand(token));
@@ -388,10 +389,16 @@ public sealed class PasswordResetTests(PostgresFixture server)
         (await identity.SendAsync(new UpdateProfileCommand(UserId.New(), new UpdateProfileRequest()))).Error.Code.Should().Be(IdentityErrorCodes.UserNotFound);
     }
 
-    private async Task<IdentityHarness> HarnessWithUserAsync()
+    // The address is confirmed unless asked not to, since an installation that sends email signs in confirmed addresses only.
+    private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true)
     {
         var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
+        if (confirmed)
+        {
+            await identity.SendAsync(new ConfirmEmailCommand(identity.Email.LastToken));
+        }
+
         return identity;
     }
 }
@@ -532,10 +539,67 @@ public sealed class SessionServiceTests(PostgresFixture server)
         return new AuthenticationTicket(principal, SessionCookie.Scheme);
     }
 
-    private async Task<IdentityHarness> HarnessWithUserAsync()
+    // The address is confirmed unless asked not to, since an installation that sends email signs in confirmed addresses only.
+    private async Task<IdentityHarness> HarnessWithUserAsync(bool confirmed = true)
     {
         var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
         await identity.SendAsync(new RegisterUserCommand("priya@example.com", "a long enough passphrase", "Priya"));
+        if (confirmed)
+        {
+            await identity.SendAsync(new ConfirmEmailCommand(identity.Email.LastToken));
+        }
+
         return identity;
+    }
+}
+
+/// <summary>
+/// The confirmation of an address (FR-ID-004, WP-9.1): when the installation sends email, an account signs in only once
+/// its address is confirmed, a new link can be asked for without learning whether the account exists, and without email
+/// nothing is asked.
+/// </summary>
+[Trait("Category", "Component")]
+[Collection(IdentityDatabaseCollection.Name)]
+public sealed class EmailConfirmationTests(PostgresFixture server)
+{
+    private const string Password = "a long enough passphrase";
+
+    [Fact]
+    public async Task SignIn__with_an_unconfirmed_address__is_refused_until_the_link_of_a_new_email_confirms_it()
+    {
+        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
+
+        var early = await identity.SendAsync(new SignInCommand("priya@example.com", Password));
+        var wrong = await identity.SendAsync(new SignInCommand("priya@example.com", "not the passphrase"));
+        var sent = identity.Email.Sent.Count;
+        var resent = await identity.SendAsync(new ResendConfirmationCommand("PRIYA@example.com"));
+        var unknown = await identity.SendAsync(new ResendConfirmationCommand("nobody@example.com"));
+        var afterResend = identity.Email.Sent.Count;
+        await identity.SendAsync(new ConfirmEmailCommand(identity.Email.LastToken));
+        var confirmed = await identity.SendAsync(new SignInCommand("priya@example.com", Password));
+        var again = await identity.SendAsync(new ResendConfirmationCommand("priya@example.com"));
+
+        early.Error.Code.Should().Be(IdentityErrorCodes.EmailUnconfirmed);
+        wrong.Error.Code.Should().Be(IdentityErrorCodes.InvalidCredentials, "only the right password learns that the address waits for confirmation");
+        (resent.IsSuccess, unknown.IsSuccess, again.IsSuccess).Should().Be((true, true, true));
+        afterResend.Should().Be(sent + 1, "the unknown address is answered alike but sent nothing");
+        identity.Email.Sent.Count.Should().Be(afterResend, "a confirmed address is sent no more links");
+        confirmed.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SignIn__without_email__needs_no_confirmation()
+    {
+        await using var identity = await IdentityHarness.CreateAsync(server, ("PrismRag:Identity:Registration", "Open"));
+        identity.Email.Configured = false;
+        await identity.SendAsync(new RegisterUserCommand("priya@example.com", Password, "Priya"));
+
+        var signedIn = await identity.SendAsync(new SignInCommand("priya@example.com", Password));
+        var resent = await identity.SendAsync(new ResendConfirmationCommand("priya@example.com"));
+
+        signedIn.IsSuccess.Should().BeTrue();
+        resent.IsSuccess.Should().BeTrue();
+        identity.Email.Sent.Should().BeEmpty();
     }
 }

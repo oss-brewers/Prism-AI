@@ -32,6 +32,7 @@ public static class MemoryModule
             .ValidateOnStart();
 
         services.AddScoped<MemoryIndex>();
+        services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, MemoryIndexEraser>();
         services.AddScoped<ForgettingPolicy>();
         services.TryAddScoped<IMemoryService, MemoryService>();
         services.AddScoped<Memories>();

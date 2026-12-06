@@ -13,6 +13,7 @@ import {
 } from '@fluentui/react-components';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import {
   fieldErrors,
@@ -20,6 +21,7 @@ import {
   useApiKeys,
   useChangeRole,
   useCreateApiKey,
+  useDeleteAccount,
   useInvitations,
   useInvite,
   useMembers,
@@ -91,7 +93,91 @@ export function ProfilePage() {
           update.mutate(model);
         }}
       />
+      <DeleteAccountSection email={session.data.email} />
     </main>
+  );
+}
+
+/**
+ * Deleting the account (FR-ID-042): the address typed again, and the password for an account that has one, then a
+ * confirmation. Workspaces the user owns besides the personal one must be transferred or deleted first, which the
+ * error then says.
+ */
+function DeleteAccountSection({ email }: { readonly email: string }) {
+  const { t } = useTranslation('settings');
+  const styles = useStyles();
+  const navigate = useNavigate();
+  const remove = useDeleteAccount();
+  const [typed, setTyped] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const errors = fieldErrors(remove.error);
+
+  return (
+    <section aria-labelledby="delete-account">
+      <Title2 as="h2" id="delete-account">
+        {t('account.deleteTitle')}
+      </Title2>
+      <Text as="p">{t('account.deleteExplain')}</Text>
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(event: SubmitEvent) => {
+          event.preventDefault();
+          setConfirming(true);
+        }}
+      >
+        <Field label={t('account.confirmEmail', { email })} required {...validation(errors.email)}>
+          <Input
+            type="email"
+            autoComplete="off"
+            value={typed}
+            onChange={(_, data) => {
+              setTyped(data.value);
+            }}
+          />
+        </Field>
+        <Field label={t('account.password')} hint={t('account.passwordHint')}>
+          <Input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(_, data) => {
+              setPassword(data.value);
+            }}
+          />
+        </Field>
+        {remove.error && Object.keys(errors).length === 0 ? (
+          <Text className={styles.error} role="alert">
+            {messageOf(remove.error)}
+          </Text>
+        ) : null}
+        <Button type="submit" disabled={typed.length === 0 || remove.isPending}>
+          {t('account.delete')}
+        </Button>
+      </form>
+      <ConfirmDialog
+        open={confirming}
+        title={t('account.deleteTitle')}
+        message={t('account.deleteMessage')}
+        confirmLabel={t('account.delete')}
+        busy={remove.isPending}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onConfirm={() => {
+          remove.mutate(
+            { email: typed, password: password.length > 0 ? password : null },
+            {
+              onSuccess: () => void navigate('/sign-in'),
+              onSettled: () => {
+                setConfirming(false);
+              },
+            },
+          );
+        }}
+      />
+    </section>
   );
 }
 

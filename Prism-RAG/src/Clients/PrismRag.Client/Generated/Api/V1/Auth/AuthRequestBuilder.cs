@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Auth.Antiforgery;
 using PrismRag.Client.Generated.Api.V1.Auth.Bootstrap;
 using PrismRag.Client.Generated.Api.V1.Auth.Email;
+using PrismRag.Client.Generated.Api.V1.Auth.External;
 using PrismRag.Client.Generated.Api.V1.Auth.Password;
 using PrismRag.Client.Generated.Api.V1.Auth.Register;
 using PrismRag.Client.Generated.Api.V1.Auth.SignIn;
@@ -35,6 +36,11 @@ namespace PrismRag.Client.Generated.Api.V1.Auth
         public global::PrismRag.Client.Generated.Api.V1.Auth.Email.EmailRequestBuilder Email
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.Email.EmailRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The external property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Auth.External.ExternalRequestBuilder External
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Auth.External.ExternalRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The password property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Auth.Password.PasswordRequestBuilder Password

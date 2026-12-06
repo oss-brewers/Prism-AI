@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Auth.Email.Confirm;
+using PrismRag.Client.Generated.Api.V1.Auth.Email.Resend;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -19,6 +20,11 @@ namespace PrismRag.Client.Generated.Api.V1.Auth.Email
         public global::PrismRag.Client.Generated.Api.V1.Auth.Email.Confirm.ConfirmRequestBuilder Confirm
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.Email.Confirm.ConfirmRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The resend property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Auth.Email.Resend.ResendRequestBuilder Resend
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Auth.Email.Resend.ResendRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.Auth.Email.EmailRequestBuilder"/> and sets the default values.

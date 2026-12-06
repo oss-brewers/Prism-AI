@@ -54,6 +54,7 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         | 'BootstrapPage'
         | 'ForgotPasswordPage'
         | 'ResetPasswordPage'
+        | 'ConfirmEmailPage'
         | 'AcceptInvitationPage',
     ) =>
     async () => {
@@ -79,6 +80,7 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     { path: '/bootstrap', lazy: auth('BootstrapPage'), errorElement: <RouteError /> },
     { path: '/forgot-password', lazy: auth('ForgotPasswordPage'), errorElement: <RouteError /> },
     { path: '/reset-password', lazy: auth('ResetPasswordPage'), errorElement: <RouteError /> },
+    { path: '/confirm-email', lazy: auth('ConfirmEmailPage'), errorElement: <RouteError /> },
     { path: '/accept-invitation', lazy: auth('AcceptInvitationPage'), errorElement: <RouteError /> },
     // The public page of an agent, which an embed token opens without a session (FR-AGT-053).
     {

@@ -77,6 +77,23 @@ public sealed record WorkspaceDeletionRequested(WorkspaceId WorkspaceId) : IInte
     public static string EventType => "identity.workspace_deletion_requested";
 }
 
+/// <summary>
+/// Removes what a module keeps of a deleted workspace outside its tables: the index records of its datasets and
+/// memories, by their scope. The workspace's deletion job (WP-9.1) runs every registered eraser before it removes the
+/// workspace's blobs by their prefix and its rows by <c>workspace_id</c> (design document 02, section 11).
+/// </summary>
+public interface IWorkspaceDataEraser
+{
+    /// <summary>A name for the logs and the audit record.</summary>
+    string Name { get; }
+
+    /// <summary>
+    /// Removes what the module keeps of the workspace outside its rows, in a system scope; the rows are still there to
+    /// read. It can run again after a failure, so it removes what is left and does not fail on what is gone.
+    /// </summary>
+    Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken);
+}
+
 /// <summary>A user became a member of a workspace: its creator, or an invitee who accepted.</summary>
 /// <param name="WorkspaceId">The workspace.</param>
 /// <param name="UserId">The member.</param>

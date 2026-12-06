@@ -9,6 +9,7 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Infrastructure;
@@ -123,6 +124,15 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         datasets.MapGet("/{datasetId}/documents/{documentId}/thumbnail", ThumbnailAsync).WithName("GetDocumentThumbnail").Produces(StatusCodes.Status200OK, contentType: "image/png")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        // A document by its id alone (FR-ID-022): what members may do follows its dataset, and its uploader keeps read,
+        // update and delete on it after losing access to the dataset or the workspace, and on nothing else.
+        var documents = endpoints.MapApiGroup("documents", "Knowledge").Protected();
+        documents.MapGet("/{documentId}", GetDocumentByIdAsync).WithName("GetDocumentById").Produces<DocumentDto>()
+            .RequirePermission(Permission.Read, ReadScope, DocumentRefResolver.Kind);
+        documents.MapPatch("/{documentId}", UpdateDocumentByIdAsync).WithName("UpdateDocumentById").Produces<DocumentDto>()
+            .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind);
+        documents.MapDelete("/{documentId}", DeleteDocumentByIdAsync).WithName("DeleteDocumentById").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind).Audited("document.delete", "document", DocumentRefResolver.RouteValue);
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
         catalog.MapGet("/templates", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListTemplates").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
@@ -230,6 +240,38 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     {
         var result = await dispatcher.SendAsync(new DocumentBatchCommand(Dataset(datasetId), new DocumentBatchRequest("delete", [Document(documentId)])), context.RequestAborted).ConfigureAwait(false);
         return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
+    }
+
+    private static Task<IResult> GetDocumentByIdAsync(string documentId, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
+        InDocumentWorkspaceAsync(context, system, async dataset =>
+            (await dispatcher.QueryAsync(new GetDocumentQuery(dataset, Document(documentId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult());
+
+    private static Task<IResult> UpdateDocumentByIdAsync(string documentId, UpdateDocumentRequest request, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
+        InDocumentWorkspaceAsync(context, system, async dataset =>
+            (await dispatcher.SendAsync(new UpdateDocumentCommand(dataset, Document(documentId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult());
+
+    private static Task<IResult> DeleteDocumentByIdAsync(string documentId, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
+        InDocumentWorkspaceAsync(context, system, async dataset =>
+        {
+            var result = await dispatcher.SendAsync(new DocumentBatchCommand(dataset, new DocumentBatchRequest("delete", [Document(documentId)])), context.RequestAborted).ConfigureAwait(false);
+            return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
+        });
+
+    // The work of a route of a document by its id runs in the document's own workspace, which the caller's request may
+    // not be in: the uploader's personal one, for an uploader who left. The permission filter has decided already.
+    private static async Task<IResult> InDocumentWorkspaceAsync(HttpContext context, SystemScope system, Func<DatasetId, Task<IResult>> work)
+    {
+        if (context.Items[DocumentRefResolver.DatasetItem] is not (WorkspaceId workspace, DatasetId dataset))
+        {
+            return Documents.NotFound.ToProblem();
+        }
+
+        UserId? user = UserId.TryParse(context.User.FindFirst(PrismRagClaimTypes.UserId)?.Value, out var caller) ? caller : null;
+        using (system.Begin("Acting on a document by its id in its own workspace (FR-ID-022)"))
+        using (WorkspaceScope.Begin(workspace, user))
+        {
+            return await work(dataset).ConfigureAwait(false);
+        }
     }
 
     private static async Task<IResult> CreateUploadAsync(string datasetId, CreateUploadRequest request, ResumableUploadService uploads, HttpContext context) =>

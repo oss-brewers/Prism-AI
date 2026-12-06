@@ -120,10 +120,11 @@ internal sealed class RenameWorkspaceHandler(IdentityDbContext context) : IComma
 }
 
 /// <summary>
-/// Deletes a workspace; only its owner may. Nobody can enter it from then on, and each module removes its data on
-/// <see cref="WorkspaceDeletionRequested"/> (design document 02, section 11).
+/// Deletes a workspace; only its owner may. Nobody can enter it from then on; <see cref="WorkspaceDeletionRequested"/>
+/// is published, and the deletion job removes its index records, blobs and rows and records the completion (design
+/// document 02, section 11).
 /// </summary>
-internal sealed class DeleteWorkspaceHandler(IdentityDbContext context, TimeProvider timeProvider) : ICommandHandler<DeleteWorkspaceCommand, bool>
+internal sealed class DeleteWorkspaceHandler(IdentityDbContext context, IJobScheduler jobs, TimeProvider timeProvider) : ICommandHandler<DeleteWorkspaceCommand, bool>
 {
     public async Task<Result<bool>> HandleAsync(DeleteWorkspaceCommand command, CancellationToken cancellationToken)
     {
@@ -135,7 +136,13 @@ internal sealed class DeleteWorkspaceHandler(IdentityDbContext context, TimeProv
 
         var others = await context.Memberships.AnyAsync(member => member.UserId == command.User && member.WorkspaceId != command.Workspace, cancellationToken).ConfigureAwait(false);
         var deleted = workspace.Value.Delete(others, timeProvider.GetUtcNow());
-        return deleted.IsFailure ? deleted.Error : true;
+        if (deleted.IsFailure)
+        {
+            return deleted.Error;
+        }
+
+        jobs.Schedule(context, WorkspaceDeletionJob.Envelope(command.Workspace, command.User, new IdFactory(timeProvider)));
+        return true;
     }
 }
 

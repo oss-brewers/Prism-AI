@@ -70,6 +70,9 @@ internal sealed class IdentityModuleOptions
     public string? BootstrapCode { get; set; }
 
     public SmtpOptions Smtp { get; } = new();
+
+    /// <summary>The external identity providers (FR-ID-003), by id: <c>PrismRag:Identity:ExternalProviders:{id}</c>.</summary>
+    public Dictionary<string, ExternalProviderOptions> ExternalProviders { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>The outcome of checking a password against a hash.</summary>
@@ -154,6 +157,8 @@ internal static class IdentityErrors
     public static Error PasswordMismatch { get; } = new ValidationError([new("currentPassword", "The current password is wrong.")], IdentityErrorCodes.PasswordMismatch);
 
     public static Error UserNotFound { get; } = Error.NotFound(IdentityErrorCodes.UserNotFound, "The user does not exist.");
+
+    public static Error EmailUnconfirmed { get; } = Error.Forbidden(IdentityErrorCodes.EmailUnconfirmed, "Confirm your email address first: use the link of the confirmation email, or ask for a new one.");
 }
 
 /// <summary>The user a sign-in succeeded for.</summary>
@@ -173,6 +178,8 @@ internal sealed record RequestPasswordResetCommand(string Email) : ICommand<bool
 internal sealed record ResetPasswordCommand(string Token, string NewPassword) : ICommand<bool>;
 
 internal sealed record ConfirmEmailCommand(string Token) : ICommand<bool>;
+
+internal sealed record ResendConfirmationCommand(string Email) : ICommand<bool>;
 
 internal sealed record BootstrapCommand(string Code, string Email, string Password, string DisplayName) : ICommand<UserId>;
 
@@ -289,9 +296,11 @@ internal static class Links
 /// <summary>
 /// Checks credentials. Every failure is the same error, and an unknown address costs the same work as a known
 /// one (a hash is verified either way), so that neither the answer nor its timing tells whether the account
-/// exists. Failures are counted and lock the account for a while; a hash of an older strength is replaced.
+/// exists. Failures are counted and lock the account for a while; a hash of an older strength is replaced. When the
+/// installation sends email, an address must be confirmed before its account signs in (FR-ID-004); only the right
+/// password learns that.
 /// </summary>
-internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<IdentityDbContext> unit, IPasswordHasher hasher, IdentityModuleOptions options, TimeProvider timeProvider) :
+internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<IdentityDbContext> unit, IPasswordHasher hasher, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
     ICommandHandler<SignInCommand, SignedInUser>
 {
     private static readonly Lazy<string> _decoy = new(() => new Infrastructure.FrameworkPasswordHasher().Hash("not a password anyone has"));
@@ -321,6 +330,11 @@ internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<Identity
             }
 
             return IdentityErrors.InvalidCredentials;
+        }
+
+        if (email.IsConfigured && !user.EmailConfirmed)
+        {
+            return IdentityErrors.EmailUnconfirmed;
         }
 
         if (check == PasswordCheck.SuccessRehashNeeded)
@@ -421,6 +435,32 @@ internal sealed class ConfirmEmailHandler(IdentityDbContext users, TimeProvider 
         var user = await users.Users.SingleAsync(candidate => candidate.Id == token.UserId, cancellationToken).ConfigureAwait(false);
         user.ConfirmEmail();
         token.Use(now);
+        return true;
+    }
+}
+
+/// <summary>
+/// Sends the confirmation email of an unconfirmed address again (FR-ID-004). The answer is the same whether or not
+/// the account exists, is confirmed already, or email is configured.
+/// </summary>
+internal sealed class ResendConfirmationHandler(IdentityDbContext users, IEmailSender email, IdentityModuleOptions options, TimeProvider timeProvider) :
+    ICommandHandler<ResendConfirmationCommand, bool>
+{
+    public async Task<Result<bool>> HandleAsync(ResendConfirmationCommand command, CancellationToken cancellationToken)
+    {
+        var normalised = EmailAddress.Normalise(command.Email);
+        if (normalised.IsFailure || !email.IsConfigured)
+        {
+            return true;
+        }
+
+        var user = await users.Users.SingleOrDefaultAsync(candidate => candidate.Email == normalised.Value, cancellationToken).ConfigureAwait(false);
+        if (user is null || user.Status != UserStatus.Active || user.EmailConfirmed)
+        {
+            return true;
+        }
+
+        await EmailConfirmation.SendAsync(users, email, options, user, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

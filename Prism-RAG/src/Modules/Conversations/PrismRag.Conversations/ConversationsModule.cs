@@ -35,6 +35,7 @@ public static class ConversationsModule
         services.AddScoped<IConversationHistoryReader, ConversationHistoryReader>();
         services.AddJobHandler<ConversationTitleJob, ConversationTitleJobHandler>();
         services.AddSingleton<IIntegrationEventMapper, ConversationsEventMapper>();
+        services.AddIntegrationEventHandler<PrismRag.Identity.Contracts.UserDeleted, DeletedUserChats, ConversationsDbContext>(DeletedUserChats.Consumer);
 
         // The completions (WP-4.8): the agent factory, the answers being given, and their routes.
         services.TryAddSingleton<AgentFactory>();

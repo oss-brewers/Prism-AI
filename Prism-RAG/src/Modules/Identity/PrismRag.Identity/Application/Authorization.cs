@@ -59,6 +59,17 @@ internal static class RoleMatrix
     private static PermissionDecision Allowed(bool allowed) => allowed ? PermissionDecision.Allow : PermissionDecision.DenyForbidden;
 }
 
+/// <summary>
+/// The uploader's rule (FR-ID-022): the user who uploaded a document keeps read, update and delete on that document
+/// after losing access to its dataset, by a change of its sharing or by leaving the workspace, and gains access to
+/// nothing else. It applies to a signed-in user; a key acts in its workspace by the role matrix alone.
+/// </summary>
+internal static class DocumentUploaderAccessRule
+{
+    public static bool Allows(Permission permission, ResourceRef resource, UserId caller) =>
+        resource.Uploader is { } uploader && uploader == caller && permission is Permission.Read or Permission.Edit or Permission.Delete;
+}
+
 /// <summary>Whether a user may act at all: an active account.</summary>
 internal interface IPrincipalStatus
 {
@@ -89,6 +100,11 @@ internal sealed class PermissionService(IWorkspaceContext workspace, IMembership
         }
 
         var key = principal?.FindFirstValue(PrismRagClaimTypes.Credential) == CredentialKinds.ApiKey;
+        if (!key && DocumentUploaderAccessRule.Allows(permission, resource, user))
+        {
+            return PermissionDecision.Allow;
+        }
+
         if (key && principal!.FindFirstValue(PrismRagClaimTypes.Workspace) != resource.Workspace.ToString())
         {
             // A key belongs to one workspace; another's resources do not exist for it.

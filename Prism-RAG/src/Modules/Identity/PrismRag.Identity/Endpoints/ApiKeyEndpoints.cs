@@ -39,7 +39,13 @@ internal static class ApiKeyEndpoints
         }
 
         var result = await dispatcher.SendAsync(new CreateApiKeyCommand(caller.User, caller.Workspace, request.Name, request.Scopes, request.ExpiresAt, request.ResourceScope), context.RequestAborted).ConfigureAwait(false);
-        return result.IsFailure ? result.Error.ToProblem() : Results.Created(new Uri($"/api/v1/api-keys/{result.Value.Key.Id}", UriKind.Relative), result.Value);
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        context.SetAuditTarget(result.Value.Key.Id.ToString());
+        return Results.Created(new Uri($"/api/v1/api-keys/{result.Value.Key.Id}", UriKind.Relative), result.Value);
     }
 
     private static async Task<IResult> RevokeAsync(Guid keyId, HttpContext context, IWorkspaceContext workspace, IDispatcher dispatcher)

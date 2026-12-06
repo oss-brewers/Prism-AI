@@ -12,14 +12,20 @@ import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 
+import { ApiError } from '@prismrag/client';
+
 import { validation } from '@/components';
 import {
+  externalSignInUrl,
   fieldErrors,
   messageOf,
   useAcceptInvitation,
   useBootstrap,
+  useConfirmEmail,
+  useExternalProviders,
   useRegister,
   useRequestPasswordReset,
+  useResendConfirmation,
   useResetPassword,
   useSession,
   useSignIn,
@@ -35,7 +41,23 @@ const useStyles = makeStyles({
     padding: tokens.spacingHorizontalXXL,
   },
   form: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
+  providers: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
 });
+
+/** The codes a sign-in through a provider comes back to the sign-in page with, and the message of each. */
+const externalErrors = {
+  'auth.external_email_unverified': 'external.errors.auth_external_email_unverified',
+  'auth.external_state_invalid': 'external.errors.auth_external_state_invalid',
+  'auth.external_failed': 'external.errors.auth_external_failed',
+  'auth.external_provider_unknown': 'external.errors.auth_external_provider_unknown',
+  'auth.registration_closed': 'external.errors.auth_registration_closed',
+} as const;
+
+function externalErrorKey(code: string) {
+  return Object.hasOwn(externalErrors, code)
+    ? externalErrors[code as keyof typeof externalErrors]
+    : ('external.errors.other' as const);
+}
 
 /** The frame of an authentication page: a title, the form, and a message of the last failure or success. */
 function AuthFrame({
@@ -80,26 +102,50 @@ function useFields<T extends Record<string, string>>(initial: T) {
   return { values, bind };
 }
 
-/** Sign in with an email address and a password; then to where the user was going. */
+/**
+ * Sign in with an email address and a password, or through a configured identity provider (FR-ID-003); then to where
+ * the user was going. A provider sends the browser back here with the code of its error, which the page explains; an
+ * address that waits for confirmation can ask for a new link (FR-ID-004).
+ */
 export function SignInPage() {
   const { t } = useTranslation('auth');
   const styles = useStyles();
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const signIn = useSignIn();
+  const providers = useExternalProviders();
+  const resend = useResendConfirmation();
   const { values, bind } = useFields({ email: '', password: '' });
   const errors = fieldErrors(signIn.error);
+  const returnTo = search.get('returnTo');
+  const externalError = search.get('error');
+  const unconfirmed = signIn.error instanceof ApiError && signIn.error.code === 'auth.email_unconfirmed';
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    signIn.mutate(values, { onSuccess: () => void navigate(search.get('returnTo') ?? '/') });
+    signIn.mutate(values, { onSuccess: () => void navigate(returnTo ?? '/') });
   };
 
+  const error =
+    signIn.error && Object.keys(errors).length === 0
+      ? messageOf(signIn.error)
+      : externalError
+        ? t(externalErrorKey(externalError))
+        : undefined;
+
   return (
-    <AuthFrame
-      title={t('signIn.title')}
-      error={signIn.error && Object.keys(errors).length === 0 ? messageOf(signIn.error) : undefined}
-    >
+    <AuthFrame title={t('signIn.title')} error={error} notice={resend.isSuccess ? t('confirm.resent') : undefined}>
+      {unconfirmed ? (
+        <Button
+          appearance="secondary"
+          disabled={resend.isPending}
+          onClick={() => {
+            resend.mutate(values.email);
+          }}
+        >
+          {t('confirm.resend')}
+        </Button>
+      ) : null}
       <form className={styles.form} onSubmit={submit} noValidate>
         <Field label={t('fields.email')} required {...validation(errors.email)}>
           <Input type="email" autoComplete="username" {...bind('email')} />
@@ -111,8 +157,47 @@ export function SignInPage() {
           {signIn.isPending ? t('signIn.busy') : t('signIn.submit')}
         </Button>
       </form>
+      {providers.data && providers.data.length > 0 ? (
+        <nav className={styles.providers} aria-label={t('external.label')}>
+          {providers.data.map((provider) => (
+            <Button key={provider.id} as="a" href={externalSignInUrl(provider.id, returnTo)}>
+              {t('external.continue', { name: provider.displayName })}
+            </Button>
+          ))}
+        </nav>
+      ) : null}
       <RouterLink to="/forgot-password">{t('signIn.forgot')}</RouterLink>
       <RouterLink to="/register">{t('signIn.register')}</RouterLink>
+    </AuthFrame>
+  );
+}
+
+/** Confirms an address with the token of its email (FR-ID-004), then offers to sign in. */
+export function ConfirmEmailPage() {
+  const { t } = useTranslation('auth');
+  const [search] = useSearchParams();
+  const confirm = useConfirmEmail();
+  const token = search.get('token') ?? '';
+
+  return (
+    <AuthFrame
+      title={t('confirm.title')}
+      error={confirm.error ? messageOf(confirm.error) : undefined}
+      notice={confirm.isSuccess ? t('confirm.done') : undefined}
+    >
+      {confirm.isSuccess ? (
+        <RouterLink to="/sign-in">{t('signIn.title')}</RouterLink>
+      ) : (
+        <Button
+          appearance="primary"
+          disabled={confirm.isPending || token.length === 0}
+          onClick={() => {
+            confirm.mutate(token);
+          }}
+        >
+          {t('confirm.submit')}
+        </Button>
+      )}
     </AuthFrame>
   );
 }

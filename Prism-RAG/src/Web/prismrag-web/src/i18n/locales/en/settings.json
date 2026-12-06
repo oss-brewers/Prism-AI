@@ -173,5 +173,14 @@
     "enable": "Turn on",
     "disable": "Turn off",
     "delete": "Delete"
+  },
+  "account": {
+    "deleteTitle": "Delete your account",
+    "deleteExplain": "Your personal workspace, your conversations and your keys are deleted, and your name and address are removed from what stays in shared workspaces. Workspaces you own must be transferred or deleted first.",
+    "confirmEmail": "Type your email address ({{email}}) to confirm",
+    "password": "Password",
+    "passwordHint": "Needed if you sign in with a password.",
+    "delete": "Delete account",
+    "deleteMessage": "Your account is deleted and you are signed out at once. This cannot be undone."
   }
 }

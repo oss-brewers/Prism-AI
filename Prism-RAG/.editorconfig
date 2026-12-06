@@ -169,6 +169,10 @@ dotnet_diagnostic.RS0030.severity = none
 # CA2100: the session statement comes from the dialect; the only name in it is the role, checked to be a plain identifier.
 dotnet_diagnostic.CA2100.severity = none
 
+# CA2100: the session statement comes from the dialect, and the only names put into SQL are tables read from the catalogue, checked by SqlIdentifier.
+[src/BuildingBlocks/PrismRag.Infrastructure/Tenancy/WorkspaceRowEraser.cs]
+dotnet_diagnostic.CA2100.severity = none
+
 # CA1822: the workspace filter reads its value from the context running the query, so the member must be an instance member.
 [src/BuildingBlocks/PrismRag.Infrastructure/Persistence/PrismRagDbContext.cs]
 dotnet_diagnostic.CA1822.severity = none

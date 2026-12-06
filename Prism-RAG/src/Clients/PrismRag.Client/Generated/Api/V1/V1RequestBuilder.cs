@@ -18,6 +18,7 @@ using PrismRag.Client.Generated.Api.V1.DataSources;
 using PrismRag.Client.Generated.Api.V1.DataSourcesTest;
 using PrismRag.Client.Generated.Api.V1.Datasets;
 using PrismRag.Client.Generated.Api.V1.DefaultModels;
+using PrismRag.Client.Generated.Api.V1.Documents;
 using PrismRag.Client.Generated.Api.V1.Files;
 using PrismRag.Client.Generated.Api.V1.FilesDelete;
 using PrismRag.Client.Generated.Api.V1.FilesImport;
@@ -138,6 +139,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder DefaultModels
         {
             get => new global::PrismRag.Client.Generated.Api.V1.DefaultModels.DefaultModelsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The documents property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Documents.DocumentsRequestBuilder Documents
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Documents.DocumentsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The files property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Files.FilesRequestBuilder Files

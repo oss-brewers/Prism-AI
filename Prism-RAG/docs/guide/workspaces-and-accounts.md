@@ -74,7 +74,11 @@ Registration answers `202 Accepted` whether the address is new or already taken,
 - **CLI**: `prismrag auth login --server https://rag.example.com --email you@example.com` (the password is asked for, or read with `--password-stdin`). `prismrag auth status` shows who you are; `prismrag auth logout` ends the session.
 - **API**: see [Signing in from a script](#signing-in-from-a-script) below.
 
-A failed sign-in always answers the same error, `auth.invalid_credentials`, whatever the reason. After **5** failed attempts the account is locked for **15 minutes**. The authentication routes also allow at most **10 requests a minute** from one client address.
+A failed sign-in always answers the same error, `auth.invalid_credentials`, whatever the reason.
+
+### Signing in through another provider
+
+An operator can offer sign-in through Microsoft Entra ID, Google, GitHub or any OpenID Connect provider ([configuration](../operate/configuration.md#identity-prismragidentity)). The sign-in page then shows a **Continue with …** button for each; the provider signs you in and sends you back where you were going. The first time, Prism-RAG opens an account for the address the provider vouches for, or links the provider to the account that already has that address; after that, the provider's own id for you signs you in, even if your address there changes. An address the provider does not say it verified opens and links nothing (`auth.external_email_unverified`). An account opened this way has no password; its address counts as confirmed. After **5** failed attempts the account is locked for **15 minutes**. The authentication routes also allow at most **10 requests a minute** from one client address.
 
 Outside a development environment every credential must travel over HTTPS; a request over plain HTTP is refused with `auth.https_required`.
 
@@ -88,7 +92,7 @@ Outside a development environment every credential must travel over HTTPS; a req
 
 - **Change** your password: `POST /api/v1/me/password` with the current and new password.
 - **Forgotten password**: the `/forgot-password` page (or `POST /api/v1/auth/password/reset-request`) emails a single-use link valid for **60 minutes**; the `/reset-password` page (or `POST /api/v1/auth/password/reset`) sets the new password. A reset ends your existing sessions.
-- **Email confirmation**: a single-use link valid for **24 hours**, confirmed with `POST /api/v1/auth/email/confirm`.
+- **Email confirmation**: a single-use link valid for **24 hours**, which opens the `/confirm-email` page (or `POST /api/v1/auth/email/confirm`). When SMTP is configured, an account signs in only once its address is confirmed: the right password with an unconfirmed address answers `auth.email_unconfirmed`, and the sign-in page then offers a new link (`POST /api/v1/auth/email/resend`, answered alike whether or not the account exists).
 
 Emails are sent only when SMTP is configured (`PrismRag:Identity:Smtp:*`, see the [reference](#configuration)). Without SMTP no email leaves the installation.
 
@@ -157,8 +161,16 @@ Membership changes take effect with the very next request on every host: a remov
 ### Ownership, transfer and deletion
 
 - The **owner** cannot be removed, cannot leave and cannot have their role changed. To step down, transfer the workspace: `POST /api/v1/workspaces/{workspaceId}/transfer` with `{ "userId" }` makes another member the owner, and the previous owner becomes an admin.
-- **Delete** a workspace (owner only): `DELETE /api/v1/workspaces/{workspaceId}` answers `202 Accepted`. Members and invitations end at once; each module then removes what it holds for the workspace in the background.
+- **Delete** a workspace (owner only): `DELETE /api/v1/workspaces/{workspaceId}` answers `202 Accepted`. Members and invitations end at once; a background job then removes the workspace's index records, files and rows, and records `workspace.deletion_completed` in the audit log. The audit log keeps its records of the workspace for its retention period.
 - A **personal** workspace cannot be transferred, and can be deleted only when its owner has another workspace.
+
+### Deleting your account
+
+The **Profile** page, or `DELETE /api/v1/me` with `{ "email", "password" }` (your address typed again, and your password if you have one), deletes your account. Workspaces you own besides your personal one must be transferred or deleted first; until then the deletion answers `account.owns_workspaces` and names them. You are signed out at once and nothing can sign in as you; in the background your personal workspace is deleted, you leave every other workspace, your keys, sessions and conversations are removed, and your name and address are erased from what stays in shared workspaces, which keeps your id as its author. Your address can then register again, as a new account.
+
+### Documents you uploaded
+
+If you lose access to a dataset, because you left its workspace or it became private to someone else, you keep read, rename and delete rights on the documents you uploaded to it, by their id: `GET`, `PATCH` and `DELETE /api/v1/documents/{documentId}`. You see nothing else of the dataset.
 
 ## API keys
 
@@ -236,9 +248,6 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
-| External sign-in | OpenID Connect providers (Microsoft Entra ID, Google, GitHub, generic OIDC) with the code flow and PKCE; creates or links a user (FR-ID-003) | WP-9.1 (R3) |
-| Account deletion | A user deletes their account after transferring or deleting owned workspaces; personal data is removed or anonymised, and the address can register again (FR-ID-042) | WP-9.1 (R3) |
-| Uploader access | A document's uploader keeps read, update and delete rights on that document after losing access to the dataset (FR-ID-022) | WP-9.1 (R3) |
 | Private assistants and conversations | Assistants and their conversations are private to their creator unless shared (FR-ID-023) | WP-4.6, WP-4.7 (R1) |
 | User administration | List, create, activate and deactivate users, reset passwords, grant platform administration (FR-ADM-001); see [Administration](administration.md) | WP-9.2 (R3) |
 | Multi-factor authentication | TOTP and passkeys per user; workspace owners can require a second factor (FR-ID-005) | WP-10.1 (R5) |
@@ -257,9 +266,14 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 | `POST /api/v1/auth/password/reset-request` | Anyone | `202` |
 | `POST /api/v1/auth/password/reset` | Holder of a reset token | `204` |
 | `POST /api/v1/auth/email/confirm` | Holder of a confirmation token | `204` |
+| `POST /api/v1/auth/email/resend` | Anyone | `202` |
+| `GET /api/v1/auth/external` | Anyone | The external providers offered |
+| `GET /api/v1/auth/external/{provider}/start`, `…/callback` | Anyone, in a browser | Sign in through a provider; `302` |
 | `POST /api/v1/auth/bootstrap` | Holder of the bootstrap code, while no user exists | `201` |
 | `GET`, `PATCH /api/v1/me` | Signed in | Profile |
 | `POST /api/v1/me/password` | Signed in | Change password; `204` |
+| `DELETE /api/v1/me` | Signed in | Delete the account; `202` |
+| `GET`, `PATCH`, `DELETE /api/v1/documents/{documentId}` | A member who may read or edit the dataset, or the document's uploader | One document by its id |
 | `GET`, `POST /api/v1/workspaces` | Signed in | List, create |
 | `GET /api/v1/workspaces/{workspaceId}` | Member | Read |
 | `PATCH /api/v1/workspaces/{workspaceId}` | Owner, admin | Rename |
@@ -277,7 +291,7 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 
 ### Audited actions
 
-Each of these writes one record to the [audit log](administration.md#audit-log): `auth.sign_in`, `auth.sign_out`, `auth.password_reset`, `auth.password_change`, `auth.bootstrap`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.member_remove`, `workspace.member_invite`, `workspace.invitation_revoke`, `workspace.invitation_accept`, `workspace.invitation_decline`, `api_key.create`, `api_key.revoke`.
+Each of these writes one record to the [audit log](administration.md#audit-log), with its actor, target and outcome: `auth.sign_in`, `auth.external_sign_in` (a refused one with the reason's code), `auth.sign_out`, `auth.password_reset`, `auth.password_change`, `auth.bootstrap`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.member_remove`, `workspace.member_invite`, `workspace.invitation_revoke`, `workspace.invitation_accept`, `workspace.invitation_decline`, `api_key.create`, `api_key.revoke`, `account.delete`, and a change of a resource's sharing scope as `<kind>.sharing_change` (for example `dataset.sharing_change`). The deletion jobs record `workspace.deletion_completed` and `account.deletion_completed` when they finish.
 
 ### Error codes
 
@@ -292,6 +306,11 @@ Each of these writes one record to the [audit log](administration.md#audit-log):
 | `auth.https_required` | 400 | A credential over plain HTTP outside development |
 | `auth.antiforgery_failed` | 400 | Missing or invalid `X-CSRF-TOKEN` |
 | `user.password_mismatch` | 400 | The current password is wrong |
+| `auth.email_unconfirmed` | 403 | Confirm the address first (only when SMTP is configured) |
+| `auth.external_provider_unknown` | 404 | The provider is not offered |
+| `auth.external_state_invalid`, `auth.external_email_unverified`, `auth.external_failed` | — | Sent back to `/sign-in?error=` by a sign-in through a provider: it did not start in this browser or took too long; no verified address; the provider refused or its answer could not be checked |
+| `account.owns_workspaces` | 409 | Transfer or delete the workspaces you own first |
+| `account.deletion_unconfirmed` | 400 | The address or password typed to confirm a deletion is wrong |
 | `workspace.required`, `workspace.not_found`, `workspace.forbidden` | 400, 404, 403 | No workspace named; not a member or no such workspace; role too low |
 | `workspace.owner_fixed`, `workspace.personal_fixed` | 409 | Owner or personal-workspace rules |
 | `workspace.member_not_found`, `workspace.already_member` | 404, 409 | Membership |

@@ -71,9 +71,79 @@ public sealed record PlatformAdminEndpoint(string Reason) : EndpointSecurity
 public sealed record AuditedEndpoint(string Action, string? TargetKind, string? TargetRouteValue);
 
 /// <summary>
+/// What a handler adds to the audit record of its call: the target it made or found when no route value names it, the
+/// actor it signed in, and a failure its answer's status does not show, such as a sign-in through another site that
+/// ends in a redirect either way.
+/// </summary>
+public static class AuditContext
+{
+    private const string TargetKey = "PrismRag.Audit.Target";
+    private const string FailureKey = "PrismRag.Audit.Failure";
+    private const string ActorKey = "PrismRag.Audit.Actor";
+
+    /// <summary>The id of the target of the call, for a route whose target no route value names.</summary>
+    public static void SetAuditTarget(this HttpContext context, string target)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentException.ThrowIfNullOrWhiteSpace(target);
+        context.Items[TargetKey] = target;
+    }
+
+    /// <summary>The user the call acted for, when the request carried no credential of theirs, such as a sign-in.</summary>
+    public static void SetAuditActor(this HttpContext context, UserId actor)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.Items[ActorKey] = actor;
+    }
+
+    /// <summary>The call failed, for the reason given (a stable code, never a secret), whatever its answer's status.</summary>
+    public static void SetAuditFailure(this HttpContext context, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        context.Items[FailureKey] = reason;
+    }
+
+    internal static string? TargetOf(HttpContext context) => context.Items.TryGetValue(TargetKey, out var value) ? value as string : null;
+
+    internal static string? FailureOf(HttpContext context) => context.Items.TryGetValue(FailureKey, out var value) ? value as string : null;
+
+    internal static UserId? ActorOf(HttpContext context) => context.Items.TryGetValue(ActorKey, out var value) && value is UserId actor ? actor : null;
+}
+
+/// <summary>
+/// The sharing change a request asks for (FR-ID-020): the request body of an update that has a string member
+/// <c>SharingScope</c>, set. A call that changes a sharing scope is audited as <c>&lt;kind&gt;.sharing_change</c> of the
+/// route's target kind rather than as the route's own action, whichever module's route carries it.
+/// </summary>
+public static class SharingChange
+{
+    /// <summary>The sharing scope one of the arguments asks for, or null when none asks for a change.</summary>
+    public static string? Of(IEnumerable<object?> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        foreach (var argument in arguments)
+        {
+            if (argument is null or string || argument.GetType().IsPrimitive)
+            {
+                continue;
+            }
+
+            if (argument.GetType().GetProperty("SharingScope")?.GetValue(argument) is string { Length: > 0 } scope)
+            {
+                return scope;
+            }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>
 /// Writes an audit record for every call of a route marked <see cref="AuditedEndpoint"/>, once the handler has
 /// answered: the actor, the workspace, the action, the target, the outcome by the answer's status, and the client's
-/// address. A host without the audit log writes nothing.
+/// address. A handler may name the target, the actor and a failure through <see cref="AuditContext"/>; a request that
+/// changes a sharing scope is recorded as a sharing change. A host without the audit log writes nothing.
 /// </summary>
 public sealed class AuditEndpointFilter : IEndpointFilter
 {
@@ -94,17 +164,33 @@ public sealed class AuditEndpointFilter : IEndpointFilter
         var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
             ? routed
             : http.RequestServices.GetService<IWorkspaceContext>()?.Current;
-        var target = audited.TargetRouteValue is { } value && http.Request.RouteValues.TryGetValue(value, out var id) ? id?.ToString() : null;
+        var target = AuditContext.TargetOf(http)
+            ?? (audited.TargetRouteValue is { } value && http.Request.RouteValues.TryGetValue(value, out var id) ? id?.ToString() : null);
+        var failure = AuditContext.FailureOf(http);
+        var details = new Dictionary<string, string>(StringComparer.Ordinal) { ["status"] = status.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        if (failure is not null)
+        {
+            details["reason"] = failure;
+        }
+
+        // A change of sharing is a security-relevant action of its own (FR-ID-040), whichever route carries it.
+        var sharing = SharingChange.Of(context.Arguments);
+        var action = sharing is not null && audited.TargetKind is { } kind ? $"{kind}.sharing_change" : audited.Action;
+        if (sharing is not null)
+        {
+            details["sharingScope"] = sharing;
+        }
+
         await log.AppendAsync(
             new AuditRecord(
-                audited.Action,
-                status < 400 ? AuditRecord.Success : AuditRecord.Failure,
+                action,
+                status < 400 && failure is null ? AuditRecord.Success : AuditRecord.Failure,
                 workspace,
-                UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var actor) ? actor : null,
+                AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var actor) ? actor : null),
                 audited.TargetKind,
                 target,
                 http.Connection.RemoteIpAddress?.ToString(),
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["status"] = status.ToString(System.Globalization.CultureInfo.InvariantCulture) }),
+                details),
             CancellationToken.None).ConfigureAwait(false);
         return answer;
     }

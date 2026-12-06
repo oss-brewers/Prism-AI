@@ -63,6 +63,12 @@ public sealed record ResourceRef(WorkspaceId Workspace, string Kind, string Id, 
 
     /// <summary>Whether it is the workspace itself rather than a resource in it.</summary>
     public bool IsWorkspace => Kind == WorkspaceKind;
+
+    /// <summary>
+    /// The user who uploaded the resource, for a document: they keep read, update and delete on it after losing
+    /// access to its dataset or its workspace, and gain access to nothing else (FR-ID-022).
+    /// </summary>
+    public UserId? Uploader { get; init; }
 }
 
 /// <summary>The outcome of asking for a permission.</summary>

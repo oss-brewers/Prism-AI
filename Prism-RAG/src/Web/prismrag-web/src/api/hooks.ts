@@ -118,6 +118,49 @@ export function useRequestPasswordReset() {
   });
 }
 
+/** The external identity providers the sign-in page offers (FR-ID-003); none when the request fails. */
+export function useExternalProviders() {
+  return useApiQuery<Schemas['ExternalProviderResponse'][]>(['external-providers'], async () => {
+    try {
+      const { data } = await api.GET('/api/v1/auth/external');
+      return data ?? [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** The address of the start of a sign-in through a provider, which the browser goes to, with where to come back. */
+export function externalSignInUrl(provider: string, returnTo: string | null): string {
+  const start = `/api/v1/auth/external/${encodeURIComponent(provider)}/start`;
+  return returnTo ? `${start}?returnUrl=${encodeURIComponent(returnTo)}` : start;
+}
+
+export function useConfirmEmail() {
+  return useApiMutation(async (token: string) => {
+    await refreshAntiforgery();
+    await api.POST('/api/v1/auth/email/confirm', { body: { token } });
+  });
+}
+
+export function useResendConfirmation() {
+  return useApiMutation(async (email: string) => {
+    await refreshAntiforgery();
+    await api.POST('/api/v1/auth/email/resend', { body: { email } });
+  });
+}
+
+/** Deletes the signed-in user's account (FR-ID-042); the session ends with it. */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useApiMutation(async (request: Schemas['DeleteAccountRequest']) => {
+    await api.DELETE('/api/v1/me', { body: request });
+    useSessionStore.getState().setWorkspace(undefined);
+    await refreshAntiforgery();
+    queryClient.clear();
+  });
+}
+
 export function useResetPassword() {
   return useApiMutation(async (request: Schemas['PasswordResetRequest']) => {
     await refreshAntiforgery();

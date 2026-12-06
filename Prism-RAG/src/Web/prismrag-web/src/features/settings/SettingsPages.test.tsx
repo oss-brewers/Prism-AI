@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useSessionStore } from '@/api/client';
 import { answer, problem, profile, signedIn, workspace } from '@/test/api';
 import { findAccessibilityViolations } from '@/test/a11y';
-import { findDialog, renderWithProviders } from '@/test/render';
+import { findDialog, renderRoutes, renderWithProviders } from '@/test/render';
 
 import { ApiKeysPage, ProfilePage } from './SettingsPages';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -127,12 +127,17 @@ describe('WorkspaceSwitcherTests', () => {
   });
 });
 
+const profileRoutes = [
+  { path: '/profile', element: <ProfilePage /> },
+  { path: '/sign-in', element: <p>Sign-in page</p> },
+];
+
 describe('ProfilePageTests', () => {
   it('shows the profile and saves a change', async () => {
     signedIn(profile({ displayName: 'Priya' }));
     const saved = answer('patch', '/api/v1/me', profile({ displayName: 'Priya Shah' }));
 
-    renderWithProviders(<ProfilePage />);
+    renderRoutes(profileRoutes, '/profile');
     const name = await screen.findByRole('textbox', { name: /^Name/ });
     await userEvent.clear(name);
     await userEvent.type(name, 'Priya Shah');
@@ -140,5 +145,39 @@ describe('ProfilePageTests', () => {
 
     expect(await screen.findByText('Your profile is saved.')).toBeInTheDocument();
     expect(await saved[0]?.json()).toMatchObject({ displayName: 'Priya Shah', locale: 'en-GB' });
+  });
+
+  it('deletes the account after the address is typed and the deletion confirmed, then goes to sign-in', async () => {
+    signedIn();
+    const deleted = answer('delete', '/api/v1/me', null, 202);
+
+    const { container } = renderRoutes(profileRoutes, '/profile');
+    await userEvent.type(await screen.findByLabelText(/Type your email address/), 'priya@example.com');
+    await userEvent.type(screen.getByLabelText(/^Password/), 'a long enough passphrase');
+    expect(await findAccessibilityViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dialog = await findDialog();
+    await userEvent.click(dialog.button('Delete account'));
+
+    expect(await screen.findByText('Sign-in page')).toBeInTheDocument();
+    expect(await deleted[0]?.json()).toEqual({ email: 'priya@example.com', password: 'a long enough passphrase' });
+    expect(deleted[0]?.headers.get('X-CSRF-TOKEN')).toBe('csrf-token');
+    await dialogClosed();
+  });
+
+  it('shows why the account cannot be deleted yet, and keeps the user signed in', async () => {
+    signedIn();
+    answer('delete', '/api/v1/me', () =>
+      problem(409, 'account.owns_workspaces', 'You own "Acme". Transfer or delete them first.'),
+    );
+
+    renderRoutes(profileRoutes, '/profile');
+    await userEvent.type(await screen.findByLabelText(/Type your email address/), 'priya@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    await userEvent.click((await findDialog()).button('Delete account'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You own "Acme". Transfer or delete them first.');
+    expect(screen.queryByText('Sign-in page')).not.toBeInTheDocument();
+    await dialogClosed();
   });
 });

@@ -37,10 +37,33 @@
 
 **Requirements:** FR-ID-003, 004, 012, 022, 040, 042 · **Size:** L
 
-**Code** — module `Identity`
+**Code** — module `Identity`, with the parts other modules and the infrastructure add
 
 | Type | Responsibility |
 |---|---|
+| `ExternalLoginService`, `ExternalProviderOptions`, `ExternalSignInHandler` | OpenID Connect code flow with PKCE for configured providers (Microsoft Entra ID, Google, GitHub, generic) under `PrismRag:Identity:ExternalProviders:{id}`; state, nonce and verifier in a sealed cookie; the ID token's issuer, audience, expiry and nonce checked; account creation or linking by verified email; `GET /api/v1/auth/external`, `…/{provider}/start`, `…/{provider}/callback` |
+| `RoleMatrix` completion | Viewer and Editor distinctions enforced on all endpoints added since Phase 1, checked by a generated suite over every permission route and kind of resource |
+| `DocumentUploaderAccessRule`, `DocumentRefResolver` (Knowledge) | Uploader retains read, update and delete on their own documents after losing dataset access, through `GET`, `PATCH`, `DELETE /api/v1/documents/{documentId}` |
+| `EmailConfirmationFlow` | Confirmation required when SMTP is configured: `SignInHandler` refuses an unconfirmed address with `auth.email_unconfirmed`; `POST /api/v1/auth/email/resend`; the web client's `/confirm-email` page |
+| `DeleteAccountCommand` + `AccountDeletionJobHandler` | `DELETE /api/v1/me`; ownership transfer or workspace deletion precondition; removes or anonymises personal data across modules through `UserDeleted` handlers (`DeletedUserChats` in Conversations) |
+| `WorkspaceDeletionJobHandler`, `IWorkspaceDataEraser`, `WorkspaceRowEraser` | Index records by scope (`KnowledgeIndexEraser`, `MemoryIndexEraser`), blobs by prefix, rows by workspace in every table with the workspace policy; audited completion |
+| Audit coverage, `AuditContext` | Audit events for every security-relevant action listed in FR-ID-040, with actor and target; `<kind>.sharing_change` for a change of sharing scope |
+
+**Tests** — `PrismRag.Identity.Tests` (the lifecycle through the whole API host, `LifecycleApi`), `PrismRag.Security.Tests`; web `SignInPage.test.tsx`, `SettingsPages.test.tsx`
+
+| Test class | Tier | Cases |
+|---|---|---|
+| `ExternalLoginTests` | Component (fake identity provider) | code flow with PKCE creates a user · existing email links instead of duplicating · unverified email rejected · state mismatch rejected · provider disabled → not offered · GitHub's primary verified address |
+| `EmailConfirmationTests` | Component | unconfirmed address refused until confirmed · resend answered alike for any address · no confirmation without email |
+| `ViewerEditorMatrixTests` | Security | generated matrix across all R3 endpoints for both roles · every state-changing route a viewer may call is a reviewed use · every kind of resource has a seeder |
+| `UploaderAccessTests` | Component | removed member reads and deletes own upload by id only; cannot list the dataset · same when the dataset becomes private to another |
+| `AccountDeletionTests` | Integration | personal data absent from all tables and index after completion · email can register again · owned workspace must be transferred first |
+| `WorkspaceDeletionTests` | Integration | no rows, records or blobs remain for the workspace · audit record written · a repeated job does nothing |
+| `AuditCoverageTests` | Component | each listed action yields exactly one audit event with actor, target and outcome · a refused external sign-in is audited as a failure |
+
+**Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`, `test-security`
+
+---|---|
 | `ExternalLoginService` | OpenID Connect code flow with PKCE for configured providers (Microsoft Entra ID, Google, GitHub, generic); account creation or linking by verified email; provider configuration through options |
 | `RoleMatrix` completion | Viewer and Editor distinctions enforced on all endpoints added since Phase 1 |
 | `DocumentUploaderAccessRule` | Uploader retains read, update and delete on their own documents after losing dataset access |

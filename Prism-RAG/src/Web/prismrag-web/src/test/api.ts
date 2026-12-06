@@ -74,6 +74,7 @@ export function signedIn(
       user ? HttpResponse.json(user) : problem(401, 'auth.required', 'Sign in first.'),
     ),
     http.get(`${origin}/api/v1/workspaces`, () => HttpResponse.json(workspaces)),
+    http.get(`${origin}/api/v1/auth/external`, () => HttpResponse.json([])),
   );
 }
 

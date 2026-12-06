@@ -135,3 +135,21 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
         }
     }
 }
+
+/// <summary>
+/// The index records of a deleted workspace's memories, removed by their scope when the workspace's deletion job runs
+/// (design document 02, section 11). The job runs in the workspace's scope, so the memories read are that workspace's.
+/// </summary>
+internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Identity.Contracts.IWorkspaceDataEraser
+{
+    public string Name => "memory.index";
+
+    public async Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.WorkspaceId == workspace), cancellationToken).ConfigureAwait(false);
+        foreach (var memory in memories)
+        {
+            await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
+        }
+    }
+}

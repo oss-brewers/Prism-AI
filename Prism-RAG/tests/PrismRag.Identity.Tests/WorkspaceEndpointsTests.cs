@@ -99,6 +99,9 @@ internal sealed class WorkspaceApi : IAsyncDisposable
         await browser.RefreshAntiforgeryAsync();
         (await browser.PostAsync("/api/v1/auth/register", new RegisterRequest(email, Password, name))).StatusCode.Should().Be(HttpStatusCode.Accepted);
         await DeliverEventsAsync();
+
+        // The installation sends email, so the address is confirmed with the link of its email before it signs in (FR-ID-004).
+        (await browser.PostAsync("/api/v1/auth/email/confirm", new ConfirmEmailRequest(Email.LastToken))).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest(email, Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await browser.RefreshAntiforgeryAsync();
         var me = await (await browser.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<ProfileResponse>(TestContext.Current.CancellationToken);

@@ -14,6 +14,12 @@ internal enum UserStatus
 
     /// <summary>An administrator disabled the user; sign-in is refused.</summary>
     Disabled,
+
+    /// <summary>
+    /// The user deleted the account (FR-ID-042): nothing can sign in or act as it, and the deletion job removes its
+    /// personal data, after which the row holds only its id, as the author of what stays in shared workspaces.
+    /// </summary>
+    Deleted,
 }
 
 /// <summary>An email address in the one form the platform keeps: trimmed and in lower case.</summary>
@@ -96,6 +102,11 @@ internal sealed record UserPreferences(string Locale, string TimeZone, string Th
 /// <param name="OccurredAt">When.</param>
 internal sealed record UserCreated(UserId UserId, string Email, string DisplayName, bool IsPlatformAdmin, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <summary>A deleted user's personal data was removed from the row.</summary>
+/// <param name="UserId">The user.</param>
+/// <param name="OccurredAt">When.</param>
+internal sealed record UserErased(UserId UserId, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>
 /// A person who can sign in. The email address is unique and normalised; the password exists only as a hash; a
 /// run of failed sign-ins locks the account for a while; a disabled user cannot sign in at all.
@@ -170,6 +181,22 @@ internal sealed class User : AggregateRoot<UserId>
         return user;
     }
 
+    /// <summary>
+    /// Creates a user who signs in through an external provider only (FR-ID-003): no password, and the address counts as
+    /// confirmed, since the provider verified it. The email must be normalised already.
+    /// </summary>
+    public static Result<User> CreateExternal(UserId id, string normalisedEmail, string? displayName, DateTimeOffset now)
+    {
+        var name = displayName?.Trim() is { Length: > 0 } given ? given : normalisedEmail.Split('@')[0];
+        name = name.Length > MaximumDisplayNameLength ? name[..MaximumDisplayNameLength] : name;
+        var user = new User(id, normalisedEmail, name, isPlatformAdmin: false, now) { EmailConfirmed = true };
+        user.AddDomainEvent(new UserCreated(id, normalisedEmail, name, false, now));
+        return user;
+    }
+
+    /// <summary>The address a deleted user's row keeps, unique and in no one's use, so that the real address can register again.</summary>
+    public static string ErasedEmail(UserId id) => $"deleted-{id.Value:N}@deleted.invalid";
+
     /// <summary>Whether the user may try to sign in now: active, and not locked.</summary>
     public bool CanSignIn(DateTimeOffset now) => Status == UserStatus.Active && (LockedUntil is null || LockedUntil <= now);
 
@@ -206,6 +233,29 @@ internal sealed class User : AggregateRoot<UserId>
 
     /// <summary>Stops the user from signing in.</summary>
     public void Disable() => Status = UserStatus.Disabled;
+
+    /// <summary>Marks the account deleted (FR-ID-042): nothing signs in or acts as it from now on.</summary>
+    public void MarkDeleted() => Status = UserStatus.Deleted;
+
+    /// <summary>
+    /// Removes the personal data of a deleted account from the row: the address, the name, the password, the avatar and
+    /// the preferences. The id stays, as the author of what remains in shared workspaces.
+    /// </summary>
+    public void Erase(DateTimeOffset now)
+    {
+        Status = UserStatus.Deleted;
+        Email = ErasedEmail(Id);
+        DisplayName = "Deleted user";
+        PasswordHash = null;
+        AvatarBlob = null;
+        EmailConfirmed = false;
+        IsPlatformAdmin = false;
+        Preferences = UserPreferences.Default;
+        FailedSignIns = 0;
+        LockedUntil = null;
+        LastSignInAt = null;
+        AddDomainEvent(new UserErased(Id, now));
+    }
 
     /// <summary>Lets the user sign in again.</summary>
     public void Enable() => Status = UserStatus.Active;
@@ -328,7 +378,7 @@ internal sealed class UserSession
     public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
 }
 
-/// <summary>An identity of the user at an external provider (FR-ID-003, later): the table exists from the start.</summary>
+/// <summary>An identity of the user at an external provider (FR-ID-003): the provider's id and its subject for the user.</summary>
 internal sealed class UserLogin(Guid id, UserId userId, string provider, string providerSubject)
 {
     public Guid Id { get; private set; } = id;

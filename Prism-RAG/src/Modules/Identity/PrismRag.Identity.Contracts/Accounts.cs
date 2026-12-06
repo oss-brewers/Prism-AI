@@ -58,6 +58,24 @@ public sealed record UpdateProfileRequest(string? DisplayName = null, string? Lo
 /// <param name="Theme">The theme.</param>
 public sealed record ProfileResponse(UserId Id, string Email, string DisplayName, bool EmailConfirmed, bool IsPlatformAdmin, string Locale, string TimeZone, string Theme);
 
+/// <summary>A request to send the confirmation email of an address again.</summary>
+/// <param name="Email">The address of the account.</param>
+public sealed record ResendConfirmationRequest(string Email);
+
+/// <summary>
+/// A request to delete the signed-in user's account (FR-ID-042). The address is typed again as a confirmation, and the
+/// password with it for an account that has one.
+/// </summary>
+/// <param name="Email">The account's email address, as a confirmation.</param>
+/// <param name="Password">The password, for an account that signs in with one.</param>
+public sealed record DeleteAccountRequest(string Email, string? Password = null);
+
+/// <summary>An external identity provider the sign-in page offers (FR-ID-003).</summary>
+/// <param name="Id">The provider's id, which names it in <c>/api/v1/auth/external/{provider}/start</c>.</param>
+/// <param name="DisplayName">The name to show on its button.</param>
+/// <param name="Kind">What it is: <c>microsoft</c>, <c>google</c>, <c>github</c> or <c>oidc</c>.</param>
+public sealed record ExternalProviderResponse(string Id, string DisplayName, string Kind);
+
 /// <summary>The anti-forgery token a state-changing request carries, and the header it goes in.</summary>
 /// <param name="Token">The token.</param>
 /// <param name="HeaderName">The request header that carries it.</param>
@@ -75,6 +93,17 @@ public sealed record UserRegistered(UserId UserId, string Email, string DisplayN
 {
     /// <inheritdoc />
     public static string EventType => "identity.user_registered";
+}
+
+/// <summary>
+/// A user's account was deleted (integration event <c>identity.user_deleted</c>, FR-ID-042): the user's row holds no
+/// personal data any more, and each module removes or anonymises what it keeps of the user when it receives it.
+/// </summary>
+/// <param name="UserId">The user, whose id stays as the author of what remains in shared workspaces.</param>
+public sealed record UserDeleted(UserId UserId) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "identity.user_deleted";
 }
 
 /// <summary>The stable codes of the identity module's errors.</summary>
@@ -109,4 +138,25 @@ public static class IdentityErrorCodes
 
     /// <summary>The user no longer exists.</summary>
     public const string UserNotFound = "user.not_found";
+
+    /// <summary>The password is right, but the address is not confirmed yet and the installation sends email: confirm it first.</summary>
+    public const string EmailUnconfirmed = "auth.email_unconfirmed";
+
+    /// <summary>The external provider is not configured or not enabled.</summary>
+    public const string ExternalProviderUnknown = "auth.external_provider_unknown";
+
+    /// <summary>The answer of the external provider does not belong to a sign-in this browser started, or has expired.</summary>
+    public const string ExternalStateInvalid = "auth.external_state_invalid";
+
+    /// <summary>The external provider gave no address it has verified, so no account can be created or linked.</summary>
+    public const string ExternalEmailUnverified = "auth.external_email_unverified";
+
+    /// <summary>The external provider refused the sign-in, or its answer could not be checked.</summary>
+    public const string ExternalFailed = "auth.external_failed";
+
+    /// <summary>The account owns workspaces besides the personal one: transfer or delete them first.</summary>
+    public const string OwnsWorkspaces = "account.owns_workspaces";
+
+    /// <summary>The address or the password typed as the confirmation of a deletion is wrong.</summary>
+    public const string DeletionUnconfirmed = "account.deletion_unconfirmed";
 }

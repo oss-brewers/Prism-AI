@@ -84,6 +84,8 @@ public static class KnowledgeModule
         services.AddHostedService<BlobCollectorService>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
+        services.AddScoped<IResourceRefResolver, DocumentRefResolver>();
+        services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, KnowledgeIndexEraser>();
         services.AddEndpointModule<KnowledgeEndpointModule>();
         services.AddEndpointModule<FileEndpointModule>();
         return services;

@@ -29,8 +29,8 @@ internal sealed class PipelineEndpointModule : IEndpointModule
         pipelines.MapPost("/", CreateAsync).WithName("CreatePipeline").Produces<PipelineDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, write);
         pipelines.MapPost("/import", ImportAsync).WithName("ImportPipeline").Produces<ImportPipelineResponse>(StatusCodes.Status201Created).RequirePermission(Permission.Create, write);
         pipelines.MapGet("/{pipelineId}", GetAsync).WithName("GetPipeline").Produces<PipelineDto>().RequirePermission(Permission.Read, read, Kind);
-        pipelines.MapPatch("/{pipelineId}", UpdateAsync).WithName("UpdatePipeline").Produces<PipelineDto>().RequirePermission(Permission.Edit, write, Kind);
-        pipelines.MapDelete("/{pipelineId}", DeleteAsync).WithName("DeletePipeline").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Delete, write, Kind);
+        pipelines.MapPatch("/{pipelineId}", UpdateAsync).WithName("UpdatePipeline").Produces<PipelineDto>().RequirePermission(Permission.Edit, write, Kind).Audited("pipeline.update", Kind, "pipelineId");
+        pipelines.MapDelete("/{pipelineId}", DeleteAsync).WithName("DeletePipeline").Produces(StatusCodes.Status204NoContent).RequirePermission(Permission.Delete, write, Kind).Audited("pipeline.delete", Kind, "pipelineId");
         pipelines.MapGet("/{pipelineId}/draft", GetDraftAsync).WithName("GetPipelineDraft").Produces<PipelineDraftDto>().RequirePermission(Permission.Read, read, Kind);
         pipelines.MapPut("/{pipelineId}/draft", SaveDraftAsync).WithName("SavePipelineDraft").Produces<PipelineDraftDto>().RequirePermission(Permission.Edit, write, Kind);
         pipelines.MapPost("/{pipelineId}:validate", ValidateAsync).WithName("ValidatePipeline").Produces<PipelineChecklistDto>().RequirePermission(Permission.Read, read, Kind);

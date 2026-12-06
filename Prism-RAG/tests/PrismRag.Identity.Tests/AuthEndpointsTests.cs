@@ -47,6 +47,10 @@ internal sealed class BrowserClient(HttpClient client) : IDisposable
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body) =>
         await SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) }, withAntiforgery: method != HttpMethod.Get);
 
+    /// <summary>Sends content of any kind, such as a multipart upload, with the anti-forgery token.</summary>
+    public async Task<HttpResponseMessage> SendContentAsync(HttpMethod method, string path, HttpContent content) =>
+        await SendAsync(new HttpRequestMessage(method, path) { Content = content }, withAntiforgery: true);
+
     /// <summary>Fetches a fresh anti-forgery token: a token belongs to the user, so it changes when one signs in.</summary>
     public async Task RefreshAntiforgeryAsync()
     {

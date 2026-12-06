@@ -12,8 +12,10 @@ using PrismRag.Identity.Endpoints;
 using PrismRag.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Identity;
@@ -21,7 +23,8 @@ namespace PrismRag.Identity;
 /// <summary>
 /// The Identity module as a host sees it: users, local sign-in with server-side cookie sessions, password reset,
 /// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
-/// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9). The API host registers it and maps its endpoints.
+/// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9); external sign-in, and the deletion of
+/// accounts and workspaces (WP-9.1). The API host registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -60,6 +63,14 @@ public static class IdentityModule
         services.AddSingleton<MembershipChangeListener>();
         services.AddHostedService(provider => provider.GetRequiredService<MembershipChangeListener>());
         services.AddIntegrationEventHandler<UserRegistered, PersonalWorkspaceProvisioner, IdentityDbContext>(PersonalWorkspaceProvisioner.Consumer);
+
+        // External sign-in (FR-ID-003), and the deletion of accounts and workspaces (FR-ID-042; design document 02, section 11).
+        services.AddDataProtection();
+        services.AddHttpClient(ExternalLoginService.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<ExternalLoginService>();
+        services.TryAddSingleton<WorkspaceRowEraser>();
+        services.AddJobHandler<AccountDeletionJob, AccountDeletionJobHandler>();
+        services.AddJobHandler<WorkspaceDeletionJob, WorkspaceDeletionJobHandler>();
 
         // Authorization (WP-1.10): the permission service behind every route that declares a permission.
         services.AddHttpContextAccessor();
