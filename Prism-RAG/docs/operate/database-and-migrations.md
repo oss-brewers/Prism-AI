@@ -1,6 +1,6 @@
 # Database and migrations
 
-**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security, `prismrag admin migrate` and the search store's migration to Qdrant exist; rolling upgrades between releases, backup and restore tooling and the restore drill are designed and arrive with WP-9.12 (release R3)
+**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security, `prismrag admin migrate` and the search store's migration to Qdrant exist; and, with WP-9.12 (release R3), the upgrade test, the migrator's refusal of a newer schema, the backup scripts and the restore drill
 
 ## In short
 
@@ -100,7 +100,7 @@ As designed (design document 07, section 10.4):
 3. Each host checks `schema_info` (and, from Phase 6, the checkpoint format range it can resume).
 4. A later release removes superseded columns (contract), raising the major version.
 
-Today there has been no release, so there is nothing to upgrade from. The upgrade test harness (`UpgradeTests`, `SchemaGuardTests`) arrives with WP-9.12 (R3). In the Compose profiles, `depends_on` with `service_completed_successfully` makes the hosts wait for a successful migration (WP-4.12).
+The migrator of an older release run against a database a newer release migrated changes nothing it should not: it refuses a newer major version, and keeps a newer minor version of its own major version rather than record its own (WP-9.12). The procedure, the compatibility policy and the upgrade test (`UpgradeTests`, `SchemaGuardTests`) are in [Upgrade](../deploy/upgrade.md). In the Compose profiles, `depends_on` with `service_completed_successfully` makes the hosts wait for a successful migration (WP-4.12).
 
 ### Move the search store to Qdrant
 
@@ -123,7 +123,7 @@ Qdrant stores cosine vectors at unit length; the embedding models the platform u
 
 ### Back up and restore
 
-As designed (design document 07, section 10.5). The runbook and scripts arrive with WP-9.12 (R3).
+Available (WP-9.12). The runbook, with the overlay and script of the Compose profiles, is [Backup and restore](backup-and-restore.md); in short:
 
 | Store | Backup | On restore |
 |---|---|---|
@@ -134,7 +134,7 @@ As designed (design document 07, section 10.5). The runbook and scripts arrive w
 
 With `secrets.dataprotection` the key ring sits in the `data_protection_keys` table, encrypted with the key-encryption key (`Key` setting) or certificate (`CertificatePath`). A database backup therefore contains the key ring *but not* what decrypts it: keep the key-encryption key or the certificate in a separate, secure backup.
 
-The restore drill (FR-ADM-010: restore to a point in time, rebuild the index, compare evaluation results) is `RestoreDrillTests` in WP-9.12.
+The restore drill (FR-ADM-010: restore to a point in time, rebuild the index, compare evaluation results) is `RestoreDrillTests`, in the release tier (`./build.ps1 test-release`).
 
 ## Reference
 
@@ -168,6 +168,8 @@ Quoted from [`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructur
 | Older | `The database schema is at <found>; this host needs 1.5. Run the migrator (PrismRag.Migrator) of this release, then start this host.` |
 | Newer major | `The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.` |
 | Accepted (log, information) | `The database schema is at <found>; this host needs 1.5` |
+| The migrator, against a newer major version (exit code 1) | `The migration failed: The database schema is at <found>, from a newer release; this migrator applies <its version> and changes nothing in a newer major version. Run the migrator of the release that migrated the database, or of a later one.` |
+| The migrator, against a newer minor version | `The schema is at <found>, from a newer release of this major version, which this release runs against; it is kept.` |
 
 ## Related
 

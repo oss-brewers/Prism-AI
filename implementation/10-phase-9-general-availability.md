@@ -401,24 +401,27 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 | Item | Content |
 |---|---|
-| Upgrade test harness | Deploy previous release (R2) with data, suspended runs and in-flight ingestion → run migrator → roll hosts → verify |
-| Backup and restore runbook and scripts | Database point-in-time recovery, blob versioning, key-ring backup; `prismrag admin search rebuild` after restore |
-| Compatibility policy | API deprecation headers; canvas import fixtures per schema version; checkpoint envelope range |
-| Release pipeline | Signing, SBOM, release notes from changes, documentation site build, packages and images publication |
-| Operator documentation | Install, configure, upgrade, backup, scale, troubleshoot |
+| Upgrade test harness | The Minimal profile at the previous release (`PRISMRAG_UPGRADE_FROM`, pulled from the registry; without it the release under test rolls onto itself) with two API containers behind a load balancer, with data, a suspended run and in-flight ingestion → the new release's migrator while the old API serves → the new API started, the old one stopped gracefully → verify (`UpgradeTests`) |
+| Schema guard | `MigrationRunner` refuses a database of a newer major version (`SchemaVersionMismatchException`, exit code 1) and keeps a newer minor version instead of recording its own (`MigrationReport.KeptVersion`); the hosts' `SchemaVersionGuard` as built in WP-1.1 |
+| Backup and restore runbook and scripts | `deploy/backup/compose.backup.yaml` (archive and backup volumes, the run-to-completion `backup` service) and `deploy/backup/prismrag-backup.sh` (`enable-archiving`, `base`, `switch-wal`, `now`, `prune`, `blobs`, `keys`, `list`, `restore-database`, `restore-blobs`): database point-in-time recovery from base backups and the archived write-ahead log, blob snapshots (versioning at an object store), key-ring and key-encryption-key copies; `prismrag admin search rebuild` after restore; the runbook `docs/operate/backup-and-restore.md` |
+| Compatibility policy | `ApiDeprecation` and `.Deprecated(...)` (sunset at least 12 months after deprecation), the `Deprecation`, `Sunset` and `Link` headers on every response of a deprecated operation, `DeprecationTransformer` marking it in the description; canvas import fixtures per schema version (`tests/fixtures/canvas`); the checkpoint envelope range `CheckpointEnvelopeMigrator.OldestVersion`…`CurrentVersion` with a stored checkpoint per version (`tests/fixtures/checkpoints`); the policy in `docs/deploy/upgrade.md` |
+| Release pipeline | `.github/workflows/release.yml` on a `v*` tag (by hand: a dry run that publishes nothing): `ci-pr` and `release-check` once the last nightly run passed; `test-release`; images for both architectures with SBOM and scan, pushed under one multi-architecture tag, signed keyless with Sigstore through the workflow's OIDC identity and attested (provenance, SBOM); NuGet packages by trusted publishing; `release-notes` from the changes; `docs-build` published to the documentation site. No key or token is stored: repository variables `NUGET_USER` and `RELEASE_ATTESTATIONS` by name |
+| Operator documentation | Install, configure, upgrade, backup, scale, troubleshoot: the operator's guide in `docs/operate/README.md`, `docs/operate/backup-and-restore.md`, `docs/deploy/upgrade.md`, and `docs/reference/options.md`, generated from the code |
+| Build targets | `test-release` (`Category=Release`), `release-notes`, `docs-build`; `release-check` gains the E0 and E3 criteria and reports every failure at the end |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `UpgradeTests` | E2E (release) | R2 → R3 with populated data: no failed requests beyond ended streams; suspended runs resume; in-flight ingestion completes |
-| `RestoreDrillTests` | E2E (release) | restore to a point in time, rebuild index, evaluation metrics identical to before |
-| `SchemaGuardTests` | Integration | old host refuses a newer schema with a clear message |
-| `CanvasImportCompatibilityTests` | Unit | every earlier supported schema version imports |
-| `OptionsDocumentationTests` | Unit | every options class has a generated documentation entry with default, range and description; undocumented option fails the build |
-| `ApiDeprecationTests` | Component | a deprecated operation returns the `Deprecation` header and is marked in the description |
-| `ReleaseCheck` | — | all E0 and E3 criteria verified by `release-check` |
+| `UpgradeTests` | Release (E2E) | previous release → this one with populated data: no failed request through the load balancer while the hosts roll; the suspended run resumes and ends; the in-flight ingestion completes; retrieval answers as before |
+| `RestoreDrillTests` | Release (E2E) | archiving on, base backup, a change only the archive holds, blob snapshot and key copy; data lost after the chosen moment; database restored to the moment and blobs to the snapshot; index rebuilt; retrieval and evaluation metrics identical to before; the change before the moment kept, the one after it gone |
+| `SchemaGuardTests` | Integration | the worker and API host of this build, started from their build output, refuse a newer major schema with the guard's message; the worker runs against a newer minor version; the migrator refuses a newer major version and changes nothing, keeps a newer minor version, and refuses in a dry run too |
+| `CanvasImportCompatibilityTests` | Unit | every supported schema version has an agent and a pipeline export; each imports into the recorded current document; a version no release reads is refused with the versions it does read |
+| `CheckpointEnvelopeCompatibilityTests` | Unit | a stored checkpoint of each envelope version in the range reads and opens to its payload; the fixtures are the range; one outside it is refused as unsupported |
+| `OptionsDocumentationTests` | Unit | every key of the options catalogue has an entry in `docs/reference/options.md` with its values, default and description; an option without a description fails the build; the page is the one the code gives |
+| `ApiDeprecationTests` | Component | a deprecated operation answers with the `Deprecation`, `Sunset` and `Link` headers, also when it fails, and is marked in the description with its dates and successor; an operation that is not deprecated has none; a sunset under 12 months is refused; every deprecated operation of the committed description keeps the 12 months |
+| `ReleaseCheck` | — | all E0 and E3 criteria verified by `release-check`: test classes, files, or the release manager's attestation (`PRISMRAG_RELEASE_ATTESTATIONS`) for E0-5, E3-2, E3-5 and E3-7 |
 
-**Verify:** release pipeline
+**Verify:** `./build.ps1 test-release`, `./build.ps1 release-check`; the release pipeline
 
 **Done when:** all R3 exit criteria in the product roadmap hold on the release commit.

@@ -18,7 +18,8 @@ public sealed record ComposeConfiguration(string Name, string Folder, IReadOnlyL
     /// <summary>
     /// Every file and profile combination: the development dependencies alone and with their profiles; the Minimal
     /// profile; the Standard profile alone, with each optional profile, and with all of them, each bare and under the proxy
-    /// overlay; and the air-gapped overlay over the proxy overlay with every profile.
+    /// overlay; the air-gapped overlay over the proxy overlay with every profile; and the Minimal and Standard profiles
+    /// with the backup overlay and its service (WP-9.12).
     /// </summary>
     public static IReadOnlyList<ComposeConfiguration> All { get; } =
     [
@@ -32,7 +33,12 @@ public sealed record ComposeConfiguration(string Name, string Folder, IReadOnlyL
         .. StandardProfiles.Select(profile => new ComposeConfiguration($"standard behind the proxy with {profile}", "standard", ["compose.yaml", "compose.proxy.yaml"], [profile])),
         new("standard behind the proxy with every profile", "standard", ["compose.yaml", "compose.proxy.yaml"], StandardProfiles),
         new("standard air-gapped with every profile", "standard", ["compose.yaml", "compose.proxy.yaml", "compose.airgap.yaml"], StandardProfiles),
+        new("minimal with backups", "minimal", ["compose.yaml", BackupOverlay], ["backup"]),
+        new("standard with backups", "standard", ["compose.yaml", BackupOverlay], ["backup"]),
     ];
+
+    /// <summary>The backup overlay of <c>deploy/backup</c> (WP-9.12), from a profile's folder.</summary>
+    public const string BackupOverlay = "../../backup/compose.backup.yaml";
 
     /// <summary>The names of <see cref="All"/>, as theory data.</summary>
     public static TheoryData<string> Names => [.. All.Select(configuration => configuration.Name)];

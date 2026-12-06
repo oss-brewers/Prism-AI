@@ -26,6 +26,7 @@ Quality is specified as automated checks that fail the build. This document defi
 | **Performance** | `Category=Perf` | Nightly (benchmarks); weekly and pre-release (load) | Dedicated runner; reference corpus | NFR-PERF and NFR-SCALE targets, regression detection |
 | **Security** | `Category=Security` | Every pull request (static and negative tests); pre-release (dynamic) | — | Isolation suite, authorization matrix, SSRF, XSS, sandbox escape, prompt-injection fixtures, scans |
 | **Chaos** | `Category=Chaos` | Weekly and pre-release | End-to-end host with fault injection | Host loss, dependency loss, poison work |
+| **Release** | `Category=Release` | The release pipeline, on a version tag (`test-release`) | The Compose deployment of the release's images, with the previous release's images for the upgrade | Upgrade from the previous release with data, a suspended run and ingestion in flight; the restore drill (WP-9.12) |
 | **Live** | `Category=Live` | Manual or scheduled with secrets | Real model providers and services | Provider drift detection; cassette refresh. Never gates a merge |
 
 The web client's unit and component tests run under Vitest. They belong to the Unit tier, run in the same pipeline stage as the .NET unit tests, and feed the same coverage gate. Browser journeys belong to the Browser tier and are written in the .NET end-to-end project.
@@ -214,7 +215,7 @@ flowchart LR
 | **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
 | **Nightly** | Schedule | Full conformance matrix, full end-to-end, browser, evaluation, benchmarks, mutation (core projects), .NET 11 forward-compatibility build | ≤ 3 h |
 | **Weekly** | Schedule | Load, chaos, dependency refresh report, Live tier | — |
-| **Release** | Tag | Everything; soak; upgrade test from previous release; restore drill; signing; SBOM; release notes | — |
+| **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing) | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). Soak results are attested by the release manager (WP-9.12) | — |
 
 Every stage is a script under `build/` callable locally (`./build.ps1 <target>`), so the pipeline and a developer machine run the same commands.
 

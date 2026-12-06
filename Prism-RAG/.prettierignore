@@ -21,6 +21,11 @@ src/Clients/PrismRag.Client/Generated/
 THIRD-PARTY-NOTICES.md
 openapi/
 
+# The compatibility fixtures (WP-9.12): exports and stored checkpoints exactly as a release wrote them, whose bytes are
+# hashed or compared
+tests/fixtures/canvas/
+tests/fixtures/checkpoints/
+
 # Formatted by other tools, or prose that Prettier would re-flow
 *.md
 *.cs

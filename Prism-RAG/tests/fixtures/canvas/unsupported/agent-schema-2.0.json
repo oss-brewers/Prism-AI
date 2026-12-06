@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "nodes": [ { "id": "begin", "type": "begin" } ],
+  "edges": []
+}

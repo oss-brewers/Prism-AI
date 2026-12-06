@@ -89,6 +89,7 @@ internal static partial class ApiHost
             options.AddOperationTransformer<AlternateResponseTransformer>();
             options.AddOperationTransformer<PageRequestTransformer>();
             options.AddOperationTransformer<StreamedBodyTransformer>();
+            options.AddOperationTransformer<DeprecationTransformer>();
             options.AddSchemaTransformer<StronglyTypedIdSchemaTransformer>();
 
             // An id is written in place as a string, and any JSON value in place as an unconstrained schema, not as a
@@ -119,6 +120,9 @@ internal static partial class ApiHost
         // The same handler in every environment: an unhandled exception is a problem document, never a stack trace.
         app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
         app.UseStatusCodePages();
+
+        // A deprecated operation says so in every answer, an error included (NFR-COMP-001).
+        app.UseDeprecationHeaders();
 
         // The workspace is resolved from the credential, so authentication comes first, and authorization after it.
         app.UseAuthentication();

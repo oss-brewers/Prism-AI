@@ -143,7 +143,7 @@ Signed in as a platform administrator, send `PUT /api/v1/admin/settings/ratelimi
 
 ## Reference: keys that exist in code
 
-Every key below is read by code today. Defaults are the values in code; a key not set keeps its default.
+Every key below is read by code today. Defaults are the values in code; a key not set keeps its default. The complete list, with every key's values, default and description, is generated from the code: [Configuration options](../reference/options.md) (WP-9.12); a test fails the build when an option has no description there.
 
 ### Hosts
 

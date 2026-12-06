@@ -66,6 +66,7 @@ $targets = [ordered]@{
     'test-chaos'       = @{ Does = 'Hosts killed and restarted during runs: no run lost, no effect repeated'; From = 'WP-6.17' }
     'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline (-Project layout: the layout page set)'; From = 'WP-4.11' }
+    'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }
     'test-build'       = @{ Does = 'Tests of these build scripts'; From = 'WP-0.2' }
     'arch'             = @{ Does = 'Architecture tests and the framework probe'; From = 'WP-0.6' }
     'openapi-check'    = @{ Does = 'Diff the generated OpenAPI description against openapi/v1.json'; From = 'WP-0.2' }
@@ -80,7 +81,9 @@ $targets = [ordered]@{
     'status'           = @{ Does = 'Regenerate the summary of implementation/STATUS.md (-Check verifies it)'; From = 'WP-0.1' }
     'pack'             = @{ Does = 'Build the NuGet packages (the test toolkit and the conformance kits; the rest joins with WP-9.4)'; From = 'WP-0.7' }
     'images'           = @{ Does = 'Build the container images of the Compose profiles into the local Docker'; From = 'WP-4.12' }
-    'release-check'    = @{ Does = 'Traceability of the P0 requirements and the documentation links'; From = 'WP-4.12' }
+    'release-check'    = @{ Does = 'Traceability, the exit criteria of the releases and the documentation links'; From = 'WP-4.12' }
+    'release-notes'    = @{ Does = 'Write the release notes from the changes since the previous release tag'; From = 'WP-9.12' }
+    'docs-build'       = @{ Does = 'Render the documentation site into artifacts/docs-site'; From = 'WP-9.12' }
     'layout-assets'    = @{ Does = 'Install the default layout model pack and the fonts of the layout page set in .layout/'; From = 'WP-5.2' }
     'deploy-assets'    = @{ Does = 'Generate Kubernetes assets and validate the Compose files'; From = 'WP-9.7' }
     'verify'           = @{ Does = 'format, web-lint, build, status, deps-check and the contract checks'; From = 'WP-0.1' }

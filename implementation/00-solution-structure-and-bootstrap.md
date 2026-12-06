@@ -357,6 +357,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-chaos` | … `Category=Chaos`: hosts killed and restarted during runs (WP-6.17); part of the nightly pipeline |
 | `test-ui` | Builds the web client, installs Chromium, runs `Category=UI` (Playwright for .NET against the API host serving the build); part of the nightly pipeline |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
+| `test-release` | … `Category=Release`: the upgrade test and the restore drill on Compose deployments of the images of `PRISMRAG_VERSION`, upgrading from `PRISMRAG_UPGRADE_FROM` (WP-9.12); part of the release pipeline |
 | `test-build` | Runs the tests of the build scripts in `tests/build` with Pester, which is downloaded at a pinned version into `artifacts/tools` |
 | `arch` | Runs `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` |
 | `openapi-check` | Generates the description from `PrismRag.Api` and diffs against `openapi/v1.json`; classifies breaking changes |
@@ -368,6 +369,9 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
 | `pack` | Builds NuGet packages (`Abstractions`, `Plugins.Sdk`, `Conformance`, `Testing`, `Client`) and the npm package `@prismrag/client`. From WP-0.7 it packs every project that sets `IsPackable` (`Testing` and `Conformance`) and runs in `ci-pr`; the others and the npm package join with WP-9.4 |
 | `images` | Builds the container images (API with the built web client, worker, migrator, CLI, sandbox executor) into the local Docker for each platform of `PRISMRAG_IMAGE_PLATFORMS` (linux-x64, linux-arm64); writes an SPDX bill of materials and a vulnerability report for each (WP-9.7) |
+| `release-check` | `TraceabilityTests`; the test classes, files or attestations (`PRISMRAG_RELEASE_ATTESTATIONS`) of the exit criteria of R2, R3 with those of every release (E0, E3; WP-9.12) and R4; the documentation links. Runs every check, then fails with all that is missing |
+| `release-notes` | Writes `artifacts/release/notes.md`: what an operator needs to upgrade (schema version, canvas versions, checkpoint envelope range, deprecated operations, a drain or no-rolling step when needed), then the commits since the previous `v*` tag by work package (WP-9.12) |
+| `docs-build` | Renders `docs/` to HTML in `artifacts/docs-site` with `ConvertFrom-Markdown`, links out of `docs/` pointing at the source on GitHub, and the API description beside it; a broken link fails it (WP-9.12) |
 | `deploy-assets` | Checks the Compose files and the Kubernetes manifests against the options catalogue (`PrismRag.Deployment.Tests`), renders and validates each Kubernetes overlay with the tools pinned in `build/tools.json`, and pins the third-party images by digest (WP-9.7) |
 | `deps-check` | Fails when a project that is not listed in `build/PreviewAdapters.txt` resolves a pre-release package |
 | `notices` | Regenerates `THIRD-PARTY-NOTICES.md` from the lock files and package metadata (`-Check` fails when it is out of date) |

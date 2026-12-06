@@ -119,7 +119,7 @@ The database schema is at <found>; this host needs 1.5. Run the migrator (PrismR
 The database schema is at <found>, from a newer release; this host understands 1.x only. Upgrade the host to the release that migrated the database.
 ```
 
-**Fix.** Run the migrator of the same release as the host ([Database and migrations](database-and-migrations.md)). After `PrismRag.Migrator --target …` no version is recorded on purpose, so the first message appears until the migrator runs again without `--target`.
+**Fix.** Run the migrator of the same release as the host ([Database and migrations](database-and-migrations.md)). After `PrismRag.Migrator --target …` no version is recorded on purpose, so the first message appears until the migrator runs again without `--target`. The third message means a later release migrated the database: start the hosts of that release, or restore the database from a backup taken before the upgrade ([Backup and restore](backup-and-restore.md)); a host is never run against a newer major version.
 
 ### A host setting is wrong
 
@@ -149,6 +149,23 @@ The setting 'PrismRag:Host:ShutdownDrainSeconds' is '<value>'; it must be a numb
 | `'<value>' is not <module>:<migration>.` | 2 | For example `--target identity:0` |
 | `The migration failed: <reason>` | 1 | Read the log lines before it for the module that failed |
 | `There is no module '<name>'. The modules are: infrastructure, identity, platform, …` (in the failure reason) | 1 | Use one of the listed names |
+| `The migration failed: The database schema is at <found>, from a newer release; this migrator applies <version> and changes nothing in a newer major version. …` | 1 | Run the migrator of the release that migrated the database, or a later one (WP-9.12) |
+| `The schema is at <found>, from a newer release of this major version, which this release runs against; it is kept.` | 0 | Nothing: an older migrator never lowers the version a newer one recorded |
+
+## Backup and restore
+
+| Symptom | Cause and fix |
+|---|---|
+| `switch-wal` says archiving is off | Run `prismrag-backup.sh enable-archiving` in the postgres service and restart it ([Backup and restore](backup-and-restore.md)) |
+| `restore-database` says PostgreSQL is running | Stop the postgres service first; a server that did not stop cleanly leaves `postmaster.pid` behind: start and stop it once |
+| The postgres service does not start after a restore, and its log says `recovery ended before configured recovery target was reached` | The archive does not reach the moment: choose an earlier one, or copy the missing segments of the log back into `pgarchive` |
+| Its log says the requested recovery stop point is before the consistent recovery point | The moment is earlier than the end of the base backup: restore an older base backup |
+| Documents fail when the index is rebuilt after a restore | Their blobs are missing: restore the first blob snapshot taken at or after the moment the database was restored to |
+| Stored secrets (model provider keys, connector credentials) cannot be read after a restore | The key-encryption key is not the one the key ring was encrypted with: put back the copy taken with `prismrag-backup.sh keys` |
+
+## A deprecated API operation
+
+A response with the `Deprecation` and `Sunset` headers comes from an operation that will be removed after the sunset; the `Link` header and the API description (`x-successor`) name what replaces it. Move to the successor before the sunset; the release notes list every deprecated operation ([Upgrade](../deploy/upgrade.md)).
 
 ## First sign-in
 

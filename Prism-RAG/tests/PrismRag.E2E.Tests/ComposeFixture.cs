@@ -28,7 +28,8 @@ public class ComposeFixture : IAsyncLifetime
 
     public string Project { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}";
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    /// <summary>The image tag of the Prism-RAG images the profile starts with.</summary>
+    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
 
     public int Port { get; } = FreePort();
 
@@ -73,6 +74,12 @@ public class ComposeFixture : IAsyncLifetime
 
     /// <summary>The Compose files of the profile's folder laid over its Compose file, such as the proxy overlay.</summary>
     protected virtual IReadOnlyList<string> Overlays => [];
+
+    /// <summary>
+    /// Compose files of the source tree laid over the profile's, by their full path, such as the backup overlay of
+    /// <c>deploy/backup</c> (WP-9.12); they come after the profile's overlays and before the tests' own file.
+    /// </summary>
+    protected virtual IReadOnlyList<string> ExtraFiles => [];
 
     /// <summary>The settings of the profile that its <c>.env</c> would hold.</summary>
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
@@ -136,7 +143,7 @@ public class ComposeFixture : IAsyncLifetime
     public Task<CommandResult> ComposeAsync(params string[] arguments)
     {
         var profile = Path.Combine(_folder.FullName, Profile);
-        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), .. Overlays.SelectMany(overlay => new[] { "-f", Path.Combine(profile, overlay) }), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
+        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), .. Overlays.SelectMany(overlay => new[] { "-f", Path.Combine(profile, overlay) }), .. ExtraFiles.SelectMany(file => new[] { "-f", file }), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
         var settings = new Dictionary<string, string>(Settings)
         {
             ["PRISMRAG_VERSION"] = Version,

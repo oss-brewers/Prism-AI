@@ -115,6 +115,25 @@ public sealed class IngestionJobHandlerTests
     }
 
     [Fact]
+    public async Task A_host_stopping_mid_run__gives_the_job_back__and_leaves_the_run_running_for_the_next_worker()
+    {
+        await using var harness = await IngestionHarness.CreateAsync();
+        var run = (await harness.StartAsync("gated-stop")).Single();
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+
+        var handling = harness.HandleAsync(run, stopping.Token);
+        await harness.Log.EnteredAsync("gated-stop");
+        await stopping.CancelAsync();
+        var act = () => handling.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+        await act.Should().ThrowAsync<OperationCanceledException>("the worker gives the job back when its host stops (WP-9.12)");
+        var left = await harness.RunAsync(run);
+        left.Status.Should().Be(IngestionRunStatus.Running, "the run is neither failed nor cancelled by a host that stops");
+        left.WorkflowRunId.Should().NotBeNull("the next worker carries the workflow run on");
+        harness.Documents.StatusOf(left.DocumentId).Should().Be(DocumentIngestionStatus.Running);
+    }
+
+    [Fact]
     public async Task A_run_cancelled_before_it_began__or_whose_document_was_deleted__ends_without_running()
     {
         await using var harness = await IngestionHarness.CreateAsync();

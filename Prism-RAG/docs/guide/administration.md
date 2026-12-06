@@ -270,7 +270,7 @@ The request names the workspace in the `X-Workspace-Id` header too. Prompts and 
 |---|---|---|
 | **Search store maintenance** (design 03 §13.1) | Available (WP-5.13): `prismrag admin search migrate --target qdrant`, `verify --target qdrant [--samples n]` and `rebuild [--dataset id]`, each with `--wait` to follow its operation; see [Database and migrations](../operate/database-and-migrations.md#move-the-search-store-to-qdrant) | WP-5.13 (R2) |
 | **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `jobs`, `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors); `prismrag admin status` shows the system status | WP-9.4 (R3) |
-| **Backup, restore and upgrades** (FR-ADM-010, 011) | Documented and exercised procedures; zero-downtime upgrade within a minor version | WP-9.12 (R3); see [Operating](../operate/README.md) |
+| **Backup, restore and upgrades** (FR-ADM-010, 011) | Documented and exercised procedures; zero-downtime upgrade within a minor version | Available (WP-9.12, R3): [Backup and restore](../operate/backup-and-restore.md), [Upgrade](../deploy/upgrade.md) |
 | **Interface languages** (FR-ADM-013) | English now (with a pseudo-locale for testing); a localisation framework and at least four more languages, with right-to-left layout, by GA | WP-9.11 (R3) |
 
 ## Reference

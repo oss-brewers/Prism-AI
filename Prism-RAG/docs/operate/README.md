@@ -26,6 +26,7 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Configuration](configuration.md) | Sources and precedence, `PrismRag:` keys and environment variables, start-up validation, secrets, runtime settings, and a reference of every key in code | Partly available |
 | [Deployment profiles](deployment-profiles.md) | The processes, host roles, the Minimal, Standard and Scale profiles, sizing, and what runs today | Partly available: the Aspire model only |
 | [Database and migrations](database-and-migrations.md) | PostgreSQL, the migrator, schema versions, upgrades, backup and restore | Partly available |
+| [Backup and restore](backup-and-restore.md) | Point-in-time recovery of the database, blob snapshots, the key ring, the index rebuilt after a restore, the restore drill | Available now (WP-9.12) |
 | [Monitoring and health](monitoring-and-health.md) | Health endpoints, logs, metrics and traces, the Aspire dashboard, the audit log | Available |
 | [Telemetry](telemetry.md) | The spans, attributes and metrics, the content policy, per-workspace trace export, the dashboards and alert rules | Available (WP-9.8) |
 | [Security hardening](security-hardening.md) | A production checklist: TLS, secrets and key rings, authentication, rate limits, SSRF, plugins, sandbox | Partly available |
@@ -33,6 +34,19 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
 
 The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).
+
+## The operator's guide
+
+From installing to recovering, in the order an operator meets each task:
+
+| Task | Read |
+|---|---|
+| Install | [Deploying Prism-RAG](../deploy/README.md): [images](../deploy/images.md), the [Minimal](../deploy/minimal.md) and [Standard](../deploy/standard.md) profiles, [Kubernetes](../deploy/kubernetes.md), [air-gapped sites](../deploy/air-gapped.md), [TLS](../deploy/tls-and-reverse-proxy.md) |
+| Configure | [Configuration](configuration.md), and every key with its default and values in [Configuration options](../reference/options.md) |
+| Upgrade | [Upgrade](../deploy/upgrade.md): the procedure, what happens to work in flight, and the compatibility policy |
+| Back up and restore | [Backup and restore](backup-and-restore.md) |
+| Scale | [Scaling and resilience](scaling-and-resilience.md), [Sizing](../deploy/sizing.md) |
+| Troubleshoot | [Troubleshooting](troubleshooting.md), [Monitoring and health](monitoring-and-health.md) |
 
 ## Where to start
 

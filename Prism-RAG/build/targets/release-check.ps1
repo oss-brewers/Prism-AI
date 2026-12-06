@@ -1,9 +1,17 @@
 # The checks of a release (WP-4.12) beyond the gates ci-pr and ci-nightly run: every P0 requirement has a row in the
-# traceability matrix naming a test that exists (TraceabilityTests); each exit criterion of release R2 (product document
-# 05, section 4.3; WP-5.14) has the tests that demonstrate it, which the gates run; and every relative link of the
-# specifications, the root documents and docs/ resolves.
+# traceability matrix naming a test that exists (TraceabilityTests); each exit criterion of releases R2 (product document
+# 05, section 4.3; WP-5.14), R3 with the criteria of every release (product document 06, sections 4.1 and 4.4; WP-9.12)
+# and R4 (WP-8.11) has the tests that demonstrate it, which the gates run; and every relative link of the
+# specifications, the root documents and docs/ resolves. Every check runs, and the target fails at the end with all
+# that is missing.
+#
+# Some criteria are not tests: a defect count, an independent penetration test, a 72-hour soak on the scale profile. The
+# release manager attests them in PRISMRAG_RELEASE_ATTESTATIONS, a list of criterion ids separated by commas (the
+# release pipeline reads it from the repository variable RELEASE_ATTESTATIONS); an unattested one fails the check.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
+
+$failures = [System.Collections.Generic.List[string]]::new()
 
 $repository = Split-Path -Parent $Context.SolutionRoot
 
@@ -41,12 +49,12 @@ $missing += foreach ($template in $templates) {
 }
 
 if ($missing) {
-    Write-Host 'Exit criteria without their tests:'
-    $missing | ForEach-Object { Write-Host "  $_" }
-    throw "$(@($missing).Count) R2 exit criterion check(s) failed."
+    Write-Host 'R2 exit criteria without their tests:'
+    $missing | ForEach-Object { Write-Host "  $_"; $failures.Add("R2 $_") }
 }
-
-Write-Host "Each of the $($criteria.Count) R2 exit criteria has its tests, and each of the $($templates.Count) templates three golden documents."
+else {
+    Write-Host "Each of the $($criteria.Count) R2 exit criteria has its tests, and each of the $($templates.Count) templates three golden documents."
+}
 
 Write-Step 'Checking the documentation links'
 $documents = @(
@@ -64,11 +72,59 @@ $broken = foreach ($document in $documents) {
 
 if ($broken) {
     Write-Host 'Links that resolve to nothing:'
-    $broken | ForEach-Object { Write-Host "  $_" }
-    throw "$(@($broken).Count) documentation link(s) are broken."
+    $broken | ForEach-Object { Write-Host "  $_"; $failures.Add("Link $_") }
+}
+else {
+    Write-Host "Every link of $($documents.Count) documents resolves."
 }
 
-Write-Host "Every link of $($documents.Count) documents resolves."
+Write-Step 'Checking the criteria of every release and of R3'
+# Product document 06, sections 4.1 (E0, every release) and 4.4 (E3, release R3; WP-9.12). A criterion is shown by test
+# classes (C# classes under tests/, or web test files under src/Web), by a file of the source tree, or by the release
+# manager's attestation. The gates that run the tests are ci-pr, ci-nightly and the release tier (test-release).
+$webTests = @(Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot 'src/Web') -Recurse -Filter '*.test.ts*' |
+    Where-Object { $_.FullName -notmatch '[\\/]node_modules[\\/]' } | ForEach-Object { $_.Name -replace '\.test\.tsx?$', '' })
+$r3 = [ordered]@{
+    'E0-1 Every in-scope requirement has a passing acceptance test in the matrix' = @{ Tests = @('TraceabilityTests') }
+    'E0-2 The coverage gates pass on the release commit'                         = @{ Files = @('build/coverage-thresholds.json', 'build/targets/coverage-gate.ps1') }
+    'E0-3 Conformance suites pass for every shipped plugin'                       = @{ Files = @('build/targets/test-conformance.ps1') }
+    'E0-4 Architecture tests pass with zero violations'                           = @{ Files = @('tests/PrismRag.ArchitectureTests/PrismRag.ArchitectureTests.csproj') }
+    'E0-5 No open critical or high defect; medium defects triaged'                = @{ Attested = $true }
+    'E0-6 Scans show no unmitigated high or critical finding; SBOM published'     = @{ Tests = @('ImageTests'); Files = @('build/targets/scan.ps1', 'build/targets/images.ps1') }
+    'E0-7 Upgrade from the previous release tested with suspended runs'           = @{ Tests = @('UpgradeTests', 'SchemaGuardTests', 'CheckpointEnvelopeCompatibilityTests') }
+    'E0-8 Documentation of every feature and configuration option is published'   = @{ Tests = @('OptionsDocumentationTests', 'NodeReferenceDocTests'); Files = @('docs/reference/options.md', 'build/targets/docs-build.ps1') }
+    'E0-9 The isolation suite reports zero cross-workspace access'                = @{ Tests = @('IsolationSuiteTests') }
+    'E3-1 Journeys J3, J4, J7 and J8 pass end to end'                             = @{ Tests = @('JourneyJ3Tests', 'JourneyJ4Tests', 'JourneyJ7Tests', 'JourneyJ8Tests') }
+    'E3-2 Every NFR target is met on the reference corpus and hardware'           = @{ Files = @('tests/PrismRag.LoadTests'); Attested = $true }
+    'E3-3 Durable run recovery shown by killing hosts in the chaos suite'         = @{ Tests = @('DurableRunChaosTests') }
+    'E3-4 Sandbox escape, SSRF, XSS and prompt-injection test sets pass'          = @{ Tests = @('SandboxEscapeTests', 'SsrfToolSetTests', 'SsrfConnectorSetTests', 'MarkdownView', 'PromptInjectionBaselineTests', 'PromptInjectionToolTests') }
+    'E3-5 Independent penetration test with no open high or critical finding'     = @{ Attested = $true }
+    'E3-6 The accessibility audit passes WCAG 2.2 AA on the top 20 screens'       = @{ Tests = @('AccessibilityAuditTests') }
+    'E3-7 The scale profile deployed from repository assets, soaked for 72 hours' = @{ Tests = @('KubernetesAssetsTests'); Attested = $true }
+    'E3-8 The mutation-score gate is met'                                         = @{ Files = @('build/targets/mutation.ps1') }
+    'E3-9 Every shipped agent template runs green in the regression suite'        = @{ Tests = @('TemplateRegressionTests') }
+    'R3 The restore drill reproduces retrieval (FR-ADM-010)'                      = @{ Tests = @('RestoreDrillTests'); Files = @('deploy/backup/prismrag-backup.sh', 'deploy/backup/compose.backup.yaml') }
+}
+$attested = @(($env:PRISMRAG_RELEASE_ATTESTATIONS ?? '') -split '[,\s]+' | Where-Object { $_ })
+$r3Missing = foreach ($criterion in $r3.Keys) {
+    $id = ($criterion -split ' ')[0]
+    $shown = $r3[$criterion]
+    foreach ($class in @($shown['Tests'] | Where-Object { $_ })) {
+        if (-not ($sources | Where-Object { $_ -match "\bclass\s+$class\b" }) -and $class -notin $webTests) { "${criterion}: no test $class" }
+    }
+    foreach ($file in @($shown['Files'] | Where-Object { $_ })) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot $file))) { "${criterion}: no $file" }
+    }
+    if ($shown['Attested'] -and $id -notin $attested) { "${criterion}: not attested in PRISMRAG_RELEASE_ATTESTATIONS" }
+}
+
+if ($r3Missing) {
+    Write-Host 'Criteria of every release and of R3 not yet shown:'
+    $r3Missing | ForEach-Object { Write-Host "  $_"; $failures.Add($_) }
+}
+else {
+    Write-Host "Each of the $($r3.Count) criteria of every release and of R3 is shown."
+}
 
 Write-Step 'Checking the tests of the R4 exit criteria'
 # Each criterion of release R4 (product document 06, section 4.5; WP-8.11), and the test classes that demonstrate it.
@@ -89,8 +145,12 @@ $open = foreach ($criterion in $r4.Keys) {
 
 if ($open) {
     Write-Host 'R4 exit criteria without their tests:'
-    $open | ForEach-Object { Write-Host "  $_" }
-    throw "$(@($open).Count) R4 exit criterion check(s) failed."
+    $open | ForEach-Object { Write-Host "  $_"; $failures.Add("R4 $_") }
+}
+else {
+    Write-Host "Each of the $($r4.Count) R4 exit criteria has its tests."
 }
 
-Write-Host "Each of the $($r4.Count) R4 exit criteria has its tests."
+if ($failures.Count -gt 0) {
+    throw "$($failures.Count) release check(s) failed; they are listed above."
+}

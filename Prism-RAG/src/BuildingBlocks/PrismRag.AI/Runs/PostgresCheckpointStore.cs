@@ -219,10 +219,16 @@ public sealed class CheckpointFormatException : Exception
 /// Reads the envelopes of stored checkpoints of every supported version and writes the current one (NFR-COMP-003).
 /// Version 1, the format of WP-3.6, has no version and no payload hash, and is read as it is; version 2 adds the hash,
 /// which a read checks. An envelope of another format or a later version is refused with a specific error, so that an
-/// older host never resumes a run from a checkpoint it would misread.
+/// older host never resumes a run from a checkpoint it would misread. The range a release reads, from
+/// <see cref="OldestVersion"/> to <see cref="CurrentVersion"/>, is part of the compatibility policy (WP-9.12): a release
+/// reads every envelope the releases of its major version wrote, so a run suspended before a patch or minor upgrade
+/// resumes after it; raising the oldest version is a major-version change, which the release notes give a drain step for.
 /// </summary>
 public static class CheckpointEnvelopeMigrator
 {
+    /// <summary>The oldest version this release reads: version 1, without a version or a payload hash (WP-3.6).</summary>
+    public const int OldestVersion = 1;
+
     /// <summary>The version this release writes.</summary>
     public const int CurrentVersion = 2;
 
@@ -254,7 +260,7 @@ public static class CheckpointEnvelopeMigrator
 
         using var document = JsonDocument.Parse(json);
         var version = document.RootElement.TryGetProperty("version", out var stated) && stated.TryGetInt32(out var number) ? number : 1;
-        if (envelope.Format != JsonFormat || version is < 1 or > CurrentVersion)
+        if (envelope.Format != JsonFormat || version is < OldestVersion or > CurrentVersion)
         {
             throw new CheckpointFormatException(CheckpointFormatException.UnsupportedCode, $"The checkpoint '{checkpointId}' is in the format '{envelope.Format}', version {version}, which this version cannot read; it reads the format '{JsonFormat}' up to version {CurrentVersion}.");
         }

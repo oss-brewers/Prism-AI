@@ -45,40 +45,56 @@ internal sealed class RegistrationPolicy(IdentityModuleOptions options, IService
 /// <summary>How the module sends email; with no host, emails are not sent.</summary>
 internal sealed class SmtpOptions
 {
+    /// <summary>The SMTP server; without it, no email is sent and email addresses need no confirmation.</summary>
     public string? Host { get; set; }
 
+    /// <summary>The port of the SMTP server.</summary>
     public int Port { get; set; } = 587;
 
+    /// <summary>Whether the connection to the SMTP server is encrypted with TLS.</summary>
     public bool EnableSsl { get; set; } = true;
 
+    /// <summary>The sender address of the emails, such as <c>Prism-RAG &lt;no-reply@example.com&gt;</c>.</summary>
     public string? From { get; set; }
 
+    /// <summary>The login of the SMTP server, when it asks for one.</summary>
     public string? UserName { get; set; }
 
+    /// <summary>The password of the SMTP login; give it through the secret store or the environment, never in a file.</summary>
     public string? Password { get; set; }
 }
 
 /// <summary>The settings of the identity module, read from <c>PrismRag:Identity</c>.</summary>
 internal sealed class IdentityModuleOptions
 {
+    /// <summary>The configuration section these options are read from.</summary>
     public const string Section = "PrismRag:Identity";
 
+    /// <summary>Who may register at start-up; the runtime setting <c>identity.registration</c> overrides it.</summary>
     public RegistrationMode Registration { get; set; } = RegistrationMode.Closed;
 
+    /// <summary>How many failed sign-ins in a row lock an account.</summary>
     public int MaximumFailedSignIns { get; set; } = 5;
 
+    /// <summary>How long a locked account stays locked.</summary>
     public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>How long a session lasts without a request; each request extends it.</summary>
     public TimeSpan SessionSlidingExpiration { get; set; } = TimeSpan.FromHours(8);
 
+    /// <summary>The longest a session lasts, however active it is.</summary>
     public TimeSpan SessionAbsoluteExpiration { get; set; } = TimeSpan.FromDays(7);
 
+    /// <summary>How long a password reset link stays valid.</summary>
     public TimeSpan PasswordResetLifetime { get; set; } = TimeSpan.FromMinutes(60);
 
+    /// <summary>How long an email confirmation link stays valid.</summary>
     public TimeSpan EmailConfirmationLifetime { get; set; } = TimeSpan.FromHours(24);
 
+    /// <summary>How long an invitation to a workspace stays valid.</summary>
     public TimeSpan InvitationLifetime { get; set; } = TimeSpan.FromDays(7);
 
+    /// <summary>The fewest characters a password may have.</summary>
     public int MinimumPasswordLength { get; set; } = 12;
 
     /// <summary>The address of the web client, for the links in emails, such as <c>https://rag.example.com</c>.</summary>
@@ -87,6 +103,7 @@ internal sealed class IdentityModuleOptions
     /// <summary>A fixed bootstrap code instead of a generated one, for automated installs. Generated when empty.</summary>
     public string? BootstrapCode { get; set; }
 
+    /// <summary>How the module sends email.</summary>
     public SmtpOptions Smtp { get; } = new();
 
     /// <summary>The external identity providers (FR-ID-003), by id: <c>PrismRag:Identity:ExternalProviders:{id}</c>.</summary>

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
@@ -485,8 +486,10 @@ internal sealed class IndexerNodeFactory() : PipelineNodeFactory(PipelineNodeTyp
 
                 await lifecycle.SettleOverridesAsync(handoff.Document, handoff.Generation, rebuild, CancellationToken.None).ConfigureAwait(false);
             }
-            catch (Exception) when (!activated)
+            catch (Exception exception) when (!activated && !(exception is OperationCanceledException && provider.GetService<IHostApplicationLifetime>()?.ApplicationStopping.IsCancellationRequested == true))
             {
+                // A failure or a cancel gives the generation up. A host that stops does not: the workflow run goes on
+                // elsewhere from its checkpoint and indexes this generation again (found by the upgrade test of WP-9.12).
                 await switcher.AbandonAsync(index, document, handoff.Generation, CancellationToken.None).ConfigureAwait(false);
                 throw;
             }

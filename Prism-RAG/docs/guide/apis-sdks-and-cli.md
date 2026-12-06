@@ -140,7 +140,7 @@ A refused request gets `429` with `Retry-After`, or `413` for a body too large. 
 ### Other conventions
 
 - JSON is camelCase; enums are strings; timestamps are RFC 3339 in UTC; ids are time-ordered opaque strings.
-- The major version is in the path; additive changes do not raise it. Deprecated members will carry a `Deprecation` header.
+- The major version is in the path; additive changes do not raise it. A deprecated operation stays for at least 12 months: it answers with the `Deprecation` and `Sunset` headers and a `Link` to its successor, and is marked `deprecated` in the API description (WP-9.12; [the compatibility policy](../deploy/upgrade.md)).
 - Uploads (designed, WP-3.2): multipart for small files, a resumable chunked protocol for large ones.
 
 ## Client libraries

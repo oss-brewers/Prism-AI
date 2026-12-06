@@ -458,10 +458,14 @@ internal sealed class IngestionHarness : IAsyncDisposable
 
     /// <summary>Runs the job of a run as the worker would, on the attempt given.</summary>
     public Task<JobOutcome> HandleAsync(Guid run, int attempt = 1, int maximumAttempts = 3) =>
+        HandleAsync(run, TestContext.Current.CancellationToken, attempt, maximumAttempts);
+
+    /// <summary>Runs the job of a run as the worker would, until the token given is cancelled, as when the host stops.</summary>
+    public Task<JobOutcome> HandleAsync(Guid run, CancellationToken stopping, int attempt = 1, int maximumAttempts = 3) =>
         InAsync(services => services.GetRequiredService<IngestionJobHandler>().HandleAsync(
             new IngestionJob(Workspace, run),
             new JobContext(IngestionJob.Envelope(Workspace, run, IdFactory.System), attempt, maximumAttempts),
-            TestContext.Current.CancellationToken));
+            stopping));
 
     public Task<IngestionRun> RunAsync(Guid run) =>
         InAsync(services => services.GetRequiredService<Infrastructure.IngestionDbContext>().Runs.AsNoTracking().Include(candidate => candidate.Stages).SingleAsync(candidate => candidate.Id == run, TestContext.Current.CancellationToken));

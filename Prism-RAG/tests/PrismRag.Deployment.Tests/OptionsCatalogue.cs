@@ -10,7 +10,17 @@ namespace PrismRag.Deployment.Tests;
 /// a dictionary's key), and where in the code it is read.</summary>
 /// <param name="Key">The path, segments separated by colons, such as <c>PrismRag:Jobs:Queues:*:Concurrency</c>.</param>
 /// <param name="Source">The options type, plugin or class that reads it.</param>
-public sealed record CatalogueEntry(string Key, string Source);
+public sealed record CatalogueEntry(string Key, string Source)
+{
+    /// <summary>The options type the key is bound from, when a property sets it (WP-9.12): the type <see cref="Path"/> starts at.</summary>
+    public Type? Root { get; init; }
+
+    /// <summary>The properties from <see cref="Root"/> to the key's own; empty for a key that no property sets.</summary>
+    public IReadOnlyList<PropertyInfo> Path { get; init; } = [];
+
+    /// <summary>The constant that names the key whole, such as the one of <c>PrismRag:Host:Roles</c>; null for any other key.</summary>
+    public FieldInfo? Constant { get; init; }
+}
 
 /// <summary>
 /// The options catalogue (WP-9.7, NFR-PORT-005): every configuration key the hosts read, built from their assemblies, so
@@ -57,7 +67,14 @@ public sealed class OptionsCatalogue
     public static OptionsCatalogue Build(IEnumerable<Assembly> assemblies)
     {
         var entries = new Dictionary<string, CatalogueEntry>(StringComparer.OrdinalIgnoreCase);
-        void Add(string key, string source) => entries.TryAdd(key, new CatalogueEntry(key, source));
+        void Add(string key, string source, Type? root = null, IReadOnlyList<PropertyInfo>? path = null, FieldInfo? constant = null)
+        {
+            // A key both a constant names and a property sets is described by the property.
+            if (!entries.TryGetValue(key, out var known) || (known.Path.Count == 0 && path is { Count: > 0 }))
+            {
+                entries[key] = new CatalogueEntry(key, known?.Source ?? source) { Root = root, Path = path ?? [], Constant = constant };
+            }
+        }
 
         foreach (var entry in _readByName)
         {
@@ -79,12 +96,12 @@ public sealed class OptionsCatalogue
                     continue;
                 }
 
-                foreach (var key in Keys(options, depth: 0))
+                foreach (var (key, path) in Keys(options, depth: 0))
                 {
-                    Add($"PrismRag:Plugins:Catalogue:{manifest.Id}:{key}", manifest.Id);
+                    Add($"PrismRag:Plugins:Catalogue:{manifest.Id}:{key}", manifest.Id, options, path);
                     foreach (var port in manifest.Implements.Where(port => port.IsInfrastructure))
                     {
-                        Add($"PrismRag:Plugins:{port}:Options:{key}", manifest.Id);
+                        Add($"PrismRag:Plugins:{port}:Options:{key}", manifest.Id, options, path);
                     }
                 }
             }
@@ -98,14 +115,14 @@ public sealed class OptionsCatalogue
                     var isSection = _sectionFields.Contains(field.Name, StringComparer.Ordinal) && !(type.IsAbstract && type.IsSealed);
                     if (isSection && (value.StartsWith("PrismRag:", StringComparison.Ordinal) || type.Name.EndsWith("Options", StringComparison.Ordinal)))
                     {
-                        foreach (var key in Keys(type, depth: 0))
+                        foreach (var (key, path) in Keys(type, depth: 0))
                         {
-                            Add($"{value}:{key}", type.FullName!);
+                            Add($"{value}:{key}", type.FullName!, type, path);
                         }
                     }
                     else if (value.StartsWith("PrismRag:", StringComparison.Ordinal) && !value.Contains(' ', StringComparison.Ordinal))
                     {
-                        Add(value, type.FullName!);
+                        Add(value, type.FullName!, constant: field);
                     }
                 }
             }
@@ -137,9 +154,9 @@ public sealed class OptionsCatalogue
         pattern.Length == segments.Length
         && pattern.Zip(segments).All(pair => pair.First == "*" ? pair.Second.Length > 0 : string.Equals(pair.First, pair.Second, StringComparison.OrdinalIgnoreCase));
 
-    // The keys under a section bound to the type: a property of a simple type is a key; a list or a dictionary adds a
-    // segment for its index or key; any other type adds its own properties.
-    private static IEnumerable<string> Keys(Type type, int depth)
+    // The keys under a section bound to the type, each with the properties that lead to it: a property of a simple type is
+    // a key; a list or a dictionary adds a segment for its index or key; any other type adds its own properties.
+    private static IEnumerable<(string Key, PropertyInfo[] Path)> Keys(Type type, int depth)
     {
         if (depth > 6)
         {
@@ -154,7 +171,7 @@ public sealed class OptionsCatalogue
             {
                 if (property.CanWrite)
                 {
-                    yield return name;
+                    yield return (name, [property]);
                 }
 
                 continue;
@@ -165,13 +182,13 @@ public sealed class OptionsCatalogue
                 var inner = Nullable.GetUnderlyingType(element) ?? element;
                 if (IsSimple(inner))
                 {
-                    yield return $"{name}:*";
+                    yield return ($"{name}:*", [property]);
                 }
                 else
                 {
-                    foreach (var key in Keys(inner, depth + 1))
+                    foreach (var (key, path) in Keys(inner, depth + 1))
                     {
-                        yield return $"{name}:*:{key}";
+                        yield return ($"{name}:*:{key}", [property, .. path]);
                     }
                 }
 
@@ -180,20 +197,21 @@ public sealed class OptionsCatalogue
 
             if (propertyType.IsClass && propertyType != type && propertyType.Namespace?.StartsWith("PrismRag", StringComparison.Ordinal) == true)
             {
-                foreach (var key in Keys(propertyType, depth + 1))
+                foreach (var (key, path) in Keys(propertyType, depth + 1))
                 {
-                    yield return $"{name}:{key}";
+                    yield return ($"{name}:{key}", [property, .. path]);
                 }
             }
         }
     }
 
-    private static bool IsSimple(Type type) =>
+    /// <summary>Whether the configuration binder sets a value of the type from one string.</summary>
+    public static bool IsSimple(Type type) =>
         type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal) || type == typeof(TimeSpan)
         || type == typeof(Uri) || type == typeof(Guid) || type == typeof(DateTimeOffset) || type == typeof(DateTime) || type == typeof(Version);
 
-    // The type of a list's items or a dictionary's values; null for anything else.
-    private static Type? ElementType(Type type)
+    /// <summary>The type of a list's items or a dictionary's values; null for anything else.</summary>
+    public static Type? ElementType(Type type)
     {
         if (type.IsArray)
         {

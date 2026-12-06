@@ -150,8 +150,10 @@ internal sealed class IngestionEventMapper : IIntegrationEventMapper
 /// <summary>How often a running run's worker looks whether a cancel was asked for (FR-ING-004: within 10 seconds).</summary>
 internal sealed record CancellationOptions
 {
+    /// <summary>The configuration section these options are read from.</summary>
     public const string Section = "PrismRag:Ingestion:Cancellation";
 
+    /// <summary>How often a worker running an ingestion run looks whether a cancel was asked for.</summary>
     public TimeSpan CheckInterval { get; init; } = TimeSpan.FromSeconds(5);
 }
 

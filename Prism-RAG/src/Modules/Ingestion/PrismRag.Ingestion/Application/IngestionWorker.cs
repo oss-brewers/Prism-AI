@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.AI.Canvas;
@@ -203,8 +204,12 @@ internal sealed class IngestionJobHandler(
     IPipelineCatalog pipelines,
     IWorkflowRunService runs,
     CancellationRegistry cancellations,
-    TimeProvider clock) : IJobHandler<IngestionJob>
+    TimeProvider clock,
+    IHostApplicationLifetime? lifetime = null) : IJobHandler<IngestionJob>
 {
+    /// <summary>The longest a handler waits, once its host is stopping, for its worker to stop too.</summary>
+    internal static readonly TimeSpan ShutdownWindow = TimeSpan.FromSeconds(30);
+
     private readonly IdFactory _ids = new(clock);
     private RunEvent? _lastFailure;
 
@@ -255,6 +260,18 @@ internal sealed class IngestionJobHandler(
             var input = JsonSerializer.SerializeToElement(new { ingestionRun = run.Id, document = run.DocumentId, dataset = run.DatasetId, generation = run.TargetGeneration, configHash = run.ConfigHash, trigger = run.Trigger });
             var request = new RunRequest(run.WorkspaceId, workflow, input) { Run = workflowRun, Trigger = "ingestion" };
             outcome = await FollowAsync(run, workflowRun, runs.StartAsync(request, cancellationToken), totalStages, stages, cancellationToken).ConfigureAwait(false);
+        }
+
+        // The host is stopping, or the lease was lost (design 07, section 9): the workflow run came to rest at a
+        // checkpoint, not at its end. The run is left running, and the worker that takes the job next carries its
+        // workflow run on, as after a lost worker (found by the upgrade test of WP-9.12, which failed such a run). The
+        // workflow host may stop before the job worker does; the handler then waits for the worker's stop, so that the
+        // job goes back without using an attempt.
+        var stopping = lifetime?.ApplicationStopping.IsCancellationRequested == true;
+        if ((cancellationToken.IsCancellationRequested || stopping) && outcome?.Type != RunEventTypes.RunCompleted)
+        {
+            await Task.Delay(ShutdownWindow, clock, cancellationToken).ConfigureAwait(false);
+            return JobOutcome.Retry("The host stopped while the run was in progress; the next worker carries it on.");
         }
 
         return await SettleAsync(run, outcome, context, cancellationToken).ConfigureAwait(false);

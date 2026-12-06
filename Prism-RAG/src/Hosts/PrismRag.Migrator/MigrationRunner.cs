@@ -60,13 +60,23 @@ internal sealed record ModuleOutcome(string Module, IReadOnlyList<string> Pendin
 /// <summary>What a run did.</summary>
 /// <param name="Modules">One entry per module, in the order they were migrated.</param>
 /// <param name="Seeds">The seeds applied, in order.</param>
-/// <param name="RecordedVersion">The schema version recorded, or null when none was (a dry run, or a run with a target).</param>
-internal sealed record MigrationReport(IReadOnlyList<ModuleOutcome> Modules, IReadOnlyList<string> Seeds, SchemaVersion? RecordedVersion);
+/// <param name="RecordedVersion">The schema version recorded, or null when none was (a dry run, a run with a target, or a database a newer release migrated).</param>
+internal sealed record MigrationReport(IReadOnlyList<ModuleOutcome> Modules, IReadOnlyList<string> Seeds, SchemaVersion? RecordedVersion)
+{
+    /// <summary>
+    /// The newer minor version of this release's major version the database was at, which the run kept rather than
+    /// lower (WP-9.12); null when the database was at this release's version or older.
+    /// </summary>
+    public SchemaVersion? KeptVersion { get; init; }
+}
 
 /// <summary>
 /// Applies the migrations of every module in order, then the seeds, then records the schema version in
 /// <c>schema_info</c> and takes from the application role what it must not have (ADR-015; design document 02,
-/// section 10). Running it again when nothing is pending applies nothing.
+/// section 10). Running it again when nothing is pending applies nothing. A database a newer release migrated is never
+/// lowered (WP-9.12, FR-ADM-011): one at a newer major version is refused before anything is read or changed, and one at
+/// a newer minor version of this release's major version keeps its version, since it already holds every migration this
+/// release knows.
 /// </summary>
 internal sealed partial class MigrationRunner(
     string connectionString,
@@ -92,6 +102,15 @@ internal sealed partial class MigrationRunner(
             throw new ArgumentException($"'{scripted}' is the schema of a plugin. Its scripts are applied in order and cannot be moved to a chosen step.", nameof(options));
         }
 
+        var found = await new PostgresSchemaInfoReader(new PersistenceOptions { ConnectionString = connectionString })
+            .ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);
+        if (found is { } newer && newer.Major > RelationalSchema.Current.Major)
+        {
+            throw new SchemaVersionMismatchException(
+                $"The database schema is at {newer}, from a newer release; this migrator applies {RelationalSchema.Current} and changes nothing in a newer major version. Run the migrator of the release that migrated the database, or of a later one.");
+        }
+
+        var kept = found is { } recorded && recorded > RelationalSchema.Current ? recorded : (SchemaVersion?)null;
         var outcomes = new List<ModuleOutcome>();
         foreach (var target in _targets)
         {
@@ -154,6 +173,14 @@ internal sealed partial class MigrationRunner(
                 // A module moved to a chosen migration is not at the version this release expects.
                 LogNotRecorded(logger);
                 return new MigrationReport(outcomes, applied, RecordedVersion: null);
+            }
+
+            if (kept is { } newerMinor)
+            {
+                // A later release of this major version migrated the database: what this release knows is there, and
+                // recording this release's version would make the newer hosts refuse to start.
+                LogKept(logger, newerMinor, RelationalSchema.Current);
+                return new MigrationReport(outcomes, applied, RecordedVersion: null) { KeptVersion = newerMinor };
             }
 
             await RecordVersionAsync(connection, cancellationToken).ConfigureAwait(false);
@@ -313,6 +340,9 @@ internal sealed partial class MigrationRunner(
 
     [LoggerMessage(EventId = 5, Level = LogLevel.Warning, Message = "A module was moved to a chosen migration, so no schema version is recorded; hosts will refuse to start until the migrator runs without a target")]
     private static partial void LogNotRecorded(ILogger logger);
+
+    [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "The database schema is at {Found}, from a newer release of this major version; this release's {Current} is not recorded over it")]
+    private static partial void LogKept(ILogger logger, SchemaVersion found, SchemaVersion current);
 }
 
 /// <summary>The modules whose migrations, and the plugin schemas whose scripts, the migrator applies, in order.</summary>

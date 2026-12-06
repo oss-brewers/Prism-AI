@@ -188,7 +188,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ADM-004 | 6.10, 9.2 | `SandboxAdminTests`, `SandboxPageTests` |
 | FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `QuotaAdmissionTests`, `RetentionJobsTests` |
 | FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
-| FR-ADM-010, 011 | 9.12, 1.1, 9.7 | `RestoreDrillTests`, `UpgradeTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests`, `SchemaWaitTests`, `KubernetesAssetsTests` |
+| FR-ADM-010, 011 | 9.12, 1.1, 9.7 | `RestoreDrillTests`, `UpgradeTests`, `SchemaGuardTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests`, `SchemaWaitTests`, `KubernetesAssetsTests` |
 | FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `PseudoLocalizationTests`, `RtlLayoutTests` |
 | FR-EXT-001, 003 | 0.4, 0.7, 3.15, 5.13 | `FilterTests`, `SearchRequestTests`, `PublicApiTests`; conformance kits; `SearchIndexFallbackTests`, `QdrantSearchIndexWithoutOptionalCapabilitiesConformance` |
 | FR-EXT-002, 005, 007 | 0.4, 0.5 | `PluginManifestTests` (contract version rule); `PluginHostTests`, `DynamicPluginLoaderTests`, `PortResolverTests` |
@@ -257,16 +257,16 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PORT-001 | 0.1 | CI operating-system matrix |
 | NFR-PORT-002, 009 | 4.12 | `ComposeMinimalSmokeTests`, `StartupTimeTests` |
 | NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests`, `ProxyHeadersTests`, `R4LoadScenario` |
-| NFR-PORT-004, 005 | 9.7 | `KubernetesAssetsTests`, `ComposeFilesTests`, `KubernetesManifestTests`, `OptionsCatalogueTests` |
+| NFR-PORT-004, 005 | 9.7, 9.12 | `KubernetesAssetsTests`, `ComposeFilesTests`, `KubernetesManifestTests`, `OptionsCatalogueTests`, `OptionsDocumentationTests` |
 | NFR-PORT-006 | 9.6 | `S3BlobStoreConformance`, `AzureBlobStoreConformance`, `GcsBlobStoreConformance`, `S3BlobStoreTests`, `AzureBlobStoreTests`, `GcsBlobStoreTests`, `StorageMigrationTests`, `StorageCommandTests`, `RedisLeaseConformance`, `RedisCacheTests`, `QueryEmbeddingCacheTests`, `NatsJobQueueConformance`, `NatsEventBusConformance`, `RabbitMqJobQueueConformance`, `RabbitMqEventBusConformance`, `ServiceBusJobQueueConformance`, `ServiceBusEventBusConformance`, `NatsQueueTests`, `RabbitMqQueueTests`, `ServiceBusQueueTests`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
 | NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests`, `KubernetesManifestTests` |
 | NFR-UX-001…007 | 1.12, 4.10, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `ChatJourneyTests` (axe on the chat page in both themes), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
 | NFR-COMP-001 | 9.12 | `ApiDeprecationTests`, `openapi-check` |
 | NFR-COMP-002 | 6.3, 9.12 | `ImportExportTests`, `CanvasImportCompatibilityTests` |
-| NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `UpgradeTests` |
+| NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `CheckpointEnvelopeCompatibilityTests`, `UpgradeTests` |
 | NFR-COMP-004 | 9.11 | `BrowserMatrixTests` |
-| NFR-COMP-005 | 5.13 | `SearchMigrationTests`, `CollectionLifecycleTests` |
+| NFR-COMP-005 | 5.13, 9.12 | `SearchMigrationTests`, `CollectionLifecycleTests`, `UpgradeTests` |
 
 ## 3. Reference behaviour map
 

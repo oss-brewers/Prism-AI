@@ -67,7 +67,10 @@ try
         Console.WriteLine($"{module.Module}: {(module.Pending.Count == 0 && arguments.Options.DryRun ? "up to date" : state)}");
     }
 
-    Console.WriteLine(report.RecordedVersion is { } version ? $"Schema version {version} recorded." : "No schema version recorded.");
+    Console.WriteLine(
+        report.RecordedVersion is { } version ? $"Schema version {version} recorded."
+        : report.KeptVersion is { } kept ? $"The schema is at {kept}, from a newer release of this major version, which this release runs against; it is kept."
+        : "No schema version recorded.");
     return MigratorExitCodes.Success;
 }
 catch (Exception exception) when (exception is not OperationCanceledException)

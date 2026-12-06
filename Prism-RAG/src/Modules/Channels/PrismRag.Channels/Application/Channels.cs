@@ -604,6 +604,7 @@ internal sealed class ChannelRuntimeOptions
     /// <summary>The wait after the first failed connection; it doubles with each, to the maximum.</summary>
     public TimeSpan Backoff { get; set; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>The longest wait between two attempts to connect.</summary>
     public TimeSpan MaximumBackoff { get; set; } = TimeSpan.FromMinutes(5);
 }
 
