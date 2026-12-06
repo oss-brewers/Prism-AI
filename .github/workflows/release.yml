@@ -1,29 +1,111 @@
-# Runs for a version tag: the full check, then the packages and the container images.
-# The pack and images targets arrive with later work packages (WP-9.4 and WP-4.12). Until then this workflow
-# stops at the first of them with a message that names the work package, so no release can be cut by accident.
+# The release of a version (WP-9.12; design 10, section 9): on a tag v<version>, the full check, the release tier (the
+# upgrade test from the previous release and the restore drill), then the images for both architectures signed and
+# attested, the NuGet packages, the release notes from the changes, and the documentation site. Started by hand, it is a
+# dry run: everything is built and kept as the run's artifacts, and nothing is published, signed or pushed.
+#
+# Nothing here holds a key. Images are signed keyless with Sigstore through the workflow's OIDC token, and attested with
+# GitHub's artifact attestations; the packages go to nuget.org by trusted publishing (NuGet/login, OIDC); the registry is
+# GitHub's, with the workflow's own token. The repository variables it reads, by name: NUGET_USER (the nuget.org account
+# of the trusted-publishing policy) and RELEASE_ATTESTATIONS (the criteria the release manager attests, for release-check).
 name: release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to build as a dry run, without the leading v (nothing is published)'
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  PRISMRAG_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+  REGISTRY: ghcr.io/${{ github.repository_owner }}/prismrag
 
 jobs:
-  release:
-    name: release
+  check:
+    name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      actions: read
     defaults:
       run:
         shell: pwsh
         working-directory: Prism-RAG
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      - name: The version
+        # A tag names the version the source declares, so the assemblies, packages and images all carry it.
+        run: |
+          $version = $env:PRISMRAG_VERSION -replace '^v', ''
+          $declared = [regex]::Match((Get-Content -Raw Directory.Build.props), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $version -ne $declared) { throw "The tag names $version; Directory.Build.props declares $declared." }
+          "PRISMRAG_VERSION=$version" | Out-File -Append $env:GITHUB_ENV
+
+      - name: The last nightly run passed
+        # The nightly pipeline runs what ci-pr does not: the full conformance and end-to-end suites, chaos, browser
+        # journeys, evaluation, benchmarks and the mutation gate (product E0-2, E0-3, E3-3, E3-8).
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $last = gh run list --repo $env:GITHUB_REPOSITORY --workflow nightly.yml --branch master --status completed --limit 1 --json conclusion,url | ConvertFrom-Json
+          if (-not $last -or $last[0].conclusion -ne 'success') { throw "The last nightly run did not pass: $($last[0].url)" }
+
+      - name: Free disk space
+        shell: bash
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/julia* || true
+          docker system prune --all --force || true
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      - name: Layout assets
+        run: ./build.ps1 layout-assets
+
+      - name: ci-pr
+        run: ./build.ps1 ci-pr -Configuration Release
+
+      - name: release-check
+        env:
+          PRISMRAG_RELEASE_ATTESTATIONS: ${{ vars.RELEASE_ATTESTATIONS }}
+        run: ./build.ps1 release-check -Configuration Release
+
+  release-tier:
+    name: upgrade test and restore drill
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,11 +121,251 @@ jobs:
           cache: npm
           cache-dependency-path: Prism-RAG/package-lock.json
 
-      - name: ci-pr
-        run: ./build.ps1 ci-pr -Configuration Release
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
-      - name: pack
-        run: ./build.ps1 pack -Configuration Release
+      - name: The previous release
+        # The newest v* tag before this version; a first release rolls onto itself.
+        shell: bash
+        run: |
+          version="${PRISMRAG_VERSION#v}"
+          previous=$(git tag --list 'v*' --sort=-version:refname --merged HEAD | grep -vx "v${version}" | head -n 1 || true)
+          echo "PRISMRAG_VERSION=${version}" >> "$GITHUB_ENV"
+          echo "PRISMRAG_UPGRADE_FROM=${previous#v}" >> "$GITHUB_ENV"
+          echo "PRISMRAG_IMAGE_PREFIX=${REGISTRY}" >> "$GITHUB_ENV"
 
-      - name: images
+      - name: Restore and build
+        run: |
+          ./build.ps1 restore
+          ./build.ps1 build -Configuration Release
+
+      - name: Images
+        # The images of this version, also under the registry's name, beside which the previous release's are pulled.
+        run: |
+          ./build.ps1 images -Configuration Release
+          foreach ($image in 'api', 'migrator', 'worker', 'cli', 'sandbox-executor') {
+            docker image tag "prismrag/${image}:$env:PRISMRAG_VERSION" "$env:REGISTRY/${image}:$env:PRISMRAG_VERSION"
+          }
+
+      - name: test-release
+        run: ./build.ps1 test-release -Configuration Release
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-tier
+          path: Prism-RAG/artifacts/test/release/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  publish:
+    name: images, packages and release notes
+    needs: release-tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The version
+        run: '"PRISMRAG_VERSION=$($env:PRISMRAG_VERSION -replace ''^v'', '''')" | Out-File -Append $env:GITHUB_ENV'
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: Prism-RAG/.nvmrc
+          cache: npm
+          cache-dependency-path: Prism-RAG/package-lock.json
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Restore
+        run: ./build.ps1 restore
+
+      - name: Images for both architectures, with their bills of materials and scans
+        env:
+          PRISMRAG_IMAGE_PLATFORMS: linux-x64,linux-arm64
         run: ./build.ps1 images -Configuration Release
+
+      - name: Packages
+        run: |
+          dotnet build PrismRag.slnx --configuration Release --no-restore -warnaserror
+          ./build.ps1 pack -Configuration Release
+
+      - name: Release notes
+        run: ./build.ps1 release-notes
+
+      - name: Keep what was built
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.PRISMRAG_VERSION }}
+          path: |
+            Prism-RAG/artifacts/packages/*.nupkg
+            Prism-RAG/artifacts/images/sbom/
+            Prism-RAG/artifacts/images/scan/
+            Prism-RAG/artifacts/release/notes.md
+          retention-days: 90
+
+      # Everything below publishes, and runs for a tag only.
+      - uses: docker/login-action@v3
+        if: github.ref_type == 'tag'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: sigstore/cosign-installer@v3
+        if: github.ref_type == 'tag'
+
+      - name: Push the images under one multi-architecture tag, and sign them
+        id: push
+        if: github.ref_type == 'tag'
+        run: |
+          $digests = [ordered]@{}
+          foreach ($image in 'api', 'migrator', 'worker', 'cli', 'sandbox-executor') {
+            $target = "$env:REGISTRY/$image"
+            foreach ($arch in 'amd64', 'arm64') {
+              docker image tag "prismrag/${image}:$env:PRISMRAG_VERSION-$arch" "${target}:$env:PRISMRAG_VERSION-$arch"
+              docker image push "${target}:$env:PRISMRAG_VERSION-$arch"
+              if ($LASTEXITCODE -ne 0) { throw "Pushing ${target}:$env:PRISMRAG_VERSION-$arch failed." }
+            }
+            docker buildx imagetools create --tag "${target}:$env:PRISMRAG_VERSION" "${target}:$env:PRISMRAG_VERSION-amd64" "${target}:$env:PRISMRAG_VERSION-arm64"
+            if ($LASTEXITCODE -ne 0) { throw "The index of $target could not be made." }
+            $digest = (docker buildx imagetools inspect "${target}:$env:PRISMRAG_VERSION" --format '{{json .Manifest}}' | ConvertFrom-Json).digest
+            # Keyless: the certificate is issued for this workflow's OIDC identity, and the signature is logged in Rekor.
+            cosign sign --yes "${target}@$digest"
+            if ($LASTEXITCODE -ne 0) { throw "Signing $target failed." }
+            $digests[$image] = $digest
+          }
+          "digests=$($digests | ConvertTo-Json -Compress)" | Out-File -Append $env:GITHUB_OUTPUT
+
+      - name: Attest the provenance of the API image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/api
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests).api }}
+          push-to-registry: true
+
+      - name: Attest the bill of materials of the API image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-sbom@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/api
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests).api }}
+          sbom-path: Prism-RAG/artifacts/images/sbom/api-${{ env.PRISMRAG_VERSION }}-amd64.spdx.json
+          push-to-registry: true
+
+      - name: Attest the provenance of the worker image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/worker
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests).worker }}
+          push-to-registry: true
+
+      - name: Attest the provenance of the migrator image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/migrator
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests).migrator }}
+          push-to-registry: true
+
+      - name: Attest the provenance of the CLI image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/cli
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests).cli }}
+          push-to-registry: true
+
+      - name: Attest the provenance of the sandbox executor image
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.REGISTRY }}/sandbox-executor
+          subject-digest: ${{ fromJSON(steps.push.outputs.digests)['sandbox-executor'] }}
+          push-to-registry: true
+
+      - name: Attest the provenance of the packages
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Prism-RAG/artifacts/packages/*.nupkg
+
+      - name: Sign in to nuget.org by trusted publishing
+        id: nuget
+        if: github.ref_type == 'tag'
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push the packages
+        if: github.ref_type == 'tag'
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'artifacts/packages/*.nupkg' --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: The release, with its notes, packages and bills of materials
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = @(Get-ChildItem artifacts/packages/*.nupkg) + @(Get-ChildItem artifacts/images/sbom/*.spdx.json) | ForEach-Object FullName
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --title "Prism-RAG $env:PRISMRAG_VERSION" --notes-file artifacts/release/notes.md @assets
+          if ($LASTEXITCODE -ne 0) { throw 'The release could not be created.' }
+
+  docs:
+    name: documentation site
+    needs: release-tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: docs-build
+        env:
+          PRISMRAG_DOCS_SOURCE_URL: https://github.com/${{ github.repository }}/blob/${{ github.sha }}
+        run: |
+          $env:PRISMRAG_VERSION = $env:PRISMRAG_VERSION -replace '^v', ''
+          ./build.ps1 docs-build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Prism-RAG/artifacts/docs-site
+
+      - name: Publish the site
+        id: deploy
+        if: github.ref_type == 'tag'
+        uses: actions/deploy-pages@v4
