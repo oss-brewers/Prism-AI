@@ -3,8 +3,10 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin.Audit;
+using PrismRag.Client.Generated.Api.V1.Admin.DeletionCheck;
 using PrismRag.Client.Generated.Api.V1.Admin.Jobs;
 using PrismRag.Client.Generated.Api.V1.Admin.Plugins;
+using PrismRag.Client.Generated.Api.V1.Admin.Quotas;
 using PrismRag.Client.Generated.Api.V1.Admin.Sandbox;
 using PrismRag.Client.Generated.Api.V1.Admin.SandboxTest;
 using PrismRag.Client.Generated.Api.V1.Admin.Search;
@@ -30,6 +32,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Audit.AuditRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The deletionCheck property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.DeletionCheck.DeletionCheckRequestBuilder DeletionCheck
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.DeletionCheck.DeletionCheckRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The jobs property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Jobs.JobsRequestBuilder Jobs
         {
@@ -39,6 +46,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.Plugins.PluginsRequestBuilder Plugins
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Plugins.PluginsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The quotas property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Quotas.QuotasRequestBuilder Quotas
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Quotas.QuotasRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The sandbox property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Sandbox.SandboxRequestBuilder Sandbox

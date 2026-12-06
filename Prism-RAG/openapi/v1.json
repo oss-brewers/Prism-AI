@@ -38660,6 +38660,86 @@
         "additionalProperties": false,
         "description": "Files and folders to delete (FR-FILE-005, 006): a folder with everything in it, a file with its documents."
       },
+      "DeletionRemnant": {
+        "required": [
+          "store",
+          "location",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "store": {
+            "type": "string",
+            "description": "Where: \u0060database\u0060, \u0060index\u0060, \u0060blobs\u0060 or a module\u0027s own store."
+          },
+          "location": {
+            "type": "string",
+            "description": "What holds it: a table and column, a collection, a prefix."
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many items.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Derived data of a deleted thing that is still there."
+      },
+      "DeletionReportResponse": {
+        "required": [
+          "kind",
+          "id",
+          "workspace",
+          "complete",
+          "remnants",
+          "checked",
+          "checkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "\u0060document\u0060, \u0060dataset\u0060 or \u0060workspace\u0060."
+          },
+          "id": {
+            "type": "string",
+            "description": "What was checked."
+          },
+          "workspace": {
+            "type": "string",
+            "description": "Its workspace."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when nothing remains."
+          },
+          "remnants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionRemnant"
+            },
+            "description": "What remains."
+          },
+          "checked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The stores looked in."
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The report of a deletion check."
+      },
       "DependencyStatus": {
         "required": [
           "name",
@@ -44622,6 +44702,71 @@
           }
         },
         "additionalProperties": false
+      },
+      "QuotaResponse": {
+        "required": [
+          "kind",
+          "used",
+          "softLimit",
+          "hardLimit",
+          "periodStart",
+          "state",
+          "overridden"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind: \u0060storage\u0060, \u0060documents\u0060, \u0060pagesPerMonth\u0060, \u0060tokensPerMonth\u0060 or \u0060concurrentRuns\u0060."
+          },
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The current use: bytes, documents, pages, tokens or runs.",
+            "format": "int64"
+          },
+          "softLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Where a warning is given, if anywhere.",
+            "format": "int64"
+          },
+          "hardLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Where new work is refused, if anywhere.",
+            "format": "int64"
+          },
+          "periodStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The first day of the counted period, for a monthly quota.",
+            "format": "date"
+          },
+          "state": {
+            "type": "string",
+            "description": "\u0060ok\u0060, \u0060warning\u0060 (at or past the soft limit) or \u0060exceeded\u0060 (at or past the hard limit)."
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Whether the workspace has limits of its own, rather than the platform\u0027s defaults."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A quota as the workspace and the administration see it."
       },
       "RankedChunk": {
         "required": [

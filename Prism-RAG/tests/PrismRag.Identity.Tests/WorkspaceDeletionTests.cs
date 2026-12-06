@@ -43,6 +43,11 @@ public sealed class WorkspaceDeletionTests(PostgresFixture server) : IAsyncLifet
         var kept = await LifecycleApi.TeamAsync(owner, "Kept", (member, "editor"));
         var (doomedDataset, dimensions) = await SeedAsync(owner, member, doomed);
         var (keptDataset, _) = await SeedAsync(owner, member, kept);
+        // The usage meter saves a batch and then adds it to the quota counters (WP-9.3): a deletion between the two would
+        // leave a counter of the deleted workspace, and the other workspace's counters would grow after they were read. The
+        // seeding's usage is let settle first.
+        await UsageSettledAsync(doomed);
+        await UsageSettledAsync(kept);
         var keptRows = await _api.RowsWithAsync("workspace_id", kept.Value);
         var keptRecords = await _api.RecordsAsync(dimensions, kept, keptDataset);
         (await _api.RecordsAsync(dimensions, doomed, doomedDataset)).Should().BePositive();
@@ -103,6 +108,26 @@ public sealed class WorkspaceDeletionTests(PostgresFixture server) : IAsyncLifet
         (await owner.Browser.PostAsync("/api/v1/api-keys", new CreateApiKeyRequest("reader", ["datasets:read"]))).StatusCode.Should().Be(HttpStatusCode.Created);
         (await owner.Browser.PostAsync($"/api/v1/workspaces/{workspace}/invitations", new InviteMemberRequest($"pending-{IdFactory.System.NewGuid():N}@example.com"))).StatusCode.Should().Be(HttpStatusCode.Created);
         return (dataset, dimensions);
+    }
+
+    // Settled when two reads of the workspace's usage records and quota counters, longer apart than the meter's flush
+    // interval, agree.
+    private async Task UsageSettledAsync(WorkspaceId workspace)
+    {
+        const string Usage = "SELECT (SELECT count(*) FROM usage_events WHERE workspace_id = @p0) + (SELECT coalesce(sum(used), 0) FROM quota_usage WHERE workspace_id = @p0)";
+        var last = -1L;
+        await Eventually.BecomesTrueAsync(
+            async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3), Cancellation);
+                var now = await _api.ScalarAsync(Usage, workspace.Value);
+                var settled = now == last;
+                last = now;
+                return settled;
+            },
+            "the seeding's usage is written and counted",
+            TimeSpan.FromMinutes(1),
+            Cancellation);
     }
 
     private async Task<int> BlobsAsync(WorkspaceId workspace)

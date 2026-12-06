@@ -6422,6 +6422,38 @@ export interface components {
             /** @description The folders. */
             folderIds?: null | string[];
         };
+        /** @description Derived data of a deleted thing that is still there. */
+        DeletionRemnant: {
+            /** @description Where: `database`, `index`, `blobs` or a module's own store. */
+            store: string;
+            /** @description What holds it: a table and column, a collection, a prefix. */
+            location: string;
+            /**
+             * Format: int64
+             * @description How many items.
+             */
+            count: number | string;
+        };
+        /** @description The report of a deletion check. */
+        DeletionReportResponse: {
+            /** @description `document`, `dataset` or `workspace`. */
+            kind: string;
+            /** @description What was checked. */
+            id: string;
+            /** @description Its workspace. */
+            workspace: string;
+            /** @description True when nothing remains. */
+            complete: boolean;
+            /** @description What remains. */
+            remnants: components["schemas"]["DeletionRemnant"][];
+            /** @description The stores looked in. */
+            checked: string[];
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            checkedAt: string;
+        };
         DependencyStatus: {
             name: string;
             provider: null | string;
@@ -8780,6 +8812,35 @@ export interface components {
             /** Format: double */
             oldestReadySeconds: null | number | string;
             error: null | string;
+        };
+        /** @description A quota as the workspace and the administration see it. */
+        QuotaResponse: {
+            /** @description The kind: `storage`, `documents`, `pagesPerMonth`, `tokensPerMonth` or `concurrentRuns`. */
+            kind: string;
+            /**
+             * Format: int64
+             * @description The current use: bytes, documents, pages, tokens or runs.
+             */
+            used: number | string;
+            /**
+             * Format: int64
+             * @description Where a warning is given, if anywhere.
+             */
+            softLimit: null | number | string;
+            /**
+             * Format: int64
+             * @description Where new work is refused, if anywhere.
+             */
+            hardLimit: null | number | string;
+            /**
+             * Format: date
+             * @description The first day of the counted period, for a monthly quota.
+             */
+            periodStart: null | string;
+            /** @description `ok`, `warning` (at or past the soft limit) or `exceeded` (at or past the hard limit). */
+            state: string;
+            /** @description Whether the workspace has limits of its own, rather than the platform's defaults. */
+            overridden: boolean;
         };
         /** @description One result: a chunk with where it comes from and the parts of its relevance (FR-RET-016). */
         RankedChunk: {
