@@ -9,7 +9,6 @@ using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
-using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Infrastructure;
@@ -242,37 +241,23 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
     }
 
-    private static Task<IResult> GetDocumentByIdAsync(string documentId, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
-        InDocumentWorkspaceAsync(context, system, async dataset =>
-            (await dispatcher.QueryAsync(new GetDocumentQuery(dataset, Document(documentId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult());
+    private static Task<IResult> GetDocumentByIdAsync(string documentId, IDispatcher dispatcher, DocumentWorkspace workspace, HttpContext context) =>
+        workspace.RunAsync(context, async dataset =>
+            (await dispatcher.QueryAsync(new GetDocumentQuery(dataset, Document(documentId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult(),
+            context.RequestAborted);
 
-    private static Task<IResult> UpdateDocumentByIdAsync(string documentId, UpdateDocumentRequest request, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
-        InDocumentWorkspaceAsync(context, system, async dataset =>
-            (await dispatcher.SendAsync(new UpdateDocumentCommand(dataset, Document(documentId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult());
+    private static Task<IResult> UpdateDocumentByIdAsync(string documentId, UpdateDocumentRequest request, IDispatcher dispatcher, DocumentWorkspace workspace, HttpContext context) =>
+        workspace.RunAsync(context, async dataset =>
+            (await dispatcher.SendAsync(new UpdateDocumentCommand(dataset, Document(documentId), request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult(),
+            context.RequestAborted);
 
-    private static Task<IResult> DeleteDocumentByIdAsync(string documentId, IDispatcher dispatcher, SystemScope system, HttpContext context) =>
-        InDocumentWorkspaceAsync(context, system, async dataset =>
+    private static Task<IResult> DeleteDocumentByIdAsync(string documentId, IDispatcher dispatcher, DocumentWorkspace workspace, HttpContext context) =>
+        workspace.RunAsync(context, async dataset =>
         {
             var result = await dispatcher.SendAsync(new DocumentBatchCommand(dataset, new DocumentBatchRequest("delete", [Document(documentId)])), context.RequestAborted).ConfigureAwait(false);
             return result.Match(batch => batch.Affected == 1 ? Results.NoContent() : Documents.NotFound.ToProblem(), error => error.ToProblem());
-        });
-
-    // The work of a route of a document by its id runs in the document's own workspace, which the caller's request may
-    // not be in: the uploader's personal one, for an uploader who left. The permission filter has decided already.
-    private static async Task<IResult> InDocumentWorkspaceAsync(HttpContext context, SystemScope system, Func<DatasetId, Task<IResult>> work)
-    {
-        if (context.Items[DocumentRefResolver.DatasetItem] is not (WorkspaceId workspace, DatasetId dataset))
-        {
-            return Documents.NotFound.ToProblem();
-        }
-
-        UserId? user = UserId.TryParse(context.User.FindFirst(PrismRagClaimTypes.UserId)?.Value, out var caller) ? caller : null;
-        using (system.Begin("Acting on a document by its id in its own workspace (FR-ID-022)"))
-        using (WorkspaceScope.Begin(workspace, user))
-        {
-            return await work(dataset).ConfigureAwait(false);
-        }
-    }
+        },
+            context.RequestAborted);
 
     private static async Task<IResult> CreateUploadAsync(string datasetId, CreateUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.CreateAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))

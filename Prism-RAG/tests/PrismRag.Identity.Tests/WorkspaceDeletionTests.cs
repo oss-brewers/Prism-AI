@@ -57,7 +57,10 @@ public sealed class WorkspaceDeletionTests(PostgresFixture server) : IAsyncLifet
         (await _api.ScalarAsync("SELECT count(*) FROM workspaces WHERE id = @p0", doomed.Value)).Should().Be(0);
         (await _api.RecordsAsync(dimensions, doomed, doomedDataset)).Should().Be(0);
         (await BlobsAsync(doomed)).Should().Be(0);
-        (await _api.RowsWithAsync("workspace_id", kept.Value)).Should().Equal(keptRows, "another workspace keeps every row");
+        // The usage meter writes its records in the background, so the other workspace's usage may still grow; nothing of it goes.
+        var keptAfter = await _api.RowsWithAsync("workspace_id", kept.Value);
+        keptAfter.Where(table => table.Key != "usage_events").Should().Equal(keptRows.Where(table => table.Key != "usage_events"), "another workspace keeps every row");
+        keptAfter["usage_events"].Should().BeGreaterThanOrEqualTo(keptRows["usage_events"], "another workspace keeps its usage");
         (await _api.RecordsAsync(dimensions, kept, keptDataset)).Should().Be(keptRecords);
         (await BlobsAsync(kept)).Should().BePositive();
         (await _api.ScalarAsync(

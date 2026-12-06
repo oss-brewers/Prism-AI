@@ -316,6 +316,33 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
     public const string DatasetItem = "PrismRag.Knowledge.DocumentDataset";
 }
 
+/// <summary>
+/// Runs the work of a route of a document by its id in the document's own workspace, which the caller's request may not
+/// be in: the uploader's personal one, for an uploader who left (FR-ID-022). Only the workspace that
+/// <see cref="DocumentRefResolver"/> found, and the permission filter has already admitted, is entered; endpoints
+/// themselves never open the system scope (design document 02, section 7).
+/// </summary>
+internal sealed class DocumentWorkspace(SystemScope system)
+{
+    public async Task<IResult> RunAsync(HttpContext httpContext, Func<DatasetId, Task<IResult>> work, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(work);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (httpContext.Items[DocumentRefResolver.DatasetItem] is not (WorkspaceId workspace, DatasetId dataset))
+        {
+            return Application.Documents.NotFound.ToProblem();
+        }
+
+        UserId? user = UserId.TryParse(httpContext.User.FindFirst(PrismRagClaimTypes.UserId)?.Value, out var caller) ? caller : null;
+        using (system.Begin("Acting on a document by its id in its own workspace (FR-ID-022)"))
+        using (WorkspaceScope.Begin(workspace, user))
+        {
+            return await work(dataset).ConfigureAwait(false);
+        }
+    }
+}
+
 /// <summary>Turns the datasets' domain events into the integration events of the contracts.</summary>
 internal sealed class KnowledgeEventMapper : IIntegrationEventMapper
 {

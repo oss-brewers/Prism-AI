@@ -85,6 +85,7 @@ public static class KnowledgeModule
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddScoped<IResourceRefResolver, DocumentRefResolver>();
+        services.AddScoped<DocumentWorkspace>();
         services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, KnowledgeIndexEraser>();
         services.AddEndpointModule<KnowledgeEndpointModule>();
         services.AddEndpointModule<FileEndpointModule>();

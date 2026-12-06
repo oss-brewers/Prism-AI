@@ -1,15 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
 using PrismRag.Identity.Infrastructure;
+using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -67,15 +66,6 @@ internal static class AccountDeletion
     public static async Task<IReadOnlyList<string>> OwnedWorkspacesAsync(IdentityDbContext context, UserId user, CancellationToken cancellationToken) =>
         await context.Workspaces.Where(workspace => workspace.OwnerUserId == user && !workspace.IsPersonal && workspace.DeletedAt == null)
             .OrderBy(workspace => workspace.Name).Select(workspace => workspace.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
-
-    /// <summary>Appends a record to the audit log of a host that has one.</summary>
-    public static async Task AuditAsync(IServiceProvider services, AuditRecord record)
-    {
-        if (services.GetService<IAuditLog>() is { } log)
-        {
-            await log.AppendAsync(record, CancellationToken.None).ConfigureAwait(false);
-        }
-    }
 }
 
 /// <summary>The removal of a deleted account's personal data.</summary>
@@ -174,7 +164,7 @@ internal sealed class AccountDeletionJobHandler(IdentityDbContext context, IJobS
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"DELETE FROM outbox_messages WHERE type = {UserRegistered.EventType} AND dispatched_at IS NOT NULL AND payload ->> 'userId' = {user.Id.ToString()}",
             cancellationToken).ConfigureAwait(false);
-        await AccountDeletion.AuditAsync(services, new AuditRecord("account.deletion_completed", AuditRecord.Success, Actor: user.Id, TargetKind: "user", TargetId: user.Id.ToString())).ConfigureAwait(false);
+        await AuditTrail.AppendSuccessAsync(services, "account.deletion_completed", null, user.Id, "user", user.Id.ToString(), null, cancellationToken).ConfigureAwait(false);
         return JobOutcome.Completed;
     }
 }
@@ -254,19 +244,20 @@ internal sealed class WorkspaceDeletionJobHandler(
         await context.Invitations.Where(invitation => invitation.WorkspaceId == payload.Workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await context.Memberships.Where(member => member.WorkspaceId == payload.Workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await context.Workspaces.Where(candidate => candidate.Id == payload.Workspace).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await AccountDeletion.AuditAsync(services, new AuditRecord(
+        await AuditTrail.AppendSuccessAsync(
+            services,
             "workspace.deletion_completed",
-            AuditRecord.Success,
             payload.Workspace,
             payload.RequestedBy,
             "workspace",
             payload.Workspace.ToString(),
-            Details: new Dictionary<string, string>(StringComparer.Ordinal)
+            new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["rows"] = removedRows.Values.Sum().ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["blobs"] = removedBlobs.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["erasers"] = string.Join(",", erasers.Select(eraser => eraser.Name)),
-            })).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
         return JobOutcome.Completed;
     }
 }

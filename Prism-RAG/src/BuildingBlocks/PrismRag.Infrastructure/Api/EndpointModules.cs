@@ -196,6 +196,33 @@ public sealed class AuditEndpointFilter : IEndpointFilter
     }
 }
 
+/// <summary>
+/// Writes an audit record from work that answers no request, such as a job, for a module the audit log's own module
+/// depends on and which therefore cannot use its contracts (modules have no cycles). A host without the audit log
+/// writes nothing.
+/// </summary>
+public static class AuditTrail
+{
+    /// <summary>Appends a successful action to the audit log of a host that has one.</summary>
+    public static async Task AppendSuccessAsync(
+        IServiceProvider services,
+        string action,
+        WorkspaceId? workspace,
+        UserId? actor,
+        string targetKind,
+        string targetId,
+        IReadOnlyDictionary<string, string>? details,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(action);
+        if (services.GetService<IAuditLog>() is { } log)
+        {
+            await log.AppendAsync(new AuditRecord(action, AuditRecord.Success, workspace, actor, targetKind, targetId, Details: details), cancellationToken).ConfigureAwait(false);
+        }
+    }
+}
+
 /// <summary>Declares a platform-administration route, and an audited one.</summary>
 public static class PlatformEndpointExtensions
 {
