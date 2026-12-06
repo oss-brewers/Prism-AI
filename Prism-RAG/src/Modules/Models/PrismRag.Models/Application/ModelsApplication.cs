@@ -370,7 +370,7 @@ internal sealed class GetDefaultModelsHandler(ModelsDbContext context) : IQueryH
     }
 }
 
-internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, TimeProvider timeProvider) : ICommandHandler<SetDefaultModelCommand, DefaultModelResponse>
+internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IModelResolver resolver, TimeProvider timeProvider) : ICommandHandler<SetDefaultModelCommand, DefaultModelResponse>
 {
     public async Task<Result<DefaultModelResponse>> HandleAsync(SetDefaultModelCommand command, CancellationToken cancellationToken)
     {
@@ -384,20 +384,9 @@ internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCa
             return new ValidationError([new("model", "Write the model as model@instance@provider, such as gpt-4o@main@openai.")], ModelsErrorCodes.ReferenceInvalid);
         }
 
-        var instance = await context.ProviderInstances.Include(candidate => candidate.Models)
-            .FirstOrDefaultAsync(candidate => candidate.WorkspaceId == command.Workspace && candidate.ProviderId == reference.Provider && candidate.Name == reference.Instance, cancellationToken).ConfigureAwait(false);
-        if (instance is null || catalogue.Find(instance.ProviderId) is not { } plugin)
-        {
-            return Error.NotFound(ModelsErrorCodes.InstanceNotFound, $"The workspace has no instance of {reference.Provider} named {reference.Instance}.");
-        }
-
-        var models = await discovery.ModelsOfAsync(instance, plugin, refresh: false, cancellationToken).ConfigureAwait(false);
-        if (models.IsFailure)
-        {
-            return models.Error;
-        }
-
-        var allowed = DefaultCapabilities.CanBeDefault(command.Capability, models.Value.FirstOrDefault(model => model.Descriptor.Name == reference.Model));
+        var allowed = reference.IsGroup
+            ? await GroupCanBeDefaultAsync(command.Capability, reference, cancellationToken).ConfigureAwait(false)
+            : await ModelCanBeDefaultAsync(command, reference, cancellationToken).ConfigureAwait(false);
         if (allowed.IsFailure)
         {
             return allowed.Error;
@@ -416,6 +405,38 @@ internal sealed class SetDefaultModelHandler(ModelsDbContext context, ProviderCa
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new DefaultModelResponse(command.Capability, reference.ToString());
+    }
+
+    private async Task<Result> ModelCanBeDefaultAsync(SetDefaultModelCommand command, ModelRef reference, CancellationToken cancellationToken)
+    {
+        var instance = await context.ProviderInstances.Include(candidate => candidate.Models)
+            .FirstOrDefaultAsync(candidate => candidate.WorkspaceId == command.Workspace && candidate.ProviderId == reference.Provider && candidate.Name == reference.Instance, cancellationToken).ConfigureAwait(false);
+        if (instance is null || catalogue.Find(instance.ProviderId) is not { } plugin)
+        {
+            return Error.NotFound(ModelsErrorCodes.InstanceNotFound, $"The workspace has no instance of {reference.Provider} named {reference.Instance}.");
+        }
+
+        var models = await discovery.ModelsOfAsync(instance, plugin, refresh: false, cancellationToken).ConfigureAwait(false);
+        return models.IsFailure ? models.Error : DefaultCapabilities.CanBeDefault(command.Capability, models.Value.FirstOrDefault(model => model.Descriptor.Name == reference.Model));
+    }
+
+    // A group answers chats, so it may be the default chat or vision model when its members can do what is needed.
+    private async Task<Result> GroupCanBeDefaultAsync(string capability, ModelRef reference, CancellationToken cancellationToken)
+    {
+        if (capability is not ("chat" or "vision"))
+        {
+            return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"A model group answers chats, so it cannot be the default {capability} model.");
+        }
+
+        try
+        {
+            var group = await resolver.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
+            return DefaultCapabilities.CanBeDefault(capability, new EffectiveModel(group, Enabled: true, ModelSource.Manual, Stale: false));
+        }
+        catch (ModelResolutionException failure)
+        {
+            return failure.Error;
+        }
     }
 }
 
@@ -455,7 +476,7 @@ internal sealed class ModelDirectory(IDispatcher dispatcher, IWorkspaceContext w
 }
 
 /// <summary>The enabled models of every instance of the workspace that can do what is asked, for the features' selectors.</summary>
-internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery) : IQueryHandler<ListUsableModelsQuery, IReadOnlyList<UsableModelResponse>>
+internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderCatalogue catalogue, ModelDiscovery discovery, IModelResolver resolver) : IQueryHandler<ListUsableModelsQuery, IReadOnlyList<UsableModelResponse>>
 {
     public async Task<Result<IReadOnlyList<UsableModelResponse>>> HandleAsync(ListUsableModelsQuery query, CancellationToken cancellationToken)
     {
@@ -496,6 +517,30 @@ internal sealed class ListUsableModelsHandler(ModelsDbContext context, ProviderC
                         model.Descriptor.Capabilities.ToNames(),
                         model.Descriptor.ContextWindow,
                         model.Descriptor.EmbeddingDimensions));
+                }
+            }
+        }
+
+        // The workspace's model groups answer chats: they are offered wherever a chat model is chosen (FR-MOD-013).
+        if ((required & ~(ModelCapabilities.Chat | ModelCapabilities.Vision | ModelCapabilities.Streaming | ModelCapabilities.Tools | ModelCapabilities.StructuredOutput | ModelCapabilities.Reasoning)) == ModelCapabilities.None)
+        {
+            var groups = await context.ModelGroups.AsNoTracking().Where(group => group.WorkspaceId == query.Workspace).ToListAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var group in groups.OrderBy(group => group.Name, StringComparer.Ordinal))
+            {
+                ModelDescriptor described;
+                try
+                {
+                    described = await resolver.DescribeAsync(group.Reference, cancellationToken).ConfigureAwait(false);
+                }
+                catch (ModelResolutionException)
+                {
+                    // A group none of whose members can be used offers nothing for now.
+                    continue;
+                }
+
+                if (described.Capabilities.Supports(required))
+                {
+                    usable.Add(new UsableModelResponse(group.Reference.ToString(), group.Name, group.Id, ModelRef.GroupInstance, ModelRef.GroupProvider, described.Capabilities.ToNames(), described.ContextWindow, null));
                 }
             }
         }

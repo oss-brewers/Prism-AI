@@ -215,6 +215,13 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
 
+# RS0030, CA2000: a model plugin on a vendor's SDK makes its own HTTP client only when the host gives it no factory, as
+# in its own tests; with one, the client comes from IProviderHttpClientFactory with the instance's resilience pipeline
+# and address guard. The client owns its handler and HTTP client, and each decorator the client beneath it.
+[{src/Plugins/Models/ProviderShared.cs,src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/**.cs,src/Plugins/Models/PrismRag.Plugins.Models.Google/**.cs,src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/**.cs,src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/**.cs}]
+dotnet_diagnostic.RS0030.severity = none
+dotnet_diagnostic.CA2000.severity = none
+
 # CA2000: a channel's long-lived connection owns the WebSocket lease it is given, and the lease its handler; the analyser does not follow the lease into the connection that disposes it.
 [{src/Plugins/Channels/PrismRag.Plugins.Channels/ChannelSupport.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Slack.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Discord.cs}]
 dotnet_diagnostic.CA2000.severity = none

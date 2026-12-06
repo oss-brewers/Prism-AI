@@ -13,8 +13,9 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Models.Endpoints;
 
 /// <summary>
-/// The Models module's routes (FR-MOD-001…010): the provider catalogue, the workspace's provider instances with their
-/// connection checks and models, its default models, and the models a feature may choose. Owners and admins manage;
+/// The Models module's routes (FR-MOD-001…018): the provider catalogue, the workspace's provider instances with their
+/// connection checks, models and balances, its default models, its model groups, the models a feature may choose, and
+/// the playground. Owners and admins manage;
 /// every member reads the catalogue, the defaults and the usable models. The workspace is the one the request acts in.
 /// </summary>
 internal sealed class ModelsEndpointModule : IEndpointModule
@@ -59,6 +60,27 @@ internal sealed class ModelsEndpointModule : IEndpointModule
         models.MapPost("/chat", ChatAsync).WithName("PlaygroundChat").Produces<PlaygroundChatEvent>(StatusCodes.Status200OK, "text/event-stream")
             .RequirePermission(Permission.ManageIntegrations);
         models.MapPost("/embed", EmbedAsync).WithName("PlaygroundEmbed").Produces<PlaygroundEmbedResponse>().RequirePermission(Permission.ManageIntegrations);
+        models.MapPost("/rerank", RerankAsync).WithName("PlaygroundRerank").Produces<PlaygroundRerankResponse>().RequirePermission(Permission.ManageIntegrations);
+
+        // What is left on an instance's account, where its provider says (FR-MOD-015).
+        instances.MapGet("/{instanceId:guid}/balance", BalanceAsync).WithName("GetProviderInstanceBalance").Produces<AccountBalanceResponse>().RequirePermission(Permission.ManageIntegrations);
+
+        // The workspace's model groups (FR-MOD-013): every member reads them, as a feature may name one; owners and admins manage them.
+        var groups = endpoints.MapApiGroup("model-groups", "Models").Protected();
+        groups.MapGet("/", ListGroupsAsync).WithName("ListModelGroups").Produces<IReadOnlyList<ModelGroupResponse>>().RequirePermission(Permission.Read);
+        groups.MapPost("/", CreateGroupAsync).WithName("CreateModelGroup").Produces<ModelGroupResponse>(StatusCodes.Status201Created)
+            .RequirePermission(Permission.ManageIntegrations).Audited("model_group.create", "model_group");
+        groups.MapGet("/{groupId:guid}", GetGroupAsync).WithName("GetModelGroup").Produces<ModelGroupResponse>().RequirePermission(Permission.Read);
+        groups.MapPatch("/{groupId:guid}", UpdateGroupAsync).WithName("UpdateModelGroup").Produces<ModelGroupResponse>()
+            .RequirePermission(Permission.ManageIntegrations).Audited("model_group.update", "model_group", "groupId");
+        groups.MapDelete("/{groupId:guid}", DeleteGroupAsync).WithName("DeleteModelGroup").Produces(StatusCodes.Status204NoContent)
+            .RequirePermission(Permission.ManageIntegrations).Audited("model_group.delete", "model_group", "groupId");
+        groups.MapPost("/{groupId:guid}/members", AddMemberAsync).WithName("AddModelGroupMember").Produces<ModelGroupResponse>()
+            .RequirePermission(Permission.ManageIntegrations).Audited("model_group.member_add", "model_group", "groupId");
+
+        // A member's reference may hold slashes, so the rest of the path is the reference.
+        groups.MapDelete("/{groupId:guid}/members/{**model}", RemoveMemberAsync).WithName("RemoveModelGroupMember").Produces<ModelGroupResponse>()
+            .RequirePermission(Permission.ManageIntegrations).Audited("model_group.member_remove", "model_group", "groupId");
 
         // The workspace's model use (FR-MOD-014), for owners and admins: by day, feature, model and user, or as CSV.
         var usage = endpoints.MapApiGroup("workspaces/{workspaceId}/usage", "Models").Protected();
@@ -90,6 +112,36 @@ internal sealed class ModelsEndpointModule : IEndpointModule
 
     private static Task<IResult> EmbedAsync(PlaygroundEmbedRequest request, ModelPlayground playground, HttpContext context) =>
         playground.EmbedAsync(request, context.RequestAborted);
+
+    private static Task<IResult> RerankAsync(PlaygroundRerankRequest request, ModelPlayground playground, HttpContext context) =>
+        playground.RerankAsync(request, context.RequestAborted);
+
+    private static async Task<IResult> BalanceAsync(Guid instanceId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new AccountBalanceQuery(Workspace(workspace), instanceId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ListGroupsAsync(IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new ListModelGroupsQuery(Workspace(workspace)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> GetGroupAsync(Guid groupId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.QueryAsync(new GetModelGroupQuery(Workspace(workspace), groupId), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> CreateGroupAsync(CreateModelGroupRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new CreateModelGroupCommand(Workspace(workspace), request), context.RequestAborted).ConfigureAwait(false);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Created(new Uri($"/api/v1/model-groups/{result.Value.Id}", UriKind.Relative), result.Value);
+    }
+
+    private static async Task<IResult> UpdateGroupAsync(Guid groupId, UpdateModelGroupRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new UpdateModelGroupCommand(Workspace(workspace), groupId, request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> DeleteGroupAsync(Guid groupId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        NoContent(await dispatcher.SendAsync(new DeleteModelGroupCommand(Workspace(workspace), groupId), context.RequestAborted).ConfigureAwait(false));
+
+    private static async Task<IResult> AddMemberAsync(Guid groupId, AddModelGroupMemberRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new AddModelGroupMemberCommand(Workspace(workspace), groupId, request), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> RemoveMemberAsync(Guid groupId, string model, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+        (await dispatcher.SendAsync(new RemoveModelGroupMemberCommand(Workspace(workspace), groupId, Uri.UnescapeDataString(model)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     // The permission filter has resolved the workspace the request acts in before a handler runs.
     private static WorkspaceId Workspace(IWorkspaceContext workspace) =>

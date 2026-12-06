@@ -1313,6 +1313,7 @@ PrismRag.Abstractions.Operations.UsageKind.WebSearch = 6 -> PrismRag.Abstraction
 PrismRag.Abstractions.Operations.UsageOutcome
 PrismRag.Abstractions.Operations.UsageOutcome.Cancelled = 2 -> PrismRag.Abstractions.Operations.UsageOutcome
 PrismRag.Abstractions.Operations.UsageOutcome.Failed = 1 -> PrismRag.Abstractions.Operations.UsageOutcome
+PrismRag.Abstractions.Operations.UsageOutcome.FailedOver = 3 -> PrismRag.Abstractions.Operations.UsageOutcome
 PrismRag.Abstractions.Operations.UsageOutcome.Succeeded = 0 -> PrismRag.Abstractions.Operations.UsageOutcome
 PrismRag.Abstractions.Operations.UsageRecord
 PrismRag.Abstractions.Operations.UsageRecord.<Clone>$() -> PrismRag.Abstractions.Operations.UsageRecord!

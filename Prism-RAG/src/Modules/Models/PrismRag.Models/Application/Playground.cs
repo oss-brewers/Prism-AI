@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
@@ -21,6 +22,9 @@ internal sealed class ModelPlayground(IModelResolver resolver, TimeProvider time
 
     /// <summary>The most texts one embedding request may hold.</summary>
     public const int MaxInputs = 16;
+
+    /// <summary>The most documents one rerank request may hold.</summary>
+    public const int MaxDocuments = 50;
 
     private static readonly ModelUse _use = new(Feature);
 
@@ -118,6 +122,55 @@ internal sealed class ModelPlayground(IModelResolver resolver, TimeProvider time
             var vectors = embeddings.Select(embedding => (IReadOnlyList<float>)embedding.Vector.ToArray()).ToList();
             var usage = new PlaygroundUsage(embeddings.Usage?.InputTokenCount ?? 0, 0, timeProvider.GetElapsedTime(started).TotalMilliseconds);
             return TypedResults.Ok(new PlaygroundEmbedResponse(reference.ToString(), vectors.Count > 0 ? vectors[0].Count : 0, vectors, usage));
+        }
+        catch (ModelResolutionException failure)
+        {
+            return failure.Error.ToProblem();
+        }
+        catch (PortException failure)
+        {
+            return ModelErrors.From(failure).ToProblem();
+        }
+    }
+
+    /// <summary>Ranks the documents against the query and answers them best first, with the time the call took.</summary>
+    public async Task<IResult> RerankAsync(PlaygroundRerankRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var failures = new List<KeyValuePair<string, string>>();
+        var parsed = ModelRef.TryParse(request.Model, out var reference);
+        if (!parsed)
+        {
+            failures.Add(new("model", "Write the model as model@instance@provider, such as rerank-v3@main@rerank-http."));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Query))
+        {
+            failures.Add(new("query", "Write a query."));
+        }
+
+        if (request.Documents is not { Count: > 0 and <= MaxDocuments } documents || documents.Any(string.IsNullOrWhiteSpace))
+        {
+            failures.Add(new("documents", $"Give one to {MaxDocuments} documents, none of them empty."));
+        }
+
+        if (request.TopN is <= 0)
+        {
+            failures.Add(new("topN", "Ask for at least one document."));
+        }
+
+        if (failures.Count > 0)
+        {
+            return new ValidationError(failures, parsed ? ValidationError.DefaultCode : ModelsErrorCodes.ReferenceInvalid).ToProblem();
+        }
+
+        var started = timeProvider.GetTimestamp();
+        try
+        {
+            var reranker = await resolver.GetRerankerAsync(reference, _use, cancellationToken).ConfigureAwait(false);
+            var scores = await reranker.RerankAsync(request.Query, request.Documents, new RerankOptions { TopN = request.TopN }, cancellationToken).ConfigureAwait(false);
+            var results = scores.OrderByDescending(score => score.Score).Select(score => new PlaygroundRerankScore(score.Index, request.Documents[score.Index], score.Score)).ToList();
+            return TypedResults.Ok(new PlaygroundRerankResponse(reference.ToString(), results, new PlaygroundUsage(0, 0, timeProvider.GetElapsedTime(started).TotalMilliseconds)));
         }
         catch (ModelResolutionException failure)
         {

@@ -12,9 +12,10 @@ namespace PrismRag.Testing.Models;
 /// (<c>presets</c>), one whose listing fails (<c>failing</c>), one that never answers (<c>hang</c>), one whose chat echoes every prompt (<c>echo</c>), or one whose chat
 /// fails every call (<c>down</c>). A refused key
 /// is quoted back in the message, as careless providers do, so that a test can prove the platform masks it. Its
-/// <c>requestsPerMinute</c> and <c>tokensPerMinute</c> settings give an instance rate limits.
+/// <c>requestsPerMinute</c> and <c>tokensPerMinute</c> settings give an instance rate limits, and its <c>balance</c>
+/// setting the account balance it reports (FR-MOD-015).
 /// </summary>
-public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProviderPlugin, IModelPresets, IChatModelFactory, IEmbeddingModelFactory
+public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProviderPlugin, IModelPresets, IChatModelFactory, IEmbeddingModelFactory, IAccountBalanceProvider
 {
     /// <summary>The provider's id.</summary>
     public const string ProviderId = "scripted";
@@ -46,6 +47,7 @@ public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProvider
                 "organisation": { "type": "string", "title": "Organisation" },
                 "retries": { "type": "integer", "title": "Retries" },
                 "mode": { "type": "string", "title": "Mode", "enum": ["listing", "presets", "failing", "hang", "echo", "down"] },
+                "balance": { "type": "number", "title": "Balance" },
                 "requestsPerMinute": { "type": "integer", "title": "Requests a minute" },
                 "tokensPerMinute": { "type": "integer", "title": "Tokens a minute" }
               }
@@ -114,6 +116,15 @@ public sealed class ScriptedModelProvider(ISecretStore secrets) : IModelProvider
     {
         ArgumentNullException.ThrowIfNull(model);
         return new HashEmbeddingGenerator(model.EmbeddingDimensions ?? HashEmbeddingGenerator.DefaultDimensions);
+    }
+
+    /// <summary>The balance the instance's <c>balance</c> setting holds, in dollars; none when it holds none.</summary>
+    public Task<AccountBalance?> GetBalanceAsync(ProviderInstance instance, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(instance);
+        return Task.FromResult(instance.Settings.TryGetValue("balance", out var text) && decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount)
+            ? new AccountBalance(amount, "USD")
+            : null);
     }
 
     private static string Mode(ProviderInstance instance) => instance.Settings.TryGetValue("mode", out var mode) ? mode : "listing";

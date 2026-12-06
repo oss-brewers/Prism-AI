@@ -180,9 +180,10 @@ internal static class UsageRecords
 /// The outermost decorator of a chat call: records one usage record per call, with the tokens the provider reports
 /// (summed over the updates of a stream), how long it took and how it ended, tagged with the workspace, the user, the
 /// feature and the resource. It never makes the call wait for the record. Disposing it leaves the pipeline beneath
-/// open: what it wraps is a selector whose disposal does nothing, as the client cache owns the pipelines.
+/// open: what it wraps is a selector whose disposal does nothing, as the client cache owns the pipelines. A member of a
+/// model group that another follows records a failure its group fails over on as <see cref="UsageOutcome.FailedOver"/>.
 /// </summary>
-internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContext context, UsageChannel channel, TimeProvider timeProvider) : DelegatingChatClient(inner)
+internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContext context, UsageChannel channel, TimeProvider timeProvider, bool failsOver = false) : DelegatingChatClient(inner)
 {
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -195,7 +196,7 @@ internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContex
         }
         catch (Exception exception)
         {
-            Record(null, started, UsageRecords.OutcomeOf(exception, cancellationToken));
+            Record(null, started, Outcome(exception, begun: false, cancellationToken));
             throw;
         }
     }
@@ -205,6 +206,7 @@ internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContex
         var started = timeProvider.GetTimestamp();
         UsageDetails? usage = null;
         var outcome = UsageOutcome.Failed;
+        var begun = false;
         var enumerator = base.GetStreamingResponseAsync(messages, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
         try
         {
@@ -223,7 +225,7 @@ internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContex
                 }
                 catch (Exception exception)
                 {
-                    outcome = UsageRecords.OutcomeOf(exception, cancellationToken);
+                    outcome = Outcome(exception, begun, cancellationToken);
                     throw;
                 }
 
@@ -233,6 +235,7 @@ internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContex
                     usage.Add(content.Details);
                 }
 
+                begun = true;
                 yield return update;
             }
         }
@@ -247,6 +250,9 @@ internal sealed class UsageMeteringChatClient(IChatClient inner, ModelCallContex
 
     private void Record(UsageDetails? usage, long started, UsageOutcome outcome) =>
         channel.Write(UsageRecords.Of(context, UsageKind.Chat, outcome == UsageOutcome.Succeeded ? usage : null, timeProvider.GetElapsedTime(started), outcome, timeProvider.GetUtcNow()));
+
+    private UsageOutcome Outcome(Exception exception, bool begun, CancellationToken cancellationToken) =>
+        failsOver && !begun && ModelGroupFailoverChatClient.FailsOver(exception, cancellationToken) ? UsageOutcome.FailedOver : UsageRecords.OutcomeOf(exception, cancellationToken);
 }
 
 /// <summary>The outermost decorator of an embedding call: one usage record per call, as for chat.</summary>

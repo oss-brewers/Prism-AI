@@ -564,3 +564,145 @@ static PrismRag.Models.Contracts.SpeechSynthesisRequest.operator !=(PrismRag.Mod
 static PrismRag.Models.Contracts.SpeechSynthesisRequest.operator ==(PrismRag.Models.Contracts.SpeechSynthesisRequest? left, PrismRag.Models.Contracts.SpeechSynthesisRequest? right) -> bool
 static PrismRag.Models.Contracts.TranscriptionResponse.operator !=(PrismRag.Models.Contracts.TranscriptionResponse? left, PrismRag.Models.Contracts.TranscriptionResponse? right) -> bool
 static PrismRag.Models.Contracts.TranscriptionResponse.operator ==(PrismRag.Models.Contracts.TranscriptionResponse? left, PrismRag.Models.Contracts.TranscriptionResponse? right) -> bool
+PrismRag.Models.Contracts.AccountBalanceResponse
+PrismRag.Models.Contracts.AccountBalanceResponse.<Clone>$() -> PrismRag.Models.Contracts.AccountBalanceResponse!
+PrismRag.Models.Contracts.AccountBalanceResponse.AccountBalanceResponse(bool Supported, decimal? Amount = null, string? Currency = null) -> void
+PrismRag.Models.Contracts.AccountBalanceResponse.Amount.get -> decimal?
+PrismRag.Models.Contracts.AccountBalanceResponse.Amount.init -> void
+PrismRag.Models.Contracts.AccountBalanceResponse.Currency.get -> string?
+PrismRag.Models.Contracts.AccountBalanceResponse.Currency.init -> void
+PrismRag.Models.Contracts.AccountBalanceResponse.Deconstruct(out bool Supported, out decimal? Amount, out string? Currency) -> void
+PrismRag.Models.Contracts.AccountBalanceResponse.Equals(PrismRag.Models.Contracts.AccountBalanceResponse? other) -> bool
+PrismRag.Models.Contracts.AccountBalanceResponse.Supported.get -> bool
+PrismRag.Models.Contracts.AccountBalanceResponse.Supported.init -> void
+PrismRag.Models.Contracts.AddModelGroupMemberRequest
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.<Clone>$() -> PrismRag.Models.Contracts.AddModelGroupMemberRequest!
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.AddModelGroupMemberRequest(string! Model, int? Position = null) -> void
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Deconstruct(out string! Model, out int? Position) -> void
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Equals(PrismRag.Models.Contracts.AddModelGroupMemberRequest? other) -> bool
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Model.get -> string!
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Model.init -> void
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Position.get -> int?
+PrismRag.Models.Contracts.AddModelGroupMemberRequest.Position.init -> void
+PrismRag.Models.Contracts.CreateModelGroupRequest
+PrismRag.Models.Contracts.CreateModelGroupRequest.<Clone>$() -> PrismRag.Models.Contracts.CreateModelGroupRequest!
+PrismRag.Models.Contracts.CreateModelGroupRequest.CreateModelGroupRequest(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Members, string? Description = null) -> void
+PrismRag.Models.Contracts.CreateModelGroupRequest.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Members, out string? Description) -> void
+PrismRag.Models.Contracts.CreateModelGroupRequest.Description.get -> string?
+PrismRag.Models.Contracts.CreateModelGroupRequest.Description.init -> void
+PrismRag.Models.Contracts.CreateModelGroupRequest.Equals(PrismRag.Models.Contracts.CreateModelGroupRequest? other) -> bool
+PrismRag.Models.Contracts.CreateModelGroupRequest.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.CreateModelGroupRequest.Members.init -> void
+PrismRag.Models.Contracts.CreateModelGroupRequest.Name.get -> string!
+PrismRag.Models.Contracts.CreateModelGroupRequest.Name.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse
+PrismRag.Models.Contracts.ModelGroupResponse.<Clone>$() -> PrismRag.Models.Contracts.ModelGroupResponse!
+PrismRag.Models.Contracts.ModelGroupResponse.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Models.Contracts.ModelGroupResponse.CreatedAt.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Deconstruct(out System.Guid Id, out string! Name, out string! Reference, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>! Members, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Description.get -> string?
+PrismRag.Models.Contracts.ModelGroupResponse.Description.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Equals(PrismRag.Models.Contracts.ModelGroupResponse? other) -> bool
+PrismRag.Models.Contracts.ModelGroupResponse.Id.get -> System.Guid
+PrismRag.Models.Contracts.ModelGroupResponse.Id.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Members.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.ModelGroupResponse.Members.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.ModelGroupResponse(System.Guid Id, string! Name, string! Reference, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Members, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Name.get -> string!
+PrismRag.Models.Contracts.ModelGroupResponse.Name.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.Reference.get -> string!
+PrismRag.Models.Contracts.ModelGroupResponse.Reference.init -> void
+PrismRag.Models.Contracts.ModelGroupResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Models.Contracts.ModelGroupResponse.UpdatedAt.init -> void
+PrismRag.Models.Contracts.ModelRef.IsGroup.get -> bool
+PrismRag.Models.Contracts.PlaygroundRerankRequest
+PrismRag.Models.Contracts.PlaygroundRerankRequest.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundRerankRequest!
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Deconstruct(out string! Model, out string! Query, out System.Collections.Generic.IReadOnlyList<string!>! Documents, out int? TopN) -> void
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Documents.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Documents.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Equals(PrismRag.Models.Contracts.PlaygroundRerankRequest? other) -> bool
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Model.get -> string!
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Model.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankRequest.PlaygroundRerankRequest(string! Model, string! Query, System.Collections.Generic.IReadOnlyList<string!>! Documents, int? TopN = null) -> void
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Query.get -> string!
+PrismRag.Models.Contracts.PlaygroundRerankRequest.Query.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankRequest.TopN.get -> int?
+PrismRag.Models.Contracts.PlaygroundRerankRequest.TopN.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankResponse
+PrismRag.Models.Contracts.PlaygroundRerankResponse.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundRerankResponse!
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Deconstruct(out string! Model, out System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.PlaygroundRerankScore!>! Results, out PrismRag.Models.Contracts.PlaygroundUsage! Usage) -> void
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Equals(PrismRag.Models.Contracts.PlaygroundRerankResponse? other) -> bool
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Model.get -> string!
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Model.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankResponse.PlaygroundRerankResponse(string! Model, System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.PlaygroundRerankScore!>! Results, PrismRag.Models.Contracts.PlaygroundUsage! Usage) -> void
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Results.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Models.Contracts.PlaygroundRerankScore!>!
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Results.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Usage.get -> PrismRag.Models.Contracts.PlaygroundUsage!
+PrismRag.Models.Contracts.PlaygroundRerankResponse.Usage.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankScore
+PrismRag.Models.Contracts.PlaygroundRerankScore.<Clone>$() -> PrismRag.Models.Contracts.PlaygroundRerankScore!
+PrismRag.Models.Contracts.PlaygroundRerankScore.Deconstruct(out int Index, out string! Document, out double Score) -> void
+PrismRag.Models.Contracts.PlaygroundRerankScore.Document.get -> string!
+PrismRag.Models.Contracts.PlaygroundRerankScore.Document.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankScore.Equals(PrismRag.Models.Contracts.PlaygroundRerankScore? other) -> bool
+PrismRag.Models.Contracts.PlaygroundRerankScore.Index.get -> int
+PrismRag.Models.Contracts.PlaygroundRerankScore.Index.init -> void
+PrismRag.Models.Contracts.PlaygroundRerankScore.PlaygroundRerankScore(int Index, string! Document, double Score) -> void
+PrismRag.Models.Contracts.PlaygroundRerankScore.Score.get -> double
+PrismRag.Models.Contracts.PlaygroundRerankScore.Score.init -> void
+PrismRag.Models.Contracts.UpdateModelGroupRequest
+PrismRag.Models.Contracts.UpdateModelGroupRequest.<Clone>$() -> PrismRag.Models.Contracts.UpdateModelGroupRequest!
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Deconstruct(out string? Name, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>? Members) -> void
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Description.get -> string?
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Description.init -> void
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Equals(PrismRag.Models.Contracts.UpdateModelGroupRequest? other) -> bool
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Members.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Members.init -> void
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Name.get -> string?
+PrismRag.Models.Contracts.UpdateModelGroupRequest.Name.init -> void
+PrismRag.Models.Contracts.UpdateModelGroupRequest.UpdateModelGroupRequest(string? Name = null, string? Description = null, System.Collections.Generic.IReadOnlyList<string!>? Members = null) -> void
+const PrismRag.Models.Contracts.ModelRef.GroupInstance = "workspace" -> string!
+const PrismRag.Models.Contracts.ModelRef.GroupProvider = "group" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.GroupNameTaken = "model.group_name_taken" -> string!
+const PrismRag.Models.Contracts.ModelsErrorCodes.GroupNotFound = "model.group_not_found" -> string!
+override PrismRag.Models.Contracts.AccountBalanceResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.AccountBalanceResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.AccountBalanceResponse.ToString() -> string!
+override PrismRag.Models.Contracts.AddModelGroupMemberRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.AddModelGroupMemberRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.AddModelGroupMemberRequest.ToString() -> string!
+override PrismRag.Models.Contracts.CreateModelGroupRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.CreateModelGroupRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.CreateModelGroupRequest.ToString() -> string!
+override PrismRag.Models.Contracts.ModelGroupResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.ModelGroupResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.ModelGroupResponse.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundRerankRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundRerankRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundRerankRequest.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundRerankResponse.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundRerankResponse.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundRerankResponse.ToString() -> string!
+override PrismRag.Models.Contracts.PlaygroundRerankScore.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.PlaygroundRerankScore.GetHashCode() -> int
+override PrismRag.Models.Contracts.PlaygroundRerankScore.ToString() -> string!
+override PrismRag.Models.Contracts.UpdateModelGroupRequest.Equals(object? obj) -> bool
+override PrismRag.Models.Contracts.UpdateModelGroupRequest.GetHashCode() -> int
+override PrismRag.Models.Contracts.UpdateModelGroupRequest.ToString() -> string!
+static PrismRag.Models.Contracts.AccountBalanceResponse.operator !=(PrismRag.Models.Contracts.AccountBalanceResponse? left, PrismRag.Models.Contracts.AccountBalanceResponse? right) -> bool
+static PrismRag.Models.Contracts.AccountBalanceResponse.operator ==(PrismRag.Models.Contracts.AccountBalanceResponse? left, PrismRag.Models.Contracts.AccountBalanceResponse? right) -> bool
+static PrismRag.Models.Contracts.AddModelGroupMemberRequest.operator !=(PrismRag.Models.Contracts.AddModelGroupMemberRequest? left, PrismRag.Models.Contracts.AddModelGroupMemberRequest? right) -> bool
+static PrismRag.Models.Contracts.AddModelGroupMemberRequest.operator ==(PrismRag.Models.Contracts.AddModelGroupMemberRequest? left, PrismRag.Models.Contracts.AddModelGroupMemberRequest? right) -> bool
+static PrismRag.Models.Contracts.CreateModelGroupRequest.operator !=(PrismRag.Models.Contracts.CreateModelGroupRequest? left, PrismRag.Models.Contracts.CreateModelGroupRequest? right) -> bool
+static PrismRag.Models.Contracts.CreateModelGroupRequest.operator ==(PrismRag.Models.Contracts.CreateModelGroupRequest? left, PrismRag.Models.Contracts.CreateModelGroupRequest? right) -> bool
+static PrismRag.Models.Contracts.ModelGroupResponse.operator !=(PrismRag.Models.Contracts.ModelGroupResponse? left, PrismRag.Models.Contracts.ModelGroupResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelGroupResponse.operator ==(PrismRag.Models.Contracts.ModelGroupResponse? left, PrismRag.Models.Contracts.ModelGroupResponse? right) -> bool
+static PrismRag.Models.Contracts.ModelRef.ForGroup(string! name) -> PrismRag.Models.Contracts.ModelRef
+static PrismRag.Models.Contracts.PlaygroundRerankRequest.operator !=(PrismRag.Models.Contracts.PlaygroundRerankRequest? left, PrismRag.Models.Contracts.PlaygroundRerankRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundRerankRequest.operator ==(PrismRag.Models.Contracts.PlaygroundRerankRequest? left, PrismRag.Models.Contracts.PlaygroundRerankRequest? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundRerankResponse.operator !=(PrismRag.Models.Contracts.PlaygroundRerankResponse? left, PrismRag.Models.Contracts.PlaygroundRerankResponse? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundRerankResponse.operator ==(PrismRag.Models.Contracts.PlaygroundRerankResponse? left, PrismRag.Models.Contracts.PlaygroundRerankResponse? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundRerankScore.operator !=(PrismRag.Models.Contracts.PlaygroundRerankScore? left, PrismRag.Models.Contracts.PlaygroundRerankScore? right) -> bool
+static PrismRag.Models.Contracts.PlaygroundRerankScore.operator ==(PrismRag.Models.Contracts.PlaygroundRerankScore? left, PrismRag.Models.Contracts.PlaygroundRerankScore? right) -> bool
+static PrismRag.Models.Contracts.UpdateModelGroupRequest.operator !=(PrismRag.Models.Contracts.UpdateModelGroupRequest? left, PrismRag.Models.Contracts.UpdateModelGroupRequest? right) -> bool
+static PrismRag.Models.Contracts.UpdateModelGroupRequest.operator ==(PrismRag.Models.Contracts.UpdateModelGroupRequest? left, PrismRag.Models.Contracts.UpdateModelGroupRequest? right) -> bool

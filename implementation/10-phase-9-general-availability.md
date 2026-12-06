@@ -181,21 +181,25 @@
 
 | Project | Content |
 |---|---|
-| `PrismRag.Plugins.Models.AzureOpenAI` | Key and managed-identity auth; deployments as models; chat, embedding, speech |
-| `PrismRag.Plugins.Models.Anthropic` | Chat with tools, vision and reasoning content through the framework's provider bridge |
-| `PrismRag.Plugins.Models.Google` | Chat, embedding, vision |
-| `PrismRag.Plugins.Models.Bedrock` | Chat and embedding through the provider's `Microsoft.Extensions.AI` integration |
-| `PrismRag.Models` | `ModelGroup` aggregate, `ModelGroupFailoverChatClient` (ordered failover on unavailable, rate-limited and timeout errors before the first token), endpoints `/model-groups` |
-| | `AccountBalanceQuery` for providers implementing `IAccountBalanceProvider` |
-| | Playground completion: rerank, transcription and synthesis tabs |
+| `PrismRag.Plugins.Models.AzureOpenAI` | Key (`api-key` header) and managed-identity auth (a bearer token for Cognitive Services through `Azure.Identity`); the OpenAI SDK on the resource's v1 API (`{endpoint}/openai/v1`); deployments as models, added to an instance by hand, as the data plane does not list them; chat, embedding, speech |
+| `PrismRag.Plugins.Models.Anthropic` | Chat with tools, vision and reasoning content through the provider SDK's `Microsoft.Extensions.AI` chat client, the client the framework's provider bridge wraps; the models and what each can do from the provider's listing |
+| `PrismRag.Plugins.Models.Google` | Chat, embedding, vision on the Gemini API through the provider SDK's `Microsoft.Extensions.AI` adapters; the models from the listing, the widths of the known embedding models from a small catalogue; a rate limit's delay from the error's retry information |
+| `PrismRag.Plugins.Models.Bedrock` | Chat (Converse) and embedding through the provider's `Microsoft.Extensions.AI` integration; an access key whose secret is the instance's credential, or the host's AWS credentials; the provider's own models as presets, others added by hand, as the runtime has no listing |
+| `src/Plugins/Models/ProviderShared.cs` | What the three plugins on a vendor SDK share, linked into each: the HTTP client of the instance (the host's resilience pipeline and address guard beneath the plugin's handler), the handler that puts the key on each request and turns an error status into its port failure with the provider's delay, and the error mapping of chat clients and embedding generators |
+| `PrismRag.Models` | `ModelGroup` aggregate (table `model_groups`, its members an ordered list), referenced as `name@workspace@group` wherever a model reference is accepted; `ModelGroupFailoverChatClient` (ordered failover on unavailable, rate-limited and timeout errors before the first token), above the members' own pipelines; endpoints `/model-groups` with members added and removed |
+| | `AccountBalanceQuery` for providers implementing `IAccountBalanceProvider`, at `GET /provider-instances/{id}/balance` |
+| | Playground completion: `POST /models/rerank`; the web client's rerank, transcription and synthesis tabs (the last two on the speech routes) |
+| `PrismRag.Abstractions` | `UsageOutcome.FailedOver`: the usage record of a member that a group failed over from |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `<Provider>ChatConformance`, `<Provider>EmbeddingConformance` | Conformance | derive the model kits |
+| `AzureOpenAIChatConformance`, `AzureOpenAIEmbeddingConformance`, `AnthropicChatConformance`, `GoogleChatConformance`, `GoogleEmbeddingConformance`, `BedrockChatConformance`, `BedrockEmbeddingConformance` | Conformance | derive the model kits (Anthropic has no embedding models) |
+| `<Provider>ProviderPluginTests` | Unit | authentication header or signature, listing, connection check, registration |
 | `ModelGroupFailoverTests` | Unit | primary success uses primary · primary unavailable → secondary · no failover after the first token · all fail → last error · failover event recorded in usage |
-| `ModelGroupEndpointsTests` | Component | create, add and remove members, order preserved · group usable wherever a model reference is accepted |
+| `ModelGroupEndpointsTests` | Component | create, add and remove members, order preserved · group usable wherever a model reference is accepted · balance shown for a provider that says it and unsupported otherwise |
+| `ModelPlaygroundDialogTests` | Unit (Vitest) | rerank, transcription and synthesis tabs |
 | `<Provider>LiveSmokeTests` | Live | one call per capability |
 
 **Coverage:** plugins ≥ 80 %; failover core thresholds · **Verify:** `test-conformance`, `test-unit`

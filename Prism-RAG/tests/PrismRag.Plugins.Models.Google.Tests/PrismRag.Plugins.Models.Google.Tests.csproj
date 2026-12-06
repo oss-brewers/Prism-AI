@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Google Gemini model plugin against a scripted endpoint speaking the Gemini API: the chat and embedding kits
+    (Conformance), the plugin's own cases (Unit), and a call per capability against the real API when a key is given
+    (Live).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

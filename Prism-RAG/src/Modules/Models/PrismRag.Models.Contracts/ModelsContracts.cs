@@ -49,6 +49,12 @@ public static class ModelsErrorCodes
 
     /// <summary>The provider refused the request as it was made.</summary>
     public const string BadRequest = "model.bad_request";
+
+    /// <summary>There is no model group with this id, or of this name, in the workspace (FR-MOD-013).</summary>
+    public const string GroupNotFound = "model.group_not_found";
+
+    /// <summary>The workspace already has a model group with this name.</summary>
+    public const string GroupNameTaken = "model.group_name_taken";
 }
 
 /// <summary>A provider of the catalogue, from an installed model-provider plugin (FR-MOD-001).</summary>

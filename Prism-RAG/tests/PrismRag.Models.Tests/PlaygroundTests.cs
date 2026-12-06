@@ -156,8 +156,35 @@ public sealed class PlaygroundStreamTests
             .EmbedAsync(new PlaygroundEmbedRequest("m@i@p", ["text"]), Cancellation))).Should().Contain(ModelsErrorCodes.Timeout);
     }
 
-    /// <summary>A resolver with one chat client, or none, and an embedding generator that fails as told.</summary>
-    private sealed class OneClientResolver(IChatClient? client, PortException? embeddingFailure = null) : IModelResolver
+    [Fact]
+    public async Task A_test_rerank__answers_the_documents_best_first_with_its_time()
+    {
+        var reranker = new ScriptedReranker().Score(0.2, 0.9, 0.5);
+        var time = new FakeTimeProvider();
+        var playground = new ModelPlayground(new OneClientResolver(null, reranker: reranker), time);
+
+        var text = await RunAsync(await playground.RerankAsync(new PlaygroundRerankRequest("rerank@i@p", "Which is about cats?", ["dogs", "cats", "birds"]), Cancellation));
+        var response = JsonSerializer.Deserialize<PlaygroundRerankResponse>(text, JsonSerializerOptions.Web)!;
+
+        response.Model.Should().Be("rerank@i@p");
+        response.Results.Select(result => (result.Index, result.Document)).Should().Equal((1, "cats"), (2, "birds"), (0, "dogs"));
+        response.Results[0].Score.Should().Be(0.9);
+        response.Usage.InputTokens.Should().Be(0);
+        reranker.Requests.Single().Query.Should().Be("Which is about cats?");
+    }
+
+    [Fact]
+    public async Task A_rerank_the_provider_fails__is_a_problem()
+    {
+        var playground = new ModelPlayground(new OneClientResolver(null, rerankFailure: new TransientPortException("down")), new FakeTimeProvider());
+        var unresolved = new ModelPlayground(new OneClientResolver(null), new FakeTimeProvider());
+
+        (await RunAsync(await playground.RerankAsync(new PlaygroundRerankRequest("rerank@i@p", "q", ["d"]), Cancellation))).Should().Contain(ModelsErrorCodes.ProviderUnavailable);
+        (await RunAsync(await unresolved.RerankAsync(new PlaygroundRerankRequest("rerank@i@p", "q", ["d"], TopN: 0), Cancellation))).Should().Contain("topN");
+    }
+
+    /// <summary>A resolver with one chat client, or none, an embedding generator that fails as told, and a reranker or a failing one.</summary>
+    private sealed class OneClientResolver(IChatClient? client, PortException? embeddingFailure = null, IReranker? reranker = null, PortException? rerankFailure = null) : IModelResolver
     {
         private static readonly ModelResolutionException _unresolved = new(PrismRag.SharedKernel.Error.Unprocessable(ModelsErrorCodes.NotConfigured, "No model."));
 
@@ -167,7 +194,8 @@ public sealed class PlaygroundStreamTests
         public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
             embeddingFailure is not null ? throw embeddingFailure : throw _unresolved;
 
-        public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
+            rerankFailure is not null ? ValueTask.FromResult<IReranker>(new FailingReranker(rerankFailure)) : reranker is null ? throw _unresolved : ValueTask.FromResult(reranker);
 
         public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
@@ -180,6 +208,13 @@ public sealed class PlaygroundStreamTests
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public IModelResolver InWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) => this;
+    }
+
+    /// <summary>A reranker whose provider fails.</summary>
+    private sealed class FailingReranker(PortException failure) : IReranker
+    {
+        public Task<IReadOnlyList<RerankScore>> RerankAsync(string query, IReadOnlyList<string> documents, RerankOptions? options = null, CancellationToken cancellationToken = default) =>
+            Task.FromException<IReadOnlyList<RerankScore>>(failure);
     }
 
     /// <summary>A model that reasons, begins its answer, and then loses its connection.</summary>

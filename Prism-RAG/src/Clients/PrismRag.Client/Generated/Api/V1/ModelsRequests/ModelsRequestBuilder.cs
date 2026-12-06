@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests.Chat;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed;
+using PrismRag.Client.Generated.Api.V1.ModelsRequests.Rerank;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -28,6 +29,11 @@ namespace PrismRag.Client.Generated.Api.V1.ModelsRequests
         public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed.EmbedRequestBuilder Embed
         {
             get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Embed.EmbedRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The rerank property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Rerank.RerankRequestBuilder Rerank
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelsRequests.Rerank.RerankRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Api.V1.ModelsRequests.ModelsRequestBuilder"/> and sets the default values.

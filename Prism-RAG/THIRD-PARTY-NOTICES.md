@@ -6,12 +6,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (279)
+### NuGet packages (293)
 
 | Package | Version | Licence |
 |---|---|---|
 | Acornima | 1.9.1 | BSD-3-Clause |
 | AngleSharp | 1.10.5 | MIT |
+| Anthropic | 13.13.0 | Apache-2.0 |
 | Apache.Arrow | 22.1.0 | see LICENSE.txt in the package |
 | Aspire.Hosting | 17.0.0 | MIT |
 | Aspire.Hosting.AppHost | 17.0.0 | MIT |
@@ -20,9 +21,13 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Aspire.Hosting.PostgreSQL | 17.0.0 | MIT |
 | AspNetCore.HealthChecks.NpgSql | 9.0.0 | Apache-2.0 |
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
+| AWSSDK.BedrockRuntime | 4.0.101.1 | Apache-2.0 |
+| AWSSDK.Core | 4.0.101 | Apache-2.0 |
 | AWSSDK.Core | 4.1.1.1 | Apache-2.0 |
+| AWSSDK.Extensions.Bedrock.MEAI | 4.0.101.8 | Apache-2.0 |
 | AWSSDK.Extensions.Numerics | 4.1.0 | Apache-2.0 |
 | AWSSDK.S3 | 4.1.2 | Apache-2.0 |
+| Azure.Core | 1.53.0 | MIT |
 | Azure.Core | 1.60.0 | MIT |
 | Azure.Core | 1.62.0 | MIT |
 | Azure.Core.Amqp | 1.3.1 | MIT |
@@ -52,11 +57,15 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Fractions | 7.3.0 | see license.txt in the package |
 | Google.Api.Gax | 4.13.1 | BSD-3-Clause |
 | Google.Api.Gax.Rest | 4.13.1 | BSD-3-Clause |
+| Google.Apis | 1.69.0 | Apache-2.0 |
 | Google.Apis | 1.76.0 | Apache-2.0 |
+| Google.Apis.Auth | 1.69.0 | Apache-2.0 |
 | Google.Apis.Auth | 1.76.0 | Apache-2.0 |
+| Google.Apis.Core | 1.69.0 | Apache-2.0 |
 | Google.Apis.Core | 1.76.0 | Apache-2.0 |
 | Google.Apis.Storage.v1 | 1.76.0.4250 | Apache-2.0 |
 | Google.Cloud.Storage.V1 | 5.1.0 | Apache-2.0 |
+| Google.GenAI | 2.2.0 | Apache-2.0 |
 | Google.Protobuf | 3.30.2 | BSD-3-Clause |
 | Google.Protobuf | 3.31.0 | BSD-3-Clause |
 | Google.Protobuf | 3.36.1 | BSD-3-Clause |
@@ -88,6 +97,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
 | Microsoft.Azure.Amqp | 2.7.0 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.10 | MIT |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.3 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.9 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 11.0.0 | MIT |
 | Microsoft.Bcl.AsyncInterfaces | 6.0.0 | MIT |
@@ -169,7 +179,9 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Telemetry | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
+| Microsoft.Identity.Client | 4.83.1 | MIT |
 | Microsoft.Identity.Client | 4.84.2 | MIT |
+| Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | MIT |
 | Microsoft.Identity.Client.Extensions.Msal | 4.84.2 | MIT |
 | Microsoft.IdentityModel.Abstractions | 8.14.0 | MIT |
 | Microsoft.IO.RecyclableMemoryStream | 3.0.1 | MIT |
@@ -195,6 +207,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | MimeKit | 5.0.0 | MIT |
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
+| MimeTypes | 2.5.2 | Apache-2.0 |
 | ModelContextProtocol | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.AspNetCore | 2.4.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
@@ -215,6 +228,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | NATS.NKeys | 1.0.1 | Apache-2.0 |
 | Nerdbank.MessagePack | 1.2.4 | MIT |
 | Nerdbank.Streams | 2.13.16 | MIT |
+| Newtonsoft.Json | 13.0.3 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
 | Npgsql | 10.0.4 | PostgreSQL |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |

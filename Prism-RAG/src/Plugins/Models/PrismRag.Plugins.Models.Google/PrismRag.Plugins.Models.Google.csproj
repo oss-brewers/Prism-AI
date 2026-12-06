@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Google Gemini model provider (plugin models.google, WP-9.5): chat, embedding and vision models of the Gemini
+    API through the provider's SDK and its Microsoft.Extensions.AI adapters.
+  -->
+
+  <ItemGroup>
+    <Compile Include="../ProviderShared.cs" Link="ProviderShared.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.GenAI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

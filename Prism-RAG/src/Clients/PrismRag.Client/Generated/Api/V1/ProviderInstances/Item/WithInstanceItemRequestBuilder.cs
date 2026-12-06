@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.Balance;
 using PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.Check;
 using PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.ModelsRequests;
 using PrismRag.Client.Generated.Models;
@@ -19,6 +20,11 @@ namespace PrismRag.Client.Generated.Api.V1.ProviderInstances.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithInstanceItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The balance property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.Balance.BalanceRequestBuilder Balance
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.Balance.BalanceRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The check property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ProviderInstances.Item.Check.CheckRequestBuilder Check
         {

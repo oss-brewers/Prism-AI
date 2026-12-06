@@ -67,6 +67,20 @@ const embeddingModel = {
   embeddingDimensions: 64,
 };
 
+const rerankModel = {
+  ...chatModel,
+  reference: 'acme-rerank@main@acme',
+  name: 'acme-rerank',
+  capabilities: ['rerank'],
+};
+
+const speechModel = {
+  ...chatModel,
+  reference: 'acme-speech@main@acme',
+  name: 'acme-speech',
+  capabilities: ['speech-to-text', 'text-to-speech'],
+};
+
 const defaults = [
   { capability: 'chat', model: null },
   { capability: 'embedding', model: 'acme-embed@main@acme' },
@@ -96,11 +110,12 @@ const usable = [
 ];
 
 /** The routes the page reads, for an owner of a team workspace with one instance. */
-function asOwner(instances = [instance]) {
+function asOwner(instances = [instance], balance: Record<string, unknown> = { supported: false }) {
   signedIn(profile(), [workspace({ id: 'ws_team', name: 'Team', isPersonal: false, role: 'owner' })]);
   useSessionStore.getState().setWorkspace('ws_team');
   answer('get', '/api/v1/model-providers', [provider]);
   answer('get', '/api/v1/provider-instances', instances);
+  answer('get', `/api/v1/provider-instances/${instance.id}/balance`, balance);
   answer('get', `/api/v1/provider-instances/${instance.id}/models`, [chatModel, embeddingModel]);
   answer('get', '/api/v1/default-models', defaults);
   answer('get', '/api/v1/models', usable);
@@ -123,6 +138,24 @@ describe('ModelProvidersPageTests', () => {
     expect(screen.getByText('Key: sk-…7f3a')).toBeInTheDocument();
     expect(await screen.findByRole('combobox', { name: 'Embedding' })).toHaveTextContent('acme-embed (default)');
     expect(await findAccessibilityViolations(container)).toEqual([]);
+  });
+
+  it('shows the balance of an instance whose provider says it, and nothing otherwise', async () => {
+    asOwner([instance], { supported: true, amount: 12.5, currency: 'USD' });
+
+    renderWithProviders(<ModelProvidersPage />);
+
+    expect(await screen.findByText('Balance: 12.50 USD')).toBeInTheDocument();
+  });
+
+  it('hides the balance of an instance whose provider cannot say it', async () => {
+    asOwner();
+
+    renderWithProviders(<ModelProvidersPage />);
+
+    expect(await screen.findByRole('heading', { name: 'main' })).toBeInTheDocument();
+    expect(await screen.findByText('Key: sk-…7f3a')).toBeInTheDocument();
+    expect(screen.queryByText(/^Balance:/)).toBeNull();
   });
 
   it('adds an instance only once the fields its provider requires are filled in', async () => {
@@ -369,6 +402,80 @@ describe('ModelPlaygroundDialogTests', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send', hidden: true }));
     expect(await within(dialog).findByText('The connection dropped.')).toBeInTheDocument();
     expect(within(dialog).getByText('Half')).toBeInTheDocument();
+  });
+
+  it('ranks documents with a rerank model and shows them best first', async () => {
+    signedIn();
+    const ranked = answer('post', '/api/v1/models/rerank', {
+      model: 'acme-rerank@main@acme',
+      results: [
+        { index: 1, document: 'cats purr', score: 0.91 },
+        { index: 0, document: 'dogs bark', score: 0.12 },
+      ],
+      usage: { inputTokens: 0, outputTokens: 0, durationMilliseconds: 300 },
+    });
+
+    renderWithProviders(<ModelPlaygroundDialog model={rerankModel} onClose={() => undefined} />);
+    const { dialog } = await findDialog();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Query/, hidden: true }), 'cats');
+    await userEvent.type(
+      within(dialog).getByRole('textbox', { name: /^Documents/, hidden: true }),
+      'dogs bark{enter}cats purr',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rank', hidden: true }));
+
+    expect(await within(dialog).findByText('0.910 cats purr')).toBeInTheDocument();
+    expect(within(dialog).getByText('0.120 dogs bark')).toBeInTheDocument();
+    expect(within(dialog).getByText('0.3 s')).toBeInTheDocument();
+    expect(await ranked[0]?.json()).toEqual({
+      model: 'acme-rerank@main@acme',
+      query: 'cats',
+      documents: ['dogs bark', 'cats purr'],
+    });
+  });
+
+  it('offers a tab for each test a model can take, and transcribes a recording', async () => {
+    signedIn();
+    const transcribed = answer('post', '/api/v1/speech/transcriptions', {
+      text: 'Hello there.',
+      language: 'en',
+      durationSeconds: 1.5,
+    });
+
+    renderWithProviders(<ModelPlaygroundDialog model={speechModel} onClose={() => undefined} />);
+    const { dialog } = await findDialog();
+    expect(within(dialog).getAllByRole('tab', { hidden: true })).toHaveLength(2);
+    expect(within(dialog).getByRole('tab', { name: 'Transcription', hidden: true })).toBeInTheDocument();
+    expect(within(dialog).getByRole('tab', { name: 'Synthesis', hidden: true })).toBeInTheDocument();
+    const recording = new File([new Uint8Array([1, 2, 3])], 'hello.wav', { type: 'audio/wav' });
+    await userEvent.upload(within(dialog).getByLabelText(/^Recording/), recording);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Transcribe', hidden: true }));
+
+    expect(await within(dialog).findByText('Hello there.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Language: en')).toBeInTheDocument();
+    expect(new URL(transcribed[0]?.url ?? '').searchParams.get('model')).toBe('acme-speech@main@acme');
+    expect(transcribed[0]?.headers.get('Content-Type')).toBe('audio/wav');
+  });
+
+  it('reads a text aloud with a speech model and plays it', async () => {
+    signedIn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:spoken' });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => undefined });
+    const spoken = answer(
+      'post',
+      '/api/v1/speech/synthesis',
+      () => new HttpResponse(new Uint8Array([73, 68, 51]), { headers: { 'Content-Type': 'audio/mpeg' } }),
+    );
+
+    renderWithProviders(<ModelPlaygroundDialog model={speechModel} onClose={() => undefined} />);
+    const { dialog } = await findDialog();
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Synthesis', hidden: true }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Text to read aloud/, hidden: true }), 'Hello.');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Voice/, hidden: true }), 'alloy');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Read aloud', hidden: true }));
+
+    expect(await within(dialog).findByLabelText('The text read aloud')).toHaveAttribute('src', 'blob:spoken');
+    expect(await spoken[0]?.json()).toEqual({ model: 'acme-speech@main@acme', text: 'Hello.', voice: 'alloy' });
   });
 
   it('embeds the texts, one a line, and shows the vectors', async () => {

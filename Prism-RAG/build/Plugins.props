@@ -59,6 +59,11 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
     <!-- The rerank models over HTTP (WP-5.10). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
+    <!-- The vendor model providers (WP-9.5): each offers its models once an instance of it is added. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/PrismRag.Plugins.Models.AzureOpenAI.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
     <!-- The search store on Qdrant (WP-5.13): it reads nothing until it is enabled and selected, or named as the target of a migration. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
     <!-- The flow and data nodes of agent canvases (WP-6.5). -->

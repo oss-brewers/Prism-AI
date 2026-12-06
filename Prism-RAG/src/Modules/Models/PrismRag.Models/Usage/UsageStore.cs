@@ -90,6 +90,7 @@ internal sealed class UsageEventRow : IWorkspaceOwned
         {
             UsageOutcome.Succeeded => "succeeded",
             UsageOutcome.Cancelled => "cancelled",
+            UsageOutcome.FailedOver => "failover",
             _ => "failed",
         },
     };

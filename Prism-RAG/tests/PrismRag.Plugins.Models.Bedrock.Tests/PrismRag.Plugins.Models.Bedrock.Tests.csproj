@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Amazon Bedrock model plugin against a scripted endpoint speaking the Converse API, with its streams in AWS
+    event-stream frames, and the embedding models' invoke API: the chat and embedding kits (Conformance), the plugin's
+    own cases (Unit), and a call per capability against the real service when an access key is given (Live).
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+  </ItemGroup>
+
+</Project>

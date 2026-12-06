@@ -84,6 +84,10 @@
   </Folder>
   <Folder Name="/src/Plugins/" />
   <Folder Name="/src/Plugins/Models/">
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Anthropic/PrismRag.Plugins.Models.Anthropic.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.AzureOpenAI/PrismRag.Plugins.Models.AzureOpenAI.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
+    <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Google/PrismRag.Plugins.Models.Google.csproj" />
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI.Common/PrismRag.Plugins.Models.OpenAI.Common.csproj" />
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
@@ -196,6 +200,10 @@
     <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
     <Project Path="tests/PrismRag.ParserHost.Tests/PrismRag.ParserHost.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Anthropic.Tests/PrismRag.Plugins.Models.Anthropic.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.AzureOpenAI.Tests/PrismRag.Plugins.Models.AzureOpenAI.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Bedrock.Tests/PrismRag.Plugins.Models.Bedrock.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Models.Google.Tests/PrismRag.Plugins.Models.Google.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.Ollama.Tests/PrismRag.Plugins.Models.Ollama.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAI.Tests/PrismRag.Plugins.Models.OpenAI.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Models.OpenAICompatible.Tests/PrismRag.Plugins.Models.OpenAICompatible.Tests.csproj" />

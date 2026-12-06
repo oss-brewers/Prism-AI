@@ -38,12 +38,12 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-MOD-009, 010 | 2.1, 2.2 | `DefaultModelsTests`, `DefaultModelsEndpointsTests`, `ModelResolverTests` |
 | FR-MOD-011 | 2.3, 2.5 | `ChatModelConformanceTests` (per plugin), `ReasoningNormalizerTests` |
 | FR-MOD-012 | 2.3, 2.8 | `RateLimitingChatClientTests`, `ProviderResilienceTests` |
-| FR-MOD-013 | 9.5 | `ModelGroupFailoverTests`, `ModelGroupEndpointsTests` |
+| FR-MOD-013 | 9.5 | `ModelGroupFailoverTests`, `ModelGroupRulesTests`, `ModelGroupEndpointsTests` |
 | FR-MOD-014 | 2.3, 2.7 | `UsageMeteringChatClientTests`, `UsageReportTests` |
-| FR-MOD-015 | 9.5 | `ModelGroupEndpointsTests` (balance query cases) |
+| FR-MOD-015 | 9.5 | `ModelGroupEndpointsTests` (balance query cases), `ModelProvidersPageTests` (balance shown and hidden) |
 | FR-MOD-016 | 2.4 | `TiktokenTokenCounterTests`, `FallbackTokenCounterTests`, `TokenBudgetTests` |
-| FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | The P0 providers: `OpenAIChatConformance`, `OpenAIEmbeddingConformance`, `CompatibleChatConformance`, `CompatibleQuirkyChatConformance`, `CompatibleEmbeddingConformance`, `OllamaChatConformance`, `OllamaEmbeddingConformance`; the P1 ones: `<Provider>ChatConformance`, `<Provider>EmbeddingConformance` (9.5), `CohereRerankConformance`, `JinaRerankConformance`, `VoyageRerankConformance`, `TeiRerankConformance`, `HttpRerankProviderTests` (5.10) |
-| FR-MOD-018 | 2.9, 9.5 | `PlaygroundTests`, `ModelProvidersPageTests`, `ProviderCommandsTests` |
+| FR-MOD-017 | 2.5, 2.6, 5.10, 9.5 | The P0 providers: `OpenAIChatConformance`, `OpenAIEmbeddingConformance`, `CompatibleChatConformance`, `CompatibleQuirkyChatConformance`, `CompatibleEmbeddingConformance`, `OllamaChatConformance`, `OllamaEmbeddingConformance`; the P1 ones: `AzureOpenAIChatConformance`, `AzureOpenAIEmbeddingConformance`, `AnthropicChatConformance`, `GoogleChatConformance`, `GoogleEmbeddingConformance`, `BedrockChatConformance`, `BedrockEmbeddingConformance` (9.5), `CohereRerankConformance`, `JinaRerankConformance`, `VoyageRerankConformance`, `TeiRerankConformance`, `HttpRerankProviderTests` (5.10) |
+| FR-MOD-018 | 2.9, 9.5 | `PlaygroundTests`, `PlaygroundStreamTests` (rerank), `ModelProvidersPageTests`, `ModelPlaygroundDialogTests` (rerank, transcription and synthesis tabs), `ProviderCommandsTests` |
 
 ### 1.3 Datasets and files
 

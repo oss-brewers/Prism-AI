@@ -32,15 +32,28 @@ public sealed class OpenAIConnection(ISecretStore secrets, IProviderHttpClientFa
 
     /// <summary>
     /// A client of the instance, at its endpoint or the given default. Without stream usage, a streamed request goes
-    /// without <c>stream_options</c>, which some compatible servers refuse.
+    /// without <c>stream_options</c>, which some compatible servers refuse. The instance's key goes as a bearer token
+    /// unless <paramref name="authentication"/> puts a credential on each request in another way.
     /// </summary>
-    public OpenAIClient Client(ProviderInstance instance, Uri defaultEndpoint, bool streamUsage = true)
+    public OpenAIClient Client(ProviderInstance instance, Uri defaultEndpoint, bool streamUsage = true, PipelinePolicy? authentication = null)
     {
         ArgumentNullException.ThrowIfNull(instance);
         ArgumentNullException.ThrowIfNull(defaultEndpoint);
+        return Client(instance, instance.Endpoint ?? defaultEndpoint, authentication ?? new SecretKeyPolicy(secrets, instance.Credential, "Authorization", "Bearer"), streamUsage);
+    }
+
+    /// <summary>A policy that puts the instance's key on each request in the header named, read from the secret store once.</summary>
+    public PipelinePolicy KeyPolicy(SecretRef? credential, string header, string? scheme = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(header);
+        return new SecretKeyPolicy(secrets, credential, header, scheme);
+    }
+
+    private OpenAIClient Client(ProviderInstance instance, Uri endpoint, PipelinePolicy authentication, bool streamUsage)
+    {
         var options = new OpenAIClientOptions
         {
-            Endpoint = instance.Endpoint ?? defaultEndpoint,
+            Endpoint = endpoint,
             OrganizationId = Setting(instance, OrganisationSetting),
             ProjectId = Setting(instance, ProjectSetting),
             NetworkTimeout = TimeoutOf(instance),
@@ -51,7 +64,7 @@ public sealed class OpenAIConnection(ISecretStore secrets, IProviderHttpClientFa
             options.Transport = new HttpClientPipelineTransport(httpClients.CreateClient(instance));
         }
 
-        options.AddPolicy(new SecretKeyPolicy(secrets, instance.Credential), PipelinePosition.PerTry);
+        options.AddPolicy(authentication, PipelinePosition.PerTry);
         if (!streamUsage)
         {
             options.AddPolicy(new StreamOptionsRemoval(), PipelinePosition.PerCall);
@@ -96,10 +109,10 @@ public sealed class OpenAIConnection(ISecretStore secrets, IProviderHttpClientFa
     }
 
     /// <summary>
-    /// Puts the instance's key on each request, read from the secret store once, as every reveal is audited. A request
-    /// of an instance without a credential goes without one.
+    /// Puts the instance's key on each request, in the header named, read from the secret store once, as every reveal
+    /// is audited. A request of an instance without a credential goes without one.
     /// </summary>
-    private sealed class SecretKeyPolicy(ISecretStore secrets, SecretRef? credential) : PipelinePolicy
+    private sealed class SecretKeyPolicy(ISecretStore secrets, SecretRef? credential, string header, string? scheme) : PipelinePolicy
     {
         private Task<string>? _key;
 
@@ -109,13 +122,11 @@ public sealed class OpenAIConnection(ISecretStore secrets, IProviderHttpClientFa
         public override async ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
         {
             ArgumentNullException.ThrowIfNull(message);
+            message.Request.Headers.Remove("Authorization");
             if (credential is { } reference)
             {
-                message.Request.Headers.Set("Authorization", new AuthenticationHeaderValue("Bearer", await KeyAsync(reference, message.CancellationToken).ConfigureAwait(false)).ToString());
-            }
-            else
-            {
-                message.Request.Headers.Remove("Authorization");
+                var key = await KeyAsync(reference, message.CancellationToken).ConfigureAwait(false);
+                message.Request.Headers.Set(header, scheme is null ? key : new AuthenticationHeaderValue(scheme, key).ToString());
             }
 
             await ProcessNextAsync(message, pipeline, currentIndex).ConfigureAwait(false);

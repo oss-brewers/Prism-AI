@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Anthropic model provider (plugin models.anthropic, WP-9.5): chat with tools, vision and reasoning content
+    through the provider's SDK and its Microsoft.Extensions.AI chat client; the models and what each can do come from
+    the provider's listing.
+  -->
+
+  <ItemGroup>
+    <Compile Include="../ProviderShared.cs" Link="ProviderShared.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

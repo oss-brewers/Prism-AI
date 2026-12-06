@@ -170,15 +170,37 @@ internal sealed class ModelResolver : IModelResolver
 
     public async ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
     {
-        var gateway = _parts.Gateway;
-        var (pipelines, call, capture) = await ResolveAsync(
-            model,
-            use,
-            ModelCapabilities.Chat,
-            "chat clients",
-            resolved => resolved.Plugin is IChatModelFactory factory ? new ChatPipelines(factory.CreateChatClient(resolved.PluginInstance, resolved.Spec.Model), gateway.ChatBuilder, resolved.Spec) : null,
-            cancellationToken).ConfigureAwait(false);
-        return new UsageMeteringChatClient(new ChatPipelineSelector(pipelines, use.Lane, capture), call, gateway.Usage, gateway.Time);
+        ArgumentNullException.ThrowIfNull(use);
+        using var scope = OpenScope(out var workspace);
+        var reference = model ?? await DefaultAsync(workspace, DefaultKind(ModelCapabilities.Chat, use), cancellationToken).ConfigureAwait(false);
+        if (!reference.IsGroup)
+        {
+            return Metered(await ChatPartsAsync(workspace, reference, use, cancellationToken).ConfigureAwait(false), use, failsOver: false);
+        }
+
+        // A model group (FR-MOD-013): each member that resolves gets its own metered pipeline, and the group's client
+        // tries them in order. A member that does not resolve, such as one disabled since, is passed over.
+        var group = await FindGroupAsync(workspace, reference, cancellationToken).ConfigureAwait(false);
+        var resolved = new List<(ModelRef Reference, (ChatPipelines Pipelines, ModelCallContext Call, bool Capture) Parts)>();
+        ModelResolutionException? first = null;
+        foreach (var member in group.Members)
+        {
+            try
+            {
+                resolved.Add((member, await ChatPartsAsync(workspace, member, use, cancellationToken).ConfigureAwait(false)));
+            }
+            catch (ModelResolutionException failure)
+            {
+                first ??= failure;
+            }
+        }
+
+        if (resolved.Count == 0)
+        {
+            throw first ?? Failure(Error.Unprocessable(ModelsErrorCodes.ModelNotFound, $"{reference} has no member that can be used."));
+        }
+
+        return new ModelGroupFailoverChatClient(reference, [.. resolved.Select((member, index) => (member.Reference, Metered(member.Parts, use, failsOver: index < resolved.Count - 1)))]);
     }
 
     public async ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
@@ -209,8 +231,43 @@ internal sealed class ModelResolver : IModelResolver
     public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default)
     {
         using var scope = OpenScope(out var workspace);
-        var (_, _, effective) = await FindAsync(workspace, model, cancellationToken).ConfigureAwait(false);
-        return effective.Descriptor;
+        if (!model.IsGroup)
+        {
+            var (_, _, effective) = await FindAsync(workspace, model, cancellationToken).ConfigureAwait(false);
+            return effective.Descriptor;
+        }
+
+        // A group can do what all its usable members can, and reads and writes no more than the least of them.
+        var group = await FindGroupAsync(workspace, model, cancellationToken).ConfigureAwait(false);
+        var members = new List<ModelDescriptor>();
+        ModelResolutionException? first = null;
+        foreach (var member in group.Members)
+        {
+            try
+            {
+                var (_, _, effective) = await FindAsync(workspace, member, cancellationToken).ConfigureAwait(false);
+                if (effective.Enabled)
+                {
+                    members.Add(effective.Descriptor);
+                }
+            }
+            catch (ModelResolutionException failure)
+            {
+                first ??= failure;
+            }
+        }
+
+        if (members.Count == 0)
+        {
+            throw first ?? Failure(Error.Unprocessable(ModelsErrorCodes.ModelDisabled, $"Every member of {model} is disabled."));
+        }
+
+        return new ModelDescriptor(
+            group.Name,
+            members.Aggregate(members[0].Capabilities, (all, member) => all & member.Capabilities),
+            ContextWindow: members.Any(member => member.ContextWindow is null) ? null : members.Min(member => member.ContextWindow),
+            MaxOutputTokens: members.Any(member => member.MaxOutputTokens is null) ? null : members.Min(member => member.MaxOutputTokens),
+            TokenizerId: members.Select(member => member.TokenizerId).Distinct(StringComparer.Ordinal).Count() == 1 ? members[0].TokenizerId : null);
     }
 
     public async ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default)
@@ -235,11 +292,45 @@ internal sealed class ModelResolver : IModelResolver
         where T : class
     {
         ArgumentNullException.ThrowIfNull(use);
-        var required = kind | use.Requires;
         using var scope = OpenScope(out var workspace);
 
         // A use that needs more than the kind of client, such as vision, takes that capability's default when it has one.
-        var reference = model ?? await DefaultAsync(workspace, DefaultCapabilities.NameOf(required) is null ? kind : required, cancellationToken).ConfigureAwait(false);
+        var reference = model ?? await DefaultAsync(workspace, DefaultKind(kind, use), cancellationToken).ConfigureAwait(false);
+        if (reference.IsGroup)
+        {
+            throw Failure(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} is a model group, which answers chats only. Name one of its models."));
+        }
+
+        return await ResolveInScopeAsync(workspace, reference, use, kind, clients, create, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static ModelCapabilities DefaultKind(ModelCapabilities kind, ModelUse use) =>
+        DefaultCapabilities.NameOf(kind | use.Requires) is null ? kind : kind | use.Requires;
+
+    private ValueTask<(ChatPipelines Client, ModelCallContext Call, bool Capture)> ChatPartsAsync(WorkspaceId workspace, ModelRef reference, ModelUse use, CancellationToken cancellationToken)
+    {
+        var gateway = _parts.Gateway;
+        return ResolveInScopeAsync(
+            workspace,
+            reference,
+            use,
+            ModelCapabilities.Chat,
+            "chat clients",
+            resolved => resolved.Plugin is IChatModelFactory factory ? new ChatPipelines(factory.CreateChatClient(resolved.PluginInstance, resolved.Spec.Model), gateway.ChatBuilder, resolved.Spec) : null,
+            cancellationToken);
+    }
+
+    private UsageMeteringChatClient Metered((ChatPipelines Pipelines, ModelCallContext Call, bool Capture) parts, ModelUse use, bool failsOver) =>
+        new(new ChatPipelineSelector(parts.Pipelines, use.Lane, parts.Capture), parts.Call, _parts.Gateway.Usage, _parts.Gateway.Time, failsOver);
+
+    private async Task<ModelGroup> FindGroupAsync(WorkspaceId workspace, ModelRef reference, CancellationToken cancellationToken) =>
+        await _parts.Context.ModelGroups.AsNoTracking().FirstOrDefaultAsync(group => group.WorkspaceId == workspace && group.Name == reference.Model, cancellationToken).ConfigureAwait(false)
+        ?? throw Failure(Error.NotFound(ModelsErrorCodes.GroupNotFound, $"The workspace has no model group named {reference.Model}."));
+
+    private async ValueTask<(T Client, ModelCallContext Call, bool Capture)> ResolveInScopeAsync<T>(WorkspaceId workspace, ModelRef reference, ModelUse use, ModelCapabilities kind, string clients, Func<ResolvedModel, T?> create, CancellationToken cancellationToken)
+        where T : class
+    {
+        var required = kind | use.Requires;
         var (instance, plugin, effective) = await FindAsync(workspace, reference, cancellationToken).ConfigureAwait(false);
         var descriptor = effective.Descriptor;
         if (!effective.Enabled)

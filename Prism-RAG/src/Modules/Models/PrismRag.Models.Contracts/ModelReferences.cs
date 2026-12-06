@@ -13,7 +13,26 @@ namespace PrismRag.Models.Contracts;
 /// <param name="Provider">The id of the provider, such as <c>openai</c>.</param>
 public readonly record struct ModelRef(string Model, string Instance, string Provider)
 {
+    /// <summary>
+    /// The provider part of a model group's reference (FR-MOD-013): a group is written <c>name@workspace@group</c>, so
+    /// that it is accepted wherever a model reference is. No provider plugin may take this id.
+    /// </summary>
+    public const string GroupProvider = "group";
+
+    /// <summary>The instance part of a model group's reference: a group belongs to the workspace, not to an instance.</summary>
+    public const string GroupInstance = "workspace";
+
     private const char Separator = '@';
+
+    /// <summary>True when the reference names a model group of the workspace rather than a model of an instance.</summary>
+    public bool IsGroup => Provider == GroupProvider && Instance == GroupInstance;
+
+    /// <summary>The reference of the workspace's model group of the name given, <c>name@workspace@group</c>.</summary>
+    public static ModelRef ForGroup(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return new ModelRef(name, GroupInstance, GroupProvider);
+    }
 
     /// <summary>Reads a reference, and fails when it is not of the form <c>model@instance@provider</c>.</summary>
     /// <exception cref="FormatException">The text is not a model reference.</exception>

@@ -16,6 +16,11 @@ export type PlaygroundChatEvent = Schemas['PlaygroundChatEvent'];
 export type PlaygroundUsage = Schemas['PlaygroundUsage'];
 export type PlaygroundEmbedRequest = Schemas['PlaygroundEmbedRequest'];
 export type PlaygroundEmbedResponse = Schemas['PlaygroundEmbedResponse'];
+export type PlaygroundRerankRequest = Schemas['PlaygroundRerankRequest'];
+export type PlaygroundRerankResponse = Schemas['PlaygroundRerankResponse'];
+export type AccountBalance = Schemas['AccountBalanceResponse'];
+export type SpeechSynthesisRequest = Schemas['SpeechSynthesisRequest'];
+export type Transcription = Schemas['TranscriptionResponse'];
 export type CreateInstanceRequest = Schemas['CreateProviderInstanceRequest'];
 export type UpdateInstanceRequest = Schemas['UpdateProviderInstanceRequest'];
 export type AddManualModelRequest = Schemas['AddManualModelRequest'];
@@ -26,6 +31,8 @@ export const modelKeys = {
   instances: (workspace: string | undefined) => ['provider-instances', workspace ?? 'personal'] as const,
   instanceModels: (workspace: string | undefined, instance: string) =>
     ['provider-instances', workspace ?? 'personal', instance, 'models'] as const,
+  balance: (workspace: string | undefined, instance: string) =>
+    ['provider-instances', workspace ?? 'personal', instance, 'balance'] as const,
   defaults: (workspace: string | undefined) => ['default-models', workspace ?? 'personal'] as const,
   usable: (workspace: string | undefined) => ['models', workspace ?? 'personal'] as const,
   health: ['system', 'providers'] as const,
@@ -192,6 +199,50 @@ export function useProviderHealth() {
     modelKeys.health,
     async () => (await api.GET('/api/v1/system/providers')).data ?? [],
   );
+}
+
+/** What is left on an instance's account, where its provider says (FR-MOD-015). */
+export function useInstanceBalance(instance: string) {
+  const workspace = useWorkspace();
+  return useApiQuery<AccountBalance | undefined>(
+    modelKeys.balance(workspace, instance),
+    async () =>
+      (await api.GET('/api/v1/provider-instances/{instanceId}/balance', { params: { path: { instanceId: instance } } }))
+        .data,
+  );
+}
+
+/** A test rerank (FR-MOD-018). */
+export function usePlaygroundRerank() {
+  return useApiMutation(
+    async (request: PlaygroundRerankRequest) => (await api.POST('/api/v1/models/rerank', { body: request })).data,
+  );
+}
+
+/** A test transcription of a recording by the model named (FR-MOD-018). */
+export async function playgroundTranscribe(model: string, recording: Blob): Promise<Transcription> {
+  const { data } = await api.POST('/api/v1/speech/transcriptions', {
+    params: { query: { model } },
+    // The recording is the body as it is.
+    body: recording as unknown as never,
+    bodySerializer: (body: unknown) => body as Blob,
+    headers: { 'Content-Type': recording.type || 'application/octet-stream' },
+  });
+  if (!data) {
+    throw new Error('The recording could not be transcribed.');
+  }
+
+  return data;
+}
+
+/** A test text read aloud by the model named (FR-MOD-018). */
+export async function playgroundSynthesize(request: SpeechSynthesisRequest): Promise<Blob> {
+  const { data } = await api.POST('/api/v1/speech/synthesis', { body: request, parseAs: 'blob' });
+  if (!data) {
+    throw new Error('The text could not be read aloud.');
+  }
+
+  return data;
 }
 
 /** A test embedding (FR-MOD-018). */

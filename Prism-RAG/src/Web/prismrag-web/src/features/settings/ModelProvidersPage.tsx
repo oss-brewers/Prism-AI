@@ -27,6 +27,7 @@ import {
   useCheckInstance,
   useCreateInstance,
   useDeleteInstance,
+  useInstanceBalance,
   useInstanceModels,
   useModelProviders,
   useProviderInstances,
@@ -42,7 +43,7 @@ import { ConfirmDialog, DataGrid, EmptyState, ErrorState } from '@/components';
 import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
 
 import { DefaultModelsPanel } from './DefaultModelsPanel';
-import { ModelPlaygroundDialog } from './ModelPlaygroundDialog';
+import { ModelPlaygroundDialog, playgroundKinds } from './ModelPlaygroundDialog';
 import { useCurrentWorkspace } from './WorkspaceSwitcher';
 
 const useStyles = makeStyles({
@@ -318,6 +319,20 @@ function CheckResult({ check, error }: { readonly check: ConnectionCheck | undef
   );
 }
 
+/** The balance of an instance's account, shown only when its provider says what it is (FR-MOD-015). */
+function Balance({ instance }: { readonly instance: string }) {
+  const { t } = useTranslation('models');
+  const balance = useInstanceBalance(instance);
+  return balance.data?.supported && balance.data.amount !== null && balance.data.amount !== undefined ? (
+    <Text>
+      {t('instances.balance', {
+        amount: Number(balance.data.amount).toFixed(2),
+        currency: balance.data.currency ?? '',
+      })}
+    </Text>
+  ) : null;
+}
+
 function InstanceCard({
   instance,
   provider,
@@ -344,6 +359,7 @@ function InstanceCard({
       />
       {instance.baseUrl ? <Text>{t('instances.baseUrl', { url: instance.baseUrl })}</Text> : null}
       {instance.credentialHint ? <Text>{t('instances.key', { hint: instance.credentialHint })}</Text> : null}
+      <Balance instance={instance.id} />
       <div className={styles.actions}>
         <Button
           disabled={check.isPending}
@@ -454,8 +470,7 @@ function ModelList({ instance }: { readonly instance: ProviderInstance }) {
               header: t('models.actions'),
               render: (model) => (
                 <span className={styles.actions}>
-                  {model.enabled &&
-                  (model.capabilities.includes('chat') || model.capabilities.includes('embedding')) ? (
+                  {model.enabled && playgroundKinds(model).length > 0 ? (
                     <Button
                       onClick={() => {
                         setTrying(model);
@@ -508,7 +523,16 @@ function ModelList({ instance }: { readonly instance: ProviderInstance }) {
   );
 }
 
-const capabilityFields = ['chat', 'embedding', 'vision', 'tools', 'streaming'] as const;
+const capabilityFields = [
+  'chat',
+  'embedding',
+  'vision',
+  'tools',
+  'streaming',
+  'rerank',
+  'speech-to-text',
+  'text-to-speech',
+] as const;
 
 function ManualModelDialog({
   instance,

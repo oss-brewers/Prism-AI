@@ -369,7 +369,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Agents | `Microsoft.Agents.AI`, `.Abstractions` | 1.28.0 | Stable — core |
 | Workflows | `Microsoft.Agents.AI.Workflows`, `.Workflows.Generators` | 1.28.0 | Stable — core |
 | Agent presets | `Microsoft.Agents.AI.Harness` | 1.28.0 | Stable — used for agentic retrieval and deep agents |
-| Provider bridges | `Microsoft.Agents.AI.OpenAI`, `.Anthropic` | 1.28.0 | Stable — in model plugins |
+| Provider bridges | `Microsoft.Agents.AI.OpenAI`, `.Anthropic` | 1.28.0 | Stable. The model plugins make the `IChatClient` the bridges wrap, from the provider SDKs' own `Microsoft.Extensions.AI` clients (WP-9.5), and reference no bridge |
 | Declarative workflows | `Microsoft.Agents.AI.Workflows.Declarative` | 1.28.0 | Stable — optional import/export adapter |
 | Hosting, A2A, AG-UI, DevUI, MCP skills, shell tools, Hyperlight | `Microsoft.Agents.AI.Hosting.*`, `.A2A`, `.Hosting.AGUI.AspNetCore`, `.DevUI`, `.Mcp`, `.Tools.Shell`, `.Hyperlight` | 1.28.0-preview / -alpha | **Preview — optional adapters only, never referenced by modules** |
 | Model abstractions | `Microsoft.Extensions.AI` | 11.0.1 | Stable; resolved transitively from the agent packages |
@@ -380,7 +380,7 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | MCP | `ModelContextProtocol`, `ModelContextProtocol.AspNetCore` | 2.4.0 | Stable |
 | Tokenizers | `Microsoft.ML.Tokenizers` (+ data packages) | 3.0.0 | Stable |
 | ONNX inference | `Microsoft.ML.OnnxRuntime` | 1.32.0 | Stable — parser host only |
-| Provider SDKs | `OpenAI` 2.15.0 · `Azure.AI.OpenAI` 2.1.0 · `Anthropic` 13.13.0 · `OllamaSharp` 5.5.2 · `Google.GenAI` 2.2.0 · `AWSSDK.Extensions.Bedrock.MEAI` 4.0.x | | In model plugins |
+| Provider SDKs | `OpenAI` 2.15.0 · `Azure.AI.OpenAI` 2.1.0 · `Anthropic` 13.13.0 · `OllamaSharp` 5.5.2 · `Google.GenAI` 2.2.0 · `AWSSDK.Extensions.Bedrock.MEAI` 4.0.101.8 | | In model plugins. The Azure OpenAI plugin (WP-9.5) uses the `OpenAI` SDK on the resource's v1 API with `Azure.Identity` 1.21.0, so `Azure.AI.OpenAI` is pinned but not referenced |
 
 **How the framework surface was verified.** Type and member names used in these documents were read from the framework source at tag `dotnet-1.16.0`, then checked against an extracted public-API inventory of the 1.22.0 core packages: all 47 types the design depends on are present, as are 42 of the 46 members checked. The remaining four (`ProvideAIContextAsync`, `StoreAIContextAsync`, `ProvideChatHistoryAsync`, `StoreChatHistoryAsync`) are protected override points, which a public inventory does not list; they are confirmed in the 1.16.0 source only. WP-0.6 has since compiled and run a probe against the pinned 1.28.0: every type and member is present, including those four, and the three behavioural findings it made are recorded in section 14 of design document 04.
 

@@ -33,6 +33,7 @@ using PrismRag.Client.Generated.Api.V1.McpServersExport;
 using PrismRag.Client.Generated.Api.V1.McpServersImport;
 using PrismRag.Client.Generated.Api.V1.Me;
 using PrismRag.Client.Generated.Api.V1.Memories;
+using PrismRag.Client.Generated.Api.V1.ModelGroups;
 using PrismRag.Client.Generated.Api.V1.ModelProviders;
 using PrismRag.Client.Generated.Api.V1.ModelsRequests;
 using PrismRag.Client.Generated.Api.V1.Oauth;
@@ -214,6 +215,11 @@ namespace PrismRag.Client.Generated.Api.V1
         public global::PrismRag.Client.Generated.Api.V1.Memories.MemoriesRequestBuilder Memories
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Memories.MemoriesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The modelGroups property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.ModelGroups.ModelGroupsRequestBuilder ModelGroups
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.ModelGroups.ModelGroupsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The modelProviders property</summary>
         public global::PrismRag.Client.Generated.Api.V1.ModelProviders.ModelProvidersRequestBuilder ModelProviders

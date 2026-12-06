@@ -93,6 +93,12 @@ public abstract class ChatModelFixture : ConformanceFixture
 
     /// <summary>How long the instance waits for an answer.</summary>
     public virtual TimeSpan Timeout => TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// False for a provider whose API takes no temperature or nucleus sampling value, as the Anthropic SDK pinned since
+    /// WP-9.5 sends neither: the kit then checks the most output tokens alone.
+    /// </summary>
+    public virtual bool SamplingParameters => true;
 }
 
 /// <summary>The fixture of <c>TCK-MODEL-EMBED</c>.</summary>
@@ -109,6 +115,9 @@ public abstract class EmbeddingModelFixture : ConformanceFixture
 
     /// <summary>The scripted provider.</summary>
     public abstract IEmbeddingWire Wire { get; }
+
+    /// <summary>False for a provider whose API reports no tokens for an embedding, as the Gemini API (WP-9.5).</summary>
+    public virtual bool ReportsUsage => true;
 }
 
 /// <summary>
@@ -189,9 +198,12 @@ public abstract class ChatModelConformanceTests<TFixture> : ConformanceTests<TFi
         await client.GetResponseAsync("Hello.", new ChatOptions { Temperature = 0.25f, TopP = 0.9f, MaxOutputTokens = 77 }, Cancellation);
 
         var request = Fixture.Wire.Requests.Single();
-        request.Temperature.Should().BeApproximately(0.25, 0.001);
-        request.TopP.Should().BeApproximately(0.9, 0.001);
         request.MaxTokens.Should().Be(77);
+        if (Fixture.SamplingParameters)
+        {
+            request.Temperature.Should().BeApproximately(0.25, 0.001);
+            request.TopP.Should().BeApproximately(0.9, 0.001);
+        }
     }
 
     [Fact]
@@ -399,6 +411,7 @@ public abstract class EmbeddingModelConformanceTests<TFixture> : ConformanceTest
     [Fact]
     public async Task The_usage__is_reported()
     {
+        Assert.SkipUnless(Fixture.ReportsUsage, "The provider reports no usage for embeddings.");
         Fixture.Wire.Embeddings(2, Width, 11);
         using var generator = Generator();
 

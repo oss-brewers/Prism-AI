@@ -16,7 +16,7 @@ internal sealed class ModelsPersistence : IPersistenceModule
     public static string Name => "models";
 }
 
-/// <summary>The models' tables of design document 02, section 4.2: <c>provider_instances</c>, <c>instance_models</c>, <c>default_models</c>, <c>usage_events</c> and <c>usage_daily</c>.</summary>
+/// <summary>The models' tables of design document 02, section 4.2: <c>provider_instances</c>, <c>instance_models</c>, <c>default_models</c>, <c>model_groups</c>, <c>usage_events</c> and <c>usage_daily</c>.</summary>
 internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options) : ModuleDbContext<ModelsPersistence>(options)
 {
     public DbSet<ProviderInstance> ProviderInstances => Set<ProviderInstance>();
@@ -24,6 +24,8 @@ internal sealed class ModelsDbContext(DbContextOptions<ModelsDbContext> options)
     public DbSet<InstanceModel> InstanceModels => Set<InstanceModel>();
 
     public DbSet<DefaultModel> DefaultModels => Set<DefaultModel>();
+
+    public DbSet<ModelGroup> ModelGroups => Set<ModelGroup>();
 
     public DbSet<Usage.UsageEventRow> UsageEvents => Set<Usage.UsageEventRow>();
 
@@ -80,6 +82,23 @@ internal sealed class DefaultModelConfiguration : IEntityTypeConfiguration<Defau
         builder.Property(row => row.Instance).HasMaxLength(ProviderInstance.MaximumNameLength);
         builder.Property(row => row.Provider).HasMaxLength(100);
         builder.Ignore(row => row.Reference);
+    }
+}
+
+[EntityConfigurationFor(typeof(ModelsDbContext))]
+internal sealed class ModelGroupConfiguration : IEntityTypeConfiguration<ModelGroup>
+{
+    public void Configure(EntityTypeBuilder<ModelGroup> builder)
+    {
+        builder.ToTable("model_groups");
+        builder.HasKey(group => group.Id);
+        builder.Property(group => group.Id).ValueGeneratedNever();
+        builder.Property(group => group.Name).HasMaxLength(ModelGroup.MaximumNameLength);
+        builder.Property(group => group.Description).HasMaxLength(ModelGroup.MaximumDescriptionLength);
+        builder.Property(group => group.MembersJson).HasColumnName("members").HasColumnType("jsonb");
+        builder.Ignore(group => group.Members);
+        builder.Ignore(group => group.Reference);
+        builder.HasIndex(group => new { group.WorkspaceId, group.Name }).IsUnique();
     }
 }
 

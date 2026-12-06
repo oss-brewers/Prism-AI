@@ -98,6 +98,9 @@ public enum UsageOutcome
 
     /// <summary>The caller cancelled it.</summary>
     Cancelled = 2,
+
+    /// <summary>It failed before its answer began, and a model group tried its next model instead (FR-MOD-013).</summary>
+    FailedOver = 3,
 }
 
 /// <summary>Receives usage records in batches.</summary>

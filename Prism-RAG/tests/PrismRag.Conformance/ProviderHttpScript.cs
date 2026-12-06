@@ -29,6 +29,15 @@ public sealed record ScriptedHttpResponse(int Status, string Body, string Conten
 
     /// <summary>How long the server waits before it answers.</summary>
     public TimeSpan Delay { get; init; }
+
+    /// <summary>A binary body, such as a stream of AWS event-stream frames, sent in place of <see cref="Body"/>.</summary>
+    public IReadOnlyList<byte>? BodyBytes { get; init; }
+
+    /// <summary>
+    /// Makes the answer from the request's body instead, for a protocol whose answer depends on what was asked, such as
+    /// a tool the client forces the model to call.
+    /// </summary>
+    public Func<string, ScriptedHttpResponse>? Reply { get; init; }
 }
 
 /// <summary>
@@ -96,6 +105,10 @@ public sealed class ProviderHttpScript : IDisposable
             var response = _responses.TryGetValue(message.AbsolutePath, out var queue) && queue.TryDequeue(out var next)
                 ? next
                 : new ScriptedHttpResponse(500, $"{{\"error\":{{\"message\":\"Nothing is scripted for {message.AbsolutePath}.\"}}}}");
+            if (response.Reply is { } reply)
+            {
+                response = reply(message.Body ?? string.Empty) with { Delay = response.Delay };
+            }
             if (response.Delay > TimeSpan.Zero)
             {
                 await Task.Delay(response.Delay).ConfigureAwait(false);
@@ -104,7 +117,9 @@ public sealed class ProviderHttpScript : IDisposable
             var answer = new WireMock.ResponseMessage
             {
                 StatusCode = response.Status,
-                BodyData = new WireMock.Util.BodyData { BodyAsString = response.Body, DetectedBodyType = WireMock.Types.BodyType.String, Encoding = Encoding.UTF8 },
+                BodyData = response.BodyBytes is { } bytes
+                    ? new WireMock.Util.BodyData { BodyAsBytes = [.. bytes], DetectedBodyType = WireMock.Types.BodyType.Bytes }
+                    : new WireMock.Util.BodyData { BodyAsString = response.Body, DetectedBodyType = WireMock.Types.BodyType.String, Encoding = Encoding.UTF8 },
             };
             answer.AddHeader("Content-Type", response.ContentType);
             foreach (var (name, value) in response.Headers)
