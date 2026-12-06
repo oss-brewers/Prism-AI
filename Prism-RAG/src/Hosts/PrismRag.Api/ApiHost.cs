@@ -57,6 +57,10 @@ internal static partial class ApiHost
         builder.Services.AddChannelsModule(builder.Configuration);
         builder.Services.AddPrismRagMcpServer(builder.Configuration);
         builder.Services.AddPrismRagApiConventions();
+        if (ProxyHeaders.IsConfigured(builder.Configuration))
+        {
+            ProxyHeaders.Configure(builder.Services, builder.Configuration);
+        }
 
         // A body with a property the request does not have is refused (FR-API-002), not silently ignored.
         builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow);
@@ -100,6 +104,12 @@ internal static partial class ApiHost
         if (!app.Environment.IsDevelopment() && RequestProtection.AllowsPlainHttp(app.Configuration, app.Environment))
         {
             LogPlainHttp(app.Logger, RequestProtection.AllowPlainHttpSetting);
+        }
+
+        // Behind a reverse proxy, the client's address and scheme are the proxy's to say, and only a known proxy's.
+        if (ProxyHeaders.IsConfigured(app.Configuration))
+        {
+            app.UseForwardedHeaders();
         }
 
         // The same handler in every environment: an unhandled exception is a problem document, never a stack trace.

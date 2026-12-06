@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The sandbox executor of WP-8.11 in the test process, running programs with this machine's Python and Node.js: the
+    protocol, the limits and the refusals (Component). Its conformance against the remote sandbox, in its own image on a
+    network with no route out, is ExecutorSandboxConformance in PrismRag.Plugins.Sandbox.Tests.
+  -->
+
+  <PropertyGroup>
+    <DefaultTestCategory>Component</DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <ProjectReference Include="../../src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj" />
+  </ItemGroup>
+
+</Project>

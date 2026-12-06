@@ -430,12 +430,11 @@ sequenceDiagram
     W->>C: SyncAsync(cursor, scope)
     loop each batch
         C-->>W: items (id, fingerprint, metadata) + checkpoint
-        W->>W: compare with source_items
+        W->>W: read the batch's source_items in one query
+        W->>W: keep the new items' source_items rows first, with their document ids
         W->>C: FetchAsync for new or changed items
-        W->>W: keep a new item's source_items row first, with its document id
         W->>K: IDocumentSink: store blob, update the document or make it under that id (source metadata, auto-parse starts ingestion)
-        W->>W: save the item's fingerprint after its document
-        W->>W: save the batch's checkpoint after its items
+        W->>W: save the batch's fingerprints and checkpoint after its documents
     end
     W->>W: finish run with counters, schedule next
 ```
@@ -443,7 +442,7 @@ sequenceDiagram
 | Aspect | Design |
 |---|---|
 | Change detection | Fingerprint supplied by the connector (ETag, version, modified time + size, or content hash). Unchanged items are skipped without download. |
-| Checkpointing | A new item's `source_items` row is kept first, with the id its document will have and no fingerprint; the document is then updated or made under that id, and the fingerprint saved after it; the connector's opaque checkpoint is saved after the batch's items, so a resumed run continues after the last committed batch (FR-CON-006). A connector without a change cursor lists everything on each sync, its checkpoints being the listing's continuation; its last batch has none, so the next sync lists from the start and the fingerprints tell what changed. The document and the item row are in two modules' stores, which share no transaction: a stop between them leaves an item without a fingerprint, which the next run fetches again into the same document. |
+| Checkpointing | A batch's `source_items` rows are read in one query, and the rows of its new items are kept first, in one save, with the ids their documents will have and no fingerprint; each document is then updated or made under its id, and the batch's fingerprints are saved after its documents with the connector's opaque checkpoint, so a resumed run continues after the last committed batch (FR-CON-006). A connector without a change cursor lists everything on each sync, its checkpoints being the listing's continuation; its last batch has none, so the next sync lists from the start and the fingerprints tell what changed. The document and the item row are in two modules' stores, which share no transaction: a stop between them leaves an item without a fingerprint, which the next run fetches again into the same document. A run lets go of each batch's rows once they are saved, and the sink of each document it writes, so its cost per item does not grow with the run (WP-8.11). |
 | Prune | A separate run (`connectors.prune`) calls `EnumerateAsync` for a slim, complete listing under a new snapshot id, marks items seen, then removes documents for items not seen. An incomplete or failed enumeration deletes nothing. If more than 30 % of a link's items would be removed, the run ends `awaiting_confirmation` and the link waits (it still syncs) until its owner confirms (`…:confirm-prune`), unless the link allows unattended large deletions. |
 | Scheduling | The sync scheduler (role `scheduler`) looks every 30 seconds under the lease `connectors.scheduler`: the links of active sources whose `next_sync_at` or `next_prune_at` has come get their job, and the times move on by the link's schedule, each link changed under its row version so that two schedulers schedule it once. A paused source is skipped until it is resumed. |
 | Rebuild | Clears the cursor and every item's fingerprint, then runs a full sync; the item rows keep their documents, so each item is fetched again into the same document. |

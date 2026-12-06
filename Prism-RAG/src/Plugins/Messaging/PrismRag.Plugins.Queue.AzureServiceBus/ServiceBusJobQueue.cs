@@ -32,6 +32,7 @@ internal sealed partial class ServiceBusJobQueue(
             try
             {
                 subscription = await broker.ListenerAsync(queue, cancellationToken).ConfigureAwait(false);
+                heard();
                 var receiver = broker.Client.CreateReceiver(broker.JobsTopic, subscription, new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete });
                 await using (receiver.ConfigureAwait(false))
                 {

@@ -1,0 +1,33 @@
+# The OpenTelemetry collector of the observability profile: the hosts send their traces, metrics and logs here over
+# OTLP, and the collector passes them on to the dashboard. Add an exporter here to send them elsewhere as well.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  otlp/dashboard:
+    endpoint: dashboard:18889
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/dashboard]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/dashboard]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/dashboard]

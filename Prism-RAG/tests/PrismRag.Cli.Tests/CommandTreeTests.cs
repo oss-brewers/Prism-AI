@@ -308,6 +308,8 @@ public sealed class CommandTreeTests
         {
             Directory.CreateDirectory(Path.Combine(root, "minimal"));
             await File.WriteAllTextAsync(Path.Combine(root, "minimal", ".env.example"), "PRISMRAG_VERSION=0.1.0\n", TestContext.Current.CancellationToken);
+            Directory.CreateDirectory(Path.Combine(root, "standard"));
+            await File.WriteAllTextAsync(Path.Combine(root, "standard", "objectstore.env.example"), "RUSTFS_ACCESS_KEY=prismrag\n", TestContext.Current.CancellationToken);
             using var cli = new CliRunner() { WorkingDirectory = root };
 
             var first = await cli.RunAsync("admin compose init . -o json");
@@ -316,10 +318,12 @@ public sealed class CommandTreeTests
 
             first.ExitCode.Should().Be(0, first.Error);
             using var created = System.Text.Json.JsonDocument.Parse(first.Output);
-            created.RootElement.GetProperty("created").GetArrayLength().Should().Be(4);
+            created.RootElement.GetProperty("created").GetArrayLength().Should().Be(6, "four secrets, the profile's .env and the object store's settings");
             Convert.FromBase64String(key).Should().HaveCount(32, "the key-encryption key is 32 bytes, base64-encoded");
             (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "bootstrap_token"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{32}$");
             (await File.ReadAllTextAsync(Path.Combine(root, "minimal", ".env"), TestContext.Current.CancellationToken)).Should().Be("PRISMRAG_VERSION=0.1.0\n");
+            (await File.ReadAllTextAsync(Path.Combine(root, "standard", "objectstore.env"), TestContext.Current.CancellationToken)).Should().Be("RUSTFS_ACCESS_KEY=prismrag\n");
+            (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "s3_secret_key"), TestContext.Current.CancellationToken)).Should().MatchRegex("^[0-9a-f]{48}$");
             second.ExitCode.Should().Be(0);
             second.Output.Should().Contain("Kept").And.NotContain("Created");
             (await File.ReadAllTextAsync(Path.Combine(root, "secrets", "key_encryption_key"), TestContext.Current.CancellationToken)).Should().Be(key, "a key that exists is never replaced");

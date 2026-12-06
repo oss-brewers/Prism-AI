@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Testcontainers" />
     <ProjectReference Include="../../src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Container/PrismRag.Plugins.Sandbox.Container.csproj" />
     <ProjectReference Include="../../src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/PrismRag.Plugins.Sandbox.Remote.csproj" />
     <ProjectReference Include="../../src/Plugins/Tools/PrismRag.Plugins.Tools.Code/PrismRag.Plugins.Tools.Code.csproj" />

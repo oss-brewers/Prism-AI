@@ -31,6 +31,9 @@ internal static class AdminCommands
         ("postgres_password", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
         ("key_encryption_key", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))),
         ("bootstrap_token", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))),
+
+        // The S3-compatible object store's secret key, which the s3 profile's server and the hosts share (WP-8.11).
+        ("s3_secret_key", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
     ];
 
     private static Command ComposeInit(CliEnvironment environment)
@@ -38,7 +41,7 @@ internal static class AdminCommands
         var folder = new Argument<string>("folder") { Description = "The deploy/compose folder.", DefaultValueFactory = _ => Path.Combine("deploy", "compose") };
         var command = new Command(
             "init",
-            "Create the secret files of a Compose deployment with random values, and each profile's .env from its .env.example. A file that exists is kept: the key-encryption key in particular, without which the stored secrets cannot be read.")
+            "Create the secret files of a Compose deployment with random values, and each profile's .env (and objectstore.env) from its example. A file that exists is kept: the key-encryption key in particular, without which the stored secrets cannot be read.")
         {
             folder,
         };
@@ -89,9 +92,10 @@ internal static class AdminCommands
             created.Add(path);
         }
 
-        foreach (var example in Directory.GetFiles(root, ".env.example", SearchOption.AllDirectories))
+        // Each profile's .env, and the settings of a service of its own such as the object store's objectstore.env.
+        foreach (var example in Directory.GetFiles(root, "*.env.example", SearchOption.AllDirectories))
         {
-            var settings = Path.Combine(Path.GetDirectoryName(example)!, ".env");
+            var settings = example[..^".example".Length];
             if (File.Exists(settings))
             {
                 kept.Add(settings);

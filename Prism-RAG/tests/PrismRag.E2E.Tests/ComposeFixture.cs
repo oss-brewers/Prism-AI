@@ -61,6 +61,15 @@ public class ComposeFixture : IAsyncLifetime
         ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
     ];
 
+    /// <summary>
+    /// The files of the profile's folder the deployment also reads, copied beside its Compose file, an example under its
+    /// own name without <c>.example</c> (WP-8.11).
+    /// </summary>
+    protected virtual IReadOnlyList<string> ProfileFiles => [];
+
+    /// <summary>The Compose files of the profile's folder laid over its Compose file, such as the proxy overlay.</summary>
+    protected virtual IReadOnlyList<string> Overlays => [];
+
     /// <summary>The settings of the profile that its <c>.env</c> would hold.</summary>
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
 
@@ -81,10 +90,17 @@ public class ComposeFixture : IAsyncLifetime
         var profile = Directory.CreateDirectory(Path.Combine(_folder.FullName, Profile));
         File.Copy(Path.Combine(root, "deploy", "compose", Profile, "compose.yaml"), Path.Combine(profile.FullName, "compose.yaml"));
         await File.WriteAllTextAsync(Path.Combine(profile.FullName, "compose.test.yaml"), TestOverride, CancellationToken.None);
+        foreach (var file in ProfileFiles.Concat(Overlays))
+        {
+            var target = file.EndsWith(".example", StringComparison.Ordinal) ? file[..^".example".Length] : file;
+            File.Copy(Path.Combine(root, "deploy", "compose", Profile, file), Path.Combine(profile.FullName, target));
+        }
+
         var secrets = Directory.CreateDirectory(Path.Combine(_folder.FullName, "secrets"));
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "postgres_password"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)), CancellationToken.None);
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "key_encryption_key"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), CancellationToken.None);
         await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "bootstrap_token"), BootstrapCode, CancellationToken.None);
+        await File.WriteAllTextAsync(Path.Combine(secrets.FullName, "s3_secret_key"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)), CancellationToken.None);
 
         var started = Stopwatch.StartNew();
         var up = await UpAsync();
@@ -116,7 +132,7 @@ public class ComposeFixture : IAsyncLifetime
     public Task<CommandResult> ComposeAsync(params string[] arguments)
     {
         var profile = Path.Combine(_folder.FullName, Profile);
-        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
+        string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), .. Overlays.SelectMany(overlay => new[] { "-f", Path.Combine(profile, overlay) }), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
         var settings = new Dictionary<string, string>(Settings)
         {
             ["PRISMRAG_VERSION"] = Version,
@@ -179,8 +195,12 @@ public class ComposeFixture : IAsyncLifetime
                 continue;
             }
 
-            var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
-            foreach (var argument in new[] { "publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}" })
+            // The sandbox executor's image adds the interpreters to the runtime, so the build target makes it from its Dockerfile.
+            var start = new ProcessStartInfo(project.EndsWith(".csproj", StringComparison.Ordinal) ? "dotnet" : "pwsh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
+            string[] arguments = project.EndsWith(".csproj", StringComparison.Ordinal)
+                ? ["publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"]
+                : ["-NoProfile", "-File", "build.ps1", "images", "-Project", project];
+            foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);
             }

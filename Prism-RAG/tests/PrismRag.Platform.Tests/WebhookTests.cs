@@ -311,3 +311,31 @@ public sealed class WebhookEventCoverageTests(PostgresFixture server)
         (data[WebhookEventTypes.MessageFeedback].GetProperty("rating").GetInt32(), data[WebhookEventTypes.MessageFeedback].GetProperty("comment").GetString()).Should().Be((-1, "Wrong policy."));
     }
 }
+
+/// <summary>
+/// Outbound webhook targets against the SSRF set (WP-8.11, NFR-SEC-010): a subscription to a loopback, private,
+/// link-local or encoded address is refused when it is made, whatever form the address is written in.
+/// </summary>
+[Trait("Category", "Security")]
+[Collection(PlatformDatabaseCollection.Name)]
+public sealed class SsrfWebhookTargetTests(PostgresFixture server)
+{
+    public static TheoryData<string> Forbidden =>
+    [
+        "https://127.0.0.1/hook", "https://localhost/hook", "https://[::1]/hook", "https://10.0.0.5/hook", "https://192.168.1.1/hook", "https://172.16.0.1/hook",
+        "https://169.254.169.254/latest/meta-data/", "https://2130706433/hook", "https://0x7f.0.0.1/hook", "https://127.1/hook", "https://[::ffff:127.0.0.1]/hook",
+    ];
+
+    [Theory]
+    [MemberData(nameof(Forbidden))]
+    public async Task A_subscription_to_a_private_address__is_refused(string address)
+    {
+        await using var harness = await WebhookHarness.CreateAsync(server);
+
+        var created = await harness.InWorkspaceAsync(services => ActivatorUtilities.CreateInstance<WebhookService>(services, Options.Create(new OutboundHttpOptions()))
+            .CreateAsync(new WebhookSubscriptionRequest("Inside", address, [WebhookEventTypes.RunFailed]), TestContext.Current.CancellationToken));
+
+        created.IsFailure.Should().BeTrue($"{address} is not a public address");
+        created.Error.Code.Should().Be(WebhookErrors.Invalid);
+    }
+}

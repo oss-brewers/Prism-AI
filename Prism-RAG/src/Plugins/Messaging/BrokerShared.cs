@@ -86,9 +86,9 @@ internal abstract class SignalledJobQueue(IJobQueue rows, TimeSpan pollInterval)
             {
                 await listening.ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (Exception exception) when (exception is OperationCanceledException || IsBrokerFailure(exception))
             {
-                // The listener ended with the wait.
+                // The listener ended with the wait, perhaps while it was reaching the broker.
             }
         }
     }
@@ -96,7 +96,10 @@ internal abstract class SignalledJobQueue(IJobQueue rows, TimeSpan pollInterval)
     /// <summary>Tells the workers listening on the queue that the job is there. A failure is the broker's alone: the row is written.</summary>
     protected abstract Task SignalAsync(JobSignal signal, CancellationToken cancellationToken);
 
-    /// <summary>Calls back for every signal of the queue until the token is cancelled, reconnecting after a failure.</summary>
+    /// <summary>
+    /// Calls back for every signal of the queue until the token is cancelled, reconnecting after a failure; and once each
+    /// time it starts to listen, since a job signalled before then reached no one.
+    /// </summary>
     protected abstract Task ListenAsync(string queue, Action heard, CancellationToken cancellationToken);
 
     /// <summary>Called when a signal could not be sent; the job waits for the next poll.</summary>

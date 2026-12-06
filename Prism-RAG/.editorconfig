@@ -236,6 +236,10 @@ dotnet_diagnostic.CA2000.severity = none
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none
 
+[src/Hosts/PrismRag.SandboxExecutor/Program.cs]
+# The executor's entry point is public for its tests' WebApplicationFactory<Program>.
+dotnet_diagnostic.CA1515.severity = none
+
 [tests/**.cs]
 # Test names read Method_or_behaviour__condition__expected.
 dotnet_diagnostic.CA1707.severity = none

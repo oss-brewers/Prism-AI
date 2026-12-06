@@ -350,3 +350,46 @@ public sealed class WebConnectorGuardTests
             .Select(connector => connector.Descriptor.Id).Should().Equal(SitemapConnector.Id, RssConnector.Id, RestApiConnector.Id);
     }
 }
+
+/// <summary>
+/// The web connectors against the SSRF set (WP-8.11, NFR-SEC-010): a sitemap, a feed or a REST listing at a loopback,
+/// private, link-local or encoded address is refused by the guarded client before anything is fetched.
+/// </summary>
+[Trait("Category", "Security")]
+public sealed class SsrfConnectorSetTests
+{
+    public static TheoryData<string> Forbidden =>
+    [
+        "http://127.0.0.1/", "http://localhost/", "http://[::1]/", "http://10.0.0.5/", "http://192.168.1.1/", "http://172.16.0.1/",
+        "http://169.254.169.254/latest/meta-data/", "http://2130706433/", "http://0x7f.0.0.1/", "http://127.1/", "http://[::ffff:127.0.0.1]/",
+    ];
+
+    [Theory]
+    [MemberData(nameof(Forbidden))]
+    public async Task Every_web_connector__refuses_a_private_address(string address)
+    {
+        var services = new ServiceCollection().AddGuardedHttp(new ConfigurationBuilder().Build()).BuildServiceProvider();
+        await using (services)
+        {
+            var clients = services.GetRequiredService<IGuardedHttpClientFactory>();
+            var cases = new (IDataSourceConnector Connector, object Settings)[]
+            {
+                (new SitemapConnector(clients, TimeProvider.System), new { url = address + "sitemap.xml" }),
+                (new RssConnector(clients, TimeProvider.System), new { url = address + "feed.xml" }),
+                (new RestApiConnector(clients, new Testing.Plugins.InMemorySecretStore(), TimeProvider.System), new { listUrl = address + "items", idField = "id", contentField = "c" }),
+            };
+
+            foreach (var (connector, settings) in cases)
+            {
+                var syncing = async () =>
+                {
+                    await foreach (var _ in connector.SyncAsync(new SyncRequest(new ConnectorConfig(JsonSerializer.SerializeToElement(settings))), TestContext.Current.CancellationToken))
+                    {
+                    }
+                };
+
+                await syncing.Should().ThrowAsync<PortException>($"{connector.Descriptor.Id} must not reach {address}");
+            }
+        }
+    }
+}

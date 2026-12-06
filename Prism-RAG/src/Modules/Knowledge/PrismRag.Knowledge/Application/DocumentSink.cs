@@ -91,6 +91,8 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
             {
                 await blobs.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
             }
+
+            Release();
         }
     }
 
@@ -102,10 +104,21 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
             return Datasets.NotFound;
         }
 
-        var wanted = documents.Distinct().ToList();
-        var found = await context.Documents.Where(document => document.DatasetId == datasetId && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var removed = await remover.RemoveAsync(dataset, found, cancellationToken).ConfigureAwait(false);
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return removed;
+        try
+        {
+            var wanted = documents.Distinct().ToList();
+            var found = await context.Documents.Where(document => document.DatasetId == datasetId && wanted.Contains(document.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            var removed = await remover.RemoveAsync(dataset, found, cancellationToken).ConfigureAwait(false);
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return removed;
+        }
+        finally
+        {
+            Release();
+        }
     }
+
+    // Each call stands alone: what it read or wrote is let go when it ends, so a sync of many items does not slow as the
+    // tracked entities grow, and nothing a failed call left unsaved is saved by the next one.
+    private void Release() => context.ChangeTracker.Clear();
 }

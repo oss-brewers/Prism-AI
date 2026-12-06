@@ -68,8 +68,8 @@ The profiles come from design document 01, section 9.
 | Relational store | PostgreSQL | PostgreSQL | PostgreSQL HA with read replica |
 | Search store | PostgreSQL (pgvector + full text) | PostgreSQL, or Qdrant (`qdrant` profile) | Qdrant, Elasticsearch, OpenSearch or Azure AI Search cluster |
 | Layout models | — | Installed by the `layout` profile's job | Same |
-| Blob store | Local volume | Shared volume; S3-compatible storage with WP-9.6 and WP-8.11 | S3-compatible or Azure Blob |
-| Queue, leases | PostgreSQL | PostgreSQL; NATS and Valkey profiles with WP-8.11 | NATS JetStream, RabbitMQ or Azure Service Bus; Redis/Valkey |
+| Blob store | Local volume | Shared volume, or S3-compatible storage (`s3` profile) | S3-compatible, Azure Blob or Google Cloud Storage |
+| Queue, leases, cache | PostgreSQL | PostgreSQL; NATS JetStream (`nats` profile) and Valkey (`valkey` profile) | NATS JetStream, RabbitMQ or Azure Service Bus; Redis/Valkey |
 | Upper bound | ~1 M chunks | ~5 M chunks on PostgreSQL; more with Qdrant | 100 M chunks |
 | Delivered as | [`deploy/compose/minimal`](../../deploy/compose/minimal) | [`deploy/compose/standard`](../../deploy/compose/standard) | Kubernetes manifests generated from `PrismRag.AppHost` (WP-9.7) |
 
@@ -96,8 +96,26 @@ docker compose -f deploy/compose/standard/compose.yaml up -d --wait
 | `worker` | `prismrag/worker` | Every background role and the `ingestion` and `conversations` job queues, with its parser host processes; `PRISMRAG_WORKER_REPLICAS` copies |
 | `model-pack` (profile `layout`) | `prismrag/cli` | `prismrag admin models install` into the `models` volume, before the worker starts |
 | `qdrant` (profile `qdrant`) | `qdrant/qdrant` | The Qdrant search store |
+| `objectstore` (profile `s3`) | `rustfs/rustfs` (`S3_IMAGE`) | An S3-compatible object store for the blobs; its own settings in `objectstore.env` |
+| `valkey` (profile `valkey`) | `valkey/valkey` | The distributed cache, and the leases if asked |
+| `nats` (profile `nats`) | `nats` (Alpine) | NATS JetStream: the job queue's transport (the jobs' rows stay in PostgreSQL) and the event bus |
+| `sandbox-executor` (profile `sandbox`) | `prismrag/sandbox-executor` | Runs the code tools' Python and JavaScript, on the `sandbox` network, which has no route to the backend or the internet |
+| `otel-collector`, `dashboard` (profile `observability`) | OpenTelemetry collector, Aspire dashboard | Receive the hosts' traces, metrics and logs; the dashboard on this machine's port 18888 only |
+| `ollama` (profile `ollama`) | `ollama/ollama` | A local model server; add an Ollama provider with the base URL `http://ollama:11434` |
 
-`COMPOSE_PROFILES` in `.env` names the optional services: `layout` (the default of `.env.example`) and `qdrant`. Qdrant also needs `PRISMRAG_SEARCH_PROVIDER=qdrant`; the PostgreSQL store stays as the source of a [migration](database-and-migrations.md#move-the-search-store-to-qdrant) between stores. The other settings — worker roles, replicas and memory, ingestion concurrency, parser processes and their memory, the model pack — are described in [`.env.example`](../../deploy/compose/standard/.env.example).
+`COMPOSE_PROFILES` in `.env` names the optional services: `layout` (the default of `.env.example`), `qdrant`, `s3`, `valkey`, `nats`, `sandbox`, `observability` and `ollama`. A profile adds its service; a setting selects it:
+
+| Profile | Settings in `.env` |
+|---|---|
+| `qdrant` | `PRISMRAG_SEARCH_PROVIDER=qdrant`; the PostgreSQL store stays as the source of a [migration](database-and-migrations.md#move-the-search-store-to-qdrant) between stores |
+| `s3` | `PRISMRAG_BLOB_PROVIDER=s3`, and `PRISMRAG_S3_*` for another server; the secret key is `secrets/s3_secret_key`, which `admin compose init` makes and the server reads too. Blobs already on the volume move with `prismrag admin storage migrate --target s3 --wait` |
+| `valkey` | `PRISMRAG_CACHE_PROVIDER=redis`, and `PRISMRAG_LEASE_PROVIDER=redis` for the leases |
+| `nats` | `PRISMRAG_QUEUE_PROVIDER=nats` |
+| `sandbox` | `PRISMRAG_SANDBOX_PROVIDER=remote`; build the image with `./build.ps1 images` |
+| `observability` | `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317`; the dashboard asks for the sign-in token it prints in its log |
+| `ollama` | none; add the provider in the web client |
+
+A broker or a cache is enabled only when it is selected, so leave `PRISMRAG_QUEUE_PROVIDER` and `PRISMRAG_CACHE_PROVIDER` empty for PostgreSQL and the in-process caches. The other settings — worker roles, replicas and memory, ingestion concurrency, parser processes and their memory, the model pack — are described in [`.env.example`](../../deploy/compose/standard/.env.example).
 
 The layout job downloads each file of the pack from its fixed source and checks it against its SHA-256; running it again downloads nothing. For a machine without internet access, copy the pack's folder there and run the job with `--bundle`:
 
@@ -112,9 +130,19 @@ services:
 
 A dataset then reads PDFs with the layout-aware parser when its parser settings ask for it; see [Parsing and chunking](../guide/parsing-and-chunking.md#layout-aware-pdf).
 
+### Put TLS in front
+
+`compose.proxy.yaml` adds Caddy in front of the API: it terminates TLS for `PRISMRAG_DOMAIN` (with a certificate of its own authority unless `PRISMRAG_TLS` gives an ACME account's address), passes streamed answers on unbuffered, takes uploads up to 1 GiB and sets the `X-Forwarded-*` headers. The API then publishes no port, and trusts forwarded headers only from the proxy's `edge` network (`PRISMRAG_EDGE_SUBNET`, `172.31.250.0/24` by default), through `PrismRag:ForwardedHeaders:KnownNetworks`.
+
+```powershell
+docker compose -f deploy/compose/standard/compose.yaml -f deploy/compose/standard/compose.proxy.yaml up -d --wait
+```
+
+Set `PRISMRAG_PUBLIC_URL` to `https://<domain>` and `PRISMRAG_ALLOW_PLAIN_HTTP` to `false`.
+
 ### Run everything for development
 
-The application model in [`AppHost.cs`](../../src/Hosts/PrismRag.AppHost/AppHost.cs) starts PostgreSQL, the migrator, the API host and the worker (each health-checked on `/health/ready`), and the web client's development server; `PrismRag:AppHost:Search=qdrant` adds Qdrant as the search store, and `PrismRag:AppHost:Web=false` leaves the web client out. From the solution root:
+The application model in [`AppHost.cs`](../../src/Hosts/PrismRag.AppHost/AppHost.cs) starts PostgreSQL, the migrator, the API host and the worker (each health-checked on `/health/ready`), and the web client's development server; `PrismRag:AppHost:Search=qdrant` adds Qdrant as the search store, `PrismRag:AppHost:Storage=s3`, `Queue=nats` and `Cache=valkey` add the scale-out providers in containers, and `PrismRag:AppHost:Web=false` leaves the web client out. From the solution root:
 
 ```powershell
 dotnet run --project src/Hosts/PrismRag.AppHost
@@ -134,6 +162,8 @@ Outside `Development` nothing is preselected. Each required port needs a plugin 
 
 The Standard profile gives the worker a memory limit of `8g` by default (`PRISMRAG_WORKER_MEMORY`), each parser process 2 GiB (`PRISMRAG_PARSER_MEMORY_MB`), and PostgreSQL `shared_buffers` of `1GB` with `max_connections` `200`. These are starting figures: the performance targets are measured by WP-9.9 (R3), and per-profile sizing guides arrive with WP-9.7.
 
+Webhooks, those of agents and those of chat channels, are limited to `ratelimit.webhook_per_minute` requests a minute per webhook path and client address (120 by default), and a request over the limit is answered `429`. A chat platform sends a channel's messages from a few addresses, so a channel that takes bursts of more than about two messages a second needs the setting raised under `/api/v1/admin/settings`; the R4 fan-in scenario of 1,000 conversations runs with it at 2,000.
+
 ## Reference
 
 | Item | Value |
@@ -142,7 +172,7 @@ The Standard profile gives the worker a memory limit of `8g` by default (`PRISMR
 | Job queues | `PrismRag:Jobs:Queues:<queue>:Concurrency` — `ingestion`, `conversations` |
 | Parser host | `PrismRag:ParserHost:PoolSize`, `MemoryLimitMegabytes`, `TimeLimit` |
 | Layout models | `PrismRag:Plugins:Catalogue:layout.onnx:ModelsDirectory`, `Pack` |
-| Images | `api`, `worker`, `migrator`, `cli` under `${PRISMRAG_IMAGE_PREFIX}` (`prismrag`); `sandbox-executor` with WP-9.7 |
+| Images | `api`, `worker`, `migrator`, `cli` and `sandbox-executor` under `${PRISMRAG_IMAGE_PREFIX}` (`prismrag`), built by `./build.ps1 images` |
 | Compose folders | `deploy/compose/dev`, `minimal`, `standard`, `secrets` |
 | Health check | `dotnet PrismRag.Api.dll --healthcheck`, `dotnet PrismRag.Worker.dll --healthcheck` |
 | Build targets | `images` (`-Project` api, migrator, worker or cli), `deploy-assets` (WP-9.7) |

@@ -30,6 +30,7 @@
     <Project Path="src/Hosts/PrismRag.AppHost/PrismRag.AppHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj" />
     <Project Path="src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
+    <Project Path="src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj" />
     <Project Path="src/Hosts/PrismRag.ParserHost/PrismRag.ParserHost.csproj" />
     <Project Path="src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj" />
   </Folder>
@@ -202,6 +203,7 @@
     <Project Path="tests/PrismRag.Plugins.Messaging.Tests/PrismRag.Plugins.Messaging.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Queue.Postgres.Tests/PrismRag.Plugins.Queue.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.Tests/PrismRag.Plugins.Storage.Tests.csproj" />
+    <Project Path="tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Qdrant.Tests/PrismRag.Plugins.Search.Qdrant.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Threading.Channels;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -209,27 +210,33 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
         var queue = new NatsJobQueue(rows, broker, NullLogger<NatsJobQueue>.Instance);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
         stop.CancelAfter(TimeSpan.FromSeconds(30));
-        var heard = new TaskCompletionSource();
+        var signals = Channel.CreateUnbounded<bool>();
 
         var listening = Task.Run(async () =>
         {
-            var count = 0;
             await foreach (var _ in queue.WaitForWorkAsync("prompt", stop.Token))
             {
-                if (++count == 2)
-                {
-                    heard.SetResult();
-                    return;
-                }
+                signals.Writer.TryWrite(true);
             }
         }, stop.Token);
-        await Task.Delay(TimeSpan.FromSeconds(1), Cancellation);
+
+        // The first signal is the worker's look at what came before it listened; the second says it listens.
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
         var started = TimeProvider.System.GetTimestamp();
         await queue.EnqueueAsync(Job("prompt-1", "prompt"), null, Cancellation);
-        await heard.Task.WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(20), Cancellation);
 
         TimeProvider.System.GetElapsedTime(started).Should().BeLessThan(TimeSpan.FromSeconds(10), "the signal, not the five-minute poll, woke the worker");
-        await listening;
+        await stop.CancelAsync();
+        try
+        {
+            await listening;
+        }
+        catch (OperationCanceledException)
+        {
+            // The listener stopped with the test.
+        }
     }
 
     [Fact]

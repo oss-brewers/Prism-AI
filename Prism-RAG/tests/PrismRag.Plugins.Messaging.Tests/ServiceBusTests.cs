@@ -1,6 +1,7 @@
 extern alias servicebus;
 
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -171,27 +172,35 @@ public sealed class ServiceBusQueueTests : IAsyncLifetime
         var queue = new ServiceBusJobQueue(rows, broker, NullLogger<ServiceBusJobQueue>.Instance);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
         stop.CancelAfter(TimeSpan.FromSeconds(60));
-        var signals = 0;
+        var signals = Channel.CreateUnbounded<bool>();
 
         var listening = Task.Run(async () =>
         {
             await foreach (var _ in queue.WaitForWorkAsync("mine", stop.Token))
             {
-                if (Interlocked.Increment(ref signals) == 2)
-                {
-                    return;
-                }
+                signals.Writer.TryWrite(true);
             }
         }, stop.Token);
-        await Task.Delay(TimeSpan.FromSeconds(3), Cancellation);
+
+        // The first signal is the worker's look at what came before it listened; the second says it listens.
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         await queue.EnqueueAsync(new JobEnvelope { JobId = "other-1", Queue = "other", JobType = "test.job" }, null, Cancellation);
         await Task.Delay(TimeSpan.FromSeconds(3), Cancellation);
-        var beforeMine = Volatile.Read(ref signals);
+        var beforeMine = signals.Reader.TryRead(out var _);
         await queue.EnqueueAsync(new JobEnvelope { JobId = "mine-1", Queue = "mine", JobType = "test.job" }, null, Cancellation);
-        await listening.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await signals.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await stop.CancelAsync();
+        try
+        {
+            await listening;
+        }
+        catch (OperationCanceledException)
+        {
+            // The listener stopped with the test.
+        }
 
-        beforeMine.Should().Be(1, "the first signal is the one every wait begins with, and another queue's job is not this listener's");
-        signals.Should().Be(2);
+        beforeMine.Should().BeFalse("another queue's job is not this listener's");
     }
 
     [Fact]

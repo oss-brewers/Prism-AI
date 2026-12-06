@@ -69,3 +69,28 @@ if ($broken) {
 }
 
 Write-Host "Every link of $($documents.Count) documents resolves."
+
+Write-Step 'Checking the tests of the R4 exit criteria'
+# Each criterion of release R4 (product document 06, section 4.5; WP-8.11), and the test classes that demonstrate it.
+# The evaluations of E4-2 and of E4-3's groundedness need a real model's answers and wait on decision D16 (todo.md): until
+# they are written the check names them, and R4 cannot be released.
+$r4 = [ordered]@{
+    'E4-1 Journeys J5 and J6 pass end to end'                                           = @('JourneyJ5Tests', 'JourneyJ6Tests')
+    'E4-2 NFR-QUAL-009, the agentic gain on the multi-hop subset'                      = @('AgenticEvaluation')
+    'E4-3 The compilation templates are structurally valid and grounded'               = @('TreeCompilerConformance', 'PageIndexCompilerConformance', 'MindMapCompilerConformance', 'CompilerGroundednessEval')
+    'E4-4 Tier-1 connectors and first-party channels pass their conformance suites'    = @('S3CompatibleConformance', 'AzureBlobConformance', 'GoogleCloudStorageConformance', 'WebDavConformance', 'SitemapConformance', 'RssConformance', 'RestApiConformance', 'OneDriveConformance', 'GoogleDriveConformance', 'ConfluenceConformance', 'NotionConformance', 'GitHubConformance', 'TeamsConformance', 'SlackConformance', 'DiscordConformance', 'TelegramConformance', 'WhatsAppConformance', 'SyncJobHandlerTests', 'PruneJobHandlerTests')
+    'E4-5 Dataset-level compilation does not delay document availability (FR-KC-020)' = @('DocumentAvailabilityTests')
+}
+$open = foreach ($criterion in $r4.Keys) {
+    foreach ($class in $r4[$criterion]) {
+        if (-not ($sources | Where-Object { $_ -match "\bclass\s+$class\b" })) { "${criterion}: no test class $class" }
+    }
+}
+
+if ($open) {
+    Write-Host 'R4 exit criteria without their tests:'
+    $open | ForEach-Object { Write-Host "  $_" }
+    throw "$(@($open).Count) R4 exit criterion check(s) failed."
+}
+
+Write-Host "Each of the $($r4.Count) R4 exit criteria has its tests."

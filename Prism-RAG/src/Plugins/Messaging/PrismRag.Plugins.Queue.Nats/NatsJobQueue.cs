@@ -32,10 +32,14 @@ internal sealed partial class NatsJobQueue(
             try
             {
                 var jetStream = await broker.JetStreamAsync(cancellationToken).ConfigureAwait(false);
+
+                // The consumer delivers every signal from before it is heard listening, however late the server makes it.
+                var from = TimeProvider.System.GetUtcNow().AddSeconds(-1);
                 var consumer = await jetStream.CreateOrderedConsumerAsync(
                     broker.JobsStream,
-                    new NatsJSOrderedConsumerOpts { FilterSubjects = [broker.JobSubject(queue)], DeliverPolicy = ConsumerConfigDeliverPolicy.New },
+                    new NatsJSOrderedConsumerOpts { FilterSubjects = [broker.JobSubject(queue)], DeliverPolicy = ConsumerConfigDeliverPolicy.ByStartTime, OptStartTime = from },
                     cancellationToken).ConfigureAwait(false);
+                heard();
                 await foreach (var _ in consumer.ConsumeAsync<byte[]>(cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
                     heard();

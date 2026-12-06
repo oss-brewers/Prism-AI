@@ -38,6 +38,7 @@ internal sealed partial class RabbitMqJobQueue(
                     return Task.CompletedTask;
                 };
                 await channel.BasicConsumeAsync(own.QueueName, autoAck: true, consumer, cancellationToken).ConfigureAwait(false);
+                heard();
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested && IsBrokerFailure(exception))

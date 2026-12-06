@@ -5,6 +5,9 @@
 #
 #   ./build.ps1 images                      every image, tagged with the version of the build
 #   ./build.ps1 images -Project migrator    one image
+#
+# prismrag/sandbox-executor (WP-8.11) needs the Python and Node.js interpreters beside the runtime, so it is built from
+# deploy/images/sandbox-executor/Dockerfile over the executor published portable.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
@@ -33,4 +36,14 @@ foreach ($name in $images.Keys) {
     # A machine that installed the web packages already skips the clean install of the API's web client.
     if ($name -eq 'api' -and (Test-Path -LiteralPath (Join-Path $Context.SolutionRoot 'node_modules'))) { $arguments += '-p:WebClientSkipInstall=true' }
     Invoke-Tool dotnet @arguments
+}
+
+if (-not $Context.Project -or $Context.Project -eq 'sandbox-executor') {
+    Write-Step "Building prismrag/sandbox-executor:$version"
+    $build = Join-Path $Context.SolutionRoot 'artifacts/images/sandbox-executor'
+    if (Test-Path -LiteralPath $build) { Remove-Item -LiteralPath $build -Recurse -Force }
+    Invoke-Tool dotnet publish (Join-Path $Context.SolutionRoot 'src/Hosts/PrismRag.SandboxExecutor/PrismRag.SandboxExecutor.csproj') --configuration Release '-p:UseAppHost=false' --output (Join-Path $build 'app')
+    Copy-Item -LiteralPath (Join-Path $Context.SolutionRoot 'deploy/images/sandbox-executor/Dockerfile') -Destination $build
+    $docker = if ($platform -eq 'linux-arm64') { 'linux/arm64' } else { 'linux/amd64' }
+    Invoke-Tool docker build --platform $docker --tag "prismrag/sandbox-executor:$version" $build
 }

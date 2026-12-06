@@ -109,7 +109,7 @@ The operator selects the provider with `PrismRag:Plugins:Sandbox:Provider` (or l
 }
 ```
 
-The container provider needs a container runtime the host can reach; the remote provider needs the executor's address and its key. A platform administrator can also choose the provider, give its settings and test it from `/api/v1/admin/sandbox`; a test runs a small program in each language and reports what happened.
+The container provider needs a container runtime the host can reach; the remote provider needs the executor's address and its key. The Standard Compose deployment ships an executor, `prismrag/sandbox-executor`, in its `sandbox` profile: it runs each program as an unprivileged user in a folder of its own under the request's time and memory limits, on a network with no route to the backend or the internet (see [Deployment profiles](../operate/deployment-profiles.md)). A platform administrator can also choose the provider, give its settings and test it from `/api/v1/admin/sandbox`; a test runs a small program in each language and reports what happened.
 
 **When no sandbox is configured**, Code nodes and code tools are unavailable and the UI says why (FR-TOOL-022), following the rule that a fixable configuration gap is explained rather than hidden.
 

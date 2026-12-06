@@ -2,8 +2,16 @@
 # PostgreSQL for the relational store, the default search store, the queue and leases; uploaded files on a volume both
 # share. Compose profiles add services, each with its settings in .env:
 #
-#   layout   installs the layout model pack into the models volume, once, before the worker starts
-#   qdrant   Qdrant as the search store (set PRISMRAG_SEARCH_PROVIDER=qdrant as well)
+#   layout         installs the layout model pack into the models volume, once, before the worker starts
+#   qdrant         Qdrant as the search store (set PRISMRAG_SEARCH_PROVIDER=qdrant as well)
+#   s3             an S3-compatible object store for the blobs (PRISMRAG_BLOB_PROVIDER=s3; its settings in objectstore.env)
+#   valkey         Valkey as the distributed cache and, if asked, the leases (PRISMRAG_CACHE_PROVIDER=redis)
+#   nats           NATS JetStream as the job queue's transport and the event bus (PRISMRAG_QUEUE_PROVIDER=nats)
+#   sandbox        the remote sandbox executor, on a network with no route out (PRISMRAG_SANDBOX_PROVIDER=remote)
+#   observability  an OpenTelemetry collector and the dashboard (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317)
+#   ollama         a local model server; add an Ollama provider with the base URL http://ollama:11434
+#
+# compose.proxy.yaml adds a reverse proxy that terminates TLS in front of the API (implementation document 13, §4.3).
 #
 #   prismrag admin compose init deploy/compose     # the secret files, and .env from .env.example
 #   docker compose -f deploy/compose/standard/compose.yaml --profile layout up -d --wait
@@ -16,8 +24,9 @@ x-prismrag-common: &prismrag-common
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
-  networks: [backend]
-  secrets: [postgres_password, key_encryption_key, bootstrap_token]
+  # The hosts also join the sandbox network, which has no route out, to reach the executor of the sandbox profile.
+  networks: [backend, sandbox]
+  secrets: [postgres_password, key_encryption_key, bootstrap_token, s3_secret_key]
 
 x-prismrag-db: &prismrag-db
   PrismRag__Database__Host: postgres
@@ -32,7 +41,8 @@ x-prismrag-env: &prismrag-env
   PrismRag__Plugins__Load__Enabled__0: queue.postgres
   PrismRag__Plugins__Load__Enabled__1: search.postgres
   PrismRag__Plugins__Load__Enabled__2: search.qdrant
-  PrismRag__Plugins__Load__Enabled__3: storage.filesystem
+  # The blob store's plugin is the one selected: storage.filesystem or storage.s3.
+  PrismRag__Plugins__Load__Enabled__3: storage.${PRISMRAG_BLOB_PROVIDER:-filesystem}
   PrismRag__Plugins__Load__Enabled__4: secrets.dataprotection
   PrismRag__Plugins__Load__Enabled__5: analysis.standard
   PrismRag__Plugins__Load__Enabled__6: analysis.cjk
@@ -77,13 +87,27 @@ x-prismrag-env: &prismrag-env
   PrismRag__Plugins__Load__Enabled__45: channel.telegram-polling
   PrismRag__Plugins__Load__Enabled__46: channel.whatsapp
   PrismRag__Plugins__Load__Enabled__47: tools.sql
+  # A broker and a cache are enabled only when they are selected; empty for PostgreSQL and for the in-process caches.
+  PrismRag__Plugins__Load__Enabled__48: ${PRISMRAG_QUEUE_PROVIDER:+queue.${PRISMRAG_QUEUE_PROVIDER}}
+  PrismRag__Plugins__Load__Enabled__49: ${PRISMRAG_CACHE_PROVIDER:+cache.${PRISMRAG_CACHE_PROVIDER}}
   PrismRag__Plugins__SearchIndex__Provider: ${PRISMRAG_SEARCH_PROVIDER:-postgres}
   PrismRag__Plugins__SearchIndex__Options__Endpoint: ${PRISMRAG_SEARCH_ENDPOINT:-http://qdrant:6334}
-  PrismRag__Plugins__JobQueue__Provider: postgres
-  PrismRag__Plugins__EventBus__Provider: postgres
-  PrismRag__Plugins__Leases__Provider: postgres
-  PrismRag__Plugins__BlobStore__Provider: filesystem
-  PrismRag__Plugins__BlobStore__Options__Root: /var/lib/prismrag/blobs
+  PrismRag__Plugins__JobQueue__Provider: ${PRISMRAG_QUEUE_PROVIDER:-postgres}
+  PrismRag__Plugins__EventBus__Provider: ${PRISMRAG_QUEUE_PROVIDER:-postgres}
+  PrismRag__Plugins__Catalogue__queue.nats__Url: ${PRISMRAG_QUEUE_URL:-nats://nats:4222}
+  PrismRag__Plugins__Leases__Provider: ${PRISMRAG_LEASE_PROVIDER:-postgres}
+  PrismRag__Plugins__Cache__Provider: ${PRISMRAG_CACHE_PROVIDER:-memory}
+  PrismRag__Plugins__Catalogue__cache.redis__Configuration: ${PRISMRAG_CACHE_CONNECTION:-valkey:6379}
+  PrismRag__Plugins__BlobStore__Provider: ${PRISMRAG_BLOB_PROVIDER:-filesystem}
+  PrismRag__Plugins__Catalogue__storage.filesystem__Root: /var/lib/prismrag/blobs
+  PrismRag__Plugins__Catalogue__storage.s3__ServiceUrl: ${PRISMRAG_S3_ENDPOINT:-http://objectstore:9000}
+  PrismRag__Plugins__Catalogue__storage.s3__Region: ${PRISMRAG_S3_REGION:-us-east-1}
+  PrismRag__Plugins__Catalogue__storage.s3__Bucket: ${PRISMRAG_S3_BUCKET:-prismrag}
+  PrismRag__Plugins__Catalogue__storage.s3__AccessKeyId: ${PRISMRAG_S3_ACCESS_KEY_ID:-prismrag}
+  PrismRag__Plugins__Catalogue__storage.s3__SecretAccessKeyFile: /run/secrets/s3_secret_key
+  PrismRag__Plugins__Catalogue__storage.s3__CreateBucket: ${PRISMRAG_S3_CREATE_BUCKET:-true}
+  PrismRag__Plugins__Sandbox__Provider: ${PRISMRAG_SANDBOX_PROVIDER:-none}
+  PrismRag__Plugins__Catalogue__sandbox.remote__Url: ${PRISMRAG_SANDBOX_ENDPOINT:-http://sandbox-executor:8080/}
   PrismRag__Plugins__SecretStore__Provider: dataprotection
   PrismRag__Plugins__WorkflowHost__Provider: inprocess
   PrismRag__Security__KeyEncryptionKeyFile: /run/secrets/key_encryption_key
@@ -153,6 +177,9 @@ services:
       migrator: { condition: service_completed_successfully }
       volumes-init: { condition: service_completed_successfully }
       qdrant: { condition: service_healthy, required: false }
+      objectstore: { condition: service_healthy, required: false }
+      valkey: { condition: service_healthy, required: false }
+      nats: { condition: service_healthy, required: false }
     environment:
       <<: *prismrag-env
       ASPNETCORE_HTTP_PORTS: '8080'
@@ -177,6 +204,9 @@ services:
       migrator: { condition: service_completed_successfully }
       volumes-init: { condition: service_completed_successfully }
       qdrant: { condition: service_healthy, required: false }
+      objectstore: { condition: service_healthy, required: false }
+      valkey: { condition: service_healthy, required: false }
+      nats: { condition: service_healthy, required: false }
       model-pack: { condition: service_completed_successfully, required: false }
     environment:
       <<: *prismrag-env
@@ -242,18 +272,145 @@ services:
       retries: 20
     networks: [backend]
 
+  # The S3-compatible object store of the s3 profile: RustFS (Apache-2.0) unless S3_IMAGE names another. Its own settings
+  # are in objectstore.env, which `prismrag admin compose init` makes from objectstore.env.example; its key pair is the
+  # hosts' (PRISMRAG_S3_ACCESS_KEY_ID, and the secret file s3_secret_key).
+  objectstore:
+    profiles: [s3]
+    image: ${S3_IMAGE:-rustfs/rustfs:1.0.7}
+    restart: unless-stopped
+    env_file:
+      - path: ./objectstore.env
+        required: false
+    secrets: [s3_secret_key]
+    volumes:
+      - objects:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://127.0.0.1:9000/health || wget -qO- http://127.0.0.1:9000/health || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  valkey:
+    profiles: [valkey]
+    image: ${VALKEY_IMAGE:-valkey/valkey:8.1}
+    restart: unless-stopped
+    command:
+      [
+        'valkey-server',
+        '--save',
+        '',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '${VALKEY_MAXMEMORY:-512mb}',
+        '--maxmemory-policy',
+        'allkeys-lru',
+      ]
+    read_only: true
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  nats:
+    profiles: [nats]
+    image: ${NATS_IMAGE:-nats:2.15-alpine}
+    restart: unless-stopped
+    command: ['--jetstream', '--store_dir', '/data', '--http_port', '8222']
+    volumes:
+      - nats:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8222/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  # The remote sandbox executor: the code tools' programs run here, on the sandbox network, which has no route to the
+  # backend services or the internet. It keeps nothing: its programs' folders are in a tmpfs.
+  sandbox-executor:
+    profiles: [sandbox]
+    image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/sandbox-executor:${PRISMRAG_VERSION:?set PRISMRAG_VERSION}
+    restart: unless-stopped
+    environment:
+      Sandbox__MaxConcurrent: ${SANDBOX_MAX_CONCURRENT:-4}
+      Sandbox__DefaultTimeoutSeconds: '30'
+      Sandbox__MemoryLimitMb: '512'
+    read_only: true
+    tmpfs: ['/tmp', '/work:size=512m']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 256
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python3',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [sandbox]
+
+  # The observability profile: an OpenTelemetry collector, which the hosts send to, and the dashboard, on this machine only.
+  otel-collector:
+    profiles: [observability]
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.166.0}
+    restart: unless-stopped
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    networks: [backend]
+
+  dashboard:
+    profiles: [observability]
+    image: ${ASPIRE_DASHBOARD_IMAGE:-mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5}
+    restart: unless-stopped
+    environment:
+      # The dashboard asks for the sign-in token it prints in its log.
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: 'false'
+    ports:
+      - '127.0.0.1:${DASHBOARD_PORT:-18888}:18888'
+    networks: [backend]
+
+  ollama:
+    profiles: [ollama]
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21}
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [backend]
+
 volumes:
   pgdata:
   blobs:
   models:
   qdrant:
+  objects:
+  nats:
+  ollama:
 
 networks:
   backend:
   # The model pack's downloads only.
   egress:
+  # The sandbox executor's network: the hosts reach it, and it reaches nothing.
+  sandbox:
+    internal: true
 
 secrets:
   postgres_password: { file: ../secrets/postgres_password }
   key_encryption_key: { file: ../secrets/key_encryption_key }
   bootstrap_token: { file: ../secrets/bootstrap_token }
+  s3_secret_key: { file: ../secrets/s3_secret_key }

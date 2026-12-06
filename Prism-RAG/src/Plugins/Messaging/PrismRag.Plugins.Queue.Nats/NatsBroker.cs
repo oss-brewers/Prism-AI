@@ -90,7 +90,7 @@ internal sealed class NatsBroker(NatsQueueOptions options) : IAsyncDisposable
         _gate.Dispose();
     }
 
-    private NatsOpts Describe()
+    internal NatsOpts Describe()
     {
         var auth = NatsAuthOpts.Default;
         if (options.CredentialsFile is { Length: > 0 } credentials)

@@ -20,9 +20,18 @@ if ($reports.Count -eq 0) { throw 'No coverage reports found under artifacts/tes
 
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 
-# Paths relative to the solution root, where the tool runs: the list of every report must fit one command line.
-$root = Split-Path -Parent $Context.ArtifactsRoot
-$reportList = ($reports | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $_.FullName) }) -join ';'
-Invoke-Tool dotnet tool run reportgenerator -- "-reports:$reportList" "-targetdir:$target" '-reporttypes:Cobertura;Html;JsonSummary;MarkdownSummaryGithub' '-verbosity:Warning'
+# The reports are copied under numbered names into one folder that a single pattern names: a list of every report's path
+# outgrew the longest command line Windows starts a program with. A report keeps the absolute paths of its sources.
+$staging = Join-Path $Context.ArtifactsRoot 'coverage-input'
+if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+$null = New-Item -ItemType Directory -Path $staging
+$number = 0
+foreach ($report in $reports) {
+    $number++
+    Copy-Item -LiteralPath $report.FullName -Destination (Join-Path $staging ('{0:D4}.cobertura.xml' -f $number))
+}
+
+Invoke-Tool dotnet tool run reportgenerator -- "-reports:$(Join-Path $staging '*.cobertura.xml')" "-targetdir:$target" '-reporttypes:Cobertura;Html;JsonSummary;MarkdownSummaryGithub' '-verbosity:Warning'
+Remove-Item -LiteralPath $staging -Recurse -Force
 
 Write-Host "Merged $($reports.Count) report(s) into artifacts/coverage (Cobertura.xml, index.html, Summary.json)."

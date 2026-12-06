@@ -162,7 +162,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-TOOL-001, 002, 004, 005 | 6.8, 6.16 | `ToolActivatorTests`, `<Tool>Conformance`, `SsrfToolSetTests`, `ToolResultPolicyTests`, `ToolLoopGuardTests`, `RetrievalToolTests`, `ToolNodeTests`; the tool credentials page's tests |
 | FR-TOOL-003 | Unscheduled | — |
 | FR-TOOL-010, 011 | 6.9, 6.16 | `McpServerTests`, `McpToolProviderTests`, `McpConnectionPoolTests`, `McpImportExportTests`, `McpToolConformance`; `McpServersPageTests` |
-| FR-TOOL-020…022 | 6.10 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests`, `SandboxRequirementTests`, `CodeNodeTests` |
+| FR-TOOL-020…022 | 6.10, 8.11 | `SandboxEscapeTests`, `ContainerSandboxConformance`, `RemoteSandboxConformance`, `SandboxAdminTests`, `SandboxRequirementTests`, `CodeNodeTests`, `ExecutorSandboxConformance`, `ExecutorTests` |
 | FR-TOOL-030 | 10.6 | `FileManagerSkillsSourceTests`, `SkillSearchTests` |
 | FR-MEM-001…009 | 7.8 | `MemoryTests`, `MemoryExtractionTests`, `ForgettingPolicyTests`, `MemorySearchTests`, `MemoryContextProviderTests`, `MemoryEndpointsTests`, `MemoryCrossSessionE2E` |
 
@@ -231,7 +231,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SEC-007 | 3.2, 9.10 | `MediaTypeSnifferTests`, upload-abuse fixture set |
 | NFR-SEC-008 | 4.10 | `MarkdownViewTests` |
 | NFR-SEC-009 | 4.8, 6.8 | `PromptInjectionBaselineTests`, `PromptInjectionToolTests` |
-| NFR-SEC-010 | 2.8, 6.8 | `SsrfGuardHandlerTests`, `SsrfToolSetTests` |
+| NFR-SEC-010 | 2.8, 6.8, 8.11 | `SsrfGuardHandlerTests`, `SsrfToolSetTests`, `SsrfConnectorSetTests`, `SsrfWebhookTargetTests` |
 | NFR-SEC-011 | 6.10 | `SandboxEscapeTests` |
 | NFR-SEC-012 | 1.11 | `RateLimitingTests` |
 | NFR-SEC-013 | 0.2, 9.7 | `scan` target, `ImageTests` |
@@ -256,7 +256,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-MNT-011 | 9.12 | `OptionsDocumentationTests` |
 | NFR-PORT-001 | 0.1 | CI operating-system matrix |
 | NFR-PORT-002, 009 | 4.12 | `ComposeMinimalSmokeTests`, `StartupTimeTests` |
-| NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests` |
+| NFR-PORT-003 | 5.14, 8.11 | `ComposeStandardSmokeTests`, `ComposeStandardFullSmokeTests`, `ProxyHeadersTests`, `R4LoadScenario` |
 | NFR-PORT-004, 005 | 9.7 | `KubernetesAssetsTests`, `ComposeFilesTests` |
 | NFR-PORT-006 | 9.6 | `S3BlobStoreConformance`, `AzureBlobStoreConformance`, `GcsBlobStoreConformance`, `S3BlobStoreTests`, `AzureBlobStoreTests`, `GcsBlobStoreTests`, `StorageMigrationTests`, `StorageCommandTests`, `RedisLeaseConformance`, `RedisCacheTests`, `QueryEmbeddingCacheTests`, `NatsJobQueueConformance`, `NatsEventBusConformance`, `RabbitMqJobQueueConformance`, `RabbitMqEventBusConformance`, `ServiceBusJobQueueConformance`, `ServiceBusEventBusConformance`, `NatsQueueTests`, `RabbitMqQueueTests`, `ServiceBusQueueTests`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |

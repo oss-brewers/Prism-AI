@@ -160,16 +160,25 @@ internal sealed partial class SyncJobHandler(
             {
                 await foreach (var batch in connector.SyncAsync(new SyncRequest(config) { Checkpoint = link.Cursor }, cancellationToken).ConfigureAwait(false))
                 {
+                    var records = await RecordsAsync(link, batch.Items, cancellationToken).ConfigureAwait(false);
                     foreach (var item in batch.Items)
                     {
-                        await ProcessAsync(connector, config, link, item, counters, cancellationToken).ConfigureAwait(false);
+                        await ProcessAsync(connector, config, link, item, records, counters, cancellationToken).ConfigureAwait(false);
                     }
 
                     // A connector without a cursor gives no checkpoint with its last batch: the next sync lists from the start.
+                    // The fingerprints of the batch's items are saved with it: a stop before leaves items that the next run
+                    // fetches again into the documents they already have.
                     link.Cursor = batch.Checkpoint;
                     run.Checkpoint = link.Cursor;
                     run.Counters = counters.ToDto();
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+                    // The batch's item records are let go, so a run of many items does not slow as the tracked records grow.
+                    foreach (var entry in context.ChangeTracker.Entries<SourceItemRecord>().ToList())
+                    {
+                        entry.State = EntityState.Detached;
+                    }
                 }
 
                 return await FinishAsync(run, link, counters, SyncRunStatuses.Succeeded, null, cancellationToken).ConfigureAwait(false);
@@ -234,9 +243,43 @@ internal sealed partial class SyncJobHandler(
     }
 
     // One item: removed, skipped, or fetched into its document with its record saved at once.
-    private async Task ProcessAsync(IDataSourceConnector connector, ConnectorConfig config, Link link, SourceItem item, Counters counters, CancellationToken cancellationToken)
+    // The records of a batch's items, read in one query; an item the link has not brought in is given a record first, with
+    // the id of its document-to-be and no fingerprint, all saved at once before any is fetched: a stop before its document
+    // is saved leaves an item the next run fetches again into that document, never a second one.
+    private async Task<BatchRecords> RecordsAsync(Link link, IReadOnlyList<SourceItem> items, CancellationToken cancellationToken)
     {
-        var known = await context.SourceItems.FirstOrDefaultAsync(record => record.LinkId == link.Id && record.ExternalId == item.Reference.ExternalId, cancellationToken).ConfigureAwait(false);
+        var ids = items.Select(item => item.Reference.ExternalId).Distinct(StringComparer.Ordinal).ToList();
+        var known = await context.SourceItems.Where(record => record.LinkId == link.Id && ids.Contains(record.ExternalId)).ToDictionaryAsync(record => record.ExternalId, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
+        var records = new BatchRecords(known);
+        foreach (var item in items.Where(item => !item.IsDeleted && !known.ContainsKey(item.Reference.ExternalId)))
+        {
+            var record = NewRecord(link, item);
+            known[record.ExternalId] = record;
+            records.Fresh.Add(record.Id);
+            context.SourceItems.Add(record);
+        }
+
+        if (records.Fresh.Count > 0)
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return records;
+    }
+
+    private SourceItemRecord NewRecord(Link link, SourceItem item) => new()
+    {
+        Id = IdFactory.System.NewGuid(),
+        WorkspaceId = link.WorkspaceId,
+        LinkId = link.Id,
+        ExternalId = item.Reference.ExternalId,
+        DocumentId = DocumentId.New(IdFactory.System),
+        UpdatedAt = clock.GetUtcNow(),
+    };
+
+    private async Task ProcessAsync(IDataSourceConnector connector, ConnectorConfig config, Link link, SourceItem item, BatchRecords records, Counters counters, CancellationToken cancellationToken)
+    {
+        var known = records.Known.GetValueOrDefault(item.Reference.ExternalId);
         if (item.IsDeleted)
         {
             if (known is not null)
@@ -244,32 +287,26 @@ internal sealed partial class SyncJobHandler(
                 await sink.RemoveAsync(link.DatasetId, [known.DocumentId], cancellationToken).ConfigureAwait(false);
                 context.SourceItems.Remove(known);
                 await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                records.Known.Remove(item.Reference.ExternalId);
                 counters.Removed++;
             }
 
             return;
         }
 
-        if (FingerprintComparer.Decide(item, known) == ItemDecision.Unchanged)
+        // A record made for this batch is new to the decision until its first fetch.
+        var added = known is null || records.Fresh.Remove(known.Id);
+        if (FingerprintComparer.Decide(item, added ? null : known) == ItemDecision.Unchanged)
         {
             counters.Skipped++;
             return;
         }
 
-        // A new item is kept first with the id of its document-to-be and no fingerprint: a stop before its document is
-        // saved leaves an item the next run fetches again into that document, never a second one.
-        var added = known is null;
         if (known is null)
         {
-            known = new SourceItemRecord
-            {
-                Id = IdFactory.System.NewGuid(),
-                WorkspaceId = link.WorkspaceId,
-                LinkId = link.Id,
-                ExternalId = item.Reference.ExternalId,
-                DocumentId = DocumentId.New(IdFactory.System),
-                UpdatedAt = clock.GetUtcNow(),
-            };
+            // An item removed earlier in the batch and given again.
+            known = NewRecord(link, item);
+            records.Known[known.ExternalId] = known;
             context.SourceItems.Add(known);
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -297,8 +334,6 @@ internal sealed partial class SyncJobHandler(
             {
                 counters.Updated++;
             }
-
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (PortException failure) when (failure is not (ThrottledPortException or AuthenticationPortException))
         {
@@ -352,4 +387,12 @@ internal sealed partial class SyncJobHandler(
 
         public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed);
     }
+}
+
+/// <summary>The records of a batch's items by external id, and those made for it that no fetch has used yet.</summary>
+internal sealed class BatchRecords(Dictionary<string, SourceItemRecord> known)
+{
+    public Dictionary<string, SourceItemRecord> Known { get; } = known;
+
+    public HashSet<Guid> Fresh { get; } = [];
 }

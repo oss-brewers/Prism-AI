@@ -343,18 +343,23 @@ A platform's secrets are fields of its schema with the format `secret`. The Chan
 
 | Item | Content |
 |---|---|
-| `deploy/compose/standard/` | Completed with broker, cache, sandbox and observability profiles — document 13, section 4 |
+| `deploy/compose/standard/` | Completed with the `s3`, `valkey`, `nats`, `sandbox`, `observability` and `ollama` profiles, `objectstore.env.example`, `otel-collector.yaml`, and the TLS proxy overlay `compose.proxy.yaml` with its `Caddyfile` — document 13, section 4 |
+| `PrismRag.SandboxExecutor`, `deploy/images/sandbox-executor` | The executor of the `sandbox` profile: `POST /execute` of the remote sandbox protocol, Python and JavaScript in a process and a folder of their own under time and memory limits; its image, built by `./build.ps1 images` |
+| `PrismRag.Api`, `PrismRag.Cli` | `PrismRag:ForwardedHeaders` (known networks and proxies) behind the proxy; `admin compose init` makes the `s3_secret_key` secret and every `*.env` from its example |
 | Scale tests | Sync of 100,000 source items; channel fan-in of 1,000 concurrent conversations; compile backlog of 10,000 documents |
 | Security | Isolation and authorization suites across all new endpoints, MCP tools, webhooks and channels; SSRF set on connectors and webhook targets |
-| Documentation | Connector guides, channel guides, MCP server guide, compilation guide, memory guide |
+| `build/targets/release-check.ps1` | The R4 exit criteria and the test classes that demonstrate each |
+| Documentation | Connector guides, channel guides, MCP server guide, compilation guide, memory guide (WP-8.1 to WP-8.9, WP-7.x); the deployment profiles and configuration guides |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
 | `JourneyJ5Tests`, `JourneyJ6Tests` | E2E | both journeys |
-| `ComposeStandardFullSmokeTests` | E2E | standard profile with each optional Compose profile enabled reaches healthy and passes a short ingest-and-ask scenario |
-| `R4LoadScenario` | Perf | scale tests above within budget |
+| `ComposeStandardFullSmokeTests` | E2E | the standard profile with every optional Compose profile and the proxy overlay reaches healthy and passes a short ingest-and-ask scenario; the sandbox runs a program for the API and has no route to the backend or the internet; the proxy serves the API over TLS |
+| `ExecutorSandboxConformance`, `ExecutorTests`, `ProxyHeadersTests` | Conformance, Component, Unit | `TCK-SANDBOX` against the executor's image on an internal network; the executor in process; the forwarded headers |
+| `SsrfConnectorSetTests`, `SsrfWebhookTargetTests` | Security | the SSRF set against the web connectors and webhook targets |
+| `R4LoadScenario` | Perf | scale tests above within budget (sync: 20 minutes, an unchanged sync 5; fan-in: 5 minutes; backlog: queued in 2 minutes, claimed in 30 seconds) |
 
 **Verify:** `./build.ps1 ci-nightly`, `./build.ps1 release-check`
 

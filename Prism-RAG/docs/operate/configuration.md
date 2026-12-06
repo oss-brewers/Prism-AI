@@ -156,6 +156,8 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `ASPNETCORE_HTTP_PORTS`, `ASPNETCORE_URLS`, `Kestrel:…` | framework defaults | API, worker | Where the web server listens (framework settings) |
 | `Logging:LogLevel:…` | `Information`; `Microsoft.AspNetCore`: `Warning` | every host | Log levels (framework settings) |
 | `PrismRag:AppHost:Web` | on | `PrismRag.AppHost` | `false` leaves the web client's development server out of the application model |
+| `PrismRag:AppHost:Search`, `:Storage`, `:Queue`, `:Cache` | the defaults | `PrismRag.AppHost` | `qdrant`, `s3`, `nats` and `valkey` each start that provider in a container and select it on both hosts |
+| `PrismRag:ForwardedHeaders:KnownNetworks`, `:KnownProxies` | *(none)* | API | Behind a reverse proxy: the networks (CIDR, such as `172.31.250.0/24`) and addresses whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are read, for the client's address and scheme. Without either the headers are not read; the Standard profile's proxy overlay sets the first |
 | `PrismRag:Database:Host`, `:Port`, `:Name`, `:OwnerUser`, `:PasswordFile`, `:Password` | *(none)* | API, worker, migrator | The database in parts, the password from a mounted file, as the Compose files give it. When `ConnectionStrings:prismrag` is not set, it is made from these, and so are the connection strings of the PostgreSQL plugins |
 | `PrismRag:Security:KeyEncryptionKeyFile` | *(none)* | API, worker | The secret store's key-encryption key from a mounted file; it sets `KeyEncryption=Key` and `Key` of the secret store plugin |
 | `PrismRag:Security:BootstrapTokenFile` | *(none)* | API | The one-time bootstrap code from a mounted file |
