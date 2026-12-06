@@ -43,9 +43,8 @@ public sealed class WorkspaceDeletionTests(PostgresFixture server) : IAsyncLifet
         var kept = await LifecycleApi.TeamAsync(owner, "Kept", (member, "editor"));
         var (doomedDataset, dimensions) = await SeedAsync(owner, member, doomed);
         var (keptDataset, _) = await SeedAsync(owner, member, kept);
-        // The usage meter saves a batch and then adds it to the quota counters (WP-9.3): a deletion between the two would
-        // leave a counter of the deleted workspace, and the other workspace's counters would grow after they were read. The
-        // seeding's usage is let settle first.
+        // The usage meter writes its records and quota counters in the background (WP-9.3), so the seeding's usage is let
+        // settle first: otherwise the other workspace's counters could grow after they were read.
         await UsageSettledAsync(doomed);
         await UsageSettledAsync(kept);
         var keptRows = await _api.RowsWithAsync("workspace_id", kept.Value);

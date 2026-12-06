@@ -685,3 +685,4 @@ const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailTaken = "user.email_ta
 const PrismRag.Identity.Contracts.IdentityErrorCodes.LastPlatformAdmin = "user.last_platform_admin" -> string!
 PrismRag.Identity.Contracts.IWorkspaceDirectory
 PrismRag.Identity.Contracts.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
+PrismRag.Identity.Contracts.IWorkspaceDirectory.IsActiveAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

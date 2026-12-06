@@ -38,7 +38,8 @@ internal sealed partial class RetentionJobs(
     TimeProvider clock,
     ILogger<RetentionJobs> logger,
     PartitionMaintenance? partitions = null,
-    RoleGate? gate = null) : BackgroundService
+    RoleGate? gate = null,
+    QuotaSweep? quotaSweep = null) : BackgroundService
 {
     /// <summary>The audit log's partitioned table.</summary>
     public const string AuditTable = "audit_events";
@@ -61,6 +62,20 @@ internal sealed partial class RetentionJobs(
             }
 
             lines.Add(new RetentionPassLine(purger.Name, RetentionPolicy.NameOf(purger.Category), removed));
+        }
+
+        // The quota counters and limits a deleted workspace's late usage left (NFR-PRIV-003).
+        if (quotaSweep is not null)
+        {
+            try
+            {
+                var swept = await quotaSweep.SweepAsync(cancellationToken).ConfigureAwait(false);
+                LogPurged(logger, QuotaSweep.Name, swept);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogFailed(logger, QuotaSweep.Name, exception);
+            }
         }
 
         var months = await settings.GetAsync(RetentionPolicy.AuditMonths, null, cancellationToken).ConfigureAwait(false);

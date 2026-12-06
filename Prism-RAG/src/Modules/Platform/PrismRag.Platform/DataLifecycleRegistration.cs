@@ -26,6 +26,7 @@ internal static class DataLifecycleRegistration
 
         services.TryAddSingleton(provider => provider.GetService<IConfiguration>()?.GetSection(RetentionOptions.Section).Get<RetentionOptions>() ?? new RetentionOptions());
         services.TryAddSingleton(provider => provider.GetService<IConfiguration>()?.GetSection(WorkspaceExportOptions.Section).Get<WorkspaceExportOptions>() ?? new WorkspaceExportOptions());
+        services.AddSingleton<QuotaSweep>();
         services.AddSingleton<RetentionJobs>();
         services.AddHostedService(provider => provider.GetRequiredService<RetentionJobs>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IRetentionPurger, TemporaryBlobPurger>());

@@ -140,7 +140,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `QuotaServiceTests` | Component (fake time) | counters accumulate · period rollover resets · soft threshold emits a warning event once · hard stop rejects new work with `quota.exceeded` · a measured quota warns again once it fell back · the platform's defaults until a workspace has its own |
+| `QuotaServiceTests` | Component (fake time) | counters accumulate · period rollover resets · soft threshold emits a warning event once · hard stop rejects new work with `quota.exceeded` · a measured quota warns again once it fell back · the platform's defaults until a workspace has its own · a deleted workspace counts nothing, and the retention pass's sweep removes the counters and limits a deleted workspace left |
 | `QuotaAdmissionTests` | Component | each admission point enforces its quota |
 | `UsageDashboardTests` | Component | totals reconcile with recorded model calls and ingestion counters · days before the kept events from the roll-up · the export's columns |
 | `RetentionJobsTests` | Integration (fake time) | records older than the period purged · newer kept · partition drops · per-workspace override |

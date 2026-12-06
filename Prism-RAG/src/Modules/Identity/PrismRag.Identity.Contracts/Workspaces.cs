@@ -142,6 +142,12 @@ public interface IWorkspaceDirectory
 {
     /// <summary>The ids of every workspace that is not deleted.</summary>
     Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether the workspace exists and is not deleted: false from the moment its deletion is requested, before its data
+    /// is removed, so that work arriving late for it writes nothing more (NFR-PRIV-003).
+    /// </summary>
+    Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>The stable codes of the workspace errors.</summary>

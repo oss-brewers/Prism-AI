@@ -17,4 +17,11 @@ internal sealed class WorkspaceDirectory(IServiceScopeFactory scopes) : IWorkspa
             .Select(workspace => workspace.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<bool> IsActiveAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Workspaces.AsNoTracking()
+            .AnyAsync(candidate => candidate.Id == workspace && candidate.DeletedAt == null, cancellationToken).ConfigureAwait(false);
+    }
 }

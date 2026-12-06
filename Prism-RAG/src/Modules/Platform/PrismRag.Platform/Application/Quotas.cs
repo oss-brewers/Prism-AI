@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
@@ -58,14 +59,17 @@ internal sealed record EffectiveQuota(QuotaKind Kind, long? SoftLimit, long? Har
 /// Models module records; storage, documents and concurrent runs are measured when asked, by the modules that keep them.
 /// New work is refused with <see cref="QuotaErrorCodes.Exceeded"/> once a quota the admission point checks is at its hard
 /// limit, or the demand would pass it. A quota that reaches its soft limit warns once a period, through the integration
-/// event <c>platform.quota_warning</c>. A host without a database admits everything and counts nothing.
+/// event <c>platform.quota_warning</c>. A host without a database admits everything and counts nothing. A workspace that
+/// is deleted, or whose deletion was requested, counts nothing more, so that usage arriving after its data was removed
+/// leaves no counter of it (NFR-PRIV-003); <see cref="QuotaSweep"/> removes any that a race left.
 /// </summary>
 internal sealed partial class QuotaService(
     IServiceScopeFactory scopes,
     ISettings settings,
     IEnumerable<IQuotaMeasure> measures,
     TimeProvider clock,
-    ILogger<QuotaService> logger) : IQuotaService
+    ILogger<QuotaService> logger,
+    IWorkspaceDirectory? workspaces = null) : IQuotaService
 {
     private const string Increment = """
         INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at)
@@ -119,6 +123,11 @@ internal sealed partial class QuotaService(
     public async Task RecordAsync(WorkspaceId workspace, QuotaKind kind, long amount, CancellationToken cancellationToken)
     {
         if (!QuotaKinds.IsMonthly(kind) || amount <= 0 || !HasDatabase())
+        {
+            return;
+        }
+
+        if (workspaces is not null && !await workspaces.IsActiveAsync(workspace, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -325,4 +334,40 @@ internal sealed partial class QuotaService(
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "Workspace {Workspace} was refused new work by its {Kind} quota: {Used} of {Hard}.")]
     private static partial void LogRefused(ILogger logger, WorkspaceId workspace, QuotaKind kind, long used, long hard);
+}
+
+/// <summary>
+/// Removes the quota limits and counters of workspaces that no longer exist (NFR-PRIV-003). A workspace's deletion
+/// removes its rows, but usage the meter saved before the deletion and counts after it could write a counter again; each
+/// retention pass removes those. It reads the live workspaces first and removes only rows last written before then, so
+/// a workspace made during the pass keeps its counters. It crosses workspaces, in an audited system scope.
+/// </summary>
+internal sealed class QuotaSweep(IServiceScopeFactory scopes, SystemScope system, TimeProvider clock, IWorkspaceDirectory? workspaces = null)
+{
+    /// <summary>The name in the retention job's logs.</summary>
+    public const string Name = "platform.quota_orphans";
+
+    private const string Sweep = """
+        WITH counters AS (DELETE FROM quota_usage WHERE updated_at < @before AND NOT (workspace_id = ANY(@live)) RETURNING 1),
+             limits AS (DELETE FROM quotas WHERE updated_at < @before AND NOT (workspace_id = ANY(@live)) RETURNING 1)
+        SELECT (SELECT count(*) FROM counters) + (SELECT count(*) FROM limits) AS "Value"
+        """;
+
+    /// <summary>Removes the limits and counters of workspaces that are not live; how many rows went.</summary>
+    public async Task<int> SweepAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        if (workspaces is null || scope.ServiceProvider.GetService<PersistenceOptions>() is null)
+        {
+            return 0;
+        }
+
+        var before = clock.GetUtcNow();
+        var live = (await workspaces.ListAsync(cancellationToken).ConfigureAwait(false)).Select(workspace => workspace.Value).ToArray();
+        using var crossing = system.Begin("Removes the quota limits and counters of deleted workspaces (NFR-PRIV-003)");
+        var context = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var removed = await context.Database.SqlQueryRaw<long>(Sweep, new Npgsql.NpgsqlParameter("before", before), new Npgsql.NpgsqlParameter("live", live))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return (int)removed.Single();
+    }
 }
