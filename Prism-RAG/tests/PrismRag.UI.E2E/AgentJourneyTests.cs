@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using PrismRag.Client;
 using PrismRag.Client.Generated.Models;
@@ -47,6 +48,16 @@ public sealed class AgentJourneyFixture : IAsyncLifetime
         var cancellation = TestContext.Current.CancellationToken;
         Orders.Given(Request.Create().WithPath("/orders/A-17").UsingGet()).RespondWith(Response.Create().WithHeader("Content-Type", "application/json").WithBody("""{"order":"A-17","status":"shipped"}"""));
         Orders.Given(Request.Create().WithPath("/orders/unknown").UsingGet()).RespondWith(Response.Create().WithStatusCode(404).WithBody("no such order"));
+
+        // The server's first answer takes seconds while it warms up; it gives it now, not in the middle of a test run.
+        await using (var clients = new ServiceCollection().AddHttpClient().BuildServiceProvider())
+        {
+            using var warmUp = clients.GetRequiredService<IHttpClientFactory>().CreateClient();
+            warmUp.Timeout = TimeSpan.FromSeconds(60);
+            using var answer = await warmUp.GetAsync(new Uri(OrdersUrl, "/orders/A-17"), cancellation);
+            answer.EnsureSuccessStatusCode();
+        }
+
         Script.Features.Add("agent");
         await _server.InitializeAsync();
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)

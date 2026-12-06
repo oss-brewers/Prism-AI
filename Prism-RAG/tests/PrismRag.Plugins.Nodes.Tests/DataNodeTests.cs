@@ -75,6 +75,47 @@ public sealed class DataOperationsNodeTests
         DataConditions.TextOf(Data.Parse("true")).Should().Be("true");
         DataConditions.TextOf(Data.Parse("false")).Should().Be("false");
     }
+
+    [Theory]
+    [InlineData("""{"n":7}""", "=", "8", false)]
+    [InlineData("""{"n":7}""", "≠", "8", true)]
+    [InlineData("""{"n":7}""", ">", "6", true)]
+    [InlineData("""{"n":7}""", ">", "7", false)]
+    [InlineData("""{"n":7}""", "≥", "8", false)]
+    [InlineData("""{"n":7}""", "<", "8", true)]
+    [InlineData("""{"n":7}""", "≤", "6", false)]
+    [InlineData("""{"n":"seven"}""", "contains", "\"eight\"", false)]
+    [InlineData("""{"n":"seven"}""", "not contains", "\"eight\"", true)]
+    [InlineData("""{"n":"seven"}""", "starts with", "\"even\"", false)]
+    [InlineData("""{"n":"seven"}""", "ends with", "\"sev\"", false)]
+    [InlineData("""{"n":"seven"}""", "in", "\"seven\"", false)]
+    [InlineData("""{"n":"seven"}""", "not in", "\"seven\"", true)]
+    [InlineData("""{"n":"seven"}""", "in", "[\"six\",\"eight\"]", false)]
+    [InlineData("""{"n":"seven"}""", "not in", "[\"seven\"]", false)]
+    [InlineData("""{"n":[]}""", "is empty", "null", true)]
+    [InlineData("""{"n":[1]}""", "is empty", "null", false)]
+    [InlineData("""{"n":{}}""", "is empty", "null", true)]
+    [InlineData("""{"n":{"a":1}}""", "is empty", "null", false)]
+    [InlineData("""{"n":0}""", "is empty", "null", false)]
+    [InlineData("""{"n":"  "}""", "is not empty", "null", false)]
+    [InlineData("""{"n":null}""", "is not empty", "null", false)]
+    public void Each_operator__can_fail_as_well_as_pass__and_empty_means_no_items__no_fields_or_no_text(string item, string op, string value, bool expected)
+    {
+        var condition = Data.Parse($$"""{"key":"n","operator":"{{op}}","value":{{value}}}""");
+
+        DataConditions.Matches(Data.Parse(item), condition).Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_condition_that_is_not_an_object_compares_the_value_with_nothing__and_conditions_that_are_not_a_list_let_everything_through()
+    {
+        DataConditions.Matches(Data.Json(""), Data.Json("not a condition")).Should().BeTrue("without an operator the test is '=', and an empty value equals nothing");
+        DataConditions.Matches(Data.Json("x"), Data.Json("not a condition")).Should().BeFalse();
+        DataConditions.Matches(Data.Json(new { n = 1 }), Data.Json(new { key = "n", @operator = 5 })).Should().BeFalse("an operator that is not text is '=', and 1 is not nothing");
+        DataConditions.Matches(Data.Json(new { n = 1 }), Data.Json(new { key = "n.deeper", @operator = "is empty" })).Should().BeTrue("a path through a value that is not an object finds nothing");
+        DataConditions.Matches(Data.Json(new { n = 1 }), Data.Json(new { all = true }), "and").Should().BeTrue();
+        DataConditions.Operators.Should().Contain(["in", "not in", "is empty", "is not empty"]);
+    }
 }
 
 /// <summary>List operations (WP-8.10, FR-AGT-025): filter, sort, take and deduplicate, with their edge cases.</summary>

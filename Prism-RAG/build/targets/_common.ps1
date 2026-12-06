@@ -106,6 +106,12 @@ function Invoke-TestTier {
         '--ignore-exit-code', '8'
     )
 
+    # On a machine whose container engine cannot start every project's containers at once (Docker Desktop on Windows),
+    # PRISMRAG_TEST_MODULES limits how many test projects run together. Unset, as in the pipeline, all run at once.
+    if ($env:PRISMRAG_TEST_MODULES) {
+        $arguments += @('--max-parallel-test-modules', $env:PRISMRAG_TEST_MODULES)
+    }
+
     Write-Step "Running the $Tier tests"
     if ($Context.Project) {
         Invoke-Tool dotnet test --project (Resolve-TestProject $Context $Context.Project) @arguments

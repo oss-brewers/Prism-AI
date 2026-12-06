@@ -102,6 +102,6 @@ internal sealed class NatsBroker(NatsQueueOptions options) : IAsyncDisposable
             auth = auth with { Username = user, Password = options.PasswordFile is { Length: > 0 } file ? File.ReadAllText(file).Trim() : null };
         }
 
-        return NatsOpts.Default with { Url = options.Url.OriginalString, Name = "prismrag", AuthOpts = auth };
+        return NatsOpts.Default with { Url = options.Url.OriginalString, Name = "prismrag", AuthOpts = auth, ConnectTimeout = options.ConnectTimeout };
     }
 }

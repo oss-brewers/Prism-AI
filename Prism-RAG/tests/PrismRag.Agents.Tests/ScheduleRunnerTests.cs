@@ -205,6 +205,8 @@ public sealed class ScheduleRunnerTests(AgentsHost fixture) : IClassFixture<Agen
         (local.Hour, local.Minute, local.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)).Should().Be((8, 15, true));
         (invalid, invalidBody.GetProperty("code").GetString()).Should().Be((HttpStatusCode.BadRequest, AgentsErrors.ScheduleInvalid));
         invalidBody.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("cron", "timeZone", "missedRunPolicy", "inputs");
+        var (longQuery, longQueryBody, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/agents/{agent}/schedules", new { cron = "0 9 * * *", query = new string('q', AgentSchedulesLimits.MaximumQueryLength + 1) });
+        (longQuery, longQueryBody.GetProperty("errors").EnumerateObject().Select(field => field.Name).Single()).Should().Be((HttpStatusCode.BadRequest, "query"));
         list.EnumerateArray().Select(found => found.GetProperty("id").GetString()).Should().Equal(Id(schedule));
         (updated, updatedBody.GetProperty("cron").GetString(), updatedBody.GetProperty("timeZone").GetString(), updatedBody.GetProperty("missedRunPolicy").GetString()).Should().Be((HttpStatusCode.OK, "0 12 * * *", "UTC", "run_once"));
         (deleted, gone, goneBody.GetProperty("code").GetString()).Should().Be((HttpStatusCode.NoContent, HttpStatusCode.NotFound, AgentsErrors.ScheduleNotFound));

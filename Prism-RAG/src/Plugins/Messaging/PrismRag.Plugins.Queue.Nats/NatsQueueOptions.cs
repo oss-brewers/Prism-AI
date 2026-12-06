@@ -33,6 +33,9 @@ public sealed class NatsQueueOptions
     /// <summary>How long a worker waits for a signal before it looks for work anyway.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long a connection to the server may take to open; a busy host's first connection can take seconds.</summary>
+    public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
     /// <summary>How long a subscription's handler holds an event before the server gives it to another handler.</summary>
     public TimeSpan EventVisibilityTimeout { get; set; } = TimeSpan.FromMinutes(5);
 

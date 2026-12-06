@@ -69,6 +69,8 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `ci-pr` | `restore`, `verify`, `test-build`, `test-unit`, `test-component`, `test-conformance -Changed`, `test-integration`, `coverage`, `coverage-gate`, `test-e2e -Smoke`, `test-security`, `pack`, `scan` | |
 | `ci-nightly` | `ci-pr`, then full conformance, full end-to-end, `test-chaos`, `test-ui`, `test-eval`, `bench`, `mutation` | |
 
+The container tiers (`test-component`, `test-conformance`, `test-integration`, `test-e2e`, `test-security`, `test-chaos`) run every test project at once. Where the container engine cannot start all their containers together, as Docker Desktop on Windows sometimes cannot, setting `PRISMRAG_TEST_MODULES` (for example to `4`) limits how many projects run at a time. The pipeline leaves it unset.
+
 Not runnable yet (marked `-` in the listing):
 
 | Target | Arrives with |

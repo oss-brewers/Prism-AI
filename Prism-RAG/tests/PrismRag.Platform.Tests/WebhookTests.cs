@@ -240,6 +240,54 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
     }
 
     [Fact]
+    public async Task An_unreachable_address__is_tried_again__a_turned_off_subscription_s_delivery_fails_unsent__and_a_finished_one_is_left()
+    {
+        await using var receiver = new WebhookReceiver();
+        await receiver.StartAsync();
+        await using var harness = await WebhookHarness.CreateAsync(server);
+        var closed = await harness.SubscribeAsync(new Uri("http://127.0.0.1:1/hook"), WebhookEventTypes.RunFailed);
+        var open = await harness.SubscribeAsync(receiver.Address, WebhookEventTypes.SyncCompleted);
+        await harness.PublishAsync(WebhookEventTypes.RunFailed, new { runId = "r1" });
+        await harness.PublishAsync(WebhookEventTypes.SyncCompleted, new { linkId = "l1" });
+        var deliveries = await harness.DeliveriesAsync();
+        var unreachable = deliveries.Single(delivery => delivery.SubscriptionId == closed.Subscription.Id).Id;
+        var turnedOff = deliveries.Single(delivery => delivery.SubscriptionId == open.Subscription.Id).Id;
+
+        await harness.DeliverAsync(unreachable);
+        await harness.InWorkspaceAsync(async services => await services.GetRequiredService<WebhookService>().UpdateAsync(open.Subscription.Id, new WebhookSubscriptionRequest("Ops", receiver.Address.ToString(), [WebhookEventTypes.SyncCompleted]) { Enabled = false }, Cancellation));
+        await harness.DeliverAsync(turnedOff);
+        await harness.DeliverAsync(turnedOff);
+        var after = await harness.DeliveriesAsync();
+
+        var retried = after.Single(delivery => delivery.Id == unreachable);
+        (retried.Status, retried.Attempts, retried.LastStatusCode).Should().Be((DeliveryStatuses.Pending, 1, (int?)null));
+        retried.LastError.Should().StartWith("The address could not be reached");
+        retried.NextAttemptAt.Should().NotBeNull("an address that cannot be reached is tried again");
+        var unsent = after.Single(delivery => delivery.Id == turnedOff);
+        (unsent.Status, unsent.Attempts, unsent.LastError).Should().Be((DeliveryStatuses.Failed, 1, "The subscription was turned off or deleted."));
+        receiver.Received.Should().BeEmpty("nothing is sent for a turned-off subscription, and a failed delivery is not attempted again by itself");
+    }
+
+    [Theory]
+    [InlineData("", "https://hooks.example/a", "run.failed", "name")]
+    [InlineData("long", "https://hooks.example/a", "run.failed", "name")]
+    [InlineData("Ops", "not an address", "run.failed", "address")]
+    [InlineData("Ops", "long", "run.failed", "address")]
+    [InlineData("Ops", "https://127.0.0.1/hook", "run.failed", "address")]
+    [InlineData("Ops", "https://hooks.example/a", "", "events")]
+    public void A_subscription_request__names_each_field_that_is_wrong(string name, string address, string events, string field)
+    {
+        var request = new WebhookSubscriptionRequest(
+            name == "long" ? new string('n', WebhookSubscription.MaximumNameLength + 1) : name,
+            address == "long" ? "https://hooks.example/" + new string('a', WebhookSubscription.MaximumUrlLength) : address,
+            events.Length == 0 ? [] : [events]);
+
+        var checkedRequest = WebhookSubscription.Check(request, allowPrivate: false);
+
+        checkedRequest.Error.Should().BeOfType<ValidationError>().Which.Errors.Keys.Should().Equal(field);
+    }
+
+    [Fact]
     public async Task The_secret__is_shown_once__a_private_address_is_refused__and_a_subscription_is_changed_and_deleted()
     {
         await using var harness = await WebhookHarness.CreateAsync(server);

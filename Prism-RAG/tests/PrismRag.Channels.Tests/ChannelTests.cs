@@ -164,6 +164,31 @@ public sealed class ChannelEndpointsTests(ChannelsApiHost host) : IClassFixture<
         System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.GetProperty("secret").GetString().Should().Be("one-value", "a single secret joins the fields kept");
     }
 
+    [Theory]
+    [InlineData("one plain value")]
+    [InlineData("42")]
+    public async Task A_secret_kept_as_one_value__has_no_fields_to_carry_into_a_plugin_whose_settings_are_secret(string kept)
+    {
+        using var owner = await host.OwnerAsync();
+        var name = $"Kept {IdFactory.System.NewGuid():N}";
+        var (_, channel) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/channels", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, settings = new { workspaceName = "A", signing = "first-signing" } });
+        var id = Guid.Parse(channel.GetProperty("id").GetString()!);
+
+        // A secret stored before the plugin named its fields: one value, not an object of them.
+        await host.InTeamAsync(async services =>
+        {
+            var reference = await services.GetRequiredService<PrismRag.Abstractions.Security.ISecretStore>().StoreAsync(PrismRag.Abstractions.Security.SecretScope.ForWorkspace(WorkspaceId.Parse(host.Team)), ChannelService.SecretName(id), kept, TestContext.Current.CancellationToken);
+            var context = services.GetRequiredService<PrismRag.Channels.Infrastructure.ChannelsDbContext>();
+            (await context.Channels.SingleAsync(candidate => candidate.Id == id, TestContext.Current.CancellationToken)).KeepSecret(reference.Value, TimeProvider.System.GetUtcNow());
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+        var (changed, body) = await ChannelsApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/channels/{id}", new { name, pluginId = SecretFieldsChannel.Id, targetKind = "assistant", targetId = host.Assistant, settings = new { workspaceName = "A", token = "moved-token" } });
+        await ChannelsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/channels/{id}:enable");
+
+        changed.Should().Be(HttpStatusCode.OK, body.ToString());
+        System.Text.Json.JsonDocument.Parse(host.Fields.Secret!).RootElement.EnumerateObject().Select(field => field.Name).Should().Equal("token");
+    }
+
     [Fact]
     public async Task A_channel_that_is_not_valid__is_refused__and_one_without_its_secret_cannot_be_enabled()
     {

@@ -130,6 +130,16 @@ public sealed class WebhookSecurityValidatorTests
         WebhookSchema.Check(Json("[]"), Json("{}")).Should().BeEmpty();
     }
 
+    [Fact]
+    public void The_schema_check__refuses_text_for_a_number_and_a_number_for_text__and_lets_a_type_it_does_not_know_through()
+    {
+        var schema = JsonDocument.Parse("""{"type":"object","required":"name","properties":{"name":{"type":"string"},"count":{"type":"integer"},"when":{"type":"date"},"flags":{"type":"array"},"ok":{"type":"boolean"}}}""").RootElement;
+
+        WebhookSchema.Check(schema, Json("""{"name":5,"count":"2","when":"tomorrow","flags":"none","ok":false}""")).Select(failure => failure.Key).Should()
+            .BeEquivalentTo(["body.name", "body.count", "body.flags"], "a required list that is not a list asks for nothing, and an unknown type takes any value");
+        WebhookSchema.Check(schema, Json("""{"count":12345678901234,"when":3,"ok":true}""")).Should().BeEmpty();
+    }
+
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
     private static HeaderDictionary Headers(params (string Name, string Value)[] headers)

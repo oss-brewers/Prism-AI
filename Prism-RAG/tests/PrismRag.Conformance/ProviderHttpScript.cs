@@ -44,9 +44,46 @@ public sealed class ProviderHttpScript : IDisposable
     /// <summary>Starts a server on a free port of the loopback address.</summary>
     public ProviderHttpScript()
     {
-        _server = WireMockServer.Start(new WireMockServerSettings { Port = 0, StartAdminInterface = false });
+        // The server's first request takes seconds to answer while it warms up, which under load is longer than a
+        // case's timeout; it answers one now, before any case runs. The server takes a port found free a moment before,
+        // which another process can take first: a warm-up that is not answered by this server starts it again on another.
+        for (var attempt = 1; ; attempt++)
+        {
+            var server = Start();
+            if (WarmedUp(server))
+            {
+                _server = server;
+                return;
+            }
+
+            server.Stop();
+            server.Dispose();
+            if (attempt == 3)
+            {
+                throw new InvalidOperationException("The scripted server did not answer its warm-up request on three ports.");
+            }
+        }
+    }
+
+    private static bool WarmedUp(WireMockServer server)
+    {
+        using var warmUp = new HttpClient { BaseAddress = new Uri(server.Url!), Timeout = TimeSpan.FromSeconds(20) };
+        try
+        {
+            using var answer = warmUp.GetAsync(new Uri(WarmUpPath, UriKind.Relative)).GetAwaiter().GetResult();
+            return (int)answer.StatusCode == 204;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private WireMockServer Start()
+    {
+        var server = WireMockServer.Start(new WireMockServerSettings { Port = 0, StartAdminInterface = false });
         // The callback is asynchronous, so that a delayed answer holds no thread of the server and delays no other request.
-        _server.Given(WireMockRequest.Create().UsingAnyMethod()).RespondWith(WireMockResponse.Create().WithCallback(async message =>
+        server.Given(WireMockRequest.Create().UsingAnyMethod()).RespondWith(WireMockResponse.Create().WithCallback(async message =>
         {
             if (message.AbsolutePath == WarmUpPath)
             {
@@ -77,11 +114,7 @@ public sealed class ProviderHttpScript : IDisposable
 
             return (WireMock.IResponseMessage)answer;
         }));
-
-        // The server's first request takes seconds to answer while it warms up, which under load is longer than a
-        // case's timeout; it answers one now, before any case runs.
-        using var warmUp = new HttpClient { BaseAddress = Address, Timeout = TimeSpan.FromSeconds(60) };
-        warmUp.GetAsync(new Uri(WarmUpPath, UriKind.Relative)).GetAwaiter().GetResult().Dispose();
+        return server;
     }
 
     /// <summary>The path of the request the server answers itself when it starts, which no case sees.</summary>
