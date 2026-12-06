@@ -43,7 +43,7 @@ Read them in this order the first time: set up a workspace and a model, load doc
 | [Memory](memory.md) | Memories, memory types, extraction, forgetting, isolation, use from agents | Intermediate → Advanced | Designed — R4 |
 | [Data sources and channels](data-sources-and-channels.md) | Connectors, links, incremental sync, prune and rebuild; chat channels on Teams, Slack, Discord, Telegram, WhatsApp | Intermediate → Advanced | Framework through the API (WP-8.1, WP-8.2); the rest R4 |
 | [APIs, SDKs and the CLI](apis-sdks-and-cli.md) | REST conventions (errors, paging, idempotency, entity tags, streaming, operations, limits), the .NET and TypeScript clients, the `prismrag` CLI, the OpenAI-compatible API, widgets, the MCP server, webhooks | Beginner → Advanced | **Partly available** — conventions, clients and CLI core now; the rest R1–R4 |
-| [Administration](administration.md) | Runtime settings, the audit log with export and verification, system information, health; the designed admin console, usage, quotas and retention | Intermediate → Advanced | **Partly available** — settings, audit and system info now; console R3 |
+| [Administration](administration.md) | Runtime settings, the audit log with export and verification, system information, health, usage, quotas, retention and workspace export; the designed admin console | Intermediate → Advanced | **Partly available** — settings, audit, system info, usage, quotas, retention and export now; console R3 |
 
 ## What you can do today
 

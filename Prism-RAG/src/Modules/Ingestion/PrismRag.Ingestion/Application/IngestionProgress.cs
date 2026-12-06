@@ -111,13 +111,11 @@ internal sealed partial class IngestionProgressRelay(IServiceProvider services, 
 /// <summary>The settings of the ingestion log.</summary>
 internal static class IngestionSettings
 {
-    /// <summary>How many days the messages of runs are kept (FR-DS-014); a workspace may set its own.</summary>
-    public static readonly SettingKey<int> LogRetentionDays = new(
-        "ingestion.log_retention_days",
-        30,
-        SettingScope.Both,
-        "How many days the messages of ingestion runs are kept.",
-        value => value is >= 1 and <= 3650 ? null : "Keep the messages for between 1 and 3650 days.");
+    /// <summary>
+    /// How many days the messages of runs are kept (FR-DS-014); a workspace may set its own. It is the retention policy's
+    /// setting for logs (FR-ADM-012), so that the workspace's retention page shows it with the others.
+    /// </summary>
+    public static readonly SettingKey<int> LogRetentionDays = RetentionPolicy.LogsDays;
 }
 
 /// <summary>How often the ingestion log is pruned.</summary>
@@ -202,9 +200,10 @@ internal sealed class AutoParseOnUpload(IIngestionService ingestion) : IIntegrat
 
         using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
         {
-            // A document that already has a run, or that was deleted meanwhile, is left as it is.
+            // A document that already has a run, or that was deleted meanwhile, is left as it is; so is one the workspace's
+            // quota of pages refuses, which waits to be parsed by hand (FR-ADM-007).
             var started = await ingestion.StartAsync(integrationEvent.DatasetId, new IngestionDocumentsRequest(integrationEvent.DocumentIds), IngestionTriggers.Upload, cancellationToken).ConfigureAwait(false);
-            return started.IsSuccess || started.Error.Kind is ErrorKind.Conflict or ErrorKind.NotFound ? Result.Success() : Result.Failure(started.Error);
+            return started.IsSuccess || started.Error.Kind is ErrorKind.Conflict or ErrorKind.NotFound || started.Error.Code == QuotaErrorCodes.Exceeded ? Result.Success() : Result.Failure(started.Error);
         }
     }
 }

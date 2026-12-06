@@ -51,12 +51,15 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
         <NavLink to="/settings/models">{t('nav.models')}</NavLink>
         <NavLink to="/settings/mcp">{t('nav.mcp')}</NavLink>
         <NavLink to="/settings/credentials">{t('nav.credentials')}</NavLink>
+        <NavLink to="/settings/usage">{t('nav.usage')}</NavLink>
+        <NavLink to="/settings/data">{t('nav.data')}</NavLink>
         {flags.administration && session.data?.isPlatformAdmin ? (
           <>
             <NavLink to="/admin" end>
               {t('nav.administration')}
             </NavLink>
             <NavLink to="/admin/status">{t('nav.status')}</NavLink>
+            <NavLink to="/admin/quotas">{t('nav.quotas')}</NavLink>
           </>
         ) : null}
         <Switch

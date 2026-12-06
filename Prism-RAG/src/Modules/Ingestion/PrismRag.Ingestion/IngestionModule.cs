@@ -80,12 +80,15 @@ public static class IngestionModule
         services.AddIntegrationEventHandler<DocumentsUploaded, AutoParseOnUpload, IngestionDbContext>(AutoParseOnUpload.Consumer);
         services.AddIntegrationEventHandler<DocumentsUploaded, ThumbnailOnUpload, IngestionDbContext>(ThumbnailOnUpload.Consumer);
         services.AddIntegrationEventHandler<DocumentsDeleted, CancelOnDelete, IngestionDbContext>(CancelOnDelete.Consumer);
+        services.AddIntegrationEventHandler<DocumentsDeleted, DeletedDocumentCaches, IngestionDbContext>(DeletedDocumentCaches.Consumer);
+        services.AddIntegrationEventHandler<DatasetDeleted, DeletedDatasetCaches, IngestionDbContext>(DeletedDatasetCaches.Consumer);
         services.AddSetting(IngestionSettings.LogRetentionDays);
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<IngestionEndpointModule>();
 
         // Custom pipelines (WP-6.13): their drafts, versions and test runs, and the versions datasets pin.
         services.AddScoped<Pipelines>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, PipelineExportContributor>());
         services.AddScoped<PipelineTestRuns>();
         services.TryAddSingleton<PipelineTestCanvases>();
         services.AddScoped<IResourceRefResolver, PipelineRefResolver>();

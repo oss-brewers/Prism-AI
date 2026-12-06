@@ -106,7 +106,7 @@ internal sealed class MemoryEmbeddingCache : IEmbeddingCache
     public Task<Dictionary<string, float[]>> GetAsync(string modelKey, IReadOnlyCollection<string> hashes, CancellationToken cancellationToken) =>
         Task.FromResult(hashes.Distinct(StringComparer.Ordinal).Where(hash => _vectors.ContainsKey((modelKey, hash))).ToDictionary(hash => hash, hash => _vectors[(modelKey, hash)], StringComparer.Ordinal));
 
-    public Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CancellationToken cancellationToken)
+    public Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CacheOwner? owner, CancellationToken cancellationToken)
     {
         foreach (var (hash, vector) in vectors)
         {

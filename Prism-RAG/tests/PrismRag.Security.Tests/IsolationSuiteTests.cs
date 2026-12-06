@@ -1288,11 +1288,46 @@ internal sealed class WebhookDeliverySeeder : IIsolationSeeder
     }
 }
 
+/// <summary>A quota limit of the workspace (Platform); a hard limit no other workspace has is the secret, written as the table's owner.</summary>
+internal sealed class QuotaLimitSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.QuotaLimit, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var limit = 7_100_000_000_000 + (IdFactory.System.NewGuid().GetHashCode() & 0x3FFFFFFF);
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO quotas (workspace_id, kind, soft_limit, hard_limit, updated_at) VALUES (@workspace, 'Documents', NULL, @limit, now()) "
+            + "ON CONFLICT (workspace_id, kind) DO UPDATE SET hard_limit = EXCLUDED.hard_limit",
+            ("workspace", workspace.Value), ("limit", limit));
+        return new IsolationSeed(limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+}
+
+/// <summary>A quota counter of the workspace (Platform); a month's use no other workspace has is the secret, written as the table's owner.</summary>
+internal sealed class QuotaCounterSeeder : IIsolationSeeder
+{
+    public Type EntityType { get; } = Type.GetType("PrismRag.Platform.Domain.QuotaCounter, PrismRag.Platform", throwOnError: true)!;
+
+    public async Task<IsolationSeed> SeedAsync(SecurityHost host, Caller owner, WorkspaceId workspace)
+    {
+        var used = 7_200_000_000_000 + (IdFactory.System.NewGuid().GetHashCode() & 0x3FFFFFFF);
+        // The suite's own completions may have counted tokens this month already: the seeded use replaces them.
+        await RunSeeds.ExecuteAsync(
+            host,
+            "INSERT INTO quota_usage (workspace_id, kind, period_start, used, updated_at) VALUES (@workspace, 'TokensPerMonth', date_trunc('month', now())::date, @used, now()) "
+            + "ON CONFLICT (workspace_id, kind, period_start) DO UPDATE SET used = EXCLUDED.used",
+            ("workspace", workspace.Value), ("used", used));
+        return new IsolationSeed(used.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+}
+
 /// <summary>The rules of the isolation suite.</summary>
 internal static class IsolationSuite
 {
     /// <summary>The seeders there are. A module that adds a workspace-owned entity adds its seeder here.</summary>
-    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder()];
+    public static IReadOnlyList<IIsolationSeeder> Seeders { get; } = [new OperationSeeder(), new WorkspaceSettingSeeder(), new ProviderInstanceSeeder(), new InstanceModelSeeder(), new DefaultModelSeeder(), new ModelGroupSeeder(), new UsageEventSeeder(), new UsageDailySeeder(), new DatasetSeeder(), new DocumentSeeder(), new BlobSeeder(), new DocumentGenerationSeeder(), new DatasetRowSeeder(), new ChunkOverrideSeeder(), new FolderSeeder(), new StoredFileSeeder(), new UploadSessionSeeder(), new RunSeeder(), new RunEventSeeder(), new PendingRequestSeeder(), new RunEffectSeeder(), new WorkflowCheckpointSeeder(), new IngestionRunSeeder(), new StageRunSeeder(), new IngestionMessageSeeder(), new EmbeddingCacheEntrySeeder(), new EnrichmentCacheEntrySeeder(), new SearchOperationSeeder(), new AssistantSeeder(), new ConversationSeeder(), new MessageSeeder(), new AgentSeeder(), new AgentVersionSeeder(), new AgentSessionSeeder(), new SessionMessageSeeder(), new AttachmentSeeder(), new ToolCredentialSeeder(), new McpServerSeeder(), new AgentWebhookSeeder(), new WebhookCallSeeder(), new PipelineSeeder(), new PipelineVersionSeeder(), new ChatAttachmentSeeder(), new TemplateGroupSeeder(), new TemplateSeeder(), new ArtifactSeeder(), new ArtifactEdgeSeeder(), new CompileBacklogSeeder(), new CompileRunSeeder(), new CompilationCacheSeeder(), new MemorySeeder(), new MemoryMessageSeeder(), new MemoryItemSeeder(), new SearchAppSeeder(), new EvaluationSetSeeder(), new EvaluationRunSeeder(), new SavedQuerySeeder(), new DataSourceSeeder(), new DataSourceLinkSeeder(), new SyncRunSeeder(), new SourceItemSeeder(), new ChannelSeeder(), new ChannelConversationSeeder(), new AgentScheduleSeeder(), new WebhookSubscriptionSeeder(), new WebhookDeliverySeeder(), new QuotaLimitSeeder(), new QuotaCounterSeeder()];
 
     /// <summary>The product's assemblies: every PrismRag assembly beside the tests that is not a test, a fixture or the test kit.</summary>
     public static IReadOnlyList<Assembly> ProductAssemblies() =>

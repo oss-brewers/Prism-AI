@@ -134,6 +134,16 @@ public interface IMembershipLookup : IWorkspaceMembership
     Task<WorkspaceId?> PersonalWorkspaceOfAsync(UserId user, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// The workspaces of the platform, for work of the scheduler that goes through each of them, such as the purge of
+/// temporary blobs past their retention (WP-9.3).
+/// </summary>
+public interface IWorkspaceDirectory
+{
+    /// <summary>The ids of every workspace that is not deleted.</summary>
+    Task<IReadOnlyList<WorkspaceId>> ListAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>The stable codes of the workspace errors.</summary>
 public static class WorkspaceErrorCodes
 {

@@ -9,6 +9,7 @@ using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -155,7 +156,8 @@ internal sealed class IngestionService(
     IPipelineCatalog pipelines,
     IWorkflowRunService runs,
     IWorkspaceContext workspace,
-    TimeProvider clock) : IIngestionService
+    TimeProvider clock,
+    IQuotaService? quotas = null) : IIngestionService
 {
     private readonly IdFactory _ids = new(clock);
 
@@ -166,6 +168,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return refused;
         }
 
         if (await ReembeddingAsync(dataset, cancellationToken).ConfigureAwait(false) is { } reembedding)
@@ -213,6 +220,12 @@ internal sealed class IngestionService(
         return Result.Success<IReadOnlyList<IngestionRunDto>>([.. created.Select(IngestionViews.ToDto)]);
     }
 
+    // A run is new work, which the workspace's quota of pages a month admits (FR-ADM-007): none starts once it is used up.
+    private async Task<Error?> QuotaRefusalAsync(CancellationToken cancellationToken) =>
+        quotas is not null && workspace.Current is { } current && await quotas.AdmitAsync(current, QuotaAdmissionPoint.IngestionStart, null, cancellationToken).ConfigureAwait(false) is { IsFailure: true } refused
+            ? refused.Error
+            : null;
+
     // A dataset being embedded again with another model parses nothing until the switch (FR-DS-004): a run would build its
     // generation with the old model, and take the generation the re-embedding builds.
     private async Task<Error?> ReembeddingAsync(DatasetId dataset, CancellationToken cancellationToken) =>
@@ -258,6 +271,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            return refused;
         }
 
         if (await ReembeddingAsync(dataset, cancellationToken).ConfigureAwait(false) is { } reembedding)

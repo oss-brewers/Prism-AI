@@ -3,9 +3,12 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Exports;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Invitations;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Leave;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members;
+using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas;
+using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Usage;
 using PrismRag.Client.Generated.Models;
@@ -22,6 +25,11 @@ namespace PrismRag.Client.Generated.Api.V1.Workspaces.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithWorkspaceItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The exports property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Exports.ExportsRequestBuilder Exports
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Exports.ExportsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The invitations property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Invitations.InvitationsRequestBuilder Invitations
         {
@@ -36,6 +44,16 @@ namespace PrismRag.Client.Generated.Api.V1.Workspaces.Item
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members.MembersRequestBuilder Members
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members.MembersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The quotas property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas.QuotasRequestBuilder Quotas
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas.QuotasRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The retention property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention.RetentionRequestBuilder Retention
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention.RetentionRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The transfer property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Transfer.TransferRequestBuilder Transfer

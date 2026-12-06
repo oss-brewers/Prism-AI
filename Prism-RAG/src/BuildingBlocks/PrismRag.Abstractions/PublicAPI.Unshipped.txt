@@ -3374,3 +3374,5 @@ override PrismRag.Abstractions.Messaging.DeadLetter.GetHashCode() -> int
 override PrismRag.Abstractions.Messaging.DeadLetter.ToString() -> string!
 static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
 static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
+PrismRag.Abstractions.Operations.UsageKind.DocumentPages = 9 -> PrismRag.Abstractions.Operations.UsageKind
+PrismRag.Abstractions.Operations.UsageKind.DocumentUpload = 8 -> PrismRag.Abstractions.Operations.UsageKind

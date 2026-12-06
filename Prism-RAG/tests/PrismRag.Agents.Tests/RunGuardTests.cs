@@ -133,11 +133,21 @@ public sealed class RunGuardTests(AgentsHost fixture) : IClassFixture<AgentsHost
             await services.GetRequiredService<AgentsDbContext>().Database.ExecuteSqlAsync($"UPDATE attachments SET expires_at = now() - interval '1 day' WHERE id = {attachment}", Cancellation);
         });
 
+        var scopes = fixture.Host.App.Services.GetRequiredService<IServiceScopeFactory>();
+        var system = fixture.Host.App.Services.GetRequiredService<SystemScope>();
+        var purger = new AgentRunHistoryPurger(scopes, system);
+        var after = TimeProvider.System.GetUtcNow().AddSeconds(1);
+        (await purger.WorkspacesWithDataBeforeAsync(after, Cancellation)).Should().Contain(Team);
+        int runs;
+        using (WorkspaceScope.Begin(Team))
+        {
+            runs = await purger.PurgeAsync(Team, after, Cancellation);
+        }
+
         var job = new RunHistoryRetentionJob(
-            fixture.Host.App.Services.GetRequiredService<IServiceScopeFactory>(), fixture.Host.App.Services.GetRequiredService<SystemScope>(),
-            Options.Create(new AgentsOptions { RunRetention = TimeSpan.FromMilliseconds(1) }), TimeProvider.System,
+            scopes, system, Options.Create(new AgentsOptions()), TimeProvider.System,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<RunHistoryRetentionJob>.Instance);
-        var (runs, attachments) = await job.SweepAsync(Cancellation);
+        var attachments = await job.SweepAsync(Cancellation);
         var (runGone, _, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/runs/{run.Run}");
         var (attachmentGone, _, _) = await AgentsHost.SendAsync(owner, HttpMethod.Get, $"api/v1/agents/{agent}/attachments/{attachment}");
 

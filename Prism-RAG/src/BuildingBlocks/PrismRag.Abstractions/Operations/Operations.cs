@@ -29,6 +29,12 @@ public enum UsageKind
 
     /// <summary>A sandbox execution.</summary>
     Sandbox = 7,
+
+    /// <summary>A document uploaded: one a record, its bytes as the units (FR-ADM-006).</summary>
+    DocumentUpload = 8,
+
+    /// <summary>A document parsed: its pages as the units (FR-ADM-006).</summary>
+    DocumentPages = 9,
 }
 
 /// <summary>One metered call. The gateway writes one for every model call and never blocks the call to do it.</summary>

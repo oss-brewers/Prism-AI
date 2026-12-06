@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
@@ -53,7 +54,7 @@ internal sealed record UploadedFile(string FileName, Stream Content);
 /// while it is hashed and counted, never held whole in memory; identical content shares one blob. An upload is one
 /// change: a file that fails leaves no document and no blob of the request behind.
 /// </summary>
-internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
+internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider, IUsageSink? usage = null)
 {
     /// <param name="datasetId"></param>
 
@@ -105,6 +106,7 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
             dataset.RecordUpload([.. created.Select(document => document.Id)], created.Sum(document => document.SizeBytes), autoParse, timeProvider.GetUtcNow());
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             written.Clear();
+            await UploadUsage.RecordAsync(usage, created, workspace.User, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
             return created.Select(Documents.ToDto).ToList();
         }
         catch (BadHttpRequestException failure) when (failure.StatusCode == StatusCodes.Status413PayloadTooLarge)

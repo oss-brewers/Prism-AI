@@ -122,28 +122,29 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 ### WP-9.3 — Usage, quotas and data retention
 
-**Requirements:** FR-ADM-006, 007, 012; NFR-PRIV-003 · **Size:** L
+**Requirements:** FR-ADM-006, 007, 012; NFR-PRIV-003, 004 · **Size:** L
 
-**Code** — module `Platform`
+**Code** — module `Platform`, with the parts the other modules add through its contracts
 
 | Type | Responsibility |
 |---|---|
-| `IQuotaService`, `QuotaService` | Limits per workspace: storage, documents, pages per month, tokens per month, concurrent runs; soft-warning and hard-stop thresholds; period counters updated from usage and ingestion events |
-| `QuotaAdmissionFilters` | Checks at upload, ingestion start, run start and completion start |
-| `UsageDashboardQueries` | Per workspace, user, feature and model with CSV export (extends WP-2.7 with documents, pages, storage) |
-| `RetentionPolicy` + `RetentionJobs` | Conversations, run history, logs, audit, temporary blobs, soft-deleted resources — per-workspace overrides |
-| `DeletionCompletenessChecker` | Verifies derived data removal after deletes (used by tests and an admin report) |
-| `WorkspaceExportService` (NFR-PRIV-004) | Exports a workspace's configuration and content as a documented archive: datasets and settings, original documents, chunk files, assistants, agent and pipeline definitions, conversations; tracked as an operation with a time-limited download |
+| `IQuotaService`, `QuotaService`, `IQuotaMeasure`, `QuotaSettings`, `QuotaAdministration` | Limits per workspace (`quotas`): storage, documents, pages per month, tokens per month, concurrent runs; soft-warning and hard-stop thresholds, the platform's defaults as runtime settings; monthly counters (`quota_usage`) that the usage sink adds the tokens and pages it writes to; storage and documents measured by the Knowledge module, concurrent runs by the Agents module; `platform.quota_warning` once a period; `GET /workspaces/{id}/quotas`, `GET`, `PUT /admin/quotas/{workspace}[/{kind}]` |
+| `QuotaAdmissionFilter`, `QuotaAdmissionFilters.RequireQuota` (infrastructure) | Checks at upload (the content routes) and completion start (the completion routes); the ingestion service checks at ingestion start, and `QuotaRunAdmission` (Agents, an `IRunQuota`) at run start |
+| `UsageReportHandler`, `UsageCsv` (Models, extending WP-2.7) | Per workspace, user, feature and model with CSV export, with documents, pages and storage: the Knowledge module records each uploaded document and the Ingestion module each document's parsed pages as usage records of their own kinds (`UsageKind.DocumentUpload`, `DocumentPages`); `usage_daily.units` |
+| `RetentionPolicy`, `IRetentionPurger`, `RetentionJobs`, `TemporaryBlobPurger`, `WorkspaceRetention` | Conversations and agent sessions, run history, logs (the ingestion log's setting), audit (partition drops, platform-wide), temporary blobs, soft-deleted assistants, agents and sessions — per-workspace overrides; purgers in Conversations (`ConversationPurger`, `DeletedAssistantPurger`) and Agents (`AgentRunHistoryPurger`, `AgentSessionPurger`, `DeletedAgentPurger`); `GET`, `PUT /workspaces/{id}/retention[/{category}]`; `IWorkspaceDirectory` (Identity) for the workspaces the temporary blobs are looked for in |
+| `DeletionCompletenessChecker`, `IDeletionProbe` | Verifies derived data removal after deletes (used by tests and `GET /admin/deletion-check`): rows by workspace or id, blobs by prefix, index records and orphaned document folders (`KnowledgeDeletionProbe`); the Ingestion module removes a deleted document's blobs and the cached vectors and enrichment answers it made (`DeletedDocumentCaches`, `DeletedDatasetCaches`) |
+| `WorkspaceExportService`, `WorkspaceExportJob(Handler)`, `IWorkspaceExportContributor` (NFR-PRIV-004) | Exports a workspace's configuration and content as a documented archive: datasets and settings, original documents, chunk files, assistants, agent and pipeline definitions, conversations, from each module's contributor; tracked as an operation with a time-limited download (`POST`, `GET /workspaces/{id}/exports[/{exportId}[/download]]`) |
+| `prismrag-web/src/features/settings/DataPages.tsx`, `features/admin/QuotasPage.tsx` | `/settings/usage` (usage and quotas), `/settings/data` (retention and export), `/admin/quotas` |
 
-**Tests**
+**Tests** — `PrismRag.Platform.Tests` (the whole API host, `DataLifecycleApi`), `PrismRag.Models.Tests`; web `DataPages.test.tsx`, `QuotasPage.test.tsx`
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `QuotaServiceTests` | Component (fake time) | counters accumulate · period rollover resets · soft threshold emits a warning event once · hard stop rejects new work with `quota.exceeded` |
+| `QuotaServiceTests` | Component (fake time) | counters accumulate · period rollover resets · soft threshold emits a warning event once · hard stop rejects new work with `quota.exceeded` · a measured quota warns again once it fell back · the platform's defaults until a workspace has its own |
 | `QuotaAdmissionTests` | Component | each admission point enforces its quota |
-| `UsageDashboardTests` | Component | totals reconcile with recorded model calls and ingestion counters |
+| `UsageDashboardTests` | Component | totals reconcile with recorded model calls and ingestion counters · days before the kept events from the roll-up · the export's columns |
 | `RetentionJobsTests` | Integration (fake time) | records older than the period purged · newer kept · partition drops · per-workspace override |
-| `DeletionCompletenessTests` | Integration | after document, dataset and workspace deletion no chunk, vector, artifact, cache entry, memory item or message content remains |
+| `DeletionCompletenessTests` | Integration | after document, dataset and workspace deletion no chunk, vector, cache entry, blob, row or message content remains · the check is for platform administrators |
 | `WorkspaceExportTests` | Integration | archive contains every listed resource in the documented layout · contains no secrets · only owners and admins may export · download link expires |
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-integration`

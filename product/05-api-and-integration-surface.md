@@ -58,7 +58,8 @@ Collections are plural nouns; identifiers are opaque strings. Nested paths are u
 | Speech | `/speech/transcriptions`, `/speech/synthesis` | — |
 | Webhook subscription | `/webhook-subscriptions` | deliveries, redeliver |
 | Operation | `/operations/{id}` | status of long-running work |
-| Admin | `/admin/*` | users, workspaces, status, settings, plugins, sandbox, quotas, audit |
+| Workspace data | `/workspaces/{id}/usage`, `/quotas`, `/retention`, `/exports` | usage report and CSV export, quota use, retention periods, workspace export and its time-limited download |
+| Admin | `/admin/*` | users, workspaces, status, settings, plugins, sandbox, quotas, audit, deletion check |
 
 ## 3. Conventions
 

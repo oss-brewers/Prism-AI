@@ -64,7 +64,18 @@ internal sealed class EmbeddingCacheEntry : IWorkspaceOwned
     public byte[] Vector { get; set; } = [];
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The dataset whose text first made the vector: its deletion takes the vector (NFR-PRIV-003).</summary>
+    public Guid? DatasetId { get; set; }
+
+    /// <summary>The document whose text first made the vector: its deletion takes the vector (NFR-PRIV-003).</summary>
+    public Guid? DocumentId { get; set; }
 }
+
+/// <summary>The dataset and document whose text a cached vector or answer was made from, which take it with them when deleted.</summary>
+/// <param name="Dataset">The dataset.</param>
+/// <param name="Document">The document, when the text was a document's.</param>
+internal readonly record struct CacheOwner(DatasetId Dataset, DocumentId? Document);
 
 [EntityConfigurationFor(typeof(IngestionDbContext))]
 internal sealed class EmbeddingCacheEntryConfiguration : IEntityTypeConfiguration<EmbeddingCacheEntry>
@@ -76,6 +87,8 @@ internal sealed class EmbeddingCacheEntryConfiguration : IEntityTypeConfiguratio
         builder.Property(entry => entry.ModelKey).HasMaxLength(520);
         builder.Property(entry => entry.TextHash).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
+        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DocumentId });
+        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DatasetId });
     }
 }
 
@@ -88,8 +101,8 @@ internal interface IEmbeddingCache
     /// <summary>The cached vectors among the hashes, by hash.</summary>
     Task<Dictionary<string, float[]>> GetAsync(string modelKey, IReadOnlyCollection<string> hashes, CancellationToken cancellationToken);
 
-    /// <summary>Stores vectors; one already stored, by this caller or another, is kept as it is.</summary>
-    Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CancellationToken cancellationToken);
+    /// <summary>Stores vectors, made from the text of the owner given; one already stored, by this caller or another, is kept as it is.</summary>
+    Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CacheOwner? owner, CancellationToken cancellationToken);
 }
 
 /// <summary>The embedding cache in the table <c>embedding_cache</c> of the current workspace.</summary>
@@ -113,9 +126,11 @@ internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider cl
         return found.ToDictionary(entry => entry.TextHash, entry => MemoryMarshal.Cast<byte, float>(entry.Vector).ToArray(), StringComparer.Ordinal);
     }
 
-    /// <summary>Stores vectors; one already stored, by this caller or another at the same time, is kept as it is.</summary>
-    public async Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CancellationToken cancellationToken)
+    /// <summary>Stores vectors, with the dataset and document they were made for; one already stored, by this caller or another at the same time, is kept as it is.</summary>
+    public async Task PutAsync(string modelKey, IReadOnlyDictionary<string, float[]> vectors, CacheOwner? owner, CancellationToken cancellationToken)
     {
+        var dataset = owner?.Dataset.Value;
+        var document = owner?.Document?.Value;
         ArgumentNullException.ThrowIfNull(vectors);
         var workspace = (WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("The embedding cache is a workspace's.")).Value;
         var now = clock.GetUtcNow();
@@ -123,7 +138,7 @@ internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider cl
         {
             var bytes = MemoryMarshal.AsBytes(vector.AsSpan()).ToArray();
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}) ON CONFLICT DO NOTHING",
+                $"INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at, dataset_id, document_id) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
         }
     }
@@ -216,7 +231,7 @@ internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache
             var descriptor = await models.DescribeAsync(model, cancellationToken).ConfigureAwait(false);
             var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature, document.Dataset.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
             var counter = counters?.For(descriptor);
-            var session = new EmbeddingSession(generator, cache, EmbeddingCache.ModelKey(model, document.EmbeddingDimensions), document.EmbeddingDimensions, settings, Math.Max(1, batchSize), counter, descriptor.ContextWindow);
+            var session = new EmbeddingSession(generator, cache, EmbeddingCache.ModelKey(model, document.EmbeddingDimensions), document.EmbeddingDimensions, settings, Math.Max(1, batchSize), counter, descriptor.ContextWindow, new CacheOwner(document.Dataset, document.Document));
             await session.EmbedTitleAsync(TitleOf(document.Name), cancellationToken).ConfigureAwait(false);
             return session;
         }
@@ -311,7 +326,7 @@ internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache
 }
 
 /// <summary>The embedding of one document's chunks with one model.</summary>
-internal sealed class EmbeddingSession(IEmbeddingGenerator<string, Embedding<float>> generator, IEmbeddingCache cache, string modelKey, int dimensions, IndexerSettings settings, int batchSize, ITokenCounter? counter, int? contextWindow)
+internal sealed class EmbeddingSession(IEmbeddingGenerator<string, Embedding<float>> generator, IEmbeddingCache cache, string modelKey, int dimensions, IndexerSettings settings, int batchSize, ITokenCounter? counter, int? contextWindow, CacheOwner? owner = null)
 {
     private float[] _title = [];
 
@@ -374,7 +389,7 @@ internal sealed class EmbeddingSession(IEmbeddingGenerator<string, Embedding<flo
                 found[batch[i].hash] = vector;
             }
 
-            await cache.PutAsync(modelKey, stored, cancellationToken).ConfigureAwait(false);
+            await cache.PutAsync(modelKey, stored, owner, cancellationToken).ConfigureAwait(false);
         }
 
         return [.. hashes.Select(hash => found[hash])];

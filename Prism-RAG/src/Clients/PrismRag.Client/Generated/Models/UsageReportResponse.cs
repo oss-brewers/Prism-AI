@@ -9,7 +9,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A workspace&apos;s model use over a period (FR-MOD-014): a line per day, feature, model and user, and the totals.
+    /// A workspace&apos;s use over a period (FR-MOD-014, FR-ADM-006): a line per day, feature, model and user, with the documents and pages, and the totals.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class UsageReportResponse : IParsable

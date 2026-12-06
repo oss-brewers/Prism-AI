@@ -88,19 +88,19 @@ internal sealed class ModelsEndpointModule : IEndpointModule
         usage.MapGet("/export", ExportUsageAsync).WithName("ExportWorkspaceUsage").Produces<string>(StatusCodes.Status200OK, "text/csv").RequirePermission(Permission.ViewUsage);
     }
 
-    private static UsageReportQuery UsageQuery(IWorkspaceContext workspace, TimeProvider timeProvider, DateOnly? from, DateOnly? to, string? feature, string? model)
+    private static UsageReportQuery UsageQuery(string workspaceId, IWorkspaceContext workspace, TimeProvider timeProvider, DateOnly? from, DateOnly? to, string? feature, string? model)
     {
         // The last 30 days unless the request says otherwise.
         var last = to ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        return new UsageReportQuery(Workspace(workspace), from ?? last.AddDays(-29), last, string.IsNullOrWhiteSpace(feature) ? null : feature, string.IsNullOrWhiteSpace(model) ? null : model);
+        return new UsageReportQuery(workspace.Current ?? WorkspaceId.Parse(workspaceId), from ?? last.AddDays(-29), last, string.IsNullOrWhiteSpace(feature) ? null : feature, string.IsNullOrWhiteSpace(model) ? null : model);
     }
 
-    private static async Task<IResult> UsageAsync(DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context) =>
-        (await dispatcher.QueryAsync(UsageQuery(workspace, timeProvider, from, to, feature, model), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+    private static async Task<IResult> UsageAsync(string workspaceId, DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context) =>
+        (await dispatcher.QueryAsync(UsageQuery(workspaceId, workspace, timeProvider, from, to, feature, model), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
-    private static async Task<IResult> ExportUsageAsync(DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context)
+    private static async Task<IResult> ExportUsageAsync(string workspaceId, DateOnly? from, DateOnly? to, string? feature, string? model, IDispatcher dispatcher, IWorkspaceContext workspace, TimeProvider timeProvider, HttpContext context)
     {
-        var query = UsageQuery(workspace, timeProvider, from, to, feature, model);
+        var query = UsageQuery(workspaceId, workspace, timeProvider, from, to, feature, model);
         var report = await dispatcher.QueryAsync(query, context.RequestAborted).ConfigureAwait(false);
         return report.IsFailure
             ? report.Error.ToProblem()

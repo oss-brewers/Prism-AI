@@ -31,6 +31,12 @@ internal sealed class EnrichmentCacheEntry : IWorkspaceOwned
     public string Value { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The dataset whose content first had the answer made: its deletion takes the answer (NFR-PRIV-003).</summary>
+    public Guid? DatasetId { get; set; }
+
+    /// <summary>The document whose content first had the answer made: its deletion takes the answer (NFR-PRIV-003).</summary>
+    public Guid? DocumentId { get; set; }
 }
 
 [EntityConfigurationFor(typeof(Infrastructure.IngestionDbContext))]
@@ -42,6 +48,8 @@ internal sealed class EnrichmentCacheEntryConfiguration : IEntityTypeConfigurati
         builder.HasKey(entry => new { entry.WorkspaceId, entry.Key });
         builder.Property(entry => entry.Key).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
+        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DocumentId });
+        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DatasetId });
     }
 }
 
@@ -54,8 +62,8 @@ internal interface IEnrichmentCache
     /// <summary>The value cached under the key, or null.</summary>
     Task<string?> GetAsync(string key, CancellationToken cancellationToken);
 
-    /// <summary>Caches a value; one already cached, by this caller or another, is kept as it is.</summary>
-    Task PutAsync(string key, string value, CancellationToken cancellationToken);
+    /// <summary>Caches a value, made from the content of the owner given; one already cached, by this caller or another, is kept as it is.</summary>
+    Task PutAsync(string key, string value, Indexing.CacheOwner? owner, CancellationToken cancellationToken);
 }
 
 /// <summary>The enrichment cache in the table <c>enrichment_cache</c> of the current workspace.</summary>
@@ -68,12 +76,14 @@ internal sealed class EnrichmentCache(Infrastructure.IngestionDbContext context,
     public async Task<string?> GetAsync(string key, CancellationToken cancellationToken) =>
         await context.Set<EnrichmentCacheEntry>().AsNoTracking().Where(entry => entry.Key == key).Select(entry => entry.Value).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task PutAsync(string key, string value, CancellationToken cancellationToken)
+    public async Task PutAsync(string key, string value, Indexing.CacheOwner? owner, CancellationToken cancellationToken)
     {
         var workspace = (WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("The enrichment cache is a workspace's.")).Value;
         var now = clock.GetUtcNow();
+        var dataset = owner?.Dataset.Value;
+        var document = owner?.Document?.Value;
         await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO enrichment_cache (workspace_id, key, value, created_at) VALUES ({workspace}, {key}, {value}, {now}) ON CONFLICT DO NOTHING",
+            $"INSERT INTO enrichment_cache (workspace_id, key, value, created_at, dataset_id, document_id) VALUES ({workspace}, {key}, {value}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
             cancellationToken).ConfigureAwait(false);
     }
 }
@@ -138,7 +148,7 @@ internal sealed class IngestionEnrichmentContext(
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await cache.PutAsync(EnrichmentCache.KeyOf(enricher, model, key), value, cancellationToken).ConfigureAwait(false);
+            await cache.PutAsync(EnrichmentCache.KeyOf(enricher, model, key), value, new Indexing.CacheOwner(dataset, document), cancellationToken).ConfigureAwait(false);
         }
         finally
         {

@@ -27,7 +27,7 @@ public enum Permission
     /// <summary>Invite and remove members, change roles, rename the workspace: owners and admins.</summary>
     ManageMembers,
 
-    /// <summary>View usage and the audit log: owners and admins.</summary>
+    /// <summary>View usage and the audit log, set the workspace's retention and export it: owners and admins.</summary>
     ViewUsage,
 
     /// <summary>Delete or transfer the workspace: its owner only.</summary>

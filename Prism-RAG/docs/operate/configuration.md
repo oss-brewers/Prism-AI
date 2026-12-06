@@ -97,7 +97,7 @@ The Compose deployment reads secrets only from mounted files through `…File` s
 
 ### Runtime settings
 
-Static configuration is read once, when a host starts. A handful of values must change without a restart, so they live in the database as *runtime settings*, are cached in every host, and are evicted on every host when one changes. Today there are four, all platform-wide:
+Static configuration is read once, when a host starts. A handful of values must change without a restart, so they live in the database as *runtime settings*, are cached in every host, and are evicted on every host when one changes. The platform-wide limits:
 
 | Name | Default | Allowed values | Meaning |
 |---|---|---|---|
@@ -105,6 +105,8 @@ Static configuration is read once, when a host starts. A handful of values must 
 | `ratelimit.management_per_minute` | `600` | 1 to 1,000,000 | Requests a minute per credential on the management API |
 | `ratelimit.public_embed_per_minute` | `30` | 1 to 1,000,000 | Requests a minute per embed token and client address on the public embed routes |
 | `requests.management_body_bytes` | `1048576` (1 MiB) | 1 KiB to 100 MiB | The largest request body of the management API |
+
+The quotas and the retention periods are runtime settings too: `quota.default_storage_bytes`, `quota.default_documents`, `quota.default_pages_per_month`, `quota.default_tokens_per_month`, `quota.default_concurrent_runs` (0, no limit) and `quota.soft_warning_percent` (80), all platform-wide; and `retention.conversations_days` (0, for ever), `retention.run_history_days` (90), `ingestion.log_retention_days` (30), `retention.temporary_blob_hours` (24) and `retention.soft_deleted_days` (7), which a workspace may override, and `retention.audit_months` (24), which it may not. See [Administration](../guide/administration.md#usage-quotas-retention-and-export).
 
 A platform administrator lists them with `GET /api/v1/admin/settings` and changes one with `PUT /api/v1/admin/settings/{name}` and a body `{"value": …}`. Every change writes an audit record (`setting.change`). The body limit of the authentication routes is fixed at 64 KiB and is not a setting.
 
@@ -232,6 +234,13 @@ The plugins that exist today, with their settings:
 | `testing.memory` | in-memory providers, key `memory` (development and tests only) | — |
 
 `testing.memory` is the in-memory plugin of the test toolkit. It is compiled into the hosts only while the real providers are missing (no PostgreSQL search plugin exists yet: WP-3.3), and a build sets `PrismRagIncludeTestPlugins=false` to leave it out. The development settings use it for `SearchIndex` and `Sandbox`.
+
+### Platform (`PrismRag:Platform`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `PrismRag:Platform:Retention:Interval` | `01:00:00` | How often the retention job runs on a host with the `scheduler` role |
+| `PrismRag:Platform:Export:DownloadLifetime` | `1.00:00:00` | How long a workspace export's download works once it is ready. The archive is a temporary blob, so a workspace whose `retention.temporary_blob_hours` is shorter loses it sooner |
 
 ### Identity (`PrismRag:Identity`)
 

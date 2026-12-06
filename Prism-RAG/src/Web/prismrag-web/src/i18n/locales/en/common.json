@@ -26,7 +26,10 @@
     "status": "System status",
     "files": "Files",
     "dataSources": "Data sources",
-    "channels": "Channels"
+    "channels": "Channels",
+    "usage": "Usage",
+    "data": "Data and export",
+    "quotas": "Quotas"
   },
   "error": {
     "title": "Something went wrong",

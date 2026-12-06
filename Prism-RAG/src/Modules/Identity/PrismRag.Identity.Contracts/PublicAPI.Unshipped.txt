@@ -683,3 +683,5 @@ static PrismRag.Identity.Contracts.UserDeleted.operator !=(PrismRag.Identity.Con
 static PrismRag.Identity.Contracts.UserDeleted.operator ==(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
 const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailTaken = "user.email_taken" -> string!
 const PrismRag.Identity.Contracts.IdentityErrorCodes.LastPlatformAdmin = "user.last_platform_admin" -> string!
+PrismRag.Identity.Contracts.IWorkspaceDirectory
+PrismRag.Identity.Contracts.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!

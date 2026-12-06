@@ -12,6 +12,7 @@ using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Infrastructure;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PageRequest = PrismRag.Infrastructure.Api.PageRequest;
@@ -67,6 +68,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             // The body is read as it arrives, so no content type is declared: a route that refused others before its
             // permission filter would tell a caller who may not see the dataset that it exists.
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind)
+            .RequireQuota(QuotaAdmissionPoint.Upload)
             .WithStreamedBody(services => UploadLimit(services.GetRequiredService<IOptions<UploadOptions>>().Value));
         datasets.MapPost("/{datasetId}/documents:batch", BatchAsync).WithName("BatchDocuments").Produces<DocumentBatchResponse>()
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
@@ -108,7 +110,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("document.delete", "document", "documentId");
         // Resumable uploads (design document 07, section 1.5): a session, its parts, then completion or abort.
         datasets.MapPost("/{datasetId}/uploads", CreateUploadAsync).WithName("CreateUpload").Produces<UploadSessionDto>(StatusCodes.Status201Created)
-            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
+            .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).RequireQuota(QuotaAdmissionPoint.Upload);
         datasets.MapGet("/{datasetId}/uploads/{uploadId:guid}", GetUploadAsync).WithName("GetUpload").Produces<UploadSessionDto>()
             .RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind);
         datasets.MapPut("/{datasetId}/uploads/{uploadId:guid}/parts/{number:int}", PutPartAsync).WithName("PutUploadPart").Produces<UploadSessionDto>()

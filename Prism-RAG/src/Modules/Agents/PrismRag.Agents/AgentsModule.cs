@@ -43,7 +43,7 @@ public static class AgentsModule
 
         // Runs, sessions and attachments (WP-6.4).
         services.AddOptions<AgentsOptions>().BindConfiguration(AgentsOptions.Section)
-            .Validate(options => options.HistoryTokenBudget >= 0 && options.AttachmentLifetime > TimeSpan.Zero && options.MaximumAttachmentBytes > 0 && options.RunRetention > TimeSpan.Zero && options.RetentionInterval > TimeSpan.Zero, $"{AgentsOptions.Section}: the history budget is not negative, and the lifetimes, the retention, its interval and the largest attachment are more than zero.")
+            .Validate(options => options.HistoryTokenBudget >= 0 && options.AttachmentLifetime > TimeSpan.Zero && options.MaximumAttachmentBytes > 0 && options.RetentionInterval > TimeSpan.Zero, $"{AgentsOptions.Section}: the history budget is not negative, and the lifetimes, the retention interval and the largest attachment are more than zero.")
             .ValidateOnStart();
         services.TryAddSingleton<DebugCanvases>();
         services.AddScoped<AgentRuns>();
@@ -56,6 +56,15 @@ public static class AgentsModule
         services.AddSingleton<RunHistoryRetentionJob>();
         services.AddHostedService(provider => provider.GetRequiredService<RunHistoryRetentionJob>());
         services.AddEndpointModule<RunEndpointModule>();
+
+        // Quotas, retention and export (WP-9.3): the runs a quota admits, the runs going, the purge of runs, sessions and
+        // deleted agents past the workspace's retention, and the agents of a workspace export.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IRunQuota, QuotaRunAdmission>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IQuotaMeasure, ConcurrentRunMeasure>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, AgentRunHistoryPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, AgentSessionPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, DeletedAgentPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, AgentExportContributor>());
 
         // The tool framework (WP-6.8): the catalogue, the credentials, and the activator that makes an Agent node's tools.
         services.AddGuardedHttp(configuration);

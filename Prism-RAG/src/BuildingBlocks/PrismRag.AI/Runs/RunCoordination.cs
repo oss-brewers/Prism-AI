@@ -35,8 +35,8 @@ public sealed class RunAdmissionException : Exception
     /// <summary>The workspace has as many runs going as it may.</summary>
     public const string ConcurrencyLimitCode = "run.concurrency_limit";
 
-    /// <summary>A quota of the workspace refuses the run.</summary>
-    public const string QuotaExceededCode = "run.quota_exceeded";
+    /// <summary>A quota of the workspace refuses the run: the code of every quota refusal (FR-ADM-007).</summary>
+    public const string QuotaExceededCode = "quota.exceeded";
 
     /// <summary>Creates the exception.</summary>
     public RunAdmissionException()
@@ -63,8 +63,8 @@ public sealed class RunAdmissionException : Exception
 }
 
 /// <summary>
-/// A quota a run is admitted against (design document 07: quotas are checked at admission of new work). The quota
-/// service of the Platform module implements it once it exists (WP-9); until then none is registered.
+/// A quota a run is admitted against (design document 07: quotas are checked at admission of new work). The Agents
+/// module implements it with the Platform module's quota service (WP-9.3).
 /// </summary>
 public interface IRunQuota
 {

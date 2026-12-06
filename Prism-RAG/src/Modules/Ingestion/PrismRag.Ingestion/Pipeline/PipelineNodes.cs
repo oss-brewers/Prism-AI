@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
 using PrismRag.AI.Canvas;
 using PrismRag.Infrastructure.Documents;
@@ -176,6 +177,23 @@ internal sealed class ParserNodeFactory() : PipelineNodeFactory(PipelineNodeType
                 }
 
                 hash = await store.WriteAsync(location, ParsedDocumentSerializer.SerializeToUtf8Bytes(parsed), cancellationToken).ConfigureAwait(false);
+
+                // The pages parsed are usage, counted against the workspace's quota of pages a month (FR-ADM-006, 007).
+                if (parsed.Info.PageCount is > 0 and var pages && services.GetService<IUsageSink>() is { } usage)
+                {
+                    await usage.WriteAsync(
+                        [new UsageRecord
+                        {
+                            Workspace = workspace,
+                            Kind = UsageKind.DocumentPages,
+                            Provider = "ingestion",
+                            OccurredAt = services.GetService<TimeProvider>()?.GetUtcNow() ?? TimeProvider.System.GetUtcNow(),
+                            Source = "ingestion.parse",
+                            Resource = handoff.Document.ToString(),
+                            Units = pages,
+                        }],
+                        cancellationToken).ConfigureAwait(false);
+                }
             }
 
             await (handoff with

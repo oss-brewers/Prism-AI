@@ -346,8 +346,14 @@ internal sealed class Pipelines(IngestionDbContext context, IWorkspaceContext wo
             definition = version.Definition;
         }
 
+        return ExportOf(pipeline.Name, pipeline.Description, definition);
+    }
+
+    /// <summary>The export document of a pipeline's definition, which names its models and holds no secret.</summary>
+    public static PipelineExport ExportOf(string name, string? description, string definition)
+    {
         var document = CanvasSerializer.Deserialize(definition);
-        return new PipelineExport(PipelineExport.CurrentFormat, pipeline.Name, pipeline.Description, Json(definition), [.. PipelineCanvas.Models(document).Select(found => found.Model).Distinct(StringComparer.Ordinal)]);
+        return new PipelineExport(PipelineExport.CurrentFormat, name, description, Json(definition), [.. PipelineCanvas.Models(document).Select(found => found.Model).Distinct(StringComparer.Ordinal)]);
     }
 
     /// <summary>A new pipeline from an exported document, its canvas the draft; with the models and node types it names that the workspace does not have.</summary>

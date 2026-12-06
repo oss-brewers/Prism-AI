@@ -8,7 +8,8 @@
     "plugins": "Plugins",
     "sandbox": "Sandbox",
     "jobs": "Dead-lettered jobs",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "quotas": "Quotas"
   },
   "loading": "Loading…",
   "more": "Show more",

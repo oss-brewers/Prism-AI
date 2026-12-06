@@ -14,6 +14,7 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Models.Contracts;
 using PrismRag.Models.Infrastructure;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -104,6 +105,8 @@ internal sealed class UsageEventRow : IWorkspaceOwned
         UsageKind.TextToSpeech => "text-to-speech",
         UsageKind.DocumentOcr => "document-ocr",
         UsageKind.WebSearch => "web-search",
+        UsageKind.DocumentUpload => UsageKinds.DocumentUpload,
+        UsageKind.DocumentPages => UsageKinds.DocumentPages,
         _ => "sandbox",
     };
 }
@@ -140,6 +143,9 @@ internal sealed class UsageDailyRow : IWorkspaceOwned
     public long ReasoningTokens { get; init; }
 
     public long DurationMs { get; init; }
+
+    /// <summary>The units other than tokens: the bytes of uploaded documents, the pages parsed.</summary>
+    public double Units { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
 }
@@ -178,6 +184,16 @@ internal sealed class UsageDailyConfiguration : IEntityTypeConfiguration<UsageDa
     }
 }
 
+/// <summary>The kinds of usage that are not model calls, as <c>usage_events</c> names them (FR-ADM-006).</summary>
+internal static class UsageKinds
+{
+    /// <summary>A document uploaded; its bytes are the units.</summary>
+    public const string DocumentUpload = "document-upload";
+
+    /// <summary>A document parsed; its pages are the units.</summary>
+    public const string DocumentPages = "document-pages";
+}
+
 /// <summary>The names of the usage tables.</summary>
 internal static class UsageTables
 {
@@ -194,9 +210,10 @@ internal static class InstanceModelNames
 
 /// <summary>
 /// The default usage sink (WP-2.7): writes each batch to <c>usage_events</c>, the records of each workspace in that
-/// workspace's scope, so that row-level security admits them, and a large batch in chunks.
+/// workspace's scope, so that row-level security admits them, and a large batch in chunks. What it wrote is added to the
+/// workspace's quota counters of tokens and pages a month (WP-9.3), when the host has the quota service.
 /// </summary>
-internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes) : IUsageSink
+internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes, IQuotaService? quotas = null) : IUsageSink
 {
     /// <summary>The most rows one save inserts.</summary>
     public const int ChunkSize = 500;
@@ -214,7 +231,29 @@ internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes) : IUsageSin
                 context.UsageEvents.AddRange(chunk.Select(UsageEventRow.From));
                 await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
+
+            if (quotas is not null)
+            {
+                try
+                {
+                    await CountAsync(quotas, workspace.Key, [.. workspace], cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException)
+                {
+                    // The records are kept; trying the batch again would write them twice. The counters miss this batch.
+                }
+            }
         }
+    }
+
+    /// <summary>The tokens of the model calls and the pages parsed, added to the month's counters of the quotas.</summary>
+    public static async Task CountAsync(IQuotaService quotas, WorkspaceId workspace, IReadOnlyList<UsageRecord> records, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(quotas);
+        var tokens = records.Where(record => record.Kind is not (UsageKind.DocumentUpload or UsageKind.DocumentPages)).Sum(record => record.InputTokens + record.OutputTokens);
+        var pages = (long)records.Where(record => record.Kind == UsageKind.DocumentPages).Sum(record => record.Units);
+        await quotas.RecordAsync(workspace, QuotaKind.TokensPerMonth, tokens, cancellationToken).ConfigureAwait(false);
+        await quotas.RecordAsync(workspace, QuotaKind.PagesPerMonth, pages, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -226,17 +265,17 @@ internal sealed class DatabaseUsageSink(IServiceScopeFactory scopes) : IUsageSin
 internal sealed class UsageRollup(IServiceScopeFactory scopes, SystemScope system, TimeProvider timeProvider)
 {
     private const string Rollup = """
-        INSERT INTO usage_daily (workspace_id, day, kind, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms, updated_at)
+        INSERT INTO usage_daily (workspace_id, day, kind, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms, units, updated_at)
         SELECT workspace_id, (occurred_at AT TIME ZONE 'UTC')::date, kind, coalesce(feature, ''), provider, coalesce(instance, ''), coalesce(model, ''),
                coalesce(user_id, '00000000-0000-0000-0000-000000000000'::uuid),
                count(*), count(*) FILTER (WHERE outcome <> 'succeeded'),
-               sum(input_tokens), sum(output_tokens), sum(cached_tokens), sum(reasoning_tokens), sum(duration_ms), @now
+               sum(input_tokens), sum(output_tokens), sum(cached_tokens), sum(reasoning_tokens), sum(duration_ms), sum(units), @now
         FROM usage_events
         WHERE occurred_at >= @from AND occurred_at < @to
         GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
         ON CONFLICT (workspace_id, day, kind, feature, provider, instance, model, user_id) DO UPDATE SET
             calls = EXCLUDED.calls, failures = EXCLUDED.failures, input_tokens = EXCLUDED.input_tokens, output_tokens = EXCLUDED.output_tokens,
-            cached_tokens = EXCLUDED.cached_tokens, reasoning_tokens = EXCLUDED.reasoning_tokens, duration_ms = EXCLUDED.duration_ms, updated_at = EXCLUDED.updated_at
+            cached_tokens = EXCLUDED.cached_tokens, reasoning_tokens = EXCLUDED.reasoning_tokens, duration_ms = EXCLUDED.duration_ms, units = EXCLUDED.units, updated_at = EXCLUDED.updated_at
         """;
 
     /// <summary>Rolls up yesterday and today; answers how many day lines were written.</summary>
@@ -295,8 +334,10 @@ internal sealed partial class UsageRollupService(UsageRollup rollup, IOptions<Us
 internal sealed record UsageReportQuery(WorkspaceId Workspace, DateOnly From, DateOnly To, string? Feature, string? Model) : IQuery<UsageReportResponse>;
 
 /// <summary>
-/// A workspace's usage over a period (FR-MOD-014): from the events for the months they are kept, and from the daily
-/// roll-up for days before them, by day, feature, model and user. A period ends on its last day, and is a year at most.
+/// A workspace's usage over a period (FR-MOD-014, FR-ADM-006): from the events for the months they are kept, and from the
+/// daily roll-up for days before them, by day, feature, model and user; the documents uploaded and the pages parsed,
+/// which reach the sink as usage records of their own kinds, are counted apart from the model calls. A period ends on
+/// its last day, and is a year at most.
 /// </summary>
 internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<UsageOptions> options, TimeProvider timeProvider) : IQueryHandler<UsageReportQuery, UsageReportResponse>
 {
@@ -305,16 +346,24 @@ internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<Usage
 
     private const string Report = """
         SELECT day, feature, provider, instance, model, nullif(user_id, '00000000-0000-0000-0000-000000000000'::uuid) AS user_id,
-               sum(calls), sum(failures), sum(input_tokens), sum(output_tokens), sum(cached_tokens), sum(reasoning_tokens), sum(duration_ms)
+               sum(calls), sum(failures), sum(input_tokens), sum(output_tokens), sum(cached_tokens), sum(reasoning_tokens), sum(duration_ms),
+               sum(documents), sum(pages), sum(storage_bytes)
         FROM (
             SELECT (occurred_at AT TIME ZONE 'UTC')::date AS day, coalesce(feature, '') AS feature, provider, coalesce(instance, '') AS instance, coalesce(model, '') AS model,
-                   coalesce(user_id, '00000000-0000-0000-0000-000000000000'::uuid) AS user_id, 1::bigint AS calls,
-                   CASE WHEN outcome = 'succeeded' THEN 0 ELSE 1 END::bigint AS failures,
-                   input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms
+                   coalesce(user_id, '00000000-0000-0000-0000-000000000000'::uuid) AS user_id,
+                   CASE WHEN kind IN (@upload, @pages) THEN 0 ELSE 1 END::bigint AS calls,
+                   CASE WHEN kind IN (@upload, @pages) OR outcome = 'succeeded' THEN 0 ELSE 1 END::bigint AS failures,
+                   input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms,
+                   CASE WHEN kind = @upload THEN 1 ELSE 0 END::bigint AS documents,
+                   CASE WHEN kind = @pages THEN units ELSE 0 END::bigint AS pages,
+                   CASE WHEN kind = @upload THEN units ELSE 0 END::bigint AS storage_bytes
             FROM usage_events
             WHERE workspace_id = @workspace AND occurred_at >= @eventsFrom AND occurred_at < @to
             UNION ALL
-            SELECT day, feature, provider, instance, model, user_id, calls, failures, input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms
+            SELECT day, feature, provider, instance, model, user_id,
+                   CASE WHEN kind IN (@upload, @pages) THEN 0 ELSE calls END, CASE WHEN kind IN (@upload, @pages) THEN 0 ELSE failures END,
+                   input_tokens, output_tokens, cached_tokens, reasoning_tokens, duration_ms,
+                   CASE WHEN kind = @upload THEN calls ELSE 0 END, CASE WHEN kind = @pages THEN units ELSE 0 END::bigint, CASE WHEN kind = @upload THEN units ELSE 0 END::bigint
             FROM usage_daily
             WHERE workspace_id = @workspace AND day >= @fromDay AND day < @dailyTo
         ) usage
@@ -350,6 +399,8 @@ internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<Usage
             Add(command, "dailyTo", keptFrom < toExclusive ? keptFrom : toExclusive);
             Add(command, "feature", (object?)query.Feature ?? DBNull.Value);
             Add(command, "model", (object?)query.Model ?? DBNull.Value);
+            Add(command, "upload", UsageKinds.DocumentUpload);
+            Add(command, "pages", UsageKinds.DocumentPages);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -366,7 +417,10 @@ internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<Usage
                     reader.GetInt64(9),
                     reader.GetInt64(10),
                     reader.GetInt64(11),
-                    reader.GetInt64(12)));
+                    reader.GetInt64(12),
+                    reader.GetInt64(13),
+                    reader.GetInt64(14),
+                    reader.GetInt64(15)));
             }
         }
         finally
@@ -381,7 +435,10 @@ internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<Usage
             lines.Sum(line => line.OutputTokens),
             lines.Sum(line => line.CachedTokens),
             lines.Sum(line => line.ReasoningTokens),
-            lines.Sum(line => line.DurationMilliseconds));
+            lines.Sum(line => line.DurationMilliseconds),
+            lines.Sum(line => line.Documents),
+            lines.Sum(line => line.Pages),
+            lines.Sum(line => line.StorageBytes));
         return new UsageReportResponse(query.From, query.To, lines, totals);
     }
 
@@ -399,7 +456,7 @@ internal sealed class UsageReportHandler(ModelsDbContext context, IOptions<Usage
 /// <summary>A usage report as comma-separated values, one line per report line, with a header.</summary>
 internal static class UsageCsv
 {
-    public const string Header = "day,feature,provider,instance,model,user_id,calls,failures,input_tokens,output_tokens,cached_tokens,reasoning_tokens,duration_ms";
+    public const string Header = "day,feature,provider,instance,model,user_id,calls,failures,input_tokens,output_tokens,cached_tokens,reasoning_tokens,duration_ms,documents,pages,storage_bytes";
 
     public static string Write(UsageReportResponse report)
     {
@@ -420,7 +477,10 @@ internal static class UsageCsv
                     Number(line.OutputTokens),
                     Number(line.CachedTokens),
                     Number(line.ReasoningTokens),
-                    Number(line.DurationMilliseconds))
+                    Number(line.DurationMilliseconds),
+                    Number(line.Documents),
+                    Number(line.Pages),
+                    Number(line.StorageBytes))
                 .Append('\n');
         }
 

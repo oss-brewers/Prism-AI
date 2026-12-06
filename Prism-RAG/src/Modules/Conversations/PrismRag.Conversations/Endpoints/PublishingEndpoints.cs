@@ -9,6 +9,7 @@ using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Conversations.Endpoints;
@@ -105,7 +106,8 @@ internal sealed class PublishingEndpointModule : IEndpointModule
 
                 return Results.Empty;
             })
-            .WithName("CreatePublicAssistantCompletion").Produces<CompletionResponse>().ProducesAlternate<RouteHandlerBuilder, CompletionEvent>(StatusCodes.Status200OK, "text/event-stream").AllowAnonymousBecause(Embedded);
+            .WithName("CreatePublicAssistantCompletion").Produces<CompletionResponse>().ProducesAlternate<RouteHandlerBuilder, CompletionEvent>(StatusCodes.Status200OK, "text/event-stream").AllowAnonymousBecause(Embedded)
+            .RequireQuota(QuotaAdmissionPoint.CompletionStart);
         embedded.MapPost("/{assistantId}/attachments", async (string assistantId, string? name, AssistantPublishing publishing, ChatAttachments attachments, HttpContext context) =>
             {
                 var opened = await publishing.OpenAsync(EmbedGrant.Of(context.User), assistantId, Visitor(context), needsVisitor: true, context.RequestAborted).ConfigureAwait(false);

@@ -186,7 +186,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-API-030, 031 | 1.12, 9.4 | `CommandTreeTests`, `CliEndToEndTests`, `CliCommandCoverageTests`, `CliJourneyTests`; .NET client: `ServerSentEventReaderTests`, `ClientAuthTests`, the drift check of `openapi-check` (`Compare-GeneratedClient`), `ClientConvenienceTests`, `QuickStartSampleTests`; TypeScript client: `ClientTests`, `StreamEventsTests`, `SchemaDriftTests` |
 | FR-ADM-001…003, 005, 008 | 1.11, 9.2 | `SettingsTests`, `AuditLogTests`, `AdminEndpointsTests`, `SystemStatusServiceTests`, `RuntimeSettingsTests`, `PluginInventoryTests`, `DeadLetterTests`, `UsersPageTests`, `WorkspacesPageTests`, `AdminSettingsPageTests`, `PluginsPageTests`, `JobsPageTests`, `AuditPageTests`, `AdminGuardTests`, `StatusPageTests` |
 | FR-ADM-004 | 6.10, 9.2 | `SandboxAdminTests`, `SandboxPageTests` |
-| FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `RetentionJobsTests` |
+| FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `QuotaAdmissionTests`, `RetentionJobsTests` |
 | FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
 | FR-ADM-010, 011 | 9.12, 1.1, 9.7 | `RestoreDrillTests`, `UpgradeTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests`, `SchemaWaitTests`, `KubernetesAssetsTests` |
 | FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `PseudoLocalizationTests`, `RtlLayoutTests` |

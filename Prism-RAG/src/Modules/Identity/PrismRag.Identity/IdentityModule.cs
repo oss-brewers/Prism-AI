@@ -61,6 +61,7 @@ public static class IdentityModule
         services.AddSingleton<MembershipLookup>();
         services.AddSingleton<IMembershipLookup>(provider => provider.GetRequiredService<MembershipLookup>());
         services.AddSingleton<IWorkspaceMembership>(provider => provider.GetRequiredService<MembershipLookup>());
+        services.AddSingleton<IWorkspaceDirectory, WorkspaceDirectory>();
         services.AddSingleton<MembershipChangeInterceptor>();
         services.AddSingleton<IModuleInterceptor<IdentityDbContext>>(provider => provider.GetRequiredService<MembershipChangeInterceptor>());
         services.AddSingleton<MembershipChangeListener>();

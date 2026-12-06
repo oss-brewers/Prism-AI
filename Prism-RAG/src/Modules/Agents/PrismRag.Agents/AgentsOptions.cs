@@ -15,9 +15,6 @@ internal sealed record AgentsOptions
     /// <summary>The largest attachment.</summary>
     public long MaximumAttachmentBytes { get; init; } = 25L * 1024 * 1024;
 
-    /// <summary>How long a finished run, with its events, is kept.</summary>
-    public TimeSpan RunRetention { get; init; } = TimeSpan.FromDays(90);
-
-    /// <summary>How often the retention job looks for runs and attachments to remove.</summary>
+    /// <summary>How often the retention job looks for expired attachments to remove; runs go by the retention policy (WP-9.3).</summary>
     public TimeSpan RetentionInterval { get; init; } = TimeSpan.FromHours(1);
 }

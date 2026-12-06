@@ -399,3 +399,292 @@ PrismRag.Platform.Contracts.WebhookSubscriptionRequest.Deconstruct(out string! N
 PrismRag.Platform.Contracts.WebhookSubscriptionRequest.WebhookSubscriptionRequest(string! Name, string! Address, System.Collections.Generic.IReadOnlyList<string!>! Events) -> void
 PrismRag.Platform.Contracts.AdministrationErrorCodes
 const PrismRag.Platform.Contracts.AdministrationErrorCodes.DeadLetterNotFound = "job.dead_letter_not_found" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.ExportExpired = "export.expired" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.ExportNotFound = "export.not_found" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.ExportNotReady = "export.not_ready" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.InvalidTarget = "deletion.invalid_target" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.PlatformOnly = "retention.platform_only" -> string!
+const PrismRag.Platform.Contracts.DataLifecycleErrorCodes.UnknownCategory = "retention.unknown_category" -> string!
+const PrismRag.Platform.Contracts.QuotaErrorCodes.Exceeded = "quota.exceeded" -> string!
+const PrismRag.Platform.Contracts.QuotaErrorCodes.Invalid = "quota.invalid" -> string!
+const PrismRag.Platform.Contracts.QuotaErrorCodes.UnknownKind = "quota.unknown_kind" -> string!
+override PrismRag.Platform.Contracts.DeletionRemnant.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.DeletionRemnant.GetHashCode() -> int
+override PrismRag.Platform.Contracts.DeletionRemnant.ToString() -> string!
+override PrismRag.Platform.Contracts.DeletionReportResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.DeletionReportResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.DeletionReportResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.DeletionTarget.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.DeletionTarget.GetHashCode() -> int
+override PrismRag.Platform.Contracts.DeletionTarget.ToString() -> string!
+override PrismRag.Platform.Contracts.QuotaDemand.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.QuotaDemand.GetHashCode() -> int
+override PrismRag.Platform.Contracts.QuotaDemand.ToString() -> string!
+override PrismRag.Platform.Contracts.QuotaResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.QuotaResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.QuotaResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.RetentionPassLine.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.RetentionPassLine.GetHashCode() -> int
+override PrismRag.Platform.Contracts.RetentionPassLine.ToString() -> string!
+override PrismRag.Platform.Contracts.RetentionSettingResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.RetentionSettingResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.RetentionSettingResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SetQuotaRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SetQuotaRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SetQuotaRequest.ToString() -> string!
+override PrismRag.Platform.Contracts.SetRetentionRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SetRetentionRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SetRetentionRequest.ToString() -> string!
+override PrismRag.Platform.Contracts.WorkspaceExportResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.WorkspaceExportResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.WorkspaceExportResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.WorkspaceQuotasResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.WorkspaceQuotasResponse.ToString() -> string!
+PrismRag.Platform.Contracts.DataLifecycleErrorCodes
+PrismRag.Platform.Contracts.DeletionRemnant
+PrismRag.Platform.Contracts.DeletionRemnant.<Clone>$() -> PrismRag.Platform.Contracts.DeletionRemnant!
+PrismRag.Platform.Contracts.DeletionRemnant.Count.get -> long
+PrismRag.Platform.Contracts.DeletionRemnant.Count.init -> void
+PrismRag.Platform.Contracts.DeletionRemnant.Deconstruct(out string! Store, out string! Location, out long Count) -> void
+PrismRag.Platform.Contracts.DeletionRemnant.DeletionRemnant(string! Store, string! Location, long Count) -> void
+PrismRag.Platform.Contracts.DeletionRemnant.Equals(PrismRag.Platform.Contracts.DeletionRemnant? other) -> bool
+PrismRag.Platform.Contracts.DeletionRemnant.Location.get -> string!
+PrismRag.Platform.Contracts.DeletionRemnant.Location.init -> void
+PrismRag.Platform.Contracts.DeletionRemnant.Store.get -> string!
+PrismRag.Platform.Contracts.DeletionRemnant.Store.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse
+PrismRag.Platform.Contracts.DeletionReportResponse.<Clone>$() -> PrismRag.Platform.Contracts.DeletionReportResponse!
+PrismRag.Platform.Contracts.DeletionReportResponse.Checked.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Platform.Contracts.DeletionReportResponse.Checked.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.CheckedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.DeletionReportResponse.CheckedAt.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Complete.get -> bool
+PrismRag.Platform.Contracts.DeletionReportResponse.Complete.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Deconstruct(out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out bool Complete, out System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.DeletionRemnant!>! Remnants, out System.Collections.Generic.IReadOnlyList<string!>! Checked, out System.DateTimeOffset CheckedAt) -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.DeletionReportResponse(string! Kind, string! Id, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, bool Complete, System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.DeletionRemnant!>! Remnants, System.Collections.Generic.IReadOnlyList<string!>! Checked, System.DateTimeOffset CheckedAt) -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Equals(PrismRag.Platform.Contracts.DeletionReportResponse? other) -> bool
+PrismRag.Platform.Contracts.DeletionReportResponse.Id.get -> string!
+PrismRag.Platform.Contracts.DeletionReportResponse.Id.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Kind.get -> string!
+PrismRag.Platform.Contracts.DeletionReportResponse.Kind.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Remnants.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.DeletionRemnant!>!
+PrismRag.Platform.Contracts.DeletionReportResponse.Remnants.init -> void
+PrismRag.Platform.Contracts.DeletionReportResponse.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Platform.Contracts.DeletionReportResponse.Workspace.init -> void
+PrismRag.Platform.Contracts.DeletionTarget
+PrismRag.Platform.Contracts.DeletionTarget.<Clone>$() -> PrismRag.Platform.Contracts.DeletionTarget!
+PrismRag.Platform.Contracts.DeletionTarget.Dataset.get -> System.Guid?
+PrismRag.Platform.Contracts.DeletionTarget.Dataset.init -> void
+PrismRag.Platform.Contracts.DeletionTarget.Deconstruct(out PrismRag.Platform.Contracts.DeletionTargetKind Kind, out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Id, out System.Guid Value, out System.Guid? Dataset) -> void
+PrismRag.Platform.Contracts.DeletionTarget.DeletionTarget(PrismRag.Platform.Contracts.DeletionTargetKind Kind, PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Id, System.Guid Value, System.Guid? Dataset = null) -> void
+PrismRag.Platform.Contracts.DeletionTarget.Equals(PrismRag.Platform.Contracts.DeletionTarget? other) -> bool
+PrismRag.Platform.Contracts.DeletionTarget.Id.get -> string!
+PrismRag.Platform.Contracts.DeletionTarget.Id.init -> void
+PrismRag.Platform.Contracts.DeletionTarget.Kind.get -> PrismRag.Platform.Contracts.DeletionTargetKind
+PrismRag.Platform.Contracts.DeletionTarget.Kind.init -> void
+PrismRag.Platform.Contracts.DeletionTarget.Value.get -> System.Guid
+PrismRag.Platform.Contracts.DeletionTarget.Value.init -> void
+PrismRag.Platform.Contracts.DeletionTarget.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Platform.Contracts.DeletionTarget.Workspace.init -> void
+PrismRag.Platform.Contracts.DeletionTargetKind
+PrismRag.Platform.Contracts.DeletionTargetKind.Dataset = 1 -> PrismRag.Platform.Contracts.DeletionTargetKind
+PrismRag.Platform.Contracts.DeletionTargetKind.Document = 0 -> PrismRag.Platform.Contracts.DeletionTargetKind
+PrismRag.Platform.Contracts.DeletionTargetKind.Workspace = 2 -> PrismRag.Platform.Contracts.DeletionTargetKind
+PrismRag.Platform.Contracts.IDeletionProbe
+PrismRag.Platform.Contracts.IDeletionProbe.FindAsync(PrismRag.Platform.Contracts.DeletionTarget! target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.DeletionRemnant!>!>!
+PrismRag.Platform.Contracts.IDeletionProbe.Name.get -> string!
+PrismRag.Platform.Contracts.IQuotaMeasure
+PrismRag.Platform.Contracts.IQuotaMeasure.Kinds.get -> System.Collections.Generic.IReadOnlyCollection<PrismRag.Platform.Contracts.QuotaKind>!
+PrismRag.Platform.Contracts.IQuotaMeasure.MeasureAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Platform.Contracts.QuotaKind kind, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+PrismRag.Platform.Contracts.IQuotaService
+PrismRag.Platform.Contracts.IQuotaService.AdmitAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Platform.Contracts.QuotaAdmissionPoint point, PrismRag.Platform.Contracts.QuotaDemand? demand, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Platform.Contracts.IQuotaService.GetAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Platform.Contracts.WorkspaceQuotasResponse!>!
+PrismRag.Platform.Contracts.IQuotaService.RecordAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Platform.Contracts.QuotaKind kind, long amount, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IRetentionPurger
+PrismRag.Platform.Contracts.IRetentionPurger.Category.get -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.IRetentionPurger.Name.get -> string!
+PrismRag.Platform.Contracts.IRetentionPurger.PurgeAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+PrismRag.Platform.Contracts.IRetentionPurger.WorkspacesWithDataBeforeAsync(System.DateTimeOffset before, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
+PrismRag.Platform.Contracts.IWorkspaceExportContributor
+PrismRag.Platform.Contracts.IWorkspaceExportContributor.ExportAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Platform.Contracts.IWorkspaceExportWriter! writer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+PrismRag.Platform.Contracts.IWorkspaceExportContributor.Section.get -> string!
+PrismRag.Platform.Contracts.IWorkspaceExportWriter
+PrismRag.Platform.Contracts.IWorkspaceExportWriter.WriteFileAsync(string! path, System.IO.Stream! content, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IWorkspaceExportWriter.WriteJsonAsync(string! path, object! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.IWorkspaceExportWriter.WriteJsonLinesAsync(string! path, System.Collections.Generic.IAsyncEnumerable<object!>! values, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Platform.Contracts.QuotaAdmissionPoint
+PrismRag.Platform.Contracts.QuotaAdmissionPoint.CompletionStart = 3 -> PrismRag.Platform.Contracts.QuotaAdmissionPoint
+PrismRag.Platform.Contracts.QuotaAdmissionPoint.IngestionStart = 1 -> PrismRag.Platform.Contracts.QuotaAdmissionPoint
+PrismRag.Platform.Contracts.QuotaAdmissionPoint.RunStart = 2 -> PrismRag.Platform.Contracts.QuotaAdmissionPoint
+PrismRag.Platform.Contracts.QuotaAdmissionPoint.Upload = 0 -> PrismRag.Platform.Contracts.QuotaAdmissionPoint
+PrismRag.Platform.Contracts.QuotaDemand
+PrismRag.Platform.Contracts.QuotaDemand.<Clone>$() -> PrismRag.Platform.Contracts.QuotaDemand!
+PrismRag.Platform.Contracts.QuotaDemand.Deconstruct(out long StorageBytes, out long Documents) -> void
+PrismRag.Platform.Contracts.QuotaDemand.Documents.get -> long
+PrismRag.Platform.Contracts.QuotaDemand.Documents.init -> void
+PrismRag.Platform.Contracts.QuotaDemand.Equals(PrismRag.Platform.Contracts.QuotaDemand? other) -> bool
+PrismRag.Platform.Contracts.QuotaDemand.QuotaDemand(long StorageBytes = 0, long Documents = 0) -> void
+PrismRag.Platform.Contracts.QuotaDemand.StorageBytes.get -> long
+PrismRag.Platform.Contracts.QuotaDemand.StorageBytes.init -> void
+PrismRag.Platform.Contracts.QuotaErrorCodes
+PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKind.ConcurrentRuns = 4 -> PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKind.Documents = 1 -> PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKind.PagesPerMonth = 2 -> PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKind.Storage = 0 -> PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKind.TokensPerMonth = 3 -> PrismRag.Platform.Contracts.QuotaKind
+PrismRag.Platform.Contracts.QuotaKinds
+PrismRag.Platform.Contracts.QuotaResponse
+PrismRag.Platform.Contracts.QuotaResponse.<Clone>$() -> PrismRag.Platform.Contracts.QuotaResponse!
+PrismRag.Platform.Contracts.QuotaResponse.Deconstruct(out string! Kind, out long Used, out long? SoftLimit, out long? HardLimit, out System.DateOnly? PeriodStart, out string! State, out bool Overridden) -> void
+PrismRag.Platform.Contracts.QuotaResponse.Equals(PrismRag.Platform.Contracts.QuotaResponse? other) -> bool
+PrismRag.Platform.Contracts.QuotaResponse.HardLimit.get -> long?
+PrismRag.Platform.Contracts.QuotaResponse.HardLimit.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.Kind.get -> string!
+PrismRag.Platform.Contracts.QuotaResponse.Kind.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.Overridden.get -> bool
+PrismRag.Platform.Contracts.QuotaResponse.Overridden.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.PeriodStart.get -> System.DateOnly?
+PrismRag.Platform.Contracts.QuotaResponse.PeriodStart.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.QuotaResponse(string! Kind, long Used, long? SoftLimit, long? HardLimit, System.DateOnly? PeriodStart, string! State, bool Overridden) -> void
+PrismRag.Platform.Contracts.QuotaResponse.SoftLimit.get -> long?
+PrismRag.Platform.Contracts.QuotaResponse.SoftLimit.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.State.get -> string!
+PrismRag.Platform.Contracts.QuotaResponse.State.init -> void
+PrismRag.Platform.Contracts.QuotaResponse.Used.get -> long
+PrismRag.Platform.Contracts.QuotaResponse.Used.init -> void
+PrismRag.Platform.Contracts.QuotaSettings
+PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.Audit = 3 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.Conversations = 0 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.Logs = 2 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.RunHistory = 1 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.SoftDeleted = 5 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionCategory.TemporaryBlobs = 4 -> PrismRag.Platform.Contracts.RetentionCategory
+PrismRag.Platform.Contracts.RetentionPassLine
+PrismRag.Platform.Contracts.RetentionPassLine.<Clone>$() -> PrismRag.Platform.Contracts.RetentionPassLine!
+PrismRag.Platform.Contracts.RetentionPassLine.Category.get -> string!
+PrismRag.Platform.Contracts.RetentionPassLine.Category.init -> void
+PrismRag.Platform.Contracts.RetentionPassLine.Deconstruct(out string! Purger, out string! Category, out int Removed) -> void
+PrismRag.Platform.Contracts.RetentionPassLine.Equals(PrismRag.Platform.Contracts.RetentionPassLine? other) -> bool
+PrismRag.Platform.Contracts.RetentionPassLine.Purger.get -> string!
+PrismRag.Platform.Contracts.RetentionPassLine.Purger.init -> void
+PrismRag.Platform.Contracts.RetentionPassLine.Removed.get -> int
+PrismRag.Platform.Contracts.RetentionPassLine.Removed.init -> void
+PrismRag.Platform.Contracts.RetentionPassLine.RetentionPassLine(string! Purger, string! Category, int Removed) -> void
+PrismRag.Platform.Contracts.RetentionPolicy
+PrismRag.Platform.Contracts.RetentionSettingResponse
+PrismRag.Platform.Contracts.RetentionSettingResponse.<Clone>$() -> PrismRag.Platform.Contracts.RetentionSettingResponse!
+PrismRag.Platform.Contracts.RetentionSettingResponse.Category.get -> string!
+PrismRag.Platform.Contracts.RetentionSettingResponse.Category.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Deconstruct(out string! Category, out string! Setting, out string! Unit, out int Value, out int PlatformValue, out bool Overridden, out bool WorkspaceMayOverride, out string! Description) -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Description.get -> string!
+PrismRag.Platform.Contracts.RetentionSettingResponse.Description.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Equals(PrismRag.Platform.Contracts.RetentionSettingResponse? other) -> bool
+PrismRag.Platform.Contracts.RetentionSettingResponse.Overridden.get -> bool
+PrismRag.Platform.Contracts.RetentionSettingResponse.Overridden.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.PlatformValue.get -> int
+PrismRag.Platform.Contracts.RetentionSettingResponse.PlatformValue.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.RetentionSettingResponse(string! Category, string! Setting, string! Unit, int Value, int PlatformValue, bool Overridden, bool WorkspaceMayOverride, string! Description) -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Setting.get -> string!
+PrismRag.Platform.Contracts.RetentionSettingResponse.Setting.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Unit.get -> string!
+PrismRag.Platform.Contracts.RetentionSettingResponse.Unit.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.Value.get -> int
+PrismRag.Platform.Contracts.RetentionSettingResponse.Value.init -> void
+PrismRag.Platform.Contracts.RetentionSettingResponse.WorkspaceMayOverride.get -> bool
+PrismRag.Platform.Contracts.RetentionSettingResponse.WorkspaceMayOverride.init -> void
+PrismRag.Platform.Contracts.SetQuotaRequest
+PrismRag.Platform.Contracts.SetQuotaRequest.<Clone>$() -> PrismRag.Platform.Contracts.SetQuotaRequest!
+PrismRag.Platform.Contracts.SetQuotaRequest.Deconstruct(out long? SoftLimit, out long? HardLimit) -> void
+PrismRag.Platform.Contracts.SetQuotaRequest.Equals(PrismRag.Platform.Contracts.SetQuotaRequest? other) -> bool
+PrismRag.Platform.Contracts.SetQuotaRequest.HardLimit.get -> long?
+PrismRag.Platform.Contracts.SetQuotaRequest.HardLimit.init -> void
+PrismRag.Platform.Contracts.SetQuotaRequest.SetQuotaRequest(long? SoftLimit, long? HardLimit) -> void
+PrismRag.Platform.Contracts.SetQuotaRequest.SoftLimit.get -> long?
+PrismRag.Platform.Contracts.SetQuotaRequest.SoftLimit.init -> void
+PrismRag.Platform.Contracts.SetRetentionRequest
+PrismRag.Platform.Contracts.SetRetentionRequest.<Clone>$() -> PrismRag.Platform.Contracts.SetRetentionRequest!
+PrismRag.Platform.Contracts.SetRetentionRequest.Deconstruct(out int? Value) -> void
+PrismRag.Platform.Contracts.SetRetentionRequest.Equals(PrismRag.Platform.Contracts.SetRetentionRequest? other) -> bool
+PrismRag.Platform.Contracts.SetRetentionRequest.SetRetentionRequest(int? Value) -> void
+PrismRag.Platform.Contracts.SetRetentionRequest.Value.get -> int?
+PrismRag.Platform.Contracts.SetRetentionRequest.Value.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse
+PrismRag.Platform.Contracts.WorkspaceExportResponse.<Clone>$() -> PrismRag.Platform.Contracts.WorkspaceExportResponse!
+PrismRag.Platform.Contracts.WorkspaceExportResponse.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.WorkspaceExportResponse.CreatedAt.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Deconstruct(out System.Guid OperationId, out string! Status, out string? DownloadPath, out System.DateTimeOffset? ExpiresAt, out long? SizeBytes, out System.Collections.Generic.IReadOnlyDictionary<string!, int>? Sections, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.DownloadPath.get -> string?
+PrismRag.Platform.Contracts.WorkspaceExportResponse.DownloadPath.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Equals(PrismRag.Platform.Contracts.WorkspaceExportResponse? other) -> bool
+PrismRag.Platform.Contracts.WorkspaceExportResponse.ExpiresAt.get -> System.DateTimeOffset?
+PrismRag.Platform.Contracts.WorkspaceExportResponse.ExpiresAt.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.OperationId.get -> System.Guid
+PrismRag.Platform.Contracts.WorkspaceExportResponse.OperationId.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Sections.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>?
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Sections.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.SizeBytes.get -> long?
+PrismRag.Platform.Contracts.WorkspaceExportResponse.SizeBytes.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Status.get -> string!
+PrismRag.Platform.Contracts.WorkspaceExportResponse.Status.init -> void
+PrismRag.Platform.Contracts.WorkspaceExportResponse.WorkspaceExportResponse(System.Guid OperationId, string! Status, string? DownloadPath, System.DateTimeOffset? ExpiresAt, long? SizeBytes, System.Collections.Generic.IReadOnlyDictionary<string!, int>? Sections, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.<Clone>$() -> PrismRag.Platform.Contracts.WorkspaceQuotasResponse!
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.QuotaResponse!>! Quotas) -> void
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Equals(PrismRag.Platform.Contracts.WorkspaceQuotasResponse? other) -> bool
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Quotas.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.QuotaResponse!>!
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Quotas.init -> void
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.Workspace.init -> void
+PrismRag.Platform.Contracts.WorkspaceQuotasResponse.WorkspaceQuotasResponse(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.QuotaResponse!>! Quotas) -> void
+static PrismRag.Platform.Contracts.DeletionRemnant.operator !=(PrismRag.Platform.Contracts.DeletionRemnant? left, PrismRag.Platform.Contracts.DeletionRemnant? right) -> bool
+static PrismRag.Platform.Contracts.DeletionRemnant.operator ==(PrismRag.Platform.Contracts.DeletionRemnant? left, PrismRag.Platform.Contracts.DeletionRemnant? right) -> bool
+static PrismRag.Platform.Contracts.DeletionReportResponse.operator !=(PrismRag.Platform.Contracts.DeletionReportResponse? left, PrismRag.Platform.Contracts.DeletionReportResponse? right) -> bool
+static PrismRag.Platform.Contracts.DeletionReportResponse.operator ==(PrismRag.Platform.Contracts.DeletionReportResponse? left, PrismRag.Platform.Contracts.DeletionReportResponse? right) -> bool
+static PrismRag.Platform.Contracts.DeletionTarget.operator !=(PrismRag.Platform.Contracts.DeletionTarget? left, PrismRag.Platform.Contracts.DeletionTarget? right) -> bool
+static PrismRag.Platform.Contracts.DeletionTarget.operator ==(PrismRag.Platform.Contracts.DeletionTarget? left, PrismRag.Platform.Contracts.DeletionTarget? right) -> bool
+static PrismRag.Platform.Contracts.QuotaDemand.None.get -> PrismRag.Platform.Contracts.QuotaDemand!
+static PrismRag.Platform.Contracts.QuotaDemand.operator !=(PrismRag.Platform.Contracts.QuotaDemand? left, PrismRag.Platform.Contracts.QuotaDemand? right) -> bool
+static PrismRag.Platform.Contracts.QuotaDemand.operator ==(PrismRag.Platform.Contracts.QuotaDemand? left, PrismRag.Platform.Contracts.QuotaDemand? right) -> bool
+static PrismRag.Platform.Contracts.QuotaKinds.All.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.QuotaKind>!
+static PrismRag.Platform.Contracts.QuotaKinds.CheckedAt(PrismRag.Platform.Contracts.QuotaAdmissionPoint point) -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.QuotaKind>!
+static PrismRag.Platform.Contracts.QuotaKinds.IsMonthly(PrismRag.Platform.Contracts.QuotaKind kind) -> bool
+static PrismRag.Platform.Contracts.QuotaKinds.Name(PrismRag.Platform.Contracts.QuotaKind kind) -> string!
+static PrismRag.Platform.Contracts.QuotaKinds.TryParse(string? name, out PrismRag.Platform.Contracts.QuotaKind kind) -> bool
+static PrismRag.Platform.Contracts.QuotaResponse.operator !=(PrismRag.Platform.Contracts.QuotaResponse? left, PrismRag.Platform.Contracts.QuotaResponse? right) -> bool
+static PrismRag.Platform.Contracts.QuotaResponse.operator ==(PrismRag.Platform.Contracts.QuotaResponse? left, PrismRag.Platform.Contracts.QuotaResponse? right) -> bool
+static PrismRag.Platform.Contracts.QuotaSettings.All.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.ISettingKey!>!
+static PrismRag.Platform.Contracts.QuotaSettings.DefaultFor(PrismRag.Platform.Contracts.QuotaKind kind) -> PrismRag.Platform.Contracts.SettingKey<long>!
+static PrismRag.Platform.Contracts.RetentionPassLine.operator !=(PrismRag.Platform.Contracts.RetentionPassLine? left, PrismRag.Platform.Contracts.RetentionPassLine? right) -> bool
+static PrismRag.Platform.Contracts.RetentionPassLine.operator ==(PrismRag.Platform.Contracts.RetentionPassLine? left, PrismRag.Platform.Contracts.RetentionPassLine? right) -> bool
+static PrismRag.Platform.Contracts.RetentionPolicy.All.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.ISettingKey!>!
+static PrismRag.Platform.Contracts.RetentionPolicy.Categories.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Platform.Contracts.RetentionCategory>!
+static PrismRag.Platform.Contracts.RetentionPolicy.CutoffOf(PrismRag.Platform.Contracts.RetentionCategory category, int value, System.DateTimeOffset now) -> System.DateTimeOffset?
+static PrismRag.Platform.Contracts.RetentionPolicy.NameOf(PrismRag.Platform.Contracts.RetentionCategory category) -> string!
+static PrismRag.Platform.Contracts.RetentionPolicy.SettingOf(PrismRag.Platform.Contracts.RetentionCategory category) -> PrismRag.Platform.Contracts.SettingKey<int>!
+static PrismRag.Platform.Contracts.RetentionPolicy.TryParse(string? name, out PrismRag.Platform.Contracts.RetentionCategory category) -> bool
+static PrismRag.Platform.Contracts.RetentionPolicy.UnitOf(PrismRag.Platform.Contracts.RetentionCategory category) -> string!
+static PrismRag.Platform.Contracts.RetentionSettingResponse.operator !=(PrismRag.Platform.Contracts.RetentionSettingResponse? left, PrismRag.Platform.Contracts.RetentionSettingResponse? right) -> bool
+static PrismRag.Platform.Contracts.RetentionSettingResponse.operator ==(PrismRag.Platform.Contracts.RetentionSettingResponse? left, PrismRag.Platform.Contracts.RetentionSettingResponse? right) -> bool
+static PrismRag.Platform.Contracts.SetQuotaRequest.operator !=(PrismRag.Platform.Contracts.SetQuotaRequest? left, PrismRag.Platform.Contracts.SetQuotaRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetQuotaRequest.operator ==(PrismRag.Platform.Contracts.SetQuotaRequest? left, PrismRag.Platform.Contracts.SetQuotaRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetRetentionRequest.operator !=(PrismRag.Platform.Contracts.SetRetentionRequest? left, PrismRag.Platform.Contracts.SetRetentionRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetRetentionRequest.operator ==(PrismRag.Platform.Contracts.SetRetentionRequest? left, PrismRag.Platform.Contracts.SetRetentionRequest? right) -> bool
+static PrismRag.Platform.Contracts.WorkspaceExportResponse.operator !=(PrismRag.Platform.Contracts.WorkspaceExportResponse? left, PrismRag.Platform.Contracts.WorkspaceExportResponse? right) -> bool
+static PrismRag.Platform.Contracts.WorkspaceExportResponse.operator ==(PrismRag.Platform.Contracts.WorkspaceExportResponse? left, PrismRag.Platform.Contracts.WorkspaceExportResponse? right) -> bool
+static PrismRag.Platform.Contracts.WorkspaceQuotasResponse.operator !=(PrismRag.Platform.Contracts.WorkspaceQuotasResponse? left, PrismRag.Platform.Contracts.WorkspaceQuotasResponse? right) -> bool
+static PrismRag.Platform.Contracts.WorkspaceQuotasResponse.operator ==(PrismRag.Platform.Contracts.WorkspaceQuotasResponse? left, PrismRag.Platform.Contracts.WorkspaceQuotasResponse? right) -> bool
+static readonly PrismRag.Platform.Contracts.QuotaSettings.ConcurrentRuns -> PrismRag.Platform.Contracts.SettingKey<long>!
+static readonly PrismRag.Platform.Contracts.QuotaSettings.Documents -> PrismRag.Platform.Contracts.SettingKey<long>!
+static readonly PrismRag.Platform.Contracts.QuotaSettings.PagesPerMonth -> PrismRag.Platform.Contracts.SettingKey<long>!
+static readonly PrismRag.Platform.Contracts.QuotaSettings.SoftWarningPercent -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.QuotaSettings.StorageBytes -> PrismRag.Platform.Contracts.SettingKey<long>!
+static readonly PrismRag.Platform.Contracts.QuotaSettings.TokensPerMonth -> PrismRag.Platform.Contracts.SettingKey<long>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.AuditMonths -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.ConversationsDays -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.LogsDays -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.RunHistoryDays -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.SoftDeletedDays -> PrismRag.Platform.Contracts.SettingKey<int>!
+static readonly PrismRag.Platform.Contracts.RetentionPolicy.TemporaryBlobHours -> PrismRag.Platform.Contracts.SettingKey<int>!

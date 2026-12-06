@@ -464,6 +464,14 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
                     b.Property<byte[]>("Vector")
                         .IsRequired()
                         .HasColumnType("bytea")
@@ -480,6 +488,12 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_embedding_cache_created_at");
+
+                    b.HasIndex("WorkspaceId", "DatasetId")
+                        .HasDatabaseName("ix_embedding_cache_workspace_id_dataset_id");
+
+                    b.HasIndex("WorkspaceId", "DocumentId")
+                        .HasDatabaseName("ix_embedding_cache_workspace_id_document_id");
 
                     b.ToTable("embedding_cache", (string)null);
                 });
@@ -631,6 +645,14 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasColumnType("text")
@@ -647,6 +669,12 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Ingestion
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_enrichment_cache_created_at");
+
+                    b.HasIndex("WorkspaceId", "DatasetId")
+                        .HasDatabaseName("ix_enrichment_cache_workspace_id_dataset_id");
+
+                    b.HasIndex("WorkspaceId", "DocumentId")
+                        .HasDatabaseName("ix_enrichment_cache_workspace_id_document_id");
 
                     b.ToTable("enrichment_cache", (string)null);
                 });

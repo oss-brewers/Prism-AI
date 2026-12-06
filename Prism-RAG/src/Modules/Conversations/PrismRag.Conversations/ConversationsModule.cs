@@ -37,6 +37,12 @@ public static class ConversationsModule
         services.AddSingleton<IIntegrationEventMapper, ConversationsEventMapper>();
         services.AddIntegrationEventHandler<PrismRag.Identity.Contracts.UserDeleted, DeletedUserChats, ConversationsDbContext>(DeletedUserChats.Consumer);
 
+        // Retention and export (WP-9.3): conversations and deleted assistants past the workspace's periods, and the
+        // assistants and conversations of a workspace export.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, ConversationPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IRetentionPurger, DeletedAssistantPurger>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, ConversationExportContributor>());
+
         // The completions (WP-4.8): the agent factory, the answers being given, and their routes.
         services.TryAddSingleton<AgentFactory>();
 

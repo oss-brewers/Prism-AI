@@ -7,6 +7,7 @@ using PrismRag.Conversations.Completions;
 using PrismRag.Conversations.Contracts;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -25,7 +26,8 @@ internal sealed class CompletionEndpointModule : IEndpointModule
         var assistants = endpoints.MapApiGroup("assistants", "Conversations").Protected();
         assistants.MapPost("/{assistantId}/completions", CompleteAsync).WithName("CreateCompletion")
             .Produces<CompletionResponse>().ProducesAlternate<RouteHandlerBuilder, CompletionEvent>(StatusCodes.Status200OK, "text/event-stream")
-            .RequirePermission(Permission.Read, ConversationsEndpointModule.ChatScope, ConversationsResources.Assistant);
+            .RequirePermission(Permission.Read, ConversationsEndpointModule.ChatScope, ConversationsResources.Assistant)
+            .RequireQuota(QuotaAdmissionPoint.CompletionStart);
         assistants.MapPost("/{assistantId}/completions:cancel", CancelAsync).WithName("CancelCompletion").Produces(StatusCodes.Status202Accepted)
             .RequirePermission(Permission.Read, ConversationsEndpointModule.ChatScope, ConversationsResources.Assistant);
     }

@@ -265,8 +265,8 @@ public sealed class EmbeddingCacheTests
         var (found, again) = await harness.InAsync(async services =>
         {
             var cache = services.GetRequiredService<IEmbeddingCache>();
-            await cache.PutAsync("model#2", vectors, TestContext.Current.CancellationToken);
-            await cache.PutAsync("model#2", new Dictionary<string, float[]> { ["h1"] = [9f, 9f], ["h3"] = [5f, 6f] }, TestContext.Current.CancellationToken);
+            await cache.PutAsync("model#2", vectors, null, TestContext.Current.CancellationToken);
+            await cache.PutAsync("model#2", new Dictionary<string, float[]> { ["h1"] = [9f, 9f], ["h3"] = [5f, 6f] }, null, TestContext.Current.CancellationToken);
             return (await cache.GetAsync("model#2", ["h1", "h2", "h4"], TestContext.Current.CancellationToken), await cache.GetAsync("other#2", ["h1"], TestContext.Current.CancellationToken));
         });
 
@@ -295,7 +295,7 @@ public sealed class EmbeddingCacheTests
 
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => harness.InAsync(async services =>
         {
-            await services.GetRequiredService<IEmbeddingCache>().PutAsync("model#1", vectors, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<IEmbeddingCache>().PutAsync("model#1", vectors, null, TestContext.Current.CancellationToken);
             return 0;
         })));
         var count = await harness.InAsync(services => services.GetRequiredService<IngestionDbContext>().Set<EmbeddingCacheEntry>().CountAsync(TestContext.Current.CancellationToken));
@@ -550,7 +550,7 @@ public sealed class IndexerEdgeTests
         await using var harness = await IngestionHarness.CreateAsync();
         await harness.InAsync(async services =>
         {
-            await services.GetRequiredService<IEmbeddingCache>().PutAsync("m#1", new Dictionary<string, float[]> { ["old"] = [1f] }, TestContext.Current.CancellationToken);
+            await services.GetRequiredService<IEmbeddingCache>().PutAsync("m#1", new Dictionary<string, float[]> { ["old"] = [1f] }, null, TestContext.Current.CancellationToken);
             return await services.GetRequiredService<IngestionDbContext>().Set<EmbeddingCacheEntry>().ExecuteUpdateAsync(set => set.SetProperty(entry => entry.CreatedAt, TimeProvider.System.GetUtcNow().AddDays(-100)), TestContext.Current.CancellationToken);
         });
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(TimeProvider.System.GetUtcNow());

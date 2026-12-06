@@ -96,7 +96,7 @@ public sealed class StartRunTests(AgentsHost fixture) : IClassFixture<AgentsHost
         var (status, body, _) = await AgentsHost.SendAsync(owner, HttpMethod.Post, $"api/v1/agents/{agent}/runs", new { query = QueryQuota.Refused });
 
         status.Should().Be(HttpStatusCode.TooManyRequests, body.ToString());
-        body.GetProperty("code").GetString().Should().Be("run.quota_exceeded");
+        body.GetProperty("code").GetString().Should().Be("quota.exceeded");
     }
 
     [Fact]

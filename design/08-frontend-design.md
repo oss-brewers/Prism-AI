@@ -68,7 +68,7 @@ src/Web/prismrag-web/
 | `/memories`, `/memories/:id` | memory | R4 |
 | `/data-sources`, `/data-sources/:id` | data-sources | R4 |
 | `/channels`, `/channels/:id` | channels | R4 |
-| `/settings/profile`, `/settings/members`, `/settings/models`, `/settings/api-keys`, `/settings/mcp`, `/settings/credentials`, `/settings/usage` | settings | R1–R3 |
+| `/settings/profile`, `/settings/members`, `/settings/models`, `/settings/api-keys`, `/settings/mcp`, `/settings/credentials`, `/settings/usage` (usage and quotas), `/settings/data` (retention and export) | settings | R1–R3 |
 | `/admin/users`, `/admin/workspaces`, `/admin/status`, `/admin/settings`, `/admin/plugins`, `/admin/sandbox`, `/admin/quotas`, `/admin/audit`, `/admin/jobs` | admin (platform administrators only) | R3 |
 | `/public/assistants/:assistantId?token=…`, `/public/agents/:agentId?token=…`, `/share/search/:token` | public | R3–R4 |
 

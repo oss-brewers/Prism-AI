@@ -1,6 +1,6 @@
 # Administration
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas and retention arrive with WP-2.7 (R1) and WP-9.3 (R3); per-workspace trace export with WP-9.8 (R3); the remaining `admin` CLI commands with WP-9.4 (R3)
+**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (R3); the remaining `admin` CLI commands with WP-9.4 (R3)
 
 ## In short
 
@@ -182,6 +182,68 @@ This is the summary of the host that answered.
 
 These are for orchestrators and load balancers; see [Monitoring and health](../operate/monitoring-and-health.md).
 
+## Usage, quotas, retention and export
+
+*Available now (WP-2.7 and WP-9.3, awaiting review).* A workspace's Owners and Admins see its usage, quotas and retention and export it (role matrix: "View usage and audit log; set retention; export the workspace"); a platform administrator sets every workspace's quotas and checks that deletions removed what they derived.
+
+### Usage
+
+**Settings → Usage** in the web client, `GET /api/v1/workspaces/{workspaceId}/usage?from=&to=&feature=&model=` and its CSV at `…/usage/export` (FR-ADM-006) report, by day, feature, model and user: model calls and failures, tokens sent, received, cached and spent reasoning, and the documents uploaded to datasets, the pages parsed and the bytes uploaded. Model calls are metered by the gateway; uploads and parsed pages reach the same usage store as records of their own kinds (`document-upload`, `document-pages`), so the totals of a report reconcile with what was recorded. A period is a year at most; the events are kept 13 months and a daily roll-up beyond. The CSV header is `day,feature,provider,instance,model,user_id,calls,failures,input_tokens,output_tokens,cached_tokens,reasoning_tokens,duration_ms,documents,pages,storage_bytes`.
+
+### Quotas
+
+A workspace has five quotas (FR-ADM-007). Each has a **hard limit**, at which new work is refused with `429 quota.exceeded`, and a **soft limit**, at which the workspace is warned once (the integration event `platform.quota_warning`, once a month for a monthly quota, and again for a quota of state after it fell back below the limit).
+
+| Quota | Counted | Checked when |
+|---|---|---|
+| `storage` | The bytes of the content the workspace keeps, each distinct content once | An upload of documents or files, an import from an address, a resumable upload: the request's declared length must fit |
+| `documents` | The documents of its datasets | An upload |
+| `pagesPerMonth` | Pages parsed in the calendar month (UTC) | An ingestion run starts (by hand or after an upload; an upload's automatic parse that the quota refuses leaves the documents waiting to be parsed) |
+| `tokensPerMonth` | Model tokens sent and received in the calendar month | A chat completion starts, and an agent or workflow run starts |
+| `concurrentRuns` | Runs queued or running, child runs not counted | An agent or workflow run starts |
+
+A workspace's limits are its own when a platform administrator set them, else the platform's defaults, the runtime settings `quota.default_storage_bytes`, `quota.default_documents`, `quota.default_pages_per_month`, `quota.default_tokens_per_month` and `quota.default_concurrent_runs` (0, no limit, by default). A soft limit not set is `quota.soft_warning_percent` (80) of the hard one. Counters of a month start again on the first day of the next. Work already admitted finishes: a completion that starts just under the limit may pass it.
+
+| Task | Web client | API |
+|---|---|---|
+| See a workspace's quotas | Settings → Usage | `GET /api/v1/workspaces/{workspaceId}/quotas` |
+| See or set any workspace's (platform administrator) | Administration → Quotas | `GET /api/v1/admin/quotas/{workspace}`; `PUT /api/v1/admin/quotas/{workspace}/{kind}` with `{ "softLimit", "hardLimit" }` (both `null` go back to the defaults); audited as `quota.change` |
+
+### Retention
+
+Each kind of record is kept for a period, a runtime setting a workspace may override where it says so (FR-ADM-012; design document 02, section 11). A pass of the retention job on the `scheduler` role, every hour, removes what is older than each workspace's period.
+
+| Category | Setting | Default | A workspace may override | What goes |
+|---|---|---|---|---|
+| `conversations` | `retention.conversations_days` | `0` (kept for ever) | yes | Conversations and agent sessions whose last message is older, with their messages |
+| `runHistory` | `retention.run_history_days` | `90` | yes | Finished agent runs, with their events and trace |
+| `logs` | `ingestion.log_retention_days` | `30` | yes | The messages of ingestion runs (FR-DS-014), removed by the ingestion log's own job |
+| `audit` | `retention.audit_months` | `24` | no | Whole months of the audit log, its partitions dropped; `0` keeps it whole. Export the audit log first if it must be kept elsewhere |
+| `temporaryBlobs` | `retention.temporary_blob_hours` | `24` | yes | Upload parts, staging copies and exports under the workspace's temporary prefix |
+| `softDeleted` | `retention.soft_deleted_days` | `7` | yes | Deleted assistants (with their conversations), agents (with their versions, sessions, webhooks and schedules) and agent sessions |
+
+**Settings → Data** shows the periods in effect; `GET /api/v1/workspaces/{workspaceId}/retention` lists them and `PUT …/retention/{category}` with `{ "value": n }` sets the workspace's own (`null` goes back to the platform's), audited as `retention.change`. The platform's values are set with `PUT /api/v1/admin/settings/{name}`.
+
+### Exporting a workspace
+
+An Owner or Admin exports the workspace's configuration and content (NFR-PRIV-004) from **Settings → Data**, or with `POST /api/v1/workspaces/{workspaceId}/exports` (`202`, audited as `workspace.export`). The export runs as an operation on the ingestion workers; `GET …/exports/{exportId}` follows it and, once it has succeeded, gives `downloadPath` and `expiresAt`. `GET …/exports/{exportId}/download` answers the ZIP archive until then (24 hours by default, `PrismRag:Platform:Export:DownloadLifetime`), and `404 export.expired` after. The archive holds every member's resources of the workspace, which is why only Owners and Admins export it, and no secret: provider keys and tool credentials are named where a definition uses them, never written.
+
+| Path in the archive | Holds |
+|---|---|
+| `manifest.json` | `format` (`prismrag.workspace-export`), `version` (1), `workspace`, `exportedAt`, and the items of each section |
+| `datasets/datasets.json` | Each dataset and its settings, as `GET /api/v1/datasets/{id}` answers it |
+| `datasets/{datasetId}/documents.json` | The dataset's documents |
+| `datasets/{datasetId}/documents/{documentId}/{name}` | Each original file |
+| `datasets/{datasetId}/chunks/{documentId}.jsonl` | The chunks of the document's active generation, one JSON object a line, without vectors |
+| `assistants/assistants.json` | The assistants and their settings |
+| `conversations/{conversationId}.json` | A conversation and its messages |
+| `agents/{agentId}.json` | An agent's export document (FR-AGT-005) |
+| `pipelines/{pipelineId}.json` | A pipeline's export document (FR-ING-032) |
+
+### Checking a deletion
+
+Deleting a document, a dataset or a workspace removes what was derived from it (NFR-PRIV-003): its chunks and their vectors, its parsed form, images and stage results, the vectors and enrichment answers first cached from its text, and, for a workspace, every row, index record, message, memory and blob. A platform administrator checks that nothing remains with `GET /api/v1/admin/deletion-check?kind={document|dataset|workspace}&id=&workspace=&dataset=` (a document may name its dataset, where its index records were): the answer lists what was looked in (`database`, `blobs`, and each module's probe) and every **remnant**, with where it is and how many; `complete` is true when there is none. The usage records, operations, webhook deliveries, the ingestion log and the pipelines' run records keep a deleted document's id, without its content, for their own retention, and are not counted; so do the audit log and the message queues. The content's blob goes once nothing refers to it, after the blob collector's grace period of 24 hours.
+
 ## Configuration and migrations from the CLI
 
 *Available now.* Run on the machine where a host runs:
@@ -193,10 +255,6 @@ These are for orchestrators and load balancers; see [Monitoring and health](../o
 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
-| **Usage reporting** (FR-ADM-006, FR-MOD-014) | Tokens (input, output, cached, reasoning), calls, documents, pages and storage per workspace, user, feature and model, daily, with CSV export | WP-2.7 (R1) for model usage; WP-9.3 (R3) for the rest |
-| **Quotas** (FR-ADM-007) | Per workspace: storage, documents, pages per month, tokens per month, concurrent runs; a soft-warning and a hard-stop threshold; checked when an upload, ingestion, run or completion starts; a hard stop answers `quota.exceeded` | WP-9.3 (R3) |
-| **Data retention** (FR-ADM-012) | Retention periods for conversations, run history, logs, audit records, temporary files and soft-deleted resources, with per-workspace overrides and scheduled purging | WP-9.3 (R3) |
-| **Workspace export** (NFR-PRIV-004) | Owners and admins export a workspace's configuration and content as a documented archive, without secrets, through a time-limited download | WP-9.3 (R3) |
 | **Per-workspace trace export** (FR-ADM-009) | A workspace registers its own OTLP endpoint; only its generative-AI spans are forwarded, for teams using an LLM-observability product | WP-9.8 (R3) |
 | **Search store maintenance** (design 03 §13.1) | Available (WP-5.13): `prismrag admin search migrate --target qdrant`, `verify --target qdrant [--samples n]` and `rebuild [--dataset id]`, each with `--wait` to follow its operation; see [Database and migrations](../operate/database-and-migrations.md#move-the-search-store-to-qdrant) | WP-5.13 (R2) |
 | **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `jobs`, `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors); `prismrag admin status` shows the system status | WP-9.4 (R3) |
@@ -217,6 +275,9 @@ Every route under `/api/v1/admin` (the users and workspaces, the status, plugins
 | `GET /api/v1/admin/audit` | `[AuditEventResponse]` |
 | `GET /api/v1/admin/audit/export` | JSON lines |
 | `GET /api/v1/admin/audit/verify` | `{ checked, intact, firstBroken }` |
+| `GET /api/v1/admin/quotas/{workspace}` | `WorkspaceQuotasResponse` |
+| `PUT /api/v1/admin/quotas/{workspace}/{kind}` | `WorkspaceQuotasResponse`; `quota.unknown_kind` (404), `quota.invalid` (400) |
+| `GET /api/v1/admin/deletion-check?kind=&id=&workspace=&dataset=` | `DeletionReportResponse`; `deletion.invalid_target` (400) |
 | `GET /api/v1/system/info` | System information (anonymous) |
 | `GET /api/v1/system/providers` | `[{ instance, state, since }]`: each model provider instance whose circuit has changed state in this host, with `closed`, `open` or `half-open` |
 | `GET /api/v1/operations/{operationId}` | An operation of the current workspace (any member); `operation.not_found` (404) |

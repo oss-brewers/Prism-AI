@@ -119,6 +119,15 @@ public interface IRunQueries
     /// checkpoints and effects; returns their ids. The caller opens a system scope.
     /// </summary>
     Task<IReadOnlyList<RunId>> DeleteFinishedAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the finished runs of a kind of the current workspace that ended before a time, as
+    /// <see cref="DeleteFinishedAsync"/> does for every workspace: for a retention a workspace sets (FR-ADM-012).
+    /// </summary>
+    Task<IReadOnlyList<RunId>> DeleteFinishedOfWorkspaceAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken);
+
+    /// <summary>How many runs of the current workspace are queued or running, child runs not counted (FR-ADM-007).</summary>
+    Task<int> CountActiveAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Builds a run's trace from its stored events.</summary>
@@ -306,10 +315,19 @@ internal sealed class RunQueries(AiRuntimeDbContext context, IServiceProvider se
     public async Task<RunTranscript> TranscriptAsync(RunId run, CancellationToken cancellationToken) =>
         RunTraceBuilder.Transcript(await EventsAsync(run, cancellationToken).ConfigureAwait(false));
 
-    public async Task<IReadOnlyList<RunId>> DeleteFinishedAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<RunId>> DeleteFinishedAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) =>
+        DeleteFinishedAsync(kind, before, limit, acrossWorkspaces: true, cancellationToken);
+
+    public Task<IReadOnlyList<RunId>> DeleteFinishedOfWorkspaceAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) =>
+        DeleteFinishedAsync(kind, before, limit, acrossWorkspaces: false, cancellationToken);
+
+    public Task<int> CountActiveAsync(CancellationToken cancellationToken) =>
+        context.Runs.CountAsync(run => run.ParentRunId == null && (run.Status == RunStatus.Queued || run.Status == RunStatus.Running), cancellationToken);
+
+    private async Task<IReadOnlyList<RunId>> DeleteFinishedAsync(RunKind kind, DateTimeOffset before, int limit, bool acrossWorkspaces, CancellationToken cancellationToken)
     {
         var finished = new[] { RunStatus.Succeeded, RunStatus.Failed, RunStatus.Cancelled, RunStatus.Expired };
-        var ids = await context.Runs.AcrossWorkspaces().Where(row => row.Kind == kind && finished.Contains(row.Status) && row.FinishedAt < before && row.ParentRunId == null)
+        var ids = await Of(context.Runs, acrossWorkspaces).Where(row => row.Kind == kind && finished.Contains(row.Status) && row.FinishedAt < before && row.ParentRunId == null)
             .OrderBy(row => row.FinishedAt).Select(row => row.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (ids.Count == 0)
         {
@@ -317,14 +335,18 @@ internal sealed class RunQueries(AiRuntimeDbContext context, IServiceProvider se
         }
 
         // A run's children go with it.
-        var all = ids.Concat(await context.Runs.AcrossWorkspaces().Where(row => row.ParentRunId != null && ids.Contains(row.ParentRunId.Value)).Select(row => row.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToList();
-        await context.RunEvents.AcrossWorkspaces().Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await context.PendingRequests.AcrossWorkspaces().Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await context.Checkpoints.AcrossWorkspaces().Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await context.RunEffects.AcrossWorkspaces().Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await context.Runs.AcrossWorkspaces().Where(row => all.Contains(row.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        var all = ids.Concat(await Of(context.Runs, acrossWorkspaces).Where(row => row.ParentRunId != null && ids.Contains(row.ParentRunId.Value)).Select(row => row.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        await Of(context.RunEvents, acrossWorkspaces).Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await Of(context.PendingRequests, acrossWorkspaces).Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await Of(context.Checkpoints, acrossWorkspaces).Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await Of(context.RunEffects, acrossWorkspaces).Where(row => all.Contains(row.RunId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await Of(context.Runs, acrossWorkspaces).Where(row => all.Contains(row.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         return ids;
     }
+
+    private static IQueryable<T> Of<T>(IQueryable<T> rows, bool acrossWorkspaces)
+        where T : class, IWorkspaceOwned =>
+        acrossWorkspaces ? rows.AcrossWorkspaces() : rows;
 
     // The run's events so far, from the host: up to the last it stored when asked, so that a run that goes on is not waited for.
     private async Task<List<HostEvent>> EventsAsync(RunId run, CancellationToken cancellationToken)

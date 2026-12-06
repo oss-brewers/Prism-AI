@@ -339,25 +339,18 @@ internal sealed class RunCompletedRecorder(AgentRuns runs) : IIntegrationEventHa
 }
 
 /// <summary>
-/// The retention of agent runs (WP-6.4): the runs that ended longer ago than <see cref="AgentsOptions.RunRetention"/>,
-/// with their events, go; so do the attachments no run took that expired, with their files.
+/// The expiry of attachments (WP-6.4): the attachments no run took that expired go, with their files. The runs that ended
+/// longer ago than their workspace keeps them go by the retention policy (<see cref="AgentRunHistoryPurger"/>, WP-9.3).
 /// </summary>
 internal sealed partial class RunHistoryRetentionJob(IServiceScopeFactory scopes, SystemScope systemScope, IOptions<AgentsOptions> options, TimeProvider timeProvider, ILogger<RunHistoryRetentionJob> logger, RoleGate? gate = null) : BackgroundService
 {
-    /// <summary>Removes what is past its retention, once; returns the runs and attachments removed.</summary>
-    public async Task<(int Runs, int Attachments)> SweepAsync(CancellationToken cancellationToken)
+    /// <summary>Removes the expired attachments, once; returns how many.</summary>
+    public async Task<int> SweepAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        using (systemScope.Begin("agent run and attachment retention"))
+        using (systemScope.Begin("agent attachment expiry"))
         {
             await using var scope = scopes.CreateAsyncScope();
-            var queries = scope.ServiceProvider.GetRequiredService<IRunQueries>();
-            var removedRuns = 0;
-            while (await queries.DeleteFinishedAsync(PrismRag.Abstractions.Agents.RunKind.Agent, now - options.Value.RunRetention, 500, cancellationToken).ConfigureAwait(false) is { Count: > 0 } deleted)
-            {
-                removedRuns += deleted.Count;
-            }
-
             var context = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
             var blobs = scope.ServiceProvider.GetRequiredService<IBlobStore>();
             var expired = await context.Attachments.AcrossWorkspaces().Where(attachment => attachment.ExpiresAt != null && attachment.ExpiresAt < now).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -368,7 +361,7 @@ internal sealed partial class RunHistoryRetentionJob(IServiceScopeFactory scopes
 
             context.Attachments.RemoveRange(expired);
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return (removedRuns, expired.Count);
+            return expired.Count;
         }
     }
 
@@ -384,8 +377,8 @@ internal sealed partial class RunHistoryRetentionJob(IServiceScopeFactory scopes
         {
             try
             {
-                var (runs, attachments) = await SweepAsync(stoppingToken).ConfigureAwait(false);
-                LogSwept(logger, runs, attachments);
+                var attachments = await SweepAsync(stoppingToken).ConfigureAwait(false);
+                LogSwept(logger, attachments);
             }
             catch (Exception exception) when (exception is DbUpdateException or InvalidOperationException or Npgsql.NpgsqlException or IOException)
             {
@@ -396,9 +389,9 @@ internal sealed partial class RunHistoryRetentionJob(IServiceScopeFactory scopes
         }
     }
 
-    [LoggerMessage(EventId = 1, Level = LogLevel.Debug, Message = "Removed {Runs} agent run(s) and {Attachments} attachment(s) past their retention")]
-    private static partial void LogSwept(ILogger logger, int runs, int attachments);
+    [LoggerMessage(EventId = 1, Level = LogLevel.Debug, Message = "Removed {Attachments} expired attachment(s)")]
+    private static partial void LogSwept(ILogger logger, int attachments);
 
-    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "The retention of agent runs failed; it is tried again later")]
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "The expiry of attachments failed; it is tried again later")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 }

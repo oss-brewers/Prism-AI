@@ -10,6 +10,7 @@ using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Knowledge.Endpoints;
@@ -27,11 +28,12 @@ internal sealed class FileEndpointModule : IEndpointModule
         files.MapGet("/", ListAsync).WithName("ListFiles").Produces<FolderContents>().RequirePermission(Permission.Read, KnowledgeEndpointModule.ReadScope);
         files.MapPost("/", UploadAsync).WithName("UploadFiles").Produces<IReadOnlyList<FileDto>>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope)
+            .RequireQuota(QuotaAdmissionPoint.Upload)
             .WithStreamedBody(services => KnowledgeEndpointModule.UploadLimit(services.GetRequiredService<IOptions<UploadOptions>>().Value));
         // The actions on several files, at /api/v1/files:import, :move, :delete and :link.
         var actions = endpoints.MapGroup("/api/v1").WithTags("Files").Protected();
         actions.MapPost("/files:import", ImportAsync).WithName("ImportUrl").Produces<ImportUrlResponse>(StatusCodes.Status201Created)
-            .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope).Audited("file.import", "file");
+            .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope).RequireQuota(QuotaAdmissionPoint.Upload).Audited("file.import", "file");
         actions.MapPost("/files:move", MoveAsync).WithName("MoveFiles").Produces<ItemBatchResponse>().RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope);
         actions.MapPost("/files:delete", DeleteAsync).WithName("DeleteFiles").Produces<ItemBatchResponse>()
             .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope).Audited("file.delete", "file");

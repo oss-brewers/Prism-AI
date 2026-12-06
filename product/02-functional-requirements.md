@@ -42,7 +42,7 @@ A **workspace** is the tenancy boundary: it owns datasets, assistants, agents, m
 | Delete a shared resource; change its sharing scope | ✔ | ✔ | own only | — |
 | Manage model providers, default models, connectors, channels | ✔ | ✔ | — | — |
 | Invite and remove members; change roles | ✔ | ✔ | — | — |
-| View usage and audit log | ✔ | ✔ | — | — |
+| View usage and audit log; set the workspace's retention; export the workspace | ✔ | ✔ | — | — |
 | Delete or transfer the workspace | ✔ | — | — | — |
 
 ---

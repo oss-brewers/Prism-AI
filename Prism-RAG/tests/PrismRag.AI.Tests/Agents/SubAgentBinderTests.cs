@@ -159,5 +159,9 @@ public sealed class SubAgentBinderTests
         public Task<RunTranscript> TranscriptAsync(RunId run, CancellationToken cancellationToken) => Task.FromResult(new RunTranscript(Content, new Dictionary<string, JsonElement>()));
 
         public Task<IReadOnlyList<RunId>> DeleteFinishedAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<RunId>> DeleteFinishedOfWorkspaceAsync(RunKind kind, DateTimeOffset before, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> CountActiveAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

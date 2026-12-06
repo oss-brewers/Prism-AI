@@ -9,7 +9,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// One line of a usage report: a day&apos;s use of one model by one feature for one user.
+    /// One line of a usage report: a day&apos;s use of one model by one feature for one user, or a day&apos;s documents uploaded and pages parsed.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class UsageReportLine : IParsable
@@ -20,6 +20,8 @@ namespace PrismRag.Client.Generated.Models
         public long? Calls { get; set; }
         /// <summary>The day, in UTC.</summary>
         public Date? Day { get; set; }
+        /// <summary>The documents uploaded (FR-ADM-006).</summary>
+        public long? Documents { get; set; }
         /// <summary>The time the calls took together.</summary>
         public long? DurationMilliseconds { get; set; }
         /// <summary>The calls that failed or were cancelled.</summary>
@@ -52,6 +54,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>The tokens received.</summary>
         public long? OutputTokens { get; set; }
+        /// <summary>The pages parsed.</summary>
+        public long? Pages { get; set; }
         /// <summary>The provider.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -62,8 +66,19 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>The tokens spent reasoning.</summary>
         public long? ReasoningTokens { get; set; }
+        /// <summary>The bytes of the documents uploaded.</summary>
+        public long? StorageBytes { get; set; }
         /// <summary>The user, or null for the platform&apos;s own work.</summary>
         public Guid? UserId { get; set; }
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.UsageReportLine"/> and sets the default values.
+        /// </summary>
+        public UsageReportLine()
+        {
+            Documents = 0L;
+            Pages = 0L;
+            StorageBytes = 0L;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -85,6 +100,7 @@ namespace PrismRag.Client.Generated.Models
                 { "cachedTokens", n => { CachedTokens = n.GetLongValue(); } },
                 { "calls", n => { Calls = n.GetLongValue(); } },
                 { "day", n => { Day = n.GetDateValue(); } },
+                { "documents", n => { Documents = n.GetLongValue(); } },
                 { "durationMilliseconds", n => { DurationMilliseconds = n.GetLongValue(); } },
                 { "failures", n => { Failures = n.GetLongValue(); } },
                 { "feature", n => { Feature = n.GetStringValue(); } },
@@ -92,8 +108,10 @@ namespace PrismRag.Client.Generated.Models
                 { "instance", n => { Instance = n.GetStringValue(); } },
                 { "model", n => { Model = n.GetStringValue(); } },
                 { "outputTokens", n => { OutputTokens = n.GetLongValue(); } },
+                { "pages", n => { Pages = n.GetLongValue(); } },
                 { "provider", n => { Provider = n.GetStringValue(); } },
                 { "reasoningTokens", n => { ReasoningTokens = n.GetLongValue(); } },
+                { "storageBytes", n => { StorageBytes = n.GetLongValue(); } },
                 { "userId", n => { UserId = n.GetGuidValue(); } },
             };
         }
@@ -107,6 +125,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteLongValue("cachedTokens", CachedTokens);
             writer.WriteLongValue("calls", Calls);
             writer.WriteDateValue("day", Day);
+            writer.WriteLongValue("documents", Documents);
             writer.WriteLongValue("durationMilliseconds", DurationMilliseconds);
             writer.WriteLongValue("failures", Failures);
             writer.WriteStringValue("feature", Feature);
@@ -114,8 +133,10 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("instance", Instance);
             writer.WriteStringValue("model", Model);
             writer.WriteLongValue("outputTokens", OutputTokens);
+            writer.WriteLongValue("pages", Pages);
             writer.WriteStringValue("provider", Provider);
             writer.WriteLongValue("reasoningTokens", ReasoningTokens);
+            writer.WriteLongValue("storageBytes", StorageBytes);
             writer.WriteGuidValue("userId", UserId);
         }
     }

@@ -53,10 +53,24 @@ public sealed class PartitionMaintenance(IEnumerable<PartitionedTable> tables, P
         foreach (var table in tables.DistinctBy(table => table.Table, StringComparer.Ordinal))
         {
             await ExecuteAsync(connection, PostgresDialect.Instance.CreateMonthlyPartitions(table.Table, table.MonthsAhead), cancellationToken).ConfigureAwait(false);
-            results.Add(new PartitionMaintenanceResult(table.Table, table.RetentionMonths is { } kept ? await DropExpiredAsync(connection, table.Table, kept, cancellationToken).ConfigureAwait(false) : []));
+            results.Add(new PartitionMaintenanceResult(table.Table, table.RetentionMonths is { } kept ? await DropExpiredAsync(connection, table.Table, kept, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false) : []));
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Drops the partitions of a table older than the months kept, the current month included, for a retention that a
+    /// runtime setting decides rather than the registration (the audit log's, WP-9.3), as of the moment given; answers
+    /// the partitions dropped.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> DropExpiredAsync(string table, int keptMonths, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(table);
+        ArgumentOutOfRangeException.ThrowIfLessThan(keptMonths, 1);
+        await using var connection = new NpgsqlConnection(options.ConnectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return await DropExpiredAsync(connection, table, keptMonths, now, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The month a partition of the table holds, read from its name (<c>table_YYYY_MM</c>), or null for another partition.</summary>
@@ -71,9 +85,9 @@ public sealed class PartitionMaintenance(IEnumerable<PartitionedTable> tables, P
             : null;
     }
 
-    private async Task<IReadOnlyList<string>> DropExpiredAsync(NpgsqlConnection connection, string table, int kept, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<string>> DropExpiredAsync(NpgsqlConnection connection, string table, int kept, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var now = at.UtcDateTime;
         var oldestKept = new DateOnly(now.Year, now.Month, 1).AddMonths(-(kept - 1));
         var partitions = new List<string>();
         await using (var list = new NpgsqlCommand(

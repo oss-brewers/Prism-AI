@@ -17,6 +17,8 @@ namespace PrismRag.Client.Generated.Models
         public long? CachedTokens { get; set; }
         /// <summary>The calls.</summary>
         public long? Calls { get; set; }
+        /// <summary>The documents uploaded.</summary>
+        public long? Documents { get; set; }
         /// <summary>The time the calls took together.</summary>
         public long? DurationMilliseconds { get; set; }
         /// <summary>The calls that failed or were cancelled.</summary>
@@ -25,8 +27,21 @@ namespace PrismRag.Client.Generated.Models
         public long? InputTokens { get; set; }
         /// <summary>The tokens received.</summary>
         public long? OutputTokens { get; set; }
+        /// <summary>The pages parsed.</summary>
+        public long? Pages { get; set; }
         /// <summary>The tokens spent reasoning.</summary>
         public long? ReasoningTokens { get; set; }
+        /// <summary>The bytes of the documents uploaded.</summary>
+        public long? StorageBytes { get; set; }
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.UsageTotals"/> and sets the default values.
+        /// </summary>
+        public UsageTotals()
+        {
+            Documents = 0L;
+            Pages = 0L;
+            StorageBytes = 0L;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -47,11 +62,14 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "cachedTokens", n => { CachedTokens = n.GetLongValue(); } },
                 { "calls", n => { Calls = n.GetLongValue(); } },
+                { "documents", n => { Documents = n.GetLongValue(); } },
                 { "durationMilliseconds", n => { DurationMilliseconds = n.GetLongValue(); } },
                 { "failures", n => { Failures = n.GetLongValue(); } },
                 { "inputTokens", n => { InputTokens = n.GetLongValue(); } },
                 { "outputTokens", n => { OutputTokens = n.GetLongValue(); } },
+                { "pages", n => { Pages = n.GetLongValue(); } },
                 { "reasoningTokens", n => { ReasoningTokens = n.GetLongValue(); } },
+                { "storageBytes", n => { StorageBytes = n.GetLongValue(); } },
             };
         }
         /// <summary>
@@ -63,11 +81,14 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteLongValue("cachedTokens", CachedTokens);
             writer.WriteLongValue("calls", Calls);
+            writer.WriteLongValue("documents", Documents);
             writer.WriteLongValue("durationMilliseconds", DurationMilliseconds);
             writer.WriteLongValue("failures", Failures);
             writer.WriteLongValue("inputTokens", InputTokens);
             writer.WriteLongValue("outputTokens", OutputTokens);
+            writer.WriteLongValue("pages", Pages);
             writer.WriteLongValue("reasoningTokens", ReasoningTokens);
+            writer.WriteLongValue("storageBytes", StorageBytes);
         }
     }
 }

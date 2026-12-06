@@ -182,5 +182,100 @@
     "passwordHint": "Needed if you sign in with a password.",
     "delete": "Delete account",
     "deleteMessage": "Your account is deleted and you are signed out at once. This cannot be undone."
+  },
+  "usage": {
+    "title": "Usage",
+    "from": "From",
+    "to": "To",
+    "export": "Export as CSV",
+    "error": "The usage could not be read.",
+    "loading": "Reading the usage",
+    "totals": "Totals of the period",
+    "none": "Nothing was used in this period.",
+    "lines": "Usage by day",
+    "day": "Day",
+    "feature": "Feature",
+    "model": "Model",
+    "calls": "Model calls",
+    "tokens": "Tokens",
+    "inputTokens": "Tokens sent",
+    "outputTokens": "Tokens received",
+    "documents": "Documents uploaded",
+    "pages": "Pages parsed",
+    "storage": "Storage uploaded"
+  },
+  "quotas": {
+    "title": "Quotas",
+    "intro": "New work is refused once a quota reaches its hard limit; the workspace is warned when it reaches the soft one.",
+    "error": "The quotas could not be read.",
+    "kind": "Quota",
+    "used": "Used",
+    "usedOf": "{{used}} used",
+    "soft": "Soft limit",
+    "hard": "Hard limit",
+    "state": "State",
+    "save": "Save",
+    "adminTitle": "Workspace quotas",
+    "adminIntro": "Set the limits of a workspace. A limit left empty is the platform's default, which the runtime settings set.",
+    "workspace": "Workspace id",
+    "show": "Show quotas",
+    "kinds": {
+      "storage": "Storage",
+      "documents": "Documents",
+      "pagesPerMonth": "Pages a month",
+      "tokensPerMonth": "Tokens a month",
+      "concurrentRuns": "Concurrent runs"
+    },
+    "states": {
+      "ok": "Within its limits",
+      "warning": "Past the soft limit",
+      "exceeded": "At the hard limit"
+    }
+  },
+  "retention": {
+    "title": "Data",
+    "periods": "Retention",
+    "intro": "How long each kind of record is kept before it is removed for good. A workspace may keep its records for a period of its own.",
+    "error": "The retention settings could not be read.",
+    "own": "This workspace's own period; the platform keeps them for {{value}}.",
+    "platform": "The platform's period.",
+    "platformOnly": "Set for the whole platform.",
+    "save": "Save",
+    "saveOne": "Save the period of {{category}}",
+    "reset": "Use the platform's",
+    "resetOne": "Use the platform's period of {{category}}",
+    "categories": {
+      "conversations": "Conversations and agent sessions",
+      "runHistory": "Agent run history",
+      "logs": "Ingestion log",
+      "audit": "Audit log",
+      "temporaryBlobs": "Temporary files",
+      "softDeleted": "Deleted assistants and agents"
+    },
+    "units": {
+      "days": "days, 0 for ever",
+      "hours": "hours",
+      "months": "months"
+    }
+  },
+  "export": {
+    "title": "Export",
+    "intro": "Export the workspace's datasets with their documents and chunks, its assistants and conversations, and its agent and pipeline definitions as an archive. It holds no secret. Each download works for a limited time.",
+    "start": "Export the workspace",
+    "refresh": "Refresh",
+    "startError": "The export could not be started.",
+    "error": "The exports could not be read.",
+    "none": "The workspace has not been exported.",
+    "created": "Asked for",
+    "status": "State",
+    "size": "Size",
+    "download": "Download",
+    "downloadUntil": "Download (until {{until}})",
+    "states": {
+      "running": "Being written",
+      "succeeded": "Ready",
+      "failed": "Failed",
+      "expired": "Expired"
+    }
   }
 }

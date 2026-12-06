@@ -183,7 +183,16 @@ A full threat-modelling session per module is a work package in the hardening ph
 | Public embed endpoints | Embed token and client address | 30 / minute |
 | Webhooks | Webhook | 120 / minute |
 
-Limits are runtime settings. Quotas (FR-ADM-007) are checked by `IQuotaService` at admission of new work (upload, ingestion, run, completion) against period counters.
+Limits are runtime settings. Quotas (FR-ADM-007) are checked by `IQuotaService` (Platform contracts) at admission of new work against period counters and measured use:
+
+| Admission point | Where | Quotas |
+|---|---|---|
+| Upload | `QuotaAdmissionFilter` on the routes that store content (documents, files, an import from an address, a resumable upload), before the body is read; the demand is the declared length and one document | `storage`, `documents` |
+| Ingestion start | `IIngestionService` start and retry, by hand or after an upload (an automatic parse that is refused leaves the documents waiting) | `pagesPerMonth` |
+| Run start | The Agents module's `IRunQuota`, through `IRunAdmission`; child runs are admitted with their parent | `concurrentRuns`, `tokensPerMonth` |
+| Completion start | `QuotaAdmissionFilter` on the completion routes, the public embed's included | `tokensPerMonth` |
+
+Each quota has a hard limit, past which (for a demand of unknown size: at which) new work is refused with `429 quota.exceeded` naming the quota, and a soft limit, at which `platform.quota_warning` is published once a period. A workspace's own limits win over the platform's defaults. Work already admitted finishes. Counters are approximate by the usage sink's batching: a completion admitted just under its limit may pass it.
 
 ## 7. Observability
 

@@ -49,9 +49,10 @@ type AdminPageName =
   | 'PluginsPage'
   | 'SandboxPage'
   | 'JobsPage'
-  | 'AuditPage';
+  | 'AuditPage'
+  | 'QuotasPage';
 
-/** The administration console's pages (FR-ADM-001…005, 008), each behind the platform-admin guard. */
+/** The administration console's pages (FR-ADM-001…005, 007, 008), each behind the platform-admin guard. */
 const adminPages: readonly (readonly [string, AdminPageName])[] = [
   ['admin', 'AdminSettingsPage'],
   ['admin/settings', 'AdminSettingsPage'],
@@ -62,6 +63,7 @@ const adminPages: readonly (readonly [string, AdminPageName])[] = [
   ['admin/sandbox', 'SandboxPage'],
   ['admin/jobs', 'JobsPage'],
   ['admin/audit', 'AuditPage'],
+  ['admin/quotas', 'QuotasPage'],
 ];
 
 /**
@@ -98,6 +100,10 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
       const { StatusPage } = await import('@/features/admin/StatusPage');
       return { Component: StatusPage };
     }
+    if (page === 'QuotasPage') {
+      const { QuotasPage } = await import('@/features/admin/QuotasPage');
+      return { Component: QuotasPage };
+    }
 
     const pages = await import('@/features/admin/AdminPages');
     return { Component: pages[page] };
@@ -105,6 +111,10 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
   const modelProviders = async () => {
     const { ModelProvidersPage } = await import('@/features/settings/ModelProvidersPage');
     return { Component: ModelProvidersPage };
+  };
+  const dataPages = (page: 'UsagePage' | 'DataRetentionPage') => async () => {
+    const pages = await import('@/features/settings/DataPages');
+    return { Component: pages[page] };
   };
 
   return [
@@ -154,6 +164,8 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
         { path: 'members', lazy: settings('MembersPage') },
         { path: 'api-keys', lazy: settings('ApiKeysPage') },
         { path: 'settings/models', lazy: modelProviders },
+        { path: 'settings/usage', lazy: dataPages('UsagePage') },
+        { path: 'settings/data', lazy: dataPages('DataRetentionPage') },
         { path: 'datasets', lazy: datasets('DatasetListPage') },
         { path: 'datasets/:datasetId', lazy: datasets('DocumentsPage') },
         {

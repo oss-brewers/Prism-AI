@@ -87,6 +87,9 @@ public static class PlatformModule
         // The code sandbox's configuration (WP-6.10).
         services.AddSingleton<SandboxAdministration>();
         services.AddEndpointModule<SandboxEndpointModule>();
+
+        // Usage, quotas and data retention (WP-9.3).
+        services.AddDataLifecycle();
         return services;
     }
 }
