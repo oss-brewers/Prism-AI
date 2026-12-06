@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-526 keys.
+529 keys.
 
 ## Environment variables
 
@@ -812,6 +812,9 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | Key | Values | Default | Description |
 |---|---|---|---|
 | `PrismRag:Telemetry:OtlpEndpoint` | text | — | Where traces, metrics and logs are exported to, over OTLP. |
+| `PrismRag:Telemetry:TraceExport:ExportInterval` | a duration, `[d.]hh:mm:ss` | `00:00:05` | How long a span waits for its batch before the batch is sent. |
+| `PrismRag:Telemetry:TraceExport:MaxQueueSize` | a whole number | `2048` | How many spans of one workspace wait to be sent before new ones are dropped. |
+| `PrismRag:Telemetry:TraceExport:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:10` | How long one send, or the test of an endpoint, may take. |
 
 ## `Sandbox`
 
