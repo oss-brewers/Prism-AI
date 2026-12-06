@@ -20,7 +20,8 @@ namespace PrismRag.Platform;
 /// The Platform module as a host sees it: runtime settings, the audit log, long-running operations and the system
 /// information (WP-1.11), the upkeep of every module's partitioned tables on the scheduler role (WP-2.7), and the
 /// administration of the platform: the settings catalogue, the hosts' heartbeats, the system status, the plugin
-/// inventory and the dead letters (WP-9.2). Both hosts register it; the API host maps its routes with every module's.
+/// inventory and the dead letters (WP-9.2), and the workspaces' own trace export endpoints (WP-9.8). Both hosts register
+/// it; the API host maps its routes with every module's.
 /// </summary>
 public static class PlatformModule
 {
@@ -90,6 +91,12 @@ public static class PlatformModule
 
         // Usage, quotas and data retention (WP-9.3).
         services.AddDataLifecycle();
+
+        // The workspaces' own trace export endpoints (WP-9.8): the routes, and their loading on every host.
+        services.AddScoped<TraceExportService>();
+        services.AddSingleton<TraceExportLoader>();
+        services.AddHostedService(provider => provider.GetRequiredService<TraceExportLoader>());
+        services.AddEndpointModule<TraceExportEndpointModule>();
         return services;
     }
 }

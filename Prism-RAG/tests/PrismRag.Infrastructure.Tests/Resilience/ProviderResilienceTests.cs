@@ -394,7 +394,7 @@ public sealed class ProviderHealthTrackerTests
     public async Task State_changes__surface__and_a_degraded_provider_never_fails_readiness()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero));
-        var tracker = new ProviderHealthTracker(time);
+        using var tracker = new ProviderHealthTracker(time);
 
         tracker.StateOf("i").Should().Be(ProviderCircuitState.Closed);
         tracker.Report("i", ProviderCircuitState.Open);

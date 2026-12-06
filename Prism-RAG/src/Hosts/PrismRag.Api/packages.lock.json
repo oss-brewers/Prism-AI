@@ -802,6 +802,8 @@
           "Microsoft.ML.Tokenizers.Data.Cl100kBase": "[3.0.0, )",
           "Microsoft.ML.Tokenizers.Data.O200kBase": "[3.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "OpenTelemetry": "[1.21.0, )",
+          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "PrismRag.Abstractions": "[0.1.0, )",
           "PrismRag.Identity.Contracts": "[0.1.0, )",
           "PrismRag.Models.Contracts": "[0.1.0, )",

@@ -526,6 +526,10 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
                     _options.LeaseDuration / 3);
                 await using (renewal.ConfigureAwait(false))
                 {
+                    // The segment continues the trace of what started the run, on whichever replica executes it.
+                    using var activity = RunMetrics.Source.StartActivity($"run {SnakeKind(row.Kind)}", System.Diagnostics.ActivityKind.Internal, row.TraceParent);
+                    activity?.SetTag("prismrag.run.id", run.ToString());
+                    activity?.SetTag("prismrag.run.resumed", resume);
                     var failed = await RunSegmentAsync(run, workspace, row, resume, segment.Token).ConfigureAwait(false);
                     var (cancelled, pending) = await AfterSegmentAsync(run, segment.Token).ConfigureAwait(false);
                     (outcome, closing) = cancelled ? (HostRunStatus.Cancelled, new HostEventData(HostEventKinds.RunCancelled, null, HostEventMapping.Empty))
@@ -802,7 +806,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     private static async Task<RunRow?> RowAsync(AiRuntimeDbContext context, RunId run, CancellationToken cancellationToken) =>
         await context.Runs.AsNoTracking()
             .Where(row => row.Id == run)
-            .Select(row => new RunRow(row.WorkspaceId, row.Kind, row.DefinitionRef, row.DefinitionHash, row.Inputs, row.HostState, row.LeaseOwner, row.CancelRequested))
+            .Select(row => new RunRow(row.WorkspaceId, row.Kind, row.DefinitionRef, row.DefinitionHash, row.Inputs, row.HostState, row.LeaseOwner, row.CancelRequested, row.TraceParent))
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "The run {Run} failed")]
@@ -815,7 +819,7 @@ internal sealed partial class InProcessWorkflowHost : IWorkflowHost, IAsyncDispo
     private static partial void LogObserverFailed(ILogger logger, RunId run, Exception exception);
 
     // The columns of a run the host reads.
-    private sealed record RunRow(WorkspaceId WorkspaceId, RunKind Kind, string DefinitionRef, string DefinitionHash, string Inputs, string? HostState, string? LeaseOwner, bool CancelRequested)
+    private sealed record RunRow(WorkspaceId WorkspaceId, RunKind Kind, string DefinitionRef, string DefinitionHash, string Inputs, string? HostState, string? LeaseOwner, bool CancelRequested, string? TraceParent = null)
     {
         public bool IsResting => LeaseOwner is null && HostState is not null && _resting.Contains(HostState);
 

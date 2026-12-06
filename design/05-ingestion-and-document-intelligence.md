@@ -456,5 +456,5 @@ sequenceDiagram
 | Signal | Content |
 |---|---|
 | Trace | One trace per ingestion run: spans per stage, per parser-host request, per model batch, per index batch; linked to the upload request that triggered it |
-| Metrics | `prismrag.ingestion.run.duration` (by stage, template, outcome), `prismrag.ingestion.pages`, `prismrag.ingestion.chunks`, `prismrag.ingestion.queue.age`, `prismrag.parserhost.restarts`, `prismrag.embedding.cache.hit_ratio`, `prismrag.compile.backlog.size`, `prismrag.sync.items` (by outcome) |
+| Metrics | Built (WP-9.8, the catalogue of design 07 §7.1): the duration of each stage as `prismrag.runs.node.duration` (by node type and outcome), the runs' `prismrag.runs.ended` and `prismrag.runs.duration` (by kind and status), the queue's `prismrag.jobs.queue.age`, the embedding calls' `gen_ai.client.*`. Designed beyond them: `prismrag.ingestion.pages`, `prismrag.ingestion.chunks`, `prismrag.parserhost.restarts`, `prismrag.embedding.cache.hit_ratio`, `prismrag.compile.backlog.size`, `prismrag.sync.items` (by outcome) |
 | User-visible log | `ingestion_messages`: stage start and end, counts, warnings, errors — without content |

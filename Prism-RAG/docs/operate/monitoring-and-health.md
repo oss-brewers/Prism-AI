@@ -1,6 +1,6 @@
 # Monitoring and health
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the health endpoints, OpenTelemetry logs, metrics and traces with OTLP export, the Aspire dashboard, the job metrics, the audit log, host heartbeats and the admin console's system status exist; dashboards and alert rules, the telemetry content policy and per-workspace trace export arrive with WP-9.8 (release R3)
+**Level:** Beginner → Advanced · **Status:** Available — the health endpoints, OpenTelemetry logs, metrics and traces with OTLP export, the Aspire dashboard, the audit log, host heartbeats and the admin console's system status; the dashboards and alert rules, the telemetry content policy and the per-workspace trace export (WP-9.8, release R3) are described in [Telemetry](telemetry.md)
 
 ## In short
 
@@ -18,7 +18,7 @@ Every Prism-RAG host answers two health probes: `/health/live` (the process is u
 
 All three are set up once for every host by [`PrismRag.ServiceDefaults`](../../src/BuildingBlocks/PrismRag.ServiceDefaults/ServiceDefaultsExtensions.cs). Requests to `/health/*` are left out of the traces, because a probe every few seconds would bury the traces that matter.
 
-A trace follows work across process boundaries: a scheduled job carries the trace of the change that scheduled it, so an API request and the job it caused appear as one trace.
+A trace follows work across process boundaries: a scheduled job carries the trace of the change that scheduled it, and a workflow run the trace of what started it, so an API request, the job it caused and the run that job started appear as one trace. The spans, attributes, metrics and content policy in full are in [Telemetry](telemetry.md).
 
 ### Liveness and readiness
 
@@ -89,28 +89,9 @@ Each record holds a sequence number, the time, the action, the actor, the worksp
 
 ## Reference
 
-### Metrics that exist today
+### Metrics and activity sources
 
-| Meter | Instrument | Unit | Meaning |
-|---|---|---|---|
-| `PrismRag.Jobs` | `prismrag.jobs.queue.depth` (gauge, by `queue`) | `{job}` | Jobs ready to be leased |
-| `PrismRag.Jobs` | `prismrag.jobs.queue.age` (gauge, by `queue`) | `s` | How long the oldest ready job has waited |
-| `PrismRag.Jobs` | `prismrag.jobs.queue.dead` (gauge, by `queue`) | `{job}` | Jobs set aside (dead-lettered) |
-| `PrismRag.Jobs` | `prismrag.jobs.duration` (histogram) | `s` | How long a job ran |
-| `PrismRag.Jobs` | `prismrag.jobs.outcomes` (counter) | `{job}` | Jobs that ended, by outcome |
-| `PrismRag.Plugin.secrets.dataprotection` | `prismrag.secrets.reveals` (counter) | `{reveal}` | Secrets revealed |
-
-The queue gauges are refreshed every `PrismRag:Jobs:StatisticsInterval` (15 s by default), and only for the queues the host serves. Plus the standard ASP.NET Core, HttpClient and .NET runtime metrics.
-
-### Activity sources that exist today
-
-| Source | Covers |
-|---|---|
-| `PrismRag.Dispatching` | The request dispatcher's handling of commands and queries |
-| `PrismRag.Messaging` | Integration-event consumers and the subscription host |
-| `PrismRag.Jobs` | Job execution in the worker |
-| `PrismRag.Plugin.<plugin id>` | Each plugin's own spans and meter |
-| The host's application name | Host-level spans |
+Every instrument and source, with its attributes and its name in a Prometheus-compatible store, is listed in [Telemetry](telemetry.md#reference). The queue gauges are refreshed every `PrismRag:Jobs:StatisticsInterval` (15 s by default), and only for the queues the host serves.
 
 ### Audited actions
 
@@ -120,16 +101,14 @@ The queue gauges are refreshed every `PrismRag:Jobs:StatisticsInterval` (15 s by
 
 | Item | Arrives with |
 |---|---|
-| Npgsql/EF Core, `Microsoft.Extensions.AI` and Agent Framework instrumentation in traces (design document 07, section 7.1) | With the work packages that bring model calls (Phase 2) and agents (Phase 6); database instrumentation is not yet registered |
+| Npgsql/EF Core instrumentation in traces (design document 07, section 7.1); the model, agent and workflow spans exist ([Telemetry](telemetry.md)) | Not yet planned in a work package: database instrumentation is not registered |
 | `prismrag admin jobs`, and the system status from `prismrag admin status` | WP-9.4 (R3); the API and the console have them now ([Administration](../guide/administration.md#system-status)) |
-| Telemetry content policy (no prompt, completion or document text recorded by default; opt-in capture through the redactor) | WP-9.8 (R3) |
-| Per-workspace trace export to a workspace's own OTLP endpoint | WP-9.8 (R3) |
-| Dashboards and alert rules under `deploy/observability/` (queue age, error rate, provider breaker, dead letters, disk and memory) | WP-9.8 (R3) |
-| `docs/operate/telemetry.md`: signals, attributes and content policy in full | WP-9.8 (R3) |
+| A route for a workspace's opt-in to model content capture (`telemetry.capture_model_content`) | Not yet planned; the settings service sets it ([Telemetry](telemetry.md#opt-a-workspace-into-content-capture)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` set through a Compose `observability` profile with a collector and dashboard | WP-8.11 (R4) |
 
 ## Related
 
+- [Telemetry](telemetry.md) — signals, attributes, content policy, trace export, dashboards and alerts
 - [Scaling and resilience](scaling-and-resilience.md) — what the queue metrics mean for scaling
 - [Troubleshooting](troubleshooting.md)
 - [Security hardening](security-hardening.md) — log redaction

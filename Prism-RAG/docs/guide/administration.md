@@ -1,6 +1,6 @@
 # Administration
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (R3); the remaining `admin` CLI commands with WP-9.4 (R3)
+**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (awaiting review, [below](#per-workspace-trace-export)); the remaining `admin` CLI commands with WP-9.4 (R3)
 
 ## In short
 
@@ -251,11 +251,23 @@ Deleting a document, a dataset or a workspace removes what was derived from it (
 - `prismrag admin config explain [--directory <folder>] [--environment <name>]` prints every setting a host started in that folder would read, layered from its `appsettings` files and environment, where each comes from, with secrets masked.
 - `prismrag admin migrate [--dry-run]` runs the migrator and reports each module's schema. Schema migration is a separate, explicit step: hosts refuse to start against a schema newer than they understand. See [Database and migrations](../operate/database-and-migrations.md).
 
+## Per-workspace trace export
+
+*Available (WP-9.8, awaiting review), through the API.* A workspace's owners and admins register the workspace's own OTLP endpoint (FR-ADM-009), for a team that follows its model calls in an LLM-observability product. Every generative-AI span of the workspace (model calls, agent and workflow invocations) is then sent there too, with the headers given, which are kept as secrets of the workspace and never shown again; no other workspace's span is sent, and an endpoint that is down never holds up a request.
+
+| Request | Does |
+|---|---|
+| `PUT /api/v1/workspaces/{workspaceId}/trace-export` | `{ "endpoint": "https://…", "headers": { "Authorization": "…" } }`: an `https` OTLP base address (`/v1/traces` is added) or the full address of its traces; OTLP over HTTP with protobuf |
+| `GET /api/v1/workspaces/{workspaceId}/trace-export` | The endpoint, and the headers' names with masked values |
+| `POST /api/v1/workspaces/{workspaceId}/trace-export/test` | Whether the endpoint accepts an empty export with the headers |
+| `DELETE /api/v1/workspaces/{workspaceId}/trace-export` | Stops the export |
+
+The request names the workspace in the `X-Workspace-Id` header too. Prompts and completions are in those spans only under the content policy. See [Telemetry](../operate/telemetry.md#per-workspace-trace-export).
+
 ## Designed, not yet built
 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
-| **Per-workspace trace export** (FR-ADM-009) | A workspace registers its own OTLP endpoint; only its generative-AI spans are forwarded, for teams using an LLM-observability product | WP-9.8 (R3) |
 | **Search store maintenance** (design 03 §13.1) | Available (WP-5.13): `prismrag admin search migrate --target qdrant`, `verify --target qdrant [--samples n]` and `rebuild [--dataset id]`, each with `--wait` to follow its operation; see [Database and migrations](../operate/database-and-migrations.md#move-the-search-store-to-qdrant) | WP-5.13 (R2) |
 | **Other operations commands** | `prismrag admin users …`, `settings get\|set`, `plugins list`, `jobs`, `models install`, `secrets rotate`, `diagnostics` (masked configuration, versions and recent errors); `prismrag admin status` shows the system status | WP-9.4 (R3) |
 | **Backup, restore and upgrades** (FR-ADM-010, 011) | Documented and exercised procedures; zero-downtime upgrade within a minor version | WP-9.12 (R3); see [Operating](../operate/README.md) |

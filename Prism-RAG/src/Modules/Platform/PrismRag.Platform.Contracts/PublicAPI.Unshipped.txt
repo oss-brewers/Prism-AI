@@ -5,6 +5,11 @@ const PrismRag.Platform.Contracts.OperationErrorCodes.NotFound = "operation.not_
 const PrismRag.Platform.Contracts.SettingErrorCodes.Invalid = "setting.invalid" -> string!
 const PrismRag.Platform.Contracts.SettingErrorCodes.Unknown = "setting.unknown" -> string!
 const PrismRag.Platform.Contracts.SettingErrorCodes.WrongScope = "setting.wrong_scope" -> string!
+const PrismRag.Platform.Contracts.TraceExportErrorCodes.Invalid = "trace_export.invalid" -> string!
+const PrismRag.Platform.Contracts.TraceExportErrorCodes.NotFound = "trace_export.not_found" -> string!
+const PrismRag.Platform.Contracts.TraceExportErrorCodes.WorkspaceMismatch = "trace_export.workspace_mismatch" -> string!
+const PrismRag.Platform.Contracts.TraceExportHeaders.Mask = "********" -> string!
+const PrismRag.Platform.Contracts.TraceExportHeaders.MaximumCount = 20 -> int
 override PrismRag.Platform.Contracts.AuditEventResponse.Equals(object? obj) -> bool
 override PrismRag.Platform.Contracts.AuditEventResponse.GetHashCode() -> int
 override PrismRag.Platform.Contracts.AuditEventResponse.ToString() -> string!
@@ -26,6 +31,15 @@ override PrismRag.Platform.Contracts.SettingKey<T>.ToString() -> string!
 override PrismRag.Platform.Contracts.SettingResponse.Equals(object? obj) -> bool
 override PrismRag.Platform.Contracts.SettingResponse.GetHashCode() -> int
 override PrismRag.Platform.Contracts.SettingResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.SetTraceExportRequest.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.SetTraceExportRequest.GetHashCode() -> int
+override PrismRag.Platform.Contracts.SetTraceExportRequest.ToString() -> string!
+override PrismRag.Platform.Contracts.TraceExportResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.TraceExportResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.TraceExportResponse.ToString() -> string!
+override PrismRag.Platform.Contracts.TraceExportTestResponse.Equals(object? obj) -> bool
+override PrismRag.Platform.Contracts.TraceExportTestResponse.GetHashCode() -> int
+override PrismRag.Platform.Contracts.TraceExportTestResponse.ToString() -> string!
 PrismRag.Platform.Contracts.AuditEventResponse
 PrismRag.Platform.Contracts.AuditEventResponse.<Clone>$() -> PrismRag.Platform.Contracts.AuditEventResponse!
 PrismRag.Platform.Contracts.AuditEventResponse.Action.get -> string!
@@ -184,6 +198,41 @@ PrismRag.Platform.Contracts.SettingScope
 PrismRag.Platform.Contracts.SettingScope.Both = PrismRag.Platform.Contracts.SettingScope.Platform | PrismRag.Platform.Contracts.SettingScope.Workspace -> PrismRag.Platform.Contracts.SettingScope
 PrismRag.Platform.Contracts.SettingScope.Platform = 1 -> PrismRag.Platform.Contracts.SettingScope
 PrismRag.Platform.Contracts.SettingScope.Workspace = 2 -> PrismRag.Platform.Contracts.SettingScope
+PrismRag.Platform.Contracts.SetTraceExportRequest
+PrismRag.Platform.Contracts.SetTraceExportRequest.<Clone>$() -> PrismRag.Platform.Contracts.SetTraceExportRequest!
+PrismRag.Platform.Contracts.SetTraceExportRequest.Deconstruct(out string! Endpoint, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Headers) -> void
+PrismRag.Platform.Contracts.SetTraceExportRequest.Endpoint.get -> string!
+PrismRag.Platform.Contracts.SetTraceExportRequest.Endpoint.init -> void
+PrismRag.Platform.Contracts.SetTraceExportRequest.Equals(PrismRag.Platform.Contracts.SetTraceExportRequest? other) -> bool
+PrismRag.Platform.Contracts.SetTraceExportRequest.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Platform.Contracts.SetTraceExportRequest.Headers.init -> void
+PrismRag.Platform.Contracts.SetTraceExportRequest.SetTraceExportRequest(string! Endpoint, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Headers = null) -> void
+PrismRag.Platform.Contracts.TraceExportErrorCodes
+PrismRag.Platform.Contracts.TraceExportHeaders
+PrismRag.Platform.Contracts.TraceExportResponse
+PrismRag.Platform.Contracts.TraceExportResponse.<Clone>$() -> PrismRag.Platform.Contracts.TraceExportResponse!
+PrismRag.Platform.Contracts.TraceExportResponse.Deconstruct(out string! Endpoint, out string! TracesEndpoint, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.TraceExportResponse.Endpoint.get -> string!
+PrismRag.Platform.Contracts.TraceExportResponse.Endpoint.init -> void
+PrismRag.Platform.Contracts.TraceExportResponse.Equals(PrismRag.Platform.Contracts.TraceExportResponse? other) -> bool
+PrismRag.Platform.Contracts.TraceExportResponse.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Platform.Contracts.TraceExportResponse.Headers.init -> void
+PrismRag.Platform.Contracts.TraceExportResponse.TraceExportResponse(string! Endpoint, string! TracesEndpoint, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Headers, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Platform.Contracts.TraceExportResponse.TracesEndpoint.get -> string!
+PrismRag.Platform.Contracts.TraceExportResponse.TracesEndpoint.init -> void
+PrismRag.Platform.Contracts.TraceExportResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Platform.Contracts.TraceExportResponse.UpdatedAt.init -> void
+PrismRag.Platform.Contracts.TraceExportTestResponse
+PrismRag.Platform.Contracts.TraceExportTestResponse.<Clone>$() -> PrismRag.Platform.Contracts.TraceExportTestResponse!
+PrismRag.Platform.Contracts.TraceExportTestResponse.Deconstruct(out bool Reachable, out int? Status, out string? Error) -> void
+PrismRag.Platform.Contracts.TraceExportTestResponse.Equals(PrismRag.Platform.Contracts.TraceExportTestResponse? other) -> bool
+PrismRag.Platform.Contracts.TraceExportTestResponse.Error.get -> string?
+PrismRag.Platform.Contracts.TraceExportTestResponse.Error.init -> void
+PrismRag.Platform.Contracts.TraceExportTestResponse.Reachable.get -> bool
+PrismRag.Platform.Contracts.TraceExportTestResponse.Reachable.init -> void
+PrismRag.Platform.Contracts.TraceExportTestResponse.Status.get -> int?
+PrismRag.Platform.Contracts.TraceExportTestResponse.Status.init -> void
+PrismRag.Platform.Contracts.TraceExportTestResponse.TraceExportTestResponse(bool Reachable, int? Status, string? Error) -> void
 static PrismRag.Platform.Contracts.AuditEventResponse.operator !=(PrismRag.Platform.Contracts.AuditEventResponse? left, PrismRag.Platform.Contracts.AuditEventResponse? right) -> bool
 static PrismRag.Platform.Contracts.AuditEventResponse.operator ==(PrismRag.Platform.Contracts.AuditEventResponse? left, PrismRag.Platform.Contracts.AuditEventResponse? right) -> bool
 static PrismRag.Platform.Contracts.AuditRecord.operator !=(PrismRag.Platform.Contracts.AuditRecord? left, PrismRag.Platform.Contracts.AuditRecord? right) -> bool
@@ -293,6 +342,8 @@ static PrismRag.Platform.Contracts.SandboxTestResponse.operator !=(PrismRag.Plat
 static PrismRag.Platform.Contracts.SandboxTestResponse.operator ==(PrismRag.Platform.Contracts.SandboxTestResponse? left, PrismRag.Platform.Contracts.SandboxTestResponse? right) -> bool
 static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator !=(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? left, PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? right) -> bool
 static PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest.operator ==(PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? left, PrismRag.Platform.Contracts.SaveSandboxConfigurationRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetTraceExportRequest.operator !=(PrismRag.Platform.Contracts.SetTraceExportRequest? left, PrismRag.Platform.Contracts.SetTraceExportRequest? right) -> bool
+static PrismRag.Platform.Contracts.SetTraceExportRequest.operator ==(PrismRag.Platform.Contracts.SetTraceExportRequest? left, PrismRag.Platform.Contracts.SetTraceExportRequest? right) -> bool
 static PrismRag.Platform.Contracts.TestSandboxRequest.operator !=(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool
 static PrismRag.Platform.Contracts.TestSandboxRequest.operator ==(PrismRag.Platform.Contracts.TestSandboxRequest? left, PrismRag.Platform.Contracts.TestSandboxRequest? right) -> bool
 PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto
@@ -382,6 +433,10 @@ override PrismRag.Platform.Contracts.WebhookSubscriptionRequest.GetHashCode() ->
 override PrismRag.Platform.Contracts.WebhookSubscriptionRequest.ToString() -> string!
 static PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.operator !=(PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? left, PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? right) -> bool
 static PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto.operator ==(PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? left, PrismRag.Platform.Contracts.CreatedWebhookSubscriptionDto? right) -> bool
+static PrismRag.Platform.Contracts.TraceExportResponse.operator !=(PrismRag.Platform.Contracts.TraceExportResponse? left, PrismRag.Platform.Contracts.TraceExportResponse? right) -> bool
+static PrismRag.Platform.Contracts.TraceExportResponse.operator ==(PrismRag.Platform.Contracts.TraceExportResponse? left, PrismRag.Platform.Contracts.TraceExportResponse? right) -> bool
+static PrismRag.Platform.Contracts.TraceExportTestResponse.operator !=(PrismRag.Platform.Contracts.TraceExportTestResponse? left, PrismRag.Platform.Contracts.TraceExportTestResponse? right) -> bool
+static PrismRag.Platform.Contracts.TraceExportTestResponse.operator ==(PrismRag.Platform.Contracts.TraceExportTestResponse? left, PrismRag.Platform.Contracts.TraceExportTestResponse? right) -> bool
 static PrismRag.Platform.Contracts.WebhookDeliveryDto.operator !=(PrismRag.Platform.Contracts.WebhookDeliveryDto? left, PrismRag.Platform.Contracts.WebhookDeliveryDto? right) -> bool
 static PrismRag.Platform.Contracts.WebhookDeliveryDto.operator ==(PrismRag.Platform.Contracts.WebhookDeliveryDto? left, PrismRag.Platform.Contracts.WebhookDeliveryDto? right) -> bool
 static PrismRag.Platform.Contracts.WebhookEventTypes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!

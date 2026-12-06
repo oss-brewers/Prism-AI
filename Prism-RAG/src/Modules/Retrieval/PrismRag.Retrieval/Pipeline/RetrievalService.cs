@@ -11,10 +11,13 @@ namespace PrismRag.Retrieval.Pipeline;
 /// <summary>
 /// Retrieval (<see cref="IRetrievalService"/>, design document 06, section 1): checks the request against the ranges of
 /// section 1.1, runs the pipeline in the current workspace as the current user, and returns what the last step shaped,
-/// with the trace when it was asked for.
+/// with the trace when it was asked for. Each retrieval is a span of its own (<c>retrieve</c>, source
+/// <c>PrismRag.Retrieval</c>), which the model calls it makes are children of, and is timed.
 /// </summary>
-internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceContext workspace, IEnumerable<IFusionStrategy> fusions, RetrievalMetrics metrics, IDatasetCatalog catalog) : IRetrievalService
+internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceContext workspace, IEnumerable<IFusionStrategy> fusions, RetrievalMetrics metrics, IDatasetCatalog catalog, TimeProvider? clock = null) : IRetrievalService
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     public async Task<Result<RetrievalResponse>> RetrieveAsync(RetrievalRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -24,17 +27,24 @@ internal sealed class RetrievalService(RetrievalPipeline pipeline, IWorkspaceCon
         }
 
         var current = workspace.Current ?? throw new InvalidOperationException("A retrieval runs in a workspace.");
+        using var activity = RetrievalMetrics.Source.StartActivity("retrieve");
+        activity?.SetTag("prismrag.retrieval.datasets", request.Datasets.Count);
+        var started = _clock.GetTimestamp();
         var context = new RetrievalContext(current, request.Question) { User = workspace.User };
         var run = new RetrievalRun(request);
         context.Items[RetrievalRun.Key] = run;
         var trace = await pipeline.RunAsync(context, cancellationToken).ConfigureAwait(false);
         if (run.Error is { } error)
         {
+            activity?.SetTag("prismrag.error.code", error.Code);
+            activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
             return error;
         }
 
         var response = (run.Response ?? new RetrievalResponse([], [], 0, null)) with { EmbeddingModel = run.EmbeddingModel is { Length: > 0 } model ? model : null };
         metrics.Returned(response.Chunks.Count);
+        metrics.Took(_clock.GetElapsedTime(started).TotalMilliseconds);
+        activity?.SetTag("prismrag.retrieval.results", response.Chunks.Count);
         return request.IncludeTrace ? response with { Trace = new RetrievalTrace(run.Analysis?.Normalized ?? context.Query, trace) } : response;
     }
 

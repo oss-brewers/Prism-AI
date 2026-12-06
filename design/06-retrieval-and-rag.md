@@ -338,4 +338,4 @@ Memory items are indexed in `memory_d{n}` collections with fields: memory id, ty
 | Rerank cost | Candidates capped (default 64); batches sized to the model; timeout with fallback to hybrid ranking |
 | Large candidate tokenisation | Token multisets for ranking are computed lazily for candidates only, with an in-process cache keyed by record id and generation |
 | Store load | Field selection limits payloads; filters use indexed fields |
-| Telemetry | Span per step with counts and durations; metrics `prismrag.retrieval.duration` (by step), `prismrag.retrieval.candidates`, `prismrag.retrieval.results`, `prismrag.retrieval.empty` |
+| Telemetry | A `retrieve` span with the datasets and the results, and the trace's step timings and counts; metrics `prismrag.retrieval.duration`, `prismrag.retrieval.step.duration` (by step), `prismrag.retrieval.candidates`, `prismrag.retrieval.results`, `prismrag.retrieval.empty`, `prismrag.retrieval.cache.lookups` (the query vectors' cache, by outcome) |

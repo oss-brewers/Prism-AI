@@ -166,6 +166,8 @@ Every key below is read by code today. Defaults are the values in code; a key no
 | `PrismRag:Security:AllowPlainHttp` | `false` | API | Allows sign-in over plain HTTP outside Development, for a deployment reached on its own machine only; logs a warning |
 | `PrismRag:PublicUrl` | *(none)* | API | The external base URL, for links in e-mails |
 | `PrismRag:Telemetry:OtlpEndpoint` | *(none)* | every host | Sets `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| `PrismRag:Telemetry:TraceExport:ExportInterval`, `:MaxQueueSize`, `:Timeout` | `00:00:05`, `2048`, `00:00:10` | API, worker | How the spans of the workspaces' own OTLP endpoints are sent: the wait of a batch, the spans one workspace may have waiting, the time a send or a test may take ([Telemetry](telemetry.md#per-workspace-trace-export)) |
+| `OTEL_RESOURCE_ATTRIBUTES` | *(none)* | every host | Resource attributes of the telemetry; without `service.instance.id` there, the host's machine name is the instance |
 
 ### Job worker (`PrismRag:Jobs`)
 

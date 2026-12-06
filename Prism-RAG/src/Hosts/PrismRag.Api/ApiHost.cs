@@ -12,6 +12,7 @@ using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
+using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
@@ -41,6 +42,9 @@ internal static partial class ApiHost
 
         // A container's database and secrets, given as parts and files, as the settings the host reads.
         builder.Configuration.AddDeploymentSettings();
+
+        // Prism-RAG's span and log processors come before the exporters the service defaults add (WP-9.8).
+        builder.Services.AddPrismRagTelemetry(builder.Configuration);
         builder.AddServiceDefaults();
         builder.Services.AddPrismRagHost(builder.Configuration, builder.Environment, HostKind.Api, catalog);
         builder.Services.AddIdentityModule(builder.Configuration, builder.Environment);

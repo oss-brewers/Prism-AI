@@ -243,7 +243,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PRIV-003 | 9.3 | `DeletionCompletenessTests` |
 | NFR-PRIV-004 | 9.3 | `WorkspaceExportTests` |
 | NFR-PRIV-005 | 2.3, 9.10 | Redaction cases in `ChatClientPipelineOrderTests`; redactor reference tests |
-| NFR-OBS-001…005, 007 | 0.10, 9.8 | `SkeletonTests`, `TraceShapeTests`, `MetricsInventoryTests`, `TelemetryContentTests` |
+| NFR-OBS-001…005, 007 | 0.10, 9.8 | `SkeletonTests`, `TraceShapeTests`, `MetricsInventoryTests`, `TelemetryContentTests`, `TelemetryProcessorsTests`, `ObservabilityAssetsTests` |
 | NFR-OBS-006 | 3.10, 6.4 | `IngestionLogTests`, `TraceTests` |
 | NFR-QUAL-001…006, 008 | 4.11 | `RetrievalMetricsTests`, `AnswerEvaluatorsTests`, `BaselineComparerTests`, `EvaluationRunnerTests`; the MVP and full suites under `tests/eval` with the `BaselineComparer` gate (`./build.ps1 test-eval`, the `pr-eval` job) |
 | NFR-QUAL-007 | 5.2, 5.3 | `LayoutAnalyzerGoldenTests`, `PdfLayoutQualityTests` |

@@ -217,7 +217,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             }
         });
 
-        return new CompiledWorkflow(builder.Build(), CanvasSerializer.DefinitionHash(document), compilation.NodeMap.ToFrozenDictionary(StringComparer.Ordinal));
+        return new CompiledWorkflow(Runs.RunMetrics.Instrument(builder).Build(), CanvasSerializer.DefinitionHash(document), compilation.NodeMap.ToFrozenDictionary(StringComparer.Ordinal));
     }
 
     // Where the nodes of a graph stand: the innermost loop and iteration whose bodies hold them.
@@ -336,7 +336,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
             var builder = new WorkflowBuilder(input);
             Wire(builder, body, bindings, placement, entries => builder.AddEdge(input, entries[CanvasValidator.Entries(body).Single()]));
             var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
-            return new CompiledWorkflow(builder.Build(), $"{CanvasSerializer.DefinitionHash(document)}:{container.Id}", map);
+            return new CompiledWorkflow(Runs.RunMetrics.Instrument(builder).Build(), $"{CanvasSerializer.DefinitionHash(document)}:{container.Id}", map);
         }
 
         // The body of a container compiled for an item's child run, with the item's input and the container's outputs.
@@ -360,7 +360,7 @@ public sealed class CanvasCompiler(NodeCatalog catalog)
 
             builder.WithOutputFrom(output);
             var map = body.Nodes.ToFrozenDictionary(node => node.Id, ExecutorId, StringComparer.Ordinal);
-            return new CompiledWorkflow(builder.Build(), ItemBodies.VersionOf(CanvasSerializer.DefinitionHash(document), container.Id), map);
+            return new CompiledWorkflow(Runs.RunMetrics.Instrument(builder).Build(), ItemBodies.VersionOf(CanvasSerializer.DefinitionHash(document), container.Id), map);
         }
 
         // A container anywhere in a graph, with the placement of the graph that holds it.

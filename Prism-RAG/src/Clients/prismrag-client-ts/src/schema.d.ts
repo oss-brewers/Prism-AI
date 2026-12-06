@@ -9706,6 +9706,18 @@ export interface components {
             /** @description The values a text setting may take, when it is one of a few. */
             choices: null | string[];
         };
+        /** @description Sets a workspace's own OTLP endpoint. */
+        SetTraceExportRequest: {
+            /** @description An `https` address: an OTLP base address, to which `/v1/traces` is added, or the full address of its traces. */
+            endpoint: string;
+            /**
+             * @description The headers sent with every export, such as the receiving service's key; stored as secrets. Null keeps the headers set
+             *     before; a value of string TraceExportHeaders.Mask keeps that header's value.
+             */
+            headers?: null | {
+                [key: string]: string;
+            };
+        };
         /** @description A request to sign in with an email address and a password. */
         SignInRequest: {
             /** @description The email address. */
@@ -10089,6 +10101,37 @@ export interface components {
             usage: unknown;
             /** @description Its failure. */
             error: unknown;
+        };
+        /**
+         * @description A workspace's own OTLP endpoint (FR-ADM-009), as the API shows it: where its generative-AI spans are forwarded, and the
+         *     names of the headers sent with them, whose values are never shown.
+         */
+        TraceExportResponse: {
+            /** @description The address as it was given: an OTLP base address or the full address of its traces. */
+            endpoint: string;
+            /** @description The address the spans are posted to (OTLP over HTTP with protobuf). */
+            tracesEndpoint: string;
+            /** @description The headers, by name, each value replaced with string TraceExportHeaders.Mask. */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Format: date-time
+             * @description When it was last set.
+             */
+            updatedAt: string;
+        };
+        /** @description What the test of a workspace's endpoint found. */
+        TraceExportTestResponse: {
+            /** @description True when the endpoint accepted an empty export with the headers. */
+            reachable: boolean;
+            /**
+             * Format: int32
+             * @description The HTTP status it answered with, when it answered.
+             */
+            status: null | number | string;
+            /** @description Why the test failed, when it failed. */
+            error: null | string;
         };
         /** @description What a recording said (FR-CHAT-016). */
         TranscriptionResponse: {

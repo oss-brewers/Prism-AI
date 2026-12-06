@@ -345,7 +345,7 @@ internal sealed class ModelResolver : IModelResolver
 
         var capture = await _parts.Gateway.Content.CaptureAsync(workspace, cancellationToken).ConfigureAwait(false);
         var key = new ModelClientKey(workspace, instance.Id, descriptor.Name, instance.CredentialVersion, kind);
-        var resolved = new ResolvedModel(plugin, PluginInstances.Of(instance), new PipelineSpec(workspace, instance.Id, instance.SettingValues, descriptor, use.Lane, capture, _parts.Gateway.Tokens.For(descriptor)));
+        var resolved = new ResolvedModel(plugin, PluginInstances.Of(instance), new PipelineSpec(workspace, instance.Id, instance.SettingValues, descriptor, use.Lane, capture, _parts.Gateway.Tokens.For(descriptor), plugin.Descriptor.Id));
         var client = _parts.Cache.GetOrCreate(key, () => create(resolved)
             ?? throw Failure(Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{plugin.Descriptor.DisplayName} makes no {clients}.")));
         return (client, new ModelCallContext(workspace, WorkspaceScope.CurrentUser, reference, instance.Id, descriptor, use), capture);

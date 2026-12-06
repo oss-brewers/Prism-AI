@@ -512,7 +512,9 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         {
             var code = CodeOf(exception);
             var redacted = environment.Redact(exception.Message);
-            await context.AddEventAsync(new NodeFailedEvent(NodeId, code, redacted, _timeProvider.GetElapsedTime(started)), cancellationToken).ConfigureAwait(false);
+            var took = _timeProvider.GetElapsedTime(started);
+            Runs.RunMetrics.NodeEnded(Runs.RunMetrics.NodeTypeOf(Id), "failed", took);
+            await context.AddEventAsync(new NodeFailedEvent(NodeId, code, redacted, took), cancellationToken).ConfigureAwait(false);
             if (!string.Equals(redacted, exception.Message, StringComparison.Ordinal))
             {
                 throw new NodeFailedException(code, redacted);
@@ -550,7 +552,9 @@ public abstract class NodeExecutor : Executor<NodeActivation>
         }
 
         var inputSummary = Runs.RunTraceBuilder.Summary(environment.Redact(resolved));
-        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, _timeProvider.GetElapsedTime(started), outcome.Result.Usage, inputSummary, outputSummary), cancellationToken).ConfigureAwait(false);
+        var duration = _timeProvider.GetElapsedTime(started);
+        Runs.RunMetrics.NodeEnded(Runs.RunMetrics.NodeTypeOf(Id), outcome.Error is null ? "completed" : "handled", duration);
+        await context.AddEventAsync(new NodeCompletedEvent(NodeId, outcome.Result.Port, duration, outcome.Result.Usage, inputSummary, outputSummary), cancellationToken).ConfigureAwait(false);
         await context.SendMessageAsync(new NodeActivation(NodeId, outcome.Result.Port, message.Step + 1), targetId: null, cancellationToken).ConfigureAwait(false);
     }
 

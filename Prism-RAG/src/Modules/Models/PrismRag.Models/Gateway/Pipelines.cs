@@ -172,7 +172,7 @@ internal sealed class SharedEmbeddingGenerator(IEmbeddingGenerator<string, Embed
 }
 
 /// <summary>What a pipeline is built for: the workspace, the instance and its settings, the model, the lane, and whether content is recorded.</summary>
-internal sealed record PipelineSpec(WorkspaceId Workspace, Guid Instance, IReadOnlyDictionary<string, string> Settings, ModelDescriptor Model, ModelLane Lane, bool CaptureContent, ITokenCounter? Counter = null);
+internal sealed record PipelineSpec(WorkspaceId Workspace, Guid Instance, IReadOnlyDictionary<string, string> Settings, ModelDescriptor Model, ModelLane Lane, bool CaptureContent, ITokenCounter? Counter = null, string? Provider = null);
 
 /// <summary>
 /// Builds the decorators beneath the per-call metering, outermost first (design document 04, section 2.1):
@@ -207,6 +207,8 @@ internal sealed class ChatClientPipelineBuilder(IEnumerable<IRedactor> redactors
             client = probe("rate-limiting", new RateLimitingChatClient(client, budget, spec.Model, spec.Lane, settings.InteractiveMaxWait, timeProvider, spec.Counter));
         }
 
+        // The spans and metrics name the provider and the model even when the provider's client does not (NFR-OBS-003).
+        client = new ModelMetadataChatClient(client, spec.Provider, spec.Model.Name);
         client = probe("telemetry", new OpenTelemetryChatClient(client, loggers.CreateLogger<ChatClientPipelineBuilder>(), ActivitySourceName) { EnableSensitiveData = spec.CaptureContent });
         if (_redactor is not null)
         {
@@ -231,6 +233,7 @@ internal sealed class EmbeddingPipelineBuilder(RateLimiterRegistry budgets, IOpt
             generator = new RateLimitingEmbeddingGenerator(generator, budget, spec.Lane, settings.InteractiveMaxWait, timeProvider, spec.Counter);
         }
 
+        generator = new ModelMetadataEmbeddingGenerator(generator, spec.Provider, spec.Model.Name);
         return new OpenTelemetryEmbeddingGenerator<string, Embedding<float>>(generator, loggers.CreateLogger<EmbeddingPipelineBuilder>(), ChatClientPipelineBuilder.ActivitySourceName) { EnableSensitiveData = spec.CaptureContent };
     }
 }
@@ -355,5 +358,48 @@ internal sealed class EmbeddingPipelineSelector(EmbeddingPipelines pipelines, Mo
     public void Dispose()
     {
         // The client cache disposes the pipelines when it drops them.
+    }
+}
+
+/// <summary>
+/// Gives the telemetry above it the provider's id and the model's name where the provider's client leaves them out, so
+/// that every model span and metric carries <c>gen_ai.provider.name</c> and <c>gen_ai.request.model</c> (NFR-OBS-003).
+/// </summary>
+internal sealed class ModelMetadataChatClient(IChatClient inner, string? provider, string model) : DelegatingChatClient(inner)
+{
+    public override object? GetService(Type serviceType, object? serviceKey = null)
+    {
+        ArgumentNullException.ThrowIfNull(serviceType);
+        if (serviceKey is null && serviceType == typeof(ChatClientMetadata))
+        {
+            var own = base.GetService(serviceType, serviceKey) as ChatClientMetadata;
+            return new ChatClientMetadata(
+                string.IsNullOrEmpty(own?.ProviderName) ? provider : own.ProviderName,
+                own?.ProviderUri,
+                string.IsNullOrEmpty(own?.DefaultModelId) ? model : own.DefaultModelId);
+        }
+
+        return base.GetService(serviceType, serviceKey);
+    }
+}
+
+/// <summary>The provider's id and the model's name for the telemetry of an embedding generator, as <see cref="ModelMetadataChatClient"/>.</summary>
+internal sealed class ModelMetadataEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> inner, string? provider, string model)
+    : DelegatingEmbeddingGenerator<string, Embedding<float>>(inner)
+{
+    public override object? GetService(Type serviceType, object? serviceKey = null)
+    {
+        ArgumentNullException.ThrowIfNull(serviceType);
+        if (serviceKey is null && serviceType == typeof(EmbeddingGeneratorMetadata))
+        {
+            var own = base.GetService(serviceType, serviceKey) as EmbeddingGeneratorMetadata;
+            return new EmbeddingGeneratorMetadata(
+                string.IsNullOrEmpty(own?.ProviderName) ? provider : own.ProviderName,
+                own?.ProviderUri,
+                string.IsNullOrEmpty(own?.DefaultModelId) ? model : own.DefaultModelId,
+                own?.DefaultModelDimensions);
+        }
+
+        return base.GetService(serviceType, serviceKey);
     }
 }

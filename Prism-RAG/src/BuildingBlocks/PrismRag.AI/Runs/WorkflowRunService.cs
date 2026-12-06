@@ -159,7 +159,27 @@ internal sealed class WorkflowRunService(
         var outputJson = resting == RunStatus.Succeeded ? JsonSerializer.Serialize(outputs) : null;
         var errorJson = resting == RunStatus.Failed ? (failure ?? RunEventProjector.Problem(null, null)).GetRawText() : null;
         var usageJson = inputTokens + outputTokens > 0 ? JsonSerializer.Serialize(new { inputTokens, outputTokens, totalTokens = inputTokens + outputTokens }) : null;
-        await UpdateAsync(state.Run, state.Workspace, row => !row.IsFinished && row.Rest(resting, outputJson, errorJson, steps, clock.GetUtcNow(), usageJson), cancellationToken).ConfigureAwait(false);
+        (RunKind Kind, DateTimeOffset Created)? ended = null;
+        await UpdateAsync(
+            state.Run,
+            state.Workspace,
+            row =>
+            {
+                if (row.IsFinished || !row.Rest(resting, outputJson, errorJson, steps, clock.GetUtcNow(), usageJson))
+                {
+                    return false;
+                }
+
+                ended = (row.Kind, row.CreatedAt);
+                return true;
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        // A suspended run waits for a reply; it has not ended.
+        if (ended is { } run && resting != RunStatus.Suspended)
+        {
+            RunMetrics.RunEnded(JsonNamingPolicy.SnakeCaseLower.ConvertName(run.Kind.ToString()), JsonNamingPolicy.SnakeCaseLower.ConvertName(resting.ToString()), clock.GetUtcNow() - run.Created);
+        }
     }
 
     private async Task<RunId> CreateAsync(RunRequest request, bool interactive, CancellationToken cancellationToken)
@@ -184,7 +204,7 @@ internal sealed class WorkflowRunService(
                         await admission.AdmitAsync(request, cancellationToken).ConfigureAwait(false);
                     }
 
-                    context.Runs.Add(Run.Create(run, request, interactive, clock.GetUtcNow()));
+                    context.Runs.Add(Run.Create(run, request, interactive, clock.GetUtcNow(), System.Diagnostics.Activity.Current?.Id));
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 }
             }

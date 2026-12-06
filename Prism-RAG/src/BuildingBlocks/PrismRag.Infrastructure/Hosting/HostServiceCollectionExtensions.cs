@@ -9,6 +9,7 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Security;
+using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Infrastructure.Hosting;
@@ -40,6 +41,7 @@ public static class HostServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddPrismRagSecretRedaction();
+        services.AddPrismRagTelemetry(configuration);
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration);
         services.AddPrismRagPlugins(configuration, environment, catalog);

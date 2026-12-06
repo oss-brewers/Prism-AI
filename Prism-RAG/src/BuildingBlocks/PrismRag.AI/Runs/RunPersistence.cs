@@ -118,11 +118,17 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
     /// <summary>When it came to its end.</summary>
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>
+    /// The W3C trace context of the request or job that started it, which every segment of its execution continues,
+    /// on whichever replica (NFR-OBS-002, WP-9.8).
+    /// </summary>
+    public string? TraceParent { get; private set; }
+
     /// <summary>Whether it has come to its end.</summary>
     public bool IsFinished => IsTerminal(Status);
 
     /// <summary>A run of a request, created running for an interactive start or queued for a detached one.</summary>
-    public static Run Create(RunId id, RunRequest request, bool interactive, DateTimeOffset now)
+    public static Run Create(RunId id, RunRequest request, bool interactive, DateTimeOffset now, string? traceParent = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         var run = new Run(id, request.Workspace, request.Workflow.Kind, request.Workflow.DefinitionId, request.Workflow.VersionHash, request.Input.GetRawText(), interactive ? RunStatus.Running : RunStatus.Queued, now)
@@ -132,9 +138,13 @@ public sealed class Run : AggregateRoot<RunId>, IWorkspaceOwned
             Depth = request.Depth,
             Trigger = request.Trigger,
             StartedAt = interactive ? now : null,
+            TraceParent = traceParent is { Length: <= MaximumTraceParentLength } ? traceParent : null,
         };
         return run;
     }
+
+    /// <summary>The longest trace context kept.</summary>
+    public const int MaximumTraceParentLength = 100;
 
     /// <summary>Whether a status ends a run.</summary>
     public static bool IsTerminal(RunStatus status) => status is RunStatus.Succeeded or RunStatus.Failed or RunStatus.Cancelled or RunStatus.Expired;
@@ -331,6 +341,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(run => run.LeaseOwner).HasMaxLength(200);
         builder.Property(run => run.HostState).HasMaxLength(20);
         builder.Property(run => run.Trigger).HasMaxLength(50);
+        builder.Property(run => run.TraceParent).HasMaxLength(Run.MaximumTraceParentLength);
         builder.HasIndex(run => new { run.WorkspaceId, run.CreatedAt });
         builder.HasIndex(run => new { run.WorkspaceId, run.Kind, run.DefinitionRef, run.CreatedAt });
         builder.HasIndex(run => run.ParentRunId).HasFilter("parent_run_id IS NOT NULL");

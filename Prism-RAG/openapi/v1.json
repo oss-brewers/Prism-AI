@@ -47056,6 +47056,30 @@
         "additionalProperties": false,
         "description": "A setting as the administration endpoints show it: an entry of the runtime settings catalogue (FR-ADM-003)."
       },
+      "SetTraceExportRequest": {
+        "required": [
+          "endpoint"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "An \u0060https\u0060 address: an OTLP base address, to which \u0060/v1/traces\u0060 is added, or the full address of its traces."
+          },
+          "headers": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers sent with every export, such as the receiving service\u0027s key; stored as secrets. Null keeps the headers set\nbefore; a value of string TraceExportHeaders.Mask keeps that header\u0027s value."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Sets a workspace\u0027s own OTLP endpoint."
+      },
       "SignInRequest": {
         "required": [
           "email",
@@ -48031,6 +48055,72 @@
         },
         "additionalProperties": false,
         "description": "One node activation of a run\u0027s trace (FR-AGT-041)."
+      },
+      "TraceExportResponse": {
+        "required": [
+          "endpoint",
+          "tracesEndpoint",
+          "headers",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "The address as it was given: an OTLP base address or the full address of its traces."
+          },
+          "tracesEndpoint": {
+            "type": "string",
+            "description": "The address the spans are posted to (OTLP over HTTP with protobuf)."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers, by name, each value replaced with string TraceExportHeaders.Mask."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last set.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workspace\u0027s own OTLP endpoint (FR-ADM-009), as the API shows it: where its generative-AI spans are forwarded, and the\nnames of the headers sent with them, whose values are never shown."
+      },
+      "TraceExportTestResponse": {
+        "required": [
+          "reachable",
+          "status",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "description": "True when the endpoint accepted an empty export with the headers."
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The HTTP status it answered with, when it answered.",
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the test failed, when it failed."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the test of a workspace\u0027s endpoint found."
       },
       "TranscriptionResponse": {
         "required": [
@@ -49909,6 +49999,9 @@
     "setting.wrong_scope",
     "storage.same_store",
     "storage.unknown_target",
+    "trace_export.invalid",
+    "trace_export.not_found",
+    "trace_export.workspace_mismatch",
     "upload.hash_mismatch",
     "upload.no_files",
     "upload.not_found",

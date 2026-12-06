@@ -136,6 +136,14 @@ public static class GuardedHttpServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // Called by the telemetry and by the Agents module: once is enough, and twice would add the user agent twice.
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(GuardedHttpRegistered)))
+        {
+            return services;
+        }
+
+        services.AddSingleton<GuardedHttpRegistered>();
         services.AddOptions<OutboundHttpOptions>().Bind(configuration.GetSection(OutboundHttpOptions.Section));
         services.AddHttpClient(GuardedHttpClientFactory.ClientName, client => client.DefaultRequestHeaders.UserAgent.ParseAdd("PrismRag/1.0"))
             .ConfigurePrimaryHttpMessageHandler(provider => GuardedHttpClientFactory.CreateHandler(provider.GetRequiredService<IOptions<OutboundHttpOptions>>().Value))
@@ -150,6 +158,9 @@ public static class GuardedHttpServiceCollectionExtensions
         services.TryAddSingleton<IGuardedHttpClientFactory, GuardedHttpClientFactory>();
         return services;
     }
+
+    /// <summary>Marks a service collection in which the guarded clients are registered.</summary>
+    private sealed class GuardedHttpRegistered;
 
     /// <summary>The port exception an outbound call's failure is.</summary>
     public static PortException Failure(Exception failure, string what) => failure switch

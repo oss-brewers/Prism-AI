@@ -171,6 +171,11 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.AiRuntime
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("suspended_at");
 
+                    b.Property<string>("TraceParent")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("trace_parent");
+
                     b.Property<string>("Trigger")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")

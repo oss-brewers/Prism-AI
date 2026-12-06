@@ -204,15 +204,25 @@ Each quota has a hard limit, past which (for a demand of unknown size: at which)
 | **Metrics** | Runtime and ASP.NET Core meters; Prism-RAG meters per module (names in documents 05 and 06); queue depth and age gauges; model token counters by provider, model and feature |
 | **Logs** | `ILogger` with source-generated messages, exported through OpenTelemetry; fields: trace id, workspace id, user id (hashed when configured), module, event id |
 
-Context propagates across the outbox and job queue by storing the W3C trace context with each message, so an upload request, its ingestion run and the model calls it causes form one trace (NFR-OBS-002).
+Context propagates across the outbox and job queue by storing the W3C trace context with each message, so an upload request, its ingestion run and the model calls it causes form one trace (NFR-OBS-002). A workflow run keeps the trace context of what started it (`runs.trace_parent`), and each segment of its execution, on whichever replica, continues it; the Agent Framework's workflow instrumentation is turned on for every compiled workflow (session, run and one span per node, without payloads), so the nodes' model calls stay in the trace.
+
+`TelemetryCatalog` (`PrismRag.Infrastructure/Telemetry`) lists the activity sources, the meters and every instrument with its unit and attributes; the dashboards, the alert rules and the telemetry reference are built on it, and a test checks that the end-to-end path emits each instrument (NFR-OBS-004). Every host's pipeline, before its exporters, tags each span and log record made in a workspace's scope with `prismrag.workspace.id`, masks in spans the secret values the secret store revealed (as the logs are masked, section 4), and hands generative-AI spans to the trace export of section 7.3. The model gateway names the provider and the model to the generative-AI instrumentation where a provider's client does not.
 
 ### 7.2 Content policy
 
 By default no prompt, completion, document text or tool payload is recorded in telemetry; only sizes, counts, ids and timings. A deployment-level switch, plus a per-workspace opt-in, enables content capture for debugging; captured content passes through the redactor.
 
+The switches are `PrismRag:Models:Gateway:CaptureContent` and the workspace's runtime setting `telemetry.capture_model_content`; the gateway's `TelemetryContentPolicy` reads both for each model call, and the redaction stage of the pipeline comes before its telemetry stage, so that what is recorded is what was sent.
+
 ### 7.3 Per-workspace trace export
 
 A workspace may register its own OTLP endpoint and headers (stored as secrets). A filtering processor forwards only that workspace's generative-AI spans to it, which serves teams using an external LLM-observability product.
+
+The routes are `GET`, `PUT`, `DELETE /api/v1/workspaces/{workspaceId}/trace-export` and `POST …/trace-export/test`, for the workspace's owners and admins (`ManageIntegrations`), each change audited. The registration is a row of `workspace_settings` (`telemetry.trace_export`, not a runtime setting of the catalogue) holding the address and the headers' names; the headers are one secret of the workspace. `WorkspaceTraceExportProcessor` forwards a span that carries `gen_ai.operation.name` and the workspace's id to `WorkspaceTraceExportRegistry`, which keeps one batch and one OTLP exporter (HTTP with protobuf) per workspace, made on its first span, under the resource of the host's own spans with the workspace's id added. Every request goes through the guarded HTTP client, so a private address needs the deployment's leave; the deployment's own OTLP headers are never sent. Each host loads every registration at start-up, in an audited system scope, and again on the settings' change notification; a change is in force on the host that made it at once. The batch is apart from the request: an endpoint that is slow or down never delays a model call, and spans beyond its queue are dropped.
+
+### 7.3.1 Dashboards and alert rules
+
+`deploy/observability/` ships six dashboards (requests and hosts, queues, ingestion, retrieval, models, runs) in Grafana's JSON model and a Prometheus rule file with the alerts on queue age, error rate, an open provider circuit, model errors, dead letters, dropped usage records, disk and memory (NFR-OBS-007). Both read the metrics as an OpenTelemetry collector's Prometheus exporter names them; the collector of the Standard profile's `observability` profile offers them for scraping. The host gauges `prismrag.host.memory.*` and `prismrag.host.disk.*` are what the memory and disk alerts compare; each host reports a `service.instance.id`, so that each replica's series stay apart. Grafana itself is not shipped.
 
 ### 7.4 Health
 

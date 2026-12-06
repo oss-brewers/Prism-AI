@@ -12,7 +12,7 @@ public sealed class ProviderHealthEndpointTests
     public void Each_instance__is_listed_with_the_state_of_its_circuit()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero));
-        var tracker = new ProviderHealthTracker(time);
+        using var tracker = new ProviderHealthTracker(time);
         tracker.Report("a", ProviderCircuitState.Open);
         tracker.Report("b", ProviderCircuitState.HalfOpen);
         tracker.Report("c", ProviderCircuitState.Closed);

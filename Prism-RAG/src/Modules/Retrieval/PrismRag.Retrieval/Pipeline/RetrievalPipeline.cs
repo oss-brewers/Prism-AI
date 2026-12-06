@@ -208,27 +208,40 @@ internal sealed class RetrievalPipeline
 }
 
 /// <summary>
-/// The metrics of retrieval (meter <c>PrismRag.Retrieval</c>): the time of each step, the candidates recall found, the
-/// results returned, and the retrievals that returned none.
+/// The metrics of retrieval (meter <c>PrismRag.Retrieval</c>): the time of a retrieval and of each step, the candidates
+/// recall found, the results returned, the retrievals that returned none and the lookups of the query vectors' cache; and
+/// the source of the retrieval spans (WP-9.8).
 /// </summary>
 internal sealed class RetrievalMetrics : IDisposable
 {
-    /// <summary>The meter's name.</summary>
+    /// <summary>The meter's name, and the activity source's.</summary>
     public const string MeterName = "PrismRag.Retrieval";
 
+    /// <summary>The source of the spans of retrievals.</summary>
+    public static readonly System.Diagnostics.ActivitySource Source = new(MeterName);
+
     private readonly Meter _meter = new(MeterName);
+    private readonly Histogram<double> _duration;
     private readonly Histogram<double> _step;
     private readonly Histogram<int> _candidates;
     private readonly Histogram<int> _results;
     private readonly Counter<long> _empty;
+    private readonly Counter<long> _lookups;
 
     public RetrievalMetrics()
     {
+        _duration = _meter.CreateHistogram<double>("prismrag.retrieval.duration", "ms", "How long a retrieval took, from the question to the page of results.");
         _step = _meter.CreateHistogram<double>("prismrag.retrieval.step.duration", "ms", "How long a step of the retrieval pipeline took, without the steps after it.");
         _candidates = _meter.CreateHistogram<int>("prismrag.retrieval.candidates", "{chunk}", "How many candidates recall found.");
         _results = _meter.CreateHistogram<int>("prismrag.retrieval.results", "{chunk}", "How many results a retrieval returned.");
         _empty = _meter.CreateCounter<long>("prismrag.retrieval.empty", "{retrieval}", "Retrievals that returned no result.");
+        _lookups = _meter.CreateCounter<long>("prismrag.retrieval.cache.lookups", "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared or miss.");
     }
+
+    public void Took(double milliseconds) => _duration.Record(milliseconds);
+
+    /// <summary>Counts a lookup of the query vectors' cache: <c>hit</c> in this host, <c>shared</c> in the second level, or <c>miss</c>.</summary>
+    public void Lookup(string outcome) => _lookups.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
 
     public void StepTook(string step, double milliseconds) => _step.Record(milliseconds, new KeyValuePair<string, object?>("step", step));
 
@@ -253,7 +266,7 @@ internal sealed class RetrievalMetrics : IDisposable
 /// one host is not embedded again on another; the second level failing is a miss, never a failed retrieval. Callers
 /// asking for a query that is being embedded wait for that embedding instead of making their own.
 /// </summary>
-internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider clock, IDistributedCache? shared = null)
+internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider clock, IDistributedCache? shared = null, RetrievalMetrics? metrics = null)
 {
     private readonly ConcurrentDictionary<(string Model, string Query), (DateTimeOffset Until, ReadOnlyMemory<float> Vector)> _vectors = new();
     private readonly ConcurrentDictionary<(string Model, string Query), Lazy<Task<ReadOnlyMemory<float>>>> _pending = new();
@@ -270,6 +283,7 @@ internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider 
         var key = (model, query);
         if (_vectors.TryGetValue(key, out var known) && known.Until > clock.GetUtcNow())
         {
+            metrics?.Lookup("hit");
             return known.Vector;
         }
 
@@ -293,6 +307,7 @@ internal sealed class QueryEmbeddingCache(PipelineOptions options, TimeProvider 
     {
         var sharedKey = SharedKey(model, query);
         var vector = await ReadSharedAsync(sharedKey, cancellationToken).ConfigureAwait(false);
+        metrics?.Lookup(vector is null ? "miss" : "shared");
         if (vector is null)
         {
             vector = await embed(cancellationToken).ConfigureAwait(false);

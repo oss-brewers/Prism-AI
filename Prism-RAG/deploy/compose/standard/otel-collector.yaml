@@ -1,5 +1,8 @@
 # The OpenTelemetry collector of the observability profile: the hosts send their traces, metrics and logs here over
 # OTLP, and the collector passes them on to the dashboard. Add an exporter here to send them elsewhere as well.
+#
+# The metrics are also offered for a Prometheus-compatible store to scrape at otel-collector:8889 on the backend
+# network, which the dashboards and alert rules of deploy/observability read (docs/operate/telemetry.md).
 receivers:
   otlp:
     protocols:
@@ -16,6 +19,8 @@ exporters:
     endpoint: dashboard:18889
     tls:
       insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:8889
 
 service:
   pipelines:
@@ -26,7 +31,7 @@ service:
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp/dashboard]
+      exporters: [otlp/dashboard, prometheus]
     logs:
       receivers: [otlp]
       processors: [batch]

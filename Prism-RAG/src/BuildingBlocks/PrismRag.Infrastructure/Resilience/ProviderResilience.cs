@@ -205,11 +205,31 @@ public enum ProviderCircuitState
 /// <param name="Since">When it took that state.</param>
 public sealed record ProviderHealth(string Instance, ProviderCircuitState State, DateTimeOffset Since);
 
-/// <summary>Keeps the state of each provider instance's circuit, as its circuit breaker reports it, for the health check and the system status.</summary>
-/// <param name="timeProvider">Where the times come from.</param>
-public sealed class ProviderHealthTracker(TimeProvider timeProvider)
+/// <summary>
+/// Keeps the state of each provider instance's circuit, as its circuit breaker reports it, for the health check, the
+/// system status and the gauge <c>prismrag.provider.circuit.open</c> (meter <c>PrismRag.Resilience</c>), which the
+/// alert on an open provider circuit reads.
+/// </summary>
+public sealed class ProviderHealthTracker : IDisposable
 {
     private readonly ConcurrentDictionary<string, ProviderHealth> _instances = new(StringComparer.Ordinal);
+    private readonly TimeProvider _timeProvider;
+    private readonly System.Diagnostics.Metrics.Meter _meter = new(Telemetry.TelemetryCatalog.ResilienceMeter);
+
+    /// <summary>Creates the tracker and its gauge.</summary>
+    /// <param name="timeProvider">Where the times come from.</param>
+    public ProviderHealthTracker(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
+        _meter.CreateObservableGauge(
+            "prismrag.provider.circuit.open",
+            () => _instances.Values.Select(health => new System.Diagnostics.Metrics.Measurement<int>(
+                health.State == ProviderCircuitState.Open ? 1 : 0,
+                new KeyValuePair<string, object?>("provider_instance", health.Instance),
+                new KeyValuePair<string, object?>("state", health.State switch { ProviderCircuitState.Open => "open", ProviderCircuitState.HalfOpen => "half-open", _ => "closed" }))),
+            "{circuit}",
+            "1 while the circuit of a model provider instance is open, 0 otherwise.");
+    }
 
     /// <summary>Every instance a breaker has reported, by id.</summary>
     public IReadOnlyList<ProviderHealth> All => [.. _instances.Values.OrderBy(health => health.Instance, StringComparer.Ordinal)];
@@ -218,11 +238,14 @@ public sealed class ProviderHealthTracker(TimeProvider timeProvider)
     public void Report(string instance, ProviderCircuitState state)
     {
         ArgumentException.ThrowIfNullOrEmpty(instance);
-        _instances[instance] = new ProviderHealth(instance, state, timeProvider.GetUtcNow());
+        _instances[instance] = new ProviderHealth(instance, state, _timeProvider.GetUtcNow());
     }
 
     /// <summary>The state of an instance's circuit, closed when nothing was reported.</summary>
     public ProviderCircuitState StateOf(string instance) => _instances.TryGetValue(instance, out var health) ? health.State : ProviderCircuitState.Closed;
+
+    /// <inheritdoc />
+    public void Dispose() => _meter.Dispose();
 }
 
 /// <summary>

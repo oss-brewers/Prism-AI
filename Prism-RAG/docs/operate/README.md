@@ -13,7 +13,7 @@ This section is for the people who install, configure, run, watch and upgrade Pr
 | API host, worker, migrator, CLI and the Aspire application model | Container images and Docker Compose profiles (WP-4.12, R1) |
 | PostgreSQL with the schema version guard and row-level security | A search store (WP-3.3, R1): without it there is no production deployment |
 | Host roles, the job queue with leases and retries, the outbox and inbox; the admin console with the system status, host heartbeats and dead-lettered jobs (WP-9.2) | Usage, quotas and retention (WP-9.3, R3) |
-| Health endpoints, OpenTelemetry with OTLP export, the audit log | Dashboards, alerts, the telemetry content policy (WP-9.8, R3) |
+| Health endpoints, OpenTelemetry with OTLP export, the audit log; the telemetry content policy, per-workspace trace export, dashboards and alert rules (WP-9.8) | Database instrumentation in traces |
 | HTTPS enforcement, secure cookies, rate limits, encrypted secret store | Trusted-proxy handling, the SSRF guard, the sandbox, external sign-in |
 | `prismrag admin bootstrap`, `migrate`, `status`, `config explain` | `prismrag admin settings`, `jobs`, `plugins`, `diagnostics` and the rest (WP-9.4, R3) |
 
@@ -26,12 +26,13 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Configuration](configuration.md) | Sources and precedence, `PrismRag:` keys and environment variables, start-up validation, secrets, runtime settings, and a reference of every key in code | Partly available |
 | [Deployment profiles](deployment-profiles.md) | The processes, host roles, the Minimal, Standard and Scale profiles, sizing, and what runs today | Partly available: the Aspire model only |
 | [Database and migrations](database-and-migrations.md) | PostgreSQL, the migrator, schema versions, upgrades, backup and restore | Partly available |
-| [Monitoring and health](monitoring-and-health.md) | Health endpoints, logs, metrics and traces, the Aspire dashboard, the audit log | Partly available |
+| [Monitoring and health](monitoring-and-health.md) | Health endpoints, logs, metrics and traces, the Aspire dashboard, the audit log | Available |
+| [Telemetry](telemetry.md) | The spans, attributes and metrics, the content policy, per-workspace trace export, the dashboards and alert rules | Available (WP-9.8) |
 | [Security hardening](security-hardening.md) | A production checklist: TLS, secrets and key rings, authentication, rate limits, SSRF, plugins, sandbox | Partly available |
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
 
-A page on telemetry signals, attributes and the content policy (`telemetry.md`) arrives with WP-9.8. The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).
+The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).
 
 ## Where to start
 

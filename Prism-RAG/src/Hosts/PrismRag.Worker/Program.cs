@@ -7,6 +7,7 @@ using PrismRag.Connectors;
 using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Hosting;
+using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Ingestion;
 using PrismRag.Knowledge;
 using PrismRag.Memory;
@@ -23,6 +24,9 @@ if (HealthCheckCommand.IsRequested(args))
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Configuration.AddDeploymentSettings();
+
+// Prism-RAG's span and log processors come before the exporters the service defaults add (WP-9.8).
+builder.Services.AddPrismRagTelemetry(builder.Configuration);
 builder.AddServiceDefaults();
 
 // The services of each role are registered here as the role's work package arrives, each behind the role gate. The

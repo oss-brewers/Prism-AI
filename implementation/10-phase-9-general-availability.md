@@ -286,19 +286,22 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 | Item | Content |
 |---|---|
-| `PrismRag.Infrastructure/Telemetry` | Activity sources and meters catalogue; `TelemetryContentPolicy`; `WorkspaceTraceExportProcessor` forwarding a workspace's generative-AI spans to its own OTLP endpoint (headers stored as secrets) |
-| Endpoints | `/workspaces/{id}/trace-export` (get, set, delete, test) |
-| `deploy/observability/` | Dashboards (requests, queues, ingestion, retrieval, models, runs) and alert rules (queue age, error rate, provider breaker open, dead letters, disk and memory) |
+| `PrismRag.Infrastructure/Telemetry` | Activity sources and meters catalogue (`TelemetryCatalog`); `SpanEnrichmentProcessor` (the workspace on every span, revealed secrets masked) and `LogEnrichmentProcessor` (the workspace on every log record); `WorkspaceTraceExportProcessor` and `WorkspaceTraceExportRegistry` forwarding a workspace's generative-AI spans to its own OTLP endpoint (headers stored as secrets); `HostResourceMetrics`; `AddPrismRagTelemetry`, which the hosts call before their exporters |
+| `PrismRag.Models` | `TelemetryContentPolicy` (WP-2.3) keeps the content policy where content enters spans; `ModelMetadataChatClient`, `ModelMetadataEmbeddingGenerator` name the provider and model to the generative-AI instrumentation |
+| `PrismRag.AI`, `PrismRag.Retrieval`, `PrismRag.Infrastructure/Resilience` | The run metrics and spans (`RunMetrics`, meter and source `PrismRag.Runs`; `runs.trace_parent`, which each segment of a run continues; the Agent Framework's workflow instrumentation on every compiled workflow); the retrieval span, duration and cache lookups; the provider circuit gauge |
+| Endpoints (`PrismRag.Platform`) | `/workspaces/{id}/trace-export` (get, set, delete, test): `TraceExportService`, `TraceExportLoader` |
+| `deploy/observability/` | Dashboards (requests, queues, ingestion, retrieval, models, runs) and alert rules (queue age, error rate, provider breaker open, dead letters, disk and memory); the observability profile's collector offers the metrics for scraping |
 | `docs/operate/telemetry.md` | Signals, attributes, content policy |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `TraceShapeTests` | Integration (in-memory exporter) | one trace per chat turn spanning retrieval and model call · one trace per ingestion run across queue hops · generative-AI attributes present |
-| `MetricsInventoryTests` | Integration | every metric in the catalogue is emitted during the end-to-end suite |
-| `TelemetryContentTests` | Security | no prompt, completion, document text or secret in spans, logs or metrics by default · content captured only with both switches · redaction applied |
-| `WorkspaceTraceExportTests` | Component (fake collector) | only that workspace's model spans forwarded · bad endpoint does not affect requests · headers masked |
+| `TraceShapeTests` (`PrismRag.Api.Tests`) | Integration (in-memory exporter) | one trace per chat turn spanning retrieval and model call · one trace per ingestion run across queue hops · generative-AI attributes present |
+| `MetricsInventoryTests` (`PrismRag.Api.Tests`) | Integration | every metric in the catalogue is emitted during the end-to-end path (an upload ingested, chat turns, retrievals with and without hits, a failed request), but those the catalogue marks conditional |
+| `TelemetryContentTests` (`PrismRag.Api.Tests`) | Security | no prompt, completion, document text or secret in spans, logs or metrics by default · content captured only with both switches · redaction applied |
+| `WorkspaceTraceExportTests` (`PrismRag.Api.Tests`) | Component (fake collector) | only that workspace's model spans forwarded · bad endpoint does not affect requests · headers masked |
+| `ObservabilityAssetsTests` (`PrismRag.Deployment.Tests`), `TelemetryProcessorsTests` (`PrismRag.Infrastructure.Tests`) | Unit | the dashboards and alert rules read only metrics of the catalogue, every instrument is on a dashboard, the plan's alerts are there · the workspace on a span, a revealed secret masked, the traces address of an endpoint, its headers never shown |
 
 **Coverage:** default thresholds · **Verify:** `test-integration`, `test-security`
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace PrismRag.ServiceDefaults;
@@ -64,6 +65,16 @@ public static class ServiceDefaultsExtensions
         });
 
         builder.Services.AddOpenTelemetry()
+
+            // Each replica's series stay apart in a metrics store (the label instance), and each host's alerts name it,
+            // unless the deployment names the instance itself.
+            .ConfigureResource(resource =>
+            {
+                if (builder.Configuration["OTEL_RESOURCE_ATTRIBUTES"]?.Contains("service.instance.id", StringComparison.Ordinal) != true)
+                {
+                    resource.AddAttributes([new KeyValuePair<string, object>("service.instance.id", Environment.MachineName)]);
+                }
+            })
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
