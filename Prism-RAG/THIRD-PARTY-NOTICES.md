@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (293)
+### NuGet packages (301)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -23,16 +23,22 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | AspNetCore.HealthChecks.Uris | 9.0.0 | Apache-2.0 |
 | AWSSDK.BedrockRuntime | 4.0.101.1 | Apache-2.0 |
 | AWSSDK.Core | 4.0.101 | Apache-2.0 |
+| AWSSDK.Core | 4.1.0 | Apache-2.0 |
 | AWSSDK.Core | 4.1.1.1 | Apache-2.0 |
 | AWSSDK.Extensions.Bedrock.MEAI | 4.0.101.8 | Apache-2.0 |
 | AWSSDK.Extensions.Numerics | 4.1.0 | Apache-2.0 |
+| AWSSDK.KeyManagementService | 4.1.0 | Apache-2.0 |
 | AWSSDK.S3 | 4.1.2 | Apache-2.0 |
+| AWSSDK.SecretsManager | 4.1.1 | Apache-2.0 |
 | Azure.Core | 1.53.0 | MIT |
+| Azure.Core | 1.54.0 | MIT |
 | Azure.Core | 1.60.0 | MIT |
 | Azure.Core | 1.62.0 | MIT |
 | Azure.Core.Amqp | 1.3.1 | MIT |
 | Azure.Identity | 1.21.0 | MIT |
 | Azure.Messaging.ServiceBus | 7.21.0 | MIT |
+| Azure.Security.KeyVault.Keys | 4.10.2 | MIT |
+| Azure.Security.KeyVault.Secrets | 4.11.1 | MIT |
 | Azure.Storage.Blobs | 12.30.2 | MIT |
 | Azure.Storage.Common | 12.29.1 | MIT |
 | bblanchon.PDFium.Linux | 152.0.7961 | Apache-2.0 |
@@ -267,6 +273,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | StackExchange.Redis | 3.4.35 | MIT |
 | Std.UriTemplate | 2.0.13 | Apache-2.0 |
 | StreamJsonRpc | 2.25.29 | MIT |
+| System.ClientModel | 1.10.0 | MIT |
 | System.ClientModel | 1.14.0 | MIT |
 | System.ClientModel | 1.15.0 | MIT |
 | System.ClientModel | 1.16.0 | MIT |
@@ -288,6 +295,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | System.IO.Packaging | 10.0.2 | MIT |
 | System.Management | 7.0.2 | MIT |
 | System.Memory.Data | 10.0.10 | MIT |
+| System.Memory.Data | 10.0.3 | MIT |
 | System.Memory.Data | 10.0.9 | MIT |
 | System.Numerics.Tensors | 10.0.13 | MIT |
 | System.Numerics.Tensors | 11.0.0 | MIT |

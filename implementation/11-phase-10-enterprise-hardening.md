@@ -55,10 +55,10 @@
 
 | Plugin | Notes | Tests |
 |---|---|---|
-| `search.elasticsearch`, `search.opensearch` | Native lexical analysis, dense vectors, server-side fusion where available, routing by workspace | `TCK-SEARCH`; nightly end-to-end and evaluation parity |
+| `search.elasticsearch`, `search.opensearch` | Native lexical analysis, dense vectors, server-side fusion where available, routing by workspace. The engines' REST interfaces through the host's HTTP client factory, one query translation linked into both plugins (`src/Plugins/Search/SearchEngineShared`); both legs of a hybrid search in one multi-search, fused by the plugin by the platform's definition | `ElasticsearchSearchIndexConformance`, `OpenSearchSearchIndexConformance` and their masked runs (`TCK-SEARCH`, against containers) · `ElasticsearchStoreTests`, `OpenSearchStoreTests` (one source) · `EngineTranslatorTests`; nightly end-to-end and evaluation parity |
 | `search.azure-ai-search` | Vector and lexical profiles; filterable scope fields | `TCK-SEARCH` |
 | `search.vectordata` | Bridge over `Microsoft.Extensions.VectorData` connectors with reduced capabilities and platform fallbacks | `TCK-SEARCH` against two connectors |
-| `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | Envelope keys and secret storage | `TCK-SECRET` against emulators |
+| `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | Envelope keys and secret storage: a data key per secret wrapped by the vault's key service (Key Vault RSA key, transit engine, KMS key), the encrypted entry in the vault's secret storage (Key Vault secrets, KV version 2, Secrets Manager); one envelope linked into the three plugins (`src/Plugins/Secrets/SecretsShared`) | `AzureKeyVaultSecretStoreConformance`, `VaultSecretStoreConformance`, `AwsSecretStoreConformance` (`TCK-SECRET` against Lowkey Vault, OpenBao and Moto in containers) · `AzureKeyVaultStoreTests`, `VaultStoreTests`, `AwsStoreTests`, `VaultErrorTests` (`PrismRag.Plugins.Secrets.Tests`) |
 | Relational tier 2: SQL Server, MySQL | Separate migration assemblies; `IRelationalDialect` implementations; alternative tenancy enforcement where row-level security differs | Migrator, isolation and integration suites per provider |
 
 **Coverage:** ≥ 80 % line per plugin · **Verify:** `test-conformance`, nightly matrix

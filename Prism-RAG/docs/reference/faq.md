@@ -55,7 +55,7 @@ It stays in your deployment: your database, your blob store and your search stor
 
 ### Which search stores are supported?
 
-PostgreSQL (`pgvector` plus full-text search) by default from R1. Qdrant follows in R2 (WP-5.13). Elasticsearch, OpenSearch, Azure AI Search and a generic bridge to `Microsoft.Extensions.VectorData` connectors are planned for later releases. All must pass the same conformance kit, so switching stores does not change behaviour. See [Port reference](../extending/port-reference.md).
+PostgreSQL (`pgvector` plus full-text search) by default from R1. Qdrant follows in R2 (WP-5.13), and Elasticsearch and OpenSearch in R5 (WP-10.3). Azure AI Search and a generic bridge to `Microsoft.Extensions.VectorData` connectors are planned. All must pass the same conformance kit, so switching stores does not change behaviour. See [Port reference](../extending/port-reference.md).
 
 ### How big can it get?
 

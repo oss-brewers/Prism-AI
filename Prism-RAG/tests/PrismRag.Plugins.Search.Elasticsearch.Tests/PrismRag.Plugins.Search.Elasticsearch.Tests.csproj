@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Elasticsearch search plugin against Elasticsearch in a container (a test-only image, not redistributed): the
+    search kit and its masked run, the store's own cases, and the shared engine source's translators and codecs.
+  -->
+
+  <PropertyGroup>
+    <!-- Three tiers: the kit (Conformance), the store against the container (Integration) and the translators (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

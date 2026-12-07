@@ -85,7 +85,8 @@ Every request takes an `IndexScope` (workspace plus datasets) as a constructor a
 | `testing.memory` → `InMemorySearchIndexProvider` (with a capability mask) | `memory` | Available, tests and development only |
 | `search.postgres` (pgvector plus full text; the default) | `postgres` | Available — WP-3.3 (R1) |
 | `search.qdrant` | | Designed — WP-5.13 (R2) |
-| `search.elasticsearch`, `search.opensearch`, `search.azure-ai-search`, `search.vectordata` | | Designed — WP-10.3 (R5) |
+| `search.elasticsearch`, `search.opensearch` (one index per collection routed by workspace; the engine's own language analysers and BM25; `dense_vector` or Lucene `knn_vector`; both legs of a hybrid search in one multi-search, fused by the plugin; every capability but `Sparse`, `Regex` and `MultiVector`) | `elasticsearch`, `opensearch` | **Available now** (WP-10.3). Options in the [configuration reference](../operate/configuration.md) |
+| `search.azure-ai-search`, `search.vectordata` | | Designed — WP-10.3 (open; see its record) |
 
 ### BlobStore — `IBlobStore`
 
@@ -186,7 +187,7 @@ Payload types implement `IIntegrationEventPayload` with a `static abstract strin
 |---|---|---|
 | `secrets.dataprotection` (Data Protection, key ring in the platform database) | `dataprotection` | **Available now** (WP-1.6, complete, in review) |
 | `testing.memory` → `InMemorySecretStore` | `memory` | Tests and development only |
-| `secrets.azure-key-vault`, `secrets.vault`, `secrets.aws` | | Designed — WP-10.3 (R5) |
+| `secrets.vault` (Vault or OpenBao: transit engine and KV version 2), `secrets.azure-key-vault` (a Key Vault RSA key and Key Vault secrets), `secrets.aws` (a KMS key and Secrets Manager) | `vault`, `azure-key-vault`, `aws` | **Available now** (WP-10.3): envelope encryption, a data key per secret wrapped by the vault's key; `RotateKeysAsync` makes a new key version current and wraps every data key again. Options in the [configuration reference](../operate/configuration.md) |
 
 `secrets.dataprotection` options (`DataProtectionSecretsOptions`): `ConnectionString` (required), `KeyEncryption` (`None` default, `Key`, `Certificate`), `Key` (32 bytes, base64), `CertificatePath`, `CertificatePassword`, `KeyLifetime` (90 days). In the `Production` environment the plugin refuses to register with `KeyEncryption` unset or `None`.
 

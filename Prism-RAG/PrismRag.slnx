@@ -95,7 +95,10 @@
     <Project Path="src/Plugins/Models/PrismRag.Plugins.Models.RerankHttp/PrismRag.Plugins.Models.RerankHttp.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Secrets/">
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.Aws/PrismRag.Plugins.Secrets.Aws.csproj" />
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.AzureKeyVault/PrismRag.Plugins.Secrets.AzureKeyVault.csproj" />
     <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <Project Path="src/Plugins/Secrets/PrismRag.Plugins.Secrets.Vault/PrismRag.Plugins.Secrets.Vault.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Analysis/">
     <Project Path="src/Plugins/Analysis/PrismRag.Plugins.Analysis.Cjk/PrismRag.Plugins.Analysis.Cjk.csproj" />
@@ -149,6 +152,8 @@
   </Folder>
   <Folder Name="/src/Plugins/Search/">
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Storage/">
@@ -219,6 +224,8 @@
     <Project Path="tests/PrismRag.Plugins.Storage.Tests/PrismRag.Plugins.Storage.Tests.csproj" />
     <Project Path="tests/PrismRag.SandboxExecutor.Tests/PrismRag.SandboxExecutor.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Postgres.Tests/PrismRag.Plugins.Search.Postgres.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.Elasticsearch.Tests/PrismRag.Plugins.Search.Elasticsearch.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.OpenSearch.Tests/PrismRag.Plugins.Search.OpenSearch.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Qdrant.Tests/PrismRag.Plugins.Search.Qdrant.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
@@ -238,6 +245,7 @@
     <Project Path="tests/PrismRag.Plugins.Compilation.Tests/PrismRag.Plugins.Compilation.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Enrichment.Tests/PrismRag.Plugins.Enrichment.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Secrets.DataProtection.Tests/PrismRag.Plugins.Secrets.DataProtection.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Secrets.Tests/PrismRag.Plugins.Secrets.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Storage.FileSystem.Tests/PrismRag.Plugins.Storage.FileSystem.Tests.csproj" />
     <Project Path="tests/PrismRag.Security.Tests/PrismRag.Security.Tests.csproj" />
     <Project Path="tests/PrismRag.SharedKernel.Tests/PrismRag.SharedKernel.Tests.csproj" />

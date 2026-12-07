@@ -54,6 +54,10 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.RabbitMq/PrismRag.Plugins.Queue.RabbitMq.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Messaging/PrismRag.Plugins.Queue.AzureServiceBus/PrismRag.Plugins.Queue.AzureServiceBus.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <!-- The secret stores on vaults (WP-10.3): each serves the port once the deployment selects it. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Vault/PrismRag.Plugins.Secrets.Vault.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.AzureKeyVault/PrismRag.Plugins.Secrets.AzureKeyVault.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Secrets/PrismRag.Plugins.Secrets.Aws/PrismRag.Plugins.Secrets.Aws.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAI/PrismRag.Plugins.Models.OpenAI.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Ollama/PrismRag.Plugins.Models.Ollama.csproj" />
@@ -66,6 +70,9 @@
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Models/PrismRag.Plugins.Models.Bedrock/PrismRag.Plugins.Models.Bedrock.csproj" />
     <!-- The search store on Qdrant (WP-5.13): it reads nothing until it is enabled and selected, or named as the target of a migration. -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <!-- The search stores on Elasticsearch and OpenSearch (WP-10.3): each reads nothing until it is enabled and selected, or named as the target of a migration. -->
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
     <!-- The flow and data nodes of agent canvases (WP-6.5). -->
     <PrismRagPlugin Include="$(SolutionRoot)src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
     <!-- The tools and the HTTP request node (WP-6.8); the web search providers read nothing until they are configured. -->

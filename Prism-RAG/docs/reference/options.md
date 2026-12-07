@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-552 keys.
+635 keys.
 
 ## Environment variables
 
@@ -478,6 +478,44 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:scanning.clamd:Port` | a whole number | `3310` | The daemon's TCP port. |
 | `PrismRag:Plugins:Catalogue:scanning.clamd:UnixSocket` | text | none | The path of the daemon's Unix socket, when it is reached by one instead of TCP. |
 
+## `PrismRag:Plugins:Catalogue:search.elasticsearch`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Endpoint` | a URI, required | `http://localhost:9200/` | The address of Elasticsearch's REST interface, port 9200 unless it was changed. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:HnswEfConstruction` | a whole number, 2 to 3200 | `100` | The candidates considered while the vector graph is built. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:HnswM` | a whole number, 2 to 512 | `16` | The HNSW links of each node of a new index's vector graph. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:IndexPrefix` | text, required | `prismrag_` | What every index name starts with, before the collection's name, so that one cluster can serve several deployments. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Languages:*` | a list of text, at least 1 | `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ja`, `zh`, `ko` | The languages whose text is analysed apart, as ISO 639 codes, each with Elasticsearch's built-in analyser for it (Chinese, Japanese and Korean with the CJK analyser). A record in one of them is analysed in it; any other record by the standard analyser. A query is analysed in each, and matches each record in the record's own. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:NumCandidates` | a whole number, 1 to 10000 | `200` | The candidates the vector index considers on each shard, at least the neighbours a search asks for. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Password` | text | none | The password of basic authentication. `PasswordFile` is preferred, so that it is not in the environment. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:PasswordFile` | text | none | A file that holds the password, such as a mounted secret. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:RefreshOnWrite` | `true` or `false` | `true` | Whether a write waits until what it wrote can be searched. On by default: the platform reads its writes. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Replicas` | a whole number, 0 to 16 | `1` | The replicas of each shard of a new index. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Shards` | a whole number, 1 to 1024 | `1` | The primary shards of a new index. A workspace's records lie in one of them, chosen by its id. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take; a bulk write or a deletion by filter of many records takes longest. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:Username` | text | none | The user of basic authentication, if the cluster asks for one. |
+| `PrismRag:Plugins:Catalogue:search.elasticsearch:WriteBatch` | a whole number, 1 to 10000 | `500` | How many records one bulk request writes. |
+
+## `PrismRag:Plugins:Catalogue:search.opensearch`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:search.opensearch:Endpoint` | a URI, required | `http://localhost:9200/` | The address of OpenSearch's REST interface, port 9200 unless it was changed. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:HnswEfConstruction` | a whole number, 2 to 3200 | `100` | The candidates considered while the vector graph is built. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:HnswM` | a whole number, 2 to 512 | `16` | The HNSW links of each node of a new index's vector graph. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:IndexPrefix` | text, required | `prismrag_` | What every index name starts with, before the collection's name, so that one cluster can serve several deployments. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Languages:*` | a list of text, at least 1 | `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ja`, `zh`, `ko` | The languages whose text is analysed apart, as ISO 639 codes, each with OpenSearch's built-in analyser for it (Chinese, Japanese and Korean with the CJK analyser). A record in one of them is analysed in it; any other record by the standard analyser. A query is analysed in each, and matches each record in the record's own. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:NumCandidates` | a whole number, 1 to 10000 | `200` | The candidates the vector index considers on each shard, at least the neighbours a search asks for. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Password` | text | none | The password of basic authentication. `PasswordFile` is preferred, so that it is not in the environment. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:PasswordFile` | text | none | A file that holds the password, such as a mounted secret. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:RefreshOnWrite` | `true` or `false` | `true` | Whether a write waits until what it wrote can be searched. On by default: the platform reads its writes. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Replicas` | a whole number, 0 to 16 | `1` | The replicas of each shard of a new index. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Shards` | a whole number, 1 to 1024 | `1` | The primary shards of a new index. A workspace's records lie in one of them, chosen by its id. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take; a bulk write or a deletion by filter of many records takes longest. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:Username` | text | none | The user of basic authentication, if the cluster asks for one. |
+| `PrismRag:Plugins:Catalogue:search.opensearch:WriteBatch` | a whole number, 1 to 10000 | `500` | How many records one bulk request writes. |
+
 ## `PrismRag:Plugins:Catalogue:search.postgres`
 
 | Key | Values | Default | Description |
@@ -504,6 +542,30 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:search.qdrant:PayloadM` | a whole number, 1 to 100 | `16` | The HNSW links of each node of the graph each workspace has in a new collection. |
 | `PrismRag:Plugins:Catalogue:search.qdrant:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a call to Qdrant may take. |
 
+## `PrismRag:Plugins:Catalogue:secrets.aws`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:secrets.aws:AccessKeyId` | text | none | The access key id. Empty to use the credentials of the environment. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:ForceDeleteWithoutRecovery` | `true` or `false` | `false` | Whether a deleted secret is removed at once. Off by default: Secrets Manager keeps it for its recovery window (`RecoveryWindowDays`), during which it cannot be read. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:KeyId` | text, required | empty | The KMS key that makes and wraps the data keys: its id, ARN or alias (`alias/…`). |
+| `PrismRag:Plugins:Catalogue:secrets.aws:RecoveryWindowDays` | a whole number, 7 to 30 | `7` | How many days a deleted secret can be restored, when it is not removed at once. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:Region` | text, required | `us-east-1` | The region of the key and the secrets. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:SecretAccessKey` | text | none | The secret access key. `SecretAccessKeyFile` is preferred, so that the key is not in the environment. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:SecretAccessKeyFile` | text | none | A file that holds the secret access key, such as a mounted secret. |
+| `PrismRag:Plugins:Catalogue:secrets.aws:ServiceUrl` | a URI | none | The address of a compatible endpoint for both services, such as a local emulator; empty for AWS itself. |
+
+## `PrismRag:Plugins:Catalogue:secrets.azure-key-vault`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:ApiVersion` | text | none | The version of Key Vault's interface to call, such as `7.6`, for a vault that does not yet serve the newest one (a sovereign cloud, Azure Stack Hub); empty for the newest the client knows. |
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:KeyName` | text, required | `prismrag-secrets` | The RSA key that wraps the data keys. The plugin creates it when it is missing, if it may. |
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:KeySize` | a whole number, 2048 to 4096 | `3072` | The size of a new version of the key, in bits. |
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:ManagedIdentityClientId` | text | none | The client id of a user-assigned managed identity; empty for the host's default identity. |
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:PurgeOnDelete` | `true` or `false` | `false` | Whether a deleted secret is also purged, so that nothing of it is kept for the vault's retention period. Needs the purge permission. |
+| `PrismRag:Plugins:Catalogue:secrets.azure-key-vault:VaultUri` | a URI, required | none | The address of the vault, such as `https://my-vault.vault.azure.net/`. |
+
 ## `PrismRag:Plugins:Catalogue:secrets.dataprotection`
 
 | Key | Values | Default | Description |
@@ -514,6 +576,20 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:secrets.dataprotection:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from the environment, never stored in the database. |
 | `PrismRag:Plugins:Catalogue:secrets.dataprotection:KeyEncryption` | one of `None`, `Key`, `Certificate` | `None` | What protects the key ring. Production refuses `None`. |
 | `PrismRag:Plugins:Catalogue:secrets.dataprotection:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used for new secrets before a new one takes over. Old keys stay to read old secrets. |
+
+## `PrismRag:Plugins:Catalogue:secrets.vault`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:secrets.vault:Address` | a URI, required | `http://localhost:8200/` | The address of Vault, such as `https://vault.internal:8200`. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:KvMount` | text, required | `secret` | Where the KV version 2 engine that keeps the entries is mounted. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:KvPath` | text, required | `prismrag` | The folder of the KV engine the entries are kept in. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:Namespace` | text | none | The Vault namespace, for Vault Enterprise or OpenBao namespaces; empty for none. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a call to Vault may take. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:Token` | text | none | The token the plugin calls Vault with. `TokenFile` is preferred: an agent keeps a file's token renewed. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:TokenFile` | text | none | A file that holds the token, read before every call, such as the sink of a Vault agent. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:TransitKey` | text, required | `prismrag-secrets` | The transit key that wraps the data keys. The plugin creates it when it is missing, if its policy allows. |
+| `PrismRag:Plugins:Catalogue:secrets.vault:TransitMount` | text, required | `transit` | Where the transit engine is mounted. |
 
 ## `PrismRag:Plugins:Catalogue:storage.azure-blob`
 
@@ -700,30 +776,62 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:SearchIndex:Options:ApiKey` | text | none | The API key Qdrant asks for, if it asks for one. A secret: keep it in the secret store or the environment. |
 | `PrismRag:Plugins:SearchIndex:Options:ApplicationRole` | text | `prismrag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
 | `PrismRag:Plugins:SearchIndex:Options:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to read and write rows, as the application role can. |
-| `PrismRag:Plugins:SearchIndex:Options:Endpoint` | a URI, required | `http://localhost:6334/` | The address of Qdrant's gRPC port, 6334 unless it was changed. |
+| `PrismRag:Plugins:SearchIndex:Options:Endpoint` | a URI, required | `http://localhost:9200/` | The address of Elasticsearch's REST interface, port 9200 unless it was changed. |
 | `PrismRag:Plugins:SearchIndex:Options:HnswEf` | a whole number, 1 to 1000 | `128` | The candidates a dense search considers. Raised to the K asked for when that is larger. |
 | `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruct` | a whole number, 4 to 1000 | `100` | The HNSW parameter `ef_construct` of a new collection: the candidates considered while building. |
-| `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruction` | a whole number, 4 to 1000 | `64` | The HNSW parameter `ef_construction` of a new collection: the candidates considered while building. |
+| `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruction` | a whole number, 2 to 3200 | `100` | The candidates considered while the vector graph is built. |
 | `PrismRag:Plugins:SearchIndex:Options:HnswEfSearch` | a whole number, 1 to 1000 | `100` | The HNSW parameter `ef_search`: the candidates a dense search considers. Raised to the K asked for when that is larger. |
-| `PrismRag:Plugins:SearchIndex:Options:HnswM` | a whole number, 2 to 100 | `16` | The HNSW parameter `m` of a new collection: the links of each node. |
-| `PrismRag:Plugins:SearchIndex:Options:Languages:*` | a list of text, at least 1 | `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ja`, `zh`, `ko` | The languages whose stems the lexical leg keeps apart, as ISO 639 codes. A record in one of them is analysed in it; any other record is analysed without stemming. A query is analysed once in each, and matches each record in the record's own, as the PostgreSQL store does. |
+| `PrismRag:Plugins:SearchIndex:Options:HnswM` | a whole number, 2 to 512 | `16` | The HNSW links of each node of a new index's vector graph. |
+| `PrismRag:Plugins:SearchIndex:Options:IndexPrefix` | text, required | `prismrag_` | What every index name starts with, before the collection's name, so that one cluster can serve several deployments. |
+| `PrismRag:Plugins:SearchIndex:Options:Languages:*` | a list of text, at least 1 | `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ja`, `zh`, `ko` | The languages whose text is analysed apart, as ISO 639 codes, each with Elasticsearch's built-in analyser for it (Chinese, Japanese and Korean with the CJK analyser). A record in one of them is analysed in it; any other record by the standard analyser. A query is analysed in each, and matches each record in the record's own. |
 | `PrismRag:Plugins:SearchIndex:Options:MaximumOrderedScan` | a whole number, 1 to 10000000 | `200000` | The most records a scan in a given order reads. Qdrant orders by one numeric field only, so the plugin reads the records of the scan and orders them itself: a scan of a document's chunks, not of a whole store. |
+| `PrismRag:Plugins:SearchIndex:Options:NumCandidates` | a whole number, 1 to 10000 | `200` | The candidates the vector index considers on each shard, at least the neighbours a search asks for. |
 | `PrismRag:Plugins:SearchIndex:Options:Partitions` | a whole number, 1 to 256 | `8` | The number of hash partitions of a new collection. Existing collections keep theirs. |
+| `PrismRag:Plugins:SearchIndex:Options:Password` | text | none | The password of basic authentication. `PasswordFile` is preferred, so that it is not in the environment. |
+| `PrismRag:Plugins:SearchIndex:Options:PasswordFile` | text | none | A file that holds the password, such as a mounted secret. |
 | `PrismRag:Plugins:SearchIndex:Options:PayloadM` | a whole number, 1 to 100 | `16` | The HNSW links of each node of the graph each workspace has in a new collection. |
+| `PrismRag:Plugins:SearchIndex:Options:RefreshOnWrite` | `true` or `false` | `true` | Whether a write waits until what it wrote can be searched. On by default: the platform reads its writes. |
+| `PrismRag:Plugins:SearchIndex:Options:Replicas` | a whole number, 0 to 16 | `1` | The replicas of each shard of a new index. |
+| `PrismRag:Plugins:SearchIndex:Options:Shards` | a whole number, 1 to 1024 | `1` | The primary shards of a new index. A workspace's records lie in one of them, chosen by its id. |
 | `PrismRag:Plugins:SearchIndex:Options:StatementTimeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a statement may run before the database stops it. |
-| `PrismRag:Plugins:SearchIndex:Options:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a call to Qdrant may take. |
+| `PrismRag:Plugins:SearchIndex:Options:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take; a bulk write or a deletion by filter of many records takes longest. |
+| `PrismRag:Plugins:SearchIndex:Options:Username` | text | none | The user of basic authentication, if the cluster asks for one. |
+| `PrismRag:Plugins:SearchIndex:Options:WriteBatch` | a whole number, 1 to 10000 | `500` | How many records one bulk request writes. |
 | `PrismRag:Plugins:SearchIndex:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `SearchIndex` port, by the provider name of its manifest. |
 
 ## `PrismRag:Plugins:SecretStore`
 
 | Key | Values | Default | Description |
 |---|---|---|---|
+| `PrismRag:Plugins:SecretStore:Options:AccessKeyId` | text | none | The access key id. Empty to use the credentials of the environment. |
+| `PrismRag:Plugins:SecretStore:Options:Address` | a URI, required | `http://localhost:8200/` | The address of Vault, such as `https://vault.internal:8200`. |
+| `PrismRag:Plugins:SecretStore:Options:ApiVersion` | text | none | The version of Key Vault's interface to call, such as `7.6`, for a vault that does not yet serve the newest one (a sovereign cloud, Azure Stack Hub); empty for the newest the client knows. |
 | `PrismRag:Plugins:SecretStore:Options:CertificatePassword` | text | none | The password of the certificate file, if it has one. |
 | `PrismRag:Plugins:SecretStore:Options:CertificatePath` | text | none | The certificate file (PKCS #12) for `Certificate`. |
 | `PrismRag:Plugins:SecretStore:Options:ConnectionString` | text, required | empty | The platform's database, whose migrator created the plugin's tables. The login needs only to read and write rows. |
+| `PrismRag:Plugins:SecretStore:Options:ForceDeleteWithoutRecovery` | `true` or `false` | `false` | Whether a deleted secret is removed at once. Off by default: Secrets Manager keeps it for its recovery window (`RecoveryWindowDays`), during which it cannot be read. |
 | `PrismRag:Plugins:SecretStore:Options:Key` | text | none | The key-encryption key for `Key`: 32 bytes, base64-encoded. Supplied from the environment, never stored in the database. |
 | `PrismRag:Plugins:SecretStore:Options:KeyEncryption` | one of `None`, `Key`, `Certificate` | `None` | What protects the key ring. Production refuses `None`. |
+| `PrismRag:Plugins:SecretStore:Options:KeyId` | text, required | empty | The KMS key that makes and wraps the data keys: its id, ARN or alias (`alias/…`). |
 | `PrismRag:Plugins:SecretStore:Options:KeyLifetime` | a duration, `[d.]hh:mm:ss` | `90.00:00:00` | How long a key of the ring is used for new secrets before a new one takes over. Old keys stay to read old secrets. |
+| `PrismRag:Plugins:SecretStore:Options:KeyName` | text, required | `prismrag-secrets` | The RSA key that wraps the data keys. The plugin creates it when it is missing, if it may. |
+| `PrismRag:Plugins:SecretStore:Options:KeySize` | a whole number, 2048 to 4096 | `3072` | The size of a new version of the key, in bits. |
+| `PrismRag:Plugins:SecretStore:Options:KvMount` | text, required | `secret` | Where the KV version 2 engine that keeps the entries is mounted. |
+| `PrismRag:Plugins:SecretStore:Options:KvPath` | text, required | `prismrag` | The folder of the KV engine the entries are kept in. |
+| `PrismRag:Plugins:SecretStore:Options:ManagedIdentityClientId` | text | none | The client id of a user-assigned managed identity; empty for the host's default identity. |
+| `PrismRag:Plugins:SecretStore:Options:Namespace` | text | none | The Vault namespace, for Vault Enterprise or OpenBao namespaces; empty for none. |
+| `PrismRag:Plugins:SecretStore:Options:PurgeOnDelete` | `true` or `false` | `false` | Whether a deleted secret is also purged, so that nothing of it is kept for the vault's retention period. Needs the purge permission. |
+| `PrismRag:Plugins:SecretStore:Options:RecoveryWindowDays` | a whole number, 7 to 30 | `7` | How many days a deleted secret can be restored, when it is not removed at once. |
+| `PrismRag:Plugins:SecretStore:Options:Region` | text, required | `us-east-1` | The region of the key and the secrets. |
+| `PrismRag:Plugins:SecretStore:Options:SecretAccessKey` | text | none | The secret access key. `SecretAccessKeyFile` is preferred, so that the key is not in the environment. |
+| `PrismRag:Plugins:SecretStore:Options:SecretAccessKeyFile` | text | none | A file that holds the secret access key, such as a mounted secret. |
+| `PrismRag:Plugins:SecretStore:Options:ServiceUrl` | a URI | none | The address of a compatible endpoint for both services, such as a local emulator; empty for AWS itself. |
+| `PrismRag:Plugins:SecretStore:Options:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a call to Vault may take. |
+| `PrismRag:Plugins:SecretStore:Options:Token` | text | none | The token the plugin calls Vault with. `TokenFile` is preferred: an agent keeps a file's token renewed. |
+| `PrismRag:Plugins:SecretStore:Options:TokenFile` | text | none | A file that holds the token, read before every call, such as the sink of a Vault agent. |
+| `PrismRag:Plugins:SecretStore:Options:TransitKey` | text, required | `prismrag-secrets` | The transit key that wraps the data keys. The plugin creates it when it is missing, if its policy allows. |
+| `PrismRag:Plugins:SecretStore:Options:TransitMount` | text, required | `transit` | Where the transit engine is mounted. |
+| `PrismRag:Plugins:SecretStore:Options:VaultUri` | a URI, required | none | The address of the vault, such as `https://my-vault.vault.azure.net/`. |
 | `PrismRag:Plugins:SecretStore:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `SecretStore` port, by the provider name of its manifest. |
 
 ## `PrismRag:Plugins:UsageSink`

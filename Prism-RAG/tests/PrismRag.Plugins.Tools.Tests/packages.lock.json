@@ -1993,9 +1993,14 @@
           "PrismRag.Plugins.Sandbox.Container": "[0.1.0, )",
           "PrismRag.Plugins.Sandbox.Remote": "[0.1.0, )",
           "PrismRag.Plugins.Scanning.Clamd": "[0.1.0, )",
+          "PrismRag.Plugins.Search.Elasticsearch": "[0.1.0, )",
+          "PrismRag.Plugins.Search.OpenSearch": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
+          "PrismRag.Plugins.Secrets.Aws": "[0.1.0, )",
+          "PrismRag.Plugins.Secrets.AzureKeyVault": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
+          "PrismRag.Plugins.Secrets.Vault": "[0.1.0, )",
           "PrismRag.Plugins.Storage.AzureBlob": "[0.1.0, )",
           "PrismRag.Plugins.Storage.FileSystem": "[0.1.0, )",
           "PrismRag.Plugins.Storage.Gcs": "[0.1.0, )",
@@ -2515,6 +2520,20 @@
           "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.search.elasticsearch": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.search.opensearch": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.search.postgres": {
         "type": "Project",
         "dependencies": {
@@ -2529,12 +2548,36 @@
           "Qdrant.Client": "[1.20.0, )"
         }
       },
+      "prismrag.plugins.secrets.aws": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.KeyManagementService": "[4.1.0, )",
+          "AWSSDK.SecretsManager": "[4.1.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.secrets.azurekeyvault": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Identity": "[1.21.0, )",
+          "Azure.Security.KeyVault.Keys": "[4.10.2, )",
+          "Azure.Security.KeyVault.Secrets": "[4.11.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.secrets.dataprotection": {
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.DataProtection": "[10.0.15, )",
           "Microsoft.Extensions.DependencyInjection": "[11.0.0, )",
           "Npgsql": "[10.0.4, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
+      "prismrag.plugins.secrets.vault": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
@@ -2715,6 +2758,15 @@
           "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
       },
+      "AWSSDK.KeyManagementService": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.0, )",
+        "resolved": "4.1.0",
+        "contentHash": "FEZTP4rNaw4rdTjUJOeMH72ONfbob4kzeYxNNqjRmaK+ebYuQQ2Z/+4VAXjpf88mRI5I7g1CRNNiNhzAcL1f2Q==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.0, 5.0.0)"
+        }
+      },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
         "requested": "[4.1.2, )",
@@ -2722,6 +2774,15 @@
         "contentHash": "vGRpeXIxK7uRRHzVIrp2dYDri4wwlerUutG8TG7jHMolb3hX6Zu6VVDZpmwB8AlTIZ9BKLIV+V4Oi4xEsamZsQ==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.SecretsManager": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "6RVPdCJwR93Urw4tOK9xQS8+00KcHMazObzeiAOoTuaoYf/1qF2tJquuuN9wwrs8tshljydQbQQtZYO7IxoShw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.0, 5.0.0)"
         }
       },
       "Azure.Identity": {
@@ -2742,6 +2803,24 @@
           "Azure.Core": "1.62.0",
           "Azure.Core.Amqp": "1.3.1",
           "Microsoft.Azure.Amqp": "2.7.0"
+        }
+      },
+      "Azure.Security.KeyVault.Keys": {
+        "type": "CentralTransitive",
+        "requested": "[4.10.2, )",
+        "resolved": "4.10.2",
+        "contentHash": "Md0YYVe0cGgLbgVW5tdOn3f78Pdp93rJ6DJZGKQbdBbjEysKdTLn8X5uTml/TTxJ1j1e6pY2kRV6iT7Ry+Z8Jg==",
+        "dependencies": {
+          "Azure.Core": "1.54.0"
+        }
+      },
+      "Azure.Security.KeyVault.Secrets": {
+        "type": "CentralTransitive",
+        "requested": "[4.11.1, )",
+        "resolved": "4.11.1",
+        "contentHash": "/yFMJGQYPPvBSrupjJ388qqXZ1h70Yrer1vG+z+jddgovEmIE7IhShU6ZGIi24IPArY8HBH6FFtgVK369TWhmQ==",
+        "dependencies": {
+          "Azure.Core": "1.54.0"
         }
       },
       "Azure.Storage.Blobs": {

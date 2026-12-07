@@ -389,12 +389,12 @@ Versions were verified on NuGet on 2026-11-23. They are pinned centrally (`Direc
 | Concern | Default | Alternatives (plugins) |
 |---|---|---|
 | Relational | PostgreSQL 17 · EF Core 10.0.x · Npgsql provider 10.0.x · Npgsql 10.0.x (the queue plugin) | SQL Server, MySQL (tier 2, separate migration assemblies) |
-| Search | PostgreSQL: `pgvector` ≥ 0.8 + `tsvector` | Qdrant (`Qdrant.Client` 1.20.0) · Elasticsearch (`Elastic.Clients.Elasticsearch` 9.5.3) · OpenSearch (`OpenSearch.Client` 2.3.0) · Azure AI Search · generic `Microsoft.Extensions.VectorData` bridge |
+| Search | PostgreSQL: `pgvector` ≥ 0.8 + `tsvector` | Qdrant (`Qdrant.Client` 1.20.0) · Elasticsearch 9 and OpenSearch 3 (WP-10.3: their REST interfaces through the host's HTTP client factory, one query translation for both; the pinned `Elastic.Clients.Elasticsearch` 9.5.3 and `OpenSearch.Client` 2.3.0 are not used, see the deviations of WP-10.3) · Azure AI Search · generic `Microsoft.Extensions.VectorData` bridge |
 | Blob | Filesystem | S3-compatible (`AWSSDK.S3` 4.1.2) · Azure Blob (`Azure.Storage.Blobs` 12.30.2, with `Azure.Identity` 1.21.0 for a managed identity) · Google Cloud Storage (`Google.Cloud.Storage.V1` 5.1.0) — WP-9.6 |
 | Queue / bus | PostgreSQL | NATS JetStream (`NATS.Net` 3.4.1) · RabbitMQ (`RabbitMQ.Client` 7.3.0, Apache-2.0 or MPL-2.0, taken under Apache-2.0) · Azure Service Bus (`Azure.Messaging.ServiceBus` 7.21.0) — WP-9.6; the jobs' rows stay in PostgreSQL |
 | Cache / leases | In-process + PostgreSQL advisory locks | Redis/Valkey (`StackExchange.Redis` 3.4.35) — WP-9.6 |
 | External databases (the SQL tool, WP-8.10) | PostgreSQL through `Npgsql` 10.0.x · MySQL and MariaDB through `MySqlConnector` 3.0.0 (MIT) | SQL Server: not shipped, because its driver's native network library is under Microsoft's proprietary licence terms |
-| Secrets | ASP.NET Core Data Protection (keys in the database or a mounted volume) | Azure Key Vault · HashiCorp Vault · AWS Secrets Manager |
+| Secrets | ASP.NET Core Data Protection (keys in the database or a mounted volume) | Azure Key Vault (`Azure.Security.KeyVault.Keys` 4.10.2, `Azure.Security.KeyVault.Secrets` 4.11.1, MIT, with `Azure.Identity` 1.21.0) · HashiCorp Vault or OpenBao (its HTTP interface through the host's HTTP client factory) · AWS KMS and Secrets Manager (`AWSSDK.KeyManagementService` 4.1.0, `AWSSDK.SecretsManager` 4.1.1, Apache-2.0) — WP-10.3 |
 
 ### 10.4 Document processing
 

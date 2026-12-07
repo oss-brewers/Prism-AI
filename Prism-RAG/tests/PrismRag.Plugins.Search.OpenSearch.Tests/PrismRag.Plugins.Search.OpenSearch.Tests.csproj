@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The OpenSearch search plugin against OpenSearch in a container (Apache-2.0): the
+    search kit and its masked run, and the store's own cases; the shared engine source's translators are tested with the Elasticsearch plugin.
+  -->
+
+  <PropertyGroup>
+    <!-- Three tiers: the kit (Conformance), the store against the container (Integration) and the translators (Unit). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The store cases both engine plugins share, written once with the Elasticsearch tests. -->
+    <Compile Include="../PrismRag.Plugins.Search.Elasticsearch.Tests/EngineStoreTests.cs" Link="EngineStoreTests.cs" />
+  </ItemGroup>
+
+</Project>

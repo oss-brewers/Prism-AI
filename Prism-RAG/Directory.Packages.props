@@ -128,8 +128,12 @@
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
     <PackageVersion Include="OpenSearch.Client" Version="2.3.0" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.0" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
+    <PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.11.1" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageVersion Include="Google.Cloud.Storage.V1" Version="5.1.0" />
     <PackageVersion Include="NATS.Net" Version="3.4.1" />
