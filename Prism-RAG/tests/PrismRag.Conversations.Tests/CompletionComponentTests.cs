@@ -479,7 +479,8 @@ public sealed class CompletionEndpointTests : IClassFixture<CompletionEndpointHo
         var settings = _fixture.Host.App.Services.GetRequiredService<ISettings>();
         try
         {
-            (await settings.SetAsync(ApiSettings.ManagementPerMinute, 1, null, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+            // Completions are of the inference class since WP-9.10, which has a limit of its own.
+            (await settings.SetAsync(ApiSettings.InferencePerMinute, 1, null, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
             _fixture.Answer("One.");
             _fixture.Answer("Two.");
 
@@ -490,7 +491,7 @@ public sealed class CompletionEndpointTests : IClassFixture<CompletionEndpointHo
         }
         finally
         {
-            await settings.SetAsync(ApiSettings.ManagementPerMinute, 1_000_000, null, TestContext.Current.CancellationToken);
+            await settings.SetAsync(ApiSettings.InferencePerMinute, 1_000_000, null, TestContext.Current.CancellationToken);
         }
     }
 
