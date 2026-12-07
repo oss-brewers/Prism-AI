@@ -188,7 +188,19 @@ public sealed class LexicalQueryTranslatorTests
         var union = translator.UnionQuery();
 
         union.Should().Contain("plainto_tsquery('simple'::regconfig, @p1)").And.Contain("plainto_tsquery('english'::regconfig, @p1)").And.Contain("plainto_tsquery('german'::regconfig, @p1)");
-        union.Split(" || ").Should().HaveCount(TextSearchConfigResolver.Configurations.Count);
+        union.Split("plainto_tsquery(").Should().HaveCount(TextSearchConfigResolver.Configurations.Count + 1);
+    }
+
+    [Fact]
+    public void The_union_query__holds_each_analysed_form_once()
+    {
+        // WP-9.9: ORed as they came, sixteen terms made a query of nearly five hundred branches, most of them the same
+        // lexeme, which every record's match evaluated; the load suite's retrieval spent 370 ms in it over 7,200 chunks.
+        var translator = LexicalQueryTranslator.Translate(new LexicalQuery { Terms = [new WeightedTerm("solar"), new WeightedTerm("grid")] }, _schema, new SqlParameters())!;
+
+        var union = translator.UnionQuery();
+
+        union.Should().StartWith("SELECT coalesce(string_agg(DISTINCT").And.Contain("FROM unnest(ARRAY[").And.Contain("numnode(q) > 0");
     }
 
     [Theory]

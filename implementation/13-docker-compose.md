@@ -241,6 +241,7 @@ services:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     command: ["postgres", "-c", "shared_buffers=${POSTGRES_SHARED_BUFFERS:-1GB}", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-200}"]
     secrets: [postgres_password]
+    shm_size: 1g                # parallel queries' shared memory; Docker's 64 MB ran out under concurrent searches (WP-9.9)
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U prismrag_owner -d prismrag"]

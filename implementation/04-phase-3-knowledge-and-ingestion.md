@@ -468,7 +468,7 @@ The service and the built-in workflow host are built as two things from the star
 | `PrismRag.Knowledge.Tests` | `GenerationTests` | Component | activation, counts and retirement in one save · completion releases only the stage results no generation uses · an abandoned generation is removed and can be built again · the index context · the transition set and its cache · the chunk store reads the active generation in order, by page and by id |
 | `PrismRag.Security.Tests` | isolation suite | Security | the embedding cache is the workspace's |
 
-The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pages/min for a text PDF excluding simulated embedding latency) is run with the benchmark project of WP-9.9, which brings the `bench` target; until then the throughput half of exit criterion 5 stays open (see the deviations log).
+The throughput benchmark of NFR-PERF-010 (`IngestionThroughputBench`, ≥ 60 pages/min for a text PDF excluding simulated embedding latency) is a `Perf` test of `PrismRag.LoadTests`, which the `bench` target of WP-9.9 runs; its figures are in the record of WP-9.9.
 
 **Coverage:** core thresholds · **Verify:** `test-unit`, `test-component`, `test-integration`
 

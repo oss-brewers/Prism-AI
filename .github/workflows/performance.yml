@@ -1,0 +1,170 @@
+# Load, chaos and soak (WP-9.9; design 10 sections 9 and 10). Runs on its weekly schedule or when dispatched, never on a
+# push: the weekly run with the weekly profile (an hour's soak), and before a release a dispatch with the release profile
+# (the 72-hour soak). docs/operate/performance.md says what each job needs.
+#
+# The weekly and release profiles drive the Scale profile deployment the repository variable PRISMRAG_LOAD_TARGET names,
+# from the runner PRISMRAG_PERF_RUNNER names (a self-hosted runner next to the deployment; the 72-hour soak exceeds a
+# hosted runner's six hours). Without a target, the load job runs the smoke profile against the API host it starts
+# itself, so that the schedule still says something on a hosted runner.
+name: performance
+
+on:
+  schedule:
+    - cron: '0 5 * * 6'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Load profile: weekly or release'
+        type: choice
+        options: [weekly, release]
+        default: weekly
+      soak:
+        description: 'Soak duration, such as 01:00:00; the profile''s own (1 h weekly, 72 h release) when empty'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  PRISMRAG_LOAD_TARGET: ${{ vars.PRISMRAG_LOAD_TARGET }}
+  PRISMRAG_LOAD_MODEL_URL: ${{ vars.PRISMRAG_LOAD_MODEL_URL }}
+  PRISMRAG_LOAD_MODEL_PORT: ${{ vars.PRISMRAG_LOAD_MODEL_PORT }}
+  PRISMRAG_LOAD_CONTAINERS: ${{ vars.PRISMRAG_LOAD_CONTAINERS }}
+  PRISMRAG_LOAD_SCALE_COMMAND: ${{ vars.PRISMRAG_LOAD_SCALE_COMMAND }}
+  PRISMRAG_LOAD_ADMIN_EMAIL: ${{ vars.PRISMRAG_LOAD_ADMIN_EMAIL }}
+  PRISMRAG_LOAD_ADMIN_PASSWORD: ${{ secrets.PRISMRAG_LOAD_ADMIN_PASSWORD }}
+  PRISMRAG_LOAD_BOOTSTRAP_CODE: ${{ secrets.PRISMRAG_LOAD_BOOTSTRAP_CODE }}
+  PRISMRAG_BENCH_RUNNER: ${{ vars.PRISMRAG_BENCH_RUNNER }}
+
+jobs:
+  load:
+    name: load scenarios and benchmarks
+    runs-on: ${{ vars.PRISMRAG_PERF_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Profile
+        run: |
+          $loadProfile = if ($env:PRISMRAG_LOAD_TARGET) { '${{ inputs.profile || 'weekly' }}' } else { 'smoke' }
+          if (-not $env:PRISMRAG_LOAD_TARGET) { Write-Host '::warning::PRISMRAG_LOAD_TARGET is not set: the smoke profile runs against the API host the job starts.' }
+          "PRISMRAG_LOAD_PROFILE=$loadProfile" | Add-Content -LiteralPath $env:GITHUB_ENV
+
+      - name: Restore
+        run: dotnet restore PrismRag.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build PrismRag.slnx --configuration Release --no-restore
+
+      - name: Load scenarios
+        run: ./build.ps1 test-load -Configuration Release
+
+      - name: Benchmarks
+        if: always()
+        run: ./build.ps1 bench -Configuration Release
+
+      - name: Summary
+        if: always()
+        run: Get-ChildItem artifacts/perf -Recurse -Filter summary.md | ForEach-Object { Get-Content -Raw $_.FullName } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-reports
+          path: |
+            Prism-RAG/artifacts/perf/
+            Prism-RAG/artifacts/test/perf/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 30
+
+  chaos:
+    name: chaos
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Restore
+        run: dotnet restore PrismRag.slnx --locked-mode
+
+      - name: Images
+        run: ./build.ps1 images -Configuration Release
+
+      - name: Chaos
+        run: ./build.ps1 test-chaos -Configuration Release
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-reports
+          path: Prism-RAG/artifacts/test/chaos/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 30
+
+  soak:
+    name: soak
+    runs-on: ${{ vars.PRISMRAG_PERF_RUNNER || 'ubuntu-latest' }}
+    # The release soak runs 72 hours, which only a self-hosted runner allows.
+    timeout-minutes: 4500
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Prism-RAG
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.400'
+
+      - name: Profile
+        run: |
+          $loadProfile = if ($env:PRISMRAG_LOAD_TARGET) { '${{ inputs.profile || 'weekly' }}' } else { 'smoke' }
+          "PRISMRAG_LOAD_PROFILE=$loadProfile" | Add-Content -LiteralPath $env:GITHUB_ENV
+          if ('${{ inputs.soak }}') { "PRISMRAG_LOAD_SOAK=${{ inputs.soak }}" | Add-Content -LiteralPath $env:GITHUB_ENV }
+
+      - name: Restore
+        run: dotnet restore PrismRag.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build PrismRag.slnx --configuration Release --no-restore
+
+      - name: Soak
+        run: ./build.ps1 test-soak -Configuration Release
+
+      - name: Summary
+        if: always()
+        run: Get-ChildItem artifacts/perf -Recurse -Filter summary.md | ForEach-Object { Get-Content -Raw $_.FullName } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-reports
+          path: Prism-RAG/artifacts/perf/
+          if-no-files-found: ignore
+          retention-days: 30

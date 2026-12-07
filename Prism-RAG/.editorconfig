@@ -276,6 +276,19 @@ dotnet_diagnostic.CA2025.severity = none
 # The SQL a test runs is written by the test itself, to set up or inspect a database; no input reaches it.
 dotnet_diagnostic.CA2100.severity = none
 
+# CA5394: the load harness draws its corpus and its mix of requests from a seeded generator, so that a run is repeatable;
+# nothing secret comes of it.
+[tests/PrismRag.LoadTests/**.cs]
+dotnet_diagnostic.CA5394.severity = none
+
+# CA1031: an operation of a load run may fail in any way; each failure is counted as an error of the run, not thrown.
+[tests/PrismRag.LoadTests/Harness/LoadDriver.cs]
+dotnet_diagnostic.CA1031.severity = none
+
+# CA1819: a corpus document's bytes are handed to the upload as they are.
+[tests/PrismRag.LoadTests/Harness/ReferenceCorpus.cs]
+dotnet_diagnostic.CA1819.severity = none
+
 # RS0030: the tests of the guard drive its primary handler directly, with a client of their own, to see what it refuses before any connection.
 [tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
 dotnet_diagnostic.RS0030.severity = none

@@ -103,8 +103,9 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                 return new ValidationError([new("files", "Send at least one file, as a part of a multipart/form-data body.")], DocumentErrorCodes.NoFiles);
             }
 
-            dataset.RecordUpload([.. created.Select(document => document.Id)], created.Sum(document => document.SizeBytes), autoParse, timeProvider.GetUtcNow());
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            var bytes = created.Sum(document => document.SizeBytes);
+            dataset.RecordUpload([.. created.Select(document => document.Id)], bytes, autoParse, timeProvider.GetUtcNow());
+            await SaveAsync(dataset, created.Count, bytes, cancellationToken).ConfigureAwait(false);
             written.Clear();
             await UploadUsage.RecordAsync(usage, created, workspace.User, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
             return created.Select(Documents.ToDto).ToList();
@@ -127,6 +128,39 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
             }
         }
     }
+
+    /// <summary>
+    /// Saves the upload. Ingestion counts each document's chunks in the dataset's row while uploads count their documents
+    /// in it, so the row may have changed since the upload read it (WP-9.9, the load suite): the upload's counts are then
+    /// added to what the row holds now and the save is tried again. Its documents, and the events the outbox took from the
+    /// dataset, stay as they were added. A conflict on any other row is not this one, and is thrown.
+    /// </summary>
+    private async Task SaveAsync(Dataset dataset, int documents, long bytes, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (DbUpdateConcurrencyException conflict) when (attempt < MaximumSaveAttempts && conflict.Entries.All(entry => ReferenceEquals(entry.Entity, dataset)))
+            {
+                var entry = context.Entry(dataset);
+                if (await entry.GetDatabaseValuesAsync(cancellationToken).ConfigureAwait(false) is not { } current)
+                {
+                    throw;
+                }
+
+                var stored = current.GetValue<DatasetStats>(nameof(Dataset.Stats));
+                entry.OriginalValues.SetValues(current);
+                entry.CurrentValues.SetValues(current);
+                entry.Property(item => item.Stats).CurrentValue = stored with { Documents = stored.Documents + documents, Bytes = stored.Bytes + bytes };
+            }
+        }
+    }
+
+    private const int MaximumSaveAttempts = 5;
 }
 
 /// <summary>The bytes already read for sniffing, then the rest of the stream.</summary>

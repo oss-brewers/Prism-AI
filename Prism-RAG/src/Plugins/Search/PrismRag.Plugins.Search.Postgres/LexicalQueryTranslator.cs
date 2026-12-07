@@ -103,13 +103,17 @@ internal sealed class LexicalQueryTranslator
 
     /// <summary>
     /// The query analysed with every configuration, ORed: a record that matches no lexeme of it matches nothing, and
-    /// the text indexes find the ones that do.
+    /// the text indexes find the ones that do. Each analysed form is in it once, a subquery that the CTE <c>lexq</c>
+    /// evaluates once: most configurations analyse a word alike, and ORed as they came, sixteen terms made a query of
+    /// nearly five hundred branches that every record's match evaluated (WP-9.9). A form that analysed to nothing, a
+    /// stop word, is left out.
     /// </summary>
     public string UnionQuery()
     {
         var placeholders = _terms.Select(term => term.Placeholder).Concat(_phrases.SelectMany(phrase => phrase.Placeholders)).Distinct(StringComparer.Ordinal).ToList();
-        return string.Join(" || ", TextSearchConfigResolver.Configurations.SelectMany(configuration =>
+        var analysed = string.Join(", ", TextSearchConfigResolver.Configurations.SelectMany(configuration =>
             placeholders.Select(placeholder => $"plainto_tsquery('{configuration}'::regconfig, {placeholder})")));
+        return $"SELECT coalesce(string_agg(DISTINCT '(' || q::text || ')', ' | '), '')::tsquery FROM unnest(ARRAY[{analysed}]) AS q WHERE numnode(q) > 0";
     }
 
     /// <summary>

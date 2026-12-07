@@ -126,7 +126,7 @@ public class ComposeFixture : IAsyncLifetime
     {
         GC.SuppressFinalize(this);
         Administrator?.Dispose();
-        await ComposeAsync("down", "-v", "--remove-orphans");
+        await ComposeAsync("--profile", "*", "down", "-v", "--remove-orphans");
         if (_endpoint is not null)
         {
             await _endpoint.DisposeAsync();

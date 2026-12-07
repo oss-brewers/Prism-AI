@@ -134,6 +134,9 @@ services:
         'max_connections=${POSTGRES_MAX_CONNECTIONS:-200}',
       ]
     secrets: [postgres_password]
+    # Parallel queries share memory through /dev/shm, which Docker sizes at 64 MB: concurrent searches ran out of it
+    # (the load suite of WP-9.9).
+    shm_size: 1g
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

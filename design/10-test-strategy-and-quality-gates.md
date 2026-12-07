@@ -24,6 +24,7 @@ Quality is specified as automated checks that fail the build. This document defi
 | **Browser** | `Category=UI` | Nightly; pull requests touching the web client | End-to-end host + Playwright | Journeys through the UI, accessibility audit, visual snapshots |
 | **Evaluation** | `Category=Eval` | Nightly; pull requests touching retrieval, chunking, parsing or prompts | Fixture corpus, replayed model sessions, deterministic or recorded embeddings | Retrieval and answer quality metrics against thresholds |
 | **Performance** | `Category=Perf` | Nightly (benchmarks); weekly and pre-release (load) | Dedicated runner; reference corpus | NFR-PERF and NFR-SCALE targets, regression detection |
+| **Soak** | `Category=Soak` | Weekly (1 h) and pre-release (72 h) | The Scale profile on the dedicated runner | No upward memory or handle trend; error rate within budget |
 | **Security** | `Category=Security` | Every pull request (static and negative tests); pre-release (dynamic) | — | Isolation suite, authorization matrix, SSRF, XSS, sandbox escape, prompt-injection fixtures, scans |
 | **Chaos** | `Category=Chaos` | Weekly and pre-release | End-to-end host with fault injection | Host loss, dependency loss, poison work |
 | **Release** | `Category=Release` | The release pipeline, on a version tag (`test-release`) | The Compose deployment of the release's images, with the previous release's images for the upgrade | Upgrade from the previous release with data, a suspended run and ingestion in flight; the restore drill (WP-9.12) |
@@ -51,7 +52,7 @@ The web client's unit and component tests run under Vitest. They belong to the U
 | Coverage | `Microsoft.Testing.Extensions.CodeCoverage` for .NET and Vitest's V8 coverage for the web workspace, both emitting Cobertura and merged by ReportGenerator into one report |
 | Mutation | Stryker.NET |
 | Benchmarks | BenchmarkDotNet |
-| Load | A .NET load driver project using the public client (scenarios as code) |
+| Load | `PrismRag.LoadTests`: a load driver over the public API in plain .NET (`HttpClient` from `IHttpClientFactory`, channels, `System.Diagnostics.Metrics`), scenarios as code, an OpenAI-compatible simulated model with fixed latency, and run profiles (`smoke` on one machine, `weekly` and `release` at the reference scale) |
 | Model evaluation | `Microsoft.Extensions.AI.Evaluation` (quality evaluators and reporting) plus Prism-RAG retrieval metrics |
 | Static analysis | .NET analyzers at the latest analysis level, nullable reference types, `TreatWarningsAsErrors`, banned-API analyzer, public-API analyzer. Web workspace: TypeScript in strict mode, ESLint (TypeScript, React hooks, accessibility and import-boundary rules), Prettier, bundle-size budget |
 | Supply chain | `dotnet list package --vulnerable --include-transitive`, image scanner, SBOM generator, secret scanner |
@@ -190,6 +191,8 @@ A run has one of three modes (WP-4.11). *Record* reaches the configured models a
 | Micro-benchmarks | Tokenisation, chunking, fusion, ranking, citation, canvas compilation, event projection | Regression > 15 % against the stored baseline fails the nightly job |
 | Component load | Retrieval and chat overhead with a simulated model; ingestion throughput per parser mode | NFR-PERF targets |
 | System load and soak | Mixed workload on the standard and scale profiles for 1 h (weekly) and 72 h (pre-release) | NFR-PERF, NFR-SCALE, no memory growth trend |
+
+Every load scenario and the soak run in one of three profiles: `smoke` runs them all in minutes on one machine against the API host in the test process, with a few hundred documents, and reports without enforcing the gates one machine cannot show (linear scale across hosts, a thousand streams on one host); `weekly` and `release` drive the Scale profile with the reference corpus. Each scenario writes a report of its gates. The benchmarks' figures are compared with a baseline stored per runner. The reference corpus's words follow Zipf's law over a 20,000-word vocabulary, so that keyword search meets the selectivity of real text.
 | UI performance | Canvas and viewer traces | NFR-PERF-020…022 |
 
 ## 10. CI pipeline
@@ -214,8 +217,8 @@ flowchart LR
 | **Pull request** | Every push to a pull request | All of the above; evaluation and browser tiers when relevant paths change; mutation on changed core files | ≤ 25 min |
 | **Main** | Merge to main | Pull-request stages + publish preview packages and images | ≤ 30 min |
 | **Nightly** | Schedule | Full conformance matrix, full end-to-end, browser, evaluation, benchmarks, mutation (core projects), .NET 11 forward-compatibility build | ≤ 3 h |
-| **Weekly** | Schedule | Load, chaos, dependency refresh report, Live tier | — |
-| **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing) | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). Soak results are attested by the release manager (WP-9.12) | — |
+| **Weekly** | Schedule | Load, chaos and the one-hour soak (`performance.yml`), dependency refresh report (`weekly.yml`), Live tier | — |
+| **Release** | Tag (`.github/workflows/release.yml`; started by hand, a dry run that publishes nothing); the 72-hour soak and the release-profile load run are dispatched (`performance.yml`) before the tag | `ci-pr` and `release-check` once the last nightly run passed; the release tier (upgrade test from the previous release, restore drill); images for both architectures with their SBOM and scan, signed keyless through the workflow's OIDC identity and attested; NuGet packages by trusted publishing; release notes from the changes (`release-notes`); the documentation site (`docs-build`). The soak's and the release-profile load run's results are attested by the release manager (WP-9.9, WP-9.12) | — |
 
 Every stage is a script under `build/` callable locally (`./build.ps1 <target>`), so the pipeline and a developer machine run the same commands.
 

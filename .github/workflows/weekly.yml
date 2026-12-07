@@ -1,5 +1,6 @@
 # The weekly run: a report of packages that have newer versions. It changes nothing; upgrading is a decision.
-# Load tests, chaos tests and the live-model tier join this workflow with the work packages that deliver them.
+# The load, chaos and soak suites run in performance.yml (WP-9.9); the live-model tier joins with the work package
+# that delivers it.
 name: weekly
 
 on:

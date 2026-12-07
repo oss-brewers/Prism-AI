@@ -160,7 +160,7 @@ Outside `Development` nothing is preselected. Each required port needs a plugin 
 
 ## Sizing
 
-The Standard profile gives the worker a memory limit of `8g` by default (`PRISMRAG_WORKER_MEMORY`), each parser process 2 GiB (`PRISMRAG_PARSER_MEMORY_MB`), and PostgreSQL `shared_buffers` of `1GB` with `max_connections` `200`. These are starting figures: the performance targets are measured by WP-9.9 (R3), and per-profile sizing guides arrive with WP-9.7.
+The Standard profile gives the worker a memory limit of `8g` by default (`PRISMRAG_WORKER_MEMORY`), each parser process 2 GiB (`PRISMRAG_PARSER_MEMORY_MB`), and PostgreSQL `shared_buffers` of `1GB` with `max_connections` `200`. These are starting figures: the load and soak suites measure the performance targets ([Performance, load, soak and chaos](performance.md)), and per-profile sizing guides arrive with WP-9.7.
 
 Webhooks, those of agents and those of chat channels, are limited to `ratelimit.webhook_per_minute` requests a minute per webhook path and client address (120 by default), and a request over the limit is answered `429`. A chat platform sends a channel's messages from a few addresses, so a channel that takes bursts of more than about two messages a second needs the setting raised under `/api/v1/admin/settings`; the R4 fan-in scenario of 1,000 conversations runs with it at 2,000.
 

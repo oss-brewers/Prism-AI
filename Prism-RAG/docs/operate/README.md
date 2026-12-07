@@ -31,6 +31,7 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Telemetry](telemetry.md) | The spans, attributes and metrics, the content policy, per-workspace trace export, the dashboards and alert rules | Available (WP-9.8) |
 | [Security hardening](security-hardening.md) | A production checklist: TLS, secrets and key rings, authentication, rate limits, SSRF, plugins, sandbox | Partly available |
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
+| [Performance, load, soak and chaos](performance.md) | The load scenarios, benchmarks, soak and chaos suites: their profiles, gates, variables and pipelines | Available (WP-9.9) |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
 
 The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).

@@ -1,6 +1,6 @@
 # Building and testing
 
-**Level:** Beginner → Advanced · **Status:** Available now — every target listed by `./build.ps1` without a `-` marker runs today; `bench` (WP-9.9) is designed and not runnable yet
+**Level:** Beginner → Advanced · **Status:** Available now — every target listed by `./build.ps1` runs today
 
 ## In short
 
@@ -51,7 +51,10 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 | `test-integration` | `Category=Integration`: cross-module flows on real infrastructure in containers | `-Project` |
 | `test-e2e` | `Category=E2E`: journeys through the public API on the Aspire application model | `-Smoke` runs the subset marked `Smoke=true` |
 | `test-security` | `Category=Security`: the isolation suite and the authorization matrix | `-Project` |
-| `test-chaos` | `Category=Chaos`: replicas of the API host and workers on one database, killed and restarted while runs go on | `-Project` |
+| `test-chaos` | `Category=Chaos`: replicas of the API host and workers on one database, killed and restarted while runs go on (WP-6.17); the Standard Compose profile's hosts and dependencies killed, paused and cut off, and its API replicas replaced under load (WP-9.9, [Performance, load, soak and chaos](../operate/performance.md)) | `-Project` |
+| `test-load` | `Category=Perf`, without coverage: the load scenarios and benchmarks, gated on their NFR targets, at the profile `PRISMRAG_LOAD_PROFILE` names; reports in `artifacts/perf/<profile>` | `-Project`; run with `-Configuration Release` |
+| `test-soak` | `Category=Soak`, without coverage: the soak for the profile's time | run with `-Configuration Release` |
+| `bench` | The `Perf` tests whose class ends in `Bench`, without coverage, then their figures against the runner's baseline (`PRISMRAG_BENCH_RUNNER`): more than 15 % worse fails | `-Update` records the run as the baseline |
 | `test-ui` | Builds the web client, installs Chromium (with its system libraries on Linux), runs `Category=UI` against the API host serving the build | |
 | `test-build` | The Pester tests of the build scripts (`tests/build/*.Tests.ps1`), with Pester 5.7.1 downloaded into `artifacts/tools` | |
 | `arch` | `PrismRag.ArchitectureTests` and `PrismRag.FrameworkProbe` (both also run in `test-unit`) | |
@@ -73,13 +76,7 @@ After changing a package version, run `./build.ps1 restore -Update`: it re-resol
 
 The container tiers (`test-component`, `test-conformance`, `test-integration`, `test-e2e`, `test-security`, `test-chaos`) run every test project at once. Where the container engine cannot start all their containers together, as Docker Desktop on Windows sometimes cannot, setting `PRISMRAG_TEST_MODULES` (for example to `4`) limits how many projects run at a time. The pipeline leaves it unset.
 
-Not runnable yet (marked `-` in the listing):
-
-| Target | Arrives with |
-|---|---|
-| `bench` — benchmarks compared with stored baselines | WP-9.9 (R3) |
-
-Run directly, a missing target fails with `The target '<name>' is not implemented yet. It arrives with WP-x.y.` Inside a composite target (`verify`, `ci-pr`, `ci-nightly`) a missing step is skipped and listed at the end, so the composites grow stricter as the plan is executed. `ci-nightly` therefore skips `bench` today.
+A target the plan lists but that has no script yet is marked `-` in the listing. Run directly, it fails with `The target '<name>' is not implemented yet. It arrives with WP-x.y.` Inside a composite target (`verify`, `ci-pr`, `ci-nightly`) a missing step is skipped and listed at the end, so the composites grow stricter as the plan is executed.
 
 `ci-pr` includes the slow clean npm install. Run it when you want to reproduce the pipeline exactly; `verify` plus the tiers you touched is the usual loop.
 

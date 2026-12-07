@@ -197,6 +197,7 @@
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
     <Project Path="tests/PrismRag.Knowledge.Tests/PrismRag.Knowledge.Tests.csproj" />
+    <Project Path="tests/PrismRag.LoadTests/PrismRag.LoadTests.csproj" />
     <Project Path="tests/PrismRag.Models.Tests/PrismRag.Models.Tests.csproj" />
     <Project Path="tests/PrismRag.ParserHost.Tests/PrismRag.ParserHost.Tests.csproj" />
     <Project Path="tests/PrismRag.Platform.Tests/PrismRag.Platform.Tests.csproj" />

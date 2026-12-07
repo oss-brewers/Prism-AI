@@ -1,6 +1,6 @@
 # Sizing
 
-**Level:** Intermediate · **Status:** Available now — starting points for the profiles of WP-9.7 (release R3); the measured figures of the reference hardware arrive with the load and soak tests of WP-9.9
+**Level:** Intermediate · **Status:** Available now — starting points for the profiles of WP-9.7 (release R3); the load and soak suites of WP-9.9 measure them on the reference hardware ([Performance, load, soak and chaos](../operate/performance.md))
 
 ## In short
 

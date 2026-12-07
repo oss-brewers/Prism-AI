@@ -152,7 +152,7 @@ The web client's folders are `src/app`, `src/api`, `src/components`, `src/featur
 | `tests/build/*.Tests.ps1` | Pester tests of the build scripts | Yes |
 | `PrismRag.IntegrationTests` | Cross-module flows on real infrastructure | Not yet; integration-tier classes live in the per-project test projects meanwhile |
 | `PrismRag.Evaluation` and `.Tests` | Evaluation runner | WP-4.11 |
-| `PrismRag.Benchmarks`, `PrismRag.LoadTests` | Benchmarks and load scenarios | WP-9.9 |
+| `PrismRag.LoadTests` | Load scenarios, benchmarks and the soak, with the reference corpus generator, the load driver and the simulated model ([Performance, load, soak and chaos](../operate/performance.md)) | WP-9.9 |
 | `tests/cassettes/`, `tests/eval/` | Recorded model sessions and evaluation sets | With the work packages that need them |
 
 ## Related

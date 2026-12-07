@@ -63,7 +63,9 @@ $targets = [ordered]@{
     'test-integration' = @{ Does = 'Integration tests on real infrastructure'; From = 'WP-0.2' }
     'test-e2e'         = @{ Does = 'End-to-end journeys through the public API (-Smoke: pull-request subset)'; From = 'WP-0.2' }
     'test-security'    = @{ Does = 'Isolation, authorization and injection suites'; From = 'WP-0.2' }
-    'test-chaos'       = @{ Does = 'Hosts killed and restarted during runs: no run lost, no effect repeated'; From = 'WP-6.17' }
+    'test-chaos'       = @{ Does = 'Hosts and dependencies killed, paused and cut off during work: no work lost or done twice'; From = 'WP-6.17' }
+    'test-load'        = @{ Does = 'Load scenarios and benchmarks gated on the NFR targets (PRISMRAG_LOAD_PROFILE)'; From = 'WP-9.9' }
+    'test-soak'        = @{ Does = 'Mixed workload for the soak time: no memory or handle trend, errors within budget'; From = 'WP-9.9' }
     'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline (-Project layout: the layout page set)'; From = 'WP-4.11' }
     'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }

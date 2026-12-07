@@ -165,7 +165,7 @@ Plugin projects reference `PrismRag.Plugins.Sdk` only (which brings the abstract
 | Web unit and component tests (`*.test.ts`, `*.test.tsx` next to the code in `src/Web/prismrag-web/src` and `src/Clients/prismrag-client-ts/src`) | Unit | Vitest with React Testing Library and Mock Service Worker. In work packages, a suite listed as `XxxTests` under `prismrag-web` (Vitest) is the file `Xxx.test.tsx` |
 | `PrismRag.Testing.ApiHost` | Library | The API host with the in-memory plugin and a migrated database of its own, on a test server or on a port of the machine, for the tests of the clients, the CLI and the browser journeys |
 | `PrismRag.UI.E2E` | UI | Playwright journeys (Playwright for .NET) in Chromium, with an accessibility audit on each page, against the API host on a port serving the production build of the web client |
-| `PrismRag.Benchmarks`, `PrismRag.LoadTests` | Perf | Micro-benchmarks and load scenarios |
+| `PrismRag.LoadTests` | Perf, Soak (and Unit, Component for the harness) | Load scenarios, benchmarks of the load paths and the soak, with the reference corpus generator, the load driver and the simulated model (WP-9.9). Micro-benchmarks stay `Perf` tests of the project they measure (`PdfTextThroughputBench`, `SearchPerformanceTests`) |
 
 ## 4. Build files
 
@@ -356,7 +356,9 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-integration` | … `Category=Integration` |
 | `test-e2e` | … `Category=E2E` (`-Smoke` for the pull-request subset) |
 | `test-security` | … `Category=Security` |
-| `test-chaos` | … `Category=Chaos`: hosts killed and restarted during runs (WP-6.17); part of the nightly pipeline |
+| `test-chaos` | … `Category=Chaos`: hosts killed and restarted during runs (WP-6.17); hosts and dependencies of the Standard profile killed, paused and cut off, and replicas replaced under load (WP-9.9); part of the nightly and weekly pipelines |
+| `test-load` | … `Category=Perf` without coverage, the profile `PRISMRAG_LOAD_PROFILE` names (`smoke`, `weekly`, `release`): load scenarios and benchmarks gated on their NFR targets, reports in `artifacts/perf` (WP-9.9) |
+| `test-soak` | … `Category=Soak` without coverage: the soak for the profile's time (WP-9.9) |
 | `test-ui` | Builds the web client, installs Chromium, runs `Category=UI` (Playwright for .NET against the API host serving the build); part of the nightly pipeline |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
 | `test-release` | … `Category=Release`: the upgrade test and the restore drill on Compose deployments of the images of `PRISMRAG_VERSION`, upgrading from `PRISMRAG_UPGRADE_FROM` (WP-9.12); part of the release pipeline |
@@ -367,7 +369,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `coverage` | Merges all .NET coverage files and the web workspace's Cobertura report with ReportGenerator into one Cobertura file + HTML |
 | `coverage-gate` | Applies `build/coverage-thresholds.json` to the merged report; computes changed-line coverage against the merge base |
 | `mutation` | Runs Stryker.NET on core projects (`-Changed` limits to files changed since the merge base) |
-| `bench` | Runs benchmarks and compares with stored baselines |
+| `bench` | Runs the `Perf` tests whose class ends in `Bench`, without coverage, and compares their figures with the runner's baseline in `tests/perf/baselines` (15 % regression fails; `-Update` records one) (WP-9.9) |
 | `scan` | Vulnerable-package check for NuGet and npm (`npm audit --omit=dev` fails on high or critical), secret scan |
 | `pack` | Builds the NuGet packages of every project that sets `IsPackable` (`SharedKernel`, `Abstractions`, `Abstractions.Agents`, `Plugins.Sdk`, `Testing`, `Conformance`, `Client`, and `Cli` as a .NET tool), the CLI as a self-contained single-file binary for each runtime of `PRISMRAG_CLI_RUNTIMES` (this machine's by default), archived in `artifacts/packages/cli`, and the npm package `@prismrag/client` in `artifacts/packages/npm`; runs in `ci-pr` (WP-0.7, completed by WP-9.4) |
 | `python-client` | Generates the Python client from an OpenAPI 3.0 copy of `openapi/v1.json` with the pinned OpenAPI Generator image (Docker), adds the hand-written stream reader, and builds its wheel into `artifacts/packages/python` (Python 3.9 or later; WP-9.4) |

@@ -124,7 +124,7 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 
 Work goes straight to `master`, so `ci.yml` is the gate after the fact: check it after every push.
 
-**Designed but not yet in the pipeline:** the `pr-web`, `pr-eval` and `pr-mutation` jobs (when their targets exist), the evaluation gate (`test-eval`, WP-4.11), benchmarks with a 15 % regression gate (`bench`, WP-9.9), image scanning, signing and SBOMs (WP-4.12, WP-9.7), and the release stages: soak, upgrade test and restore drill (WP-9.12). The time budgets are 25 minutes for a pull request and 3 hours for the nightly run (design document 10, section 10).
+**Designed but not yet in the pipeline:** the `pr-web`, `pr-eval` and `pr-mutation` jobs (when their targets exist), the evaluation gate (`test-eval`, WP-4.11), image scanning, signing and SBOMs (WP-4.12, WP-9.7), and the release stages: upgrade test and restore drill (WP-9.12). The benchmarks with their 15 % regression gate (`bench`) run in the nightly pipeline, and the load, chaos and soak suites in `performance.yml`, on its weekly schedule and dispatched before a release (WP-9.9, [Performance, load, soak and chaos](../operate/performance.md)). The time budgets are 25 minutes for a pull request and 3 hours for the nightly run (design document 10, section 10).
 
 ## Definition of done
 

@@ -91,15 +91,17 @@ function Invoke-TargetSequence {
     under artifacts/test/<tier>. A tier without any test yet is reported and passes.
 #>
 function Invoke-TestTier {
-    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string]$Tier, [string[]]$ExtraFilter = @())
+    param([Parameter(Mandatory)][hashtable]$Context, [Parameter(Mandatory)][string]$Tier, [string[]]$ExtraFilter = @(), [switch]$NoCoverage)
 
     $folder = $Tier.ToLowerInvariant()
     $results = Join-Path $Context.ArtifactsRoot "test/$folder"
+
+    # A tier that measures time (Perf, Soak) runs without coverage, whose instrumentation would slow what it measures.
+    $coverage = if ($NoCoverage) { @() } else { @('--coverage', '--coverage-output-format', 'cobertura') }
     $arguments = @(
         '--configuration', $Context.Configuration,
         '--filter-trait', "Category=$Tier"
-    ) + $ExtraFilter + @(
-        '--coverage', '--coverage-output-format', 'cobertura',
+    ) + $ExtraFilter + $coverage + @(
         '--results-directory', $results,
         '--report-trx',
         # Exit code 8 means that no test matched the filter. A tier that has no tests yet is not a failure.

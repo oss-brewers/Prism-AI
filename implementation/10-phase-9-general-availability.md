@@ -314,32 +314,37 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 **Requirements:** NFR-PERF, NFR-SCALE, NFR-AVAIL-001…006, 009 · **Size:** L
 
-**Code** — `tests/PrismRag.LoadTests`, `tests/PrismRag.E2E.Tests/Chaos`
+**Code** — `tests/PrismRag.LoadTests`, `tests/PrismRag.E2E.Tests/Chaos`; the build targets `test-load`, `test-soak` and `bench`; the workflow `.github/workflows/performance.yml`
 
 | Item | Content |
 |---|---|
-| Reference corpus generator | 10,000 documents / 2 million chunks; 50-workspace variant |
-| Load scenarios | Retrieval; chat with simulated model; mixed management traffic; ingestion backlog; 1,000 concurrent streams; burst at 10× |
-| Soak | 72-hour mixed workload on the scale profile with memory and handle trend checks |
-| Chaos scenarios | Kill API, worker, parser host; pause database, search store, blob store, broker; network partition; poison job |
-| Performance fixes | As found: query plans, index parameters, batching, pooling, allocation hot spots (each with a benchmark) |
+| Reference corpus generator | `ReferenceCorpus`, `ReferenceCorpusSpec`: 10,000 documents / 2 million chunks of 1,024 dimensions (`Reference`); 50-workspace variant of 40,000 chunks each (`MultiTenant`); `R1` (100,000 chunks) and `PostgresScale` (5 million) by `PRISMRAG_LOAD_CORPUS`. Mixed PDF, DOCX, HTML, Markdown and text, written lazily; words drawn from a 20,000-word vocabulary by Zipf's law, so keyword search meets the selectivity of real text; questions name a document's code and two of its rare words |
+| Load driver | Over the public API: `LoadSession` and `LoadWorkspace` (an API key per tenant, `HttpClient` from `IHttpClientFactory`, round robin over the API replicas), `LoadDriver` (closed loop for latency, open loop on a schedule for bursts, with channels of work), `LoadRecorder` (outcomes by kind, `LatencyHistogram` of fixed size, the meter `PrismRag.LoadTests`), `SimulatedModelEndpoint` (OpenAI-compatible, first token after 800 ms, the arrival of each request and the write of each token recorded on the run's clock) |
+| Deployments | `InProcessDeployment` (the API host in the test process on ports of the machine, as API and worker replicas of one PostgreSQL database in a container of the run's own with a memory limit; the smoke profile's) and `RemoteDeployment` (a deployment `PRISMRAG_LOAD_TARGET` names, scaled by `PRISMRAG_LOAD_SCALE_COMMAND`, probed through `docker stats`) |
+| Profiles and gates | `LoadProfile`: `smoke` (one machine, minutes), `weekly` and `release` (the plan's scale: reference corpus, 1,000 streams, API ×1…8, workers ×1…16, soak 1 h and 72 h). `Gates`: each gate of the test table at its NFR target; the smoke profile reports, without enforcing, the gates one machine cannot show (scale efficiency, 1,000 streams per host). `LoadReport` writes `artifacts/perf/<profile>/<scenario>.json` and `summary.md` |
+| Load scenarios | Retrieval; chat with the simulated model; management traffic; ingestion throughput; horizontal scale with the backlog's drain rate; fairness; burst at 10×; concurrent streams |
+| Soak | `SoakScenario`: mixed workload for the profile's soak time with memory (the settled heap in process, the container's use otherwise) and handle samples; `Trend` fits a least-squares line after the warm-up |
+| Chaos scenarios | `ChaosComposeFixture`: the Standard profile with PostgreSQL, Qdrant, the object store and NATS in containers of their own, two API replicas and two workers, every container labelled `prismrag.test=chaos`; only containers of the run's own Compose project are touched. Kill API, worker, parser host; pause database, search store, blob store, broker; network partition of a worker; worker stopped with its grace; poison job |
+| Performance fixes | As found, each with a benchmark or a test that reproduces it (see the record of WP-9.9) |
 
 **Tests**
 
-| Scenario | Gate |
-|---|---|
-| Retrieval | NFR-PERF-001 |
-| Chat overhead and time to first token | NFR-PERF-002, 003 |
-| Management API | NFR-PERF-005 |
-| Ingestion throughput (text and layout) | NFR-PERF-010, 011 |
-| Horizontal scale (API ×8, workers ×16) | NFR-SCALE-001, 002 |
-| Fairness under saturation | NFR-SCALE-008 |
-| Burst | NFR-SCALE-009 |
-| Chaos | NFR-AVAIL-002, 003, 005, 006, 009 |
-| Rolling upgrade under load | NFR-AVAIL-004 |
-| Soak | No upward memory trend; error rate within budget |
+| Scenario | Class (project, tier) | Gate |
+|---|---|---|
+| Retrieval | `RetrievalLoadScenario`, `RetrievalLatencyBench` (`PrismRag.LoadTests`, Perf) | NFR-PERF-001 |
+| Chat overhead and time to first token | `ChatLoadScenario`, `ChatOverheadBench` (Perf) | NFR-PERF-002, 003, 004 |
+| Management API | `ManagementApiLoadScenario` (Perf) | NFR-PERF-005 |
+| Ingestion throughput (text and layout) | `IngestionThroughputBench` (Perf); layout: `PdfLayoutThroughputBench` of WP-5.3, which `bench` runs with the layout assets | NFR-PERF-010, 011 |
+| Horizontal scale (API ×8, workers ×16) | `HorizontalScaleScenario` (Perf) | NFR-SCALE-001, 002 |
+| Fairness under saturation | `FairnessScenario` (Perf) | NFR-SCALE-008 |
+| Burst | `BurstScenario` (Perf) | NFR-SCALE-009 |
+| Streams | `ConcurrentStreamsScenario` (Perf) | NFR-SCALE-006 |
+| Chaos | `PlatformChaosTests` (`PrismRag.E2E.Tests`, Chaos), with `DurableRunChaosTests` of WP-6.17 | NFR-AVAIL-002, 003, 005, 006, 009 |
+| Rolling upgrade under load | `RollingUpgradeUnderLoadTests` (Chaos): each API replica replaced in turn under load, the same image; the version change is WP-9.12's `UpgradeTests` | NFR-AVAIL-004 |
+| Soak | `SoakScenario` (Soak) | No upward memory or handle trend (≤ 10 % of the median after the warm-up); error rate ≤ 0.1 % |
+| The harness itself | `LatencyHistogramTests`, `ReferenceCorpusTests`, `GateTests`, `TrendTests`, `LoadProfileTests`, `LoadDriverTests` (Unit), `SimulatedModelEndpointTests` (Component) | — |
 
-**Verify:** weekly and release pipelines
+**Verify:** `./build.ps1 test-load`, `bench`, `test-soak` and `test-chaos` with `-Configuration Release`; the smoke profile on a development machine, the weekly and release profiles from `.github/workflows/performance.yml` (weekly schedule; dispatched with the release profile before a release) on the Scale profile. `docs/operate/performance.md` describes the suites, profiles, variables and gates.
 
 ---
 

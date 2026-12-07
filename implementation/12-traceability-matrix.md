@@ -203,24 +203,24 @@ Every requirement in `../product/` is traced to the work package that delivers i
 
 | Requirement | WP | Proving tests or evidence |
 |---|---|---|
-| NFR-PERF-001 | 4.3, 9.9 | `RetrievalLatencyBench`, load scenario *Retrieval* |
-| NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench` (with the `bench` target, WP-9.9), load scenario *Chat* |
-| NFR-PERF-005 | 9.9 | Load scenario *Management API* |
-| NFR-PERF-010 | 3.8, 3.12, 9.9 | `PdfTextThroughputBench`, `IngestionThroughputBench` (run with the benchmark project of WP-9.9) |
-| NFR-PERF-011 | 5.3 | `PdfLayoutThroughputBench` |
+| NFR-PERF-001 | 3.3, 4.3, 9.9 | `RetrievalLatencyBench`, `RetrievalLoadScenario` (`PrismRag.LoadTests`, `test-load`, `bench`), `SearchPerformanceTests` |
+| NFR-PERF-002…004 | 4.8, 9.9 | `ChatOverheadBench`, `ChatLoadScenario` |
+| NFR-PERF-005 | 9.9 | `ManagementApiLoadScenario` |
+| NFR-PERF-010 | 3.8, 3.12, 9.9 | `PdfTextThroughputBench`, `IngestionThroughputBench` (`bench`) |
+| NFR-PERF-011 | 5.3, 9.9 | `PdfLayoutThroughputBench` (`bench`, with the layout assets) |
 | NFR-PERF-012 | 3.2 | `StreamingUploadMemoryTests` |
-| NFR-PERF-013 | 2.3, 9.9 | `RateLimitingChatClientTests`, load scenario *Ingestion backlog* |
+| NFR-PERF-013 | 2.3 | `RateLimitingChatClientTests`; the backlog against a rate-limited provider at system level is open (WP-9.9 deviations) |
 | NFR-PERF-020 | 0.8, 6.15 | Spike report; `CanvasPerformanceTests`; the render-count probe of `FlowCanvasTests` |
 | NFR-PERF-021 | 9.9 | Browser load measurement in the UI performance run |
 | NFR-PERF-022 | 5.12 | `ViewerPerformanceTests` |
-| NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | Load scenarios *Horizontal scale*, *Fairness*, *Burst*, *Streams* |
+| NFR-SCALE-001, 002, 004, 006, 008, 009 | 9.9 | `HorizontalScaleScenario` (001, 002), `RetrievalLoadScenario` with the corpus `postgres-scale` (004), `ConcurrentStreamsScenario` (006), `FairnessScenario` (008), `BurstScenario` (009) |
 | NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario`, `ScaleTenancyScenario` |
 | NFR-SCALE-007 | 6.2 | `SuspendedRunScaleTests` |
-| NFR-AVAIL-001 | 9.9 | 72-hour soak report |
-| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 6.17, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, `DurableRunChaosTests` (the chaos tier, `test-chaos`), chaos scenarios |
-| NFR-AVAIL-004, 007 | 9.12 | `UpgradeTests`, `RestoreDrillTests` |
-| NFR-AVAIL-005 | 0.10 | `GracefulShutdownTests` |
-| NFR-AVAIL-006, 009 | 2.8, 1.4, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, chaos scenarios |
+| NFR-AVAIL-001 | 9.9 | `SoakScenario` at the release profile: the 72-hour soak report |
+| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 6.17, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, `DurableRunChaosTests`, `PlatformChaosTests` (the chaos tier, `test-chaos`) |
+| NFR-AVAIL-004, 007 | 9.9, 9.12 | `UpgradeTests`, `RestoreDrillTests`, `RollingUpgradeUnderLoadTests` (004) |
+| NFR-AVAIL-005 | 0.10, 9.9 | `GracefulShutdownTests`, `PlatformChaosTests` (a worker stopped) |
+| NFR-AVAIL-006, 009 | 2.8, 1.4, 9.2, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, `DeadLetterTests`, `PlatformChaosTests` |
 | NFR-AVAIL-008 | 0.10 | `SkeletonTests` |
 | NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests`, `ScopeEnforcementTests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
