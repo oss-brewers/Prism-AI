@@ -104,7 +104,9 @@ describe('SecuritySectionTests', () => {
     expect(within(dialog).getByText(/It no longer signs you in/)).toBeInTheDocument();
     await userEvent.click(button('Remove'));
     await dialogClosed();
-    expect(removed).toHaveLength(1);
+    await waitFor(() => {
+      expect(removed).toHaveLength(1);
+    });
 
     await userEvent.click(screen.getByRole('button', { name: 'Make new recovery codes' }));
     expect(await screen.findByRole('list', { name: 'Recovery codes' })).toBeInTheDocument();
