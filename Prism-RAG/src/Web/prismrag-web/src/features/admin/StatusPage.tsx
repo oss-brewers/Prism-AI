@@ -46,7 +46,7 @@ export function ProviderHealthPanel() {
           items={health.data ?? []}
           rowKey={(entry) => entry.instance}
           columns={[
-            { key: 'instance', header: t('health.instance'), render: (entry) => entry.instance },
+            { key: 'instance', header: t('health.instance'), render: (entry) => <Raw>{entry.instance}</Raw> },
             {
               key: 'state',
               header: t('health.state'),
@@ -56,12 +56,24 @@ export function ProviderHealthPanel() {
                 </Badge>
               ),
             },
-            { key: 'since', header: t('health.since'), render: (entry) => currentFormat().dateTime(entry.since) },
+            {
+              key: 'since',
+              header: t('health.since'),
+              render: (entry) => <Raw>{currentFormat().dateTime(entry.since)}</Raw>,
+            },
           ]}
         />
       ) : null}
     </section>
   );
+}
+
+/**
+ * A value the system names (a port, plugin, host, role, queue or kind of work), a date already formatted for the reader's
+ * locale, or the server's own diagnostic text: shown as it is, and marked so that it is not translated.
+ */
+function Raw({ children }: { readonly children: string }) {
+  return <span translate="no">{children}</span>;
 }
 
 function stateColor(state: string) {
@@ -113,14 +125,22 @@ export function StatusPage() {
               items={data.dependencies}
               rowKey={(dependency) => dependency.name}
               columns={[
-                { key: 'name', header: t('status.dependency'), render: (dependency) => dependency.name },
-                { key: 'provider', header: t('status.provider'), render: (dependency) => dependency.provider ?? '' },
+                { key: 'name', header: t('status.dependency'), render: (dependency) => <Raw>{dependency.name}</Raw> },
+                {
+                  key: 'provider',
+                  header: t('status.provider'),
+                  render: (dependency) => <Raw>{dependency.provider ?? ''}</Raw>,
+                },
                 {
                   key: 'state',
                   header: t('status.health'),
                   render: (dependency) => <StateBadge state={dependency.state} />,
                 },
-                { key: 'detail', header: t('status.detail'), render: (dependency) => dependency.description ?? '' },
+                {
+                  key: 'detail',
+                  header: t('status.detail'),
+                  render: (dependency) => <Raw>{dependency.description ?? ''}</Raw>,
+                },
                 {
                   key: 'duration',
                   header: t('status.duration'),
@@ -140,23 +160,26 @@ export function StatusPage() {
                 items={data.hosts}
                 rowKey={(host) => host.hostId}
                 columns={[
-                  { key: 'host', header: t('status.host'), render: (host) => host.hostId },
-                  { key: 'kind', header: t('status.kind'), render: (host) => host.kind },
-                  { key: 'roles', header: t('status.roles'), render: (host) => host.roles.join(', ') },
-                  { key: 'version', header: t('status.version'), render: (host) => host.version },
+                  { key: 'host', header: t('status.host'), render: (host) => <Raw>{host.hostId}</Raw> },
+                  { key: 'kind', header: t('status.kind'), render: (host) => <Raw>{host.kind}</Raw> },
+                  { key: 'roles', header: t('status.roles'), render: (host) => <Raw>{host.roles.join(', ')}</Raw> },
+                  { key: 'version', header: t('status.version'), render: (host) => <Raw>{host.version}</Raw> },
                   { key: 'state', header: t('status.health'), render: (host) => <StateBadge state={host.state} /> },
                   {
                     key: 'seen',
                     header: t('status.lastSeen'),
-                    render: (host) => currentFormat().dateTime(host.lastSeenAt),
+                    render: (host) => <Raw>{currentFormat().dateTime(host.lastSeenAt)}</Raw>,
                   },
                   {
                     key: 'queues',
                     header: t('status.servedQueues'),
-                    render: (host) =>
-                      Object.entries(host.queues)
-                        .map(([queue, concurrency]) => `${queue} × ${String(concurrency)}`)
-                        .join(', '),
+                    render: (host) => (
+                      <Raw>
+                        {Object.entries(host.queues)
+                          .map(([queue, concurrency]) => `${queue} × ${String(concurrency)}`)
+                          .join(', ')}
+                      </Raw>
+                    ),
                   },
                 ]}
               />
@@ -173,7 +196,7 @@ export function StatusPage() {
                 items={data.queues}
                 rowKey={(queue) => queue.queue}
                 columns={[
-                  { key: 'queue', header: t('status.queue'), render: (queue) => queue.queue },
+                  { key: 'queue', header: t('status.queue'), render: (queue) => <Raw>{queue.queue}</Raw> },
                   { key: 'ready', header: t('status.ready'), render: (queue) => String(queue.ready) },
                   { key: 'leased', header: t('status.leased'), render: (queue) => String(queue.leased) },
                   { key: 'delayed', header: t('status.delayed'), render: (queue) => String(queue.delayed) },
@@ -182,10 +205,13 @@ export function StatusPage() {
                     key: 'age',
                     header: t('status.age'),
                     render: (queue) =>
-                      queue.error ??
-                      (queue.oldestReadySeconds === null
-                        ? ''
-                        : t('status.seconds', { value: queue.oldestReadySeconds })),
+                      queue.error !== null ? (
+                        <Raw>{queue.error}</Raw>
+                      ) : queue.oldestReadySeconds === null ? (
+                        ''
+                      ) : (
+                        t('status.seconds', { value: queue.oldestReadySeconds })
+                      ),
                   },
                 ]}
               />
@@ -200,7 +226,11 @@ export function StatusPage() {
               items={data.active}
               rowKey={(work) => `${work.kind}/${work.state}`}
               columns={[
-                { key: 'kind', header: t('status.work'), render: (work) => `${work.kind} (${work.state})` },
+                {
+                  key: 'kind',
+                  header: t('status.work'),
+                  render: (work) => <Raw>{`${work.kind} (${work.state})`}</Raw>,
+                },
                 { key: 'count', header: t('status.count'), render: (work) => String(work.count) },
               ]}
             />

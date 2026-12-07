@@ -237,6 +237,11 @@ public sealed class PseudoLocalizationTests(ScreensFixture fixture)
             // tests by the names their plugins give.
             "HH", "main", "Scripted models (testing)", "Unreachable models (testing)",
 
+            // What the keyboard journeys of this collection name, when xunit's random order runs them first, and the title
+            // the server gives a conversation that has none yet (Conversations.Untitled).
+            "Holiday rules", "Holiday helper", "holidays.txt", "Keyboard support agent", "First version", "Hello, how can I help?",
+            "New conversation",
+
             // The profile's language choices, each in its own words (Intl.DisplayNames), not in the interface's language.
             "British English", "American English", "Deutsch (Deutschland)", "Français (France)", "Español (España)", "العربية",
         },
