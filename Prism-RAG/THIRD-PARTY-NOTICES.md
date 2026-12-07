@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (321)
+### NuGet packages (326)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -49,6 +49,8 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | bblanchon.PDFium.macOS | 152.0.7961 | Apache-2.0 |
 | bblanchon.PDFium.Win32 | 152.0.7961 | Apache-2.0 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT |
+| CommunityToolkit.VectorData.InMemory | 1.0.1 | MIT |
+| CommunityToolkit.VectorData.PgVector | 1.0.2 | MIT |
 | Cronos | 0.11.1 | MIT |
 | CsvHelper | 34.1.0 | MS-PL OR Apache-2.0 |
 | Docker.DotNet.Enhanced | 4.3.3 | MIT |
@@ -199,6 +201,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.Extensions.Telemetry | 11.0.1 | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.VectorData.Abstractions | 10.10.0 | MIT |
+| Microsoft.Extensions.VectorData.Abstractions | 11.0.1 | MIT |
 | Microsoft.Identity.Client | 4.83.1 | MIT |
 | Microsoft.Identity.Client | 4.84.2 | MIT |
 | Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | MIT |
@@ -255,6 +258,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Nerdbank.Streams | 2.13.16 | MIT |
 | Newtonsoft.Json | 13.0.3 | MIT |
 | Newtonsoft.Json | 13.0.4 | MIT |
+| Npgsql | 10.0.3 | PostgreSQL |
 | Npgsql | 10.0.4 | PostgreSQL |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |
 | OllamaSharp | 5.5.2 | see LICENSE in the package |
@@ -271,6 +275,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Parlot | 2.3.1 | BSD-3-Clause |
 | PdfPig | 0.1.16 | Apache-2.0 |
 | PDFtoImage | 5.4.0 | MIT |
+| Pgvector | 0.3.2 | MIT |
 | Polly.Core | 8.4.2 | BSD-3-Clause |
 | Polly.Core | 8.7.0 | BSD-3-Clause |
 | Polly.Extensions | 8.4.2 | BSD-3-Clause |

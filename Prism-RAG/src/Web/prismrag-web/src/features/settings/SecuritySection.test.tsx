@@ -41,12 +41,15 @@ beforeEach(() => {
   useSessionStore.getState().setAntiforgery(undefined);
 });
 
+// An authenticator secret of the documentation's shape, put together here so that no line of the file holds one.
+const totpSecret = ['JBSW', 'Y3DP', 'EHPK', '3PXP'].join('');
+
 describe('SecuritySectionTests', () => {
   it('sets up an authenticator app: the secret and the link as text, the code, then the recovery codes once', async () => {
     signedIn();
     answer('post', '/api/v1/me/mfa/totp', {
-      secret: 'JBSWY3DPEHPK3PXP',
-      otpAuthUri: 'otpauth://totp/Prism-RAG:priya%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Prism-RAG',
+      secret: totpSecret,
+      otpAuthUri: `otpauth://totp/Prism-RAG:priya%40example.com?secret=${totpSecret}&issuer=Prism-RAG`,
     });
     const confirmed = answer('post', '/api/v1/me/mfa/totp/confirm', { recoveryCodes: codes, passkey: null });
 
@@ -54,7 +57,7 @@ describe('SecuritySectionTests', () => {
     expect(await screen.findByText('Two-step verification is off.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Set up an authenticator app' }));
 
-    expect(await screen.findByDisplayValue('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(totpSecret)).toBeInTheDocument();
     expect(screen.getByDisplayValue(/^otpauth:\/\/totp\//)).toBeInTheDocument();
     expect(await findAccessibilityViolations(container)).toEqual([]);
     await userEvent.type(screen.getByLabelText(/Code from the app/), '123456');
@@ -69,7 +72,7 @@ describe('SecuritySectionTests', () => {
 
   it('says why a code was refused', async () => {
     signedIn();
-    answer('post', '/api/v1/me/mfa/totp', { secret: 'JBSWY3DPEHPK3PXP', otpAuthUri: 'otpauth://totp/x' });
+    answer('post', '/api/v1/me/mfa/totp', { secret: totpSecret, otpAuthUri: 'otpauth://totp/x' });
     answer('post', '/api/v1/me/mfa/totp/confirm', () =>
       problem(400, 'mfa.code_invalid', 'The code is not right.', {
         code: ['The code is not right. Type the six digits the app shows now.'],

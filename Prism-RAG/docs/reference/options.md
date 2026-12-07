@@ -6,7 +6,7 @@
 
 Every key the API host, the worker, the migrator and the sandbox executor read at start-up, with the values it takes, its default and what it does. A key is set in `appsettings.json`, as an environment variable with `__` for each colon (`PrismRag__Jobs__Queues__ingestion__Concurrency`), or on the command line. A `*` stands for a segment the deployment names: a list's index or a dictionary's key. The settings an administrator changes while the platform runs are not here: see [Configuration](../operate/configuration.md). A plugin's options are given under `PrismRag:Plugins:Catalogue:<plugin id>`, or, for the plugin that provides an infrastructure port, under `PrismRag:Plugins:<port>:Options`. A dash in the default column marks a key whose default is not a value of an options object: the code that reads it decides, as its description says.
 
-636 keys.
+673 keys.
 
 ## Environment variables
 
@@ -484,6 +484,26 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:scanning.clamd:Port` | a whole number | `3310` | The daemon's TCP port. |
 | `PrismRag:Plugins:Catalogue:scanning.clamd:UnixSocket` | text | none | The path of the daemon's Unix socket, when it is reached by one instead of TCP. |
 
+## `PrismRag:Plugins:Catalogue:search.azure-ai-search`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:Analyzer` | text, required | `standard.lucene` | The analyser of text fields that name no language of their own: one of the service's, such as `standard.lucene` or `en.microsoft`. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:ApiKey` | text | none | An admin API key of the service. A secret: keep it in the secret store or the environment, or use `ApiKeyFile`. Without a key, the plugin signs in with the host's Azure identity. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:ApiKeyFile` | text | none | A file that holds the API key, such as a mounted secret. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:ApiVersion` | text, required | `2025-09-01` | The version of the service's REST interface. The plugin uses what every stable version since 2024-07-01 serves. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:Endpoint` | a URI, required | none | The address of the search service, such as `https://my-service.search.windows.net`. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:Exhaustive` | `true` or `false` | `false` | Whether a dense search compares every vector of the filter's records instead of walking the graph: exact, and slower on a large index. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:HnswEfConstruction` | a whole number, 100 to 1000 | `400` | The candidates considered while the vector graph is built. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:HnswEfSearch` | a whole number, 100 to 1000 | `500` | The candidates the graph considers for a search. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:HnswM` | a whole number, 4 to 10 | `4` | The HNSW links of each node of a new index's vector graph. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:IndexPrefix` | text, required | `prismrag-` | What every index name starts with, before the collection's name with its underscores as hyphens. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:ManagedIdentityClientId` | text | none | The client id of a user-assigned managed identity to sign in with, when there is no API key. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:TokenScope` | text, required | `https://search.azure.com/.default` | The scope of the token the host's Azure identity asks for, which a sovereign cloud changes. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:VisibilityDelay` | a duration, `[d.]hh:mm:ss` | `00:00:00` | How long a write waits before it returns. The service makes what it indexed searchable within about a second; a deployment that reads its writes at once, such as the conformance kit, sets a delay. |
+| `PrismRag:Plugins:Catalogue:search.azure-ai-search:WriteBatch` | a whole number, 1 to 1000 | `500` | How many records one indexing request writes; the service takes at most 1,000. |
+
 ## `PrismRag:Plugins:Catalogue:search.elasticsearch`
 
 | Key | Values | Default | Description |
@@ -547,6 +567,19 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 | `PrismRag:Plugins:Catalogue:search.qdrant:MaximumOrderedScan` | a whole number, 1 to 10000000 | `200000` | The most records a scan in a given order reads. Qdrant orders by one numeric field only, so the plugin reads the records of the scan and orders them itself: a scan of a document's chunks, not of a whole store. |
 | `PrismRag:Plugins:Catalogue:search.qdrant:PayloadM` | a whole number, 1 to 100 | `16` | The HNSW links of each node of the graph each workspace has in a new collection. |
 | `PrismRag:Plugins:Catalogue:search.qdrant:Timeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a call to Qdrant may take. |
+
+## `PrismRag:Plugins:Catalogue:search.vectordata`
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `PrismRag:Plugins:Catalogue:search.vectordata:CollectionPrefix` | text, required | `prismrag_` | What every collection's name starts with in the connector, before the platform's name. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:ConnectionString` | text | none | The PostgreSQL connection string of the pgvector connector. A secret: keep it in the secret store or the environment. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:Connector` | one of `InMemory`, `Postgres`, `Service` | `InMemory` | The connector the records are kept in. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:IndexKind` | one of `Flat`, `Hnsw` | `Flat` | How the connector finds the nearest vectors. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:MaximumCandidates` | a whole number, 1 to 100000 | `10000` | The most candidates a dense search asks the connector for. A search whose filter the plugin applies itself asks for more neighbours, four times as many each round, until enough pass or this many were read. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:MaximumScopeRead` | a whole number, 1 to 10000000 | `200000` | The most records an ordered scan, a count by value or a patch reads. The connector cannot order by a field of the platform's, so the plugin reads the records of the scope and orders them itself: a document's chunks, not a whole store. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:ReadBatch` | a whole number, 1 to 10000 | `1000` | How many records the plugin reads from the connector at a time while it scans a scope. |
+| `PrismRag:Plugins:Catalogue:search.vectordata:ServiceKey` | text | none | The key of the `VectorStore` service the deployment registered, or null for the one registered without a key. |
 
 ## `PrismRag:Plugins:Catalogue:secrets.aws`
 
@@ -779,30 +812,44 @@ Every key the API host, the worker, the migrator and the sandbox executor read a
 
 | Key | Values | Default | Description |
 |---|---|---|---|
-| `PrismRag:Plugins:SearchIndex:Options:ApiKey` | text | none | The API key Qdrant asks for, if it asks for one. A secret: keep it in the secret store or the environment. |
+| `PrismRag:Plugins:SearchIndex:Options:Analyzer` | text, required | `standard.lucene` | The analyser of text fields that name no language of their own: one of the service's, such as `standard.lucene` or `en.microsoft`. |
+| `PrismRag:Plugins:SearchIndex:Options:ApiKey` | text | none | An admin API key of the service. A secret: keep it in the secret store or the environment, or use `ApiKeyFile`. Without a key, the plugin signs in with the host's Azure identity. |
+| `PrismRag:Plugins:SearchIndex:Options:ApiKeyFile` | text | none | A file that holds the API key, such as a mounted secret. |
+| `PrismRag:Plugins:SearchIndex:Options:ApiVersion` | text, required | `2025-09-01` | The version of the service's REST interface. The plugin uses what every stable version since 2024-07-01 serves. |
 | `PrismRag:Plugins:SearchIndex:Options:ApplicationRole` | text | `prismrag_app` | The role each transaction takes, which owns no collection and so cannot get past their row-level security. Empty to stay the login's own role, for a login that is the application role. |
+| `PrismRag:Plugins:SearchIndex:Options:CollectionPrefix` | text, required | `prismrag_` | What every collection's name starts with in the connector, before the platform's name. |
 | `PrismRag:Plugins:SearchIndex:Options:ConnectionString` | text, required | empty | The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to read and write rows, as the application role can. |
-| `PrismRag:Plugins:SearchIndex:Options:Endpoint` | a URI, required | `http://localhost:9200/` | The address of Elasticsearch's REST interface, port 9200 unless it was changed. |
+| `PrismRag:Plugins:SearchIndex:Options:Connector` | one of `InMemory`, `Postgres`, `Service` | `InMemory` | The connector the records are kept in. |
+| `PrismRag:Plugins:SearchIndex:Options:Endpoint` | a URI, required | none | The address of the search service, such as `https://my-service.search.windows.net`. |
+| `PrismRag:Plugins:SearchIndex:Options:Exhaustive` | `true` or `false` | `false` | Whether a dense search compares every vector of the filter's records instead of walking the graph: exact, and slower on a large index. |
 | `PrismRag:Plugins:SearchIndex:Options:HnswEf` | a whole number, 1 to 1000 | `128` | The candidates a dense search considers. Raised to the K asked for when that is larger. |
 | `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruct` | a whole number, 4 to 1000 | `100` | The HNSW parameter `ef_construct` of a new collection: the candidates considered while building. |
-| `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruction` | a whole number, 2 to 3200 | `100` | The candidates considered while the vector graph is built. |
-| `PrismRag:Plugins:SearchIndex:Options:HnswEfSearch` | a whole number, 1 to 1000 | `100` | The HNSW parameter `ef_search`: the candidates a dense search considers. Raised to the K asked for when that is larger. |
-| `PrismRag:Plugins:SearchIndex:Options:HnswM` | a whole number, 2 to 512 | `16` | The HNSW links of each node of a new index's vector graph. |
-| `PrismRag:Plugins:SearchIndex:Options:IndexPrefix` | text, required | `prismrag_` | What every index name starts with, before the collection's name, so that one cluster can serve several deployments. |
+| `PrismRag:Plugins:SearchIndex:Options:HnswEfConstruction` | a whole number, 100 to 1000 | `400` | The candidates considered while the vector graph is built. |
+| `PrismRag:Plugins:SearchIndex:Options:HnswEfSearch` | a whole number, 100 to 1000 | `500` | The candidates the graph considers for a search. |
+| `PrismRag:Plugins:SearchIndex:Options:HnswM` | a whole number, 4 to 10 | `4` | The HNSW links of each node of a new index's vector graph. |
+| `PrismRag:Plugins:SearchIndex:Options:IndexKind` | one of `Flat`, `Hnsw` | `Flat` | How the connector finds the nearest vectors. |
+| `PrismRag:Plugins:SearchIndex:Options:IndexPrefix` | text, required | `prismrag-` | What every index name starts with, before the collection's name with its underscores as hyphens. |
 | `PrismRag:Plugins:SearchIndex:Options:Languages:*` | a list of text, at least 1 | `en`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `ja`, `zh`, `ko` | The languages whose text is analysed apart, as ISO 639 codes, each with Elasticsearch's built-in analyser for it (Chinese, Japanese and Korean with the CJK analyser). A record in one of them is analysed in it; any other record by the standard analyser. A query is analysed in each, and matches each record in the record's own. |
+| `PrismRag:Plugins:SearchIndex:Options:ManagedIdentityClientId` | text | none | The client id of a user-assigned managed identity to sign in with, when there is no API key. |
+| `PrismRag:Plugins:SearchIndex:Options:MaximumCandidates` | a whole number, 1 to 100000 | `10000` | The most candidates a dense search asks the connector for. A search whose filter the plugin applies itself asks for more neighbours, four times as many each round, until enough pass or this many were read. |
 | `PrismRag:Plugins:SearchIndex:Options:MaximumOrderedScan` | a whole number, 1 to 10000000 | `200000` | The most records a scan in a given order reads. Qdrant orders by one numeric field only, so the plugin reads the records of the scan and orders them itself: a scan of a document's chunks, not of a whole store. |
+| `PrismRag:Plugins:SearchIndex:Options:MaximumScopeRead` | a whole number, 1 to 10000000 | `200000` | The most records an ordered scan, a count by value or a patch reads. The connector cannot order by a field of the platform's, so the plugin reads the records of the scope and orders them itself: a document's chunks, not a whole store. |
 | `PrismRag:Plugins:SearchIndex:Options:NumCandidates` | a whole number, 1 to 10000 | `200` | The candidates the vector index considers on each shard, at least the neighbours a search asks for. |
 | `PrismRag:Plugins:SearchIndex:Options:Partitions` | a whole number, 1 to 256 | `8` | The number of hash partitions of a new collection. Existing collections keep theirs. |
 | `PrismRag:Plugins:SearchIndex:Options:Password` | text | none | The password of basic authentication. `PasswordFile` is preferred, so that it is not in the environment. |
 | `PrismRag:Plugins:SearchIndex:Options:PasswordFile` | text | none | A file that holds the password, such as a mounted secret. |
 | `PrismRag:Plugins:SearchIndex:Options:PayloadM` | a whole number, 1 to 100 | `16` | The HNSW links of each node of the graph each workspace has in a new collection. |
+| `PrismRag:Plugins:SearchIndex:Options:ReadBatch` | a whole number, 1 to 10000 | `1000` | How many records the plugin reads from the connector at a time while it scans a scope. |
 | `PrismRag:Plugins:SearchIndex:Options:RefreshOnWrite` | `true` or `false` | `true` | Whether a write waits until what it wrote can be searched. On by default: the platform reads its writes. |
 | `PrismRag:Plugins:SearchIndex:Options:Replicas` | a whole number, 0 to 16 | `1` | The replicas of each shard of a new index. |
+| `PrismRag:Plugins:SearchIndex:Options:ServiceKey` | text | none | The key of the `VectorStore` service the deployment registered, or null for the one registered without a key. |
 | `PrismRag:Plugins:SearchIndex:Options:Shards` | a whole number, 1 to 1024 | `1` | The primary shards of a new index. A workspace's records lie in one of them, chosen by its id. |
 | `PrismRag:Plugins:SearchIndex:Options:StatementTimeout` | a duration, `[d.]hh:mm:ss` | `00:00:30` | The longest a statement may run before the database stops it. |
-| `PrismRag:Plugins:SearchIndex:Options:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take; a bulk write or a deletion by filter of many records takes longest. |
+| `PrismRag:Plugins:SearchIndex:Options:Timeout` | a duration, `[d.]hh:mm:ss` | `00:01:00` | The longest a call may take. |
+| `PrismRag:Plugins:SearchIndex:Options:TokenScope` | text, required | `https://search.azure.com/.default` | The scope of the token the host's Azure identity asks for, which a sovereign cloud changes. |
 | `PrismRag:Plugins:SearchIndex:Options:Username` | text | none | The user of basic authentication, if the cluster asks for one. |
-| `PrismRag:Plugins:SearchIndex:Options:WriteBatch` | a whole number, 1 to 10000 | `500` | How many records one bulk request writes. |
+| `PrismRag:Plugins:SearchIndex:Options:VisibilityDelay` | a duration, `[d.]hh:mm:ss` | `00:00:00` | How long a write waits before it returns. The service makes what it indexed searchable within about a second; a deployment that reads its writes at once, such as the conformance kit, sets a delay. |
+| `PrismRag:Plugins:SearchIndex:Options:WriteBatch` | a whole number, 1 to 1000 | `500` | How many records one indexing request writes; the service takes at most 1,000. |
 | `PrismRag:Plugins:SearchIndex:Provider` | the provider name of an enabled plugin | the one enabled plugin that implements it | The plugin that provides the `SearchIndex` port, by the provider name of its manifest. |
 
 ## `PrismRag:Plugins:SecretStore`

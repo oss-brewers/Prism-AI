@@ -43,7 +43,7 @@ internal sealed class VectorDataSearchIndex(VectorDataSearchIndexProvider provid
 
         foreach (var batch in stored.Chunk(provider.Options.ReadBatch))
         {
-            await VectorDataSearchIndexProvider.CallAsync(() => collection.UpsertAsync(batch, cancellationToken)).ConfigureAwait(false);
+            await VectorDataSearchIndexProvider.CallAsync(() => collection.UpsertAsync(batch, cancellationToken), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -61,7 +61,7 @@ internal sealed class VectorDataSearchIndex(VectorDataSearchIndexProvider provid
 
         foreach (var batch in keys.Chunk(provider.Options.ReadBatch))
         {
-            await VectorDataSearchIndexProvider.CallAsync(() => collection.DeleteAsync(batch, cancellationToken)).ConfigureAwait(false);
+            await VectorDataSearchIndexProvider.CallAsync(() => collection.DeleteAsync(batch, cancellationToken), cancellationToken).ConfigureAwait(false);
         }
 
         return keys.Count;
@@ -113,7 +113,7 @@ internal sealed class VectorDataSearchIndex(VectorDataSearchIndexProvider provid
         var stored = await VectorDataSearchIndexProvider.CallAsync(() => collection.GetAsync(
             BridgeRecord.KeyOf(scope.Workspace.ToString(), recordId),
             new RecordRetrievalOptions { IncludeVectors = fields.IncludeVectors },
-            cancellationToken)).ConfigureAwait(false);
+            cancellationToken), cancellationToken).ConfigureAwait(false);
         if (stored is null)
         {
             return null;

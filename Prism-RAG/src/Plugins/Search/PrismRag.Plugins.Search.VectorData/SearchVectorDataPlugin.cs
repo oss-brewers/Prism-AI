@@ -87,7 +87,7 @@ internal sealed class VectorDataHealthCheck(VectorDataStore store) : IHealthChec
                 {
                     break;
                 }
-            }).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
         }
         catch (Exception exception) when (exception is PortException or InvalidOperationException)

@@ -71,13 +71,13 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
         // The fields are kept in the payload, so a field added later needs nothing of the connector.
         _shapes[spec.Name] = (vectors[0].Dimensions!.Value, vectors[0].Metric ?? VectorMetric.Cosine);
         _collections.TryRemove(spec.Name, out _);
-        await CallAsync(() => Collection(spec.Name).EnsureCollectionExistsAsync(cancellationToken)).ConfigureAwait(false);
+        await CallAsync(() => Collection(spec.Name).EnsureCollectionExistsAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async Task DropCollectionAsync(CollectionName name, CancellationToken cancellationToken)
     {
-        await CallAsync(() => Store.EnsureCollectionDeletedAsync(StorageName(name), cancellationToken)).ConfigureAwait(false);
+        await CallAsync(() => Store.EnsureCollectionDeletedAsync(StorageName(name), cancellationToken), cancellationToken).ConfigureAwait(false);
         _collections.TryRemove(name, out _);
     }
 
@@ -133,7 +133,7 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
     internal async Task<VectorStoreCollection<string, BridgeRecord>> ExistingAsync(CollectionName name, CancellationToken cancellationToken)
     {
         var collection = Collection(name);
-        return await CallAsync(() => collection.CollectionExistsAsync(cancellationToken)).ConfigureAwait(false)
+        return await CallAsync(() => collection.CollectionExistsAsync(cancellationToken), cancellationToken).ConfigureAwait(false)
             ? collection
             : throw new PermanentPortException($"The collection '{name}' does not exist. Ensure it before it is used.");
     }
@@ -189,8 +189,9 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
     };
 
     /// <summary>Calls the connector, and says what a failure means: a connector that cannot be reached is transient, a call it cannot express permanent.</summary>
-    internal static async Task<T> CallAsync<T>(Func<Task<T>> call)
+    internal static async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             return await call().ConfigureAwait(false);
@@ -205,12 +206,12 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
         }
     }
 
-    /// <inheritdoc cref="CallAsync{T}(Func{Task{T}})" />
-    internal static Task CallAsync(Func<Task> call) => CallAsync(async () =>
+    /// <inheritdoc cref="CallAsync{T}(Func{Task{T}}, CancellationToken)" />
+    internal static Task CallAsync(Func<Task> call, CancellationToken cancellationToken) => CallAsync(async () =>
     {
         await call().ConfigureAwait(false);
         return true;
-    });
+    }, cancellationToken);
 
     private VectorStoreCollection<string, BridgeRecord> Collection(CollectionName name) => _collections.GetOrAdd(name, key =>
     {
