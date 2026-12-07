@@ -210,6 +210,7 @@
     <Project Path="tests/PrismRag.FrameworkProbe/PrismRag.FrameworkProbe.csproj" />
     <Project Path="tests/PrismRag.Identity.Tests/PrismRag.Identity.Tests.csproj" />
     <Project Path="tests/PrismRag.Infrastructure.Tests/PrismRag.Infrastructure.Tests.csproj" />
+    <Project Path="tests/PrismRag.Migration.Tests/PrismRag.Migration.Tests.csproj" />
     <Project Path="tests/PrismRag.Migrator.Tests/PrismRag.Migrator.Tests.csproj" />
     <Project Path="tests/PrismRag.Knowledge.Tests/PrismRag.Knowledge.Tests.csproj" />
     <Project Path="tests/PrismRag.LoadTests/PrismRag.LoadTests.csproj" />
@@ -268,5 +269,8 @@
     <Project Path="tests/fixtures/PrismRag.Fixtures.FaultyParser/PrismRag.Fixtures.FaultyParser.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.LayoutGolden/PrismRag.Fixtures.LayoutGolden.csproj" />
     <Project Path="tests/fixtures/PrismRag.Fixtures.Violations/PrismRag.Fixtures.Violations.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PrismRag.Migration/PrismRag.Migration.csproj" />
   </Folder>
 </Solution>

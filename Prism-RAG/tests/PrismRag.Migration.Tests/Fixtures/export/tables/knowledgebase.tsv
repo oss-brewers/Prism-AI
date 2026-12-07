@@ -1,0 +1,5 @@
+id	tenant_id	name	description	language	permission	embd_id	parser_id	parser_config	similarity_threshold	vector_similarity_weight	pagerank	created_by	status
+kb-manuals	u-alice	Product manuals	Warranty and returns	English	team	scripted-embed@FixtureAI	naive	{"chunk_token_num": 256, "delimiter": "\\n。`##`", "layout_recognize": "Plain Text", "auto_keywords": 0, "auto_questions": 0, "raptor": {"use_raptor": false}, "graphrag": {"use_graphrag": false}, "filename_embd_weight": 0.2, "html4excel": false, "overlapped_percent": 10, "pages": [[1, 1000000]], "mystery_option": true}	0.2	0.3	10	u-alice	1
+kb-faq	u-alice	Support FAQ	NULL	English	me	scripted-embed@FixtureAI	qa	{"chunk_token_num": 128, "raptor": {"use_raptor": true, "max_cluster": 64}, "auto_questions": 3}	0.2	0.3	0	u-alice	1
+kb-old	u-alice	Old	NULL	English	me		naive	{}	0.2	0.3	0	u-alice	0
+kb-bob	u-bob	Bob notes	Rules,\twith a tab	Chinese	team	other-embed@ElsewhereAI	laws	{"chunk_token_num": 20000, "overlapped_percent": 80, "graphrag": {"use_graphrag": true}, "tag_kb_ids": ["kb-faq"], "layout_recognize": "vision-model@FixtureAI"}	0.2	0.3	0	u-bob	1

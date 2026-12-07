@@ -1,9 +1,9 @@
 <Project>
 
-  <!-- Banned APIs apply to every project. Console is banned everywhere except in the hosts. -->
+  <!-- Banned APIs apply to every project. Console is banned everywhere except in the hosts and the tools. -->
   <ItemGroup Label="Banned APIs">
     <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.txt" Link="BannedSymbols.txt" />
-    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.Console.txt" Link="BannedSymbols.Console.txt" Condition="'$(IsHostProject)' != 'true'" />
+    <AdditionalFiles Include="$(SolutionRoot)build/analyzers/BannedSymbols.Console.txt" Link="BannedSymbols.Console.txt" Condition="'$(IsHostProject)' != 'true' And '$(IsToolProject)' != 'true'" />
   </ItemGroup>
 
   <!-- Projects whose public surface is a contract keep a committed baseline of it. -->
@@ -11,7 +11,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
-  <ItemGroup Label="Friend assemblies" Condition="'$(IsSourceProject)' == 'true'">
+  <ItemGroup Label="Friend assemblies" Condition="'$(IsSourceProject)' == 'true' Or '$(IsToolProject)' == 'true'">
     <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
   </ItemGroup>
 

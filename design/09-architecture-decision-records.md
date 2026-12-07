@@ -298,7 +298,7 @@ Each record gives the context, the decision, the alternatives weighed and the co
 
 **Alternatives.** *Compatibility layer*: large surface to match and maintain against a moving target.
 
-**Consequences.** A cleaner product; existing users of the reference implementation migrate through import rather than drop-in replacement.
+**Consequences.** A cleaner product; existing users of the reference implementation migrate through import rather than drop-in replacement. The toolkit (`tools/PrismRag.Migration`, WP-10.5) is a client of the public API like any other: it makes users, workspaces, models, datasets, documents, assistants and agents through the endpoints an administrator would use, and never writes to the database, so that the import goes through the same validation, authorisation and audit as everything else. The source formats are described only in the tool's versioned mapping document.
 
 ## ADR-027 — Deterministic model test seams are part of the product
 

@@ -35,6 +35,7 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
 | [Performance, load, soak and chaos](performance.md) | The load scenarios, benchmarks, soak and chaos suites: their profiles, gates, variables and pipelines | Available (WP-9.9) |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
+| [Migrating a deployment of the reference implementation](migration.md) | The migration toolkit: exporting the source, planning, importing through the API, running again after a failure, and what is left to do | Available (WP-10.5) |
 
 The per-profile deployment guides, with TLS, sizing and upgrades, are in [Deploying Prism-RAG](../deploy/README.md) (WP-9.7).
 

@@ -198,7 +198,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-EXT-008 | 5.13, 9.6, 10.3 | `EndToEndOnQdrantTests`, `EvaluationOnQdrantTests`, `SearchMigrationTests`, `IndexRebuildTests`, `QdrantSearchIndexConformance`, `ProviderMatrixE2E`, `ElasticsearchSearchIndexConformance`, `OpenSearchSearchIndexConformance`, `ElasticsearchStoreTests`, `OpenSearchStoreTests` |
 | FR-EXT-009 | 3.15, 3.6, 6.2 | `WorkflowHostContractTests`, `InMemoryWorkflowHostConformance`, `InProcessWorkflowHostConformance`, `RunServiceHostBoundaryTests`, `PortResolverTests` |
 | FR-EXT-010 | 6.18 (after the probe 3.14), 6.17 | `FlowlineWorkflowHostConformance`, `FlowlineStoreIsolationTests`, `PostgresInstanceStoreTests`, `PostgresEventStoreTests`, `PostgresApprovalStoreTests`, `EndToEndOnFlowlineTests`, `JourneyJ3OnFlowlineTests` |
-| FR-MIG-001…003 | 10.5 | `MigrationAcceptanceTests`, `ImportExecutorTests`, `AgentDefinitionConverterTests` |
+| FR-MIG-001…003 | 10.5 | `MigrationAcceptanceTests`, `ImportExecutorTests`, `AgentDefinitionConverterTests`, `ExportReaderTests`, `ImportPlannerTests`, `ApiImportTargetTests` |
 
 ## 2. Non-functional requirements
 

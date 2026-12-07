@@ -42,6 +42,7 @@ Prism-RAG/
 ├─ spikes/                              canvas/ and layout/: prototypes and reports of WP-0.8 and WP-0.9
 ├─ src/                                 the product
 ├─ tests/                               the tests
+├─ tools/                               stand-alone operator tools: PrismRag.Migration, the migration toolkit (WP-10.5)
 └─ artifacts/                           build output (git-ignored): test results, coverage, packages, tools
 ```
 

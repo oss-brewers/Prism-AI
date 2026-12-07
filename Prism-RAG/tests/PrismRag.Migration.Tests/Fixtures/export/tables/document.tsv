@@ -1,0 +1,7 @@
+id	kb_id	name	location	size	type	suffix	parser_id	parser_config	created_by	status
+doc-warranty	kb-manuals	warranty.txt	warranty.txt	0	doc	txt	naive	{}	u-alice	1
+doc-returns	kb-manuals	returns.md	returns.md	0	doc	md	naive	{}	u-alice	1
+doc-faq	kb-faq	faq.txt	faq.txt	0	doc	txt	naive	{}	u-alice	1
+doc-bob	kb-bob	rules.txt	rules.txt	0	doc	txt	laws	{}	u-bob	1
+doc-escape	kb-manuals	escape.txt	../../outside.txt	0	doc	txt	naive	{}	u-alice	1
+doc-deleted	kb-manuals	gone.txt	gone.txt	0	doc	txt	naive	{}	u-alice	0

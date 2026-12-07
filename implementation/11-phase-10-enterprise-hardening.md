@@ -92,6 +92,8 @@
 
 The mapping document for the source formats is maintained with the tool, outside the product specification, and is the only place that describes the reference implementation's formats.
 
+The tool is a client of the public API (ADR-026): it signs in as a platform administrator and makes every resource through `PrismRag.Client`, never through the database. The export it reads is one text file per table, as the source database's command-line client writes it in batch mode, and the object storage copied to one folder per bucket; secret columns are never read. Each team of the source becomes a team workspace owned by the importing administrator, with its members invited in mapped roles, because the API makes a workspace for its caller only; the original owner is invited as an administrator and the report asks for the workspace to be transferred once they accept. Passwords and provider API keys are not carried over: users set a password through the reset, and an operator may give the keys in an options file read at run time. The ledger is a file beside the export; a step that fails is reported and the run goes on with what does not need it. The tool sits in `tools/PrismRag.Migration` (document 00, section 2) with its tests in `tests/PrismRag.Migration.Tests`: `ApiImportTargetTests` (Unit) beside the listed classes, and `MigrationAcceptanceTests` (Integration) on the API test host with PostgreSQL in a container. The operator's guide is `docs/operate/migration.md`.
+
 ---
 
 ### WP-10.6 — Optional protocol adapters and skills

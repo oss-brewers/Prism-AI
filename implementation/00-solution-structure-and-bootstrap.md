@@ -55,10 +55,11 @@ The repository holds the specifications at its root and the code in the `Prism-R
    │  ├─ Hosts/
    │  ├─ Web/
    │  └─ Clients/
-   └─ tests/
-      ├─ build/                         tests of the build scripts (Pester)
-      ├─ fixtures/  cassettes/  eval/
-      └─ <test projects>
+   ├─ tests/
+   │  ├─ build/                         tests of the build scripts (Pester)
+   │  ├─ fixtures/  cassettes/  eval/
+   │  └─ <test projects>
+   └─ tools/                            stand-alone operator tools beside the product: PrismRag.Migration (WP-10.5)
 ```
 
 `.gitignore` is written for this layout: project-specific output is ignored by a path anchored to the repository root (`/Prism-RAG/artifacts/`, for example), and `/references/` keeps the local reference clones out of the repository. A work package that introduces a new generated path extends it. It is never regenerated from a template (section 5).
@@ -151,6 +152,7 @@ Optional surfaces of the API host that expose published agents through another p
 | `src/Hosts/PrismRag.ParserHost` | Console | `Infrastructure` (the protocol and the plugin host), `Plugins.Sdk`, the parsing plugins of `build/Plugins.props` |
 | `src/Hosts/PrismRag.Migrator` | Console | `Infrastructure.Migrations.Postgres`, search plugins |
 | `src/Hosts/PrismRag.Cli` | Console (`prismrag` tool) | `PrismRag.Client` |
+| `tools/PrismRag.Migration` | Console (`prismrag-migrate`, the migration toolkit of WP-10.5): reads an export of the reference implementation through its versioned mapping (`MAPPING.md` beside it) and imports it through the public API | `PrismRag.Client` |
 | `src/Hosts/PrismRag.AppHost` | Aspire AppHost | Host projects |
 | `src/Web/prismrag-web` | npm workspace: React single-page application (TypeScript, Vite). Folders: `src/app`, `src/api`, `src/components`, `src/canvas`, `src/features/<area>`, `src/i18n`, `src/theme`, `src/lib`, `src/embed`, `src/test` | `@prismrag/client` |
 | `src/Clients/prismrag-client-ts` | npm workspace `@prismrag/client`: schema types generated from `openapi/v1.json`, typed fetch client, server-sent-event helper, and the helpers of WP-9.4 (`createPrismRag`); `scripts/pack.mjs` compiles it to ES modules with declarations for the npm registry | — |
@@ -203,6 +205,7 @@ SDK `10.0.400` with `rollForward: latestFeature`; test runner `Microsoft.Testing
 | `InvariantGlobalization` | `false` (localisation is required) |
 | `IsAotCompatible` | `true` for `SharedKernel`, `Abstractions`, `Client` |
 | `InternalsVisibleTo` | Each `src` project to its own `.Tests` project |
+| Tool projects | A project under `tools/` (`IsToolProject`) may use `Console`, like a host, and shows its internals to its `.Tests` project, like a `src` project |
 | Test projects | `IsTestProject`, `OutputType=Exe`, `UseMicrosoftTestingPlatformRunner=true`, an assembly-level `Category=Unit` trait (`TestingPlatformDotnetTestSupport` is not set: it is not needed on `net10.0` when `global.json` selects the runner) |
 
 Analyzers referenced solution-wide: .NET analyzers, the public-API analyzer (for `Abstractions`, `Abstractions.Agents`, `Plugins.Sdk`, `Client`, every `*.Contracts`), the banned-API analyzer (bans `DateTime.Now`/`UtcNow`, `Guid.NewGuid` outside the id factory, `HttpClient` construction outside factories, `Task.Wait`/`.Result`, `Console` outside hosts), xUnit analyzers.

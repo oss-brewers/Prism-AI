@@ -7,6 +7,8 @@
     <_RelativeProjectDirectory>$([MSBuild]::MakeRelative('$(SolutionRoot)', '$(MSBuildProjectDirectory)').Replace('\', '/'))/</_RelativeProjectDirectory>
     <IsSourceProject Condition="$(_RelativeProjectDirectory.StartsWith('src/'))">true</IsSourceProject>
     <IsHostProject Condition="$(_RelativeProjectDirectory.StartsWith('src/Hosts/'))">true</IsHostProject>
+    <!-- Stand-alone operator tools, such as the migration toolkit (WP-10.5): consoles beside the product, not part of a host. -->
+    <IsToolProject Condition="$(_RelativeProjectDirectory.StartsWith('tools/'))">true</IsToolProject>
     <_IsUnderTests Condition="$(_RelativeProjectDirectory.StartsWith('tests/'))">true</_IsUnderTests>
     <!-- PrismRag.Testing and PrismRag.Conformance live under tests/ but are libraries, not test projects. -->
     <IsTestProject Condition="'$(_IsUnderTests)' == 'true' And ($(MSBuildProjectName.EndsWith('Tests')) Or $(MSBuildProjectName.EndsWith('.E2E')) Or '$(MSBuildProjectName)' == 'PrismRag.FrameworkProbe')">true</IsTestProject>
