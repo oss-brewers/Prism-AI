@@ -5,7 +5,6 @@ import {
   Field,
   Input,
   Option,
-  Text,
   Title3,
   makeStyles,
   tokens,
@@ -58,6 +57,12 @@ function messageOf(props: WidgetProps): string | undefined {
   return props.rawErrors?.[0];
 }
 
+/** The description of a field as its hint, which the field ties to its control so that a screen reader reads it too. */
+function hintOf(props: WidgetProps): { hint?: string } {
+  const description = props.schema.description;
+  return description ? { hint: description } : {};
+}
+
 /** Text, numbers, email addresses and secrets: a Fluent input in a field that carries the label and the error. */
 function BaseInputTemplate(props: WidgetProps) {
   const { label, hideLabel, required, disabled, readonly, onChange, onBlur, onFocus, id, options, schema } = props;
@@ -67,7 +72,12 @@ function BaseInputTemplate(props: WidgetProps) {
   const inputProps = getInputProps(schema, typeof type === 'string' ? type : undefined, options);
   const inputType = inputProps.type as 'text' | 'number' | 'password' | 'email' | 'url';
   return (
-    <Field {...(hideLabel ? {} : { label })} required={required === true} {...validation(messageOf(props))}>
+    <Field
+      {...(hideLabel ? {} : { label })}
+      required={required === true}
+      {...hintOf(props)}
+      {...validation(messageOf(props))}
+    >
       <Input
         type={inputType}
         min={inputProps.min}
@@ -94,7 +104,7 @@ function CheckboxWidget(props: WidgetProps) {
   const { label, disabled, readonly, onChange } = props;
   const value: unknown = props.value;
   return (
-    <Field {...validation(messageOf(props))}>
+    <Field {...hintOf(props)} {...validation(messageOf(props))}>
       <Checkbox
         label={label}
         checked={value === true}
@@ -113,7 +123,7 @@ function SelectWidget(props: WidgetProps) {
   const choices = options.enumOptions ?? [];
   const selected = choices.find((choice) => choice.value === value);
   return (
-    <Field label={label} required={required === true} {...validation(messageOf(props))}>
+    <Field label={label} required={required === true} {...hintOf(props)} {...validation(messageOf(props))}>
       <Dropdown
         value={selected ? selected.label : ''}
         selectedOptions={selected ? [String(selected.value)] : []}
@@ -132,18 +142,12 @@ function SelectWidget(props: WidgetProps) {
   );
 }
 
-/** Each field: its widget carries the label and the error, so the template only hides a hidden field. */
-function FieldTemplate({ hidden, children, description, rawDescription, displayLabel, schema }: FieldTemplateProps) {
-  if (hidden) {
-    return <div hidden>{children}</div>;
-  }
-
-  return (
-    <>
-      {children}
-      {displayLabel && rawDescription && schema.type !== 'object' ? <Text size={200}>{description}</Text> : null}
-    </>
-  );
+/**
+ * Each field: its widget carries the label, the description as its hint, and the error, so the template only hides a
+ * hidden field.
+ */
+function FieldTemplate({ hidden, children }: FieldTemplateProps) {
+  return hidden ? <div hidden>{children}</div> : <>{children}</>;
 }
 
 /** An object: the root form is a stack of its fields, a nested object a titled group. */

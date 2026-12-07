@@ -27,7 +27,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router';
 
-import { messageOf } from '@/api/hooks';
 import {
   extractedTypes,
   memoryTypes,
@@ -45,6 +44,7 @@ import {
   type MemoryItem,
 } from '@/api/memories';
 import { ConfirmDialog, EmptyState, ErrorState } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   page: {
@@ -281,7 +281,7 @@ function MemorySettingsForm({ memory, onDone }: { readonly memory?: Memory; read
         </Button>
         {memory ? null : <Button onClick={onDone}>{t('memory.cancel')}</Button>}
       </div>
-      {save.isError ? <ErrorState title={t('memory.saveFailed')} message={messageOf(save.error)} /> : null}
+      {save.isError ? <ErrorState title={t('memory.saveFailed')} error={save.error} /> : null}
     </section>
   );
 }
@@ -298,7 +298,7 @@ export function MemoryListPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Memory>();
   if (memories.isPending) return <Spinner label={t('memory.loading')} />;
-  if (memories.isError) return <ErrorState title={t('memory.failed')} message={messageOf(memories.error)} />;
+  if (memories.isError) return <ErrorState title={t('memory.failed')} error={memories.error} />;
   return (
     <div className={styles.page}>
       <Title2 as="h1">{t('memory.title')}</Title2>
@@ -321,7 +321,7 @@ export function MemoryListPage() {
         </div>
       )}
       {memories.data.length === 0 ? (
-        <EmptyState title={t('memory.none')} />
+        <EmptyState title={t('memory.none')}>{t('memory.noneNext')}</EmptyState>
       ) : (
         <Table aria-label={t('memory.title')}>
           <TableHeader>
@@ -390,7 +390,7 @@ function MessagesTab({ memory }: { readonly memory: string }) {
   const { t } = useTranslation('agents');
   const messages = useMemoryMessages(memory);
   if (messages.isPending) return <Spinner label={t('memory.loading')} />;
-  if (messages.isError) return <ErrorState title={t('memory.failed')} message={messageOf(messages.error)} />;
+  if (messages.isError) return <ErrorState title={t('memory.failed')} error={messages.error} />;
   if (messages.data.length === 0) return <EmptyState title={t('memory.noMessages')} />;
   return (
     <Table aria-label={t('memory.messages')}>
@@ -411,9 +411,9 @@ function MessagesTab({ memory }: { readonly memory: string }) {
             <TableCell>{message.content}</TableCell>
             <TableCell>{message.endUser ?? ''}</TableCell>
             <TableCell>{message.sessionId ?? ''}</TableCell>
-            <TableCell>{new Date(message.at).toLocaleString()}</TableCell>
+            <TableCell>{currentFormat().dateTime(message.at)}</TableCell>
             <TableCell>
-              {message.extractedAt ? new Date(message.extractedAt).toLocaleString() : t('memory.waiting')}
+              {message.extractedAt ? currentFormat().dateTime(message.extractedAt) : t('memory.waiting')}
             </TableCell>
           </TableRow>
         ))}
@@ -479,11 +479,11 @@ function ItemRow({
           </div>
         )}
         {update.isError || remove.isError ? (
-          <ErrorState title={t('memory.itemFailed')} message={messageOf(update.error ?? remove.error)} />
+          <ErrorState title={t('memory.itemFailed')} error={update.error ?? remove.error} />
         ) : null}
       </TableCell>
       <TableCell>{item.endUser ?? ''}</TableCell>
-      <TableCell>{new Date(item.at).toLocaleString()}</TableCell>
+      <TableCell>{currentFormat().dateTime(item.at)}</TableCell>
       <TableCell>
         <Button
           size="small"
@@ -536,7 +536,7 @@ function SourcePanel({
     <section className={styles.box} aria-label={t('memory.sourceTitle')}>
       <Title3 as="h2">{t('memory.sourceTitle')}</Title3>
       {source.isPending ? <Spinner label={t('memory.loading')} /> : null}
-      {source.isError ? <ErrorState title={t('memory.failed')} message={messageOf(source.error)} /> : null}
+      {source.isError ? <ErrorState title={t('memory.failed')} error={source.error} /> : null}
       {source.data ? (
         <>
           {source.data.messages.map((message) => (
@@ -585,7 +585,7 @@ function ItemsTab({ memory }: { readonly memory: Memory }) {
           {t('memory.searchAction')}
         </Button>
       </div>
-      {search.isError ? <ErrorState title={t('memory.failed')} message={messageOf(search.error)} /> : null}
+      {search.isError ? <ErrorState title={t('memory.failed')} error={search.error} /> : null}
       {search.data ? (
         <section className={styles.box} aria-label={t('memory.results')}>
           {search.data.length === 0 ? <Text>{t('memory.noResults')}</Text> : null}
@@ -631,7 +631,7 @@ function ItemsTab({ memory }: { readonly memory: Memory }) {
         />
       ) : null}
       {items.isPending ? <Spinner label={t('memory.loading')} /> : null}
-      {items.isError ? <ErrorState title={t('memory.failed')} message={messageOf(items.error)} /> : null}
+      {items.isError ? <ErrorState title={t('memory.failed')} error={items.error} /> : null}
       {items.data?.length === 0 ? <EmptyState title={t('memory.noItems')} /> : null}
       {items.data && items.data.length > 0 ? (
         <Table aria-label={forgotten ? t('memory.forgotten') : t('memory.items')}>
@@ -670,7 +670,7 @@ export function MemoryDetailPage() {
   const memory = useMemory(memoryId);
   const [tab, setTab] = useState('items');
   if (memory.isPending) return <Spinner label={t('memory.loading')} />;
-  if (memory.isError) return <ErrorState title={t('memory.notFound')} message={messageOf(memory.error)} />;
+  if (memory.isError) return <ErrorState title={t('memory.notFound')} error={memory.error} />;
   return (
     <div className={styles.page}>
       <RouterLink to="/memories">{t('memory.title')}</RouterLink>

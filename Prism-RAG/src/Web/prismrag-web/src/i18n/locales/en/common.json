@@ -29,11 +29,25 @@
     "channels": "Channels",
     "usage": "Usage",
     "data": "Data and export",
-    "quotas": "Quotas"
+    "quotas": "Quotas",
+    "menu": "Menu"
   },
   "error": {
     "title": "Something went wrong",
-    "notFound": "There is no page at this address."
+    "notFound": "There is no page at this address.",
+    "traceId": "Trace id for support: {{id}}",
+    "next": {
+      "network": "The server could not be reached. Check your connection, then try again.",
+      "unauthenticated": "Your session has ended. Sign in again, then try again.",
+      "forbidden": "You do not have access to this. Ask an owner of the workspace to give you access.",
+      "notFound": "It may have been deleted, or the link is out of date. Open it again from its list.",
+      "conflict": "Someone changed it at the same time. Reload the page to see the latest version, then try again.",
+      "validation": "Correct what the message says, then try again.",
+      "tooLarge": "Send something smaller, such as a smaller file, then try again.",
+      "rateLimited": "Too many requests were sent at once. Wait a moment, then try again.",
+      "unavailable": "A service this needs is not available. Try again later, or ask your administrator to check the system status.",
+      "server": "Try again. If it keeps happening, give the trace id to your administrator."
+    }
   },
   "cancel": "Cancel",
   "copy": "Copy",
@@ -81,5 +95,12 @@
     "failed": "The document could not be shown: {{message}}",
     "page": "Page {{page}}",
     "region": "A chunk on page {{page}}"
+  },
+  "skipToContent": "Skip to the main content",
+  "roles": {
+    "owner": "Owner",
+    "admin": "Administrator",
+    "editor": "Editor",
+    "viewer": "Viewer"
   }
 }

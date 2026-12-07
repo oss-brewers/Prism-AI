@@ -113,7 +113,6 @@
     "captions": "The text"
   },
   "health": {
-    "title": "System status",
     "providers": "Model providers",
     "intro": "The circuit of each provider instance that has failed in this host. A provider whose circuit is open is not called until its break is over.",
     "none": "Every model provider is answering.",

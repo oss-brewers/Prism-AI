@@ -20,6 +20,7 @@ The product-level surface (resources, events, conventions) is fixed in the produ
 
 Order of middleware and filters on the API host:
 
+0. Language of the request's texts, from `Accept-Language` (user-interface culture only; WP-9.11)
 1. Forwarded headers (only from configured trusted proxies)
 2. Request id and trace context
 3. Exception handler → problem details
@@ -55,6 +56,8 @@ Application code returns `Result<T>`; an `Error` has a stable `Code`, a `Kind`, 
 Error codes are constants in the Contracts projects, listed in the OpenAPI description, and covered by a test that fails when a code is removed or renamed.
 
 Every problem document carries two extension members: `code`, the stable code of the error, and `traceId`, the id of the request's trace. A validation error adds `errors`, the messages by field. A failed dependency is 503, or 504 when its code ends with `.timeout`. An unhandled exception is answered by the same handler in every environment, with the code `internal.error` and nothing about the cause.
+
+The `title` of a problem, and the detail of an unexpected error, are in the language of the request (FR-ADM-013, WP-9.11): the first middleware sets the request's user-interface culture from `Accept-Language` (`PlatformLanguages`: English, German, French, Spanish and Arabic; any other language is English), and the problem-details customisation replaces the English title with its translation from the embedded `problems.<language>.json`. The current culture, which formats values, is not changed. The `code` is the same in every language, and the `detail` of an expected error stays the module's English message. The emails of the Identity module come from embedded templates per language (`emails.<language>.json`): those a person asks for themselves in the language of the request, an invitation in the inviter's, and the warning to an existing account in the language of that account's profile.
 
 ### 1.4 Streaming
 

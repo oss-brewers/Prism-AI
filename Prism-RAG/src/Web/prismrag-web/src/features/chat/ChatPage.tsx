@@ -135,7 +135,7 @@ export function ChatPage() {
   const { assistantId = '' } = useParams();
   const assistant = useAssistant(assistantId);
   if (assistant.error) {
-    return <ErrorState title={t('chat.notFound')} message={messageOf(assistant.error)} />;
+    return <ErrorState title={t('chat.notFound')} error={assistant.error} />;
   }
 
   if (!assistant.data) {
@@ -430,7 +430,7 @@ function Thread({
         <Link to={`/chat/${assistant.id}/settings`}>{t('chat.settings')}</Link>
         <Link to={`/chat/${assistant.id}/compare`}>{t('chat.compare')}</Link>
       </header>
-      {detail.error ? <ErrorState title={t('chat.failedToLoad')} message={messageOf(detail.error)} /> : null}
+      {detail.error ? <ErrorState title={t('chat.failedToLoad')} error={detail.error} /> : null}
       <section className={styles.messages} aria-label={t('chat.messages')}>
         {shown.length === 0 && !run && assistant.greeting ? (
           <article className={mergeClasses(styles.message, styles.answer)} aria-label={t('chat.assistant')}>

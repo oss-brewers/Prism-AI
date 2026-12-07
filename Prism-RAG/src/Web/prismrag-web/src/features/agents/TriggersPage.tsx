@@ -27,6 +27,7 @@ import { useParams } from 'react-router';
 import { useSessionStore } from '@/api/client';
 import { messageOf } from '@/api/hooks';
 import { useAgent, useWebhookCalls, useWebhooks, webhookCommands, type Webhook } from '@/api/agents';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   page: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL, maxWidth: '960px' },
@@ -89,7 +90,7 @@ function CallLog({ agent, webhook }: { readonly agent: string; readonly webhook:
       <tbody>
         {calls.data.map((call, index) => (
           <tr key={`${call.at}-${String(index)}`}>
-            <td>{new Date(call.at).toLocaleString()}</td>
+            <td>{currentFormat().dateTime(call.at)}</td>
             <td>{call.method}</td>
             <td>{String(call.status)}</td>
             <td>{call.outcome}</td>

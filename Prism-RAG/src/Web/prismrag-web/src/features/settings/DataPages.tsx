@@ -29,6 +29,7 @@ import {
 } from '@/api/dataLifecycle';
 import { messageOf } from '@/api/hooks';
 import { DataGrid, EmptyState, ErrorState, validation } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 import { useCurrentWorkspace } from './WorkspaceSwitcher';
 
@@ -57,24 +58,12 @@ function day(date: Date): string {
 
 /** A whole number with the separators of the reader's language. */
 function count(value: number | string | null | undefined): string {
-  return value === null || value === undefined ? '—' : Number(value).toLocaleString();
+  return value === null || value === undefined ? '—' : currentFormat().number(Number(value));
 }
 
-/** Bytes in the largest unit that keeps the number readable. */
+/** Bytes in the largest unit that keeps the number readable, with the unit written in the reader's language. */
 function bytes(value: number | string | null | undefined): string {
-  if (value === null || value === undefined) {
-    return '—';
-  }
-
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let amount = Number(value);
-  let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) {
-    amount /= 1024;
-    unit++;
-  }
-
-  return `${amount.toLocaleString(undefined, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
+  return value === null || value === undefined ? '—' : currentFormat().bytes(Number(value));
 }
 
 function quotaValue(quota: Quota, value: number | string | null | undefined): string {
@@ -145,7 +134,7 @@ function QuotasSection({ workspace }: { readonly workspace: string | undefined }
         {t('quotas.title')}
       </Title3>
       <Text>{t('quotas.intro')}</Text>
-      {quotas.error ? <ErrorState title={t('quotas.error')} message={messageOf(quotas.error)} /> : null}
+      {quotas.error ? <ErrorState title={t('quotas.error')} error={quotas.error} /> : null}
       {quotas.data ? (
         <DataGrid<Quota>
           label={t('quotas.title')}
@@ -213,7 +202,7 @@ export function UsagePage() {
           </Link>
         ) : null}
       </div>
-      {usage.error ? <ErrorState title={t('usage.error')} message={messageOf(usage.error)} /> : null}
+      {usage.error ? <ErrorState title={t('usage.error')} error={usage.error} /> : null}
       {usage.isLoading ? <Spinner label={t('usage.loading')} /> : null}
       {totals ? (
         <section className={styles.totals} aria-label={t('usage.totals')}>
@@ -356,7 +345,7 @@ export function DataRetentionPage() {
           {t('retention.periods')}
         </Title3>
         <Text>{t('retention.intro')}</Text>
-        {retention.error ? <ErrorState title={t('retention.error')} message={messageOf(retention.error)} /> : null}
+        {retention.error ? <ErrorState title={t('retention.error')} error={retention.error} /> : null}
         {(retention.data ?? []).map((setting) => (
           <RetentionRow
             key={`${setting.category}:${setting.value}:${setting.overridden}`}
@@ -388,8 +377,8 @@ export function DataRetentionPage() {
             {t('export.refresh')}
           </Button>
         </div>
-        {start.error ? <ErrorState title={t('export.startError')} message={messageOf(start.error)} /> : null}
-        {exports.error ? <ErrorState title={t('export.error')} message={messageOf(exports.error)} /> : null}
+        {start.error ? <ErrorState title={t('export.startError')} error={start.error} /> : null}
+        {exports.error ? <ErrorState title={t('export.error')} error={exports.error} /> : null}
         {exports.data?.length === 0 ? <EmptyState title={t('export.none')} /> : null}
         {exports.data && exports.data.length > 0 ? (
           <DataGrid<WorkspaceExport>
@@ -400,7 +389,7 @@ export function DataRetentionPage() {
               {
                 key: 'created',
                 header: t('export.created'),
-                render: (entry) => new Date(entry.createdAt).toLocaleString(),
+                render: (entry) => currentFormat().dateTime(entry.createdAt),
               },
               {
                 key: 'status',
@@ -419,7 +408,7 @@ export function DataRetentionPage() {
                   entry.downloadPath ? (
                     <Link href={entry.downloadPath} download>
                       {t('export.downloadUntil', {
-                        until: entry.expiresAt ? new Date(entry.expiresAt).toLocaleString() : '',
+                        until: entry.expiresAt ? currentFormat().dateTime(entry.expiresAt) : '',
                       })}
                     </Link>
                   ) : (

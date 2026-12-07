@@ -221,8 +221,8 @@
     "loading": "Loading the memories",
     "failed": "The memories could not be loaded.",
     "none": "There are no memories yet.",
+    "noneNext": "Create a memory so that agents remember across conversations.",
     "new": "New memory",
-    "edit": "Settings",
     "delete": "Delete",
     "deleteMemory": "Delete {{name}}",
     "deleteTitle": "Delete {{name}}?",
@@ -302,5 +302,63 @@
     "sourceTitle": "Where the item came from",
     "sourceMissing": "{{count}} of its messages were forgotten since.",
     "close": "Close"
+  },
+  "templateCatalogue": {
+    "customer-support": {
+      "title": "Customer support with routing",
+      "description": "Routes each question to product help from your datasets, an order lookup, or a polite answer for the rest."
+    },
+    "document-summariser": {
+      "title": "Document summariser",
+      "description": "Summarises the text you give it in the length you choose."
+    },
+    "file-iteration": {
+      "title": "Iteration over files",
+      "description": "Reads each file you attach and summarises it, then sums them up."
+    },
+    "form-filling": {
+      "title": "Form filling",
+      "description": "Asks the user for the details a request needs, then drafts the request from them."
+    },
+    "knowledge-qa": {
+      "title": "Knowledge Q&A",
+      "description": "Answers questions from the datasets you choose, with citations."
+    },
+    "multi-agent-supervisor": {
+      "title": "Multi-agent supervisor",
+      "description": "A supervisor sends each request to a researcher or a writer and reviews what comes back."
+    },
+    "reflection-loop": {
+      "title": "Reflection loop",
+      "description": "Drafts an answer, critiques it and improves it a few times before answering."
+    },
+    "report-generator": {
+      "title": "Report generator",
+      "description": "Gathers what your datasets say about a topic and writes a structured report."
+    },
+    "research-web": {
+      "title": "Research with web search",
+      "description": "Searches the web, reads the pages it finds and writes a short report with its sources."
+    },
+    "sql-assistant": {
+      "title": "SQL assistant",
+      "description": "Turns a question into a SQL query for you to review. It writes the query; running it arrives with the database node."
+    },
+    "translator": {
+      "title": "Translation",
+      "description": "Translates a text into the language you choose, keeping its tone and formatting."
+    },
+    "webhook-classifier": {
+      "title": "Webhook-triggered classifier",
+      "description": "Classifies what a webhook sends, such as a support ticket, and answers with its category."
+    }
+  },
+  "templateCategories": {
+    "support": "Support",
+    "writing": "Writing",
+    "automation": "Automation",
+    "qa": "Questions and answers",
+    "research": "Research",
+    "data": "Data"
   }
 }

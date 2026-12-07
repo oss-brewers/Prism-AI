@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { count } from '@/api/datasets';
-import { fieldErrors, messageOf } from '@/api/hooks';
+import { fieldErrors } from '@/api/hooks';
 import { useRetrieval, type RankedChunk, type RetrievalRequest, type RetrievalResponse } from '@/api/retrieval';
 import { EmptyState, ErrorState, RetrievalOptions, inputsOf, optionProblems, settingsOf } from '@/components';
 
@@ -323,8 +323,10 @@ export function RetrievalTestPage() {
         }}
       />
       {retrieval.isFetching ? <Spinner label={t('retrieval.searching')} /> : null}
-      {retrieval.error ? <ErrorState title={t('retrieval.failed')} message={messageOf(retrieval.error)} /> : null}
-      {retrieval.data?.chunks.length === 0 ? <EmptyState title={t('retrieval.empty')} /> : null}
+      {retrieval.error ? <ErrorState title={t('retrieval.failed')} error={retrieval.error} /> : null}
+      {retrieval.data?.chunks.length === 0 ? (
+        <EmptyState title={t('retrieval.empty')}>{t('retrieval.emptyNext')}</EmptyState>
+      ) : null}
       {retrieval.data && retrieval.data.chunks.length > 0 ? (
         <section className={styles.results} aria-label={t('retrieval.results')}>
           <Text>{t('retrieval.total', { count: count(retrieval.data.total) })}</Text>

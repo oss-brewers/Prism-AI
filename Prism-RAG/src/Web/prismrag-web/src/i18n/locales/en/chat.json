@@ -5,7 +5,6 @@
     "create": "Create assistant",
     "empty": "No assistant yet. Create one to chat with your datasets.",
     "failed": "The assistants could not be loaded",
-    "chat": "Chat",
     "settings": "Settings",
     "duplicate": "Duplicate",
     "delete": "Delete",
@@ -13,8 +12,7 @@
     "deleteBody": "The assistant and its conversations are deleted.",
     "noDatasets": "Answers from the model alone",
     "datasets_one": "{{count}} dataset",
-    "datasets_other": "{{count}} datasets",
-    "avatar": "Avatar of {{name}}"
+    "datasets_other": "{{count}} datasets"
   },
   "create": {
     "title": "Create an assistant",
@@ -94,7 +92,8 @@
     "webSearchKey": "API key",
     "webSearchKeyKept": "A key is kept; enter one to replace it.",
     "relatedQuestions": "Suggest related questions",
-    "textToSpeech": "Read answers aloud"
+    "textToSpeech": "Read answers aloud",
+    "datasetOption": "{{name}} ({{model}}, {{chunks}} chunks)"
   },
   "chat": {
     "conversations": "Conversations",
@@ -197,6 +196,7 @@
     "loading": "Loading",
     "failed": "The search apps could not be loaded.",
     "none": "There are no search apps yet.",
+    "noneNext": "Create a search app to search your datasets and share the results.",
     "new": "New search app",
     "settings": "Settings",
     "open": "Search",

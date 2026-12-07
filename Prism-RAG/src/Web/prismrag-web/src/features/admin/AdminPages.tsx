@@ -49,13 +49,14 @@ import {
   type RuntimeSetting,
   type UserAction,
 } from '@/api/admin';
-import { fieldErrors, messageOf } from '@/api/hooks';
+import { fieldErrors } from '@/api/hooks';
 import { ConfirmDialog, DataGrid, EmptyState, ErrorState, validation } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 import { AdminPage, useAdminStyles } from './AdminLayout';
 
 function when(value: string | null | undefined, never: string): string {
-  return value ? new Date(value).toLocaleString() : never;
+  return value ? currentFormat().dateTime(value) : never;
 }
 
 /** The runtime settings catalogue (FR-ADM-003): each setting with its value, changed or reset in a dialog. */
@@ -66,7 +67,7 @@ export function AdminSettingsPage() {
   return (
     <AdminPage title={t('settings.title')}>
       <Text>{t('settings.intro')}</Text>
-      {settings.error ? <ErrorState title={t('settings.error')} message={messageOf(settings.error)} /> : null}
+      {settings.error ? <ErrorState title={t('settings.error')} error={settings.error} /> : null}
       <DataGrid<RuntimeSetting>
         label={t('settings.title')}
         items={settings.data ?? []}
@@ -223,9 +224,7 @@ function SettingDialog({ setting, onClose }: { readonly setting: RuntimeSetting;
                   />
                 </Field>
               )}
-              {set.error && !errors.value ? (
-                <ErrorState title={t('settings.error')} message={messageOf(set.error)} />
-              ) : null}
+              {set.error && !errors.value ? <ErrorState title={t('settings.error')} error={set.error} /> : null}
             </DialogContent>
             <DialogActions>
               <Button
@@ -299,8 +298,8 @@ export function UsersPage() {
           {t('users.create')}
         </Button>
       </div>
-      {users.error ? <ErrorState title={t('users.error')} message={messageOf(users.error)} /> : null}
-      {act.error ? <ErrorState title={t('users.error')} message={messageOf(act.error)} /> : null}
+      {users.error ? <ErrorState title={t('users.error')} error={users.error} /> : null}
+      {act.error ? <ErrorState title={t('users.error')} error={act.error} /> : null}
       {users.data?.items.length === 0 ? <EmptyState title={t('users.none')} /> : null}
       {(users.data?.items.length ?? 0) > 0 ? (
         <DataGrid<AdminUser>
@@ -482,7 +481,7 @@ function CreateUserDialog({ onClose }: { readonly onClose: () => void }) {
                 }}
               />
               {create.error && Object.keys(errors).length === 0 ? (
-                <ErrorState title={t('users.error')} message={messageOf(create.error)} />
+                <ErrorState title={t('users.error')} error={create.error} />
               ) : null}
             </DialogContent>
             <DialogActions>
@@ -536,9 +535,7 @@ function ResetPasswordDialog({ user, onClose }: { readonly user: AdminUser; read
                   <MessageBarBody>{t('users.resetDone')}</MessageBarBody>
                 </MessageBar>
               ) : null}
-              {reset.error && !errors.newPassword ? (
-                <ErrorState title={t('users.error')} message={messageOf(reset.error)} />
-              ) : null}
+              {reset.error && !errors.newPassword ? <ErrorState title={t('users.error')} error={reset.error} /> : null}
             </DialogContent>
             <DialogActions>
               <Button onClick={onClose}>{t('cancel', { ns: 'common' })}</Button>
@@ -576,8 +573,8 @@ export function WorkspacesPage() {
           />
         </Field>
       </div>
-      {workspaces.error ? <ErrorState title={t('workspaces.error')} message={messageOf(workspaces.error)} /> : null}
-      {remove.error ? <ErrorState title={t('workspaces.error')} message={messageOf(remove.error)} /> : null}
+      {workspaces.error ? <ErrorState title={t('workspaces.error')} error={workspaces.error} /> : null}
+      {remove.error ? <ErrorState title={t('workspaces.error')} error={remove.error} /> : null}
       {workspaces.data?.items.length === 0 ? <EmptyState title={t('workspaces.none')} /> : null}
       {(workspaces.data?.items.length ?? 0) > 0 ? (
         <DataGrid<AdminWorkspace>
@@ -651,7 +648,7 @@ export function PluginsPage() {
   const plugins = usePlugins();
   return (
     <AdminPage title={t('plugins.title')}>
-      {plugins.error ? <ErrorState title={t('plugins.error')} message={messageOf(plugins.error)} /> : null}
+      {plugins.error ? <ErrorState title={t('plugins.error')} error={plugins.error} /> : null}
       <DataGrid<PluginEntry>
         label={t('plugins.title')}
         items={plugins.data ?? []}
@@ -745,7 +742,7 @@ export function SandboxPage() {
   return (
     <AdminPage title={t('sandbox.title')}>
       <Text>{t('sandbox.intro')}</Text>
-      {configuration.error ? <ErrorState title={t('sandbox.error')} message={messageOf(configuration.error)} /> : null}
+      {configuration.error ? <ErrorState title={t('sandbox.error')} error={configuration.error} /> : null}
       {configuration.data ? <Text>{t('sandbox.source', { source: configuration.data.source })}</Text> : null}
       <form className={styles.form} onSubmit={submit} noValidate>
         <Field label={t('sandbox.provider')}>
@@ -797,7 +794,7 @@ export function SandboxPage() {
             <MessageBarBody>{t('sandbox.saved')}</MessageBarBody>
           </MessageBar>
         ) : null}
-        {save.error ? <ErrorState title={t('sandbox.error')} message={messageOf(save.error)} /> : null}
+        {save.error ? <ErrorState title={t('sandbox.error')} error={save.error} /> : null}
         {test.data ? (
           <MessageBar intent={test.data.succeeded ? 'success' : 'error'}>
             <MessageBarBody>
@@ -810,7 +807,7 @@ export function SandboxPage() {
             </MessageBarBody>
           </MessageBar>
         ) : null}
-        {test.error ? <ErrorState title={t('sandbox.error')} message={messageOf(test.error)} /> : null}
+        {test.error ? <ErrorState title={t('sandbox.error')} error={test.error} /> : null}
       </div>
     </AdminPage>
   );
@@ -838,8 +835,8 @@ export function JobsPage() {
           />
         </Field>
       </div>
-      {letters.error ? <ErrorState title={t('jobs.error')} message={messageOf(letters.error)} /> : null}
-      {act.error ? <ErrorState title={t('jobs.error')} message={messageOf(act.error)} /> : null}
+      {letters.error ? <ErrorState title={t('jobs.error')} error={letters.error} /> : null}
+      {act.error ? <ErrorState title={t('jobs.error')} error={act.error} /> : null}
       {letters.data && !letters.data.supported ? <EmptyState title={t('jobs.unsupported')} /> : null}
       {letters.data?.supported && letters.data.items.length === 0 ? <EmptyState title={t('jobs.none')} /> : null}
       {(letters.data?.items.length ?? 0) > 0 ? (
@@ -948,7 +945,7 @@ export function AuditPage() {
           {t('audit.export')}
         </Link>
       </div>
-      {events.error ? <ErrorState title={t('audit.error')} message={messageOf(events.error)} /> : null}
+      {events.error ? <ErrorState title={t('audit.error')} error={events.error} /> : null}
       {events.data?.length === 0 ? <EmptyState title={t('audit.none')} /> : null}
       {(events.data?.length ?? 0) > 0 ? (
         <DataGrid<AuditEvent>

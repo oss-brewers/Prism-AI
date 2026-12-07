@@ -25,7 +25,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 
-import { messageOf } from '@/api/hooks';
 import {
   highlightParts,
   publicSearch,
@@ -237,7 +236,7 @@ export function SearchView({
         </Button>
       </form>
       {state.status === 'searching' ? <Spinner size="tiny" label={t('search.searching')} /> : null}
-      {state.status === 'failed' ? <ErrorState title={t('search.failedSearch')} message="" /> : null}
+      {state.status === 'failed' ? <ErrorState title={t('search.failedSearch')} /> : null}
       {state.failures.map((section) => (
         <Text key={section} role="alert">
           {t('search.sectionFailed', { section: t(`search.sectionNames.${section}`, { defaultValue: section }) })}
@@ -554,7 +553,7 @@ export function SearchSettingsPanel({ app, onDone }: { readonly app?: SearchApp;
         </Button>
         <Button onClick={onDone}>{t('search.cancel')}</Button>
       </div>
-      {save.isError ? <ErrorState title={t('search.saveFailed')} message={messageOf(save.error)} /> : null}
+      {save.isError ? <ErrorState title={t('search.saveFailed')} error={save.error} /> : null}
     </section>
   );
 }
@@ -568,7 +567,7 @@ export function SearchAppListPage() {
   const [editing, setEditing] = useState<SearchApp | 'new'>();
   const [deleting, setDeleting] = useState<SearchApp>();
   if (apps.isPending) return <Spinner label={t('search.loading')} />;
-  if (apps.isError) return <ErrorState title={t('search.failed')} message={messageOf(apps.error)} />;
+  if (apps.isError) return <ErrorState title={t('search.failed')} error={apps.error} />;
   return (
     <div className={styles.page}>
       <Title2 as="h1">{t('search.title')}</Title2>
@@ -592,7 +591,7 @@ export function SearchAppListPage() {
         </div>
       )}
       {apps.data.length === 0 ? (
-        <EmptyState title={t('search.none')} />
+        <EmptyState title={t('search.none')}>{t('search.noneNext')}</EmptyState>
       ) : (
         <Table aria-label={t('search.title')}>
           <TableHeader>
@@ -666,7 +665,7 @@ export function SearchPage({ streamer = streamSearch }: { readonly streamer?: Se
   const app = useSearchApp(searchAppId);
   const [settings, setSettings] = useState(false);
   if (app.isPending) return <Spinner label={t('search.loading')} />;
-  if (app.isError) return <ErrorState title={t('search.notFound')} message={messageOf(app.error)} />;
+  if (app.isError) return <ErrorState title={t('search.notFound')} error={app.error} />;
   return (
     <div className={styles.page}>
       <RouterLink to="/search-apps">{t('search.title')}</RouterLink>

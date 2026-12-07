@@ -150,32 +150,43 @@ function namesOf(value: unknown): string[] {
  * The key settings a card shows: a model and its tools for an Agent node, the datasets a Retrieval node searches, and
  * the first settings of any other type. A Switch's cases and a Categorize node's categories are its ports.
  */
+/** A line of a card: a value of the node's configuration, shown as it is, or a sentence of the resource files. */
+interface SummaryLine {
+  readonly text: string;
+  /** True for a configuration value, which is the user's data and is not translated (`translate="no"`). */
+  readonly data: boolean;
+}
+
 function summaryOf(
   type: NodeType | undefined,
   data: StepData,
   t: (key: 'card.tools' | 'card.datasets', options: { count: number }) => string,
-): string[] {
+): SummaryLine[] {
   const config = data.config;
+  const value = (line: string | undefined): SummaryLine[] => (line === undefined ? [] : [{ text: line, data: true }]);
+  const sentence = (line: string): SummaryLine[] => [{ text: line, data: false }];
   switch (data.nodeType) {
     case 'agent':
       return [
-        text(config.model),
-        namesOf(config.tools).length > 0 ? t('card.tools', { count: namesOf(config.tools).length }) : undefined,
-        text(config.userPrompt),
-      ].filter((line): line is string => line !== undefined);
+        ...value(text(config.model)),
+        ...(namesOf(config.tools).length > 0 ? sentence(t('card.tools', { count: namesOf(config.tools).length })) : []),
+        ...value(text(config.userPrompt)),
+      ];
     case 'retrieval':
-      return [text(config.query), t('card.datasets', { count: namesOf(config.datasets).length })].filter(
-        (line): line is string => line !== undefined,
-      );
+      return [
+        ...value(text(config.query)),
+        ...sentence(t('card.datasets', { count: namesOf(config.datasets).length })),
+      ];
     case 'switch':
     case 'categorize':
       return [];
     default: {
+      // A setting by its name in the configuration and its value: both are the node's own, as the canvas file holds them.
       const properties = Object.keys((type?.configSchema as { properties?: object } | undefined)?.properties ?? {});
       return properties
         .flatMap((name) => {
-          const value = text(config[name]);
-          return value === undefined ? [] : [`${name}: ${value}`];
+          const shown = text(config[name]);
+          return shown === undefined ? [] : [{ text: `${name}: ${shown}`, data: true }];
         })
         .slice(0, 2);
     }
@@ -241,7 +252,9 @@ export const StepCard = memo(function StepCard({ id, data, selected }: NodeProps
       ) : null}
       <div className={styles.header}>
         <span>{title}</span>
-        <span className={styles.type}>{id}</span>
+        <span className={styles.type} translate="no">
+          {id}
+        </span>
       </div>
       {type ? null : (
         <div className={mergeClasses(styles.lines, styles.unknown)}>{t('card.unknown', { type: data.nodeType })}</div>
@@ -249,8 +262,8 @@ export const StepCard = memo(function StepCard({ id, data, selected }: NodeProps
       {lines.length > 0 ? (
         <ul className={styles.lines}>
           {lines.map((line) => (
-            <li key={line} className={styles.line}>
-              {line}
+            <li key={line.text} className={styles.line} translate={line.data ? 'no' : undefined}>
+              {line.text}
             </li>
           ))}
         </ul>
@@ -290,7 +303,9 @@ export const ContainerCard = memo(function ContainerCard({ id, data, selected }:
       <Handle type="target" position={Position.Left} id={inputPort(type).name} className={styles.handle} />
       <div className={mergeClasses(styles.containerHeader, dragHandleClass)}>
         <span>{title}</span>
-        <span className={styles.type}>{id}</span>
+        <span className={styles.type} translate="no">
+          {id}
+        </span>
       </div>
       <RunBadge id={id} />
       <Outputs ports={ports} />

@@ -1,0 +1,106 @@
+{
+  "app": {
+    "name": "Prism-RAG"
+  },
+  "home": {
+    "title": "Bienvenue, {{name}}",
+    "intro": "Choisissez une page dans la navigation : votre profil, les membres de l'espace de travail ou vos clés d'API."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "menu": "Menu",
+    "home": "Accueil",
+    "profile": "Profil",
+    "members": "Membres",
+    "apiKeys": "Clés d'API",
+    "administration": "Administration",
+    "signOut": "Se déconnecter",
+    "theme": "Thème sombre",
+    "models": "Fournisseurs de modèles",
+    "mcp": "Serveurs MCP",
+    "credentials": "Identifiants des outils",
+    "datasets": "Jeux de données",
+    "chat": "Chat",
+    "search": "Applications de recherche",
+    "agents": "Agents",
+    "memories": "Mémoires",
+    "status": "État du système",
+    "files": "Fichiers",
+    "dataSources": "Sources de données",
+    "channels": "Canaux",
+    "usage": "Consommation",
+    "data": "Données et export",
+    "quotas": "Quotas"
+  },
+  "error": {
+    "title": "Une erreur s'est produite",
+    "notFound": "Il n'y a aucune page à cette adresse.",
+    "traceId": "Identifiant de trace pour le support : {{id}}",
+    "next": {
+      "network": "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
+      "unauthenticated": "Votre session a expiré. Reconnectez-vous, puis réessayez.",
+      "forbidden": "Vous n'y avez pas accès. Demandez l'accès à un propriétaire de l'espace de travail.",
+      "notFound": "L'élément a peut-être été supprimé, ou le lien n'est plus à jour. Rouvrez-le depuis sa liste.",
+      "conflict": "Quelqu'un l'a modifié en même temps. Rechargez la page pour voir la dernière version, puis réessayez.",
+      "validation": "Corrigez ce qu'indique le message, puis réessayez.",
+      "tooLarge": "Envoyez quelque chose de plus petit, par exemple un fichier moins volumineux, puis réessayez.",
+      "rateLimited": "Trop de requêtes ont été envoyées à la fois. Patientez un instant, puis réessayez.",
+      "unavailable": "Un service nécessaire n'est pas disponible. Réessayez plus tard, ou demandez à votre administrateur de vérifier l'état du système.",
+      "server": "Réessayez. Si le problème persiste, communiquez l'identifiant de trace à votre administrateur."
+    }
+  },
+  "cancel": "Annuler",
+  "copy": "Copier",
+  "copied": "Copié",
+  "required": "Ce champ est obligatoire.",
+  "models": {
+    "none": "Aucun modèle de l'espace de travail ne sait encore faire cela.",
+    "setUp": "Configurer les modèles",
+    "default": "{{name}} (par défaut)",
+    "choose": "Choisir un modèle"
+  },
+  "retrievalOptions": {
+    "legend": "Autres paramètres de récupération",
+    "rerankModel": "Modèle de reclassement",
+    "queryModel": "Modèle des étapes de requête",
+    "modelHint": "Sous la forme model@instance@provider ; laissez vide pour aucun, ou pour le modèle de chat par défaut.",
+    "multiTurn": "Reformuler les questions de suivi",
+    "keywordAnalysis": "Analyse des mots-clés",
+    "expandParents": "Renvoyer les parents des fragments enfants",
+    "highlight": "Surligner les termes trouvés",
+    "crossLanguages": "Rechercher aussi dans ces langues",
+    "listHint": "Séparées par des virgules, par exemple de, fr.",
+    "kinds": "Types de fragment",
+    "kindsHint": "Séparés par des virgules, par exemple text, table ; laissez vide pour tous les types.",
+    "filterMode": "Filtre de métadonnées",
+    "modes": {
+      "none": "Aucun",
+      "manual": "Manuel",
+      "auto": "Automatique",
+      "semi": "Semi-automatique"
+    },
+    "logic": "Combiner les conditions",
+    "logics": {
+      "and": "Toutes doivent être vraies",
+      "or": "Une seule suffit"
+    },
+    "conditions": "Conditions",
+    "conditionsHint": "Une par ligne, sous la forme clé opérateur valeur, par exemple year ≥ 2024 ou department in [\"Finance\",\"Legal\"].",
+    "filterFields": "Champs sur lesquels le modèle peut filtrer",
+    "invalidConditions": "Écrivez chaque condition sous la forme clé opérateur valeur, avec un opérateur de la liste.",
+    "invalidFields": "Indiquez au moins un champ."
+  },
+  "pdf": {
+    "loading": "Ouverture du document…",
+    "failed": "Impossible d'afficher le document : {{message}}",
+    "page": "Page {{page}}",
+    "region": "Un fragment de la page {{page}}"
+  },
+  "skipToContent": "Aller au contenu principal",
+  "roles": {
+    "owner": "Propriétaire",
+    "admin": "Administrateur",
+    "editor": "Éditeur",
+    "viewer": "Lecteur"
+  }
+}

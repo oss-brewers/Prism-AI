@@ -63,13 +63,15 @@ const useStyles = makeStyles({
 /** The fields of an instance's form: its own, then the settings its provider's schema describes. */
 const ownFields = ['name', 'baseUrl', 'region', 'apiKey'] as const;
 
+/** The capabilities of a provider or model, each in the user's language; one the client does not know, as it is. */
 function Badges({ items }: { readonly items: readonly string[] }) {
   const styles = useStyles();
+  const { t } = useTranslation('models');
   return (
     <span className={styles.badges}>
       {items.map((item) => (
         <Badge key={item} appearance="tint">
-          {item}
+          {t(`models.${item}`, { defaultValue: item })}
         </Badge>
       ))}
     </span>
@@ -116,7 +118,7 @@ function Catalogue() {
       <Title3 as="h2" id="catalogue">
         {t('catalogue.title')}
       </Title3>
-      {providers.error ? <ErrorState title={t('catalogue.error')} message={messageOf(providers.error)} /> : null}
+      {providers.error ? <ErrorState title={t('catalogue.error')} error={providers.error} /> : null}
       <div className={styles.cards}>
         {(providers.data ?? []).map((provider) => (
           <Card key={provider.id} className={styles.card}>
@@ -246,7 +248,7 @@ function InstanceDialog({
           </DialogTitle>
           <DialogContent>
             {failure && Object.keys(errors).length === 0 ? (
-              <ErrorState title={t('catalogue.error')} message={messageOf(failure)} />
+              <ErrorState title={t('catalogue.error')} error={failure} />
             ) : null}
             <SchemaForm
               schema={instanceSchema(provider, {
@@ -274,7 +276,7 @@ function Instances() {
   const instances = useProviderInstances();
   const providers = useModelProviders();
   if (instances.error) {
-    return <ErrorState title={t('instances.error')} message={messageOf(instances.error)} />;
+    return <ErrorState title={t('instances.error')} error={instances.error} />;
   }
 
   return (
@@ -429,7 +431,7 @@ function ModelList({ instance }: { readonly instance: ProviderInstance }) {
   const [trying, setTrying] = useState<InstanceModel | undefined>();
   const [adding, setAdding] = useState(false);
   if (models.error) {
-    return <ErrorState title={t('models.error')} message={messageOf(models.error)} />;
+    return <ErrorState title={t('models.error')} error={models.error} />;
   }
 
   return (
@@ -573,7 +575,7 @@ function ManualModelDialog({
                 message={t('models.capabilityRequired')}
               />
             ) : null}
-            {add.error ? <ErrorState title={t('models.error')} message={messageOf(add.error)} /> : null}
+            {add.error ? <ErrorState title={t('models.error')} error={add.error} /> : null}
             <SchemaForm
               schema={schema}
               submitLabel={t('models.addSubmit')}

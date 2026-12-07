@@ -9,6 +9,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 import prismrag from './build/eslint/feature-boundary.js';
+import localisation from './build/eslint/localisation.js';
 
 const solutionRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -70,6 +71,19 @@ export default defineConfig(
         { object: 'window', property: 'XMLHttpRequest', message: directNetworkMessage },
         { object: 'globalThis', property: 'XMLHttpRequest', message: directNetworkMessage },
       ],
+    },
+  },
+
+  // Text a person reads comes from the resource files, whole, and dates and numbers are formatted in the user's
+  // language (FR-ADM-013, NFR-UX-006). Tests and the localisation framework itself are exempt.
+  {
+    files: [`${webApp}/src/**/*.{ts,tsx}`],
+    ignores: [`${webApp}/src/**/*.test.{ts,tsx}`, `${webApp}/src/test/**`],
+    plugins: { localisation },
+    rules: {
+      'localisation/no-hard-coded-text': 'error',
+      'localisation/no-concatenated-text': 'error',
+      'localisation/no-locale-default-format': 'error',
     },
   },
 

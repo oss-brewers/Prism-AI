@@ -2,7 +2,18 @@
   "canvas": {
     "label": "Canvas of {{name}}",
     "role": "workflow canvas",
-    "minimap": "Overview of the canvas"
+    "minimap": "Overview of the canvas",
+    "edge": "Edge from {{from}} to {{to}}",
+    "a11y": {
+      "node": "Press Enter to open its configuration; the arrow keys move between nodes.",
+      "edge": "An edge between two nodes.",
+      "controls": "Zoom controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitView": "Fit the canvas to the window",
+      "interactive": "Lock or unlock the canvas",
+      "handle": "Port"
+    }
   },
   "card": {
     "label": "{{title}}, {{type}}",
@@ -187,5 +198,91 @@
     "duration": "{{ms}} ms",
     "tokens_one": "{{count}} token",
     "tokens_other": "{{count}} tokens"
+  },
+  "nodeTypes": {
+    "begin": {
+      "name": "Begin",
+      "description": "Starts the agent: its mode, its greeting and the form a run is started with."
+    },
+    "message": {
+      "name": "Message",
+      "description": "Answers with a text, which may hold references, and files."
+    },
+    "await-response": {
+      "name": "Await response",
+      "description": "Asks the user, and waits for the answer."
+    },
+    "switch": {
+      "name": "Switch",
+      "description": "Goes on by the first case whose condition holds, or by default."
+    },
+    "text": {
+      "name": "Text",
+      "description": "Splits a text by delimiters, or merges values into a text by a template."
+    },
+    "variable-assigner": {
+      "name": "Variable assigner",
+      "description": "Changes conversation and loop variables."
+    },
+    "variable-aggregator": {
+      "name": "Variable aggregator",
+      "description": "Takes the first value that the branch which ran gave."
+    },
+    "memory-read": {
+      "name": "Memory read",
+      "description": "Searches memories for what was said or learnt before."
+    },
+    "memory-write": {
+      "name": "Memory write",
+      "description": "Saves a message to memories, which learn from it in the background."
+    },
+    "agent": {
+      "name": "Agent",
+      "description": "Answers with a model, its tools, other agents and the datasets it is given."
+    },
+    "categorize": {
+      "name": "Categorize",
+      "description": "Routes by the category a model chooses for a text."
+    },
+    "retrieval": {
+      "name": "Retrieval",
+      "description": "Searches datasets for the passages that answer a text."
+    },
+    "multi-agent": {
+      "name": "Multi-agent",
+      "description": "Runs published agents in sequence, all at once, or hands the question to the one best suited."
+    },
+    "tool": {
+      "name": "Tool",
+      "description": "Calls one tool with the arguments given."
+    },
+    "loop": {
+      "name": "Loop",
+      "description": "Runs its steps again until a condition is met or a count is reached."
+    },
+    "iteration": {
+      "name": "Iteration",
+      "description": "Runs its steps for each item of a list and collects what each gives."
+    },
+    "parallel": {
+      "name": "Parallel",
+      "description": "Runs its branches at once and goes on when all have finished."
+    },
+    "data-operations": {
+      "name": "Data operations",
+      "description": "Selects, removes, renames or sets the keys of objects, or keeps those that meet conditions."
+    },
+    "list-operations": {
+      "name": "List operations",
+      "description": "Filters, sorts, takes the first or last items of, or deduplicates a list."
+    },
+    "document-generator": {
+      "name": "Document generator",
+      "description": "Writes content into a PDF, DOCX, XLSX, HTML, Markdown or text file, kept as an attachment."
+    },
+    "http-request": {
+      "name": "HTTP request",
+      "description": "Calls a web address and hands on its answer."
+    }
   }
 }

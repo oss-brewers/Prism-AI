@@ -2,6 +2,7 @@ import type { components } from '@prismrag/client';
 
 import type { CanvasDocument, ChecklistItem, NodeType } from '@/canvas/document';
 import type { DraftSource, VersionSummary } from '@/canvas/draftSource';
+import { i18n } from '@/i18n/i18n';
 
 import { api, useSessionStore } from './client';
 import { useApiMutation, useApiQuery } from './hooks';
@@ -18,7 +19,8 @@ function useWorkspace() {
 
 /** The keys of the agents' server state, by the workspace they act in. */
 export const agentKeys = {
-  nodes: (workspace: string | undefined, kind: string) => ['catalog', workspace ?? 'personal', 'nodes', kind] as const,
+  nodes: (workspace: string | undefined, kind: string, language: string) =>
+    ['catalog', workspace ?? 'personal', 'nodes', kind, language] as const,
   tools: (workspace: string | undefined) => ['catalog', workspace ?? 'personal', 'tools'] as const,
   mcpServers: (workspace: string | undefined) => ['mcp-servers', workspace ?? 'personal'] as const,
   mcpTools: (workspace: string | undefined, server: string) =>
@@ -26,12 +28,22 @@ export const agentKeys = {
   agent: (workspace: string | undefined, agent: string) => ['agents', workspace ?? 'personal', agent] as const,
 };
 
-/** The node types of a kind of canvas, from the catalogue of the plugins enabled. */
+/**
+ * The node types of a kind of canvas, from the catalogue of the plugins enabled. A built-in type is named and described
+ * in the user's language (FR-ADM-013); a type of another plugin keeps the words its plugin gives.
+ */
 export function useNodeCatalogue(kind: 'agent' | 'pipeline') {
   const workspace = useWorkspace();
-  return useApiQuery<NodeType[]>(agentKeys.nodes(workspace, kind), async () => {
+  const language = i18n.language;
+  return useApiQuery<NodeType[]>(agentKeys.nodes(workspace, kind, language), async () => {
     const { data } = await api.GET('/api/v1/catalog/nodes', { params: { query: { kind } } });
-    return data ?? [];
+    return (data ?? []).map((type) => ({
+      ...type,
+      displayName: i18n.t(`canvas:nodeTypes.${type.typeId}.name`, { defaultValue: type.displayName }),
+      description: type.description
+        ? i18n.t(`canvas:nodeTypes.${type.typeId}.description`, { defaultValue: type.description })
+        : type.description,
+    }));
   });
 }
 
@@ -172,13 +184,27 @@ export function useAgents(search: string, tag: string | undefined) {
   });
 }
 
-/** The templates an agent can start from (FR-AGT-002). */
+/**
+ * The templates an agent can start from (FR-AGT-002), in the user's language: the server's own translation of a
+ * template where it has one, otherwise the client's words for a built-in template, otherwise the English.
+ */
 export function useAgentTemplates() {
   const workspace = useWorkspace();
-  return useApiQuery<AgentTemplate[]>(
-    ['agents', workspace ?? 'personal', 'templates'],
-    async () => (await api.GET('/api/v1/agents/templates')).data ?? [],
-  );
+  const language = i18n.language;
+  return useApiQuery<AgentTemplate[]>(['agents', workspace ?? 'personal', 'templates', language], async () => {
+    const { data } = await api.GET('/api/v1/agents/templates', { params: { query: { locale: language } } });
+    return (data ?? []).map((template) =>
+      template.locale === language
+        ? template
+        : {
+            ...template,
+            title: i18n.t(`agents:templateCatalogue.${template.slug}.title`, { defaultValue: template.title }),
+            description: template.description
+              ? i18n.t(`agents:templateCatalogue.${template.slug}.description`, { defaultValue: template.description })
+              : template.description,
+          },
+    );
+  });
 }
 
 /** Creates an agent, blank or from a template. */

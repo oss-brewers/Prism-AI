@@ -1,7 +1,6 @@
 import { Button, Text, Title3, makeStyles, tokens } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
 
-import { messageOf } from '@/api/hooks';
 import { useDefaultModels, useResetDefaultModel, useSetDefaultModel, useUsableModels } from '@/api/models';
 import { ErrorState, ModelSelector } from '@/components';
 
@@ -40,8 +39,8 @@ export function DefaultModelsPanel({ canManage }: { readonly canManage: boolean 
         {t('defaults.title')}
       </Title3>
       <Text>{t('defaults.intro')}</Text>
-      {defaults.error ? <ErrorState title={t('defaults.error')} message={messageOf(defaults.error)} /> : null}
-      {set.error ? <ErrorState title={t('defaults.error')} message={messageOf(set.error)} /> : null}
+      {defaults.error ? <ErrorState title={t('defaults.error')} error={defaults.error} /> : null}
+      {set.error ? <ErrorState title={t('defaults.error')} error={set.error} /> : null}
       {(defaults.data ?? []).map((entry) => {
         const label = isKnown(entry.capability) ? t(capabilityLabels[entry.capability]) : entry.capability;
         return (

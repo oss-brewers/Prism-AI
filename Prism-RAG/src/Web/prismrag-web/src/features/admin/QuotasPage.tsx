@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAdminQuotas, useSetQuota, type Quota } from '@/api/dataLifecycle';
 import { fieldErrors, messageOf } from '@/api/hooks';
 import { ErrorState, validation } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   page: {
@@ -54,7 +55,7 @@ function QuotaRow({ workspace, quota }: { readonly workspace: string; readonly q
       }}
     >
       <Text weight="semibold">{name}</Text>
-      <Text>{t('quotas.usedOf', { used: quota.used.toLocaleString() })}</Text>
+      <Text>{t('quotas.usedOf', { used: currentFormat().number(Number(quota.used)) })}</Text>
       <Field label={t('quotas.soft')} {...validation(errors.softLimit)}>
         <Input
           type="number"
@@ -119,7 +120,7 @@ export function QuotasPage() {
           {t('quotas.show')}
         </Button>
       </form>
-      {quotas.error ? <ErrorState title={t('quotas.error')} message={messageOf(quotas.error)} /> : null}
+      {quotas.error ? <ErrorState title={t('quotas.error')} error={quotas.error} /> : null}
       {quotas.data?.quotas.map((quota) => (
         <QuotaRow
           key={`${workspace}:${quota.kind}:${quota.softLimit ?? ''}:${quota.hardLimit ?? ''}`}

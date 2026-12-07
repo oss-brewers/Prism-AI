@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
@@ -207,9 +208,20 @@ internal sealed class InviteMemberHandler(IdentityDbContext context, IEmailSende
         string? handedOver = null;
         if (email.IsConfigured)
         {
-            await email.SendAsync(
-                new EmailMessage(address.Value, $"You are invited to {workspace.Value.Name}", $"You are invited to join the workspace {workspace.Value.Name} as {role.Value.ToWireName()}. Accept within {options.InvitationLifetime.TotalDays:0} days: {link}"),
-                cancellationToken).ConfigureAwait(false);
+            // The invitee has no profile yet, so the invitation is in the inviter's language.
+            var culture = CultureInfo.CurrentUICulture;
+            var message = EmailTemplates.Render(
+                EmailTemplates.Invitation,
+                address.Value,
+                culture,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["workspace"] = workspace.Value.Name,
+                    ["role"] = EmailTemplates.RoleName(role.Value, culture),
+                    ["days"] = options.InvitationLifetime.TotalDays.ToString("0", culture),
+                    ["link"] = link,
+                });
+            await email.SendAsync(message, cancellationToken).ConfigureAwait(false);
         }
         else
         {

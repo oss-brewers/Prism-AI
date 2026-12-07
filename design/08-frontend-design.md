@@ -17,7 +17,7 @@ The web client is a **React single-page application written in TypeScript**, bui
 | Forms | JSON-Schema-driven forms (`@rjsf/core` with the Fluent theme) for plugin-defined configuration; `react-hook-form` + `zod` for hand-built forms | Plugins need no UI code |
 | Canvas | `@xyflow/react` with `@dagrejs/dagre` for automatic layout | Proven node-graph editor with custom nodes, nested flows and keyboard support |
 | Streaming | `fetch` with a streamed body parsed by `eventsource-parser` | Works with POST, headers and `Last-Event-ID` resumption |
-| Localisation | `i18next` with `react-i18next`, resource files per feature | FR-ADM-013 |
+| Localisation | `i18next` with `react-i18next`, resource files per feature and language loaded on demand; English, German, French, Spanish and Arabic | FR-ADM-013 |
 
 ## 2. Workspace layout
 
@@ -153,7 +153,7 @@ Progress for uploads, ingestion, sync and compilation arrives through a page-lev
 | `@tanstack/react-virtual` | Long lists and grids | Shared |
 | `dompurify` | Sanitising HTML previews before they enter a sandboxed frame | Preview on demand |
 
-All dependencies are MIT, Apache-2.0 or BSD licensed, except the accessibility test tooling (MPL-2.0, development only). Versions are pinned by the lock file and scanned with the other dependencies. Libraries with copyleft-only or commercial licences are not used.
+All dependencies are MIT, Apache-2.0 or BSD licensed, except the accessibility test tooling (`axe-core` in the web tests and `Deque.AxeCore.Playwright` in the browser tests, MPL-2.0, development only, never shipped). A permissively licensed audit engine exists (`accessibility-checker-engine`, Apache-2.0, without dependencies); replacing axe with it is open for the product owner (WP-9.11). Versions are pinned by the lock file and scanned with the other dependencies. Libraries with copyleft-only or commercial licences are not used.
 
 ## 6. Security in the client
 
@@ -172,9 +172,9 @@ All dependencies are MIT, Apache-2.0 or BSD licensed, except the accessibility t
 | Topic | Design |
 |---|---|
 | Theme | Fluent light and dark themes with product tokens; follows the system preference until the user chooses; third-party widgets read the same tokens through CSS variables |
-| Localisation | English at MVP; JSON resource files per feature and language, loaded on demand; pluralisation and interpolation through the localisation library; dates and numbers through `Intl`; a pseudo-locale build catches untranslated and concatenated strings; right-to-left through the component library's direction support and CSS logical properties |
-| Accessibility | WCAG 2.2 AA: keyboard access to every action including the canvas, visible focus, labelled controls, sufficient contrast in both themes, reduced-motion support, live regions for streaming and progress; lint rules for accessible markup; automated audits in component and browser tests |
-| Responsiveness | Chat, search and public pages from 360 px; management screens from 1,024 px; the canvas shows a notice below that width |
+| Localisation | English, the source language, and German, French, Spanish and Arabic (WP-9.11; the translations await a native speaker's review). JSON resource files per feature and language under `src/i18n/locales/<language>/<feature>.json`: English for the shell is bundled; every other file is a script of its own, fetched the first time its language and feature are shown (`changeLanguage`, `loadNamespaces`). The language comes from the profile's `locale` once signed in; before that from the address's `locale` (the widget's), the language this browser last showed, then the browser's. Pluralisation and interpolation through the localisation library, with every plural category of `Intl.PluralRules`. Dates, times, numbers and sizes through `Intl` (`src/i18n/format.ts`), in the profile's region when it is of the interface's language and in the profile's time zone. The client sends its language as `Accept-Language`, so that the server's problem titles and emails follow (document 07, section 1.3). Built-in node types, agent templates and chunking templates are named by the client in the user's language; names and form fields that plugins describe are shown as the plugin gives them. The pseudo-localisation build is a language, `en-XA`, made from English as it loads (every string bracketed and lengthened, values inside the brackets), chosen with `localStorage['prismrag.language']`; with ESLint rules against hard-coded text, concatenated translations and formatting in the browser's language. Right to left through the component library's direction support (`FluentProvider dir`), the document's `dir` and CSS logical properties |
+| Accessibility | WCAG 2.2 AA: keyboard access to every action including the canvas, visible focus, a skip link to the content on every signed-in page, labelled controls with their descriptions tied to them, sufficient contrast in both themes, reduced motion (the design system's motion tokens set to zero and every transition stopped when the system asks), live regions for streaming and progress, errors announced as alerts with what to do next and the trace id; lint rules for accessible markup; automated audits in component and browser tests on the top 20 screens of `docs/reference/accessibility.md` |
+| Responsiveness | Chat, search and public pages from 360 px, the navigation folded behind a menu button below 640 px; management screens from 1,024 px; the canvas shows a notice below that width |
 
 ## 8. Embeddable widget
 
@@ -186,7 +186,7 @@ All dependencies are MIT, Apache-2.0 or BSD licensed, except the accessibility t
 |---|---|---|
 | Unit and component | Vitest with React Testing Library, `user-event`, jsdom and Mock Service Worker | Every shared component, hook and store; every feature page in its states (loading, empty, error, populated); validation; streaming updates with a scripted event stream; accessibility assertions with `axe-core` |
 | Contract | Generated-type drift check; MSW handlers typed from the same OpenAPI types | The UI cannot compile against a changed contract without regeneration |
-| Browser | Playwright driven from the .NET end-to-end project against the Aspire test host with scripted model responses | Journeys J1–J8, canvas editing by mouse and keyboard, viewer highlighting, accessibility audit, visual snapshots of key screens in both themes |
+| Browser | Playwright driven from the .NET end-to-end project against the Aspire test host with scripted model responses | Journeys J1–J8, canvas editing by mouse and keyboard, viewer highlighting, accessibility audit of the top 20 screens in both themes, J1 and J3 with the keyboard alone, the pseudo-localisation and right-to-left tours, visual snapshots (baselines per platform and browser), and at night J1 and J3 in the browser matrix |
 | Performance | Playwright traces and bundle-size budgets | NFR-PERF-020…022 |
 
 Coverage targets for `prismrag-web/src` and `@prismrag/client`: ≥ 80 % lines and ≥ 70 % branches, reported by Vitest and merged into the solution's coverage gate.

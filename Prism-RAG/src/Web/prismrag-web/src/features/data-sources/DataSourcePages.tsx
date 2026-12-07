@@ -40,6 +40,7 @@ import {
 import { useDatasets } from '@/api/datasets';
 import { messageOf } from '@/api/hooks';
 import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   page: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL, maxWidth: '1100px' },
@@ -321,7 +322,7 @@ export function DataSourceCatalogPage() {
 }
 
 function when(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString() : '—';
+  return value ? currentFormat().dateTime(value) : '—';
 }
 
 /**
@@ -534,7 +535,7 @@ export function DataSourceDetailPage() {
           <Field label={t('dataSources.timeZone')}>
             <Input
               value={timeZone}
-              placeholder="UTC"
+              placeholder={t('dataSources.timeZonePlaceholder')}
               onChange={(_, changed) => {
                 setTimeZone(changed.value);
               }}

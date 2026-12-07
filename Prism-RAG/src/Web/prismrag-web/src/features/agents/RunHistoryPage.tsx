@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 
 import { useRuns, useTrace } from '@/api/agentRuns';
 import { useAgent } from '@/api/agents';
+import { currentFormat } from '@/i18n/format';
 
 import { TracePanel } from './TracePanel';
 
@@ -59,7 +60,7 @@ export function RunHistoryPage() {
           {(runs.data ?? []).map((run) => (
             <li key={run.id} className={styles.item}>
               <Link to={`/agents/${agentId}/runs/${run.id}`} aria-current={run.id === runId ? 'page' : undefined}>
-                {new Date(run.createdAt).toLocaleString()}
+                {currentFormat().dateTime(run.createdAt)}
               </Link>
               <Text>{t(`history.statuses.${run.status}` as 'history.statuses.all')}</Text>
               <Text>{run.mode}</Text>

@@ -37,6 +37,7 @@ import {
 } from '@/api/hooks';
 import { ConfirmDialog, CopyField, DataGrid, EmptyState, ErrorState, validation } from '@/components';
 import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
+import { nativeNameOf, profileLocales } from '@/i18n/languages';
 
 import { useCurrentWorkspace } from './WorkspaceSwitcher';
 
@@ -67,9 +68,26 @@ export function ProfilePage() {
   const schema: FormSchema = {
     properties: {
       displayName: { type: 'string', title: t('profile.displayName') },
-      locale: { type: 'string', title: t('profile.locale') },
-      timeZone: { type: 'string', title: t('profile.timeZone') },
-      theme: { type: 'string', title: t('profile.theme'), enum: ['system', 'light', 'dark'] },
+      // Each language in its own name, so that a person who cannot read the current language finds theirs; a locale
+      // the profile holds that is not offered stays a choice (FR-ADM-013).
+      locale: {
+        type: 'string',
+        title: t('profile.locale'),
+        description: t('profile.localeHint'),
+        oneOf: [...new Set([...profileLocales, session.data.locale])].map((locale) => ({
+          const: locale,
+          title: nativeNameOf(locale),
+        })),
+      },
+      timeZone: { type: 'string', title: t('profile.timeZone'), description: t('profile.timeZoneHint') },
+      theme: {
+        type: 'string',
+        title: t('profile.theme'),
+        oneOf: (['system', 'light', 'dark'] as const).map((theme) => ({
+          const: theme,
+          title: t(`profile.themes.${theme}`),
+        })),
+      },
     },
     required: ['displayName'],
   };
@@ -201,12 +219,13 @@ export function MembersPage() {
 
 function MemberList({ workspace, canManage }: { readonly workspace: string; readonly canManage: boolean }) {
   const { t } = useTranslation('settings');
+  const { t: common } = useTranslation('common');
   const members = useMembers(workspace);
   const changeRole = useChangeRole(workspace);
   const remove = useRemoveMember(workspace);
   const [removing, setRemoving] = useState<Member | undefined>();
   if (members.error) {
-    return <ErrorState title={t('members.error')} message={messageOf(members.error)} />;
+    return <ErrorState title={t('members.error')} error={members.error} />;
   }
 
   return (
@@ -225,20 +244,20 @@ function MemberList({ workspace, canManage }: { readonly workspace: string; read
               canManage && member.role !== 'owner' ? (
                 <Dropdown
                   aria-label={t('members.roleOf', { name: member.displayName })}
-                  value={member.role}
+                  value={common(`roles.${member.role}`, { defaultValue: member.role })}
                   selectedOptions={[member.role]}
                   onOptionSelect={(_, data) => {
                     changeRole.mutate({ userId: member.userId, role: data.optionValue ?? member.role });
                   }}
                 >
-                  {['admin', 'editor', 'viewer'].map((role) => (
+                  {(['admin', 'editor', 'viewer'] as const).map((role) => (
                     <Option key={role} value={role}>
-                      {role}
+                      {common(`roles.${role}`)}
                     </Option>
                   ))}
                 </Dropdown>
               ) : (
-                member.role
+                common(`roles.${member.role}`, { defaultValue: member.role })
               ),
           },
           {
@@ -282,6 +301,7 @@ function MemberList({ workspace, canManage }: { readonly workspace: string; read
 
 function InvitationList({ workspace }: { readonly workspace: string }) {
   const { t } = useTranslation('settings');
+  const { t: common } = useTranslation('common');
   const styles = useStyles();
   const invitations = useInvitations(workspace);
   const invite = useInvite(workspace);
@@ -325,15 +345,15 @@ function InvitationList({ workspace }: { readonly workspace: string }) {
         </Field>
         <Field label={t('invitations.role')}>
           <Dropdown
-            value={role}
+            value={common(`roles.${role}`, { defaultValue: role })}
             selectedOptions={[role]}
             onOptionSelect={(_, data) => {
               setRole(data.optionValue ?? 'editor');
             }}
           >
-            {['admin', 'editor', 'viewer'].map((choice) => (
+            {(['admin', 'editor', 'viewer'] as const).map((choice) => (
               <Option key={choice} value={choice}>
-                {choice}
+                {common(`roles.${choice}`)}
               </Option>
             ))}
           </Dropdown>
@@ -344,7 +364,7 @@ function InvitationList({ workspace }: { readonly workspace: string }) {
       </form>
       {invite.data?.link ? <CopyField label={t('invitations.link')} value={invite.data.link} /> : null}
       {(invitations.data ?? []).length === 0 ? (
-        <EmptyState title={t('invitations.none')} />
+        <EmptyState title={t('invitations.none')}>{t('invitations.noneNext')}</EmptyState>
       ) : (
         <DataGrid<Invitation>
           label={t('invitations.title')}
@@ -352,7 +372,11 @@ function InvitationList({ workspace }: { readonly workspace: string }) {
           rowKey={(invitation) => invitation.id}
           columns={[
             { key: 'email', header: t('invitations.email'), render: (invitation) => invitation.email },
-            { key: 'role', header: t('invitations.role'), render: (invitation) => invitation.role },
+            {
+              key: 'role',
+              header: t('invitations.role'),
+              render: (invitation) => common(`roles.${invitation.role}`, { defaultValue: invitation.role }),
+            },
             { key: 'status', header: t('invitations.status'), render: (invitation) => invitation.status },
             {
               key: 'actions',
@@ -419,7 +443,7 @@ export function ApiKeysPage() {
           {scopes.map((scope) => (
             <Checkbox
               key={scope}
-              label={scope}
+              label={<span translate="no">{scope}</span>}
               checked={chosen.includes(scope)}
               onChange={(_, data) => {
                 setChosen((current) =>
@@ -450,9 +474,9 @@ export function ApiKeysPage() {
           </Button>
         </section>
       ) : null}
-      {keys.error ? <ErrorState title={t('keys.error')} message={messageOf(keys.error)} /> : null}
+      {keys.error ? <ErrorState title={t('keys.error')} error={keys.error} /> : null}
       {keys.data?.length === 0 ? (
-        <EmptyState title={t('keys.none')} />
+        <EmptyState title={t('keys.none')}>{t('keys.noneNext')}</EmptyState>
       ) : (
         <DataGrid<ApiKey>
           label={t('keys.title')}

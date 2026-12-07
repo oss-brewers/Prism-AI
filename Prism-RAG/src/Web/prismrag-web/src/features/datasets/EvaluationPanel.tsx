@@ -34,6 +34,7 @@ import {
   type RetrievalSettings,
   type SavedQuery,
 } from '@/api/retrieval';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   panel: { display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalM },
@@ -254,7 +255,7 @@ function Runs({
   const history = runs.data ?? [];
   const label = (id: string | undefined) => {
     const found = history.find((entry) => entry.id === id);
-    return found ? new Date(found.ranAt).toLocaleString() : '';
+    return found ? currentFormat().dateTime(found.ranAt) : '';
   };
 
   return (
@@ -281,7 +282,7 @@ function Runs({
         <TableBody>
           {history.map((entry) => (
             <TableRow key={entry.id}>
-              <TableCell>{new Date(entry.ranAt).toLocaleString()}</TableCell>
+              <TableCell>{currentFormat().dateTime(entry.ranAt)}</TableCell>
               <TableCell>{percent(entry.metrics.recall)}</TableCell>
               <TableCell>{Number(entry.metrics.mrr).toFixed(3)}</TableCell>
               <TableCell>{Number(entry.metrics.ndcg).toFixed(3)}</TableCell>
@@ -301,7 +302,7 @@ function Runs({
             >
               {history.map((entry) => (
                 <Option key={entry.id} value={entry.id}>
-                  {new Date(entry.ranAt).toLocaleString()}
+                  {currentFormat().dateTime(entry.ranAt)}
                 </Option>
               ))}
             </Dropdown>
@@ -316,7 +317,7 @@ function Runs({
             >
               {history.map((entry) => (
                 <Option key={entry.id} value={entry.id}>
-                  {new Date(entry.ranAt).toLocaleString()}
+                  {currentFormat().dateTime(entry.ranAt)}
                 </Option>
               ))}
             </Dropdown>

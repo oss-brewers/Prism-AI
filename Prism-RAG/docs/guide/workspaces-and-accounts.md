@@ -109,6 +109,23 @@ The **Profile** page (or `GET` and `PATCH /api/v1/me`) shows and changes:
 
 The profile also reports `emailConfirmed` and `isPlatformAdmin`. The avatar of FR-ID-041 (up to 4 MB) is not part of the profile yet.
 
+### Language, region and time zone
+
+The web client speaks **English, German, French, Spanish and Arabic** (FR-ADM-013); Arabic is laid out right to left. The German, French, Spanish and Arabic texts were written by the project and await review by native speakers.
+
+| You choose | On the Profile page | What it changes |
+|---|---|---|
+| **Language and region** (`locale`) | Each language listed in its own name: British English, American English, Deutsch (Deutschland), Français (France), Español (España), العربية | The language of every page, and how dates and numbers are written: `en-GB` writes 7 Dec 2026, 14:05; `en-US` writes Dec 7, 2026, 2:05 PM |
+| **Time zone** (`timeZone`) | An IANA name such as `Europe/London`; a new account starts at `UTC` | The zone every date and time is shown in |
+
+The choice follows you to every browser you sign in from, and applies as soon as you save it. A locale of a language the client does not speak, such as `pt-BR` set through the API, shows English with that region's formats.
+
+Before you sign in — on the sign-in page, a public chat page or an embedded widget — the page uses, in this order: the `locale` of its address (the widget passes its `data-locale`), the language this browser showed last, then the browser's own language.
+
+The language also reaches the server: the client sends it as `Accept-Language`, so the **titles of error messages** and the **emails** the platform sends (confirming an address, resetting a password, an invitation) are in it. The detail of an error message is still in English. A client of your own gets the same by sending `Accept-Language`; without it, English.
+
+What else the client does for accessibility, and the 20 screens it is checked on, is on [Accessibility and languages](../reference/accessibility.md).
+
 ## Workspaces
 
 ### Roles

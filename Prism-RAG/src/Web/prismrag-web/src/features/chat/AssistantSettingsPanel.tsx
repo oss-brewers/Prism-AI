@@ -124,7 +124,7 @@ export function AssistantSettingsPanel() {
   // A save reads the new version, which starts the form again; the notice that it was saved outlives it.
   const [saved, setSaved] = useState(false);
   if (loaded.error) {
-    return <ErrorState title={t('settings.failed')} message={messageOf(loaded.error)} />;
+    return <ErrorState title={t('settings.failed')} error={loaded.error} />;
   }
 
   if (!loaded.data) {
@@ -332,16 +332,19 @@ function SettingsForm({
         </div>
       ) : null}
       {conflict ? (
-        <div role="alert">
-          <ErrorState title={t('settings.conflictTitle')} message={t('settings.conflict')} />
-          <Button
-            onClick={() => {
-              void queryClient.invalidateQueries({ queryKey: assistantKeys.one(workspace, assistant.id) });
-            }}
-          >
-            {t('settings.reload')}
-          </Button>
-        </div>
+        <ErrorState
+          title={t('settings.conflictTitle')}
+          message={t('settings.conflict')}
+          actions={
+            <Button
+              onClick={() => {
+                void queryClient.invalidateQueries({ queryKey: assistantKeys.one(workspace, assistant.id) });
+              }}
+            >
+              {t('settings.reload')}
+            </Button>
+          }
+        />
       ) : null}
       {assistant.warnings.length > 0 ? (
         <section aria-label={t('settings.warnings')}>
@@ -488,7 +491,11 @@ function SettingsForm({
             {datasets.data?.map((dataset) => (
               <Checkbox
                 key={dataset.id}
-                label={`${dataset.name} (${dataset.embeddingModel}, ${String(count(dataset.stats.chunks))})`}
+                label={t('settings.datasetOption', {
+                  name: dataset.name,
+                  model: dataset.embeddingModel,
+                  chunks: count(dataset.stats.chunks),
+                })}
                 checked={chosen.includes(dataset.id)}
                 onChange={(_, data) => {
                   setChosen((current) =>

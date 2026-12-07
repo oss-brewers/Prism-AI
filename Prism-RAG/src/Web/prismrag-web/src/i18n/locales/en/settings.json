@@ -9,10 +9,17 @@
   "profile": {
     "title": "Profile",
     "displayName": "Name",
-    "locale": "Language",
+    "locale": "Language and region",
     "timeZone": "Time zone",
     "theme": "Theme",
-    "saved": "Your profile is saved."
+    "saved": "Your profile is saved.",
+    "localeHint": "The language of the interface, and how dates and numbers are written.",
+    "timeZoneHint": "Dates and times are shown in this time zone, such as Europe/London.",
+    "themes": {
+      "system": "Follow the system",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "members": {
     "title": "Members of {{name}}",
@@ -33,6 +40,7 @@
     "send": "Send invitation",
     "link": "Invitation link",
     "none": "No invitations yet.",
+    "noneNext": "Invite someone by their email address to work in this workspace.",
     "revoke": "Revoke"
   },
   "keys": {
@@ -47,6 +55,7 @@
     "secret": "Your new key (shown once)",
     "secretDone": "I have copied it",
     "none": "You have no API keys in this workspace.",
+    "noneNext": "Create a key to call the API from your own code; it is shown once.",
     "error": "The keys could not be loaded",
     "revoke": "Revoke",
     "revokeTitle": "Revoke key",
@@ -114,6 +123,7 @@
     "scheduleField": "Schedule",
     "scheduleHint": "An interval such as 30m, 2h or 1d, or a cron expression such as 0 6 * * 1-5.",
     "timeZone": "Time zone",
+    "timeZonePlaceholder": "UTC",
     "autoParse": "Parse the documents at once",
     "link": "Link",
     "log": "Sync log",

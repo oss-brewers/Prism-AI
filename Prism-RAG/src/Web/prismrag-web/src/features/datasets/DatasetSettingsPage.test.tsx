@@ -130,13 +130,18 @@ describe('DatasetSettingsPageTests', () => {
     const saved = answer('patch', '/api/v1/datasets/ds1', dataset());
     renderSettings();
 
-    expect(await screen.findByText('Splits text by tokens and delimiters.')).toBeInTheDocument();
+    // The help of a built-in template is the client's own, in the user's language, not the server's English.
+    expect(
+      await screen.findByText(
+        'Splits any document into chunks of about the chosen size, at the delimiters, keeping tables and figures whole.',
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Chunker' }));
     expect(screen.queryByRole('region', { name: 'Column roles' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'General' }));
     await userEvent.click(screen.getByRole('combobox', { name: 'Template' }));
     await userEvent.click(screen.getByRole('option', { name: 'Table' }));
-    expect(await screen.findByText('One chunk per row, with column roles.')).toBeInTheDocument();
+    expect(await screen.findByText(/^One chunk per row, its columns as "column: value" lines/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Chunker' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add a column' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Column' }), 'Region');

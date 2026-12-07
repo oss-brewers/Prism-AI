@@ -9,6 +9,7 @@
     "create": "Create dataset",
     "failed": "The datasets could not be loaded",
     "empty": "There are no datasets in this workspace yet.",
+    "emptyNext": "Create a dataset to upload documents and ask questions of them.",
     "counts": "{{documents}} documents · {{chunks}} chunks"
   },
   "create": {
@@ -33,6 +34,56 @@
     "picture": "Picture",
     "audio": "Audio",
     "email": "Email"
+  },
+  "templateHelp": {
+    "general": {
+      "description": "Splits any document into chunks of about the chosen size, at the delimiters, keeping tables and figures whole.",
+      "example": "A report of twenty pages becomes about forty chunks of 512 tokens."
+    },
+    "qa": {
+      "description": "One chunk per question and its answer; the question is also searched on its own.",
+      "example": "A sheet with a Question and an Answer column gives a chunk per row: \"Question: … Answer: …\"."
+    },
+    "manual": {
+      "description": "Chunks by section, merging small sections under the same heading up to the chunk size; tables and figures stay in their section.",
+      "example": "A printer manual gives a chunk per section, such as Setup > Paper."
+    },
+    "table": {
+      "description": "One chunk per row, its columns as \"column: value\" lines; each column's role sets whether it is searched, filtered on, or both.",
+      "example": "A product list gives a chunk per product, with its price and date as typed filters."
+    },
+    "paper": {
+      "description": "Keeps the title, the authors and the abstract together, chunks the sections by their headings, and ranks the references lower.",
+      "example": "A research paper gives its abstract as one chunk and a chunk per section."
+    },
+    "book": {
+      "description": "Removes the table of contents and chunks by chapter and section.",
+      "example": "A novel gives chunks under Chapter 1, Chapter 2 and so on, without the contents pages."
+    },
+    "laws": {
+      "description": "Finds parts, chapters, sections and articles by their numbering and makes a chunk of each article, its full path before its text.",
+      "example": "A regulation gives \"Chapter 2 > Article 5 …\" chunks, one per article."
+    },
+    "presentation": {
+      "description": "One chunk per slide or page, with its picture.",
+      "example": "A deck of twelve slides gives twelve chunks."
+    },
+    "picture": {
+      "description": "One chunk per image, from its recognised text and its description.",
+      "example": "A scanned invoice gives one chunk of its text."
+    },
+    "one": {
+      "description": "The whole document as one chunk.",
+      "example": "A one-page policy is found and cited as a whole."
+    },
+    "audio": {
+      "description": "Chunks the transcript, each chunk with the time it starts and ends.",
+      "example": "A one-hour meeting gives chunks of a few minutes each, with their times."
+    },
+    "email": {
+      "description": "A chunk of the headers, the body by size, and each attachment chunked under the subject.",
+      "example": "A message with a contract attached gives its headers, its body and the contract's chunks."
+    }
   },
   "nav": {
     "label": "Dataset",
@@ -177,6 +228,7 @@
     "all": "All",
     "failed": "The log could not be loaded",
     "empty": "No runs yet.",
+    "emptyNext": "A run starts when a document is uploaded or parsed again.",
     "created": "Started",
     "stage": "Stage",
     "error": "Error",
@@ -188,15 +240,11 @@
     "messages": "Messages"
   },
   "chunks": {
-    "title": "Chunks",
     "search": "Search the chunks",
-    "find": "Search",
     "failed": "The chunks could not be loaded",
     "empty": "No chunks to show.",
-    "text": "Text",
-    "tokens": "Tokens",
-    "previous": "Previous",
-    "next": "Next"
+    "emptyNext": "Clear the search, or parse the document again if it has none.",
+    "text": "Text"
   },
   "retrieval": {
     "title": "Retrieval test",
@@ -215,6 +263,7 @@
     "showTrace": "Show the trace",
     "failed": "The retrieval failed",
     "empty": "No chunk passed the threshold.",
+    "emptyNext": "Lower the similarity threshold, or ask in other words.",
     "results": "Results",
     "total": "{{count}} results pass the threshold",
     "result": "Result {{rank}}",

@@ -15,6 +15,7 @@ This section is for people who change Prism-RAG itself: its code, its tests, its
 | Understand what fails the build and why | [Quality gates](quality-gates.md) |
 | Pick up or finish a work package | [Specifications and work packages](specifications-and-work-packages.md) |
 | Write code that fits | [Coding conventions](coding-conventions.md) |
+| Translate the interface, or add a language | [Adding a language](adding-a-language.md) |
 | Write or fix a documentation page | [Writing docs](writing-docs.md) |
 
 ## The workflow at a glance

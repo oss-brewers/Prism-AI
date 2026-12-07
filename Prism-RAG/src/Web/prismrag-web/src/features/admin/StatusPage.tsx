@@ -8,9 +8,9 @@ import {
   type HostStatus,
   type QueueStatus,
 } from '@/api/admin';
-import { messageOf } from '@/api/hooks';
 import { useProviderHealth, type ProviderHealth } from '@/api/models';
 import { DataGrid, EmptyState, ErrorState } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 import { AdminPage } from './AdminLayout';
 
@@ -38,7 +38,7 @@ export function ProviderHealthPanel() {
         {t('health.providers')}
       </Title3>
       <Text>{t('health.intro')}</Text>
-      {health.error ? <ErrorState title={t('health.error')} message={messageOf(health.error)} /> : null}
+      {health.error ? <ErrorState title={t('health.error')} error={health.error} /> : null}
       {health.data?.length === 0 ? <EmptyState title={t('health.none')} /> : null}
       {(health.data ?? []).length > 0 ? (
         <DataGrid<ProviderHealth>
@@ -56,7 +56,7 @@ export function ProviderHealthPanel() {
                 </Badge>
               ),
             },
-            { key: 'since', header: t('health.since'), render: (entry) => new Date(entry.since).toLocaleString() },
+            { key: 'since', header: t('health.since'), render: (entry) => currentFormat().dateTime(entry.since) },
           ]}
         />
       ) : null}
@@ -100,7 +100,7 @@ export function StatusPage() {
           {t('status.refresh')}
         </Button>
       </div>
-      {status.error ? <ErrorState title={t('status.error')} message={messageOf(status.error)} /> : null}
+      {status.error ? <ErrorState title={t('status.error')} error={status.error} /> : null}
       {data ? (
         <>
           <Text weight="semibold">{t('status.state', { state: t(`status.states.${data.state as 'healthy'}`) })}</Text>
@@ -148,7 +148,7 @@ export function StatusPage() {
                   {
                     key: 'seen',
                     header: t('status.lastSeen'),
-                    render: (host) => new Date(host.lastSeenAt).toLocaleString(),
+                    render: (host) => currentFormat().dateTime(host.lastSeenAt),
                   },
                   {
                     key: 'queues',

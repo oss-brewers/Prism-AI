@@ -11,7 +11,7 @@ import {
   type OnConnectEnd,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCanvas, useCanvasStoreApi } from './canvasStore';
@@ -89,7 +89,35 @@ export function FlowCanvas({ label, onReady }: FlowCanvasProps) {
   const { t } = useTranslation('canvas');
   const store = useCanvasStoreApi();
   const nodes = useCanvas((state) => state.nodes);
-  const edges = useCanvas((state) => state.edges);
+  const stored = useCanvas((state) => state.edges);
+  const nodeNames = useCanvas((state) => state.nodes);
+  // Each edge is named by the nodes it joins, in the user's language; the library's own name is English.
+  const edges = useMemo(() => {
+    const names = new Map(nodeNames.map((node) => [node.id, node.data.name ?? node.id]));
+    return stored.map((edge) => ({
+      ...edge,
+      ariaLabel: t('canvas.edge', {
+        from: names.get(edge.source) ?? edge.source,
+        to: names.get(edge.target) ?? edge.target,
+      }),
+    }));
+  }, [stored, nodeNames, t]);
+  // The library's controls and descriptions, in the user's language.
+  const ariaLabelConfig = useMemo(
+    () => ({
+      'node.a11yDescription.default': t('canvas.a11y.node'),
+      'node.a11yDescription.keyboardDisabled': t('canvas.a11y.node'),
+      'edge.a11yDescription.default': t('canvas.a11y.edge'),
+      'controls.ariaLabel': t('canvas.a11y.controls'),
+      'controls.zoomIn.ariaLabel': t('canvas.a11y.zoomIn'),
+      'controls.zoomOut.ariaLabel': t('canvas.a11y.zoomOut'),
+      'controls.fitView.ariaLabel': t('canvas.a11y.fitView'),
+      'controls.interactive.ariaLabel': t('canvas.a11y.interactive'),
+      'minimap.ariaLabel': t('canvas.minimap'),
+      'handle.ariaLabel': t('canvas.a11y.handle'),
+    }),
+    [t],
+  );
   const onNodesChange = useCanvas((state) => state.onNodesChange);
   const onEdgesChange = useCanvas((state) => state.onEdgesChange);
   const connecting = useCanvas((state) => state.connectingFrom !== null);
@@ -200,6 +228,7 @@ export function FlowCanvas({ label, onReady }: FlowCanvasProps) {
       <ReactFlow<StepNode, LinkEdge>
         nodes={nodes}
         edges={edges}
+        ariaLabelConfig={ariaLabelConfig}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.AspNetCore.OpenApi;
 using PrismRag.Agents;
 using PrismRag.Api.ExternalRetrieval;
@@ -11,6 +12,7 @@ using PrismRag.Conversations;
 using PrismRag.Identity;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
+using PrismRag.Infrastructure.Localization;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Infrastructure.Tenancy;
@@ -82,6 +84,9 @@ internal static partial class ApiHost
                 context.ProblemDetails.Extensions[ProblemMapping.CodeExtension] = ProblemMapping.UnexpectedCode;
                 context.ProblemDetails.Extensions.Remove("exception");
             }
+
+            // The title in the language of the request; the code stays the same in every language (FR-ADM-013).
+            ProblemMapping.Localise(context.ProblemDetails, CultureInfo.CurrentUICulture);
         });
         builder.Services.AddOpenApi(OpenApiDocument, options =>
         {
@@ -106,6 +111,9 @@ internal static partial class ApiHost
     public static WebApplication UsePrismRagApi(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+
+        // The language of a request's texts comes first, so that every problem, those of the exception handler too, is in it.
+        app.UsePrismRagLanguage();
         if (!app.Environment.IsDevelopment() && RequestProtection.AllowsPlainHttp(app.Configuration, app.Environment))
         {
             LogPlainHttp(app.Logger, RequestProtection.AllowPlainHttpSetting);

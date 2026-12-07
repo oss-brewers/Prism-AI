@@ -1,0 +1,15 @@
+{
+  "validation": "Die Anfrage ist ungültig.",
+  "unauthenticated": "Eine Anmeldung ist erforderlich.",
+  "forbidden": "Die Anfrage ist nicht erlaubt.",
+  "notFound": "Die Ressource wurde nicht gefunden.",
+  "conflict": "Die Anfrage steht im Widerspruch zum aktuellen Zustand.",
+  "preconditionFailed": "Die Ressource wurde geändert, seit sie gelesen wurde.",
+  "payloadTooLarge": "Die Anfrage ist zu groß.",
+  "unprocessable": "Die Anfrage kann so nicht ausgeführt werden.",
+  "rateLimited": "Zu viele Anfragen.",
+  "notImplemented": "Dies wird nicht unterstützt.",
+  "dependencyFailed": "Ein Dienst, den diese Anfrage benötigt, ist nicht verfügbar.",
+  "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
+  "unexpectedDetail": "Die Anfrage konnte nicht abgeschlossen werden. Geben Sie die Trace-ID an, wenn Sie dies melden."
+}

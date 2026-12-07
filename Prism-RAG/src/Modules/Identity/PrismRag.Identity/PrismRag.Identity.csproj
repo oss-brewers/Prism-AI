@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The emails the module sends, in each language the platform speaks (WP-9.11). -->
+    <EmbeddedResource Include="Localization/*.json" LogicalName="PrismRag.Identity.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../PrismRag.Identity.Contracts/PrismRag.Identity.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
   </ItemGroup>

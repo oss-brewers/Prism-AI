@@ -109,12 +109,17 @@ export function DataGrid<T>({ label, items, columns, rowKey }: DataGridProps<T>)
   );
 }
 
-/** What a list shows when it has nothing yet, and what to do about it. */
+/**
+ * What a list shows when it has nothing yet, and what to do about it (NFR-UX-007): the state, then the next action as
+ * its own line. It is a status, which a screen reader announces when it appears.
+ */
 export function EmptyState({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
     <div role="status">
-      <Text weight="semibold">{title}</Text>
-      {children}
+      <Text weight="semibold" block>
+        {title}
+      </Text>
+      {typeof children === 'string' ? <Text block>{children}</Text> : children}
     </div>
   );
 }

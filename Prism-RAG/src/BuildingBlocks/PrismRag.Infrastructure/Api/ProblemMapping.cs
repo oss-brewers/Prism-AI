@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using PrismRag.Infrastructure.Localization;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Infrastructure.Api;
@@ -27,6 +29,28 @@ public static class ProblemMapping
 
     /// <summary>All a caller is told about an error nobody foresaw.</summary>
     public const string UnexpectedDetail = "The request could not be completed. Quote the trace id when you report this.";
+
+    /// <summary>The titles of problems, and the detail of an unexpected one, in each language the platform speaks.</summary>
+    public static ResourceStrings Texts { get; } = new(typeof(ProblemMapping).Assembly, "PrismRag.Infrastructure.Localization.problems");
+
+    /// <summary>
+    /// Writes a problem's title, and the detail of an unexpected error, in a language (FR-ADM-013). The document is
+    /// built in English; a title or detail that is not one of the platform's own stays as it is. The code, which a
+    /// client acts on, never changes.
+    /// </summary>
+    public static void Localise(ProblemDetails problem, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        if (Texts.KeyOfEnglish(problem.Title) is { } title)
+        {
+            problem.Title = Texts.Get(title, culture);
+        }
+
+        if (Texts.KeyOfEnglish(problem.Detail) is { } detail)
+        {
+            problem.Detail = Texts.Get(detail, culture);
+        }
+    }
 
     /// <summary>The HTTP status of an error.</summary>
     public static int StatusCodeOf(Error error)

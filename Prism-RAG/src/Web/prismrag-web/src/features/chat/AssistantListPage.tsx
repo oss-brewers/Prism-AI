@@ -75,7 +75,7 @@ export function AssistantListPage() {
         </Button>
       </div>
       {assistants.isPending ? <Spinner label={t('loading')} /> : null}
-      {assistants.error ? <ErrorState title={t('list.failed')} message={messageOf(assistants.error)} /> : null}
+      {assistants.error ? <ErrorState title={t('list.failed')} error={assistants.error} /> : null}
       {assistants.data?.length === 0 ? <EmptyState title={t('list.empty')} /> : null}
       {duplicate.error ? <Text className={styles.error}>{messageOf(duplicate.error)}</Text> : null}
       <div className={styles.cards}>

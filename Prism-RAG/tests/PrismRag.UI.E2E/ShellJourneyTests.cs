@@ -20,16 +20,22 @@ public sealed class ShellFixture : IAsyncLifetime
     /// <summary>The built web client: <c>src/Web/prismrag-web/dist</c> of the solution these tests were built in.</summary>
     public static string WebRoot()
     {
+        var dist = Path.Combine(SolutionRoot(), "src", "Web", "prismrag-web", "dist");
+        return File.Exists(Path.Combine(dist, "index.html"))
+            ? dist
+            : throw new InvalidOperationException($"There is no built web client in {dist}. Build it first: ./build.ps1 web-build (test-ui does).");
+    }
+
+    /// <summary>The solution folder these tests were built in.</summary>
+    public static string SolutionRoot()
+    {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "PrismRag.slnx")))
         {
             folder = folder.Parent;
         }
 
-        var dist = Path.Combine(folder?.FullName ?? throw new InvalidOperationException("The solution folder was not found above the test assembly."), "src", "Web", "prismrag-web", "dist");
-        return File.Exists(Path.Combine(dist, "index.html"))
-            ? dist
-            : throw new InvalidOperationException($"There is no built web client in {dist}. Build it first: ./build.ps1 web-build (test-ui does).");
+        return folder?.FullName ?? throw new InvalidOperationException("The solution folder was not found above the test assembly.");
     }
 
     public async ValueTask InitializeAsync()

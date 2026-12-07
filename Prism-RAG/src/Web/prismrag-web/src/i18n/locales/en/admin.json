@@ -70,8 +70,7 @@
     "error": "The workspaces could not be loaded.",
     "none": "No workspace matches.",
     "delete": "Delete",
-    "confirmDelete": "Delete the workspace {{name}}? Its datasets, documents and conversations are removed by a job and cannot be recovered.",
-    "deleted": "The workspace is being deleted."
+    "confirmDelete": "Delete the workspace {{name}}? Its datasets, documents and conversations are removed by a job and cannot be recovered."
   },
   "status": {
     "title": "System status",

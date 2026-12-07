@@ -103,7 +103,7 @@ describe('UsagePageTests', () => {
 
     const sums = await screen.findByRole('region', { name: 'Totals of the period' });
     expect(within(sums).getByText('450')).toBeInTheDocument();
-    expect(within(sums).getByText('3.5 KB')).toBeInTheDocument();
+    expect(within(sums).getByText('3.5 kB')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'knowledge.upload' })).toBeInTheDocument();
     expect(await screen.findByText('At the hard limit')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Tokens a month' })).toBeInTheDocument();

@@ -33,7 +33,7 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 | [Deploying](deploy/README.md) | The images, the Docker Compose and Kubernetes deployments, air-gapped sites, TLS, sizing and upgrades | Operators |
 | [Contributing](contributing/README.md) | Repository layout, the build, tests and quality gates, conventions, how the plan is executed | Contributors |
 | [Prism AI Suite](Prism-AI/README.md) | Prism-RAG and Prism Flowline together: the suite's architecture, its offering, and Flowline as Prism-RAG's workflow host | Evaluators, architects, decision-makers |
-| Reference | [Glossary](reference/glossary.md), [FAQ](reference/faq.md), the [node reference](reference/nodes.md) and the [configuration options](reference/options.md) | Everyone; the node reference for whoever builds agents and pipelines, the options for operators |
+| Reference | [Glossary](reference/glossary.md), [FAQ](reference/faq.md), the [node reference](reference/nodes.md), the [configuration options](reference/options.md) and [accessibility and languages](reference/accessibility.md) | Everyone; the node reference for whoever builds agents and pipelines, the options for operators |
 | [What works today](current-status.md) | What is built, what is next, and how to check progress yourself | Everyone |
 
 ### Every page
@@ -47,9 +47,9 @@ Pick the row that describes you. Each path is a reading order; you can stop when
 - **Extending**: [Index](extending/README.md) · [Port reference](extending/port-reference.md) · [Writing a plugin](extending/writing-a-plugin.md) · [Configuration and loading](extending/configuration-and-loading.md) · [Conformance kits](extending/conformance-kits.md) · [Agent tools, nodes and context providers](extending/agent-tools-nodes-and-context-providers.md)
 - **Operating**: [Index](operate/README.md) · [Configuration](operate/configuration.md) · [Deployment profiles](operate/deployment-profiles.md) · [Database and migrations](operate/database-and-migrations.md) · [Backup and restore](operate/backup-and-restore.md) · [Monitoring and health](operate/monitoring-and-health.md) · [Security hardening](operate/security-hardening.md) · [Scaling and resilience](operate/scaling-and-resilience.md) · [Troubleshooting](operate/troubleshooting.md)
 - **Deploying**: [Index](deploy/README.md) · [Images](deploy/images.md) · [Minimal profile](deploy/minimal.md) · [Standard profile](deploy/standard.md) · [Kubernetes](deploy/kubernetes.md) · [Air-gapped](deploy/air-gapped.md) · [TLS and reverse proxy](deploy/tls-and-reverse-proxy.md) · [Sizing](deploy/sizing.md) · [Upgrade](deploy/upgrade.md)
-- **Contributing**: [Index](contributing/README.md) · [Repository layout](contributing/repository-layout.md) · [Building and testing](contributing/building-and-testing.md) · [Quality gates](contributing/quality-gates.md) · [Specifications and work packages](contributing/specifications-and-work-packages.md) · [Coding conventions](contributing/coding-conventions.md) · [Writing these docs](contributing/writing-docs.md)
+- **Contributing**: [Index](contributing/README.md) · [Repository layout](contributing/repository-layout.md) · [Building and testing](contributing/building-and-testing.md) · [Quality gates](contributing/quality-gates.md) · [Specifications and work packages](contributing/specifications-and-work-packages.md) · [Coding conventions](contributing/coding-conventions.md) · [Adding a language](contributing/adding-a-language.md) · [Writing these docs](contributing/writing-docs.md)
 - **Prism AI Suite**: [Index](Prism-AI/README.md) · [Suite architecture](Prism-AI/suite-architecture.md) · [The offering](Prism-AI/offering.md) · [Flowline as Prism-RAG's workflow host](Prism-AI/flowline-as-workflow-host.md)
-- **Reference**: [Glossary](reference/glossary.md) · [FAQ](reference/faq.md) · [Node reference](reference/nodes.md) · [Configuration options](reference/options.md)
+- **Reference**: [Glossary](reference/glossary.md) · [FAQ](reference/faq.md) · [Node reference](reference/nodes.md) · [Configuration options](reference/options.md) · [Accessibility and languages](reference/accessibility.md)
 
 </details>
 

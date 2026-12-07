@@ -163,7 +163,10 @@ export function TemplateGalleryPage() {
       <section className={styles.grid} aria-label={t('templates.list')}>
         {(templates.data ?? []).map((template) => (
           <Card key={template.slug} aria-label={template.title}>
-            <CardHeader header={<Text weight="semibold">{template.title}</Text>} description={template.category} />
+            <CardHeader
+              header={<Text weight="semibold">{template.title}</Text>}
+              description={t(`templateCategories.${template.category}`, { defaultValue: template.category })}
+            />
             <Text>{template.description ?? ''}</Text>
             <Field label={t('templates.name')}>
               <Input

@@ -383,21 +383,24 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 | Item | Content |
 |---|---|
-| Localisation framework completion | Web client: JSON resource files per feature and language loaded on demand, language from the user profile, dates and numbers through `Intl`. Server: localised problem titles and email templates. Four additional languages; right-to-left layout through the component library's direction support |
-| Pseudo-localisation build | Detects hard-coded and concatenated strings |
-| Accessibility remediation | Keyboard paths, focus order, labels, contrast, live regions, reduced motion across the top 20 screens |
-| Empty states and error messages review | UX rules of product document 04 §3 |
+| Localisation framework completion | Web client: JSON resource files per feature and language under `src/i18n/locales/<language>/<feature>.json`, English for the shell bundled and every other file fetched on demand (`changeLanguage`, `loadNamespaces`, `src/i18n/i18n.ts`); the language from the profile's existing `locale` (`applyProfile`, no API change), before sign-in from the address's `locale`, the browser's last language, then its own (`initialLanguage`); dates, times, numbers and sizes through `Intl` in the profile's region and time zone (`src/i18n/format.ts`: `useFormat`, `currentFormat`); the language sent as `Accept-Language` (`language` option of `@prismrag/client`); built-in node types, agent templates and chunking templates named by the client. Server: the first middleware sets the request's user-interface culture from `Accept-Language` (`PlatformLanguages`, `UsePrismRagLanguage`); problem titles, and the detail of an unexpected error, from `problems.<language>.json` (`ProblemMapping.Texts`, `ProblemMapping.Localise`); the Identity emails from `emails.<language>.json` (`EmailTemplates`). Four additional languages: **German (`de`), French (`fr`), Spanish (`es`) and Arabic (`ar`)**, written by the project and awaiting review by native speakers; right-to-left layout through `FluentProvider dir` and the document's `dir` |
+| Pseudo-localisation build | The language `en-XA`, made from English as it loads (`pseudoLocalise`: bracketed `⟦…⟧`, vowels doubled, placeholders kept), chosen with `localStorage['prismrag.language']`; the ESLint rules `localisation/no-hard-coded-text`, `no-concatenated-text` and `no-locale-default-format` (`build/eslint/localisation.js`) |
+| Accessibility remediation | Keyboard paths, focus order, labels, contrast, live regions, reduced motion across the top 20 screens (listed in `docs/reference/accessibility.md` and `tests/PrismRag.UI.E2E/Screens.cs`): a skip link and a focusable content region on every signed-in page; the navigation folded behind a menu button below 640 px; field descriptions tied to their fields as hints; errors announced as alerts; the design system's motion tokens at zero and every transition stopped under `prefers-reduced-motion`; the canvas library's labels and edge names in the user's language |
+| Empty states and error messages review | UX rules of product document 04 §3: `ErrorState` says what failed, what happened, the next step by the status of the failure, and the trace id, with actions inside the message; the empty states of the top 20 screens give their next action as a line of their own |
 
 **Tests**
 
 | Test class | Tier | Cases |
 |---|---|---|
-| `LocalizationCompletenessTests` | Unit | every key exists in every language · no unused keys · placeholders match |
-| `PseudoLocalizationTests` | UI | no untranslated string on the top 20 screens |
-| `AccessibilityAuditTests` | UI | automated audit passes on the top 20 screens in both themes · keyboard-only completion of journeys J1 and J3 |
-| `RtlLayoutTests` | UI | visual snapshots in a right-to-left language |
+| `LocalizationCompletenessTests` | Unit (Vitest) | every namespace and key exists in every language · every plural category of the language · no unused keys · placeholders match · no empty string |
+| `LanguageTests`, `FormatTests`, `LanguageShellTests`, `ErrorStateTests` | Unit (Vitest) | language from a locale, direction, format locale, loading on demand, plural forms, pseudo-language, profile applied; `Intl` formats; the shell in German and Arabic, the language choice of the profile, the skip link and the menu; the error's next step and trace id |
+| `EmailTemplateTests` | Unit | every template in every language with the same values; rendering; fallback to English |
+| `ProblemDetailsTests` (additions) | Component | a problem titled in the request's language with its code unchanged; every title translated; `Accept-Language` resolution |
+| `PseudoLocalizationTests` | UI | no untranslated or concatenated string on the top 20 screens |
+| `AccessibilityAuditTests` | UI | automated audit passes on the top 20 screens in both themes · keyboard-only completion of journeys J1 (steps 4–7) and J3 (template, greeting, test run, publication) |
+| `RtlLayoutTests` | UI | the top 20 screens right to left in Arabic, the navigation on the right, no overflow; visual snapshots of four screens whose content does not change, compared with the baselines of the platform and browser (`tests/PrismRag.UI.E2E/Snapshots/<platform>-<browser>`) |
 | `ResponsiveTests` | UI | chat and public pages at 360 px; management at 1,024 px |
-| `BrowserMatrixTests` | UI (nightly) | journeys J1 and J3 on current and previous major versions of Chromium-based browsers, Firefox and WebKit |
+| `BrowserMatrixTests` | UI (nightly) | journeys J1 and J3 in each browser of `PRISMRAG_BROWSER_MATRIX` (the nightly run: `chromium`, `firefox`, `webkit`, `chrome`, `msedge`); a previous major version of an engine when `PRISMRAG_BROWSER_PREVIOUS_<ENGINE>` names its executable |
 
 **Verify:** `test-ui`
 

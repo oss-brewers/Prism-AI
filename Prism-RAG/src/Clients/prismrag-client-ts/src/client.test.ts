@@ -35,6 +35,18 @@ describe('ClientTests', () => {
     expect(requests[0]?.url).toBe('https://rag.example.com/api/v1/workspaces');
   });
 
+  it('sends the language the caller reads, and none when it has none', async () => {
+    const { requests, fetch } = recordingFetch(() => json([]));
+    const localised = createPrismRagClient({ baseUrl: 'https://rag.example.com', language: () => 'de', fetch });
+    const plain = createPrismRagClient({ baseUrl: 'https://rag.example.com', fetch });
+
+    await localised.GET('/api/v1/workspaces');
+    await plain.GET('/api/v1/workspaces');
+
+    expect(requests[0]?.headers.get('Accept-Language')).toBe('de');
+    expect(requests[1]?.headers.get('Accept-Language')).toBeNull();
+  });
+
   it('sends the anti-forgery header on POST, PUT, PATCH and DELETE only', async () => {
     const { requests, fetch } = recordingFetch(() => new Response(null, { status: 204 }));
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', antiforgeryToken: () => 'token', fetch });

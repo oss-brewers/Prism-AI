@@ -101,9 +101,9 @@ describe('AppShellTests', () => {
 
 describe('PseudoLocalizationTests', () => {
   it('brackets and lengthens every string and keeps the placeholders', () => {
-    expect(pseudoLocalise('Members of {{name}}')).toBe('[Meembeers oof {{name}}]');
+    expect(pseudoLocalise('Members of {{name}}')).toBe('⟦Meembeers oof {{name}}⟧');
     expect(pseudoLocalise({ title: 'Sign in', nested: { count: 3, none: null } })).toEqual({
-      title: '[Siign iin]',
+      title: '⟦Siign iin⟧',
       nested: { count: 3, none: null },
     });
   });
@@ -115,6 +115,6 @@ describe('PseudoLocalizationTests', () => {
     const pseudo = strings(pseudoLocalise(resources.en));
 
     expect(pseudo).toHaveLength(english.length);
-    expect(pseudo.every((text) => text.startsWith('[') && text.endsWith(']'))).toBe(true);
+    expect(pseudo.every((text) => text.startsWith('⟦') && text.endsWith('⟧'))).toBe(true);
   });
 });

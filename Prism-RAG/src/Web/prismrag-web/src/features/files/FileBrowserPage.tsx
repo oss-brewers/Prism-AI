@@ -305,7 +305,7 @@ export function FileBrowserPage() {
       <div className={styles.split}>
         <section aria-label={t('contents')}>
           {contents.isPending ? <Spinner label={t('loading')} /> : null}
-          {contents.error ? <ErrorState title={t('failed')} message={messageOf(contents.error)} /> : null}
+          {contents.error ? <ErrorState title={t('failed')} error={contents.error} /> : null}
           {contents.data && items.length === 0 ? <EmptyState title={applied ? t('noResults') : t('empty')} /> : null}
           {items.length > 0 ? (
             <DataGrid<Item>

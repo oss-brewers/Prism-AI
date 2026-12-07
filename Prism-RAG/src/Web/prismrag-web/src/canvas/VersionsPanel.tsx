@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { messageOf } from '@/api/hooks';
+import { currentFormat } from '@/i18n/format';
 
 import { useCanvas, useCanvasStoreApi } from './canvasStore';
 import { diffCanvases, type CanvasDiff, type DraftSource } from './draftSource';
@@ -143,7 +144,7 @@ export function VersionsPanel({ source, queryKey, beforePublish, onRestore }: Ve
               <Text weight="semibold">{t('versions.number', { number: String(version.number) })}</Text>
               {version.name ? <Text>{version.name}</Text> : null}
               {version.isPublished ? <Badge>{t('versions.inUse')}</Badge> : null}
-              <Text className={styles.hint}>{new Date(version.publishedAt).toLocaleString()}</Text>
+              <Text className={styles.hint}>{currentFormat().dateTime(version.publishedAt)}</Text>
             </div>
             {version.notes ? <Text>{version.notes}</Text> : null}
             {viewing?.number === version.number ? <DiffSummary diff={viewing.diff} /> : null}

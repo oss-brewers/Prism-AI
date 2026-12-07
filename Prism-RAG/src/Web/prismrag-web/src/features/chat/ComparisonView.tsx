@@ -176,7 +176,7 @@ export function ComparisonPage() {
   const assistant = useAssistant(assistantId);
   const models = useUsableModels();
   const defaults = useDefaultModels();
-  if (assistant.error) return <ErrorState title={t('chat.failedToLoad')} message={messageOf(assistant.error)} />;
+  if (assistant.error) return <ErrorState title={t('chat.failedToLoad')} error={assistant.error} />;
   if (!assistant.data || !models.data) return <Spinner />;
   return (
     <main>

@@ -7,6 +7,11 @@
   -->
 
   <ItemGroup>
+    <!-- The titles of problem documents in each language the platform speaks (WP-9.11). -->
+    <EmbeddedResource Include="Localization/*.json" LogicalName="PrismRag.Infrastructure.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The workspace resolution middleware is ASP.NET Core middleware. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

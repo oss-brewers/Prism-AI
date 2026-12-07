@@ -1,6 +1,6 @@
 # Browser journeys (Category=UI): the production build of the web client, served by the API host on a port of this
 # machine with PostgreSQL in a container, driven by Playwright in Chromium with an accessibility audit on each page.
-# Builds the web client and installs the browser first; on Linux the browser's system libraries too.
+# Builds the web client and installs the browsers first; on Linux their system libraries too.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
@@ -10,9 +10,12 @@ $project = Join-Path $Context.SolutionRoot 'tests/PrismRag.UI.E2E/PrismRag.UI.E2
 Write-Step 'Building the browser journeys'
 Invoke-Tool dotnet build $project --configuration $Context.Configuration
 
-Write-Step 'Installing the browser'
+# Chromium always; Firefox and WebKit too when the browser matrix asks for them (BrowserMatrixTests, WP-9.11). The
+# Chromium-based browsers by channel (chrome, msedge) are the machine's own and are not installed here.
+$engines = @('chromium') + @((($env:PRISMRAG_BROWSER_MATRIX ?? '') -split ',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -in @('firefox', 'webkit') })
+Write-Step "Installing the browsers: $($engines -join ', ')"
 $installer = Join-Path $Context.SolutionRoot "tests/PrismRag.UI.E2E/bin/$($Context.Configuration)/net10.0/playwright.ps1"
-$arguments = @('install', 'chromium')
+$arguments = @('install') + $engines
 if ($IsLinux) { $arguments += '--with-deps' }
 Invoke-Tool pwsh -NoProfile -File $installer @arguments
 

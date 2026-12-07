@@ -39,8 +39,8 @@ import {
   type ArtifactGraph,
   type ArtifactKind,
 } from '@/api/compilation';
-import { messageOf } from '@/api/hooks';
 import { EmptyState, ErrorState } from '@/components';
+import { currentFormat } from '@/i18n/format';
 
 import { DatasetNavigation } from './DatasetPages';
 
@@ -197,7 +197,7 @@ function Reader({
   const update = useUpdateArtifact(dataset);
   const [draft, setDraft] = useState<string>();
   if (detail.isPending) return <Spinner label={t('artifacts.loading')} />;
-  if (detail.isError) return <ErrorState title={t('artifacts.failed')} message={messageOf(detail.error)} />;
+  if (detail.isError) return <ErrorState title={t('artifacts.failed')} error={detail.error} />;
   const { artifact: summary, body } = detail.data;
   return (
     <section aria-label={summary.title}>
@@ -242,7 +242,7 @@ function Reader({
               {t('artifacts.cancel')}
             </Button>
           </div>
-          {update.isError ? <ErrorState title={t('artifacts.failed')} message={messageOf(update.error)} /> : null}
+          {update.isError ? <ErrorState title={t('artifacts.failed')} error={update.error} /> : null}
         </>
       ) : (
         <>
@@ -281,7 +281,7 @@ function KindView({ dataset, kind }: { readonly dataset: string; readonly kind: 
     [artifacts.data],
   );
   if (artifacts.isPending) return <Spinner label={t('artifacts.loading')} />;
-  if (artifacts.isError) return <ErrorState title={t('artifacts.failed')} message={messageOf(artifacts.error)} />;
+  if (artifacts.isError) return <ErrorState title={t('artifacts.failed')} error={artifacts.error} />;
   if (shown.length === 0) return <EmptyState title={t('artifacts.none')} />;
   if (kind === 'graph') {
     if (graph.isPending) return <Spinner label={t('artifacts.loading')} />;
@@ -364,7 +364,7 @@ function StatusPanel({ dataset }: { readonly dataset: string }) {
   const status = useCompilationStatus(dataset);
   const regenerate = useRegenerate(dataset);
   if (status.isPending) return <Spinner label={t('artifacts.loading')} />;
-  if (status.isError) return <ErrorState title={t('artifacts.failed')} message={messageOf(status.error)} />;
+  if (status.isError) return <ErrorState title={t('artifacts.failed')} error={status.error} />;
   return (
     <section aria-label={t('artifacts.status')}>
       <div className={styles.row}>
@@ -401,7 +401,7 @@ function StatusPanel({ dataset }: { readonly dataset: string }) {
                   {kind.lastError ? ` — ${kind.lastError}` : ''}
                 </TableCell>
                 <TableCell>{String(kind.backlog)}</TableCell>
-                <TableCell>{kind.lastSuccessAt ? new Date(kind.lastSuccessAt).toLocaleString() : '—'}</TableCell>
+                <TableCell>{kind.lastSuccessAt ? currentFormat().dateTime(kind.lastSuccessAt) : '—'}</TableCell>
                 <TableCell>
                   <Button
                     size="small"
@@ -422,7 +422,7 @@ function StatusPanel({ dataset }: { readonly dataset: string }) {
         </Table>
       )}
       {regenerate.isSuccess ? <Text role="status">{t('artifacts.regenerated')}</Text> : null}
-      {regenerate.isError ? <ErrorState title={t('artifacts.failed')} message={messageOf(regenerate.error)} /> : null}
+      {regenerate.isError ? <ErrorState title={t('artifacts.failed')} error={regenerate.error} /> : null}
     </section>
   );
 }

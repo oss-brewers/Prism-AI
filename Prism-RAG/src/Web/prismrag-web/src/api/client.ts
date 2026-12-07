@@ -1,6 +1,8 @@
 import { createPrismRagClient, type PrismRagClient } from '@prismrag/client';
 import { create } from 'zustand';
 
+import { i18n } from '@/i18n/i18n';
+
 /** What the browser keeps of the session: the workspace it acts in and the anti-forgery token of the session. */
 interface SessionState {
   readonly workspace: string | undefined;
@@ -46,6 +48,8 @@ export const api: PrismRagClient = createPrismRagClient({
   // The page's own origin: the API host serves the web client.
   baseUrl: globalThis.location.origin,
   workspace: () => useSessionStore.getState().workspace,
+  // The server titles its problems, and writes the emails a request sends, in the language the interface shows.
+  language: () => i18n.language,
   // A reloaded page keeps the session cookie but not the token, so the first change it makes fetches one.
   antiforgeryToken: async () => useSessionStore.getState().antiforgery ?? (await refreshAntiforgery()),
 });
@@ -64,7 +68,7 @@ export async function refreshAntiforgery(): Promise<string | undefined> {
 export async function streamHeaders(contentType = 'application/json'): Promise<Headers> {
   const { workspace, antiforgery } = useSessionStore.getState();
   const token = antiforgery ?? (await refreshAntiforgery());
-  const sent = new Headers({ 'Content-Type': contentType });
+  const sent = new Headers({ 'Content-Type': contentType, 'Accept-Language': i18n.language });
   if (workspace) {
     sent.set('X-Workspace-Id', workspace);
   }

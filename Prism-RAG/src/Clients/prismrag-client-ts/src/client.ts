@@ -15,6 +15,11 @@ export interface PrismRagClientOptions {
    * sent, and may be fetched then: a page that was reloaded holds the session cookie but no token yet.
    */
   readonly antiforgeryToken?: () => string | undefined | Promise<string | undefined>;
+  /**
+   * The language the caller reads, such as `de`, sent as `Accept-Language` so that the titles of problem documents
+   * and the emails a request sends are in it; the platform's default when absent.
+   */
+  readonly language?: () => string | undefined;
   /** The fetch to use; the global one by default. */
   readonly fetch?: typeof globalThis.fetch;
 }
@@ -90,6 +95,11 @@ export function createPrismRagClient(options: PrismRagClientOptions = {}): Prism
       const workspace = options.workspace?.();
       if (workspace) {
         request.headers.set('X-Workspace-Id', workspace);
+      }
+
+      const language = options.language?.();
+      if (language) {
+        request.headers.set('Accept-Language', language);
       }
 
       if (!options.apiKey && stateChanging.has(request.method.toUpperCase())) {

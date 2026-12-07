@@ -86,7 +86,7 @@ export function MetadataPage() {
       <Title2 as="h1">{t('metadata.title')}</Title2>
       <DatasetNavigation dataset={datasetId} />
       {metadata.isPending ? <Spinner label={t('loading')} /> : null}
-      {metadata.error ? <ErrorState title={t('metadata.failed')} message={messageOf(metadata.error)} /> : null}
+      {metadata.error ? <ErrorState title={t('metadata.failed')} error={metadata.error} /> : null}
       {metadata.data?.fields.length === 0 ? <EmptyState title={t('metadata.empty')} /> : null}
       {metadata.data && metadata.data.fields.length > 0 ? (
         <DataGrid<MetadataField>

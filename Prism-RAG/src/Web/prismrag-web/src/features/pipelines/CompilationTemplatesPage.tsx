@@ -30,7 +30,6 @@ import {
   type BuiltinTemplate,
   type TemplateGroup,
 } from '@/api/compilation';
-import { messageOf } from '@/api/hooks';
 import { ConfirmDialog, EmptyState, ErrorState } from '@/components';
 
 const useStyles = makeStyles({
@@ -269,7 +268,7 @@ function GroupEditor({
         </Button>
         <Button onClick={onDone}>{t('templates.cancel')}</Button>
       </div>
-      {save.isError ? <ErrorState title={t('templates.failed')} message={messageOf(save.error)} /> : null}
+      {save.isError ? <ErrorState title={t('templates.failed')} error={save.error} /> : null}
     </section>
   );
 }
@@ -288,8 +287,8 @@ export function CompilationTemplatesPage() {
   const [editing, setEditing] = useState<Draft>();
   const [deleting, setDeleting] = useState<TemplateGroup>();
   if (groups.isPending || builtins.isPending) return <Spinner label={t('templates.loading')} />;
-  if (groups.isError) return <ErrorState title={t('templates.failed')} message={messageOf(groups.error)} />;
-  if (builtins.isError) return <ErrorState title={t('templates.failed')} message={messageOf(builtins.error)} />;
+  if (groups.isError) return <ErrorState title={t('templates.failed')} error={groups.error} />;
+  if (builtins.isError) return <ErrorState title={t('templates.failed')} error={builtins.error} />;
   return (
     <div className={styles.page}>
       <Title2 as="h1">{t('templates.title')}</Title2>

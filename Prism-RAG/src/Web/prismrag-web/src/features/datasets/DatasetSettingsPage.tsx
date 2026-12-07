@@ -235,7 +235,7 @@ export function DatasetSettingsPage() {
   const { datasetId = '' } = useParams();
   const loaded = useDataset(datasetId);
   if (loaded.error) {
-    return <ErrorState title={t('settings.failed')} message={messageOf(loaded.error)} />;
+    return <ErrorState title={t('settings.failed')} error={loaded.error} />;
   }
 
   if (!loaded.data) {
@@ -672,13 +672,18 @@ function SettingsForm({ dataset, etag }: { readonly dataset: Dataset; readonly e
         </form>
         <aside className={styles.help} aria-label={t('settings.templateHelp')}>
           <Title3 as="h2">
-            {template?.displayName ?? t(`template.${inputs.template}`, { defaultValue: inputs.template })}
+            {t(`template.${inputs.template}`, { defaultValue: template?.displayName ?? inputs.template })}
           </Title3>
           {template ? (
             <>
-              <Text>{template.description}</Text>
+              {/* The help of a built-in template is the client's, in the user's language; the server's is English. */}
+              <Text>{t(`templateHelp.${template.id}.description`, { defaultValue: template.description })}</Text>
               <Text>{t('settings.formats', { formats: template.formats.join(', ') })}</Text>
-              <Text>{t('settings.example', { example: template.example })}</Text>
+              <Text>
+                {t('settings.example', {
+                  example: t(`templateHelp.${template.id}.example`, { defaultValue: template.example }),
+                })}
+              </Text>
             </>
           ) : null}
         </aside>

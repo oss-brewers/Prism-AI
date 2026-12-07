@@ -1,0 +1,288 @@
+{
+  "canvas": {
+    "label": "Canvas von {{name}}",
+    "role": "Workflow-Canvas",
+    "minimap": "Übersicht des Canvas",
+    "edge": "Verbindung von {{from}} zu {{to}}",
+    "a11y": {
+      "node": "Drücken Sie die Eingabetaste, um die Konfiguration zu öffnen; die Pfeiltasten wechseln zwischen Knoten.",
+      "edge": "Eine Verbindung zwischen zwei Knoten.",
+      "controls": "Zoomsteuerung",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "fitView": "Canvas an das Fenster anpassen",
+      "interactive": "Canvas sperren oder entsperren",
+      "handle": "Port"
+    }
+  },
+  "card": {
+    "label": "{{title}}, {{type}}",
+    "container": "{{title}}, Container",
+    "unknown": "Unbekannter Knotentyp {{type}}: Sein Plugin ist nicht aktiviert",
+    "tools_one": "{{count}} Tool",
+    "tools_other": "{{count}} Tools",
+    "datasets_one": "{{count}} Datensatz",
+    "datasets_other": "{{count}} Datensätze"
+  },
+  "palette": {
+    "title": "Knoten hinzufügen",
+    "after": "Knoten nach diesem Port hinzufügen",
+    "filter": "Knotentypen filtern",
+    "follow": "Neuen Knoten an den ausgewählten anschließen",
+    "none": "Hier passt kein Knotentyp.",
+    "cancel": "Abbrechen"
+  },
+  "variables": {
+    "title": "Variablen"
+  },
+  "conditions": {
+    "title": "Fälle",
+    "case": "Fall {{name}}",
+    "name": "Name des Falls (sein Port)",
+    "logic": "Trifft zu, wenn",
+    "and": "alle Bedingungen zutreffen",
+    "or": "eine Bedingung zutrifft",
+    "removeCase": "Fall entfernen",
+    "left": "Wert",
+    "operator": "Vergleich",
+    "right": "Verglichen mit",
+    "removeCondition": "Bedingung entfernen",
+    "addCondition": "Bedingung hinzufügen",
+    "addCase": "Fall hinzufügen",
+    "operators": {
+      "equals": "ist gleich",
+      "notEquals": "ist ungleich",
+      "greaterThan": "ist größer als",
+      "greaterThanOrEqual": "ist mindestens",
+      "lessThan": "ist kleiner als",
+      "lessThanOrEqual": "ist höchstens",
+      "contains": "enthält",
+      "notContains": "enthält nicht",
+      "startsWith": "beginnt mit",
+      "endsWith": "endet mit",
+      "isEmpty": "ist leer",
+      "notEmpty": "ist nicht leer"
+    }
+  },
+  "tools": {
+    "title": "Tools",
+    "catalogue": "Tools der Plattform",
+    "withEffects": "{{name}} (ändert Dinge außerhalb der Ausführung)",
+    "mcp": "MCP-Server",
+    "server": "Alle Tools von {{name}}",
+    "noServers": "Im Arbeitsbereich ist kein MCP-Server registriert."
+  },
+  "output": {
+    "title": "Strukturierte Ausgabe",
+    "hint": "Ein JSON Schema, dem die Antwort folgen muss; leer lassen für Text.",
+    "invalid": "Dies ist kein gültiges JSON.",
+    "notSchema": "Schreiben Sie ein JSON-Schema-Objekt mit einem type."
+  },
+  "headings": {
+    "title": "Überschriftenregeln",
+    "sets": {
+      "markdown": "Markdown-Überschriften",
+      "decimal": "Dezimale Nummerierung (1, 1.1, 1.1.1)",
+      "roman": "Römische Nummerierung",
+      "structure": "Dokumentstruktur"
+    },
+    "custom": "Regelsatz {{name}}",
+    "name": "Name des Regelsatzes",
+    "level": "Muster für Ebene {{level}}",
+    "invalid": "Dies ist kein gültiger regulärer Ausdruck.",
+    "addLevel": "Ebene hinzufügen",
+    "remove": "Regelsatz entfernen",
+    "add": "Regelsatz hinzufügen"
+  },
+  "checklist": {
+    "title": "Checkliste",
+    "check": "Erneut prüfen",
+    "clean": "Nichts zu beheben.",
+    "error": "Fehler",
+    "warning": "Warnung"
+  },
+  "versions": {
+    "title": "Versionen",
+    "notes": "Was sich geändert hat",
+    "same": "Der Entwurf entspricht der neuesten Version.",
+    "diff": "Seit der neuesten Version: {{added}} Knoten hinzugefügt, {{removed}} entfernt, {{changed}} geändert, {{edges}} Verbindungen geändert.",
+    "blocked": "Beheben Sie die Fehler der Checkliste, um zu veröffentlichen.",
+    "publish": "Veröffentlichen",
+    "number": "Version {{number}}",
+    "inUse": "In Verwendung",
+    "view": "Mit dem Entwurf vergleichen",
+    "restore": "Wiederherstellen",
+    "restoreTitle": "Version {{number}} wiederherstellen?",
+    "restoreText": "Der Entwurf wird durch diese Version ersetzt. Die anderen Versionen bleiben erhalten.",
+    "restoreConfirm": "Wiederherstellen",
+    "cancel": "Abbrechen"
+  },
+  "config": {
+    "title": "Konfiguration von {{name}}",
+    "none": "Wählen Sie einen Knoten aus und drücken Sie die Eingabetaste, oder doppelklicken Sie darauf, um ihn zu konfigurieren.",
+    "close": "Schließen",
+    "id": "ID: {{id}}",
+    "name": "Name",
+    "onError": "Bei Fehler",
+    "errorActions": {
+      "fail": "Ausführung fehlschlagen lassen",
+      "default": "Standardwert verwenden",
+      "branch": "Über den Fehler-Port weitergehen"
+    },
+    "retries": "Wiederholungen",
+    "apply": "Übernehmen"
+  },
+  "announce": {
+    "added": "{{name}} hinzugefügt.",
+    "connected": "{{source}} mit {{target}} verbunden.",
+    "disconnected": "Verbindung entfernt.",
+    "removed": "{{name}} gelöscht.",
+    "removedMany": "{{name}} Knoten gelöscht.",
+    "pasted": "{{count}} Knoten eingefügt.",
+    "copied": "{{count}} Knoten kopiert.",
+    "configured": "Konfiguration von {{name}} geändert.",
+    "renamed": "Knoten {{name}} umbenannt.",
+    "moved": "{{name}} verschoben.",
+    "arranged": "Canvas angeordnet.",
+    "focused": "{{name}}.",
+    "connecting": "Verbindung von {{name}} aus. Wählen Sie mit den Pfeiltasten ein Ziel und drücken Sie die Eingabetaste, oder Escape zum Abbrechen.",
+    "connectCancelled": "Verbinden abgebrochen.",
+    "undone": "Rückgängig gemacht.",
+    "redone": "Wiederhergestellt.",
+    "refused": {
+      "missing": "Diesen Knoten gibt es nicht.",
+      "self": "Ein Knoten kann sich nicht mit sich selbst verbinden.",
+      "scope": "{{source}} und {{target}} sind nicht im selben Container.",
+      "begin": "Nichts kann in Begin hineinführen.",
+      "port": "{{source}} hat keinen solchen Port.",
+      "duplicate": "{{source}} und {{target}} sind bereits verbunden.",
+      "type": "{{target}} nimmt nicht an, was {{source}} liefert.",
+      "single-input": "{{target}} nimmt eine Verbindung an und hat bereits eine.",
+      "cycle": "Eine Verbindung von {{source}} zu {{target}} würde einen Zyklus bilden; wiederholen Sie mit einem Loop.",
+      "exhausted": "Der Canvas hat bereits seinen {{type}}."
+    }
+  },
+  "toolbar": {
+    "label": "Canvas-Aktionen",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "arrange": "Anordnen",
+    "fit": "An Ansicht anpassen"
+  },
+  "sync": {
+    "saved": "Alle Änderungen gespeichert",
+    "pending": "Ungespeicherte Änderungen",
+    "saving": "Wird gespeichert…",
+    "conflict": "Nicht gespeichert: Der Entwurf wurde an anderer Stelle geändert",
+    "offline": "Offline: Änderungen bleiben erhalten und werden gespeichert, sobald Sie wieder verbunden sind",
+    "failed": "Nicht gespeichert",
+    "conflictText": "Jemand anderes hat diesen Entwurf gespeichert, nachdem Sie ihn geöffnet haben. Laden Sie dessen Fassung neu und verwerfen Sie Ihre ungespeicherten Änderungen, oder überschreiben Sie sie mit Ihrer.",
+    "reload": "Neu laden",
+    "overwrite": "Überschreiben"
+  },
+  "panels": {
+    "configure": "Konfigurieren",
+    "checklist": "Checkliste",
+    "versions": "Versionen"
+  },
+  "editor": {
+    "loading": "Canvas wird geladen",
+    "failed": "Der Canvas konnte nicht geladen werden.",
+    "notFound": "Diesen Canvas gibt es nicht, oder Sie können ihn nicht sehen."
+  },
+  "run": {
+    "running": "Läuft",
+    "done": "Fertig",
+    "failed": "Fehlgeschlagen",
+    "waiting": "Wartet",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} Token",
+    "tokens_other": "{{count}} Tokens"
+  },
+  "nodeTypes": {
+    "begin": {
+      "name": "Start",
+      "description": "Startet den Agenten: sein Modus, seine Begrüßung und das Formular, mit dem eine Ausführung beginnt."
+    },
+    "message": {
+      "name": "Nachricht",
+      "description": "Antwortet mit einem Text, der Verweise enthalten kann, und mit Dateien."
+    },
+    "await-response": {
+      "name": "Auf Antwort warten",
+      "description": "Fragt den Benutzer und wartet auf die Antwort."
+    },
+    "switch": {
+      "name": "Verzweigung",
+      "description": "Fährt mit dem ersten Fall fort, dessen Bedingung zutrifft, oder mit dem Standardfall."
+    },
+    "text": {
+      "name": "Text",
+      "description": "Teilt einen Text an Trennzeichen oder fügt Werte nach einer Vorlage zu einem Text zusammen."
+    },
+    "variable-assigner": {
+      "name": "Variablenzuweisung",
+      "description": "Ändert Gesprächs- und Schleifenvariablen."
+    },
+    "variable-aggregator": {
+      "name": "Variablenaggregator",
+      "description": "Übernimmt den ersten Wert, den der ausgeführte Zweig geliefert hat."
+    },
+    "memory-read": {
+      "name": "Gedächtnis lesen",
+      "description": "Durchsucht Gedächtnisse nach zuvor Gesagtem oder Gelerntem."
+    },
+    "memory-write": {
+      "name": "Gedächtnis schreiben",
+      "description": "Speichert eine Nachricht in Gedächtnissen, die im Hintergrund daraus lernen."
+    },
+    "agent": {
+      "name": "Agent",
+      "description": "Antwortet mit einem Modell, seinen Tools, anderen Agenten und den Datensätzen, die er erhält."
+    },
+    "categorize": {
+      "name": "Kategorisieren",
+      "description": "Verzweigt nach der Kategorie, die ein Modell für einen Text wählt."
+    },
+    "retrieval": {
+      "name": "Retrieval",
+      "description": "Durchsucht Datensätze nach den Textstellen, die einen Text beantworten."
+    },
+    "multi-agent": {
+      "name": "Multi-Agent",
+      "description": "Führt veröffentlichte Agenten nacheinander oder gleichzeitig aus oder gibt die Frage an den am besten geeigneten weiter."
+    },
+    "tool": {
+      "name": "Tool",
+      "description": "Ruft ein Tool mit den angegebenen Argumenten auf."
+    },
+    "loop": {
+      "name": "Schleife",
+      "description": "Führt ihre Schritte erneut aus, bis eine Bedingung erfüllt oder eine Anzahl erreicht ist."
+    },
+    "iteration": {
+      "name": "Iteration",
+      "description": "Führt ihre Schritte für jedes Element einer Liste aus und sammelt die Ergebnisse."
+    },
+    "parallel": {
+      "name": "Parallel",
+      "description": "Führt ihre Zweige gleichzeitig aus und fährt fort, wenn alle fertig sind."
+    },
+    "data-operations": {
+      "name": "Datenoperationen",
+      "description": "Wählt, entfernt, benennt um oder setzt die Schlüssel von Objekten oder behält jene, die Bedingungen erfüllen."
+    },
+    "list-operations": {
+      "name": "Listenoperationen",
+      "description": "Filtert, sortiert, nimmt die ersten oder letzten Elemente einer Liste oder entfernt Duplikate."
+    },
+    "document-generator": {
+      "name": "Dokumentgenerator",
+      "description": "Schreibt Inhalte in eine PDF-, DOCX-, XLSX-, HTML-, Markdown- oder Textdatei, die als Anhang aufbewahrt wird."
+    },
+    "http-request": {
+      "name": "HTTP-Anfrage",
+      "description": "Ruft eine Webadresse auf und gibt deren Antwort weiter."
+    }
+  }
+}

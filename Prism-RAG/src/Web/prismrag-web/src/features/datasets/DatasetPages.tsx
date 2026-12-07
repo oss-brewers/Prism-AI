@@ -48,6 +48,7 @@ import { fieldErrors, messageOf } from '@/api/hooks';
 import { useDefaultModels, useUsableModels } from '@/api/models';
 import { ConfirmDialog, DataGrid, EmptyState, ErrorState, ModelSelector } from '@/components';
 import { EventStreamSubscription, ProgressCell, UploadDropZone } from '@/components/ingestion';
+import { currentFormat } from '@/i18n/format';
 
 const useStyles = makeStyles({
   page: {
@@ -89,8 +90,8 @@ export function DatasetListPage() {
         </Button>
       </div>
       {datasets.isPending ? <Spinner label={t('loading')} /> : null}
-      {datasets.error ? <ErrorState title={t('list.failed')} message={messageOf(datasets.error)} /> : null}
-      {datasets.data?.length === 0 ? <EmptyState title={t('list.empty')} /> : null}
+      {datasets.error ? <ErrorState title={t('list.failed')} error={datasets.error} /> : null}
+      {datasets.data?.length === 0 ? <EmptyState title={t('list.empty')}>{t('list.emptyNext')}</EmptyState> : null}
       <div className={styles.cards}>
         {datasets.data?.map((dataset) => (
           <DatasetCard key={dataset.id} dataset={dataset} />
@@ -391,9 +392,9 @@ export function DocumentsPage() {
           {t('documents.delete')}
         </Button>
       </div>
-      {failure ? <ErrorState title={t('documents.actionFailed')} message={messageOf(failure)} /> : null}
+      {failure ? <ErrorState title={t('documents.actionFailed')} error={failure} /> : null}
       {documents.isPending ? <Spinner label={t('loading')} /> : null}
-      {documents.error ? <ErrorState title={t('documents.failed')} message={messageOf(documents.error)} /> : null}
+      {documents.error ? <ErrorState title={t('documents.failed')} error={documents.error} /> : null}
       {documents.data?.length === 0 ? <EmptyState title={t('documents.empty')} /> : null}
       {documents.data && documents.data.length > 0 ? (
         <DataGrid<DatasetDocument>
@@ -493,15 +494,15 @@ export function IngestionLogPage() {
         </Dropdown>
       </Field>
       {runs.isPending ? <Spinner label={t('loading')} /> : null}
-      {runs.error ? <ErrorState title={t('log.failed')} message={messageOf(runs.error)} /> : null}
-      {runs.data?.length === 0 ? <EmptyState title={t('log.empty')} /> : null}
+      {runs.error ? <ErrorState title={t('log.failed')} error={runs.error} /> : null}
+      {runs.data?.length === 0 ? <EmptyState title={t('log.empty')}>{t('log.emptyNext')}</EmptyState> : null}
       {runs.data && runs.data.length > 0 ? (
         <DataGrid<IngestionRun>
           label={t('log.title')}
           items={runs.data}
           rowKey={(run) => run.id}
           columns={[
-            { key: 'created', header: t('log.created'), render: (run) => new Date(run.createdAt).toLocaleString() },
+            { key: 'created', header: t('log.created'), render: (run) => currentFormat().dateTime(run.createdAt) },
             {
               key: 'status',
               header: t('documents.status'),
@@ -540,7 +541,7 @@ function RunDetail({ run }: { readonly run: string }) {
   const detail = useIngestionRun(run);
   if (!detail.data) {
     return detail.error ? (
-      <ErrorState title={t('log.failed')} message={messageOf(detail.error)} />
+      <ErrorState title={t('log.failed')} error={detail.error} />
     ) : (
       <Spinner label={t('loading')} />
     );
@@ -571,7 +572,7 @@ function RunDetail({ run }: { readonly run: string }) {
       <ul className={styles.messages} aria-label={t('log.messages')}>
         {detail.data.messages.map((message) => (
           <li key={`${message.at}-${message.text}`}>
-            <Text>{`${new Date(message.at).toLocaleTimeString()} ${message.text}`}</Text>
+            <Text>{`${currentFormat().time(message.at)} ${message.text}`}</Text>
           </li>
         ))}
       </ul>

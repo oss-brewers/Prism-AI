@@ -1,0 +1,291 @@
+{
+  "canvas": {
+    "label": "Canevas de {{name}}",
+    "role": "canevas de workflow",
+    "minimap": "Vue d'ensemble du canevas",
+    "edge": "Lien de {{from}} vers {{to}}",
+    "a11y": {
+      "node": "Appuyez sur Entrée pour ouvrir sa configuration ; les flèches passent d’un nœud à l’autre.",
+      "edge": "Un lien entre deux nœuds.",
+      "controls": "Commandes de zoom",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "fitView": "Ajuster le canevas à la fenêtre",
+      "interactive": "Verrouiller ou déverrouiller le canevas",
+      "handle": "Port"
+    }
+  },
+  "card": {
+    "label": "{{title}}, {{type}}",
+    "container": "{{title}}, conteneur",
+    "unknown": "Type de nœud inconnu {{type}} : son plugin n'est pas activé",
+    "tools_one": "{{count}} outil",
+    "tools_many": "{{count}} d'outils",
+    "tools_other": "{{count}} outils",
+    "datasets_one": "{{count}} jeu de données",
+    "datasets_many": "{{count}} de jeux de données",
+    "datasets_other": "{{count}} jeux de données"
+  },
+  "palette": {
+    "title": "Ajouter un nœud",
+    "after": "Ajouter un nœud après ce port",
+    "filter": "Filtrer les types de nœud",
+    "follow": "Connecter un nouveau nœud au nœud sélectionné",
+    "none": "Aucun type de nœud ne peut aller ici.",
+    "cancel": "Annuler"
+  },
+  "variables": {
+    "title": "Variables"
+  },
+  "conditions": {
+    "title": "Cas",
+    "case": "Cas {{name}}",
+    "name": "Nom du cas (son port)",
+    "logic": "Vrai lorsque",
+    "and": "toutes les conditions sont vraies",
+    "or": "une condition est vraie",
+    "removeCase": "Retirer le cas",
+    "left": "Valeur",
+    "operator": "Comparaison",
+    "right": "Comparée à",
+    "removeCondition": "Retirer la condition",
+    "addCondition": "Ajouter une condition",
+    "addCase": "Ajouter un cas",
+    "operators": {
+      "equals": "est égal à",
+      "notEquals": "est différent de",
+      "greaterThan": "est supérieur à",
+      "greaterThanOrEqual": "est au moins",
+      "lessThan": "est inférieur à",
+      "lessThanOrEqual": "est au plus",
+      "contains": "contient",
+      "notContains": "ne contient pas",
+      "startsWith": "commence par",
+      "endsWith": "se termine par",
+      "isEmpty": "est vide",
+      "notEmpty": "n'est pas vide"
+    }
+  },
+  "tools": {
+    "title": "Outils",
+    "catalogue": "Outils de la plateforme",
+    "withEffects": "{{name}} (modifie des choses hors de l'exécution)",
+    "mcp": "Serveurs MCP",
+    "server": "Tous les outils de {{name}}",
+    "noServers": "L'espace de travail n'a enregistré aucun serveur MCP."
+  },
+  "output": {
+    "title": "Sortie structurée",
+    "hint": "Un JSON Schema que la réponse doit respecter ; laissez vide pour du texte.",
+    "invalid": "Ce n'est pas du JSON valide.",
+    "notSchema": "Écrivez un objet JSON Schema avec un type."
+  },
+  "headings": {
+    "title": "Règles de titres",
+    "sets": {
+      "markdown": "Titres Markdown",
+      "decimal": "Numérotation décimale (1, 1.1, 1.1.1)",
+      "roman": "Numérotation romaine",
+      "structure": "Structure du document"
+    },
+    "custom": "Jeu de règles {{name}}",
+    "name": "Nom du jeu de règles",
+    "level": "Motif du niveau {{level}}",
+    "invalid": "Ce n'est pas une expression régulière valide.",
+    "addLevel": "Ajouter un niveau",
+    "remove": "Retirer le jeu de règles",
+    "add": "Ajouter un jeu de règles"
+  },
+  "checklist": {
+    "title": "Liste de contrôle",
+    "check": "Vérifier à nouveau",
+    "clean": "Rien à corriger.",
+    "error": "Erreur",
+    "warning": "Avertissement"
+  },
+  "versions": {
+    "title": "Versions",
+    "notes": "Modifications",
+    "same": "Le brouillon est identique à la dernière version.",
+    "diff": "Depuis la dernière version : {{added}} nœuds ajoutés, {{removed}} retirés, {{changed}} modifiés, {{edges}} connexions modifiées.",
+    "blocked": "Corrigez les erreurs de la liste de contrôle pour publier.",
+    "publish": "Publier",
+    "number": "Version {{number}}",
+    "inUse": "En service",
+    "view": "Comparer avec le brouillon",
+    "restore": "Restaurer",
+    "restoreTitle": "Restaurer la version {{number}} ?",
+    "restoreText": "Le brouillon est remplacé par cette version. Les autres versions sont conservées.",
+    "restoreConfirm": "Restaurer",
+    "cancel": "Annuler"
+  },
+  "config": {
+    "title": "Configuration de {{name}}",
+    "none": "Sélectionnez un nœud et appuyez sur Entrée, ou double-cliquez dessus, pour le configurer.",
+    "close": "Fermer",
+    "id": "Identifiant : {{id}}",
+    "name": "Nom",
+    "onError": "En cas d'échec",
+    "errorActions": {
+      "fail": "Faire échouer l'exécution",
+      "default": "Utiliser une valeur par défaut",
+      "branch": "Poursuivre par le port d'erreur"
+    },
+    "retries": "Nouvelles tentatives",
+    "apply": "Appliquer"
+  },
+  "announce": {
+    "added": "{{name}} ajouté.",
+    "connected": "{{source}} connecté à {{target}}.",
+    "disconnected": "Connexion supprimée.",
+    "removed": "{{name}} supprimé.",
+    "removedMany": "{{name}} nœuds supprimés.",
+    "pasted": "{{count}} nœuds collés.",
+    "copied": "{{count}} nœuds copiés.",
+    "configured": "Configuration de {{name}} modifiée.",
+    "renamed": "Nœud renommé en {{name}}.",
+    "moved": "{{name}} déplacé.",
+    "arranged": "Canevas réorganisé.",
+    "focused": "{{name}}.",
+    "connecting": "Connexion depuis {{name}}. Choisissez une cible avec les touches fléchées et appuyez sur Entrée, ou sur Échap pour annuler.",
+    "connectCancelled": "Connexion annulée.",
+    "undone": "Action annulée.",
+    "redone": "Action rétablie.",
+    "refused": {
+      "missing": "Ce nœud n'existe pas.",
+      "self": "Un nœud ne peut pas se connecter à lui-même.",
+      "scope": "{{source}} et {{target}} ne sont pas dans le même conteneur.",
+      "begin": "Aucune connexion ne peut entrer dans Begin.",
+      "port": "{{source}} n'a pas ce port.",
+      "duplicate": "{{source}} et {{target}} sont déjà connectés.",
+      "type": "{{target}} n'accepte pas ce que fournit {{source}}.",
+      "single-input": "{{target}} accepte une seule connexion et en a déjà une.",
+      "cycle": "Connecter {{source}} à {{target}} créerait un cycle ; pour répéter, utilisez un nœud Loop.",
+      "exhausted": "Le canevas a déjà son nœud {{type}}."
+    }
+  },
+  "toolbar": {
+    "label": "Actions du canevas",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "arrange": "Réorganiser",
+    "fit": "Ajuster à l'écran"
+  },
+  "sync": {
+    "saved": "Toutes les modifications sont enregistrées",
+    "pending": "Modifications non enregistrées",
+    "saving": "Enregistrement…",
+    "conflict": "Non enregistré : le brouillon a été modifié ailleurs",
+    "offline": "Hors ligne : les modifications sont conservées et enregistrées à votre retour",
+    "failed": "Non enregistré",
+    "conflictText": "Quelqu'un d'autre a enregistré ce brouillon après que vous l'avez ouvert. Rechargez sa version, en abandonnant vos modifications non enregistrées, ou écrasez-la avec la vôtre.",
+    "reload": "Recharger",
+    "overwrite": "Écraser"
+  },
+  "panels": {
+    "configure": "Configurer",
+    "checklist": "Liste de contrôle",
+    "versions": "Versions"
+  },
+  "editor": {
+    "loading": "Chargement du canevas",
+    "failed": "Impossible de charger le canevas.",
+    "notFound": "Ce canevas n'existe pas, ou vous ne pouvez pas le voir."
+  },
+  "run": {
+    "running": "En cours",
+    "done": "Terminé",
+    "failed": "Échoué",
+    "waiting": "En attente",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} jeton",
+    "tokens_many": "{{count}} de jetons",
+    "tokens_other": "{{count}} jetons"
+  },
+  "nodeTypes": {
+    "begin": {
+      "name": "Début",
+      "description": "Démarre l’agent : son mode, son message d’accueil et le formulaire qui lance une exécution."
+    },
+    "message": {
+      "name": "Message",
+      "description": "Répond par un texte, qui peut contenir des références, et des fichiers."
+    },
+    "await-response": {
+      "name": "Attendre une réponse",
+      "description": "Pose une question à l’utilisateur et attend sa réponse."
+    },
+    "switch": {
+      "name": "Aiguillage",
+      "description": "Continue par le premier cas dont la condition est remplie, ou par défaut."
+    },
+    "text": {
+      "name": "Texte",
+      "description": "Découpe un texte aux délimiteurs, ou assemble des valeurs en un texte selon un gabarit."
+    },
+    "variable-assigner": {
+      "name": "Affectation de variables",
+      "description": "Modifie les variables de conversation et de boucle."
+    },
+    "variable-aggregator": {
+      "name": "Agrégateur de variables",
+      "description": "Prend la première valeur donnée par la branche qui s’est exécutée."
+    },
+    "memory-read": {
+      "name": "Lecture de mémoire",
+      "description": "Cherche dans les mémoires ce qui a été dit ou appris auparavant."
+    },
+    "memory-write": {
+      "name": "Écriture de mémoire",
+      "description": "Enregistre un message dans les mémoires, qui en apprennent en arrière-plan."
+    },
+    "agent": {
+      "name": "Agent",
+      "description": "Répond avec un modèle, ses outils, d’autres agents et les jeux de données qui lui sont donnés."
+    },
+    "categorize": {
+      "name": "Catégoriser",
+      "description": "Oriente selon la catégorie qu’un modèle choisit pour un texte."
+    },
+    "retrieval": {
+      "name": "Récupération",
+      "description": "Cherche dans les jeux de données les passages qui répondent à un texte."
+    },
+    "multi-agent": {
+      "name": "Multi-agent",
+      "description": "Exécute des agents publiés à la suite, tous à la fois, ou confie la question au plus adapté."
+    },
+    "tool": {
+      "name": "Outil",
+      "description": "Appelle un outil avec les arguments donnés."
+    },
+    "loop": {
+      "name": "Boucle",
+      "description": "Exécute de nouveau ses étapes jusqu’à ce qu’une condition soit remplie ou un nombre atteint."
+    },
+    "iteration": {
+      "name": "Itération",
+      "description": "Exécute ses étapes pour chaque élément d’une liste et rassemble ce que chacun donne."
+    },
+    "parallel": {
+      "name": "Parallèle",
+      "description": "Exécute ses branches en même temps et continue quand toutes ont fini."
+    },
+    "data-operations": {
+      "name": "Opérations sur les données",
+      "description": "Sélectionne, supprime, renomme ou définit les clés d’objets, ou garde ceux qui remplissent des conditions."
+    },
+    "list-operations": {
+      "name": "Opérations sur les listes",
+      "description": "Filtre, trie, prend les premiers ou derniers éléments d’une liste, ou en retire les doublons."
+    },
+    "document-generator": {
+      "name": "Générateur de documents",
+      "description": "Écrit du contenu dans un fichier PDF, DOCX, XLSX, HTML, Markdown ou texte, conservé en pièce jointe."
+    },
+    "http-request": {
+      "name": "Requête HTTP",
+      "description": "Appelle une adresse web et transmet sa réponse."
+    }
+  }
+}

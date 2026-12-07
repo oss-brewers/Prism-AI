@@ -39,8 +39,8 @@ internal sealed class RecordingEmailSender(bool configured = true) : IEmailSende
         return Task.CompletedTask;
     }
 
-    /// <summary>The token in the link of the last email.</summary>
-    public string LastToken => Uri.UnescapeDataString(Sent.Last().Body.Split("token=")[1].Trim());
+    /// <summary>The token in the link of the last email, which ends at the first white space after it.</summary>
+    public string LastToken => Uri.UnescapeDataString(Sent.Last().Body.Split("token=")[1].Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)[0]);
 }
 
 /// <summary>A hasher that counts its verifications, over the real one.</summary>

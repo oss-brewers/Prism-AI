@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -7,8 +8,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
+using PrismRag.Infrastructure.Localization;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.SharedKernel;
 using PrismRag.Testing.Plugins;
@@ -157,6 +160,66 @@ public sealed class ProblemDetailsTests
         problem.GetProperty("code").GetString().Should().Be("internal.error");
         problem.GetProperty("detail").GetString().Should().Be(ProblemMapping.UnexpectedDetail);
         problem.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Http__a_problem__is_titled_in_the_language_of_the_request_and_keeps_its_code()
+    {
+        await using var app = await TestApi.StartAsync(app =>
+        {
+            app.MapGet("/test/missing", () => Error.NotFound("dataset.not_found", "There is no such dataset.").ToProblem());
+            app.MapGet("/test/throw", string () => throw new InvalidOperationException("Not for the caller."));
+        });
+        var client = app.GetTestClient();
+
+        async Task<JsonElement> ProblemAsync(string path, string language)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            request.Headers.AcceptLanguage.ParseAdd(language);
+            using var response = await client.SendAsync(request, Cancellation);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        }
+
+        var german = await ProblemAsync("/test/missing", "de-DE,en;q=0.5");
+        var arabic = await ProblemAsync("/test/throw", "ar");
+        var unspoken = await ProblemAsync("/test/missing", "pt-BR");
+
+        german.GetProperty("title").GetString().Should().Be("Die Ressource wurde nicht gefunden.");
+        german.GetProperty("code").GetString().Should().Be("dataset.not_found");
+        arabic.GetProperty("title").GetString().Should().Be("حدث خطأ غير متوقع.");
+        arabic.GetProperty("detail").GetString().Should().Be(ProblemMapping.Texts.Get("unexpectedDetail", CultureInfo.GetCultureInfo("ar")));
+        arabic.GetProperty("code").GetString().Should().Be("internal.error");
+        unspoken.GetProperty("title").GetString().Should().Be("The resource was not found.");
+    }
+
+    [Fact]
+    public void Texts__every_language__has_every_problem_text_of_English()
+    {
+        var english = ProblemMapping.Texts.KeysOf("en").Order(StringComparer.Ordinal).ToList();
+
+        ProblemMapping.Texts.Languages.Should().BeEquivalentTo(PlatformLanguages.Supported);
+        foreach (var language in PlatformLanguages.Supported)
+        {
+            ProblemMapping.Texts.KeysOf(language).Order(StringComparer.Ordinal).Should().Equal(english, "the {0} problem texts are those of English", language);
+        }
+
+        foreach (var kind in Enum.GetValues<ErrorKind>())
+        {
+            ProblemMapping.Texts.KeyOfEnglish(ProblemMapping.ToProblemDetails(new Error("test.code", kind, "A message.")).Title).Should().NotBeNull("the title of {0} is translated", kind);
+        }
+    }
+
+    [Theory]
+    [InlineData("fr-CA,fr;q=0.9,en;q=0.8", "fr")]
+    [InlineData("pt-BR,es;q=0.5", "es")]
+    [InlineData("ja", "en")]
+    [InlineData("de;q=0,ar", "ar")]
+    [InlineData("", "en")]
+    public void OfAcceptLanguage__is_the_first_language_the_platform_speaks(string header, string expected)
+    {
+        var accepted = header.Length == 0 ? [] : StringWithQualityHeaderValue.ParseList(header.Split(','));
+
+        PlatformLanguages.OfAcceptLanguage(accepted).Name.Should().Be(expected);
     }
 
     [Fact]

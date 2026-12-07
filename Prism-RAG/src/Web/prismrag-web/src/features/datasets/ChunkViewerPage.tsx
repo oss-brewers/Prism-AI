@@ -187,7 +187,7 @@ export function ChunkViewerPage() {
       {tab === 'parsed' ? (
         <section aria-label={t('viewer.parsedTab')}>
           {parsed.isPending ? <Spinner label={t('loading')} /> : null}
-          {parsed.error ? <ErrorState title={t('viewer.noParsed')} message={messageOf(parsed.error)} /> : null}
+          {parsed.error ? <ErrorState title={t('viewer.noParsed')} error={parsed.error} /> : null}
           {(parsed.data?.blocks ?? []).map((block) => (
             <p key={block.order} className={styles.block}>
               <Badge appearance="outline">{t(`viewer.kind.${block.kind}`, { defaultValue: block.kind })}</Badge>{' '}
@@ -256,8 +256,10 @@ export function ChunkViewerPage() {
               </Button>
             </div>
             {chunks.isPending ? <Spinner label={t('loading')} /> : null}
-            {chunks.error ? <ErrorState title={t('chunks.failed')} message={messageOf(chunks.error)} /> : null}
-            {chunks.data && shown.length === 0 ? <EmptyState title={t('chunks.empty')} /> : null}
+            {chunks.error ? <ErrorState title={t('chunks.failed')} error={chunks.error} /> : null}
+            {chunks.data && shown.length === 0 ? (
+              <EmptyState title={t('chunks.empty')}>{t('chunks.emptyNext')}</EmptyState>
+            ) : null}
             {batch.error ? <Text role="alert">{messageOf(batch.error)}</Text> : null}
             {shown.map((chunk) => (
               <article

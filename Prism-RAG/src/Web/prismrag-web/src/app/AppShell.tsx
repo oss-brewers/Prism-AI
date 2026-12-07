@@ -1,17 +1,28 @@
-import { Button, Switch, Text, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, Switch, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { NavigationRegular } from '@fluentui/react-icons';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet, isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
+import { NavLink, Outlet, isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router';
 
-import { messageOf, useSession, useSignOut } from '@/api/hooks';
+import { useSession, useSignOut } from '@/api/hooks';
 // From its own module: the components' index brings forms that only the lazily loaded pages use.
 import { ErrorState } from '@/components/ErrorState';
 import { WorkspaceSwitcher } from '@/features/settings/WorkspaceSwitcher';
+import { applyProfile } from '@/i18n/i18n';
 
 import { useTheme } from './theme';
 import type { FeatureFlags } from './router';
 
+/** Below this width the navigation folds away behind a menu button, so that chat and search keep the screen (NFR-UX-003). */
+const narrow = '@media (max-width: 640px)';
+
 const useStyles = makeStyles({
-  shell: { display: 'grid', gridTemplateColumns: '220px 1fr', minHeight: '100vh' },
+  shell: {
+    display: 'grid',
+    gridTemplateColumns: '220px 1fr',
+    minHeight: '100vh',
+    [narrow]: { gridTemplateColumns: '1fr', gridTemplateRows: 'auto 1fr' },
+  },
   nav: {
     display: 'flex',
     flexDirection: 'column',
@@ -19,7 +30,26 @@ const useStyles = makeStyles({
     padding: tokens.spacingHorizontalL,
     backgroundColor: tokens.colorNeutralBackground2,
   },
+  folded: { [narrow]: { display: 'none' } },
+  menu: {
+    display: 'none',
+    [narrow]: {
+      display: 'flex',
+      alignItems: 'center',
+      columnGap: tokens.spacingHorizontalS,
+      padding: tokens.spacingHorizontalS,
+    },
+  },
   content: { minWidth: 0 },
+  skip: {
+    position: 'absolute',
+    insetInlineStart: tokens.spacingHorizontalS,
+    top: '-100px',
+    zIndex: 1,
+    padding: tokens.spacingHorizontalS,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ':focus': { top: tokens.spacingVerticalS },
+  },
 });
 
 /** The frame of every signed-in page: the navigation, the workspace switcher, the theme and sign-out. */
@@ -30,10 +60,46 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
   const session = useSession();
   const signOut = useSignOut();
   const { dark, setDark } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // A page opened from the menu on a narrow screen folds it again, so that the page is in view.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+  const locale = session.data?.locale;
+  const timeZone = session.data?.timeZone;
+
+  // The language, region and time zone of the profile (FR-ADM-013): read with the session, and again once it changes.
+  useEffect(() => {
+    if (locale !== undefined && timeZone !== undefined) {
+      void applyProfile({ locale, timeZone });
+    }
+  }, [locale, timeZone]);
 
   return (
     <div className={styles.shell}>
-      <nav className={styles.nav} aria-label={t('nav.label')}>
+      <a className={styles.skip} href="#content">
+        {t('skipToContent')}
+      </a>
+      <div className={styles.menu}>
+        <Button
+          icon={<NavigationRegular />}
+          aria-expanded={menuOpen}
+          aria-controls="navigation"
+          onClick={() => {
+            setMenuOpen(!menuOpen);
+          }}
+        >
+          {t('nav.menu')}
+        </Button>
+        <Text weight="semibold">{t('app.name')}</Text>
+      </div>
+      <nav
+        id="navigation"
+        className={mergeClasses(styles.nav, menuOpen ? undefined : styles.folded)}
+        aria-label={t('nav.label')}
+      >
         <Text weight="semibold">{t('app.name')}</Text>
         <WorkspaceSwitcher />
         <NavLink to="/">{t('nav.home')}</NavLink>
@@ -77,7 +143,7 @@ export function AppShell({ flags }: { readonly flags: FeatureFlags }) {
           {t('nav.signOut')}
         </Button>
       </nav>
-      <div className={styles.content}>
+      <div id="content" tabIndex={-1} className={styles.content}>
         <Outlet />
       </div>
     </div>
@@ -89,5 +155,9 @@ export function RouteError({ notFound = false }: { readonly notFound?: boolean }
   const { t } = useTranslation('common');
   const error = useRouteError();
   const missing = notFound || (isRouteErrorResponse(error) && error.status === 404);
-  return <ErrorState title={t('error.title')} message={missing ? t('error.notFound') : messageOf(error)} />;
+  return missing ? (
+    <ErrorState title={t('error.title')} message={t('error.notFound')} />
+  ) : (
+    <ErrorState title={t('error.title')} error={error} />
+  );
 }

@@ -226,7 +226,7 @@ function EmbedPlayground({ reference }: { readonly reference: string }) {
           {t('playground.embed')}
         </Button>
       </div>
-      {embed.error ? <ErrorState title={t('playground.failed')} message={messageOf(embed.error)} /> : null}
+      {embed.error ? <ErrorState title={t('playground.failed')} error={embed.error} /> : null}
       <section aria-live="polite" aria-label={t('playground.answer')}>
         {result ? (
           <>
@@ -296,7 +296,7 @@ function RerankPlayground({ reference }: { readonly reference: string }) {
           {t('playground.rank')}
         </Button>
       </div>
-      {rerank.error ? <ErrorState title={t('playground.failed')} message={messageOf(rerank.error)} /> : null}
+      {rerank.error ? <ErrorState title={t('playground.failed')} error={rerank.error} /> : null}
       <section aria-live="polite" aria-label={t('playground.answer')}>
         {result ? (
           <>

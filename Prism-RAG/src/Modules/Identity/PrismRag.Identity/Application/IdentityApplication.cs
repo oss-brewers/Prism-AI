@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using PrismRag.Identity.Domain;
 using PrismRag.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Localization;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -268,11 +270,13 @@ internal sealed class RegisterUserHandler(IdentityDbContext users, IPasswordHash
             return IdentityErrors.RegistrationClosed;
         }
 
-        if (await users.Users.AnyAsync(user => user.Email == normalised.Value, cancellationToken).ConfigureAwait(false))
+        var existing = await users.Users.Where(user => user.Email == normalised.Value).Select(user => user.Preferences.Locale).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
         {
             if (email.IsConfigured)
             {
-                await email.SendAsync(new EmailMessage(normalised.Value, "Someone tried to register with your address", "An account with this address exists already. If this was you, sign in or reset your password."), cancellationToken).ConfigureAwait(false);
+                // Someone else may have typed the address, so the warning is in the language of the account it belongs to.
+                await email.SendAsync(EmailTemplates.Render(EmailTemplates.RegisterExists, normalised.Value, PlatformLanguages.Of(existing)), cancellationToken).ConfigureAwait(false);
             }
 
             return new RegistrationOutcome(null);
@@ -318,7 +322,8 @@ internal static class EmailConfirmation
 
         var token = Tokens.New();
         users.Tokens.Add(new UserToken(Guid.CreateVersion7(now), user.Id, TokenPurpose.EmailConfirmation, Tokens.Hash(token), now + options.EmailConfirmationLifetime));
-        await email.SendAsync(new EmailMessage(user.Email, "Confirm your email address", $"Confirm your address: {Links.Of(options, "confirm-email", token)}"), cancellationToken).ConfigureAwait(false);
+        var message = EmailTemplates.Render(EmailTemplates.Confirm, user.Email, CultureInfo.CurrentUICulture, new Dictionary<string, string>(StringComparer.Ordinal) { ["link"] = Links.Of(options, "confirm-email", token) });
+        await email.SendAsync(message, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -425,9 +430,17 @@ internal sealed class RequestPasswordResetHandler(IdentityDbContext users, IEmai
         var now = timeProvider.GetUtcNow();
         var token = Tokens.New();
         users.Tokens.Add(new UserToken(Guid.CreateVersion7(now), user.Id, TokenPurpose.PasswordReset, Tokens.Hash(token), now + options.PasswordResetLifetime));
-        await email.SendAsync(
-            new EmailMessage(user.Email, "Reset your password", $"Set a new password within {options.PasswordResetLifetime.TotalMinutes:0} minutes: {Links.Of(options, "reset-password", token)}"),
-            cancellationToken).ConfigureAwait(false);
+        var culture = CultureInfo.CurrentUICulture;
+        var message = EmailTemplates.Render(
+            EmailTemplates.Reset,
+            user.Email,
+            culture,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["minutes"] = options.PasswordResetLifetime.TotalMinutes.ToString("0", culture),
+                ["link"] = Links.Of(options, "reset-password", token),
+            });
+        await email.SendAsync(message, cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

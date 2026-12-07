@@ -189,7 +189,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ADM-006, 007, 012 | 9.3, 2.7 | `UsageDashboardTests`, `QuotaServiceTests`, `QuotaAdmissionTests`, `RetentionJobsTests` |
 | FR-ADM-009 | 9.8 | `TraceShapeTests`, `WorkspaceTraceExportTests` |
 | FR-ADM-010, 011 | 9.12, 1.1, 9.7 | `RestoreDrillTests`, `UpgradeTests`, `SchemaGuardTests`, `SchemaVersionGuardTests`, `MigrationRunnerTests`, `SchemaWaitTests`, `KubernetesAssetsTests` |
-| FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `PseudoLocalizationTests`, `RtlLayoutTests` |
+| FR-ADM-013 | 1.12, 9.11 | `LocalizationCompletenessTests`, `LanguageTests`, `LanguageShellTests`, `PseudoLocalizationTests`, `RtlLayoutTests`, `EmailTemplateTests`, `ProblemDetailsTests` |
 | FR-EXT-001, 003 | 0.4, 0.7, 3.15, 5.13 | `FilterTests`, `SearchRequestTests`, `PublicApiTests`; conformance kits; `SearchIndexFallbackTests`, `QdrantSearchIndexWithoutOptionalCapabilitiesConformance` |
 | FR-EXT-002, 005, 007 | 0.4, 0.5 | `PluginManifestTests` (contract version rule); `PluginHostTests`, `DynamicPluginLoaderTests`, `PortResolverTests` |
 | FR-EXT-004 | 0.5, 0.7 | `TemplateTests`, kit self-tests |
@@ -261,7 +261,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-PORT-006 | 9.6 | `S3BlobStoreConformance`, `AzureBlobStoreConformance`, `GcsBlobStoreConformance`, `S3BlobStoreTests`, `AzureBlobStoreTests`, `GcsBlobStoreTests`, `StorageMigrationTests`, `StorageCommandTests`, `RedisLeaseConformance`, `RedisCacheTests`, `QueryEmbeddingCacheTests`, `NatsJobQueueConformance`, `NatsEventBusConformance`, `RabbitMqJobQueueConformance`, `RabbitMqEventBusConformance`, `ServiceBusJobQueueConformance`, `ServiceBusEventBusConformance`, `NatsQueueTests`, `RabbitMqQueueTests`, `ServiceBusQueueTests`, `ProviderMatrixE2E` |
 | NFR-PORT-007 | 5.2, 9.7 | `ModelPackLoaderTests`, `AirGappedDeploymentTests` |
 | NFR-PORT-008 | 4.12, 9.7 | `ComposeMinimalSmokeTests`, `ImageTests`, `KubernetesManifestTests` |
-| NFR-UX-001…007 | 1.12, 4.10, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `ChatJourneyTests` (axe on the chat page in both themes), `AccessibilityAuditTests`, `PseudoLocalizationTests`, `ResponsiveTests`, per-page audits |
+| NFR-UX-001…007 | 1.12, 4.10, 9.11 (and each UI work package) | `ShellJourneyTests` (axe on each page of the shell), `ChatJourneyTests` (axe on the chat page in both themes), `AccessibilityAuditTests` (the top 20 screens in both themes, J1 and J3 by keyboard), `PseudoLocalizationTests`, `RtlLayoutTests`, `ResponsiveTests`, `BrowserMatrixTests` (nightly), `ErrorStateTests` (NFR-UX-005), `LanguageShellTests`, per-page audits |
 | NFR-COMP-001 | 9.12 | `ApiDeprecationTests`, `openapi-check` |
 | NFR-COMP-002 | 6.3, 9.12 | `ImportExportTests`, `CanvasImportCompatibilityTests` |
 | NFR-COMP-003 | 6.2, 9.12 | `CheckpointEnvelopeTests`, `CheckpointEnvelopeCompatibilityTests`, `UpgradeTests` |

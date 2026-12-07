@@ -1,0 +1,365 @@
+{
+  "editor": {
+    "runs": "Exécutions",
+    "triggers": "Déclencheurs",
+    "embed": "Intégrer",
+    "loading": "Chargement de l'agent",
+    "notFound": "Cet agent n'existe pas, ou vous ne pouvez pas le voir."
+  },
+  "list": {
+    "title": "Agents",
+    "name": "Nom du nouvel agent",
+    "create": "Créer un agent",
+    "fromTemplate": "Partir d'un gabarit",
+    "search": "Rechercher des agents",
+    "loading": "Chargement des agents",
+    "none": "Il n'y a pas encore d'agent.",
+    "agents": "Agents",
+    "draft": "Brouillon",
+    "published": "Version {{version}} publiée",
+    "runs": "Exécutions",
+    "triggers": "Déclencheurs"
+  },
+  "templates": {
+    "title": "Gabarits d'agent",
+    "loading": "Chargement des gabarits",
+    "list": "Gabarits",
+    "name": "Nom de l'agent",
+    "use": "Utiliser ce gabarit"
+  },
+  "run": {
+    "tab": "Exécution",
+    "title": "Exécution de test",
+    "message": "Message",
+    "start": "Exécuter",
+    "stop": "Arrêter",
+    "input": "L'exécution demande",
+    "inputAsked": "L'exécution attend votre réponse.",
+    "answer": "Votre réponse",
+    "reply": "Répondre",
+    "approval": "Approbation",
+    "approvalAsked": "L'exécution attend une approbation pour appeler ces outils.",
+    "reason": "Motif (facultatif)",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "status": {
+      "idle": "Non exécuté",
+      "running": "En cours",
+      "waiting": "En attente",
+      "succeeded": "Réussie",
+      "failed": "Échouée",
+      "cancelled": "Arrêtée",
+      "expired": "Expirée"
+    }
+  },
+  "trace": {
+    "tab": "Trace",
+    "title": "Trace",
+    "empty": "Exécutez l'agent pour voir sa trace.",
+    "node": "{{node}}, {{status}}",
+    "duration": "{{ms}} ms",
+    "tokens_one": "{{count}} jeton",
+    "tokens_many": "{{count}} de jetons",
+    "tokens_other": "{{count}} jetons",
+    "port": "Poursuivi par {{port}}",
+    "inputs": "Entrées : {{value}}",
+    "outputs": "Sorties : {{value}}",
+    "tools": "Appels d'outils",
+    "call": "{{name}}({{arguments}})",
+    "status": {
+      "running": "En cours",
+      "completed": "Terminé",
+      "failed": "Échoué",
+      "waiting": "En attente"
+    }
+  },
+  "debug": {
+    "title": "Exécuter {{node}} seul",
+    "nodes": "Sorties des nœuds qu'il lit",
+    "nodesHint": "JSON par identifiant de nœud, par exemple {\"retrieval\": {\"formalized_content\": \"…\"}}",
+    "invalid": "Ce n'est pas du JSON valide.",
+    "query": "Le message de l'utilisateur (sys.query)",
+    "result": "Résultat",
+    "status": "L'exécution s'est terminée : {{status}}",
+    "run": "Exécuter le nœud",
+    "close": "Fermer",
+    "chooseNode": "Sélectionnez un nœud pour le déboguer",
+    "open": "Déboguer {{node}} seul"
+  },
+  "history": {
+    "title": "Exécutions de {{name}}",
+    "status": "État",
+    "loading": "Chargement des exécutions",
+    "none": "Il n'y a aucune exécution.",
+    "runs": "Exécutions",
+    "choose": "Choisissez une exécution pour voir sa trace.",
+    "loadingTrace": "Chargement de la trace",
+    "statuses": {
+      "all": "Toutes",
+      "queued": "En file d'attente",
+      "running": "En cours",
+      "suspended": "En attente",
+      "succeeded": "Réussie",
+      "failed": "Échouée",
+      "cancelled": "Annulée",
+      "expired": "Expirée"
+    }
+  },
+  "triggers": {
+    "title": "Déclencheurs de {{name}}",
+    "new": "Nouveau webhook",
+    "methods": "Méthodes",
+    "security": "Sécurité",
+    "header": "En-tête",
+    "username": "Nom d'utilisateur",
+    "responseMode": "Réponse",
+    "create": "Créer le webhook",
+    "schemes": {
+      "none": "Aucune",
+      "token": "Jeton dans un en-tête",
+      "basic": "Basic",
+      "hmac": "Signature HMAC",
+      "jwt": "JWT"
+    },
+    "modes": {
+      "accepted": "Immédiatement, avec l'identifiant de l'exécution",
+      "final": "Avec la réponse finale de l'exécution"
+    },
+    "secretOnce": "Copiez l'adresse et le secret maintenant : le secret ne sera plus affiché.",
+    "secret": "Secret",
+    "secretSaved": "Je l'ai enregistré",
+    "none": "L'agent n'a aucun webhook.",
+    "list": "Webhooks",
+    "summary": "{{methods}} · {{security}}",
+    "rotate": "Renouveler le secret",
+    "revoke": "Révoquer",
+    "showCalls": "Afficher les appels",
+    "hideCalls": "Masquer les appels",
+    "calls": "Appels",
+    "loadingCalls": "Chargement des appels",
+    "noCalls": "Aucun appel pour l'instant.",
+    "callAt": "Date",
+    "callMethod": "Méthode",
+    "callStatus": "Statut",
+    "callOutcome": "Résultat",
+    "rotateTitle": "Renouveler le secret ?",
+    "rotateText": "Les appelants qui utilisent l'ancien secret sont refusés dès son renouvellement.",
+    "revokeTitle": "Révoquer le webhook ?",
+    "revokeText": "Son adresse cesse immédiatement de fonctionner.",
+    "cancel": "Annuler"
+  },
+  "embed": {
+    "title": "Intégrer l'agent",
+    "public": "Ouvert au public",
+    "origins": "Pages qui l'intègrent",
+    "originsHint": "Une origine par ligne, par exemple https://help.example.com",
+    "days": "Validité (jours)",
+    "widgetTitle": "Titre",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "notPublic": "Ouvrez l'agent au public pour émettre des jetons d'intégration.",
+    "snippet": "Extrait de code",
+    "once": "Copiez l'extrait maintenant : le jeton qu'il contient ne sera plus affiché.",
+    "revoke": "Révoquer ce jeton",
+    "issue": "Émettre un jeton",
+    "close": "Fermer"
+  },
+  "mcp": {
+    "title": "Serveurs MCP",
+    "new": "Enregistrer un serveur",
+    "name": "Nom",
+    "transport": "Transport",
+    "url": "Adresse",
+    "command": "Commande et arguments",
+    "authorization": "En-tête Authorization",
+    "register": "Enregistrer",
+    "none": "L'espace de travail n'a enregistré aucun serveur MCP.",
+    "list": "Serveurs",
+    "test": "Tester",
+    "remove": "Retirer",
+    "failed": "Le serveur n'a pas répondu : {{error}}",
+    "tools": "Outils de {{name}}"
+  },
+  "credentials": {
+    "title": "Identifiants des outils",
+    "new": "Nouvel identifiant",
+    "name": "Nom",
+    "kind": "Type",
+    "value": "Valeur",
+    "create": "Créer",
+    "none": "L'espace de travail n'a aucun identifiant d'outil.",
+    "list": "Identifiants",
+    "newValue": "Nouvelle valeur",
+    "replace": "Remplacer la valeur",
+    "remove": "Retirer"
+  },
+  "public": {
+    "unavailable": "Cet agent n'est pas disponible.",
+    "loading": "Chargement",
+    "message": "Votre message",
+    "send": "Envoyer",
+    "thinking": "Traitement…",
+    "failed": "Une erreur s'est produite. Veuillez réessayer.",
+    "waiting": "L'agent attend l'approbation de son propriétaire."
+  },
+  "pipelineTest": {
+    "tab": "Test",
+    "title": "Exécution de test",
+    "sample": "Fichier d'exemple",
+    "run": "Lancer le test",
+    "stages": "Étapes",
+    "stage": "{{node}} ({{stage}})",
+    "failed": "L'exécution de test a échoué.",
+    "succeeded": "L'exécution de test a réussi ; rien n'a été écrit dans un jeu de données.",
+    "status": {
+      "running": "En cours",
+      "completed": "Terminé",
+      "failed": "Échoué"
+    }
+  },
+  "memory": {
+    "title": "Mémoires",
+    "loading": "Chargement des mémoires",
+    "failed": "Impossible de charger les mémoires.",
+    "none": "Il n'y a pas encore de mémoire.",
+    "noneNext": "Créez une mémoire pour que les agents se souviennent d’une conversation à l’autre.",
+    "new": "Nouvelle mémoire",
+    "delete": "Supprimer",
+    "deleteMemory": "Supprimer {{name}}",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteMessage": "Ses messages et ses éléments sont supprimés avec elle, et les agents qui l'utilisent ne se souviennent plus de rien.",
+    "name": "Nom",
+    "description": "Description",
+    "types": "Types",
+    "size": "Taille",
+    "sizeOf": "{{used}} sur {{limit}}",
+    "messages": "Messages",
+    "items": "Éléments",
+    "sharing": "Partage",
+    "actions": "Actions",
+    "configuration": "Configuration",
+    "notFound": "Cette mémoire n'existe pas, ou vous ne pouvez pas la voir.",
+    "typeNames": {
+      "raw": "Brute",
+      "semantic": "Sémantique",
+      "episodic": "Épisodique",
+      "procedural": "Procédurale"
+    },
+    "typeHints": {
+      "raw": "Les messages, mot pour mot ; toujours conservés.",
+      "semantic": "Faits et préférences durables.",
+      "episodic": "Événements, avec leur date et leur contexte.",
+      "procedural": "La façon de faire les choses : étapes et règles."
+    },
+    "scopes": {
+      "private": "Privée",
+      "workspace": "Espace de travail"
+    },
+    "isolations": {
+      "shared": "Partagée par tous les utilisateurs finaux",
+      "per_user": "Séparée pour chaque utilisateur final"
+    },
+    "embeddingModel": "Modèle d'embedding",
+    "embeddingHint": "Écrivez-le sous la forme model@instance@provider ; celui de l'espace de travail par défaut si vide.",
+    "chatModel": "Modèle de chat de l'extraction",
+    "chatHint": "Modifiable à tout moment ; celui de l'espace de travail par défaut si vide.",
+    "sizeLimit": "Taille maximale (Mio)",
+    "sizeHint": "Les messages et éléments les plus anciens sont oubliés en premier lorsque la mémoire est pleine.",
+    "isolation": "Utilisateurs finaux",
+    "temperature": "Température de l'extraction",
+    "temperatureHint": "De 0 à 1.",
+    "prompts": "Prompts d'extraction du type {{type}}",
+    "systemPrompt": "Prompt système",
+    "userPrompt": "Prompt utilisateur",
+    "promptHint": "Le prompt par défaut si vide. Les messages sont insérés à l'emplacement {messages}.",
+    "locked": "La mémoire contient des messages : son modèle d'embedding et ses types sont donc figés.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saveFailed": "Impossible d'enregistrer la mémoire.",
+    "role": "Rôle",
+    "content": "Contenu",
+    "endUser": "Utilisateur final",
+    "session": "Session",
+    "at": "Date",
+    "extracted": "Extrait",
+    "waiting": "En attente",
+    "noMessages": "La mémoire ne contient encore aucun message.",
+    "noItems": "Aucun élément.",
+    "type": "Type",
+    "allTypes": "Tous les types",
+    "showForgotten": "Afficher les éléments oubliés",
+    "forgotten": "Oublié",
+    "search": "Rechercher dans la mémoire",
+    "searchAction": "Rechercher",
+    "results": "Résultats",
+    "noResults": "Aucun résultat.",
+    "score": "Score {{score}}",
+    "editItem": "Modifier",
+    "forget": "Oublier",
+    "recall": "Rappeler",
+    "source": "Source",
+    "deleteItem": "Supprimer l'élément",
+    "itemFailed": "Impossible de modifier l'élément.",
+    "sourceTitle": "Provenance de l'élément",
+    "sourceMissing": "{{count}} de ses messages ont été oubliés depuis.",
+    "close": "Fermer"
+  },
+  "templateCatalogue": {
+    "customer-support": {
+      "title": "Support client avec routage",
+      "description": "Oriente chaque question vers l’aide produit de vos jeux de données, une recherche de commande, ou une réponse polie pour le reste."
+    },
+    "document-summariser": {
+      "title": "Résumé de documents",
+      "description": "Résume le texte que vous lui donnez à la longueur que vous choisissez."
+    },
+    "file-iteration": {
+      "title": "Itération sur des fichiers",
+      "description": "Lit chaque fichier joint et le résume, puis en fait la synthèse."
+    },
+    "form-filling": {
+      "title": "Remplissage de formulaire",
+      "description": "Demande à l’utilisateur les détails dont une demande a besoin, puis rédige la demande à partir d’eux."
+    },
+    "knowledge-qa": {
+      "title": "Q&R sur la connaissance",
+      "description": "Répond aux questions à partir des jeux de données que vous choisissez, avec des citations."
+    },
+    "multi-agent-supervisor": {
+      "title": "Superviseur multi-agent",
+      "description": "Un superviseur envoie chaque demande à un chercheur ou à un rédacteur et relit ce qui revient."
+    },
+    "reflection-loop": {
+      "title": "Boucle de réflexion",
+      "description": "Rédige une réponse, la critique et l’améliore plusieurs fois avant de répondre."
+    },
+    "report-generator": {
+      "title": "Générateur de rapports",
+      "description": "Rassemble ce que vos jeux de données disent d’un sujet et rédige un rapport structuré."
+    },
+    "research-web": {
+      "title": "Recherche sur le web",
+      "description": "Cherche sur le web, lit les pages trouvées et rédige un court rapport avec ses sources."
+    },
+    "sql-assistant": {
+      "title": "Assistant SQL",
+      "description": "Transforme une question en requête SQL à relire. Il écrit la requête ; son exécution arrive avec le nœud de base de données."
+    },
+    "translator": {
+      "title": "Traduction",
+      "description": "Traduit un texte dans la langue choisie en gardant son ton et sa mise en forme."
+    },
+    "webhook-classifier": {
+      "title": "Classificateur déclenché par webhook",
+      "description": "Classe ce qu’envoie un webhook, comme un ticket de support, et répond par sa catégorie."
+    }
+  },
+  "templateCategories": {
+    "support": "Support",
+    "writing": "Rédaction",
+    "automation": "Automatisation",
+    "qa": "Questions et réponses",
+    "research": "Recherche",
+    "data": "Données"
+  }
+}
