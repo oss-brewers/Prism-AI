@@ -796,6 +796,14 @@
         "resolved": "2.3.1",
         "contentHash": "wCNWERk46ATkXor8SK43dgpO8GCuH5BQnvwuVogEVWrYilDKA7QituNhq17iYyL0RAHTuIIyczfuV0AWSe8ZLw=="
       },
+      "Pgvector": {
+        "type": "Transitive",
+        "resolved": "0.3.2",
+        "contentHash": "n7M5LuNejHUmtWky3zCbNO+tP1Gnjiuv9Qtu4LyvB1602dD8RiBxxCQp9jEjM0ZFDxAZF1oOWkNIkXw46KT00Q==",
+        "dependencies": {
+          "Npgsql": "8.0.5"
+        }
+      },
       "Polly.Core": {
         "type": "Transitive",
         "resolved": "8.4.2",
@@ -1076,10 +1084,12 @@
           "PrismRag.Plugins.Sandbox.Container": "[0.1.0, )",
           "PrismRag.Plugins.Sandbox.Remote": "[0.1.0, )",
           "PrismRag.Plugins.Scanning.Clamd": "[0.1.0, )",
+          "PrismRag.Plugins.Search.AzureAISearch": "[0.1.0, )",
           "PrismRag.Plugins.Search.Elasticsearch": "[0.1.0, )",
           "PrismRag.Plugins.Search.OpenSearch": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Qdrant": "[0.1.0, )",
+          "PrismRag.Plugins.Search.VectorData": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.Aws": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.AzureKeyVault": "[0.1.0, )",
           "PrismRag.Plugins.Secrets.DataProtection": "[0.1.0, )",
@@ -1599,6 +1609,14 @@
           "PrismRag.Abstractions.Agents": "[0.1.0, )"
         }
       },
+      "prismrag.plugins.search.azureaisearch": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Identity": "[1.21.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
+        }
+      },
       "prismrag.plugins.search.elasticsearch": {
         "type": "Project",
         "dependencies": {
@@ -1625,6 +1643,15 @@
         "dependencies": {
           "PrismRag.Plugins.Sdk": "[0.1.0, )",
           "Qdrant.Client": "[1.20.0, )"
+        }
+      },
+      "prismrag.plugins.search.vectordata": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.VectorData.InMemory": "[1.0.1, )",
+          "CommunityToolkit.VectorData.PgVector": "[1.0.2, )",
+          "Microsoft.Extensions.VectorData.Abstractions": "[11.0.1, )",
+          "PrismRag.Plugins.Sdk": "[0.1.0, )"
         }
       },
       "prismrag.plugins.secrets.aws": {
@@ -1910,6 +1937,29 @@
           "Apache.Arrow": "22.1.0",
           "Azure.Core": "1.60.0",
           "Azure.Storage.Common": "12.29.1"
+        }
+      },
+      "CommunityToolkit.VectorData.InMemory": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.1, )",
+        "resolved": "1.0.1",
+        "contentHash": "vsal3mLLG4DEr/PFC3SXTIfvKs1579tqP3nLU/cXxsO7qy6ZEx22vmfaxpoQBgruiMywmzZmC7kClEaeCIHwtw==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.8.3",
+          "Microsoft.Extensions.VectorData.Abstractions": "10.8.2",
+          "System.Numerics.Tensors": "10.0.10"
+        }
+      },
+      "CommunityToolkit.VectorData.PgVector": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.2, )",
+        "resolved": "1.0.2",
+        "contentHash": "v3kvv3YvHb/warQU+taXKnaC1+xjPyWfkbA0mny7aB5Zwi5z7THYRkL3WF3j9EZ8LN6rAq0CqbiEmOPk25e2zA==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.8.3",
+          "Microsoft.Extensions.VectorData.Abstractions": "10.8.2",
+          "Npgsql": "10.0.3",
+          "Pgvector": "0.3.2"
         }
       },
       "Cronos": {
@@ -2251,10 +2301,10 @@
       "Microsoft.Extensions.VectorData.Abstractions": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",
-        "resolved": "10.10.0",
-        "contentHash": "bZdR7QbdLLqmc9xPJIiD5U6H678xyv8eMATjQ0SmH7OZyi+/12G/nFAGCE6DNG22q76YNwkXo+V7GMyUckjjgw==",
+        "resolved": "11.0.1",
+        "contentHash": "lPenFckDbo9a6Gz9oKBJGgmVYW0zUCC7gBTSzG3sNiBFgStf4pBDD197FIfDZDuoZo8jWmmHjGEHTZiDLlBgnw==",
         "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.10.0"
+          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Kiota.Bundle": {

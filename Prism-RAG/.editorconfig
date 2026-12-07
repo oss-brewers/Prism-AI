@@ -144,9 +144,9 @@ dotnet_diagnostic.EXTEXP0001.severity = none
 [src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/RemoteSandbox.cs]
 dotnet_diagnostic.EXTEXP0001.severity = none
 
-# EXTEXP0001: the search engines' and Vault's clients drop the hosts' standard resilience, whose time limits would cut a
+# EXTEXP0001: the search engines', Azure AI Search's and Vault's clients drop the hosts' standard resilience, whose time limits would cut a
 # long bulk write or deletion short and whose retries would repeat a key rotation; the plugins keep their own limit. The only way to drop it is an evaluation API.
-[src/Plugins/{Search/PrismRag.Plugins.Search.Elasticsearch/SearchElasticsearchPlugin.cs,Search/PrismRag.Plugins.Search.OpenSearch/SearchOpenSearchPlugin.cs,Secrets/PrismRag.Plugins.Secrets.Vault/SecretsVaultPlugin.cs}]
+[src/Plugins/{Search/PrismRag.Plugins.Search.Elasticsearch/SearchElasticsearchPlugin.cs,Search/PrismRag.Plugins.Search.OpenSearch/SearchOpenSearchPlugin.cs,Search/PrismRag.Plugins.Search.AzureAISearch/SearchAzureAISearchPlugin.cs,Secrets/PrismRag.Plugins.Secrets.Vault/SecretsVaultPlugin.cs}]
 dotnet_diagnostic.EXTEXP0001.severity = none
 
 [src/BuildingBlocks/PrismRag.Infrastructure/Plugins/PluginStartupValidator.cs]

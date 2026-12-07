@@ -19,6 +19,10 @@ public sealed class WithoutRegexFixture() : InMemorySearchFixture(SearchCapabili
 
 public sealed class WithoutHighlightFixture() : InMemorySearchFixture(SearchCapabilities.Highlight);
 
+// A store with the dense leg only, as the vector-store bridge is (WP-10.3): the kit's cases about scope, availability and
+// rank features search the dense leg instead.
+public sealed class WithoutLexicalFixture() : InMemorySearchFixture(SearchCapabilities.Lexical | SearchCapabilities.ServerSideFusion | SearchCapabilities.Highlight);
+
 public sealed class WithoutOptionalCapabilitiesFixture() : InMemorySearchFixture(
     SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures | SearchCapabilities.Regex | SearchCapabilities.Highlight
     | SearchCapabilities.Facets | SearchCapabilities.PartialUpdate);
@@ -41,6 +45,9 @@ public sealed class InMemorySearchIndexWithoutRegexConformance(WithoutRegexFixtu
 
 public sealed class InMemorySearchIndexWithoutHighlightConformance(WithoutHighlightFixture fixture)
     : SearchIndexConformanceTests<WithoutHighlightFixture>(fixture), IClassFixture<WithoutHighlightFixture>;
+
+public sealed class InMemorySearchIndexWithoutLexicalConformance(WithoutLexicalFixture fixture)
+    : SearchIndexConformanceTests<WithoutLexicalFixture>(fixture), IClassFixture<WithoutLexicalFixture>;
 
 public sealed class InMemorySearchIndexWithoutOptionalCapabilitiesConformance(WithoutOptionalCapabilitiesFixture fixture)
     : SearchIndexConformanceTests<WithoutOptionalCapabilitiesFixture>(fixture), IClassFixture<WithoutOptionalCapabilitiesFixture>;

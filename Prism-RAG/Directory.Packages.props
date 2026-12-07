@@ -131,6 +131,9 @@
 
   <ItemGroup Label="Store and broker clients (plugins only)">
     <PackageVersion Include="Qdrant.Client" Version="1.20.0" />
+    <!-- The connectors of the Microsoft.Extensions.VectorData bridge (WP-10.3): the in-memory store and PostgreSQL with pgvector. -->
+    <PackageVersion Include="CommunityToolkit.VectorData.InMemory" Version="1.0.1" />
+    <PackageVersion Include="CommunityToolkit.VectorData.PgVector" Version="1.0.2" />
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
     <PackageVersion Include="OpenSearch.Client" Version="2.3.0" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.2" />

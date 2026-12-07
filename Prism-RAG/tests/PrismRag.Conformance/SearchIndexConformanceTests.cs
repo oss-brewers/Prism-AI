@@ -27,9 +27,9 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         var corpus = await Fixture.CorpusAsync();
         var other = new IndexScope(corpus.OtherWorkspace, corpus.OtherDataset);
 
-        var mine = await Index.SearchAsync(new SearchRequest(corpus.Everything) { Lexical = _solar, IncludeUnavailable = true }, Cancellation);
-        var theirs = await Index.SearchAsync(new SearchRequest(other) { Lexical = _solar }, Cancellation);
-        var crossed = await Index.SearchAsync(new SearchRequest(new IndexScope(corpus.Workspace, corpus.OtherDataset)) { Lexical = _solar }, Cancellation);
+        var mine = await Index.SearchAsync(Query(corpus.Everything) with { IncludeUnavailable = true }, Cancellation);
+        var theirs = await Index.SearchAsync(Query(other), Cancellation);
+        var crossed = await Index.SearchAsync(Query(new IndexScope(corpus.Workspace, corpus.OtherDataset)), Cancellation);
 
         Ids(mine).Should().NotContain("x1").And.Contain("c1");
         Ids(theirs).Should().Equal("x1");
@@ -44,11 +44,23 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         var corpus = await Fixture.CorpusAsync();
         var invoice = new LexicalQuery { Terms = [new WeightedTerm("invoice")] };
 
-        var main = await Index.SearchAsync(new SearchRequest(corpus.Scope) { Lexical = invoice }, Cancellation);
-        var invoices = await Index.SearchAsync(new SearchRequest(corpus.InvoiceScope) { Lexical = invoice }, Cancellation);
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.Lexical))
+        {
+            var main = await Index.SearchAsync(new SearchRequest(corpus.Scope) { Lexical = invoice }, Cancellation);
+            var invoices = await Index.SearchAsync(new SearchRequest(corpus.InvoiceScope) { Lexical = invoice }, Cancellation);
 
-        main.Hits.Should().BeEmpty();
-        Ids(invoices).Should().BeEquivalentTo("i1", "i2");
+            main.Hits.Should().BeEmpty();
+            Ids(invoices).Should().BeEquivalentTo("i1", "i2");
+        }
+        else
+        {
+            var main = await Index.SearchAsync(Query(corpus.Scope), Cancellation);
+            var invoices = await Index.SearchAsync(Query(corpus.InvoiceScope), Cancellation);
+
+            Ids(main).Should().NotContain(["i1", "i2", "i3"]);
+            Ids(invoices).Should().BeEquivalentTo("i1", "i2", "i3");
+        }
+
         (await Index.GetAsync(corpus.Scope, "i1", FieldSelection.Default, Cancellation)).Should().BeNull();
         (await Index.GetAsync(corpus.InvoiceScope, "i1", FieldSelection.Default, Cancellation)).Should().NotBeNull();
     }
@@ -192,7 +204,7 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         changed!.Fields[IndexFields.Language].Should().Be("de");
         changed.Fields.Should().NotContainKey(IndexFields.Title);
         changed.Fields[IndexFields.Text].Should().Be("solar two", "a patch leaves the other fields alone");
-        Ids(await Index.SearchAsync(new SearchRequest(scope) { Lexical = _solar }, Cancellation)).Should().Equal(["a"], "the patched record was switched off");
+        Ids(await Index.SearchAsync(Query(scope), Cancellation)).Should().Equal(["a"], "the patched record was switched off");
         (await Index.GetAsync(scope, "a", FieldSelection.Default, Cancellation))!.Fields.Should().ContainKey(IndexFields.Title);
     }
 
@@ -396,12 +408,12 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     {
         var corpus = await Fixture.CorpusAsync();
 
-        var plain = await SearchKit.SearchAsync(Provider, new SearchRequest(corpus.Scope) { Lexical = _solar }, Cancellation);
+        var plain = await SearchKit.SearchAsync(Provider, Query(corpus.Scope), Cancellation);
         var byPriority = await SearchKit.SearchAsync(
-            Provider, new SearchRequest(corpus.Scope) { Lexical = _solar, RankFeatures = new RankFeatures { PriorityWeight = 100 } }, Cancellation);
+            Provider, Query(corpus.Scope) with { RankFeatures = new RankFeatures { PriorityWeight = 100 } }, Cancellation);
         var byTag = await SearchKit.SearchAsync(
             Provider,
-            new SearchRequest(corpus.Scope) { Lexical = _solar, RankFeatures = new RankFeatures { TagWeights = new Dictionary<string, double> { ["featured"] = 100 } } },
+            Query(corpus.Scope) with { RankFeatures = new RankFeatures { TagWeights = new Dictionary<string, double> { ["featured"] = 100 } } },
             Cancellation);
 
         Ids(plain)[0].Should().Be("c1");
@@ -418,8 +430,8 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     {
         var corpus = await Fixture.CorpusAsync();
 
-        var byDefault = await Index.SearchAsync(new SearchRequest(corpus.Scope) { Lexical = _solar }, Cancellation);
-        var included = await Index.SearchAsync(new SearchRequest(corpus.Scope) { Lexical = _solar, IncludeUnavailable = true }, Cancellation);
+        var byDefault = await Index.SearchAsync(Query(corpus.Scope), Cancellation);
+        var included = await Index.SearchAsync(Query(corpus.Scope) with { IncludeUnavailable = true }, Cancellation);
 
         Ids(byDefault).Should().NotContain("c7");
         Ids(included).Should().Contain("c7");
@@ -491,8 +503,11 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     }
 
     [Fact]
+    [RequiresCapability(SearchCapabilities.Lexical)]
     public async Task Highlight__marks_the_terms_of_the_query()
     {
+        // Highlighting marks the terms of a lexical query: a store without the lexical leg has nothing to mark.
+        Requires(Provider.Capabilities, SearchCapabilities.Lexical);
         var corpus = await Fixture.CorpusAsync();
 
         var response = await SearchKit.SearchAsync(
@@ -594,6 +609,12 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     }
 
     private static IndexScope Own() => new(WorkspaceId.New(), DatasetId.New());
+
+    // The search of the cases about scope, availability and rank features: the lexical leg for "solar" where the store has
+    // one, and otherwise the dense leg over every record of the scope, which a store without the lexical leg can answer.
+    private SearchRequest Query(IndexScope scope) => Provider.Capabilities.HasFlag(SearchCapabilities.Lexical)
+        ? new SearchRequest(scope) { Lexical = _solar }
+        : new SearchRequest(scope) { Dense = new DenseQuery(SearchKit.QueryVector, K: 20) };
 
     private static IndexRecord Record(IndexScope scope, string id, string text, string kind = "chunk", float[]? vector = null, DocumentId? document = null) => new()
     {

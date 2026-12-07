@@ -161,6 +161,8 @@
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
     <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.AzureAISearch/PrismRag.Plugins.Search.AzureAISearch.csproj" />
+    <Project Path="src/Plugins/Search/PrismRag.Plugins.Search.VectorData/PrismRag.Plugins.Search.VectorData.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/Storage/">
     <Project Path="src/Plugins/Storage/PrismRag.Plugins.Storage.AzureBlob/PrismRag.Plugins.Storage.AzureBlob.csproj" />
@@ -234,6 +236,8 @@
     <Project Path="tests/PrismRag.Plugins.Search.Elasticsearch.Tests/PrismRag.Plugins.Search.Elasticsearch.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.OpenSearch.Tests/PrismRag.Plugins.Search.OpenSearch.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Search.Qdrant.Tests/PrismRag.Plugins.Search.Qdrant.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.AzureAISearch.Tests/PrismRag.Plugins.Search.AzureAISearch.Tests.csproj" />
+    <Project Path="tests/PrismRag.Plugins.Search.VectorData.Tests/PrismRag.Plugins.Search.VectorData.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Cjk.Tests/PrismRag.Plugins.Analysis.Cjk.Tests.csproj" />
     <Project Path="tests/PrismRag.Plugins.Analysis.Standard.Tests/PrismRag.Plugins.Analysis.Standard.Tests.csproj" />
     <Project Path="tests/PrismRag.Adapters.Tests/PrismRag.Adapters.Tests.csproj" />

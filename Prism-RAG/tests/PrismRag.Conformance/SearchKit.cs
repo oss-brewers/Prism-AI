@@ -244,6 +244,15 @@ public static class SearchKit
 
         var index = provider.GetIndex(Collection);
         var has = provider.Capabilities;
+
+        // A leg the store cannot search is left out when the other leg can search, as the platform's recall step leaves it out.
+        if (request.Lexical is not null && request.Dense is not null)
+        {
+            request = !has.HasFlag(SearchCapabilities.Lexical) ? request with { Lexical = null }
+                : !has.HasFlag(SearchCapabilities.Dense) ? request with { Dense = null }
+                : request;
+        }
+
         var legs = (request.Lexical is null ? 0 : 1) + (request.Dense is null ? 0 : 1);
 
         var fuseHere = legs > 1 && !has.HasFlag(SearchCapabilities.ServerSideFusion);

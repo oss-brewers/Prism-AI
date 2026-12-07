@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Azure AI Search plugin. There is no emulator of the service: the plugin's requests and its reading of the answers
+    are tested against a fake service in the test process that checks the documented shapes (Unit), and the search kit
+    runs against a real service only when an owner names one (Conformance, skipped otherwise; see AzureAISearchServer).
+  -->
+
+  <PropertyGroup>
+    <!-- Two tiers: the requests and answers (Unit) and the kit against a real service (Conformance). Each class says which. -->
+    <DefaultTestCategory></DefaultTestCategory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.AzureAISearch/PrismRag.Plugins.Search.AzureAISearch.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -87,7 +87,8 @@ Every request takes an `IndexScope` (workspace plus datasets) as a constructor a
 | `search.postgres` (pgvector plus full text; the default) | `postgres` | Available — WP-3.3 (R1) |
 | `search.qdrant` | | Designed — WP-5.13 (R2) |
 | `search.elasticsearch`, `search.opensearch` (one index per collection routed by workspace; the engine's own language analysers and BM25; `dense_vector` or Lucene `knn_vector`; both legs of a hybrid search in one multi-search, fused by the plugin; every capability but `Sparse`, `Regex` and `MultiVector`) | `elasticsearch`, `opensearch` | **Available now** (WP-10.3). Options in the [configuration reference](../operate/configuration.md) |
-| `search.azure-ai-search`, `search.vectordata` | | Designed — WP-10.3 (open; see its record) |
+| `search.azure-ai-search` (one index per collection with filterable scope fields; the service's analysers and BM25 through the Lucene query syntax; an HNSW vector profile per metric, searched with the scope as a pre-filter; the portable filter as OData; both legs fused by the plugin; every capability but `Sparse`, `Regex` and `MultiVector`) | `azure-ai-search` | **Available now** (WP-10.3); `TCK-SEARCH` runs only against a service an owner names (see the [conformance kits](conformance-kits.md)) |
+| `search.vectordata` (a bridge over a `Microsoft.Extensions.VectorData` connector: the in-memory and pgvector connectors built in, or a `VectorStore` the deployment registers; `Dense`, `FilterPushdown`, `RankFeatures`, `Facets`, `OrderedScan` and `PartialUpdate`, the last four done by the plugin over the records of the scope; no lexical leg, so the platform searches the dense leg alone) | `vectordata` | **Available now** (WP-10.3) |
 
 ### BlobStore — `IBlobStore`
 
