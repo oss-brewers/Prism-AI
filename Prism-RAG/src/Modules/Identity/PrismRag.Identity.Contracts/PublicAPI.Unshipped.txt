@@ -1,182 +1,4 @@
 #nullable enable
-const PrismRag.Identity.Contracts.AuthenticationMethods.External = "ext" -> string!
-const PrismRag.Identity.Contracts.AuthenticationMethods.MultiFactor = "mfa" -> string!
-const PrismRag.Identity.Contracts.AuthenticationMethods.Password = "pwd" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.EmbedTokenInvalid = "auth.embed_token_invalid" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.EmbedTokenNotFound = "embed_token.not_found" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyExpired = "auth.key_expired" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyInvalid = "auth.key_invalid" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyNotFound = "api_key.not_found" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyRevoked = "auth.key_revoked" -> string!
-const PrismRag.Identity.Contracts.CredentialErrorCodes.SessionRequired = "auth.session_required" -> string!
-const PrismRag.Identity.Contracts.CredentialKinds.ApiKey = "api_key" -> string!
-const PrismRag.Identity.Contracts.CredentialKinds.EmbedToken = "embed_token" -> string!
-const PrismRag.Identity.Contracts.CredentialKinds.ScimToken = "scim_token" -> string!
-const PrismRag.Identity.Contracts.CredentialKinds.Session = "session" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.AntiforgeryFailed = "auth.antiforgery_failed" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.BootstrapCodeInvalid = "auth.bootstrap_code_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.BootstrapUnavailable = "auth.bootstrap_unavailable" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.DeletionUnconfirmed = "account.deletion_unconfirmed" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailTaken = "user.email_taken" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailUnconfirmed = "auth.email_unconfirmed" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalEmailUnverified = "auth.external_email_unverified" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalFailed = "auth.external_failed" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalProviderUnknown = "auth.external_provider_unknown" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalStateInvalid = "auth.external_state_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.GroupNotFound = "group.not_found" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.HttpsRequired = "auth.https_required" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials = "auth.invalid_credentials" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.LastPlatformAdmin = "user.last_platform_admin" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaCodeInvalid = "mfa.code_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaNotEnrolled = "mfa.not_enrolled" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaNotStarted = "mfa.not_started" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.OwnsWorkspaces = "account.owns_workspaces" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.PasskeyInvalid = "mfa.passkey_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.PasskeyNotFound = "mfa.passkey_not_found" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.PasswordMismatch = "user.password_mismatch" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.RegistrationClosed = "auth.registration_closed" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.Required = "auth.required" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ScimTokenInvalid = "scim_token.invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.ScimTokenNotFound = "scim_token.not_found" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorExpired = "auth.second_factor_expired" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorInvalid = "auth.second_factor_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorRequired = "auth.second_factor_required" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.TokenInvalid = "auth.token_invalid" -> string!
-const PrismRag.Identity.Contracts.IdentityErrorCodes.UserNotFound = "user.not_found" -> string!
-const PrismRag.Identity.Contracts.PermissionErrorCodes.Forbidden = "permission.forbidden" -> string!
-const PrismRag.Identity.Contracts.PermissionErrorCodes.NotFound = "resource.not_found" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.AuthenticationMethod = "amr" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.Credential = "prismrag:credential" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.CredentialId = "prismrag:credential_id" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.EmbedResource = "prismrag:embed_resource" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.PlatformAdmin = "prismrag:platform_admin" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.ResourceScope = "prismrag:resource_scope" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.Scope = "prismrag:scope" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.UserId = "sub" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.Workspace = "prismrag:workspace" -> string!
-const PrismRag.Identity.Contracts.PrismRagClaimTypes.WorkspaceRole = "prismrag:workspace_role" -> string!
-const PrismRag.Identity.Contracts.ResourceRef.WorkspaceKind = "workspace" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.AlreadyMember = "workspace.already_member" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.Forbidden = "workspace.forbidden" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationExpired = "invitation.expired" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationForAnother = "invitation.other_address" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationNotFound = "invitation.not_found" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MemberNotFound = "workspace.member_not_found" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MfaEnrolFirst = "workspace.mfa_enrol_first" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MfaRequired = "workspace.mfa_required" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.NotFound = "workspace.not_found" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.OwnerFixed = "workspace.owner_fixed" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.PersonalFixed = "workspace.personal_fixed" -> string!
-const PrismRag.Identity.Contracts.WorkspaceErrorCodes.Required = "workspace.required" -> string!
-const PrismRag.Identity.Contracts.WorkspaceHeaders.WorkspaceId = "X-Workspace-Id" -> string!
-override PrismRag.Identity.Contracts.AntiforgeryResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.AntiforgeryResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.AntiforgeryResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.ApiKeyResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ApiKeyResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ApiKeyResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.BootstrapRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.BootstrapRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.BootstrapRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ChangePasswordRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ChangePasswordRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ChangePasswordRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ConfirmEmailRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ConfirmEmailRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ConfirmEmailRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.CreateApiKeyRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.CreateApiKeyRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.CreateApiKeyRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.CreatedApiKeyResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.CreatedApiKeyResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.CreatedApiKeyResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.CreateWorkspaceRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.CreateWorkspaceRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.CreateWorkspaceRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.DeleteAccountRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.DeleteAccountRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.DeleteAccountRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.EmbedGrant.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.EmbedGrant.GetHashCode() -> int
-override PrismRag.Identity.Contracts.EmbedGrant.ToString() -> string!
-override PrismRag.Identity.Contracts.ExternalProviderResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ExternalProviderResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ExternalProviderResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.InvitationResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.InvitationResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.InvitationResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.InviteMemberRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.InviteMemberRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.InviteMemberRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.MemberJoined.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.MemberJoined.GetHashCode() -> int
-override PrismRag.Identity.Contracts.MemberJoined.ToString() -> string!
-override PrismRag.Identity.Contracts.MemberRemoved.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.MemberRemoved.GetHashCode() -> int
-override PrismRag.Identity.Contracts.MemberRemoved.ToString() -> string!
-override PrismRag.Identity.Contracts.MemberResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.MemberResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.MemberResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.MemberRoleChanged.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.MemberRoleChanged.GetHashCode() -> int
-override PrismRag.Identity.Contracts.MemberRoleChanged.ToString() -> string!
-override PrismRag.Identity.Contracts.PasswordResetRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.PasswordResetRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.PasswordResetRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.PasswordResetRequestRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.PasswordResetRequestRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.PasswordResetRequestRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ProfileResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ProfileResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ProfileResponse.ToString() -> string!
-override PrismRag.Identity.Contracts.RegisterRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.RegisterRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.RegisterRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.RenameWorkspaceRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.RenameWorkspaceRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.RenameWorkspaceRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ResendConfirmationRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ResendConfirmationRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ResendConfirmationRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.ResourceRef.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.ResourceRef.GetHashCode() -> int
-override PrismRag.Identity.Contracts.ResourceRef.ToString() -> string!
-override PrismRag.Identity.Contracts.SignInRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.SignInRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.SignInRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.TransferOwnershipRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.TransferOwnershipRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.TransferOwnershipRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.UpdateProfileRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.UpdateProfileRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.UpdateProfileRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.UserDeleted.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.UserDeleted.GetHashCode() -> int
-override PrismRag.Identity.Contracts.UserDeleted.ToString() -> string!
-override PrismRag.Identity.Contracts.UserRegistered.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.UserRegistered.GetHashCode() -> int
-override PrismRag.Identity.Contracts.UserRegistered.ToString() -> string!
-override PrismRag.Identity.Contracts.WorkspaceCreated.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.WorkspaceCreated.GetHashCode() -> int
-override PrismRag.Identity.Contracts.WorkspaceCreated.ToString() -> string!
-override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.GetHashCode() -> int
-override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.ToString() -> string!
-override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.GetHashCode() -> int
-override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.ToString() -> string!
-override PrismRag.Identity.Contracts.WorkspaceResponse.Equals(object? obj) -> bool
-override PrismRag.Identity.Contracts.WorkspaceResponse.GetHashCode() -> int
-override PrismRag.Identity.Contracts.WorkspaceResponse.ToString() -> string!
 PrismRag.Identity.Contracts.AntiforgeryResponse
 PrismRag.Identity.Contracts.AntiforgeryResponse.<Clone>$() -> PrismRag.Identity.Contracts.AntiforgeryResponse!
 PrismRag.Identity.Contracts.AntiforgeryResponse.AntiforgeryResponse(string! Token, string! HeaderName) -> void
@@ -209,7 +31,6 @@ PrismRag.Identity.Contracts.ApiKeyResponse.RevokedAt.get -> System.DateTimeOffse
 PrismRag.Identity.Contracts.ApiKeyResponse.RevokedAt.init -> void
 PrismRag.Identity.Contracts.ApiKeyResponse.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Identity.Contracts.ApiKeyResponse.Scopes.init -> void
-PrismRag.Identity.Contracts.AuthenticationMethods
 PrismRag.Identity.Contracts.BootstrapRequest
 PrismRag.Identity.Contracts.BootstrapRequest.<Clone>$() -> PrismRag.Identity.Contracts.BootstrapRequest!
 PrismRag.Identity.Contracts.BootstrapRequest.BootstrapRequest(string! Code, string! Email, string! Password, string! DisplayName) -> void
@@ -259,6 +80,13 @@ PrismRag.Identity.Contracts.CreateApiKeyRequest.ResourceScope.get -> System.Coll
 PrismRag.Identity.Contracts.CreateApiKeyRequest.ResourceScope.init -> void
 PrismRag.Identity.Contracts.CreateApiKeyRequest.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PrismRag.Identity.Contracts.CreateApiKeyRequest.Scopes.init -> void
+PrismRag.Identity.Contracts.CreateWorkspaceRequest
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.<Clone>$() -> PrismRag.Identity.Contracts.CreateWorkspaceRequest!
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.CreateWorkspaceRequest(string! Name) -> void
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.Deconstruct(out string! Name) -> void
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.Equals(PrismRag.Identity.Contracts.CreateWorkspaceRequest? other) -> bool
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.Name.get -> string!
+PrismRag.Identity.Contracts.CreateWorkspaceRequest.Name.init -> void
 PrismRag.Identity.Contracts.CreatedApiKeyResponse
 PrismRag.Identity.Contracts.CreatedApiKeyResponse.<Clone>$() -> PrismRag.Identity.Contracts.CreatedApiKeyResponse!
 PrismRag.Identity.Contracts.CreatedApiKeyResponse.CreatedApiKeyResponse(PrismRag.Identity.Contracts.ApiKeyResponse! Key, string! Secret) -> void
@@ -268,24 +96,8 @@ PrismRag.Identity.Contracts.CreatedApiKeyResponse.Key.get -> PrismRag.Identity.C
 PrismRag.Identity.Contracts.CreatedApiKeyResponse.Key.init -> void
 PrismRag.Identity.Contracts.CreatedApiKeyResponse.Secret.get -> string!
 PrismRag.Identity.Contracts.CreatedApiKeyResponse.Secret.init -> void
-PrismRag.Identity.Contracts.CreateWorkspaceRequest
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.<Clone>$() -> PrismRag.Identity.Contracts.CreateWorkspaceRequest!
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.CreateWorkspaceRequest(string! Name) -> void
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.Deconstruct(out string! Name) -> void
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.Equals(PrismRag.Identity.Contracts.CreateWorkspaceRequest? other) -> bool
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.Name.get -> string!
-PrismRag.Identity.Contracts.CreateWorkspaceRequest.Name.init -> void
 PrismRag.Identity.Contracts.CredentialErrorCodes
 PrismRag.Identity.Contracts.CredentialKinds
-PrismRag.Identity.Contracts.DeleteAccountRequest
-PrismRag.Identity.Contracts.DeleteAccountRequest.<Clone>$() -> PrismRag.Identity.Contracts.DeleteAccountRequest!
-PrismRag.Identity.Contracts.DeleteAccountRequest.Deconstruct(out string! Email, out string? Password) -> void
-PrismRag.Identity.Contracts.DeleteAccountRequest.DeleteAccountRequest(string! Email, string? Password = null) -> void
-PrismRag.Identity.Contracts.DeleteAccountRequest.Email.get -> string!
-PrismRag.Identity.Contracts.DeleteAccountRequest.Email.init -> void
-PrismRag.Identity.Contracts.DeleteAccountRequest.Equals(PrismRag.Identity.Contracts.DeleteAccountRequest? other) -> bool
-PrismRag.Identity.Contracts.DeleteAccountRequest.Password.get -> string?
-PrismRag.Identity.Contracts.DeleteAccountRequest.Password.init -> void
 PrismRag.Identity.Contracts.EmbedGrant
 PrismRag.Identity.Contracts.EmbedGrant.<Clone>$() -> PrismRag.Identity.Contracts.EmbedGrant!
 PrismRag.Identity.Contracts.EmbedGrant.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! ResourceKind, out string! ResourceId) -> void
@@ -296,31 +108,29 @@ PrismRag.Identity.Contracts.EmbedGrant.ResourceId.get -> string!
 PrismRag.Identity.Contracts.EmbedGrant.ResourceId.init -> void
 PrismRag.Identity.Contracts.EmbedGrant.ResourceKind.get -> string!
 PrismRag.Identity.Contracts.EmbedGrant.ResourceKind.init -> void
-PrismRag.Identity.Contracts.EmbedGrant.TokenId.get -> System.Guid?
-PrismRag.Identity.Contracts.EmbedGrant.TokenId.init -> void
 PrismRag.Identity.Contracts.EmbedGrant.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Identity.Contracts.EmbedGrant.Workspace.init -> void
-PrismRag.Identity.Contracts.ExternalProviderResponse
-PrismRag.Identity.Contracts.ExternalProviderResponse.<Clone>$() -> PrismRag.Identity.Contracts.ExternalProviderResponse!
-PrismRag.Identity.Contracts.ExternalProviderResponse.Deconstruct(out string! Id, out string! DisplayName, out string! Kind) -> void
-PrismRag.Identity.Contracts.ExternalProviderResponse.DisplayName.get -> string!
-PrismRag.Identity.Contracts.ExternalProviderResponse.DisplayName.init -> void
-PrismRag.Identity.Contracts.ExternalProviderResponse.Equals(PrismRag.Identity.Contracts.ExternalProviderResponse? other) -> bool
-PrismRag.Identity.Contracts.ExternalProviderResponse.ExternalProviderResponse(string! Id, string! DisplayName, string! Kind) -> void
-PrismRag.Identity.Contracts.ExternalProviderResponse.Id.get -> string!
-PrismRag.Identity.Contracts.ExternalProviderResponse.Id.init -> void
-PrismRag.Identity.Contracts.ExternalProviderResponse.Kind.get -> string!
-PrismRag.Identity.Contracts.ExternalProviderResponse.Kind.init -> void
-PrismRag.Identity.Contracts.IdentityErrorCodes
 PrismRag.Identity.Contracts.IEmbedResourceDatasets
 PrismRag.Identity.Contracts.IEmbedResourceDatasets.DatasetsAsync(string! resourceId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.DatasetId>!>!
 PrismRag.Identity.Contracts.IEmbedResourceDatasets.ResourceKind.get -> string!
-PrismRag.Identity.Contracts.IEmbedTokens
-PrismRag.Identity.Contracts.IEmbedTokens.IssueAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Identity.Contracts.IssueEmbedTokenRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Identity.Contracts.IssuedEmbedTokenResponse!>>!
-PrismRag.Identity.Contracts.IEmbedTokens.OriginsAsync(string! token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
-PrismRag.Identity.Contracts.IEmbedTokens.RevokeAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! resourceKind, string! resourceId, System.Guid token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<bool>>!
 PrismRag.Identity.Contracts.IMembershipLookup
 PrismRag.Identity.Contracts.IMembershipLookup.PersonalWorkspaceOfAsync(PrismRag.SharedKernel.Ids.UserId user, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Ids.WorkspaceId?>!
+PrismRag.Identity.Contracts.IPermissionService
+PrismRag.Identity.Contracts.IPermissionService.CanAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+PrismRag.Identity.Contracts.IPermissionService.DecideAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, string? scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.Identity.Contracts.PermissionDecision>
+PrismRag.Identity.Contracts.IPermissionService.EnsureAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Result>
+PrismRag.Identity.Contracts.IPermissionService.FilterReadable<T>(System.Linq.IQueryable<T!>! source) -> System.Linq.IQueryable<T!>!
+PrismRag.Identity.Contracts.IShareable
+PrismRag.Identity.Contracts.IShareable.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Identity.Contracts.IShareable.SharingScope.get -> PrismRag.SharedKernel.SharingScope
+PrismRag.Identity.Contracts.IWorkspaceContext
+PrismRag.Identity.Contracts.IWorkspaceContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
+PrismRag.Identity.Contracts.IWorkspaceContext.IsSystem.get -> bool
+PrismRag.Identity.Contracts.IWorkspaceContext.Role.get -> PrismRag.SharedKernel.WorkspaceRole?
+PrismRag.Identity.Contracts.IWorkspaceContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Identity.Contracts.IWorkspaceMembership
+PrismRag.Identity.Contracts.IWorkspaceMembership.RoleOfAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.WorkspaceRole?>!
+PrismRag.Identity.Contracts.IdentityErrorCodes
 PrismRag.Identity.Contracts.InvitationResponse
 PrismRag.Identity.Contracts.InvitationResponse.<Clone>$() -> PrismRag.Identity.Contracts.InvitationResponse!
 PrismRag.Identity.Contracts.InvitationResponse.CreatedAt.get -> System.DateTimeOffset
@@ -351,25 +161,6 @@ PrismRag.Identity.Contracts.InviteMemberRequest.Equals(PrismRag.Identity.Contrac
 PrismRag.Identity.Contracts.InviteMemberRequest.InviteMemberRequest(string! Email, string? Role = null) -> void
 PrismRag.Identity.Contracts.InviteMemberRequest.Role.get -> string?
 PrismRag.Identity.Contracts.InviteMemberRequest.Role.init -> void
-PrismRag.Identity.Contracts.IPermissionService
-PrismRag.Identity.Contracts.IPermissionService.CanAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
-PrismRag.Identity.Contracts.IPermissionService.DecideAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, string? scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.Identity.Contracts.PermissionDecision>
-PrismRag.Identity.Contracts.IPermissionService.EnsureAsync(PrismRag.Identity.Contracts.Permission permission, PrismRag.Identity.Contracts.ResourceRef! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Result>
-PrismRag.Identity.Contracts.IPermissionService.FilterReadable<T>(System.Linq.IQueryable<T!>! source) -> System.Linq.IQueryable<T!>!
-PrismRag.Identity.Contracts.IShareable
-PrismRag.Identity.Contracts.IShareable.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Identity.Contracts.IShareable.SharingScope.get -> PrismRag.SharedKernel.SharingScope
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.<Clone>$() -> PrismRag.Identity.Contracts.IssuedEmbedTokenResponse!
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Deconstruct(out System.Guid Id, out string! Token, out System.DateTimeOffset ExpiresAt) -> void
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Equals(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? other) -> bool
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ExpiresAt.get -> System.DateTimeOffset
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ExpiresAt.init -> void
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Id.get -> System.Guid
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Id.init -> void
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.IssuedEmbedTokenResponse(System.Guid Id, string! Token, System.DateTimeOffset ExpiresAt) -> void
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Token.get -> string!
-PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Token.init -> void
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest.<Clone>$() -> PrismRag.Identity.Contracts.IssueEmbedTokenRequest!
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -383,21 +174,17 @@ PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ResourceId.get -> string!
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ResourceId.init -> void
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ResourceKind.get -> string!
 PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ResourceKind.init -> void
-PrismRag.Identity.Contracts.IWorkspaceAccessPolicy
-PrismRag.Identity.Contracts.IWorkspaceAccessPolicy.CheckAsync(System.Security.Claims.ClaimsPrincipal! principal, PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Error?>
-PrismRag.Identity.Contracts.IWorkspaceContext
-PrismRag.Identity.Contracts.IWorkspaceContext.Current.get -> PrismRag.SharedKernel.Ids.WorkspaceId?
-PrismRag.Identity.Contracts.IWorkspaceContext.IsSystem.get -> bool
-PrismRag.Identity.Contracts.IWorkspaceContext.Role.get -> PrismRag.SharedKernel.WorkspaceRole?
-PrismRag.Identity.Contracts.IWorkspaceContext.User.get -> PrismRag.SharedKernel.Ids.UserId?
-PrismRag.Identity.Contracts.IWorkspaceDataEraser
-PrismRag.Identity.Contracts.IWorkspaceDataEraser.EraseAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-PrismRag.Identity.Contracts.IWorkspaceDataEraser.Name.get -> string!
-PrismRag.Identity.Contracts.IWorkspaceDirectory
-PrismRag.Identity.Contracts.IWorkspaceDirectory.IsActiveAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-PrismRag.Identity.Contracts.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
-PrismRag.Identity.Contracts.IWorkspaceMembership
-PrismRag.Identity.Contracts.IWorkspaceMembership.RoleOfAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.WorkspaceRole?>!
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.<Clone>$() -> PrismRag.Identity.Contracts.IssuedEmbedTokenResponse!
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Deconstruct(out System.Guid Id, out string! Token, out System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Equals(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? other) -> bool
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ExpiresAt.get -> System.DateTimeOffset
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ExpiresAt.init -> void
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Id.get -> System.Guid
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Id.init -> void
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.IssuedEmbedTokenResponse(System.Guid Id, string! Token, System.DateTimeOffset ExpiresAt) -> void
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Token.get -> string!
+PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Token.init -> void
 PrismRag.Identity.Contracts.MemberJoined
 PrismRag.Identity.Contracts.MemberJoined.<Clone>$() -> PrismRag.Identity.Contracts.MemberJoined!
 PrismRag.Identity.Contracts.MemberJoined.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId WorkspaceId, out PrismRag.SharedKernel.Ids.UserId UserId, out string! Role) -> void
@@ -518,13 +305,6 @@ PrismRag.Identity.Contracts.RenameWorkspaceRequest.Equals(PrismRag.Identity.Cont
 PrismRag.Identity.Contracts.RenameWorkspaceRequest.Name.get -> string!
 PrismRag.Identity.Contracts.RenameWorkspaceRequest.Name.init -> void
 PrismRag.Identity.Contracts.RenameWorkspaceRequest.RenameWorkspaceRequest(string! Name) -> void
-PrismRag.Identity.Contracts.ResendConfirmationRequest
-PrismRag.Identity.Contracts.ResendConfirmationRequest.<Clone>$() -> PrismRag.Identity.Contracts.ResendConfirmationRequest!
-PrismRag.Identity.Contracts.ResendConfirmationRequest.Deconstruct(out string! Email) -> void
-PrismRag.Identity.Contracts.ResendConfirmationRequest.Email.get -> string!
-PrismRag.Identity.Contracts.ResendConfirmationRequest.Email.init -> void
-PrismRag.Identity.Contracts.ResendConfirmationRequest.Equals(PrismRag.Identity.Contracts.ResendConfirmationRequest? other) -> bool
-PrismRag.Identity.Contracts.ResendConfirmationRequest.ResendConfirmationRequest(string! Email) -> void
 PrismRag.Identity.Contracts.ResourceRef
 PrismRag.Identity.Contracts.ResourceRef.<Clone>$() -> PrismRag.Identity.Contracts.ResourceRef!
 PrismRag.Identity.Contracts.ResourceRef.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Workspace, out string! Kind, out string! Id, out PrismRag.SharedKernel.Ids.UserId? Owner, out PrismRag.SharedKernel.SharingScope? Scope) -> void
@@ -539,8 +319,6 @@ PrismRag.Identity.Contracts.ResourceRef.Owner.init -> void
 PrismRag.Identity.Contracts.ResourceRef.ResourceRef(PrismRag.SharedKernel.Ids.WorkspaceId Workspace, string! Kind, string! Id, PrismRag.SharedKernel.Ids.UserId? Owner = null, PrismRag.SharedKernel.SharingScope? Scope = null) -> void
 PrismRag.Identity.Contracts.ResourceRef.Scope.get -> PrismRag.SharedKernel.SharingScope?
 PrismRag.Identity.Contracts.ResourceRef.Scope.init -> void
-PrismRag.Identity.Contracts.ResourceRef.Uploader.get -> PrismRag.SharedKernel.Ids.UserId?
-PrismRag.Identity.Contracts.ResourceRef.Uploader.init -> void
 PrismRag.Identity.Contracts.ResourceRef.Workspace.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Identity.Contracts.ResourceRef.Workspace.init -> void
 PrismRag.Identity.Contracts.SignInRequest
@@ -572,13 +350,6 @@ PrismRag.Identity.Contracts.UpdateProfileRequest.Theme.init -> void
 PrismRag.Identity.Contracts.UpdateProfileRequest.TimeZone.get -> string?
 PrismRag.Identity.Contracts.UpdateProfileRequest.TimeZone.init -> void
 PrismRag.Identity.Contracts.UpdateProfileRequest.UpdateProfileRequest(string? DisplayName = null, string? Locale = null, string? TimeZone = null, string? Theme = null) -> void
-PrismRag.Identity.Contracts.UserDeleted
-PrismRag.Identity.Contracts.UserDeleted.<Clone>$() -> PrismRag.Identity.Contracts.UserDeleted!
-PrismRag.Identity.Contracts.UserDeleted.Deconstruct(out PrismRag.SharedKernel.Ids.UserId UserId) -> void
-PrismRag.Identity.Contracts.UserDeleted.Equals(PrismRag.Identity.Contracts.UserDeleted? other) -> bool
-PrismRag.Identity.Contracts.UserDeleted.UserDeleted(PrismRag.SharedKernel.Ids.UserId UserId) -> void
-PrismRag.Identity.Contracts.UserDeleted.UserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Identity.Contracts.UserDeleted.UserId.init -> void
 PrismRag.Identity.Contracts.UserRegistered
 PrismRag.Identity.Contracts.UserRegistered.<Clone>$() -> PrismRag.Identity.Contracts.UserRegistered!
 PrismRag.Identity.Contracts.UserRegistered.Deconstruct(out PrismRag.SharedKernel.Ids.UserId UserId, out string! Email, out string! DisplayName, out bool IsPlatformAdmin) -> void
@@ -614,18 +385,10 @@ PrismRag.Identity.Contracts.WorkspaceDeletionRequested.WorkspaceId.get -> PrismR
 PrismRag.Identity.Contracts.WorkspaceDeletionRequested.WorkspaceId.init -> void
 PrismRag.Identity.Contracts.WorkspaceErrorCodes
 PrismRag.Identity.Contracts.WorkspaceHeaders
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.<Clone>$() -> PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest!
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Deconstruct(out bool RequireMfa) -> void
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Equals(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? other) -> bool
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.RequireMfa.get -> bool
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.RequireMfa.init -> void
-PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.WorkspaceMfaPolicyRequest(bool RequireMfa) -> void
 PrismRag.Identity.Contracts.WorkspaceResponse
 PrismRag.Identity.Contracts.WorkspaceResponse.<Clone>$() -> PrismRag.Identity.Contracts.WorkspaceResponse!
 PrismRag.Identity.Contracts.WorkspaceResponse.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Identity.Contracts.WorkspaceResponse.CreatedAt.init -> void
-PrismRag.Identity.Contracts.WorkspaceResponse.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Id, out string! Name, out bool IsPersonal, out string! Role, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.DateTimeOffset CreatedAt, out bool RequireMfa) -> void
 PrismRag.Identity.Contracts.WorkspaceResponse.Equals(PrismRag.Identity.Contracts.WorkspaceResponse? other) -> bool
 PrismRag.Identity.Contracts.WorkspaceResponse.Id.get -> PrismRag.SharedKernel.Ids.WorkspaceId
 PrismRag.Identity.Contracts.WorkspaceResponse.Id.init -> void
@@ -635,11 +398,144 @@ PrismRag.Identity.Contracts.WorkspaceResponse.Name.get -> string!
 PrismRag.Identity.Contracts.WorkspaceResponse.Name.init -> void
 PrismRag.Identity.Contracts.WorkspaceResponse.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
 PrismRag.Identity.Contracts.WorkspaceResponse.OwnerUserId.init -> void
-PrismRag.Identity.Contracts.WorkspaceResponse.RequireMfa.get -> bool
-PrismRag.Identity.Contracts.WorkspaceResponse.RequireMfa.init -> void
 PrismRag.Identity.Contracts.WorkspaceResponse.Role.get -> string!
 PrismRag.Identity.Contracts.WorkspaceResponse.Role.init -> void
-PrismRag.Identity.Contracts.WorkspaceResponse.WorkspaceResponse(PrismRag.SharedKernel.Ids.WorkspaceId Id, string! Name, bool IsPersonal, string! Role, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.DateTimeOffset CreatedAt, bool RequireMfa = false) -> void
+const PrismRag.Identity.Contracts.CredentialErrorCodes.EmbedTokenInvalid = "auth.embed_token_invalid" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.EmbedTokenNotFound = "embed_token.not_found" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyExpired = "auth.key_expired" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyInvalid = "auth.key_invalid" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyNotFound = "api_key.not_found" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.KeyRevoked = "auth.key_revoked" -> string!
+const PrismRag.Identity.Contracts.CredentialErrorCodes.SessionRequired = "auth.session_required" -> string!
+const PrismRag.Identity.Contracts.CredentialKinds.ApiKey = "api_key" -> string!
+const PrismRag.Identity.Contracts.CredentialKinds.EmbedToken = "embed_token" -> string!
+const PrismRag.Identity.Contracts.CredentialKinds.Session = "session" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.AntiforgeryFailed = "auth.antiforgery_failed" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.BootstrapCodeInvalid = "auth.bootstrap_code_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.BootstrapUnavailable = "auth.bootstrap_unavailable" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.HttpsRequired = "auth.https_required" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials = "auth.invalid_credentials" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.PasswordMismatch = "user.password_mismatch" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.RegistrationClosed = "auth.registration_closed" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.Required = "auth.required" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.TokenInvalid = "auth.token_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.UserNotFound = "user.not_found" -> string!
+const PrismRag.Identity.Contracts.PermissionErrorCodes.Forbidden = "permission.forbidden" -> string!
+const PrismRag.Identity.Contracts.PermissionErrorCodes.NotFound = "resource.not_found" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.Credential = "prismrag:credential" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.CredentialId = "prismrag:credential_id" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.EmbedResource = "prismrag:embed_resource" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.PlatformAdmin = "prismrag:platform_admin" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.ResourceScope = "prismrag:resource_scope" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.Scope = "prismrag:scope" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.UserId = "sub" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.Workspace = "prismrag:workspace" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.WorkspaceRole = "prismrag:workspace_role" -> string!
+const PrismRag.Identity.Contracts.ResourceRef.WorkspaceKind = "workspace" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.AlreadyMember = "workspace.already_member" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.Forbidden = "workspace.forbidden" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationExpired = "invitation.expired" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationForAnother = "invitation.other_address" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.InvitationNotFound = "invitation.not_found" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MemberNotFound = "workspace.member_not_found" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.NotFound = "workspace.not_found" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.OwnerFixed = "workspace.owner_fixed" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.PersonalFixed = "workspace.personal_fixed" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.Required = "workspace.required" -> string!
+const PrismRag.Identity.Contracts.WorkspaceHeaders.WorkspaceId = "X-Workspace-Id" -> string!
+override PrismRag.Identity.Contracts.AntiforgeryResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.AntiforgeryResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.AntiforgeryResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.ApiKeyResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ApiKeyResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ApiKeyResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.BootstrapRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.BootstrapRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.BootstrapRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ChangeMemberRoleRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ChangePasswordRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ChangePasswordRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ChangePasswordRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ConfirmEmailRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ConfirmEmailRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ConfirmEmailRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.CreateApiKeyRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.CreateApiKeyRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.CreateApiKeyRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.CreateWorkspaceRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.CreateWorkspaceRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.CreateWorkspaceRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.CreatedApiKeyResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.CreatedApiKeyResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.CreatedApiKeyResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.EmbedGrant.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.EmbedGrant.GetHashCode() -> int
+override PrismRag.Identity.Contracts.EmbedGrant.ToString() -> string!
+override PrismRag.Identity.Contracts.InvitationResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.InvitationResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.InvitationResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.InviteMemberRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.InviteMemberRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.InviteMemberRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.IssueEmbedTokenRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.MemberJoined.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.MemberJoined.GetHashCode() -> int
+override PrismRag.Identity.Contracts.MemberJoined.ToString() -> string!
+override PrismRag.Identity.Contracts.MemberRemoved.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.MemberRemoved.GetHashCode() -> int
+override PrismRag.Identity.Contracts.MemberRemoved.ToString() -> string!
+override PrismRag.Identity.Contracts.MemberResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.MemberResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.MemberResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.MemberRoleChanged.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.MemberRoleChanged.GetHashCode() -> int
+override PrismRag.Identity.Contracts.MemberRoleChanged.ToString() -> string!
+override PrismRag.Identity.Contracts.PasswordResetRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.PasswordResetRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.PasswordResetRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.PasswordResetRequestRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.PasswordResetRequestRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.PasswordResetRequestRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ProfileResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ProfileResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ProfileResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.RegisterRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.RegisterRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.RegisterRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.RenameWorkspaceRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.RenameWorkspaceRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.RenameWorkspaceRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ResourceRef.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ResourceRef.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ResourceRef.ToString() -> string!
+override PrismRag.Identity.Contracts.SignInRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.SignInRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.SignInRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.TransferOwnershipRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.TransferOwnershipRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.TransferOwnershipRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.UpdateProfileRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.UpdateProfileRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.UpdateProfileRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.UserRegistered.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.UserRegistered.GetHashCode() -> int
+override PrismRag.Identity.Contracts.UserRegistered.ToString() -> string!
+override PrismRag.Identity.Contracts.WorkspaceCreated.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.WorkspaceCreated.GetHashCode() -> int
+override PrismRag.Identity.Contracts.WorkspaceCreated.ToString() -> string!
+override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.GetHashCode() -> int
+override PrismRag.Identity.Contracts.WorkspaceDeletionRequested.ToString() -> string!
+override PrismRag.Identity.Contracts.WorkspaceResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.WorkspaceResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.WorkspaceResponse.ToString() -> string!
 static PrismRag.Identity.Contracts.AntiforgeryResponse.operator !=(PrismRag.Identity.Contracts.AntiforgeryResponse? left, PrismRag.Identity.Contracts.AntiforgeryResponse? right) -> bool
 static PrismRag.Identity.Contracts.AntiforgeryResponse.operator ==(PrismRag.Identity.Contracts.AntiforgeryResponse? left, PrismRag.Identity.Contracts.AntiforgeryResponse? right) -> bool
 static PrismRag.Identity.Contracts.ApiKeyResponse.operator !=(PrismRag.Identity.Contracts.ApiKeyResponse? left, PrismRag.Identity.Contracts.ApiKeyResponse? right) -> bool
@@ -654,25 +550,21 @@ static PrismRag.Identity.Contracts.ConfirmEmailRequest.operator !=(PrismRag.Iden
 static PrismRag.Identity.Contracts.ConfirmEmailRequest.operator ==(PrismRag.Identity.Contracts.ConfirmEmailRequest? left, PrismRag.Identity.Contracts.ConfirmEmailRequest? right) -> bool
 static PrismRag.Identity.Contracts.CreateApiKeyRequest.operator !=(PrismRag.Identity.Contracts.CreateApiKeyRequest? left, PrismRag.Identity.Contracts.CreateApiKeyRequest? right) -> bool
 static PrismRag.Identity.Contracts.CreateApiKeyRequest.operator ==(PrismRag.Identity.Contracts.CreateApiKeyRequest? left, PrismRag.Identity.Contracts.CreateApiKeyRequest? right) -> bool
-static PrismRag.Identity.Contracts.CreatedApiKeyResponse.operator !=(PrismRag.Identity.Contracts.CreatedApiKeyResponse? left, PrismRag.Identity.Contracts.CreatedApiKeyResponse? right) -> bool
-static PrismRag.Identity.Contracts.CreatedApiKeyResponse.operator ==(PrismRag.Identity.Contracts.CreatedApiKeyResponse? left, PrismRag.Identity.Contracts.CreatedApiKeyResponse? right) -> bool
 static PrismRag.Identity.Contracts.CreateWorkspaceRequest.operator !=(PrismRag.Identity.Contracts.CreateWorkspaceRequest? left, PrismRag.Identity.Contracts.CreateWorkspaceRequest? right) -> bool
 static PrismRag.Identity.Contracts.CreateWorkspaceRequest.operator ==(PrismRag.Identity.Contracts.CreateWorkspaceRequest? left, PrismRag.Identity.Contracts.CreateWorkspaceRequest? right) -> bool
-static PrismRag.Identity.Contracts.DeleteAccountRequest.operator !=(PrismRag.Identity.Contracts.DeleteAccountRequest? left, PrismRag.Identity.Contracts.DeleteAccountRequest? right) -> bool
-static PrismRag.Identity.Contracts.DeleteAccountRequest.operator ==(PrismRag.Identity.Contracts.DeleteAccountRequest? left, PrismRag.Identity.Contracts.DeleteAccountRequest? right) -> bool
+static PrismRag.Identity.Contracts.CreatedApiKeyResponse.operator !=(PrismRag.Identity.Contracts.CreatedApiKeyResponse? left, PrismRag.Identity.Contracts.CreatedApiKeyResponse? right) -> bool
+static PrismRag.Identity.Contracts.CreatedApiKeyResponse.operator ==(PrismRag.Identity.Contracts.CreatedApiKeyResponse? left, PrismRag.Identity.Contracts.CreatedApiKeyResponse? right) -> bool
 static PrismRag.Identity.Contracts.EmbedGrant.Of(System.Security.Claims.ClaimsPrincipal! principal) -> PrismRag.Identity.Contracts.EmbedGrant?
 static PrismRag.Identity.Contracts.EmbedGrant.operator !=(PrismRag.Identity.Contracts.EmbedGrant? left, PrismRag.Identity.Contracts.EmbedGrant? right) -> bool
 static PrismRag.Identity.Contracts.EmbedGrant.operator ==(PrismRag.Identity.Contracts.EmbedGrant? left, PrismRag.Identity.Contracts.EmbedGrant? right) -> bool
-static PrismRag.Identity.Contracts.ExternalProviderResponse.operator !=(PrismRag.Identity.Contracts.ExternalProviderResponse? left, PrismRag.Identity.Contracts.ExternalProviderResponse? right) -> bool
-static PrismRag.Identity.Contracts.ExternalProviderResponse.operator ==(PrismRag.Identity.Contracts.ExternalProviderResponse? left, PrismRag.Identity.Contracts.ExternalProviderResponse? right) -> bool
 static PrismRag.Identity.Contracts.InvitationResponse.operator !=(PrismRag.Identity.Contracts.InvitationResponse? left, PrismRag.Identity.Contracts.InvitationResponse? right) -> bool
 static PrismRag.Identity.Contracts.InvitationResponse.operator ==(PrismRag.Identity.Contracts.InvitationResponse? left, PrismRag.Identity.Contracts.InvitationResponse? right) -> bool
 static PrismRag.Identity.Contracts.InviteMemberRequest.operator !=(PrismRag.Identity.Contracts.InviteMemberRequest? left, PrismRag.Identity.Contracts.InviteMemberRequest? right) -> bool
 static PrismRag.Identity.Contracts.InviteMemberRequest.operator ==(PrismRag.Identity.Contracts.InviteMemberRequest? left, PrismRag.Identity.Contracts.InviteMemberRequest? right) -> bool
-static PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.operator !=(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? left, PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? right) -> bool
-static PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.operator ==(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? left, PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? right) -> bool
 static PrismRag.Identity.Contracts.IssueEmbedTokenRequest.operator !=(PrismRag.Identity.Contracts.IssueEmbedTokenRequest? left, PrismRag.Identity.Contracts.IssueEmbedTokenRequest? right) -> bool
 static PrismRag.Identity.Contracts.IssueEmbedTokenRequest.operator ==(PrismRag.Identity.Contracts.IssueEmbedTokenRequest? left, PrismRag.Identity.Contracts.IssueEmbedTokenRequest? right) -> bool
+static PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.operator !=(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? left, PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? right) -> bool
+static PrismRag.Identity.Contracts.IssuedEmbedTokenResponse.operator ==(PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? left, PrismRag.Identity.Contracts.IssuedEmbedTokenResponse? right) -> bool
 static PrismRag.Identity.Contracts.MemberJoined.EventType.get -> string!
 static PrismRag.Identity.Contracts.MemberJoined.operator !=(PrismRag.Identity.Contracts.MemberJoined? left, PrismRag.Identity.Contracts.MemberJoined? right) -> bool
 static PrismRag.Identity.Contracts.MemberJoined.operator ==(PrismRag.Identity.Contracts.MemberJoined? left, PrismRag.Identity.Contracts.MemberJoined? right) -> bool
@@ -694,8 +586,6 @@ static PrismRag.Identity.Contracts.RegisterRequest.operator !=(PrismRag.Identity
 static PrismRag.Identity.Contracts.RegisterRequest.operator ==(PrismRag.Identity.Contracts.RegisterRequest? left, PrismRag.Identity.Contracts.RegisterRequest? right) -> bool
 static PrismRag.Identity.Contracts.RenameWorkspaceRequest.operator !=(PrismRag.Identity.Contracts.RenameWorkspaceRequest? left, PrismRag.Identity.Contracts.RenameWorkspaceRequest? right) -> bool
 static PrismRag.Identity.Contracts.RenameWorkspaceRequest.operator ==(PrismRag.Identity.Contracts.RenameWorkspaceRequest? left, PrismRag.Identity.Contracts.RenameWorkspaceRequest? right) -> bool
-static PrismRag.Identity.Contracts.ResendConfirmationRequest.operator !=(PrismRag.Identity.Contracts.ResendConfirmationRequest? left, PrismRag.Identity.Contracts.ResendConfirmationRequest? right) -> bool
-static PrismRag.Identity.Contracts.ResendConfirmationRequest.operator ==(PrismRag.Identity.Contracts.ResendConfirmationRequest? left, PrismRag.Identity.Contracts.ResendConfirmationRequest? right) -> bool
 static PrismRag.Identity.Contracts.ResourceRef.ForWorkspace(PrismRag.SharedKernel.Ids.WorkspaceId workspace) -> PrismRag.Identity.Contracts.ResourceRef!
 static PrismRag.Identity.Contracts.ResourceRef.operator !=(PrismRag.Identity.Contracts.ResourceRef? left, PrismRag.Identity.Contracts.ResourceRef? right) -> bool
 static PrismRag.Identity.Contracts.ResourceRef.operator ==(PrismRag.Identity.Contracts.ResourceRef? left, PrismRag.Identity.Contracts.ResourceRef? right) -> bool
@@ -705,9 +595,6 @@ static PrismRag.Identity.Contracts.TransferOwnershipRequest.operator !=(PrismRag
 static PrismRag.Identity.Contracts.TransferOwnershipRequest.operator ==(PrismRag.Identity.Contracts.TransferOwnershipRequest? left, PrismRag.Identity.Contracts.TransferOwnershipRequest? right) -> bool
 static PrismRag.Identity.Contracts.UpdateProfileRequest.operator !=(PrismRag.Identity.Contracts.UpdateProfileRequest? left, PrismRag.Identity.Contracts.UpdateProfileRequest? right) -> bool
 static PrismRag.Identity.Contracts.UpdateProfileRequest.operator ==(PrismRag.Identity.Contracts.UpdateProfileRequest? left, PrismRag.Identity.Contracts.UpdateProfileRequest? right) -> bool
-static PrismRag.Identity.Contracts.UserDeleted.EventType.get -> string!
-static PrismRag.Identity.Contracts.UserDeleted.operator !=(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
-static PrismRag.Identity.Contracts.UserDeleted.operator ==(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
 static PrismRag.Identity.Contracts.UserRegistered.EventType.get -> string!
 static PrismRag.Identity.Contracts.UserRegistered.operator !=(PrismRag.Identity.Contracts.UserRegistered? left, PrismRag.Identity.Contracts.UserRegistered? right) -> bool
 static PrismRag.Identity.Contracts.UserRegistered.operator ==(PrismRag.Identity.Contracts.UserRegistered? left, PrismRag.Identity.Contracts.UserRegistered? right) -> bool
@@ -717,7 +604,120 @@ static PrismRag.Identity.Contracts.WorkspaceCreated.operator ==(PrismRag.Identit
 static PrismRag.Identity.Contracts.WorkspaceDeletionRequested.EventType.get -> string!
 static PrismRag.Identity.Contracts.WorkspaceDeletionRequested.operator !=(PrismRag.Identity.Contracts.WorkspaceDeletionRequested? left, PrismRag.Identity.Contracts.WorkspaceDeletionRequested? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceDeletionRequested.operator ==(PrismRag.Identity.Contracts.WorkspaceDeletionRequested? left, PrismRag.Identity.Contracts.WorkspaceDeletionRequested? right) -> bool
-static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator !=(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
-static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator ==(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceResponse.operator !=(PrismRag.Identity.Contracts.WorkspaceResponse? left, PrismRag.Identity.Contracts.WorkspaceResponse? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceResponse.operator ==(PrismRag.Identity.Contracts.WorkspaceResponse? left, PrismRag.Identity.Contracts.WorkspaceResponse? right) -> bool
+PrismRag.Identity.Contracts.EmbedGrant.TokenId.get -> System.Guid?
+PrismRag.Identity.Contracts.EmbedGrant.TokenId.init -> void
+PrismRag.Identity.Contracts.IEmbedTokens
+PrismRag.Identity.Contracts.IEmbedTokens.IssueAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, PrismRag.Identity.Contracts.IssueEmbedTokenRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Identity.Contracts.IssuedEmbedTokenResponse!>>!
+PrismRag.Identity.Contracts.IEmbedTokens.RevokeAsync(PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, string! resourceKind, string! resourceId, System.Guid token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<bool>>!
+PrismRag.Identity.Contracts.IEmbedTokens.OriginsAsync(string! token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
+PrismRag.Identity.Contracts.DeleteAccountRequest
+PrismRag.Identity.Contracts.DeleteAccountRequest.<Clone>$() -> PrismRag.Identity.Contracts.DeleteAccountRequest!
+PrismRag.Identity.Contracts.DeleteAccountRequest.Deconstruct(out string! Email, out string? Password) -> void
+PrismRag.Identity.Contracts.DeleteAccountRequest.DeleteAccountRequest(string! Email, string? Password = null) -> void
+PrismRag.Identity.Contracts.DeleteAccountRequest.Email.get -> string!
+PrismRag.Identity.Contracts.DeleteAccountRequest.Email.init -> void
+PrismRag.Identity.Contracts.DeleteAccountRequest.Equals(PrismRag.Identity.Contracts.DeleteAccountRequest? other) -> bool
+PrismRag.Identity.Contracts.DeleteAccountRequest.Password.get -> string?
+PrismRag.Identity.Contracts.DeleteAccountRequest.Password.init -> void
+PrismRag.Identity.Contracts.ExternalProviderResponse
+PrismRag.Identity.Contracts.ExternalProviderResponse.<Clone>$() -> PrismRag.Identity.Contracts.ExternalProviderResponse!
+PrismRag.Identity.Contracts.ExternalProviderResponse.Deconstruct(out string! Id, out string! DisplayName, out string! Kind) -> void
+PrismRag.Identity.Contracts.ExternalProviderResponse.DisplayName.get -> string!
+PrismRag.Identity.Contracts.ExternalProviderResponse.DisplayName.init -> void
+PrismRag.Identity.Contracts.ExternalProviderResponse.Equals(PrismRag.Identity.Contracts.ExternalProviderResponse? other) -> bool
+PrismRag.Identity.Contracts.ExternalProviderResponse.ExternalProviderResponse(string! Id, string! DisplayName, string! Kind) -> void
+PrismRag.Identity.Contracts.ExternalProviderResponse.Id.get -> string!
+PrismRag.Identity.Contracts.ExternalProviderResponse.Id.init -> void
+PrismRag.Identity.Contracts.ExternalProviderResponse.Kind.get -> string!
+PrismRag.Identity.Contracts.ExternalProviderResponse.Kind.init -> void
+PrismRag.Identity.Contracts.IWorkspaceDataEraser
+PrismRag.Identity.Contracts.IWorkspaceDataEraser.EraseAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Identity.Contracts.IWorkspaceDataEraser.Name.get -> string!
+PrismRag.Identity.Contracts.ResendConfirmationRequest
+PrismRag.Identity.Contracts.ResendConfirmationRequest.<Clone>$() -> PrismRag.Identity.Contracts.ResendConfirmationRequest!
+PrismRag.Identity.Contracts.ResendConfirmationRequest.Deconstruct(out string! Email) -> void
+PrismRag.Identity.Contracts.ResendConfirmationRequest.Email.get -> string!
+PrismRag.Identity.Contracts.ResendConfirmationRequest.Email.init -> void
+PrismRag.Identity.Contracts.ResendConfirmationRequest.Equals(PrismRag.Identity.Contracts.ResendConfirmationRequest? other) -> bool
+PrismRag.Identity.Contracts.ResendConfirmationRequest.ResendConfirmationRequest(string! Email) -> void
+PrismRag.Identity.Contracts.ResourceRef.Uploader.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Identity.Contracts.ResourceRef.Uploader.init -> void
+PrismRag.Identity.Contracts.UserDeleted
+PrismRag.Identity.Contracts.UserDeleted.<Clone>$() -> PrismRag.Identity.Contracts.UserDeleted!
+PrismRag.Identity.Contracts.UserDeleted.Deconstruct(out PrismRag.SharedKernel.Ids.UserId UserId) -> void
+PrismRag.Identity.Contracts.UserDeleted.Equals(PrismRag.Identity.Contracts.UserDeleted? other) -> bool
+PrismRag.Identity.Contracts.UserDeleted.UserDeleted(PrismRag.SharedKernel.Ids.UserId UserId) -> void
+PrismRag.Identity.Contracts.UserDeleted.UserId.get -> PrismRag.SharedKernel.Ids.UserId
+PrismRag.Identity.Contracts.UserDeleted.UserId.init -> void
+const PrismRag.Identity.Contracts.IdentityErrorCodes.DeletionUnconfirmed = "account.deletion_unconfirmed" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailUnconfirmed = "auth.email_unconfirmed" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalEmailUnverified = "auth.external_email_unverified" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalFailed = "auth.external_failed" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalProviderUnknown = "auth.external_provider_unknown" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ExternalStateInvalid = "auth.external_state_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.OwnsWorkspaces = "account.owns_workspaces" -> string!
+override PrismRag.Identity.Contracts.DeleteAccountRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.DeleteAccountRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.DeleteAccountRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ExternalProviderResponse.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ExternalProviderResponse.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ExternalProviderResponse.ToString() -> string!
+override PrismRag.Identity.Contracts.ResendConfirmationRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ResendConfirmationRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ResendConfirmationRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.UserDeleted.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.UserDeleted.GetHashCode() -> int
+override PrismRag.Identity.Contracts.UserDeleted.ToString() -> string!
+static PrismRag.Identity.Contracts.DeleteAccountRequest.operator !=(PrismRag.Identity.Contracts.DeleteAccountRequest? left, PrismRag.Identity.Contracts.DeleteAccountRequest? right) -> bool
+static PrismRag.Identity.Contracts.DeleteAccountRequest.operator ==(PrismRag.Identity.Contracts.DeleteAccountRequest? left, PrismRag.Identity.Contracts.DeleteAccountRequest? right) -> bool
+static PrismRag.Identity.Contracts.ExternalProviderResponse.operator !=(PrismRag.Identity.Contracts.ExternalProviderResponse? left, PrismRag.Identity.Contracts.ExternalProviderResponse? right) -> bool
+static PrismRag.Identity.Contracts.ExternalProviderResponse.operator ==(PrismRag.Identity.Contracts.ExternalProviderResponse? left, PrismRag.Identity.Contracts.ExternalProviderResponse? right) -> bool
+static PrismRag.Identity.Contracts.ResendConfirmationRequest.operator !=(PrismRag.Identity.Contracts.ResendConfirmationRequest? left, PrismRag.Identity.Contracts.ResendConfirmationRequest? right) -> bool
+static PrismRag.Identity.Contracts.ResendConfirmationRequest.operator ==(PrismRag.Identity.Contracts.ResendConfirmationRequest? left, PrismRag.Identity.Contracts.ResendConfirmationRequest? right) -> bool
+static PrismRag.Identity.Contracts.UserDeleted.EventType.get -> string!
+static PrismRag.Identity.Contracts.UserDeleted.operator !=(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
+static PrismRag.Identity.Contracts.UserDeleted.operator ==(PrismRag.Identity.Contracts.UserDeleted? left, PrismRag.Identity.Contracts.UserDeleted? right) -> bool
+const PrismRag.Identity.Contracts.IdentityErrorCodes.EmailTaken = "user.email_taken" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.LastPlatformAdmin = "user.last_platform_admin" -> string!
+PrismRag.Identity.Contracts.IWorkspaceDirectory
+PrismRag.Identity.Contracts.IWorkspaceDirectory.ListAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.SharedKernel.Ids.WorkspaceId>!>!
+PrismRag.Identity.Contracts.IWorkspaceDirectory.IsActiveAsync(PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+PrismRag.Identity.Contracts.AuthenticationMethods
+PrismRag.Identity.Contracts.IWorkspaceAccessPolicy
+PrismRag.Identity.Contracts.IWorkspaceAccessPolicy.CheckAsync(System.Security.Claims.ClaimsPrincipal! principal, PrismRag.SharedKernel.Ids.UserId user, PrismRag.SharedKernel.Ids.WorkspaceId workspace, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<PrismRag.SharedKernel.Error?>
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.<Clone>$() -> PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest!
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Deconstruct(out bool RequireMfa) -> void
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Equals(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? other) -> bool
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.RequireMfa.get -> bool
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.RequireMfa.init -> void
+PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.WorkspaceMfaPolicyRequest(bool RequireMfa) -> void
+PrismRag.Identity.Contracts.WorkspaceResponse.Deconstruct(out PrismRag.SharedKernel.Ids.WorkspaceId Id, out string! Name, out bool IsPersonal, out string! Role, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out System.DateTimeOffset CreatedAt, out bool RequireMfa) -> void
+PrismRag.Identity.Contracts.WorkspaceResponse.RequireMfa.get -> bool
+PrismRag.Identity.Contracts.WorkspaceResponse.RequireMfa.init -> void
+PrismRag.Identity.Contracts.WorkspaceResponse.WorkspaceResponse(PrismRag.SharedKernel.Ids.WorkspaceId Id, string! Name, bool IsPersonal, string! Role, PrismRag.SharedKernel.Ids.UserId OwnerUserId, System.DateTimeOffset CreatedAt, bool RequireMfa = false) -> void
+const PrismRag.Identity.Contracts.AuthenticationMethods.External = "ext" -> string!
+const PrismRag.Identity.Contracts.AuthenticationMethods.MultiFactor = "mfa" -> string!
+const PrismRag.Identity.Contracts.AuthenticationMethods.Password = "pwd" -> string!
+const PrismRag.Identity.Contracts.CredentialKinds.ScimToken = "scim_token" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.GroupNotFound = "group.not_found" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaCodeInvalid = "mfa.code_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaNotEnrolled = "mfa.not_enrolled" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.MfaNotStarted = "mfa.not_started" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.PasskeyInvalid = "mfa.passkey_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.PasskeyNotFound = "mfa.passkey_not_found" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ScimTokenInvalid = "scim_token.invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.ScimTokenNotFound = "scim_token.not_found" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorExpired = "auth.second_factor_expired" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorInvalid = "auth.second_factor_invalid" -> string!
+const PrismRag.Identity.Contracts.IdentityErrorCodes.SecondFactorRequired = "auth.second_factor_required" -> string!
+const PrismRag.Identity.Contracts.PrismRagClaimTypes.AuthenticationMethod = "amr" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MfaEnrolFirst = "workspace.mfa_enrol_first" -> string!
+const PrismRag.Identity.Contracts.WorkspaceErrorCodes.MfaRequired = "workspace.mfa_required" -> string!
+override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.ToString() -> string!
+static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator !=(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
+static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator ==(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
