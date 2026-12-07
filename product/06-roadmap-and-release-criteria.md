@@ -158,7 +158,7 @@ A release ships only when every criterion for it, and for all earlier releases, 
 | Q4 | Which identity providers must be validated for GA? | R3 | Microsoft Entra ID and generic OIDC |
 | Q5 | Required languages for the interface at GA | R3 | English, German, French, Spanish, Simplified Chinese |
 | Q6 | GPU support for layout models | R2 | CPU first; GPU execution provider as configuration |
-| Q7 | Document-level access control from source permissions | R5 | Store permission metadata now; enforce later |
+| Q7 | Document-level access control from source permissions. **Resolved 2026-12-07:** enforced in R5 (FR-CON-011, WP-10.2): a document's source principals are mapped to users and groups and filter every entry point of retrieval | — | — |
 | Q8 | Is the migration toolkit required, and for which source version? | R5 | Not built until a customer need is confirmed |
 | Q9 | Preferred specialised search store for the standard profile | R2 | Qdrant and Elasticsearch plugins both delivered; documentation recommends by workload |
 | Q10 | Licence under which the product itself is released. **Resolved 2026-11-24:** Apache License 2.0, the repository's `LICENSE` file | — | — |

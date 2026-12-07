@@ -104,9 +104,9 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
     public Task<PrismRagClient> OwnerAsync() => SignedInAsync(Email, Team);
 
     /// <summary>A user who joins the team workspace in the role given.</summary>
-    public async Task<PrismRagClient> MemberAsync(string role)
+    public async Task<PrismRagClient> MemberAsync(string role, string? email = null)
     {
-        var email = $"member-{IdFactory.System.NewGuid():N}@example.com";
+        email ??= $"member-{IdFactory.System.NewGuid():N}@example.com";
         using (var anonymous = Connect())
         {
             await anonymous.V1.Auth.Register.PostAsync(new Generated.RegisterRequest { Email = email, Password = ApiTestHost.Password, DisplayName = "Member" }, cancellationToken: TestContext.Current.CancellationToken);

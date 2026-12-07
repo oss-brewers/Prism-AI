@@ -438,6 +438,22 @@ export function DocumentsPage() {
               header: t('documents.enabled'),
               render: (document) => (document.enabled ? t('yes') : t('no')),
             },
+            {
+              // Who may read the document at its source (FR-CON-011): open to every reader of the dataset, or restricted.
+              key: 'access',
+              header: t('documents.access'),
+              render: (document) =>
+                document.access ? (
+                  <span title={document.access.source.join(', ')}>
+                    {t('documents.restricted', {
+                      principals: document.access.principals,
+                      unmapped: document.access.unmapped,
+                    })}
+                  </span>
+                ) : (
+                  t('documents.open')
+                ),
+            },
           ]}
         />
       ) : null}

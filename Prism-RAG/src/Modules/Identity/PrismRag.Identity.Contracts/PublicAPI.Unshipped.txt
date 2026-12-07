@@ -721,3 +721,129 @@ override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.GetHashCode() -> 
 override PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.ToString() -> string!
 static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator !=(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
 static PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest.operator ==(PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? left, PrismRag.Identity.Contracts.WorkspaceMfaPolicyRequest? right) -> bool
+PrismRag.Identity.Contracts.CallerAccess
+PrismRag.Identity.Contracts.CallerAccess.<Clone>$() -> PrismRag.Identity.Contracts.CallerAccess!
+PrismRag.Identity.Contracts.CallerAccess.CallerAccess(PrismRag.SharedKernel.Ids.UserId? User, PrismRag.SharedKernel.WorkspaceRole? Role, System.Collections.Generic.IReadOnlyList<string!>! Principals) -> void
+PrismRag.Identity.Contracts.CallerAccess.Deconstruct(out PrismRag.SharedKernel.Ids.UserId? User, out PrismRag.SharedKernel.WorkspaceRole? Role, out System.Collections.Generic.IReadOnlyList<string!>! Principals) -> void
+PrismRag.Identity.Contracts.CallerAccess.Equals(PrismRag.Identity.Contracts.CallerAccess? other) -> bool
+PrismRag.Identity.Contracts.CallerAccess.Principals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Identity.Contracts.CallerAccess.Principals.init -> void
+PrismRag.Identity.Contracts.CallerAccess.Role.get -> PrismRag.SharedKernel.WorkspaceRole?
+PrismRag.Identity.Contracts.CallerAccess.Role.init -> void
+PrismRag.Identity.Contracts.CallerAccess.SeesEveryDocument.get -> bool
+PrismRag.Identity.Contracts.CallerAccess.User.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Identity.Contracts.CallerAccess.User.init -> void
+PrismRag.Identity.Contracts.DirectoryMatches
+PrismRag.Identity.Contracts.DirectoryMatches.<Clone>$() -> PrismRag.Identity.Contracts.DirectoryMatches!
+PrismRag.Identity.Contracts.DirectoryMatches.Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.SharedKernel.Ids.UserId>! Users, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>! Groups) -> void
+PrismRag.Identity.Contracts.DirectoryMatches.DirectoryMatches(System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.SharedKernel.Ids.UserId>! Users, System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>! Groups) -> void
+PrismRag.Identity.Contracts.DirectoryMatches.Equals(PrismRag.Identity.Contracts.DirectoryMatches? other) -> bool
+PrismRag.Identity.Contracts.DirectoryMatches.Groups.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>!
+PrismRag.Identity.Contracts.DirectoryMatches.Groups.init -> void
+PrismRag.Identity.Contracts.DirectoryMatches.Users.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.SharedKernel.Ids.UserId>!
+PrismRag.Identity.Contracts.DirectoryMatches.Users.init -> void
+PrismRag.Identity.Contracts.GrantErrorCodes
+PrismRag.Identity.Contracts.GrantPrincipalKinds
+PrismRag.Identity.Contracts.GrantableGroupDto
+PrismRag.Identity.Contracts.GrantableGroupDto.<Clone>$() -> PrismRag.Identity.Contracts.GrantableGroupDto!
+PrismRag.Identity.Contracts.GrantableGroupDto.Deconstruct(out System.Guid Id, out string! DisplayName) -> void
+PrismRag.Identity.Contracts.GrantableGroupDto.DisplayName.get -> string!
+PrismRag.Identity.Contracts.GrantableGroupDto.DisplayName.init -> void
+PrismRag.Identity.Contracts.GrantableGroupDto.Equals(PrismRag.Identity.Contracts.GrantableGroupDto? other) -> bool
+PrismRag.Identity.Contracts.GrantableGroupDto.GrantableGroupDto(System.Guid Id, string! DisplayName) -> void
+PrismRag.Identity.Contracts.GrantableGroupDto.Id.get -> System.Guid
+PrismRag.Identity.Contracts.GrantableGroupDto.Id.init -> void
+PrismRag.Identity.Contracts.GrantableResources
+PrismRag.Identity.Contracts.IAccessPrincipals
+PrismRag.Identity.Contracts.IAccessPrincipals.CurrentAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Identity.Contracts.CallerAccess!>!
+PrismRag.Identity.Contracts.IPermissionService.FilterReadableAsync<T>(System.Linq.IQueryable<T!>! source, string! kind, System.Func<System.Collections.Generic.IReadOnlyCollection<string!>!, System.Linq.Expressions.Expression<System.Func<T!, bool>!>!>! granted, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Linq.IQueryable<T!>!>
+PrismRag.Identity.Contracts.IPrincipalDirectory
+PrismRag.Identity.Contracts.IPrincipalDirectory.FindAsync(System.Collections.Generic.IReadOnlyCollection<string!>! emails, System.Collections.Generic.IReadOnlyCollection<string!>! groups, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Identity.Contracts.DirectoryMatches!>!
+PrismRag.Identity.Contracts.ResourceGrantDto
+PrismRag.Identity.Contracts.ResourceGrantDto.<Clone>$() -> PrismRag.Identity.Contracts.ResourceGrantDto!
+PrismRag.Identity.Contracts.ResourceGrantDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Identity.Contracts.ResourceGrantDto.CreatedAt.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.Deconstruct(out System.Guid Id, out string! ResourceKind, out string! ResourceId, out string! PrincipalKind, out string! PrincipalId, out string! PrincipalName, out string! Role, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.Equals(PrismRag.Identity.Contracts.ResourceGrantDto? other) -> bool
+PrismRag.Identity.Contracts.ResourceGrantDto.Id.get -> System.Guid
+PrismRag.Identity.Contracts.ResourceGrantDto.Id.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalId.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalId.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalKind.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalKind.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalName.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.PrincipalName.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.ResourceGrantDto(System.Guid Id, string! ResourceKind, string! ResourceId, string! PrincipalKind, string! PrincipalId, string! PrincipalName, string! Role, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.ResourceId.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.ResourceId.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.ResourceKind.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.ResourceKind.init -> void
+PrismRag.Identity.Contracts.ResourceGrantDto.Role.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantDto.Role.init -> void
+PrismRag.Identity.Contracts.ResourceGrantRequest
+PrismRag.Identity.Contracts.ResourceGrantRequest.<Clone>$() -> PrismRag.Identity.Contracts.ResourceGrantRequest!
+PrismRag.Identity.Contracts.ResourceGrantRequest.Deconstruct(out string! PrincipalKind, out string! PrincipalId, out string! Role) -> void
+PrismRag.Identity.Contracts.ResourceGrantRequest.Equals(PrismRag.Identity.Contracts.ResourceGrantRequest? other) -> bool
+PrismRag.Identity.Contracts.ResourceGrantRequest.PrincipalId.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantRequest.PrincipalId.init -> void
+PrismRag.Identity.Contracts.ResourceGrantRequest.PrincipalKind.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantRequest.PrincipalKind.init -> void
+PrismRag.Identity.Contracts.ResourceGrantRequest.ResourceGrantRequest(string! PrincipalKind, string! PrincipalId, string! Role) -> void
+PrismRag.Identity.Contracts.ResourceGrantRequest.Role.get -> string!
+PrismRag.Identity.Contracts.ResourceGrantRequest.Role.init -> void
+PrismRag.Identity.Contracts.ResourceKey
+PrismRag.Identity.Contracts.ResourceKey.Deconstruct(out string! Kind, out string! Id) -> void
+PrismRag.Identity.Contracts.ResourceKey.Equals(PrismRag.Identity.Contracts.ResourceKey other) -> bool
+PrismRag.Identity.Contracts.ResourceKey.Id.get -> string!
+PrismRag.Identity.Contracts.ResourceKey.Id.init -> void
+PrismRag.Identity.Contracts.ResourceKey.Kind.get -> string!
+PrismRag.Identity.Contracts.ResourceKey.Kind.init -> void
+PrismRag.Identity.Contracts.ResourceKey.ResourceKey() -> void
+PrismRag.Identity.Contracts.ResourceKey.ResourceKey(string! Kind, string! Id) -> void
+PrismRag.Identity.Contracts.ResourceRef.GrantKey.get -> PrismRag.Identity.Contracts.ResourceKey
+PrismRag.Identity.Contracts.ResourceRef.GrantSource.get -> PrismRag.Identity.Contracts.ResourceKey?
+PrismRag.Identity.Contracts.ResourceRef.GrantSource.init -> void
+const PrismRag.Identity.Contracts.GrantErrorCodes.NotAMember = "grant.not_a_member" -> string!
+const PrismRag.Identity.Contracts.GrantErrorCodes.NotFound = "grant.not_found" -> string!
+const PrismRag.Identity.Contracts.GrantErrorCodes.UnknownGroup = "grant.unknown_group" -> string!
+const PrismRag.Identity.Contracts.GrantPrincipalKinds.Group = "group" -> string!
+const PrismRag.Identity.Contracts.GrantPrincipalKinds.User = "user" -> string!
+const PrismRag.Identity.Contracts.GrantableResources.Agent = "agent" -> string!
+const PrismRag.Identity.Contracts.GrantableResources.Dataset = "dataset" -> string!
+const PrismRag.Identity.Contracts.GrantableResources.Memory = "memory" -> string!
+const PrismRag.Identity.Contracts.GrantableResources.Pipeline = "pipeline" -> string!
+const PrismRag.Identity.Contracts.GrantableResources.SearchApp = "search_app" -> string!
+override PrismRag.Identity.Contracts.CallerAccess.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.CallerAccess.GetHashCode() -> int
+override PrismRag.Identity.Contracts.CallerAccess.ToString() -> string!
+override PrismRag.Identity.Contracts.DirectoryMatches.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.DirectoryMatches.GetHashCode() -> int
+override PrismRag.Identity.Contracts.DirectoryMatches.ToString() -> string!
+override PrismRag.Identity.Contracts.GrantableGroupDto.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.GrantableGroupDto.GetHashCode() -> int
+override PrismRag.Identity.Contracts.GrantableGroupDto.ToString() -> string!
+override PrismRag.Identity.Contracts.ResourceGrantDto.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ResourceGrantDto.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ResourceGrantDto.ToString() -> string!
+override PrismRag.Identity.Contracts.ResourceGrantRequest.Equals(object? obj) -> bool
+override PrismRag.Identity.Contracts.ResourceGrantRequest.GetHashCode() -> int
+override PrismRag.Identity.Contracts.ResourceGrantRequest.ToString() -> string!
+override PrismRag.Identity.Contracts.ResourceKey.GetHashCode() -> int
+static PrismRag.Identity.Contracts.CallerAccess.Nobody.get -> PrismRag.Identity.Contracts.CallerAccess!
+static PrismRag.Identity.Contracts.CallerAccess.operator !=(PrismRag.Identity.Contracts.CallerAccess? left, PrismRag.Identity.Contracts.CallerAccess? right) -> bool
+static PrismRag.Identity.Contracts.CallerAccess.operator ==(PrismRag.Identity.Contracts.CallerAccess? left, PrismRag.Identity.Contracts.CallerAccess? right) -> bool
+static PrismRag.Identity.Contracts.DirectoryMatches.None.get -> PrismRag.Identity.Contracts.DirectoryMatches!
+static PrismRag.Identity.Contracts.DirectoryMatches.operator !=(PrismRag.Identity.Contracts.DirectoryMatches? left, PrismRag.Identity.Contracts.DirectoryMatches? right) -> bool
+static PrismRag.Identity.Contracts.DirectoryMatches.operator ==(PrismRag.Identity.Contracts.DirectoryMatches? left, PrismRag.Identity.Contracts.DirectoryMatches? right) -> bool
+static PrismRag.Identity.Contracts.GrantableGroupDto.operator !=(PrismRag.Identity.Contracts.GrantableGroupDto? left, PrismRag.Identity.Contracts.GrantableGroupDto? right) -> bool
+static PrismRag.Identity.Contracts.GrantableGroupDto.operator ==(PrismRag.Identity.Contracts.GrantableGroupDto? left, PrismRag.Identity.Contracts.GrantableGroupDto? right) -> bool
+static PrismRag.Identity.Contracts.GrantableResources.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Identity.Contracts.GrantableResources.Takes(string! kind) -> bool
+static PrismRag.Identity.Contracts.ResourceGrantDto.operator !=(PrismRag.Identity.Contracts.ResourceGrantDto? left, PrismRag.Identity.Contracts.ResourceGrantDto? right) -> bool
+static PrismRag.Identity.Contracts.ResourceGrantDto.operator ==(PrismRag.Identity.Contracts.ResourceGrantDto? left, PrismRag.Identity.Contracts.ResourceGrantDto? right) -> bool
+static PrismRag.Identity.Contracts.ResourceGrantRequest.operator !=(PrismRag.Identity.Contracts.ResourceGrantRequest? left, PrismRag.Identity.Contracts.ResourceGrantRequest? right) -> bool
+static PrismRag.Identity.Contracts.ResourceGrantRequest.operator ==(PrismRag.Identity.Contracts.ResourceGrantRequest? left, PrismRag.Identity.Contracts.ResourceGrantRequest? right) -> bool
+static PrismRag.Identity.Contracts.ResourceKey.operator !=(PrismRag.Identity.Contracts.ResourceKey left, PrismRag.Identity.Contracts.ResourceKey right) -> bool
+static PrismRag.Identity.Contracts.ResourceKey.operator ==(PrismRag.Identity.Contracts.ResourceKey left, PrismRag.Identity.Contracts.ResourceKey right) -> bool
+~override PrismRag.Identity.Contracts.ResourceKey.Equals(object obj) -> bool
+~override PrismRag.Identity.Contracts.ResourceKey.ToString() -> string

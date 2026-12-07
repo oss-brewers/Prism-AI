@@ -135,7 +135,10 @@
     "deleteTitle": "Dokumente löschen?",
     "deleteMessage": "Die {{count}} ausgewählten Dokumente und ihre Chunks werden gelöscht. Dies kann nicht rückgängig gemacht werden.",
     "cancelTitle": "Parsen abbrechen?",
-    "cancelMessage": "Das Parsen der {{count}} ausgewählten Dokumente wird gestoppt; ihr bisheriger Stand bleibt erhalten."
+    "cancelMessage": "Das Parsen der {{count}} ausgewählten Dokumente wird gestoppt; ihr bisheriger Stand bleibt erhalten.",
+    "access": "Zugriff",
+    "open": "Alle Leser des Datensatzes",
+    "restricted": "An der Quelle eingeschränkt: {{principals}} Benutzer und Gruppen, {{unmapped}} unbekannt"
   },
   "settings": {
     "title": "Einstellungen von {{name}}",

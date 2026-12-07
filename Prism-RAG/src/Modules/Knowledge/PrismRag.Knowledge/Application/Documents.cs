@@ -276,7 +276,8 @@ internal static class Documents
         document.CreatedAt,
         document.UpdatedAt,
         document.Overrides,
-        document.Metadata.Count > 0 ? document.Metadata : null);
+        document.Metadata.Count > 0 ? document.Metadata : null,
+        document.Access is { } access ? new DocumentAccessDto(access.Source, access.Principals.Count, access.Unmapped) : null);
 
     public static Task<Document?> FindAsync(KnowledgeDbContext context, DatasetId dataset, DocumentId document, CancellationToken cancellationToken) =>
         context.Documents.FirstOrDefaultAsync(candidate => candidate.Id == document && candidate.DatasetId == dataset, cancellationToken);
@@ -303,7 +304,7 @@ internal sealed class GetDocumentContentHandler(KnowledgeDbContext context) : IQ
     }
 }
 
-internal sealed class ListDocumentsHandler(KnowledgeDbContext context) : IQueryHandler<ListDocumentsQuery, PrismRag.Infrastructure.Api.Page<DocumentDto>>
+internal sealed class ListDocumentsHandler(KnowledgeDbContext context, DocumentReadAccess access) : IQueryHandler<ListDocumentsQuery, PrismRag.Infrastructure.Api.Page<DocumentDto>>
 {
     public static IReadOnlyList<string> SortFields { get; } = ["name", "createdAt", "sizeBytes"];
 
@@ -315,7 +316,8 @@ internal sealed class ListDocumentsHandler(KnowledgeDbContext context) : IQueryH
             return new ValidationError([new("sort", $"A list of documents is sorted by {string.Join(", ", SortFields)}, not '{unknown.Field}'.")]);
         }
 
-        var documents = context.Documents.Where(document => document.DatasetId == query.Dataset);
+        // The documents whose access list keeps them from the caller are left out (FR-CON-011).
+        var documents = await access.FilterAsync(context.Documents.Where(document => document.DatasetId == query.Dataset), query.Dataset, cancellationToken).ConfigureAwait(false);
         if (query.Status is { Length: > 0 } status)
         {
             if (!DocumentTransitions.TryParse(status, out var wanted))

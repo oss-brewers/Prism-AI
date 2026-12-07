@@ -25,8 +25,8 @@ namespace PrismRag.Identity;
 /// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
 /// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9); external sign-in, and the deletion of
 /// accounts and workspaces (WP-9.1); the administration of users and workspaces, and the registration mode as a runtime
-/// setting (WP-9.2); second factors, workspaces that require one, and provisioning over SCIM (WP-10.1). The API host
-/// registers it and maps its endpoints.
+/// setting (WP-9.2); second factors, workspaces that require one, and provisioning over SCIM (WP-10.1); explicit grants
+/// on resources and the principals of document access lists (WP-10.2). The API host registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -91,6 +91,13 @@ public static class IdentityModule
         services.AddHttpContextAccessor();
         services.AddScoped<IPrincipalStatus, PrincipalStatus>();
         services.AddScoped<IPermissionService, PermissionService>();
+
+        // Fine-grained and document-level permissions (WP-10.2): explicit grants on resources to users and groups, the
+        // caller's principals for document access lists, and the directory that maps a source's principals.
+        services.AddScoped<IGrantLookup, GrantLookup>();
+        services.AddScoped<ResourceGrantService>();
+        services.AddScoped<IAccessPrincipals, GroupMembership>();
+        services.AddScoped<IPrincipalDirectory, PrincipalDirectory>();
         services.AddPrismRagEndpointSecurity();
         services.AddEndpointModule<IdentityEndpointModule>();
 
@@ -153,5 +160,6 @@ internal sealed class IdentityEndpointModule : IEndpointModule
         UserAdministrationEndpoints.Map(endpoints);
         MfaEndpoints.Map(endpoints);
         ScimEndpoints.Map(endpoints);
+        GrantEndpoints.Map(endpoints);
     }
 }

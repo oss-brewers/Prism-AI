@@ -74,6 +74,7 @@ public static class SearchKit
         FieldSpec.Json(IndexFields.Metadata),
         FieldSpec.Keyword(IndexFields.SourceUrl),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
+        FieldSpec.Keyword(IndexFields.AclPrincipals, isArray: true),
         FieldSpec.DenseVector(IndexFields.Vector, Dimensions),
     ]);
 

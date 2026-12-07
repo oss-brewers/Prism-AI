@@ -24,7 +24,7 @@ public sealed class GoogleDriveConnector(IGuardedHttpClientFactory clients, ISec
     /// <summary>The scope the tokens are asked for.</summary>
     public const string ReadScope = "https://www.googleapis.com/auth/drive.readonly";
 
-    private const string Fields = "id,name,mimeType,modifiedTime,size,version,webViewLink,parents,trashed,lastModifyingUser(displayName)";
+    private const string Fields = "id,name,mimeType,modifiedTime,size,version,webViewLink,parents,trashed,lastModifyingUser(displayName),permissions(type,emailAddress,domain,role)";
 
     private static readonly Dictionary<string, (string MediaType, string Extension)> _exports = new(StringComparer.Ordinal)
     {
@@ -43,7 +43,7 @@ public sealed class GoogleDriveConnector(IGuardedHttpClientFactory clients, ISec
         Id = Id,
         DisplayName = "Google Drive",
         AuthMethods = [ConnectorAuthMethod.OAuth, ConnectorAuthMethod.ServiceAccount],
-        Capabilities = ConnectorCapabilities.IncrementalCursor | ConnectorCapabilities.DeletionDetection,
+        Capabilities = ConnectorCapabilities.IncrementalCursor | ConnectorCapabilities.DeletionDetection | ConnectorCapabilities.Permissions,
         ConfigSchema = JsonSchemaDocument.Parse("""
             {"type":"object","properties":{
               "clientId":{"type":"string","maxLength":200,"description":"The OAuth client id, for signing in as a user."},
@@ -224,7 +224,48 @@ public sealed class GoogleDriveConnector(IGuardedHttpClientFactory clients, ISec
             Length = file.TryGetProperty("size", out var size) && long.TryParse(size.GetString(), out var length) ? length : null,
             Url = file.TryGetProperty("webViewLink", out var link) && Uri.TryCreate(link.GetString(), UriKind.Absolute, out var url) ? url : null,
             Metadata = metadata,
+            AllowedPrincipals = PrincipalsOf(file),
         };
+    }
+
+    /// <summary>
+    /// Who may read a file (FR-CON-011): every permission of it, whatever its role, as a user or group by address, a domain,
+    /// or anyone. Drive lists a file's permissions for those who may share it, and not for files of a shared drive; a file
+    /// whose permissions are not listed reports none.
+    /// </summary>
+    public static IReadOnlyList<string> PrincipalsOf(JsonElement file)
+    {
+        if (!file.TryGetProperty("permissions", out var permissions) || permissions.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var principals = new List<string>();
+        foreach (var permission in permissions.EnumerateArray())
+        {
+            var type = permission.TryGetProperty("type", out var given) ? given.GetString() : null;
+            var email = permission.TryGetProperty("emailAddress", out var address) ? address.GetString() : null;
+            var domain = permission.TryGetProperty("domain", out var named) ? named.GetString() : null;
+            switch (type)
+            {
+                case "user" when !string.IsNullOrWhiteSpace(email):
+                    principals.Add(SourcePrincipals.User(email));
+                    break;
+                case "group" when !string.IsNullOrWhiteSpace(email):
+                    principals.Add(SourcePrincipals.Group(email));
+                    break;
+                case "domain" when !string.IsNullOrWhiteSpace(domain):
+                    principals.Add(SourcePrincipals.Domain(domain));
+                    break;
+                case "anyone":
+                    principals.Add(SourcePrincipals.Anyone);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return [.. principals.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
     private static List<ValidationIssue> Check(ConnectorSettings settings)

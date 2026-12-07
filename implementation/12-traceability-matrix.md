@@ -23,6 +23,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-ID-020, 021 | 1.10 | `PermissionServiceTests`, `AuthorizationMatrixTests` |
 | FR-ID-022 | 9.1 | `UploaderAccessTests`, `ViewerEditorMatrixTests` |
 | FR-ID-023 | 4.6, 4.7 | `AssistantCommandsTests`, `ListAssistantsTests`, `AuthorizationMatrixTests`, `ConversationCommandsTests`, `IsolationSuiteTests` |
+| FR-ID-024 | 10.2 | `ResourceGrantTests`, `ResourceGrantDecisionTests`, `AuthorizationMatrixTests`, `ViewerEditorMatrixTests`, `IsolationSuiteTests` |
 | FR-ID-030 | 1.9 | `ApiKeySecretTests`, `ApiKeyTests`, `ApiKeyAuthenticationTests`, `ApiKeyEndpointsTests` |
 | FR-ID-031 | 1.9, 6.11, 6.14 | `EmbedTokenTests`, `PublicAgentEndpointsTests`, `PublicAssistantEndpointsTests` |
 | FR-ID-040 | 1.11, 9.1 | `AuditLogTests`, `AuditTrailTests`, `AuditCoverageTests` |
@@ -175,7 +176,7 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | FR-CON-003, 005, 007, 008 | 8.2 | `SyncSchedulerTests`, `PruneJobHandlerTests`, `RebuildTests`, `SyncLogTests`, `SyncIntegrationTests` |
 | FR-CON-001…003, 007 (screens and CLI); journey J5 | 8.5 | `DataSourceDetailPageTests` (`DataSourcePages.test.tsx`), `DatasetDataSourcesSection.test.tsx`, `SourceCommandsTests`, `JourneyJ5Tests` |
 | FR-CON-010 | 8.3, 8.4 | `<Connector>Conformance` (8.3: `S3CompatibleConformance`, `AzureBlobConformance`, `GoogleCloudStorageConformance`, `WebDavConformance`, `SitemapConformance`, `RssConformance`, `RestApiConformance`), `StorageConnectorTests`, `SitemapConnectorTests`, `RssConnectorTests`, `RestApiConnectorTests`; 8.4: `OneDriveConformance`, `GoogleDriveConformance`, `ConfluenceConformance`, `NotionConformance`, `GitHubConformance`, the five `…MappingTests` |
-| FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `PermissionSyncTests` |
+| FR-CON-011 | 10.2 | `DocumentAclMappingTests`, `AclFilterStepTests`, `AclIsolationSuite`, `PermissionSyncTests`, `GoogleDriveMappingTests`, `SearchIndexConformanceTests` (`TCK-SEARCH`), `ConnectorConformanceTests` (`TCK-CONNECTOR`) |
 | FR-CH-001, 003…007 | 8.6 | `ChannelInboxTests`, `ChannelDispatcherTests`, `ChannelRuntimeServiceTests`, `ChannelWebhookEndpointTests`, `ChannelEndpointsTests`, `ChannelDomainTests`, `ChannelKitSelfTests` (`TCK-CHANNEL`), `ChannelPages.test.tsx` |
 | FR-CH-002 | 8.7 | `TeamsConformance`, `SlackConformance`, `SlackSocketConformance`, `DiscordConformance`, `TelegramConformance`, `TelegramPollingConformance`, `WhatsAppConformance` (`TCK-CHANNEL`); `ChannelPlatformTests`; `<Channel>MappingTests` |
 | FR-API-001 | 1.12 | `WebUsesPublicApiTests` |

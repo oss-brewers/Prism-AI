@@ -135,7 +135,10 @@
     "deleteTitle": "¿Eliminar los documentos?",
     "deleteMessage": "Se eliminarán los {{count}} documentos seleccionados y sus fragmentos. Esta acción no se puede deshacer.",
     "cancelTitle": "¿Cancelar el análisis?",
-    "cancelMessage": "Se detiene el análisis de los {{count}} documentos seleccionados; se conserva lo que tenían antes."
+    "cancelMessage": "Se detiene el análisis de los {{count}} documentos seleccionados; se conserva lo que tenían antes.",
+    "access": "Acceso",
+    "open": "Todos los lectores del conjunto de datos",
+    "restricted": "Restringido en su origen: {{principals}} usuarios y grupos, {{unmapped}} desconocidos"
   },
   "settings": {
     "title": "Ajustes de {{name}}",

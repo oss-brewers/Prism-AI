@@ -9,6 +9,7 @@ using PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdPrune;
 using PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdRebuild;
 using PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdResume;
 using PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSync;
+using PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSyncPermissions;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -194,6 +195,16 @@ namespace PrismRag.Client.Generated.Api.V1.DataSources.Item.Links
         {
             if(ReferenceEquals(linkId, null)) throw new ArgumentNullException(nameof(linkId));
             return new global::PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSync.WithLinkIdSyncRequestBuilder(PathParameters, RequestAdapter, linkId);
+        }
+        /// <summary>
+        /// Builds and executes requests for operations under \api\v1\data-sources\{dataSourceId}\links\{linkId}:sync-permissions
+        /// </summary>
+        /// <returns>A <see cref="global::PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSyncPermissions.WithLinkIdSyncPermissionsRequestBuilder"/></returns>
+        /// <param name="linkId">The path parameter: linkId</param>
+        public global::PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSyncPermissions.WithLinkIdSyncPermissionsRequestBuilder WithLinkIdSyncPermissions(Guid? linkId)
+        {
+            if(ReferenceEquals(linkId, null)) throw new ArgumentNullException(nameof(linkId));
+            return new global::PrismRag.Client.Generated.Api.V1.DataSources.Item.Links.WithLinkIdSyncPermissions.WithLinkIdSyncPermissionsRequestBuilder(PathParameters, RequestAdapter, linkId);
         }
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.

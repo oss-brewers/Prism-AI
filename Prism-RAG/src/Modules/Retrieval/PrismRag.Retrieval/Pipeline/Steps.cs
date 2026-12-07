@@ -16,6 +16,7 @@ namespace PrismRag.Retrieval.Pipeline;
 internal static class RetrievalSteps
 {
     public const string Scope = "retrieval.scope";
+    public const string Access = "retrieval.access";
     public const string Rewrite = "retrieval.rewrite";
     public const string Expansion = "retrieval.expansion";
     public const string MetadataFilter = "retrieval.metadata-filter";

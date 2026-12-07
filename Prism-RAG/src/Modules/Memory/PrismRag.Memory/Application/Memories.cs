@@ -115,7 +115,12 @@ internal sealed class Memories(
 
     public async Task<Result<IReadOnlyList<MemoryDto>>> ListAsync(CancellationToken cancellationToken)
     {
-        var memories = await permissions.FilterReadable(context.Memories.AsNoTracking()).OrderBy(memory => memory.Name).ThenBy(memory => memory.Id).Take(500)
+        var readable = await permissions.FilterReadableAsync(context.Memories.AsNoTracking(), MemoryResources.Memory, ids =>
+        {
+            var granted = ids.Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+            return memory => granted.Contains(memory.Id);
+        }, cancellationToken).ConfigureAwait(false);
+        var memories = await readable.OrderBy(memory => memory.Name).ThenBy(memory => memory.Id).Take(500)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var ids = memories.Select(memory => memory.Id).ToList();
         var messages = await context.Messages.AsNoTracking().Where(message => ids.Contains(message.MemoryId)).GroupBy(message => message.MemoryId)

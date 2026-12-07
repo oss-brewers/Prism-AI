@@ -146,7 +146,9 @@ internal sealed class GraphExpansionStep(ISearchIndexProvider search, IEnumerabl
             if (wanted.Count > 0)
             {
                 var index = search.GetIndex(run.Collection);
-                var records = (await Task.WhenAll(wanted.Select(id => index.GetAsync(context.Scope!, id, FieldSelection.All, cancellationToken))).ConfigureAwait(false)).OfType<IndexRecord>().ToList();
+                // A neighbour read by its id may be of a document the caller's access lists keep from them (FR-CON-011).
+                var records = (await Task.WhenAll(wanted.Select(id => index.GetAsync(context.Scope!, id, FieldSelection.All, cancellationToken))).ConfigureAwait(false)).OfType<IndexRecord>()
+                    .Where(record => run.AccessFilter is not { } access || FilterEvaluator.Matches(access, record)).ToList();
                 var floor = page.Count == 0 ? 0 : page.Min(ranked => ranked.Relevance);
                 run.Page = [.. page, .. records.Select(record => new RankedRecord(record, floor, 0, 0, 0) { Via = "graph" })];
                 run.Note($"{records.Count} chunk{(records.Count == 1 ? string.Empty : "s")} added from the graph's neighbours of {string.Join(", ", neighbourhoods.Select(neighbourhood => neighbourhood.Entity))}.");

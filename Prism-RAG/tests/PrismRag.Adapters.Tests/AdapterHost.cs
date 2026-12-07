@@ -144,6 +144,9 @@ internal sealed class AdapterHost : IAsyncDisposable
 
         public IQueryable<T> FilterReadable<T>(IQueryable<T> source)
             where T : class, IShareable => source;
+
+        public ValueTask<IQueryable<T>> FilterReadableAsync<T>(IQueryable<T> source, string kind, Func<IReadOnlyCollection<string>, System.Linq.Expressions.Expression<Func<T, bool>>> granted, CancellationToken cancellationToken)
+            where T : class, IShareable => ValueTask.FromResult(source);
     }
 
     private sealed class FixedWorkspace : IWorkspaceContext

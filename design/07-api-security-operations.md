@@ -116,7 +116,7 @@ A request is authorised when all of the following hold:
 1. **Authenticated principal** with an active status.
 2. **Workspace membership** for the resolved workspace, with a role.
 3. **Scope** (API keys and tokens): the key's scopes include the operation's scope (`datasets:read`, `datasets:write`, `chat:use`, `agents:run`, `admin`, …) and, if set, its resource scope includes the target.
-4. **Permission** for the action on the resource, from the role matrix (product specification, document 02, section 1.1) and the resource's sharing scope and owner.
+4. **Permission** for the action on the resource, from the role matrix (product specification, document 02, section 1.1) and the resource's sharing scope and owner; then, where those refuse, the explicit **grants** on the resource (FR-ID-024, below).
 
 ```csharp
 public interface IPermissionService
@@ -125,6 +125,8 @@ public interface IPermissionService
     ValueTask<bool> CanAsync(Permission permission, ResourceRef resource, CancellationToken ct);
     ValueTask<Result> EnsureAsync(Permission permission, ResourceRef resource, CancellationToken ct);   // a Forbidden or NotFound error
     IQueryable<T> FilterReadable<T>(IQueryable<T> source) where T : class, IShareable;            // applies sharing rules to list queries
+    ValueTask<IQueryable<T>> FilterReadableAsync<T>(IQueryable<T> source, string kind,            // and the resources of the kind granted
+        Func<IReadOnlyCollection<string>, Expression<Func<T, bool>>> granted, CancellationToken ct) where T : class, IShareable;
 }
 ```
 
@@ -139,9 +141,26 @@ public interface IPermissionService
 
 The role applies to the owner of a resource too: a member demoted to Viewer reads what they made but no longer changes it, as the role matrix has it. A key acts with its owner's role; it also needs the scope its route names (a route that names none admits keys with `admin` only), and a key with a resource scope sees nothing else.
 
+**Explicit grants (FR-ID-024, WP-10.2).** A shareable resource can be granted, with a role, to a member of its workspace or to a platform group (FR-ID-007; its members who belong to the workspace hold the grant): `ResourceGrant` (`resource_grants`) holds the resource's kind and id, the principal, and the role, `viewer` (read and use), `editor` (also change it and what is in it) or `admin` (also delete it, change its sharing scope and manage its grants). The permission service reads grants after ownership and sharing scope: where the role matrix refuses, the highest role the caller holds on the resource by a grant to them or to a group of theirs (`GrantLookup`, over WP-10.1's `group_members`) decides by that table, and a private resource a grant names is found rather than not-found. A grant only adds — it never takes away what the matrix allows — never lets in someone who is not a member, never gives a workspace-level permission, and applies to a key as to its owner, after the key's scope. A document is decided by its dataset's grants (`ResourceRef.GrantSource`). List queries hold the granted resources too (`FilterReadableAsync`), and so does the dataset catalogue retrieval reads, so that a granted dataset can be searched. The routes `GET`, `POST /api/v1/{datasets|agents|pipelines|memories|search-apps}/{id}/grants` and `DELETE …/grants/{grantId}` need `Delete` on the resource, as changing its sharing scope does; granting a principal again changes its role; `GET /api/v1/groups` lists the groups for the picker (editors and above). Grants are rows of the resource's workspace, under its row-level security: a grant is honoured in a request acting in that workspace.
+
 Assistants and conversations are private to their creator (FR-ID-023). A document's uploader keeps access to that document only (FR-ID-022): the routes of a document by its id alone (`GET`, `PATCH`, `DELETE /api/v1/documents/{documentId}`) resolve it in whichever workspace it is, its `ResourceRef` carrying the dataset's owner and sharing scope and the document's uploader, and the permission service lets its uploader read, update and delete it whatever their access to its dataset or workspace (`DocumentUploaderAccessRule`, for a session; a key acts by the role matrix alone). Nothing else is opened to them: the dataset's routes and its list stay its members'.
 
 **Not-found over forbidden.** When the caller cannot read a resource, the API answers 404 so that identifiers do not reveal existence.
+
+### 3.3 Document access lists
+
+A connector that declares `ConnectorCapabilities.Permissions` reports who may read each item at its source (`SourceItem.AllowedPrincipals`, FR-CON-011) in the forms of `SourcePrincipals`: `user:<address>`, `group:<provider id, address or name>`, `domain:<domain>` and `anyone`. Google Drive reads each file's permissions (WP-10.2); the test connector reports what a test gives it; the other connectors report none yet.
+
+| Step | Design |
+|---|---|
+| Mapping | `DocumentAcl.Map` (Knowledge) maps the source's principals to platform principals through `IPrincipalDirectory` (Identity): a user by address among active accounts, without case; a group by its identity provider's id, then by its name, without case. `anyone` or a domain opens the document to every reader of its dataset, as no list does. A principal the platform does not know gives no one access: a list of which nothing maps still restricts the document. The list is kept on the document (`documents.access`, the source's principals and the counts) and its platform principals with the marker `restricted` in `documents.access_principals` |
+| Index | The records of a document with a list carry `acl_principals` (`user:<id>`, `group:<id>`, `restricted`); an open document's carry none. The indexer and a manual chunk write it from the document; a change of the list patches every record of every generation of the document in place (`ISearchIndex.PatchAsync`), without ingesting it again |
+| Sync | The sink takes an item's principals with its content (`SourceDocument.Principals`), so that the ingestion it starts indexes with them. An item whose content fingerprint is unchanged but whose principals changed has only its list changed (`IDocumentSink.SetAccessAsync`), counted as `permissions` in the run's counters. A **permission sync** (run kind `permissions`, `POST …/links/{linkId}:sync-permissions`) lists the source from the start without moving the cursor, fetches nothing, and maps every item's principals again, which catches users and groups provisioned since |
+| Retrieval | `AclFilterStep` (step 150, design 06, section 2) joins the access filter to the base filter: a record without `acl_principals`, or one whose principals hold the caller's user or one of their groups (`IAccessPrincipals`, the plan's `GroupMembership`), or one of a dataset the caller sees whole. A store without `FilterPushdown` has the filter applied to the candidates. The chunk reader of the agentic tools and the MCP server applies the same filter to every read, and a document named that the caller may not read is not found |
+| Who sees whole | The workspace's owners and admins, and a dataset's owner for that dataset, read every document whatever its list (the owner bypass). Another member, a key (as its owner) and a grant holder read by the list; a caller who is no user, such as a public embed's visitor, reads open documents only |
+| Routes | Every route that names a `{documentId}` and declares a permission asks `IDocumentReadCheck` (Knowledge) after the permission on its resource, and answers 404 for a document the caller may not read; the list of a dataset's documents leaves such documents out |
+
+Dataset-level artifacts compiled from several documents (summaries, graph and wiki records) carry no list of their own: a dataset whose documents have lists should not compile them until WP-10.2's open item on compiled artifacts is done.
 
 ### 3.2 Enforcement points
 
@@ -149,7 +168,7 @@ Assistants and conversations are private to their creator (FR-ID-023). A documen
 - **Queries**: list endpoints apply `FilterReadable`.
 - **Application services**: re-check permissions for operations reachable from several entry points (API, MCP, tools, channels).
 - **Background work**: jobs carry the initiating principal and workspace; work runs under that identity or an explicit system scope.
-- **Tests**: an authorization matrix test is generated from endpoint metadata and the role matrix: every route is called as every role, as a non-member and with a foreign workspace's ids, and the outcome is asserted. A second suite (`ViewerEditorMatrixTests`) calls every permission route, of every kind of resource, as a viewer and as an editor, and fails on a kind no seeder makes and on any state-changing route that needs only `Read` but is not a reviewed use of what the workspace shares.
+- **Tests**: an authorization matrix test is generated from endpoint metadata and the role matrix: every route is called as every role, as a non-member and with a foreign workspace's ids, and the outcome is asserted. A second suite (`ViewerEditorMatrixTests`) calls every permission route, of every kind of resource, as a viewer and as an editor, and fails on a kind no seeder makes and on any state-changing route that needs only `Read` but is not a reviewed use of what the workspace shares. A third (`AclIsolationSuite`, WP-10.2) asks every entry point of retrieval, as a member a document's access list leaves out, and fails on a route of the inference class it neither probes nor names.
 - **Audit**: a route marked `Audited(action, targetKind, targetRouteValue)` writes one record per call after its handler; a handler names a target no route value holds, the user a sign-in signed in, and a failure its redirect does not show, through `AuditContext`; a request body with a `SharingScope` set is recorded as `<kind>.sharing_change`. Jobs that finish a deletion record its completion themselves.
 
 ## 4. Secrets

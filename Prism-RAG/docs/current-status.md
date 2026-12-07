@@ -65,7 +65,7 @@ Everything below is specified in full and planned, but you cannot use it yet:
 | External sign-in, the admin console, quotas, the full CLI, Kubernetes assets, object storage and broker plugins | R3 | WP-9.1 to WP-9.12 |
 | Agentic retrieval, knowledge compilation, memory, search apps | R4 | WP-7.1 to WP-7.11 |
 | Connectors, chat channels, MCP server, external retrieval API, the Standard profile's remaining services | R4 | WP-8.1 to WP-8.11 |
-| Fine-grained permissions, migration toolkit (two-step verification and SCIM provisioning are built, in review: WP-10.1) | R5 | WP-10.1 to WP-10.7 |
+| Migration toolkit (two-step verification and SCIM provisioning are built, in review: WP-10.1; explicit grants on resources and document access lists from source permissions are built, in review: WP-10.2) | R5 | WP-10.1 to WP-10.7 |
 
 ## Check progress yourself
 

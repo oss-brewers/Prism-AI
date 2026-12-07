@@ -405,6 +405,12 @@ internal static class SyncRunKinds
     public const string Prune = "prune";
 
     public const string Rebuild = "rebuild";
+
+    /// <summary>
+    /// A permission sync (FR-CON-011): the whole listing of the source, of which only the permissions of the items the link
+    /// brought in are read, mapped again and written onto their documents and index records; nothing is fetched or ingested.
+    /// </summary>
+    public const string Permissions = "permissions";
 }
 
 internal static class SyncRunStatuses

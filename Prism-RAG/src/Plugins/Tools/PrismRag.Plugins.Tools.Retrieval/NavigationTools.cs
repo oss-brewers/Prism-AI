@@ -53,7 +53,7 @@ public sealed class NavigationTools(IChunkReader reader, IEnumerable<INavigation
         ];
     }
 
-    private static async Task<string> RouteAsync(INavigationService service, AgenticToolsetRequest request, string? query, CancellationToken cancellationToken)
+    private async Task<string> RouteAsync(INavigationService service, AgenticToolsetRequest request, string? query, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -62,6 +62,18 @@ public sealed class NavigationTools(IChunkReader reader, IEnumerable<INavigation
 
         var routed = await service.RouteAsync(request.Datasets, query, RouteLimit, cancellationToken).ConfigureAwait(false);
         routed = [.. routed.Where(found => request.Documents is null || request.Documents.Contains(found.Document))];
+
+        // A compiled outline of a document the caller's access lists keep from them is not shown (FR-CON-011).
+        var visible = new List<NavigatedDocument>(routed.Count);
+        foreach (var found in routed)
+        {
+            if (await VisibleAsync(request, found.Document, cancellationToken).ConfigureAwait(false))
+            {
+                visible.Add(found);
+            }
+        }
+
+        routed = visible;
         if (routed.Count == 0)
         {
             return "No document's outline matches.";
@@ -82,9 +94,14 @@ public sealed class NavigationTools(IChunkReader reader, IEnumerable<INavigation
         return text.ToString().TrimEnd();
     }
 
+    // Whether the caller may read the document: the chunk reader finds it only then.
+    private async Task<bool> VisibleAsync(AgenticToolsetRequest request, PrismRag.SharedKernel.Ids.DocumentId document, CancellationToken cancellationToken) =>
+        (await reader.ListAsync(new ChunkScope(request.Datasets) { Documents = [document] }, document, [], 0, cancellationToken).ConfigureAwait(false)).IsSuccess;
+
     private async Task<string> StructureAsync(INavigationService service, AgenticToolsetRequest request, string? handle, string? query, CancellationToken cancellationToken)
     {
-        if (request.Handles.Find(handle) is not { } document || (request.Documents is { } allowed && !allowed.Contains(document)))
+        if (request.Handles.Find(handle) is not { } document || (request.Documents is { } allowed && !allowed.Contains(document))
+            || !await VisibleAsync(request, document, cancellationToken).ConfigureAwait(false))
         {
             return $"There is no document {handle} to read; use a handle such as d1 that a search gave.";
         }

@@ -163,7 +163,7 @@ public sealed class DataSourceTests
         listed.Select(connector => connector.Id).Should().Equal("basic", FakeConnector.Id);
         var fake = listed[1];
         fake.AuthMethods.Should().Equal("none", "api_key", "oauth");
-        fake.Capabilities.Should().Equal("incremental_cursor", "deletion_detection");
+        fake.Capabilities.Should().Equal("incremental_cursor", "deletion_detection", "permissions");
         listed[0].Capabilities.Should().Equal("permissions");
         catalog.Find($" {FakeConnector.Id} ").Should().NotBeNull();
         catalog.Find("missing").Should().BeNull();

@@ -235,7 +235,7 @@ internal sealed class ListAgentsHandler(AgentsDbContext context, IPermissionServ
 {
     public async Task<Result<Page<AgentDto>>> HandleAsync(ListAgentsQuery query, CancellationToken cancellationToken)
     {
-        var visible = permissions.FilterReadable(context.Agents.Live());
+        var visible = await AgentGrants.ReadableAsync(permissions, context.Agents.Live(), cancellationToken).ConfigureAwait(false);
         if (query.Search is { Length: > 0 } search)
         {
             var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
@@ -447,5 +447,19 @@ internal sealed class DeleteVersionHandler(AgentsDbContext context) : ICommandHa
         context.Versions.Remove(version);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return true;
+    }
+}
+
+/// <summary>The agents the caller may read: their own, those shared with the workspace, and those granted to them (FR-ID-024).</summary>
+internal static class AgentGrants
+{
+    public static ValueTask<IQueryable<Agent>> ReadableAsync(IPermissionService permissions, IQueryable<Agent> source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        return permissions.FilterReadableAsync(source, AgentsResources.Agent, ids =>
+        {
+            var granted = ids.Select(id => AgentId.TryParse(id, out var agent) ? agent : default).Where(agent => !agent.IsEmpty).ToList();
+            return agent => granted.Contains(agent.Id);
+        }, cancellationToken);
     }
 }

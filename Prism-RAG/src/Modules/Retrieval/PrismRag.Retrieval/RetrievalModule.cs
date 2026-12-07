@@ -61,6 +61,7 @@ public static class RetrievalModule
         services.TryAddEnumerable(
         [
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ScopeStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, AclFilterStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MultiTurnRewriteStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MetadataFilterStep>(),
@@ -74,6 +75,7 @@ public static class RetrievalModule
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, GraphExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ShapeResultsStep>(),
         ]);
+        services.TryAddScoped<DocumentAccessFilter>();
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);

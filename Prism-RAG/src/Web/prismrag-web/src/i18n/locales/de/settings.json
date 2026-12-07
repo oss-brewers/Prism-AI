@@ -341,5 +341,25 @@
       "copy": "Alle Codes",
       "saved": "Ich habe sie aufbewahrt"
     }
+  },
+  "grants": {
+    "title": "Freigaben",
+    "description": "Geben Sie einem Mitglied des Arbeitsbereichs oder einer Gruppe eine Rolle für diesen Datensatz, über seinen Freigabebereich hinaus. Eine Freigabe erweitert den Zugriff nur.",
+    "none": "Niemand hat eine Freigabe dafür.",
+    "list": "Freigaben des Datensatzes",
+    "user": "Mitglied",
+    "group": "Gruppe",
+    "principalKind": "Freigeben für",
+    "principal": "Wer",
+    "searchGroups": "Gruppen, deren Name beginnt mit",
+    "role": "Rolle",
+    "grant": "Freigeben",
+    "revoke": "Entziehen",
+    "revokeOf": "Freigabe von {{name}} entziehen",
+    "roles": {
+      "viewer": "Leser: liest und nutzt ihn",
+      "editor": "Bearbeiter: ändert ihn auch",
+      "admin": "Administrator: löscht ihn auch und verwaltet seinen Zugriff"
+    }
   }
 }

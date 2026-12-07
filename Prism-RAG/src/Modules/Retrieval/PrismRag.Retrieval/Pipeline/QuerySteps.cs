@@ -421,6 +421,13 @@ internal static class FilterEvaluator
     private static IEnumerable<JsonElement> Values(IndexRecord record, string field)
     {
         JsonElement? value;
+        if (field is IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.WorkspaceId)
+        {
+            // The scope fields are the record's own, not among its fields.
+            var scope = field == IndexFields.DatasetId ? record.Dataset.ToString() : field == IndexFields.WorkspaceId ? record.Workspace.ToString() : record.Document?.ToString();
+            return scope is null ? [] : [JsonSerializer.SerializeToElement(scope)];
+        }
+
         if (field.StartsWith(IndexFields.Metadata + ".", StringComparison.Ordinal))
         {
             var metadata = RecordFields.Json(record.Fields.GetValueOrDefault(IndexFields.Metadata));
@@ -540,7 +547,7 @@ internal sealed class MetadataFilterStep(QueryModelCalls calls, ISearchIndexProv
             }
             else
             {
-                run.PostFilter = filter;
+                run.PostFilter = run.PostFilter is { } access ? Filter.And(access, filter) : filter;
                 run.Note("The store cannot filter by metadata in its query; the filter was applied to the candidates.");
             }
         }

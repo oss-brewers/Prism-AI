@@ -341,5 +341,25 @@
       "copy": "All codes",
       "saved": "I have kept them"
     }
+  },
+  "grants": {
+    "title": "Grants",
+    "description": "Give a member of the workspace or a group a role on this dataset, beyond its sharing scope. A grant only adds access.",
+    "none": "No one holds a grant on it.",
+    "list": "Grants on the dataset",
+    "user": "Member",
+    "group": "Group",
+    "principalKind": "Grant to",
+    "principal": "Who",
+    "searchGroups": "Groups whose name starts with",
+    "role": "Role",
+    "grant": "Grant",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke the grant of {{name}}",
+    "roles": {
+      "viewer": "Viewer: reads and uses it",
+      "editor": "Editor: also changes it",
+      "admin": "Admin: also deletes it and manages its access"
+    }
   }
 }

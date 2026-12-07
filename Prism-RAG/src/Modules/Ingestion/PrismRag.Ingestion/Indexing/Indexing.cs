@@ -440,6 +440,12 @@ internal static class IndexRecordMapper
             fields[IndexFields.SourceUrl] = source.AbsoluteUri;
         }
 
+        // A document whose source restricts who may read it carries its principals; an open one carries none (FR-CON-011).
+        if (document.AclPrincipals is { } principals)
+        {
+            fields[IndexFields.AclPrincipals] = principals.ToArray();
+        }
+
         if (chunk.Positions.Count > 0)
         {
             fields[IndexFields.Positions] = System.Text.Json.JsonSerializer.SerializeToElement(chunk.Positions);

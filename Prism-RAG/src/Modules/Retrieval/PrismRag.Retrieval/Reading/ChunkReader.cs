@@ -45,7 +45,8 @@ internal sealed class ChunkReader(
     IQueryAnalyzer analyzer,
     QueryEmbeddingCache embeddings,
     IModelResolver models,
-    ChunkReadingOptions options) : IChunkReader
+    ChunkReadingOptions options,
+    DocumentAccessFilter access) : IChunkReader
 {
     /// <summary>The feature that the reader's embedding calls are counted against.</summary>
     public const string Feature = "retrieval.read";
@@ -268,11 +269,15 @@ internal sealed class ChunkReader(
 
         var indexScope = new IndexScope(current, ids);
         var collection = CollectionName.Chunks(found[0].EmbeddingDimensions);
-        Filter? filter = null;
+
+        // The records the caller's document access lists keep from them are left out of every read (FR-CON-011); a named
+        // document the caller may not read is not found.
+        var filter = await access.ForAsync(found, cancellationToken).ConfigureAwait(false);
         if (scope.Documents is { Count: > 0 } documents)
         {
             var named = documents.Distinct().ToList();
-            filter = Filter.In(IndexFields.DocumentId, [.. named.Select(document => (FilterValue)document.ToString())]);
+            var those = Filter.In(IndexFields.DocumentId, [.. named.Select(document => (FilterValue)document.ToString())]);
+            filter = filter is null ? those : Filter.And(filter, those);
             var present = await search.GetIndex(collection).FacetAsync(new FacetRequest(indexScope, IndexFields.DocumentId) { Filter = filter, MaximumBuckets = named.Count + 1 }, cancellationToken).ConfigureAwait(false);
             var seen = present.Select(bucket => Key(bucket.Value)).ToHashSet(StringComparer.Ordinal);
             if (named.Any(document => !seen.Contains(document.ToString())))

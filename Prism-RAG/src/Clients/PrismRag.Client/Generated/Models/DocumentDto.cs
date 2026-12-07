@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class DocumentDto : IParsable
     {
+        /// <summary>The access property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.DocumentAccessDto? Access { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.DocumentAccessDto Access { get; set; }
+#endif
         /// <summary>The generation of its index records that retrieval reads; 0 before the first ingestion.</summary>
         public int? ActiveGeneration { get; set; }
         /// <summary>When it was uploaded.</summary>
@@ -113,6 +121,7 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "access", n => { Access = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DocumentAccessDto>(global::PrismRag.Client.Generated.Models.DocumentAccessDto.CreateFromDiscriminatorValue); } },
                 { "activeGeneration", n => { ActiveGeneration = n.GetIntValue(); } },
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "datasetId", n => { DatasetId = n.GetStringValue(); } },
@@ -136,6 +145,7 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DocumentAccessDto>("access", Access);
             writer.WriteIntValue("activeGeneration", ActiveGeneration);
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteStringValue("datasetId", DatasetId);

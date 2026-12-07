@@ -49,9 +49,26 @@ internal sealed class ChunkIndexer(IDocumentLifecycle documents, ChunkEmbedder e
             Document = context.Document,
             Generation = context.ActiveGeneration,
             Vector = vectors[index],
+            Fields = WithAccess(record.Fields, context.AclPrincipals),
         }).ToList();
         await search.GetIndex(CollectionName.Chunks(context.EmbeddingDimensions)).UpsertAsync(written, cancellationToken).ConfigureAwait(false);
         return true;
+    }
+
+    // A chunk written by hand carries its document's principals, as the indexer's do (FR-CON-011).
+    private static Dictionary<string, object?> WithAccess(IReadOnlyDictionary<string, object?> fields, IReadOnlyList<string>? principals)
+    {
+        var copy = new Dictionary<string, object?>(fields, StringComparer.Ordinal);
+        if (principals is null)
+        {
+            copy.Remove(IndexFields.AclPrincipals);
+        }
+        else
+        {
+            copy[IndexFields.AclPrincipals] = principals.ToArray();
+        }
+
+        return copy;
     }
 
     public async Task<ParsedDocument?> ReadParsedAsync(string stageResult, CancellationToken cancellationToken)

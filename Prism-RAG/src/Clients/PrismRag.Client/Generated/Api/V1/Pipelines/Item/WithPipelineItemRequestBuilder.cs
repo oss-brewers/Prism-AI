@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Pipelines.Item.Draft;
 using PrismRag.Client.Generated.Api.V1.Pipelines.Item.Export;
+using PrismRag.Client.Generated.Api.V1.Pipelines.Item.Grants;
 using PrismRag.Client.Generated.Api.V1.Pipelines.Item.Versions;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -29,6 +30,11 @@ namespace PrismRag.Client.Generated.Api.V1.Pipelines.Item
         public global::PrismRag.Client.Generated.Api.V1.Pipelines.Item.Export.ExportRequestBuilder Export
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Pipelines.Item.Export.ExportRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The grants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Pipelines.Item.Grants.GrantsRequestBuilder Grants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Pipelines.Item.Grants.GrantsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The versions property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Pipelines.Item.Versions.VersionsRequestBuilder Versions

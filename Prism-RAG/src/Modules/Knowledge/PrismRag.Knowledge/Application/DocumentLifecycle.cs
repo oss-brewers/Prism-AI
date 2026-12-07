@@ -104,7 +104,7 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
     {
         ArgumentNullException.ThrowIfNull(datasets);
         var ids = datasets.Distinct().ToList();
-        return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id))).Select(dataset => dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false)).Select(dataset => dataset.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<DocumentIndexContext?> IndexContextAsync(DocumentId document, CancellationToken cancellationToken)
@@ -117,9 +117,10 @@ internal sealed class DocumentLifecycle(KnowledgeDbContext context, IPermissionS
                              dataset.ParsingMode,
                              found.Metadata,
                              found.SourceUrl,
+                             found.AccessPrincipals,
                          })
             .AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata, SourceUrl = row.SourceUrl is { } source ? new Uri(source) : null };
+        return row is null ? null : row.Context with { Indexer = row.ParsingMode.Indexer, Metadata = row.Metadata, SourceUrl = row.SourceUrl is { } source ? new Uri(source) : null, AclPrincipals = row.AccessPrincipals };
     }
 
     public async Task<IReadOnlyList<ChunkOverrideDto>> OverridesAsync(DocumentId document, CancellationToken cancellationToken) =>

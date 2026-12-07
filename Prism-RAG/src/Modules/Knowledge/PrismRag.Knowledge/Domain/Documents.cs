@@ -180,6 +180,36 @@ internal sealed class Document : AggregateRoot<DocumentId>, IWorkspaceOwned
     public const int MaximumSourceUrlLength = 2048;
 
     /// <summary>
+    /// Who may read the document, from its source's permission metadata (FR-CON-011); null when every reader of the dataset
+    /// may, as for every document that no source restricted.
+    /// </summary>
+    public DocumentAcl? Access { get; private set; }
+
+    /// <summary>
+    /// The platform principals of <see cref="Access"/> with the restricted marker, as its index records carry them, for the
+    /// queries that leave out what the caller may not read; null for an open document.
+    /// </summary>
+    public string[]? AccessPrincipals { get; private set; }
+
+    /// <summary>
+    /// Gives the document the access list of its source, or opens it; true when who may read it changed, so that its index
+    /// records are to carry the new principals.
+    /// </summary>
+    public bool SetAccess(DocumentAcl? access, DateTimeOffset now)
+    {
+        if (DocumentAcl.SameAccess(Access, access))
+        {
+            return false;
+        }
+
+        var before = AccessPrincipals;
+        Access = access;
+        AccessPrincipals = access is null ? null : [.. access.IndexField];
+        UpdatedAt = Times.Stored(now);
+        return before is null ? AccessPrincipals is not null : AccessPrincipals is null || !before.SequenceEqual(AccessPrincipals, StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// Gives the document the content of another blob, as a source item that changed brings it (design document 05,
     /// section 14.1): its name, type and size follow; the caller releases the old blob and refers to the new one.
     /// </summary>

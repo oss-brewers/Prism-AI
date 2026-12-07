@@ -182,7 +182,7 @@ public sealed class GraphDriveMappingTests
     }
 }
 
-/// <summary>Google Drive (WP-8.4): files mapped, native documents exported, the changes feed with its deletions, a service account and an OAuth client's secret.</summary>
+/// <summary>Google Drive (WP-8.4): files mapped, native documents exported, the changes feed with its deletions, a service account and an OAuth client's secret; who may read a file (WP-10.2).</summary>
 [Trait("Category", "Unit")]
 public sealed class GoogleDriveMappingTests
 {
@@ -202,6 +202,26 @@ public sealed class GoogleDriveMappingTests
         (plan.Name, plan.MediaType, plan.Metadata["author"], plan.Url!.AbsoluteUri).Should().Be(("plan.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Dana", "https://drive.example/file/plan"));
         exported.Should().StartWith("exported as application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     }
+
+    [Fact]
+    public async Task A_file__reports_who_may_read_it__as_source_principals()
+    {
+        var fixture = new GoogleDriveFixture();
+        fixture.Api.Put("notes", "content of notes");
+
+        var item = (await Sync.AllAsync(fixture.Connector, fixture.Config)).Single();
+
+        fixture.Connector.Descriptor.Capabilities.Should().HaveFlag(ConnectorCapabilities.Permissions);
+        item.AllowedPrincipals.Should().Equal("group:team@example.com", "user:dana@example.com");
+    }
+
+    [Theory]
+    [InlineData("""{"permissions":[{"type":"anyone","role":"reader"}]}""", new[] { "anyone" })]
+    [InlineData("""{"permissions":[{"type":"domain","domain":"Example.ORG","role":"reader"},{"type":"user","emailAddress":"ada@example.org"}]}""", new[] { "domain:example.org", "user:ada@example.org" })]
+    [InlineData("""{"permissions":[{"type":"user"},{"type":"group","emailAddress":" "},{"type":"unknown","emailAddress":"x@example.org"}]}""", new string[0])]
+    [InlineData("""{"id":"shared-drive-file"}""", new string[0])]
+    public void Permissions__map_to_source_principals__and_an_unlisted_or_incomplete_one_to_none(string file, string[] expected) =>
+        GoogleDriveConnector.PrincipalsOf(JsonDocument.Parse(file).RootElement).Should().Equal(expected);
 
     [Fact]
     public async Task The_changes_feed__brings_what_changed_and_what_was_removed__and_a_folder_keeps_its_own_files()

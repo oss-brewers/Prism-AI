@@ -341,5 +341,25 @@
       "copy": "Todos los códigos",
       "saved": "Los he guardado"
     }
+  },
+  "grants": {
+    "title": "Permisos",
+    "description": "Dé a un miembro del espacio de trabajo o a un grupo un rol sobre este conjunto de datos, más allá de su ámbito de uso compartido. Un permiso solo añade acceso.",
+    "none": "Nadie tiene un permiso sobre él.",
+    "list": "Permisos del conjunto de datos",
+    "user": "Miembro",
+    "group": "Grupo",
+    "principalKind": "Conceder a",
+    "principal": "Quién",
+    "searchGroups": "Grupos cuyo nombre empieza por",
+    "role": "Rol",
+    "grant": "Conceder",
+    "revoke": "Revocar",
+    "revokeOf": "Revocar el permiso de {{name}}",
+    "roles": {
+      "viewer": "Lector: lo lee y lo usa",
+      "editor": "Editor: también lo cambia",
+      "admin": "Administrador: también lo elimina y gestiona su acceso"
+    }
   }
 }

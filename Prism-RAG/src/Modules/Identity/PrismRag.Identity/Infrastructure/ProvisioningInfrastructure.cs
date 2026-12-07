@@ -78,3 +78,25 @@ internal sealed class GroupWorkspaceRoleConfiguration : IEntityTypeConfiguration
         builder.HasOne<Workspace>().WithMany().HasForeignKey(role => role.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>
+/// <c>resource_grants</c> (FR-ID-024): one grant per principal and resource, found by resource and by principal; under the
+/// workspace's row-level security, as a workspace's own rows.
+/// </summary>
+[EntityConfigurationFor(typeof(IdentityDbContext))]
+internal sealed class ResourceGrantConfiguration : IEntityTypeConfiguration<ResourceGrant>
+{
+    public void Configure(EntityTypeBuilder<ResourceGrant> builder)
+    {
+        builder.ToTable("resource_grants");
+        builder.HasKey(grant => grant.Id);
+        builder.Property(grant => grant.Id).ValueGeneratedNever();
+        builder.Property(grant => grant.ResourceKind).HasMaxLength(30);
+        builder.Property(grant => grant.ResourceId).HasMaxLength(ResourceGrant.MaximumResourceIdLength);
+        builder.Property(grant => grant.PrincipalKind).HasMaxLength(10);
+        builder.Property(grant => grant.Role).HasConversion(role => role.ToWireName(), name => RoleColumn.Parse(name)).HasMaxLength(10);
+        builder.HasIndex(grant => new { grant.WorkspaceId, grant.ResourceKind, grant.ResourceId, grant.PrincipalKind, grant.PrincipalId }).IsUnique();
+        builder.HasIndex(grant => new { grant.PrincipalKind, grant.PrincipalId });
+        builder.HasOne<Workspace>().WithMany().HasForeignKey(grant => grant.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -331,7 +331,7 @@ internal sealed class ListDatasetsHandler(KnowledgeDbContext context, IPermissio
             return new ValidationError([new("sort", $"A list of datasets is sorted by {string.Join(", ", SortFields)}, not '{unknown.Field}'.")]);
         }
 
-        var visible = permissions.FilterReadable(context.Datasets.Live());
+        var visible = await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live(), cancellationToken).ConfigureAwait(false);
         if (query.Search is { Length: > 0 } search)
         {
             var key = Dataset.Normalise(search);

@@ -427,6 +427,75 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Identity
                     b.ToTable("scim_users", (string)null);
                 });
 
+            modelBuilder.Entity("PrismRag.Identity.Domain.ResourceGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("GrantedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("granted_by");
+
+                    b.Property<Guid>("PrincipalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("principal_id");
+
+                    b.Property<string>("PrincipalKind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("principal_kind");
+
+                    b.Property<string>("ResourceId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("ResourceKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("resource_kind");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("role");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_grants");
+
+                    b.HasIndex("PrincipalKind", "PrincipalId")
+                        .HasDatabaseName("ix_resource_grants_principal_kind_principal_id");
+
+                    b.HasIndex("WorkspaceId", "ResourceKind", "ResourceId", "PrincipalKind", "PrincipalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_resource_grants_workspace_id_resource_kind_resource_id_prin");
+
+                    b.ToTable("resource_grants", (string)null);
+                });
+
             modelBuilder.Entity("PrismRag.Identity.Domain.ScimToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1037,6 +1106,16 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Identity
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_scim_users_users_user_id");
+                });
+
+            modelBuilder.Entity("PrismRag.Identity.Domain.ResourceGrant", b =>
+                {
+                    b.HasOne("PrismRag.Identity.Domain.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resource_grants_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("PrismRag.Identity.Domain.User", b =>

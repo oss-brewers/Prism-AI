@@ -75,6 +75,27 @@ public abstract class ConnectorConformanceTests<TFixture>(TFixture fixture) : Co
     }
 
     [Fact]
+    public async Task Permissions__an_item_reports__are_in_the_source_forms_and_only_from_a_connector_that_declares_them()
+    {
+        var ids = await AddAsync("acl", 2);
+
+        var (items, _) = await SyncAsync(null);
+
+        var external = ids.Select(Fixture.ExternalIdOf).ToHashSet(StringComparer.Ordinal);
+        var principals = items.Where(item => external.Contains(item.Reference.ExternalId)).SelectMany(item => item.AllowedPrincipals).ToList();
+        if (!Connector.Descriptor.Capabilities.HasFlag(ConnectorCapabilities.Permissions))
+        {
+            principals.Should().BeEmpty("a connector reports who may read an item only when it declares that it does (FR-CON-011)");
+            return;
+        }
+
+        principals.Should().OnlyContain(principal => principal == SourcePrincipals.Anyone
+            || (principal.StartsWith(SourcePrincipals.UserPrefix, StringComparison.Ordinal) && principal.Length > SourcePrincipals.UserPrefix.Length && principal == principal.Trim())
+            || (principal.StartsWith(SourcePrincipals.GroupPrefix, StringComparison.Ordinal) && principal.Length > SourcePrincipals.GroupPrefix.Length)
+            || (principal.StartsWith(SourcePrincipals.DomainPrefix, StringComparison.Ordinal) && principal.Length > SourcePrincipals.DomainPrefix.Length));
+    }
+
+    [Fact]
     public async Task A_full_load__yields_every_item__and_each_one_s_content()
     {
         var ids = await AddAsync("full", 5);
@@ -227,6 +248,7 @@ public sealed class FakeSourceProtocol
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, (string Content, int Version, long Sequence, bool Deleted)> _items = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string[]> _permissions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, string> _codes = new(StringComparer.Ordinal);
     private long _sequence;
     private int _fetches;
@@ -280,6 +302,29 @@ public sealed class FakeSourceProtocol
         {
             var item = _items[id];
             _items[id] = (content, item.Version + 1, ++_sequence, false);
+        }
+    }
+
+    /// <summary>
+    /// Changes who may read an item at the source (FR-CON-011), in the forms of <see cref="SourcePrincipals"/>: the change is
+    /// logged for the cursor, and the item's version, which follows its content, stays.
+    /// </summary>
+    public void Permit(string id, params string[] principals)
+    {
+        lock (_gate)
+        {
+            var item = _items[id];
+            _items[id] = item with { Sequence = ++_sequence };
+            _permissions[id] = [.. principals];
+        }
+    }
+
+    /// <summary>Who may read an item at the source; none until <see cref="Permit"/> says.</summary>
+    public IReadOnlyList<string> PermissionsOf(string id)
+    {
+        lock (_gate)
+        {
+            return _permissions.TryGetValue(id, out var principals) ? principals : [];
         }
     }
 
@@ -411,7 +456,7 @@ public sealed class FakeConnector(FakeSourceProtocol source, ISecretStore? secre
         Id = Id,
         DisplayName = "Fake source",
         AuthMethods = [ConnectorAuthMethod.None, ConnectorAuthMethod.ApiKey, ConnectorAuthMethod.OAuth],
-        Capabilities = ConnectorCapabilities.IncrementalCursor | ConnectorCapabilities.DeletionDetection,
+        Capabilities = ConnectorCapabilities.IncrementalCursor | ConnectorCapabilities.DeletionDetection | ConnectorCapabilities.Permissions,
         ConfigSchema = JsonSchemaDocument.Parse("""{"type":"object","properties":{"clientId":{"type":"string"},"folder":{"type":"string","maxLength":200},"prefix":{"type":"string"},"incremental":{"type":"boolean"},"scope":{"type":"object"}}}"""),
     };
 
@@ -445,6 +490,7 @@ public sealed class FakeConnector(FakeSourceProtocol source, ISecretStore? secre
                     Path = "/items",
                     IsDeleted = change.Deleted,
                     Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["author"] = "fake" },
+                    AllowedPrincipals = source.PermissionsOf(change.Id),
                 })],
                 batch[^1].Sequence.ToString(CultureInfo.InvariantCulture));
         }

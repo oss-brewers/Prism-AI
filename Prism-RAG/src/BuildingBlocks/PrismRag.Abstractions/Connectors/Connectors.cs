@@ -112,11 +112,56 @@ public sealed record SourceItem(SourceItemRef Reference, string Name)
     /// <summary>True when the item was deleted at the source.</summary>
     public bool IsDeleted { get; init; }
 
-    /// <summary>The users and groups that may read the item at the source, when the connector reports permissions.</summary>
+    /// <summary>
+    /// The users and groups that may read the item at the source, when the connector reports permissions
+    /// (<see cref="ConnectorCapabilities.Permissions"/>), in the forms of <see cref="SourcePrincipals"/>. None means the
+    /// connector reports none for the item, which every reader of the dataset may then read.
+    /// </summary>
     public IReadOnlyList<string> AllowedPrincipals { get; init; } = [];
 
     /// <summary>Further values from the source, which become document metadata.</summary>
     public IReadOnlyDictionary<string, string> Metadata { get; init; } = FrozenDictionary<string, string>.Empty;
+}
+
+/// <summary>
+/// The forms of the principals a connector reports for an item (FR-CON-011; design document 07, section 3.3). The platform
+/// maps a user by address and a group by its identity provider's id or its name to its own users and groups; a principal
+/// it cannot map gives no one access, and <see cref="Anyone"/> or a domain opens the item to every reader of the dataset.
+/// </summary>
+public static class SourcePrincipals
+{
+    /// <summary>Everyone, such as a file shared with anyone who has the link.</summary>
+    public const string Anyone = "anyone";
+
+    /// <summary>The prefix of a user's principal.</summary>
+    public const string UserPrefix = "user:";
+
+    /// <summary>The prefix of a group's principal.</summary>
+    public const string GroupPrefix = "group:";
+
+    /// <summary>The prefix of a whole domain's principal.</summary>
+    public const string DomainPrefix = "domain:";
+
+    /// <summary>A user, by email address.</summary>
+    public static string User(string email)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        return UserPrefix + email.Trim().ToLowerInvariant();
+    }
+
+    /// <summary>A group, by its identity provider's id, its address or its name.</summary>
+    public static string Group(string group)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(group);
+        return GroupPrefix + group.Trim();
+    }
+
+    /// <summary>Everyone of a domain, such as <c>example.org</c>.</summary>
+    public static string Domain(string domain)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(domain);
+        return DomainPrefix + domain.Trim().ToLowerInvariant();
+    }
 }
 
 /// <summary>A request for one sync window.</summary>

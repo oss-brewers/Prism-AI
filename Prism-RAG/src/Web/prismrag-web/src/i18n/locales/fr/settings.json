@@ -341,5 +341,25 @@
       "copy": "Tous les codes",
       "saved": "Je les ai conservés"
     }
+  },
+  "grants": {
+    "title": "Autorisations",
+    "description": "Donnez à un membre de l’espace de travail ou à un groupe un rôle sur ce jeu de données, au-delà de sa portée de partage. Une autorisation ne fait qu’ajouter un accès.",
+    "none": "Personne n’a d’autorisation sur ce jeu de données.",
+    "list": "Autorisations du jeu de données",
+    "user": "Membre",
+    "group": "Groupe",
+    "principalKind": "Autoriser",
+    "principal": "Qui",
+    "searchGroups": "Groupes dont le nom commence par",
+    "role": "Rôle",
+    "grant": "Autoriser",
+    "revoke": "Retirer",
+    "revokeOf": "Retirer l’autorisation de {{name}}",
+    "roles": {
+      "viewer": "Lecteur : le lit et l’utilise",
+      "editor": "Éditeur : le modifie aussi",
+      "admin": "Administrateur : le supprime aussi et gère son accès"
+    }
   }
 }

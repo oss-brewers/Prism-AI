@@ -462,6 +462,14 @@ namespace PrismRag.Infrastructure.Migrations.Postgres.Migrations.Knowledge
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Access")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("access");
+
+                    b.PrimitiveCollection<string[]>("AccessPrincipals")
+                        .HasColumnType("text[]")
+                        .HasColumnName("access_principals");
+
                     b.Property<int>("ActiveGeneration")
                         .HasColumnType("integer")
                         .HasColumnName("active_generation");

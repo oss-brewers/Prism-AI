@@ -52,6 +52,14 @@ internal sealed class FakeTransitions : ITransitionSetProvider
     }
 }
 
+/// <summary>The caller's access for document access lists, which a test sets.</summary>
+internal sealed class FakeAccess : IAccessPrincipals
+{
+    public CallerAccess Caller { get; set; } = new(UserId.New(), WorkspaceRole.Owner, []);
+
+    public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Caller);
+}
+
 internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext
 {
     public WorkspaceId? Current => workspace;
@@ -159,6 +167,9 @@ internal sealed record Seed(string Id, string Text, DocumentId? Document = null,
     /// <summary>The record's metadata, as the indexer writes it.</summary>
     public IReadOnlyDictionary<string, object?>? Metadata { get; init; }
 
+    /// <summary>The principals of the record's document access list, as the indexer writes them (FR-CON-011); none for an open document.</summary>
+    public IReadOnlyList<string>? Acl { get; init; }
+
     /// <summary>The record id of the parent of a child chunk.</summary>
     public string? Parent { get; init; }
 
@@ -189,6 +200,7 @@ internal sealed class RetrievalHarness : IDisposable
         services.AddSingleton<ITransitionSetProvider>(Transitions);
         services.AddSingleton<IModelResolver>(Models);
         services.AddSingleton<IWorkspaceContext>(new FakeWorkspace(Workspace));
+        services.AddSingleton<IAccessPrincipals>(Access);
         services.AddSingleton(Analysis.Analyzers);
         services.AddSingleton<ISettings>(new FakeSettings());
         services.AddRetrievalModule(new ConfigurationBuilder().AddInMemoryCollection(settings ?? []).Build());
@@ -212,6 +224,9 @@ internal sealed class RetrievalHarness : IDisposable
     public FakeTransitions Transitions { get; } = new();
 
     public QueryModels Models { get; } = new(Dimensions);
+
+    /// <summary>Who the caller is for document access lists; a workspace owner, who sees every document, unless a test says.</summary>
+    public FakeAccess Access { get; } = new();
 
     public IServiceProvider Services => _provider;
 
@@ -252,6 +267,11 @@ internal sealed class RetrievalHarness : IDisposable
         if (seed.Share is { } share)
         {
             fields[IndexFields.Share] = share;
+        }
+
+        if (DocumentAccess.Field(seed.Acl) is { } principals)
+        {
+            fields[IndexFields.AclPrincipals] = principals;
         }
 
         return new IndexRecord

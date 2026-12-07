@@ -4,6 +4,7 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.SearchApps.Item.EmbedTokens;
+using PrismRag.Client.Generated.Api.V1.SearchApps.Item.Grants;
 using PrismRag.Client.Generated.Api.V1.SearchApps.Item.Publishing;
 using PrismRag.Client.Generated.Api.V1.SearchApps.Item.Search;
 using PrismRag.Client.Generated.Models;
@@ -24,6 +25,11 @@ namespace PrismRag.Client.Generated.Api.V1.SearchApps.Item
         public global::PrismRag.Client.Generated.Api.V1.SearchApps.Item.EmbedTokens.EmbedTokensRequestBuilder EmbedTokens
         {
             get => new global::PrismRag.Client.Generated.Api.V1.SearchApps.Item.EmbedTokens.EmbedTokensRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The grants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.SearchApps.Item.Grants.GrantsRequestBuilder Grants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.SearchApps.Item.Grants.GrantsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The publishing property</summary>
         public global::PrismRag.Client.Generated.Api.V1.SearchApps.Item.Publishing.PublishingRequestBuilder Publishing

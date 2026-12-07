@@ -154,6 +154,17 @@ internal static class PipelineCanvas
 /// </summary>
 internal sealed class Pipelines(IngestionDbContext context, IWorkspaceContext workspace, IPermissionService permissions, NodeCatalog catalog, IModelResolver models, TimeProvider timeProvider)
 {
+    /// <summary>The pipelines the caller may read: their own, those shared with the workspace, and those granted to them (FR-ID-024).</summary>
+    public static ValueTask<IQueryable<IngestionPipeline>> ReadableAsync(IPermissionService permissions, IQueryable<IngestionPipeline> source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        return permissions.FilterReadableAsync(source, PipelineResources.Kind, ids =>
+        {
+            var granted = ids.Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+            return pipeline => granted.Contains(pipeline.Id);
+        }, cancellationToken);
+    }
+
     private static readonly Error _notFound = Error.NotFound(PipelineErrors.NotFound, "There is no pipeline with this id in the workspace, or you cannot see it.");
 
     private readonly IdFactory _ids = new(timeProvider);
@@ -166,7 +177,7 @@ internal sealed class Pipelines(IngestionDbContext context, IWorkspaceContext wo
             return [.. PrismRag.Ingestion.Pipeline.BuiltInPipelineResolver.Templates.Select(template => new PipelineDto(BuiltInPipelineCatalog.Prefix + template, PipelineKinds.BuiltIn, template, null, SharingScope.Workspace.ToWireName(), null, null, null, null))];
         }
 
-        var rows = await permissions.FilterReadable(context.Pipelines.AsNoTracking().Live()).OrderBy(pipeline => pipeline.Name).ThenBy(pipeline => pipeline.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await (await ReadableAsync(permissions, context.Pipelines.AsNoTracking().Live(), cancellationToken).ConfigureAwait(false)).OrderBy(pipeline => pipeline.Name).ThenBy(pipeline => pipeline.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. rows.Select(Dto)];
     }
 
@@ -427,6 +438,6 @@ internal sealed class PipelineVersionDirectory(IngestionDbContext context, IPerm
     public async Task<bool> SelectableAsync(Guid versionId, CancellationToken cancellationToken)
     {
         var pipeline = await context.PipelineVersions.AsNoTracking().Where(version => version.Id == versionId).Select(version => (Guid?)version.PipelineId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return pipeline is { } id && await permissions.FilterReadable(context.Pipelines.AsNoTracking().Live()).AnyAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
+        return pipeline is { } id && await (await Pipelines.ReadableAsync(permissions, context.Pipelines.AsNoTracking().Live(), cancellationToken).ConfigureAwait(false)).AnyAsync(candidate => candidate.Id == id, cancellationToken).ConfigureAwait(false);
     }
 }

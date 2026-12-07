@@ -87,6 +87,12 @@ internal sealed class RetrievalRun(RetrievalRequest request)
     /// <summary>The translations of the query, which the keyword leg searches beside it (step 300).</summary>
     public IReadOnlyList<QueryVariant> Variants { get; set; } = [];
 
+    /// <summary>
+    /// The access filter of document access lists for the caller (step 150), or null when they see every document read: a
+    /// step that reads records by id, such as the graph expansion, keeps only those it lets through.
+    /// </summary>
+    public PrismRag.Abstractions.Search.Filter? AccessFilter { get; set; }
+
     /// <summary>The metadata filter, when the store cannot apply it in its query, which recall applies to the candidates (step 400).</summary>
     public PrismRag.Abstractions.Search.Filter? PostFilter { get; set; }
 

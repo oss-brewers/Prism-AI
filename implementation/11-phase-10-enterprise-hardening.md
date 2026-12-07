@@ -41,12 +41,12 @@
 
 ### WP-10.2 — Fine-grained and document-level permissions
 
-**Requirements:** FR-CON-011; open question Q7 · **Size:** XL
+**Requirements:** FR-CON-011, FR-ID-024; open question Q7 (resolved: enforced in R5) · **Size:** XL
 
 | Code | Tests |
 |---|---|
-| `ResourceGrant` (explicit grants of a role on a resource to a user or group), `GroupMembership`, `PermissionService` extension (grants evaluated after ownership and scope) | `ResourceGrantTests` (grant, revoke, precedence over sharing scope) |
-| `DocumentAcl` (principals from connector permission metadata mapped to users and groups), `AclFilterStep` (retrieval step injecting an access filter: document is public-in-dataset or caller ∈ principals), index field `acl_principals` maintained by the indexer and by permission-sync runs | `DocumentAclMappingTests` (source principals → platform principals) · `AclFilterStepTests` (caller sees only permitted documents; owner bypass rules) · `AclIsolationSuite` (generated: every retrieval entry point honours document ACLs, including agentic tools, MCP and search apps) · `PermissionSyncTests` (permission change at the source removes access after the next sync without re-ingestion) |
+| `ResourceGrant` (`resource_grants`: explicit grants of a role — viewer, editor, admin — on a dataset, agent, pipeline, memory or search app to a member or a platform group), `GroupMembership` (the caller's principals from WP-10.1's `group_members`, `IAccessPrincipals`), `PermissionService` extension (grants evaluated after ownership and scope, `GrantLookup`; `FilterReadableAsync` for lists and the dataset catalogue); the routes `…/{id}/grants` and `GET /api/v1/groups` | `ResourceGrantTests` (Security: grant, revoke, precedence over sharing scope, a group's members) · `ResourceGrantDecisionTests` (Unit: the grant matrix and the decision) |
+| `DocumentAcl` (principals from connector permission metadata mapped to users and groups through `IPrincipalDirectory`; `documents.access`), `AclFilterStep` (step 150: document is public-in-dataset or caller ∈ principals; workspace owners and admins and the dataset's owner bypass), the same filter in the chunk reader, `IDocumentReadCheck` on the routes of one document, index field `acl_principals` maintained by the indexer, by manual chunks and by permission-sync runs (`…/links/{linkId}:sync-permissions`); Google Drive and the test connector report permissions | `DocumentAclMappingTests` (source principals → platform principals) · `AclFilterStepTests` (caller sees only permitted documents; owner bypass rules) · `AclIsolationSuite` (generated: every retrieval entry point honours document ACLs, including agentic tools, MCP and search apps) · `PermissionSyncTests` (permission change at the source removes access after the next sync without re-ingestion) · `TCK-SEARCH` and `TCK-CONNECTOR` cases · `GoogleDriveMappingTests` |
 
 **Coverage:** core thresholds; ACL evaluation 100 % branch · **Verify:** `test-component`, `test-security`
 

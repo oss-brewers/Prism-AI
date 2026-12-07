@@ -135,7 +135,10 @@
     "deleteTitle": "Delete documents?",
     "deleteMessage": "The {{count}} selected documents and their chunks are deleted. This cannot be undone.",
     "cancelTitle": "Cancel parsing?",
-    "cancelMessage": "The parsing of the {{count}} selected documents stops; what they had before is kept."
+    "cancelMessage": "The parsing of the {{count}} selected documents stops; what they had before is kept.",
+    "access": "Access",
+    "open": "Every reader of the dataset",
+    "restricted": "Restricted at its source: {{principals}} users and groups, {{unmapped}} unknown"
   },
   "settings": {
     "title": "Settings of {{name}}",

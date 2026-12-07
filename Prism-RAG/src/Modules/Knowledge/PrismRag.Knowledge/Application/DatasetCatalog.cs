@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
+using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
 using PrismRag.SharedKernel.Ids;
 
@@ -21,12 +22,13 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
             return [];
         }
 
-        var found = await permissions.FilterReadable(context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)))
+        var found = await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
-            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode })
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.ParsingMode, dataset.OwnerUserId })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. found.Select(dataset => dataset.Searchable with
         {
+            Owner = dataset.OwnerUserId,
             MetadataFields = MetadataFieldsOf(dataset.ParsingMode.Enrichment),
             Template = dataset.ParsingMode.Template,
             TagSource = dataset.ParsingMode.Enrichment?.AutoTags?.TagSource,
@@ -42,11 +44,11 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
             return [];
         }
 
-        return await permissions.FilterReadable(context.Datasets.Live().Where(dataset => keys.Contains(dataset.NameKey)))
+        return await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => keys.Contains(dataset.NameKey)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
             .OrderBy(dataset => dataset.SharingScope)
             .ThenBy(dataset => dataset.CreatedAt)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority))
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.WorkspaceId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerUserId })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -75,5 +77,24 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IPermissionServ
         return await context.Documents.AsNoTracking()
             .Where(document => ids.Contains(document.Id))
             .ToDictionaryAsync(document => document.Id, document => document.Name, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// The datasets the caller may read (design document 07, section 3.1): their own, those shared with the workspace, and those
+/// on which they or a group of theirs hold a grant (FR-ID-024).
+/// </summary>
+internal static class ReadableDatasets
+{
+    public static ValueTask<IQueryable<Dataset>> FilterAsync(IPermissionService permissions, IQueryable<Dataset> source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        return permissions.FilterReadableAsync(source, DatasetRefResolver.Kind, Granted, cancellationToken);
+    }
+
+    private static System.Linq.Expressions.Expression<Func<Dataset, bool>> Granted(IReadOnlyCollection<string> ids)
+    {
+        var granted = ids.Select(id => DatasetId.TryParse(id, out var dataset) ? dataset : default).Where(dataset => !dataset.IsEmpty).ToList();
+        return dataset => granted.Contains(dataset.Id);
     }
 }

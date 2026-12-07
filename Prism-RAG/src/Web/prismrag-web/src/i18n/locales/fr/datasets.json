@@ -135,7 +135,10 @@
     "deleteTitle": "Supprimer les documents ?",
     "deleteMessage": "Les {{count}} documents sélectionnés et leurs fragments sont supprimés. Cette action est irréversible.",
     "cancelTitle": "Annuler l'analyse ?",
-    "cancelMessage": "L'analyse des {{count}} documents sélectionnés s'arrête ; leur contenu précédent est conservé."
+    "cancelMessage": "L'analyse des {{count}} documents sélectionnés s'arrête ; leur contenu précédent est conservé.",
+    "access": "Accès",
+    "open": "Tous les lecteurs du jeu de données",
+    "restricted": "Restreint à la source : {{principals}} utilisateurs et groupes, {{unmapped}} inconnus"
   },
   "settings": {
     "title": "Paramètres de {{name}}",

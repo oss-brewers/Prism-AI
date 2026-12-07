@@ -89,7 +89,7 @@ public sealed class PermissionServiceTests
     [Fact]
     public async Task No_principal__is_denied_as_not_found()
     {
-        var service = new PermissionService(new Context(null, null, null), new Lookup(null), new Status(true), new Accessor(null), new Access(null));
+        var service = new PermissionService(new Context(null, null, null), new Lookup(null), new Status(true), new Accessor(null), new Access(null), new NoGrants());
 
         (await service.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(_workspace), null, Cancellation)).Should().Be(PermissionDecision.DenyNotFound);
         service.FilterReadable(Items().AsQueryable()).Should().BeEmpty();
@@ -107,7 +107,7 @@ public sealed class PermissionServiceTests
     public async Task Member_of_another_workspace_than_the_current__is_judged_by_that_membership()
     {
         var other = WorkspaceId.New();
-        var service = new PermissionService(new Context(_workspace, _user, WorkspaceRole.Owner), new Lookup(WorkspaceRole.Viewer), new Status(true), new Accessor(Session()), new Access(null));
+        var service = new PermissionService(new Context(_workspace, _user, WorkspaceRole.Owner), new Lookup(WorkspaceRole.Viewer), new Status(true), new Accessor(Session()), new Access(null), new NoGrants());
 
         (await service.DecideAsync(Permission.ManageMembers, ResourceRef.ForWorkspace(other), null, Cancellation)).Should().Be(PermissionDecision.DenyForbidden);
         (await service.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(other), null, Cancellation)).Should().Be(PermissionDecision.Allow);
@@ -118,7 +118,7 @@ public sealed class PermissionServiceTests
     {
         var other = WorkspaceId.New();
         var refused = PrismRag.SharedKernel.Error.Forbidden(WorkspaceErrorCodes.MfaRequired, "A second factor is required.");
-        var service = new PermissionService(new Context(_workspace, _user, WorkspaceRole.Owner), new Lookup(WorkspaceRole.Admin), new Status(true), new Accessor(Session()), new Access(refused));
+        var service = new PermissionService(new Context(_workspace, _user, WorkspaceRole.Owner), new Lookup(WorkspaceRole.Admin), new Status(true), new Accessor(Session()), new Access(refused), new NoGrants());
 
         (await service.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(other), null, Cancellation)).Should().Be(PermissionDecision.DenyForbidden);
         (await service.DecideAsync(Permission.Read, ResourceRef.ForWorkspace(_workspace), null, Cancellation)).Should().Be(PermissionDecision.Allow, "the workspace of the request was checked when it was resolved");
@@ -216,7 +216,7 @@ public sealed class PermissionServiceTests
     private ResourceRef Shared(string id = "d1") => new(_workspace, "dataset", id, UserId.New(), SharingScope.Workspace);
 
     private PermissionService Service(WorkspaceRole? role, bool active = true, ClaimsPrincipal? principal = null) =>
-        new(new Context(_workspace, _user, role), new Lookup(role), new Status(active), new Accessor(principal ?? Session()), new Access(null));
+        new(new Context(_workspace, _user, role), new Lookup(role), new Status(active), new Accessor(principal ?? Session()), new Access(null), new NoGrants());
 
     private ClaimsPrincipal Session() =>
         new(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, _user.ToString()), new Claim(PrismRagClaimTypes.Credential, CredentialKinds.Session)], "test"));
@@ -269,5 +269,12 @@ public sealed class PermissionServiceTests
     private sealed class Accessor(ClaimsPrincipal? principal) : IHttpContextAccessor
     {
         public HttpContext? HttpContext { get; set; } = principal is null ? null : new DefaultHttpContext { User = principal };
+    }
+
+    private sealed class NoGrants : IGrantLookup
+    {
+        public Task<WorkspaceRole?> RoleOnAsync(UserId user, WorkspaceId workspace, ResourceKey resource, CancellationToken cancellationToken) => Task.FromResult<WorkspaceRole?>(null);
+
+        public Task<IReadOnlyCollection<string>> GrantedIdsAsync(UserId user, WorkspaceId workspace, string kind, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyCollection<string>>([]);
     }
 }

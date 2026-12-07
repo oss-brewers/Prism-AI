@@ -17,12 +17,21 @@ namespace PrismRag.Client.Generated.Models
         public int? Added { get; set; }
         /// <summary>Items that could not be brought in.</summary>
         public int? Failed { get; set; }
+        /// <summary>Items whose documents were given a new access list from the source&apos;s permissions, without being fetched (FR-CON-011).</summary>
+        public int? Permissions { get; set; }
         /// <summary>Items whose documents were removed.</summary>
         public int? Removed { get; set; }
         /// <summary>Items unchanged since the last sync, which were not fetched.</summary>
         public int? Skipped { get; set; }
         /// <summary>Items whose documents were given new content.</summary>
         public int? Updated { get; set; }
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.SyncCounters"/> and sets the default values.
+        /// </summary>
+        public SyncCounters()
+        {
+            Permissions = 0;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -43,6 +52,7 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "added", n => { Added = n.GetIntValue(); } },
                 { "failed", n => { Failed = n.GetIntValue(); } },
+                { "permissions", n => { Permissions = n.GetIntValue(); } },
                 { "removed", n => { Removed = n.GetIntValue(); } },
                 { "skipped", n => { Skipped = n.GetIntValue(); } },
                 { "updated", n => { Updated = n.GetIntValue(); } },
@@ -57,6 +67,7 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteIntValue("added", Added);
             writer.WriteIntValue("failed", Failed);
+            writer.WriteIntValue("permissions", Permissions);
             writer.WriteIntValue("removed", Removed);
             writer.WriteIntValue("skipped", Skipped);
             writer.WriteIntValue("updated", Updated);

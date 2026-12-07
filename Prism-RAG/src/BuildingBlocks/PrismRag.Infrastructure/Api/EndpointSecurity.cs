@@ -50,6 +50,20 @@ public interface IResourceRefResolver
 }
 
 /// <summary>
+/// Whether the caller may read a document by its access list (FR-CON-011; design document 07, section 3.3). The Knowledge
+/// module registers it; <see cref="PermissionEndpointFilter"/> asks it for every route that names a
+/// <c>{documentId}</c>, after the permission on the route's resource, and answers 404 when it says no.
+/// </summary>
+public interface IDocumentReadCheck
+{
+    /// <summary>The route value that names a document.</summary>
+    const string RouteValue = "documentId";
+
+    /// <summary>Whether the caller may read the document; true for an id that names no document the workspace holds.</summary>
+    ValueTask<bool> MayReadAsync(string documentId, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// The workspace itself: the one the route names in <c>{workspaceId}</c>, or else the one the request acts in.
 /// </summary>
 public sealed class WorkspaceResourceResolver : IResourceRefResolver
@@ -94,6 +108,16 @@ public sealed class PermissionEndpointFilter : IEndpointFilter
         var decision = resource is null
             ? PermissionDecision.DenyNotFound
             : await http.RequestServices.GetRequiredService<IPermissionService>().DecideAsync(required.Permission, resource, required.Scope, http.RequestAborted).ConfigureAwait(false);
+
+        // A document its access list keeps from the caller does not exist for them, whatever the route does with it.
+        if (decision == PermissionDecision.Allow
+            && http.Request.RouteValues.TryGetValue(IDocumentReadCheck.RouteValue, out var document) && document?.ToString() is { Length: > 0 } named
+            && http.RequestServices.GetService<IDocumentReadCheck>() is { } documents
+            && !await documents.MayReadAsync(named, http.RequestAborted).ConfigureAwait(false))
+        {
+            decision = PermissionDecision.DenyNotFound;
+        }
+
         return decision switch
         {
             PermissionDecision.Allow => await next(context).ConfigureAwait(false),

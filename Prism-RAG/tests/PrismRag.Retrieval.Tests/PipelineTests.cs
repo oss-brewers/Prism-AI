@@ -127,13 +127,13 @@ public sealed class RetrievalPipelineTests
     }
 
     [Fact]
-    public void The_module_registers_the_eleven_built_in_slots()
+    public void The_module_registers_the_twelve_built_in_slots()
     {
         using var harness = new RetrievalHarness();
         using var scope = harness.Services.CreateScope();
 
         scope.ServiceProvider.GetRequiredService<RetrievalPipeline>().Steps.Select(step => (step.Order, step.Id)).Should().Equal(
-            (100, RetrievalSteps.Scope), (200, RetrievalSteps.Rewrite), (300, RetrievalSteps.Expansion), (400, RetrievalSteps.MetadataFilter),
+            (100, RetrievalSteps.Scope), (150, RetrievalSteps.Access), (200, RetrievalSteps.Rewrite), (300, RetrievalSteps.Expansion), (400, RetrievalSteps.MetadataFilter),
             (500, RetrievalSteps.QueryAnalysis), (600, RetrievalSteps.Recall), (700, RetrievalSteps.GenerationGuard), (800, RetrievalSteps.Ranking),
             (900, RetrievalSteps.ThresholdAndPage), (1000, RetrievalSteps.Expand), (1000, RetrievalSteps.StructureExpansion), (1000, RetrievalSteps.GraphExpansion),
             (1100, RetrievalSteps.ShapeResults));
@@ -748,7 +748,7 @@ public sealed class RetrievalServiceTests
         var with = await harness.ResponseAsync("RX-4471", request => request with { IncludeTrace = true });
 
         without.Trace.Should().BeNull();
-        with.Trace!.Steps.Should().HaveCount(13, "the expansion slot holds the parent, structure and graph expansions");
+        with.Trace!.Steps.Should().HaveCount(14, "the expansion slot holds the parent, structure and graph expansions, and slot 150 the document access lists");
         with.Trace.Query.Should().Be("rx-4471");
     }
 

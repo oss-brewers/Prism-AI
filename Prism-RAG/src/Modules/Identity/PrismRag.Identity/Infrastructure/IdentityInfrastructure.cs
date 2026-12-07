@@ -33,7 +33,7 @@ internal sealed class IdentityPersistence : IPersistenceModule
 /// The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
 /// <c>workspaces</c>, <c>workspace_members</c>, <c>invitations</c>, <c>api_keys</c> and <c>embed_tokens</c>; and
 /// <c>user_passkeys</c>, <c>scim_tokens</c>, <c>scim_users</c>, <c>groups</c>, <c>group_members</c> and
-/// <c>group_workspace_roles</c> (WP-10.1).
+/// <c>group_workspace_roles</c> (WP-10.1); <c>resource_grants</c> (WP-10.2).
 /// </summary>
 internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext<IdentityPersistence>(options)
 {
@@ -66,6 +66,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
 
     public DbSet<GroupWorkspaceRole> GroupRoles => Set<GroupWorkspaceRole>();
+
+    public DbSet<ResourceGrant> ResourceGrants => Set<ResourceGrant>();
 
     // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }

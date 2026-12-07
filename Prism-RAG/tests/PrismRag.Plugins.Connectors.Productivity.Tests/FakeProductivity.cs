@@ -208,6 +208,11 @@ public sealed partial class FakeProductivity : HttpMessageHandler
         ["parents"] = new[] { "folder-1" },
         ["lastModifyingUser"] = new { displayName = "Dana" },
         ["trashed"] = false,
+        ["permissions"] = new object[]
+        {
+            new { type = "user", emailAddress = "Dana@Example.com", role = "owner" },
+            new { type = "group", emailAddress = "team@example.com", role = "reader" },
+        },
     };
 
     private HttpResponseMessage Drive(string path, System.Collections.Specialized.NameValueCollection query)

@@ -44,6 +44,7 @@ One-line definitions of the words used across the platform and this wiki, in alp
 | **Deployment profile** | A supported way to deploy: *Minimal* (one container and PostgreSQL), *Standard* (replicated hosts, optional specialised stores), *Scale* (Kubernetes, independent roles). See [Deployment profiles](../operate/deployment-profiles.md). |
 | **Deviation** | A recorded difference between the plan and what was built, logged in `implementation/STATUS.md` together with a correction of the plan. |
 | **Document** | One source file inside a dataset. |
+| **Document access list** | Who may read a document at its source, as a connector reports it, mapped to the platform's users and groups; retrieval and the document's pages show the document only to them, to the workspace's owners and admins and to the dataset's owner. See [Workspaces and accounts](../guide/workspaces-and-accounts.md#documents-restricted-at-their-source). |
 | **Dynamic plugin** | A plugin loaded from a folder at start-up rather than compiled into the host. It must be enabled and on the allow-list. |
 | **Effort level** | Low, Medium, High or Ultra: the budget of steps, tool calls and tokens for agentic retrieval. |
 | **Embed token** | A signed, expiring token that allows public use of exactly one published assistant, agent or search app, from allowed origins. |
@@ -52,6 +53,7 @@ One-line definitions of the words used across the platform and this wiki, in alp
 | **FR / NFR** | Functional requirement (`FR-<AREA>-nnn`) and non-functional requirement (`NFR-<CATEGORY>-nnn`) in `product/`. |
 | **Fusion** | Combining the results of full-text and vector search into one ranking. |
 | **Generation (index)** | One complete indexed version of a document. Re-parsing builds a new generation and switches to it atomically. |
+| **Grant** | An explicit role — viewer, editor or admin — on one resource for a member of its workspace or a provisioned group, beyond the resource's sharing scope. See [Workspaces and accounts](../guide/workspaces-and-accounts.md#grants-on-a-resource). |
 | **Host** | A runnable process built from the solution: `PrismRag.Api`, `PrismRag.Worker`, `PrismRag.ParserHost`, `PrismRag.Migrator`, the `prismrag` CLI. |
 | **Host role** | A slice of background work a host is configured to run (`PrismRag:Host:Roles`): ingestion, compilation, sync, runs, channels, scheduler, or all of them. |
 | **Human-in-the-loop** | A workflow step that suspends a run until a person answers, for example to approve an action. |

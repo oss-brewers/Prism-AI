@@ -49,6 +49,12 @@ public static class KnowledgeModule
         services.AddScoped<DocumentUploader>();
         services.AddScoped<DocumentRemover>();
         services.AddScoped<IDocumentSink, DocumentSink>();
+
+        // Document access lists from source permissions (FR-CON-011, WP-10.2): the writer behind the sink, and the check
+        // the routes of one document ask.
+        services.AddScoped<DocumentAccessWriter>();
+        services.AddScoped<DocumentReadAccess>();
+        services.AddScoped<IDocumentReadCheck>(provider => provider.GetRequiredService<DocumentReadAccess>());
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
         services.AddOptions<TransitionSetOptions>().Bind(configuration.GetSection(TransitionSetOptions.Section))
             .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();

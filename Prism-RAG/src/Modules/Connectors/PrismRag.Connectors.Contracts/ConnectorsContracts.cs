@@ -189,7 +189,8 @@ public sealed record DatasetLinkRequest(Guid DataSource)
 /// <param name="Removed">Items whose documents were removed.</param>
 /// <param name="Skipped">Items unchanged since the last sync, which were not fetched.</param>
 /// <param name="Failed">Items that could not be brought in.</param>
-public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed);
+/// <param name="Permissions">Items whose documents were given a new access list from the source's permissions, without being fetched (FR-CON-011).</param>
+public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0);
 
 /// <summary>A run of a link (FR-CON-007).</summary>
 /// <param name="Id">Its id.</param>

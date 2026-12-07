@@ -147,7 +147,6 @@ PrismRag.Connectors.Contracts.SyncCounters
 PrismRag.Connectors.Contracts.SyncCounters.<Clone>$() -> PrismRag.Connectors.Contracts.SyncCounters!
 PrismRag.Connectors.Contracts.SyncCounters.Added.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Added.init -> void
-PrismRag.Connectors.Contracts.SyncCounters.Deconstruct(out int Added, out int Updated, out int Removed, out int Skipped, out int Failed) -> void
 PrismRag.Connectors.Contracts.SyncCounters.Equals(PrismRag.Connectors.Contracts.SyncCounters? other) -> bool
 PrismRag.Connectors.Contracts.SyncCounters.Failed.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Failed.init -> void
@@ -155,7 +154,6 @@ PrismRag.Connectors.Contracts.SyncCounters.Removed.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Removed.init -> void
 PrismRag.Connectors.Contracts.SyncCounters.Skipped.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Skipped.init -> void
-PrismRag.Connectors.Contracts.SyncCounters.SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed) -> void
 PrismRag.Connectors.Contracts.SyncCounters.Updated.get -> int
 PrismRag.Connectors.Contracts.SyncCounters.Updated.init -> void
 PrismRag.Connectors.Contracts.SyncRequestedResponse
@@ -313,3 +311,7 @@ override PrismRag.Connectors.Contracts.SyncCompleted.ToString() -> string!
 static PrismRag.Connectors.Contracts.SyncCompleted.EventType.get -> string!
 static PrismRag.Connectors.Contracts.SyncCompleted.operator !=(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
 static PrismRag.Connectors.Contracts.SyncCompleted.operator ==(PrismRag.Connectors.Contracts.SyncCompleted? left, PrismRag.Connectors.Contracts.SyncCompleted? right) -> bool
+PrismRag.Connectors.Contracts.SyncCounters.Deconstruct(out int Added, out int Updated, out int Removed, out int Skipped, out int Failed, out int Permissions) -> void
+PrismRag.Connectors.Contracts.SyncCounters.Permissions.get -> int
+PrismRag.Connectors.Contracts.SyncCounters.Permissions.init -> void
+PrismRag.Connectors.Contracts.SyncCounters.SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0) -> void

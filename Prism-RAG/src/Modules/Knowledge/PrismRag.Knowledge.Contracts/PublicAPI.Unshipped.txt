@@ -307,8 +307,6 @@ PrismRag.Knowledge.Contracts.DocumentDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Knowledge.Contracts.DocumentDto.CreatedAt.init -> void
 PrismRag.Knowledge.Contracts.DocumentDto.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.Knowledge.Contracts.DocumentDto.DatasetId.init -> void
-PrismRag.Knowledge.Contracts.DocumentDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! Name, out string! MediaType, out long SizeBytes, out string! Status, out bool Enabled, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.DocumentStats! Stats, out PrismRag.SharedKernel.Ids.UserId UploadedBy, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out PrismRag.Knowledge.Contracts.ParserSettings? Overrides, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata) -> void
-PrismRag.Knowledge.Contracts.DocumentDto.DocumentDto(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! Name, string! MediaType, long SizeBytes, string! Status, bool Enabled, int ActiveGeneration, PrismRag.Knowledge.Contracts.DocumentStats! Stats, PrismRag.SharedKernel.Ids.UserId UploadedBy, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, PrismRag.Knowledge.Contracts.ParserSettings? Overrides = null, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata = null) -> void
 PrismRag.Knowledge.Contracts.DocumentDto.Enabled.get -> bool
 PrismRag.Knowledge.Contracts.DocumentDto.Enabled.init -> void
 PrismRag.Knowledge.Contracts.DocumentDto.Equals(PrismRag.Knowledge.Contracts.DocumentDto? other) -> bool
@@ -1636,3 +1634,30 @@ override PrismRag.Knowledge.Contracts.FileTreeEntry.GetHashCode() -> int
 override PrismRag.Knowledge.Contracts.FileTreeEntry.ToString() -> string!
 static PrismRag.Knowledge.Contracts.FileTreeEntry.operator !=(PrismRag.Knowledge.Contracts.FileTreeEntry? left, PrismRag.Knowledge.Contracts.FileTreeEntry? right) -> bool
 static PrismRag.Knowledge.Contracts.FileTreeEntry.operator ==(PrismRag.Knowledge.Contracts.FileTreeEntry? left, PrismRag.Knowledge.Contracts.FileTreeEntry? right) -> bool
+PrismRag.Knowledge.Contracts.SearchableDataset.Owner.get -> PrismRag.SharedKernel.Ids.UserId?
+PrismRag.Knowledge.Contracts.SearchableDataset.Owner.init -> void
+PrismRag.Knowledge.Contracts.DocumentAccessDto
+PrismRag.Knowledge.Contracts.DocumentAccessDto.<Clone>$() -> PrismRag.Knowledge.Contracts.DocumentAccessDto!
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Source, out int Principals, out int Unmapped) -> void
+PrismRag.Knowledge.Contracts.DocumentAccessDto.DocumentAccessDto(System.Collections.Generic.IReadOnlyList<string!>! Source, int Principals, int Unmapped) -> void
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Equals(PrismRag.Knowledge.Contracts.DocumentAccessDto? other) -> bool
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Principals.get -> int
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Principals.init -> void
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Source.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Source.init -> void
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Unmapped.get -> int
+PrismRag.Knowledge.Contracts.DocumentAccessDto.Unmapped.init -> void
+PrismRag.Knowledge.Contracts.DocumentDto.Access.get -> PrismRag.Knowledge.Contracts.DocumentAccessDto?
+PrismRag.Knowledge.Contracts.DocumentDto.Access.init -> void
+PrismRag.Knowledge.Contracts.DocumentDto.Deconstruct(out PrismRag.SharedKernel.Ids.DocumentId Id, out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out string! Name, out string! MediaType, out long SizeBytes, out string! Status, out bool Enabled, out int ActiveGeneration, out PrismRag.Knowledge.Contracts.DocumentStats! Stats, out PrismRag.SharedKernel.Ids.UserId UploadedBy, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt, out PrismRag.Knowledge.Contracts.ParserSettings? Overrides, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata, out PrismRag.Knowledge.Contracts.DocumentAccessDto? Access) -> void
+PrismRag.Knowledge.Contracts.DocumentDto.DocumentDto(PrismRag.SharedKernel.Ids.DocumentId Id, PrismRag.SharedKernel.Ids.DatasetId DatasetId, string! Name, string! MediaType, long SizeBytes, string! Status, bool Enabled, int ActiveGeneration, PrismRag.Knowledge.Contracts.DocumentStats! Stats, PrismRag.SharedKernel.Ids.UserId UploadedBy, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt, PrismRag.Knowledge.Contracts.ParserSettings? Overrides = null, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? Metadata = null, PrismRag.Knowledge.Contracts.DocumentAccessDto? Access = null) -> void
+PrismRag.Knowledge.Contracts.DocumentIndexContext.AclPrincipals.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Knowledge.Contracts.DocumentIndexContext.AclPrincipals.init -> void
+PrismRag.Knowledge.Contracts.IDocumentSink.SetAccessAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, PrismRag.SharedKernel.Ids.DocumentId document, System.Collections.Generic.IReadOnlyCollection<string!>! principals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<bool>>!
+override PrismRag.Knowledge.Contracts.DocumentAccessDto.Equals(object? obj) -> bool
+override PrismRag.Knowledge.Contracts.DocumentAccessDto.GetHashCode() -> int
+override PrismRag.Knowledge.Contracts.DocumentAccessDto.ToString() -> string!
+static PrismRag.Knowledge.Contracts.DocumentAccessDto.operator !=(PrismRag.Knowledge.Contracts.DocumentAccessDto? left, PrismRag.Knowledge.Contracts.DocumentAccessDto? right) -> bool
+static PrismRag.Knowledge.Contracts.DocumentAccessDto.operator ==(PrismRag.Knowledge.Contracts.DocumentAccessDto? left, PrismRag.Knowledge.Contracts.DocumentAccessDto? right) -> bool
+PrismRag.Knowledge.Contracts.SourceDocument.Principals.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+PrismRag.Knowledge.Contracts.SourceDocument.Principals.init -> void

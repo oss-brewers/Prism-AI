@@ -164,6 +164,14 @@ What else the client does for accessibility, and the 20 screens it is checked on
 
 The role applies to the resources you made yourself too: a member demoted to Viewer can still read what they created but can no longer change it. A **Private** resource is invisible to everyone but its creator, whatever their role.
 
+### Grants on a resource
+
+Beyond its sharing scope, a dataset, agent, pipeline, memory or search app can be **granted** to a member of the workspace or to a group provisioned by your identity provider (FR-ID-024, WP-10.2), with a role: **Viewer** (read and use it), **Editor** (also change it and what is in it) or **Admin** (also delete it, change its sharing scope and manage its grants). A grant only adds: a Viewer granted *Editor* on a dataset edits that dataset, and a private dataset granted to a member is found and listed for them. A grant to a group reaches its members who belong to the workspace, and no one outside it. Whoever may change the resource's sharing scope manages its grants — in the web client, the **Grants** section of a dataset's settings; through the API, `GET` and `POST /api/v1/{datasets|agents|pipelines|memories|search-apps}/{id}/grants` (granting a principal again changes its role) and `DELETE …/grants/{grantId}`; `GET /api/v1/groups?search=` lists the groups.
+
+### Documents restricted at their source
+
+A document a connector brought in may carry who may read it at its source (see [Data sources](data-sources-and-channels.md#how-synchronisation-behaves)). Such a document is shown — in answers, searches, agent tools, the MCP server and the dataset's document list — only to the users and groups its source names, to the workspace's owners and admins, and to the dataset's owner. The documents list shows its access: *every reader of the dataset*, or *restricted at its source* with how many users and groups it names.
+
 ### Creating and switching workspaces
 
 - **Create**: any signed-in user can create a workspace and becomes its owner (`POST /api/v1/workspaces` with `{ "name" }`, 1 to 100 characters).

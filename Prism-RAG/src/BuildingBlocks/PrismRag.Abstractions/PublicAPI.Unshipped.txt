@@ -3381,3 +3381,18 @@ static PrismRag.Abstractions.Messaging.DeadLetter.operator !=(PrismRag.Abstracti
 static PrismRag.Abstractions.Messaging.DeadLetter.operator ==(PrismRag.Abstractions.Messaging.DeadLetter? left, PrismRag.Abstractions.Messaging.DeadLetter? right) -> bool
 PrismRag.Abstractions.Operations.UsageKind.DocumentPages = 9 -> PrismRag.Abstractions.Operations.UsageKind
 PrismRag.Abstractions.Operations.UsageKind.DocumentUpload = 8 -> PrismRag.Abstractions.Operations.UsageKind
+PrismRag.Abstractions.Connectors.SourcePrincipals
+PrismRag.Abstractions.Search.DocumentAccess
+const PrismRag.Abstractions.Connectors.SourcePrincipals.Anyone = "anyone" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.DomainPrefix = "domain:" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.GroupPrefix = "group:" -> string!
+const PrismRag.Abstractions.Connectors.SourcePrincipals.UserPrefix = "user:" -> string!
+const PrismRag.Abstractions.Search.DocumentAccess.Restricted = "restricted" -> string!
+const PrismRag.Abstractions.Search.IndexFields.AclPrincipals = "acl_principals" -> string!
+static PrismRag.Abstractions.Connectors.SourcePrincipals.Domain(string! domain) -> string!
+static PrismRag.Abstractions.Connectors.SourcePrincipals.Group(string! group) -> string!
+static PrismRag.Abstractions.Connectors.SourcePrincipals.User(string! email) -> string!
+static PrismRag.Abstractions.Search.DocumentAccess.Field(System.Collections.Generic.IReadOnlyCollection<string!>? principals) -> string![]?
+static PrismRag.Abstractions.Search.DocumentAccess.Filter(System.Collections.Generic.IReadOnlyCollection<string!>! principals, System.Collections.Generic.IReadOnlyCollection<PrismRag.SharedKernel.Ids.DatasetId>! unrestricted) -> PrismRag.Abstractions.Search.Filter!
+static PrismRag.Abstractions.Search.DocumentAccess.Group(System.Guid group) -> string!
+static PrismRag.Abstractions.Search.DocumentAccess.User(PrismRag.SharedKernel.Ids.UserId user) -> string!

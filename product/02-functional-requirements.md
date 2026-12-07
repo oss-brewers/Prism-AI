@@ -27,6 +27,7 @@ A **workspace** is the tenancy boundary: it owns datasets, assistants, agents, m
 | FR-ID-021 | Only the resource owner or a workspace Owner/Admin can change sharing scope or delete a shared resource. | P0 | Editor receives 403 on delete and on scope change. |
 | FR-ID-022 | A document's uploader keeps read, update and delete rights on that document after losing workspace access to the dataset, without gaining access to other documents. | P2 | Removed member can still fetch and delete their own upload by id only. |
 | FR-ID-023 | Chat assistants and their conversations are private to their creator unless explicitly shared. | P0 | Another member cannot list or read the creator's conversations. |
+| FR-ID-024 | A shareable resource can be granted explicitly, with a role (viewer, editor or admin), to a member of its workspace or to a provisioned group (FR-ID-007); a grant adds to what the sharing scope and the member's role allow and never removes it; who may change the resource's sharing scope manages its grants. | P3 | A viewer granted *editor* on a private dataset finds it, lists it and edits it; after the grant is revoked the dataset is not found; a grant to a group reaches its members who belong to the workspace and no one else. |
 | FR-ID-030 | Users create, list and revoke personal **API keys** with a name, optional expiry and scopes. The full key is shown once; only a hash and a short prefix are stored. | P0 | Revoked or expired key returns 401; database holds no usable key. |
 | FR-ID-031 | **Embed tokens**: signed, expiring tokens bound to exactly one published assistant, agent or search app, usable only on public embed endpoints. | P1 | An embed token for assistant A cannot call assistant B or any management endpoint. |
 | FR-ID-040 | Every security-relevant action writes an audit record: actor, workspace, action, target, result, source address, timestamp. | P1 | Sign-in, key creation, sharing change, member change and deletion each produce one record. |
@@ -45,6 +46,8 @@ A **workspace** is the tenancy boundary: it owns datasets, assistants, agents, m
 | Invite and remove members; change roles | ✔ | ✔ | — | — |
 | View usage and audit log; set the workspace's retention; export the workspace | ✔ | ✔ | — | — |
 | Delete or transfer the workspace | ✔ | — | — | — |
+
+An explicit grant on one resource (FR-ID-024) gives its holder that resource's row of the matrix for the grant's role — viewer, editor or admin — in addition to what their workspace role gives. A document whose source restricts who may read it (FR-CON-011) is shown only to the users and groups its source names, to the workspace's owners and admins, and to its dataset's owner.
 
 ---
 
@@ -492,7 +495,7 @@ A **data source** connects an external system; a **link** binds it to a dataset;
 | FR-CON-008 | Concurrency: bounded concurrent syncs per worker (default 5) and one active sync per link. | P2 | Two triggers for one link result in one run. |
 | FR-CON-009 | Synchronised documents carry source metadata (URL, path, author, modified time, source-specific fields) usable in metadata filters and shown in citations as a link back to the source. | P2 | Citation opens the source URL. |
 | FR-CON-010 | First-party connectors, in delivery order — **Tier 1:** S3-compatible storage, Azure Blob Storage, Google Cloud Storage, WebDAV, web sitemap, RSS, generic REST API, SharePoint, OneDrive, Google Drive, Confluence, Notion, GitHub. **Tier 2:** Gmail, Outlook, IMAP, Slack, Microsoft Teams, Jira, GitLab, Dropbox, Box, PostgreSQL, MySQL, BigQuery. **Tier 3:** Bitbucket, Azure DevOps, Discord, Asana, Zendesk, Salesforce, Airtable, Zotero, Moodle, Seafile, other object stores. | P2 (Tier 1) · P3 (Tiers 2–3) | Each passes the connector conformance suite against a fake or recorded source. |
-| FR-CON-011 | Source permission metadata, when the connector provides it, is stored for future document-level access control. | P3 | Permission principals are recorded on the document. |
+| FR-CON-011 | Source permission metadata, when the connector provides it, is recorded on the document and enforced: retrieval, the agentic tools, the MCP server, search apps and the document's routes show a document only to the users and groups its source lets read it, mapped to the platform's users and groups, and to the workspace's owners and admins and the dataset's owner. | P3 | Permission principals are recorded on the document; a member the source does not name finds nothing of the document through any entry point; a permission change at the source removes access after the next sync, without the document being ingested again. |
 
 ---
 

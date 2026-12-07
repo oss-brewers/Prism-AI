@@ -17,7 +17,7 @@ namespace PrismRag.Knowledge.Application;
 /// too, so that a sync made again after a stop updates the document it made. A document is created by no user: its
 /// uploader is the empty user, as for a system's work.
 /// </summary>
-internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, DocumentRemover remover, IOptions<UploadOptions> options, TimeProvider timeProvider) : IDocumentSink
+internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, DocumentRemover remover, DocumentAccessWriter access, IOptions<UploadOptions> options, TimeProvider timeProvider) : IDocumentSink
 {
     public async Task<Result<DocumentId>> UpsertAsync(DatasetId datasetId, DocumentId documentId, SourceDocument item, bool autoParse, CancellationToken cancellationToken)
     {
@@ -81,8 +81,16 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
                 document.ChangeMetadata(item.Metadata.ToDictionary(entry => entry.Key, entry => JsonSerializer.SerializeToElement(entry.Value), StringComparer.Ordinal), [], now);
             }
 
+            // The access list is saved with the content, so that the ingestion it starts indexes the records with it; the
+            // records of the generation being replaced take it at once (FR-CON-011).
+            var accessChanged = item.Principals is { } principals && await access.ApplyAsync(document, principals, cancellationToken).ConfigureAwait(false);
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             written.Clear();
+            if (accessChanged)
+            {
+                await access.PatchAsync(dataset, document, cancellationToken).ConfigureAwait(false);
+            }
+
             return document.Id;
         }
         finally
@@ -111,6 +119,24 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
             var removed = await remover.RemoveAsync(dataset, found, cancellationToken).ConfigureAwait(false);
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return removed;
+        }
+        finally
+        {
+            Release();
+        }
+    }
+
+    public async Task<Result<bool>> SetAccessAsync(DatasetId datasetId, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(principals);
+        if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
+        {
+            return Datasets.NotFound;
+        }
+
+        try
+        {
+            return await access.SetAsync(dataset, document, principals, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

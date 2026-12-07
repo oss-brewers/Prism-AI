@@ -63,6 +63,17 @@ internal static class JsonColumn
                 value => JsonSerializer.Serialize(value, _options),
                 text => JsonSerializer.Deserialize<ParserSettings>(text, _options));
 
+    /// <summary>A document's access list kept as JSON, or null, compared by its JSON (FR-CON-011).</summary>
+    public static PropertyBuilder<DocumentAcl?> AsNullableJson(this PropertyBuilder<DocumentAcl?> property) =>
+        property.HasColumnType("jsonb")
+            .HasConversion(
+                value => JsonSerializer.Serialize(value, _options),
+                text => JsonSerializer.Deserialize<DocumentAcl>(text, _options),
+                new ValueComparer<DocumentAcl?>(
+                    (left, right) => JsonSerializer.Serialize(left, _options) == JsonSerializer.Serialize(right, _options),
+                    value => JsonSerializer.Serialize(value, _options).GetHashCode(StringComparison.Ordinal),
+                    value => value == null ? null : JsonSerializer.Deserialize<DocumentAcl>(JsonSerializer.Serialize(value, _options), _options)));
+
     public static PropertyBuilder<T> AsJson<T>(this PropertyBuilder<T> property)
         where T : class =>
         property.HasColumnType("jsonb")
@@ -134,6 +145,8 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.ThumbnailBlob).HasMaxLength(512);
         builder.Property(document => document.Overrides).AsNullableJson();
         builder.Property(document => document.Metadata).AsJson();
+        builder.Property(document => document.Access).AsNullableJson();
+        builder.Property(document => document.AccessPrincipals);
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });
@@ -329,7 +342,12 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
             }
 
             httpContext.Items[DatasetItem] = (found.WorkspaceId, found.DatasetId);
-            return new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope) { Uploader = found.UploadedBy };
+            // The dataset's grants decide for its documents (FR-ID-024).
+            return new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope)
+            {
+                Uploader = found.UploadedBy,
+                GrantSource = new ResourceKey(DatasetRefResolver.Kind, found.DatasetId.ToString()),
+            };
         }
     }
 

@@ -27,6 +27,7 @@ import { count, useDataset, useDocuments, useParseDocuments, useUpdateDataset, t
 import { fieldErrors, messageOf, useApiQuery } from '@/api/hooks';
 import { useUsableModels } from '@/api/models';
 import { ConfirmDialog, EmptyState, ErrorState, ModelSelector } from '@/components';
+import { ResourceGrantsSection } from '@/components/ResourceGrantsSection';
 
 import { DatasetDataSourcesSection } from './DatasetDataSourcesSection';
 import { DatasetNavigation } from './DatasetPages';
@@ -710,6 +711,7 @@ function SettingsForm({ dataset, etag }: { readonly dataset: Dataset; readonly e
         }}
       />
       <DatasetDataSourcesSection datasetId={dataset.id} />
+      <ResourceGrantsSection kind="datasets" id={dataset.id} />
     </main>
   );
 }

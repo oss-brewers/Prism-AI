@@ -256,6 +256,10 @@ dotnet_diagnostic.CA2000.severity = none
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none
 
+# CA1308: source principals are user addresses and domains, kept in lower case, the form sources and the users table compare.
+[src/BuildingBlocks/PrismRag.Abstractions/Connectors/Connectors.cs]
+dotnet_diagnostic.CA1308.severity = none
+
 # CA5350: TOTP is HMAC-SHA1 (RFC 6238 over RFC 4226), the one algorithm every authenticator app reads; HMAC-SHA1 is not broken as a MAC.
 [src/Modules/Identity/PrismRag.Identity/Domain/Mfa.cs]
 dotnet_diagnostic.CA5350.severity = none

@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Memories.Item.Grants;
 using PrismRag.Client.Generated.Api.V1.Memories.Item.Items;
 using PrismRag.Client.Generated.Api.V1.Memories.Item.Messages;
 using PrismRag.Client.Generated.Models;
@@ -19,6 +20,11 @@ namespace PrismRag.Client.Generated.Api.V1.Memories.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithMemoryItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The grants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Memories.Item.Grants.GrantsRequestBuilder Grants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Memories.Item.Grants.GrantsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The items property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Memories.Item.Items.ItemsRequestBuilder Items
         {

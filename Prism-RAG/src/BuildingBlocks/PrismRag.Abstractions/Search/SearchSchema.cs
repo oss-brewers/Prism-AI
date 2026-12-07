@@ -215,6 +215,13 @@ public static class IndexFields
 
     /// <summary>Whether a memory record was forgotten, which keeps it out of every search.</summary>
     public const string Forgotten = "forgotten";
+
+    /// <summary>
+    /// The platform principals that may read a chunk record of a document with a source access list (FR-CON-011, design
+    /// document 07, section 3.3): <c>user:&lt;id&gt;</c>, <c>group:&lt;id&gt;</c> and the marker <see cref="DocumentAccess.Restricted"/>. A record
+    /// without it is open to every reader of its dataset.
+    /// </summary>
+    public const string AclPrincipals = "acl_principals";
 }
 
 /// <summary>
@@ -589,6 +596,7 @@ public static class ChunkCollection
         FieldSpec.Boolean(IndexFields.IsManual),
         FieldSpec.Keyword(IndexFields.ChunkId),
         FieldSpec.DateTime(IndexFields.UpdatedAt),
+        FieldSpec.Keyword(IndexFields.AclPrincipals, isArray: true),
         FieldSpec.DenseVector(IndexFields.Vector, dimensions),
     ]);
 }

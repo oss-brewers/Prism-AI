@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -86,10 +87,11 @@ internal sealed class PrincipalStatus(IdentityDbContext context) : IPrincipalSta
 /// <summary>
 /// The permission service of design document 07, section 3.1, in its order: an active principal; a member of the
 /// resource's workspace (the one a key belongs to, for a key); the key's scope and resource scope; the role matrix
-/// with the resource's sharing scope and owner. An endpoint that names no key scope admits keys with <c>admin</c> only.
+/// with the resource's sharing scope and owner; then, where the matrix refuses, the explicit grants on the resource to
+/// the user or a group of theirs (FR-ID-024). An endpoint that names no key scope admits keys with <c>admin</c> only.
 /// A workspace that asks more of its members, such as a second factor (FR-ID-005), refuses a member who lacks it.
 /// </summary>
-internal sealed class PermissionService(IWorkspaceContext workspace, IMembershipLookup memberships, IPrincipalStatus status, IHttpContextAccessor http, IWorkspaceAccessPolicy access) : IPermissionService
+internal sealed class PermissionService(IWorkspaceContext workspace, IMembershipLookup memberships, IPrincipalStatus status, IHttpContextAccessor http, IWorkspaceAccessPolicy access, IGrantLookup grants) : IPermissionService
 {
     public async ValueTask<PermissionDecision> DecideAsync(Permission permission, ResourceRef resource, string? scope, CancellationToken cancellationToken)
     {
@@ -142,7 +144,18 @@ internal sealed class PermissionService(IWorkspaceContext workspace, IMembership
             }
         }
 
-        return RoleMatrix.Decide(permission, held, resource, user);
+        var decision = RoleMatrix.Decide(permission, held, resource, user);
+        if (decision == PermissionDecision.Allow || resource.IsWorkspace || !GrantableResources.Takes(resource.GrantKey.Kind))
+        {
+            return decision;
+        }
+
+        // Grants come after ownership and sharing scope: they add what their role allows on the resource, and a resource
+        // the matrix hides from the caller is found when a grant names them.
+        var granted = await grants.RoleOnAsync(user, resource.Workspace, resource.GrantKey, cancellationToken).ConfigureAwait(false);
+        return granted is not { } grantedRole ? decision
+            : GrantMatrix.Allows(grantedRole, permission) ? PermissionDecision.Allow
+            : PermissionDecision.DenyForbidden;
     }
 
     public async ValueTask<bool> CanAsync(Permission permission, ResourceRef resource, CancellationToken cancellationToken) =>
@@ -161,6 +174,26 @@ internal sealed class PermissionService(IWorkspaceContext workspace, IMembership
         }
 
         return source.Where(resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerUserId == user);
+    }
+
+    public async ValueTask<IQueryable<T>> FilterReadableAsync<T>(IQueryable<T> source, string kind, Func<IReadOnlyCollection<string>, Expression<Func<T, bool>>> granted, CancellationToken cancellationToken)
+        where T : class, IShareable
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(granted);
+        if (workspace.User is not { } user || workspace.Current is not { } current)
+        {
+            return FilterReadable(source);
+        }
+
+        var ids = await grants.GrantedIdsAsync(user, current, kind, cancellationToken).ConfigureAwait(false);
+        if (ids.Count == 0)
+        {
+            return FilterReadable(source);
+        }
+
+        Expression<Func<T, bool>> readable = resource => resource.SharingScope == SharingScope.Workspace || resource.OwnerUserId == user;
+        return source.Where(Predicates.OrElse(readable, granted(ids)));
     }
 }
 

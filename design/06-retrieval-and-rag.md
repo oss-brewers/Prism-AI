@@ -9,7 +9,8 @@ Retrieval is a middleware pipeline of `IRetrievalStep`s over a mutable `Retrieva
 ```mermaid
 flowchart LR
     Q[Request] --> S1[100 Scope & permissions]
-    S1 --> S2[200 Query rewrite\nmulti-turn]
+    S1 --> S1a[150 Document access lists]
+    S1a --> S2[200 Query rewrite\nmulti-turn]
     S2 --> S3[300 Query expansion\nkeywords, cross-language]
     S3 --> S4[400 Metadata filter\nmanual / auto / semi-auto]
     S4 --> S5[500 Query analysis\ntokens, weights, synonyms]
@@ -69,7 +70,9 @@ The request also carries `history`, the conversation before the question as `{ r
 3. Build `IndexScope(workspace, datasets)` and the base filter: `available = true`, optional `document_id in (…)`, optional `kind in (…)`.
 4. Load dataset priorities and the transition set for the datasets (document 02, section 5.3).
 
-The datasets come from the Knowledge module's `IDatasetCatalog`, which applies the read rule of the dataset routes; a dataset it does not return is not found, whether it does not exist or the caller cannot see it. Ranking uses each dataset's priority as it is now, not as its records were indexed with.
+The datasets come from the Knowledge module's `IDatasetCatalog`, which applies the read rule of the dataset routes, explicit grants included (FR-ID-024); a dataset it does not return is not found, whether it does not exist or the caller cannot see it. Ranking uses each dataset's priority as it is now, not as its records were indexed with.
+
+**Step 150, document access lists (FR-CON-011, WP-10.2).** `AclFilterStep` adds the access filter of design 07, section 3.3, to the base filter: open records, records whose `acl_principals` hold the caller's user or a group of theirs, and every record of a dataset the caller sees whole (a workspace owner or admin sees every dataset whole and gets no filter; a dataset's owner sees that dataset whole). It is in the filter of every request recall, the relaxed pass and the refills send, so that no leg returns what the caller may not read; with a store that lacks `FilterPushdown` it is applied to the candidates, beside a metadata filter the store cannot apply either. The chunk reader of the agentic tools and the MCP server (section 14.1) applies the same filter.
 
 ## 3. Query rewriting and expansion (steps 200–300)
 

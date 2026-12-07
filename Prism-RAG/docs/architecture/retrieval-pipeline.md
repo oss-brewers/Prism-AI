@@ -13,7 +13,8 @@ Retrieval is middleware: a chain of `IRetrievalStep`s over a mutable `RetrievalC
 ```mermaid
 flowchart LR
     Q[Request] --> S1[100 Scope and permissions]
-    S1 --> S2[200 Query rewrite<br/>multi-turn]
+    S1 --> S1a[150 Document access lists]
+    S1a --> S2[200 Query rewrite<br/>multi-turn]
     S2 --> S3[300 Query expansion<br/>keywords, cross-language]
     S3 --> S4[400 Metadata filter]
     S4 --> S5[500 Query analysis<br/>tokens, weights, synonyms]
@@ -50,6 +51,8 @@ flowchart LR
 ## Step by step
 
 **100 — Scope and permissions.** Resolve dataset ids, refusing unknown or inaccessible ones with not-found semantics (no existence leak); require a single embedding model across them; build `IndexScope(workspace, datasets)` and the base filter (`available = true`, optional document and kind lists); load dataset priorities and the transition set.
+
+**150 — Document access lists (WP-10.2).** Join the access filter to the base filter: records without `acl_principals`, records whose principals hold the caller's user or one of their groups, and every record of a dataset the caller sees whole (the workspace's owners and admins see all; a dataset's owner sees that dataset). A store without filter push-down has it applied to the candidates. The chunk reader of the agentic tools and the MCP server applies the same filter ([security model](security-model.md#authorization)).
 
 **200–300 — Rewrite and expansion** (optional, model-backed, concurrent where independent, cached 10 minutes). Multi-turn rewrite turns the last message into a self-contained question using the last 6 turns. Keyword analysis adds up to 8 terms to the lexical query only, at the weight of its strongest term. Cross-language translation adds a query variant per language, whose terms the lexical query ORs in at the mean weight. Both widen recall only; keyword similarity in ranking reads the analysed question. Both are one step (`ExpansionStep`), its two calls at once (WP-5.10). A failing step is skipped and recorded in the trace.
 

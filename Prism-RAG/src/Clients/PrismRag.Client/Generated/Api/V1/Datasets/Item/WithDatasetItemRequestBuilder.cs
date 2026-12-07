@@ -16,6 +16,7 @@ using PrismRag.Client.Generated.Api.V1.Datasets.Item.Edits;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.EmbeddingModelCheck;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.EvaluationSets;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Events;
+using PrismRag.Client.Generated.Api.V1.Datasets.Item.Grants;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Metadata;
 using PrismRag.Client.Generated.Api.V1.Datasets.Item.Navigation;
@@ -106,6 +107,11 @@ namespace PrismRag.Client.Generated.Api.V1.Datasets.Item
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder Events
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Events.EventsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The grants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Grants.GrantsRequestBuilder Grants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Datasets.Item.Grants.GrantsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The ingestionRuns property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Datasets.Item.IngestionRuns.IngestionRunsRequestBuilder IngestionRuns

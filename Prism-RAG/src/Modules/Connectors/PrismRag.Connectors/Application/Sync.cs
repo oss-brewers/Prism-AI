@@ -156,10 +156,21 @@ internal sealed partial class SyncJobHandler(
             }
 
             var config = new ConnectorConfig(link.Settings(fresh.Value.Settings)) { Credential = fresh.Value.Credential() };
+            var permissionsOnly = job.Kind == SyncRunKinds.Permissions;
             try
             {
-                await foreach (var batch in connector.SyncAsync(new SyncRequest(config) { Checkpoint = link.Cursor }, cancellationToken).ConfigureAwait(false))
+                // A permission sync lists everything from the start and leaves the link's cursor where it is.
+                await foreach (var batch in connector.SyncAsync(new SyncRequest(config) { Checkpoint = permissionsOnly ? null : link.Cursor }, cancellationToken).ConfigureAwait(false))
                 {
+                    if (permissionsOnly)
+                    {
+                        await PermissionsAsync(connector, link, batch.Items, counters, cancellationToken).ConfigureAwait(false);
+                        run.Counters = counters.ToDto();
+                        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                        DetachRecords();
+                        continue;
+                    }
+
                     var records = await RecordsAsync(link, batch.Items, cancellationToken).ConfigureAwait(false);
                     foreach (var item in batch.Items)
                     {
@@ -174,11 +185,7 @@ internal sealed partial class SyncJobHandler(
                     run.Counters = counters.ToDto();
                     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-                    // The batch's item records are let go, so a run of many items does not slow as the tracked records grow.
-                    foreach (var entry in context.ChangeTracker.Entries<SourceItemRecord>().ToList())
-                    {
-                        entry.State = EntityState.Detached;
-                    }
+                    DetachRecords();
                 }
 
                 return await FinishAsync(run, link, counters, SyncRunStatuses.Succeeded, null, cancellationToken).ConfigureAwait(false);
@@ -213,6 +220,68 @@ internal sealed partial class SyncJobHandler(
             {
                 return await FinishAsync(run, link, counters, SyncRunStatuses.Failed, failure.Message, cancellationToken).ConfigureAwait(false);
             }
+        }
+    }
+
+    // The batch's item records are let go, so a run of many items does not slow as the tracked records grow.
+    private void DetachRecords()
+    {
+        foreach (var entry in context.ChangeTracker.Entries<SourceItemRecord>().ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
+    /// <summary>Whether the connector reports who may read each item (FR-CON-011).</summary>
+    public static bool ReportsPermissions(IDataSourceConnector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        return connector.Descriptor.Capabilities.HasFlag(ConnectorCapabilities.Permissions);
+    }
+
+    /// <summary>Whether an item's principals differ from those its record kept, whatever their order.</summary>
+    public static bool PermissionsChanged(SourceItem item, SourceItemRecord known)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(known);
+        return !item.AllowedPrincipals.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).SequenceEqual(known.Permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+    }
+
+    // A permission sync's batch: every item the link brought in has its principals mapped again onto its document, which
+    // catches users and groups provisioned since; an item new to the link or deleted at the source waits for the next sync.
+    private async Task PermissionsAsync(IDataSourceConnector connector, Link link, IReadOnlyList<SourceItem> items, Counters counters, CancellationToken cancellationToken)
+    {
+        if (!ReportsPermissions(connector))
+        {
+            return;
+        }
+
+        var ids = items.Where(item => !item.IsDeleted).Select(item => item.Reference.ExternalId).Distinct(StringComparer.Ordinal).ToList();
+        var known = await context.SourceItems.Where(record => record.LinkId == link.Id && ids.Contains(record.ExternalId)).ToDictionaryAsync(record => record.ExternalId, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
+        foreach (var item in items.Where(item => !item.IsDeleted))
+        {
+            if (known.TryGetValue(item.Reference.ExternalId, out var record) && record.Fingerprint is not null)
+            {
+                await AccessAsync(link, item, record, counters, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    // The item's principals onto its document, counted when who may read it changed.
+    private async Task AccessAsync(Link link, SourceItem item, SourceItemRecord record, Counters counters, CancellationToken cancellationToken)
+    {
+        var set = await sink.SetAccessAsync(link.DatasetId, record.DocumentId, [.. item.AllowedPrincipals], cancellationToken).ConfigureAwait(false);
+        if (set.IsFailure)
+        {
+            LogItemFailed(logger, link.Id, item.Reference.ExternalId, set.Error.Message);
+            return;
+        }
+
+        record.Permissions = [.. item.AllowedPrincipals];
+        record.UpdatedAt = clock.GetUtcNow();
+        if (set.Value)
+        {
+            counters.Permissions++;
         }
     }
 
@@ -298,6 +367,14 @@ internal sealed partial class SyncJobHandler(
         var added = known is null || records.Fresh.Remove(known.Id);
         if (FingerprintComparer.Decide(item, added ? null : known) == ItemDecision.Unchanged)
         {
+            // The content is the one kept; a change of who may read it at the source reaches the document and its records
+            // without fetching or ingesting it again (FR-CON-011).
+            if (ReportsPermissions(connector) && PermissionsChanged(item, known!))
+            {
+                await AccessAsync(link, item, known!, counters, cancellationToken).ConfigureAwait(false);
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             counters.Skipped++;
             return;
         }
@@ -314,7 +391,8 @@ internal sealed partial class SyncJobHandler(
         try
         {
             await using var content = await connector.FetchAsync(config, item.Reference, cancellationToken).ConfigureAwait(false);
-            var upserted = await sink.UpsertAsync(link.DatasetId, known.DocumentId, new SourceDocument(NameOf(item), content, item.Url, MetadataOf(item)), link.AutoParse, cancellationToken).ConfigureAwait(false);
+            var document = new SourceDocument(NameOf(item), content, item.Url, MetadataOf(item)) { Principals = ReportsPermissions(connector) ? [.. item.AllowedPrincipals] : null };
+            var upserted = await sink.UpsertAsync(link.DatasetId, known.DocumentId, document, link.AutoParse, cancellationToken).ConfigureAwait(false);
             if (upserted.IsFailure)
             {
                 counters.Failed++;
@@ -385,7 +463,9 @@ internal sealed partial class SyncJobHandler(
 
         public int Failed { get; set; }
 
-        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed);
+        public int Permissions { get; set; }
+
+        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed, Permissions);
     }
 }
 

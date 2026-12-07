@@ -6,6 +6,7 @@ using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Attachments;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Draft;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens;
+using PrismRag.Client.Generated.Api.V1.Agents.Item.Grants;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Publishing;
 using PrismRag.Client.Generated.Api.V1.Agents.Item.Runs;
@@ -42,6 +43,11 @@ namespace PrismRag.Client.Generated.Api.V1.Agents.Item
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens.EmbedTokensRequestBuilder EmbedTokens
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.EmbedTokens.EmbedTokensRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The grants property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Grants.GrantsRequestBuilder Grants
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Agents.Item.Grants.GrantsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The nodes property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Agents.Item.Nodes.NodesRequestBuilder Nodes

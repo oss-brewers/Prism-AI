@@ -269,6 +269,62 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
         Ids(searched).Should().BeEquivalentTo(expected, "a search applies the filter the same way a scan does");
     }
 
+    [Fact]
+    [RequiresCapability(SearchCapabilities.FilterPushdown)]
+    public async Task Filter__document_access__keeps_open_records__the_callers__and_those_of_unrestricted_datasets()
+    {
+        // FR-CON-011 (WP-10.2): the access filter of document access lists, as retrieval asks every store to apply it.
+        Requires(Provider.Capabilities, SearchCapabilities.FilterPushdown);
+        await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
+        var workspace = WorkspaceId.New();
+        var restricted = DatasetId.New();
+        var unrestricted = DatasetId.New();
+        var scope = new IndexScope(workspace, [restricted, unrestricted]);
+        var only = new IndexScope(workspace, [restricted]);
+
+        IndexRecord WithAccess(string id, DatasetId dataset, string[]? principals, float[] vector)
+        {
+            var record = Record(new IndexScope(workspace, [dataset]), id, $"access {id}", vector: vector);
+            if (principals is not null)
+            {
+                ((Dictionary<string, object?>)record.Fields)[IndexFields.AclPrincipals] = principals;
+            }
+
+            return record;
+        }
+
+        await Index.UpsertAsync(
+            [
+                WithAccess("open", restricted, null, [1, 0, 0, 0]),
+                WithAccess("empty", restricted, [], [1, 0, 0, 0]),
+                WithAccess("mine", restricted, [DocumentAccess.Restricted, "user:a"], [0, 1, 0, 0]),
+                WithAccess("group", restricted, [DocumentAccess.Restricted, "group:g", "user:c"], [0, 1, 0, 0]),
+                WithAccess("theirs", restricted, [DocumentAccess.Restricted, "user:b"], [0, 0, 1, 0]),
+                WithAccess("nobody", restricted, [DocumentAccess.Restricted], [0, 0, 1, 0]),
+                WithAccess("owned", unrestricted, [DocumentAccess.Restricted, "user:b"], [0, 0, 0, 1]),
+            ],
+            Cancellation);
+
+        var filter = DocumentAccess.Filter(["user:a", "group:g"], [unrestricted]);
+        var scanned = await ScanIdsAsync(new ScanRequest(scope) { Filter = filter });
+        var searched = await Index.SearchAsync(new SearchRequest(scope) { Dense = new DenseQuery(SearchKit.QueryVector, K: 20), Filter = filter }, Cancellation);
+        var stranger = await ScanIdsAsync(new ScanRequest(only) { Filter = DocumentAccess.Filter([], []) });
+
+        scanned.Should().BeEquivalentTo(["open", "empty", "mine", "group", "owned"]);
+        Ids(searched).Should().BeEquivalentTo(["open", "empty", "mine", "group", "owned"], "a search applies the access filter the same way a scan does");
+        stranger.Should().BeEquivalentTo(["open", "empty"], "a caller with no principal reads open records only");
+
+        // A permission sync changes the principals in place (PartialUpdate), without writing the records again.
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.PartialUpdate))
+        {
+            await Index.PatchAsync(only, Filter.Eq(IndexFields.Id, "theirs"), new RecordPatch(new Dictionary<string, object?> { [IndexFields.AclPrincipals] = new[] { DocumentAccess.Restricted, "user:a" } }), Cancellation);
+            await Index.PatchAsync(only, Filter.Eq(IndexFields.Id, "mine"), new RecordPatch(remove: [IndexFields.AclPrincipals]), Cancellation);
+            await Index.PatchAsync(only, Filter.Eq(IndexFields.Id, "group"), new RecordPatch(new Dictionary<string, object?> { [IndexFields.AclPrincipals] = new[] { DocumentAccess.Restricted, "user:c" } }), Cancellation);
+
+            (await ScanIdsAsync(new ScanRequest(scope) { Filter = filter })).Should().BeEquivalentTo(["open", "empty", "mine", "theirs", "owned"]);
+        }
+    }
+
     // ---- Lexical -------------------------------------------------------------------------------------------
 
     [Fact]

@@ -78,13 +78,13 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
                 NoContent(await dataSources.DeleteLinkAsync(dataSourceId, linkId, context.RequestAborted).ConfigureAwait(false)))
             .WithName("DeleteDataSourceLink").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.ManageIntegrations).Audited("data_source.link_delete", "data_source");
-        foreach (var (action, kind) in new[] { ("sync", SyncRunKinds.Sync), ("resume", SyncRunKinds.Sync), ("rebuild", SyncRunKinds.Rebuild) })
+        foreach (var (action, kind) in new[] { ("sync", SyncRunKinds.Sync), ("resume", SyncRunKinds.Sync), ("rebuild", SyncRunKinds.Rebuild), ("sync-permissions", SyncRunKinds.Permissions) })
         {
             sources.MapPost($"/{{dataSourceId:guid}}/links/{{linkId:guid}}:{action}", async (Guid dataSourceId, Guid linkId, DataSources dataSources, HttpContext context) =>
                     (await dataSources.RequestAsync(dataSourceId, linkId, kind, context.RequestAborted).ConfigureAwait(false))
                         .Match(requested => Results.Accepted(value: requested), error => error.ToProblem()))
-                .WithName($"{char.ToUpperInvariant(action[0])}{action[1..]}DataSourceLink").Produces<SyncRequestedResponse>(StatusCodes.Status202Accepted)
-                .RequirePermission(Permission.ManageIntegrations).Audited($"data_source.link_{action}", "data_source");
+                .WithName($"{string.Concat(action.Split('-').Select(part => char.ToUpperInvariant(part[0]) + part[1..]))}DataSourceLink").Produces<SyncRequestedResponse>(StatusCodes.Status202Accepted)
+                .RequirePermission(Permission.ManageIntegrations).Audited($"data_source.link_{action.Replace('-', '_')}", "data_source");
         }
 
         foreach (var (action, confirmed) in new[] { ("prune", false), ("confirm-prune", true) })

@@ -378,6 +378,7 @@ public static class ChunkErrorCodes
 /// <param name="UpdatedAt">When it last changed.</param>
 /// <param name="Overrides">The parser settings it reads with in place of its dataset's, and its page ranges (FR-ING-008); none when it has none.</param>
 /// <param name="Metadata">Its metadata by field (FR-DS-011), which every chunk of its active generation carries; none when it has none.</param>
+/// <param name="Access">Who may read it at its source (FR-CON-011); none when every reader of the dataset may.</param>
 public sealed record DocumentDto(
     DocumentId Id,
     DatasetId DatasetId,
@@ -392,7 +393,14 @@ public sealed record DocumentDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     ParserSettings? Overrides = null,
-    IReadOnlyDictionary<string, JsonElement>? Metadata = null);
+    IReadOnlyDictionary<string, JsonElement>? Metadata = null,
+    DocumentAccessDto? Access = null);
+
+/// <summary>The access list of a document from its source's permission metadata (FR-CON-011), as the API shows it.</summary>
+/// <param name="Source">The source's principals, such as <c>user:ada@example.org</c> or <c>group:engineering</c>.</param>
+/// <param name="Principals">How many users and groups of the platform they map to.</param>
+/// <param name="Unmapped">How many of them map to no one of the platform.</param>
+public sealed record DocumentAccessDto(IReadOnlyList<string> Source, int Principals, int Unmapped);
 
 /// <summary>A change to a document; a field left out is kept.</summary>
 /// <param name="Name">A new name.</param>
@@ -504,7 +512,14 @@ public sealed record CompleteUploadRequest(string Sha256, bool AutoParse = false
 /// <param name="Content">The item's body, read once, in order.</param>
 /// <param name="SourceUrl">The link back to the item at its source.</param>
 /// <param name="Metadata">The item's source metadata (path, author, timestamps and the connector's own fields), which becomes the document's.</param>
-public sealed record SourceDocument(string Name, Stream Content, Uri? SourceUrl, IReadOnlyDictionary<string, string> Metadata);
+public sealed record SourceDocument(string Name, Stream Content, Uri? SourceUrl, IReadOnlyDictionary<string, string> Metadata)
+{
+    /// <summary>
+    /// Who may read the item at its source, for a connector that reports permissions (FR-CON-011), which the document's
+    /// access list becomes; none leaves the document open to every reader of its dataset; null leaves its list as it is.
+    /// </summary>
+    public IReadOnlyCollection<string>? Principals { get; init; }
+}
 
 /// <summary>
 /// Where a connector's sync puts what it brings in (design document 05, section 14.1): a new item becomes a document of
@@ -522,6 +537,14 @@ public interface IDocumentSink
 
     /// <summary>Removes the documents named that are still the dataset's, with their chunks; returns how many it removed.</summary>
     Task<Result<int>> RemoveAsync(DatasetId dataset, IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives a document the access list of its item's source principals (FR-CON-011; design document 07, section 3.3): maps
+    /// them to the platform's users and groups, keeps them on the document and, when who may read it changed, writes the
+    /// new principals onto every index record of the document at once, without ingesting it again. No principals opens the
+    /// document to every reader of its dataset. Returns whether who may read it changed.
+    /// </summary>
+    Task<Result<bool>> SetAccessAsync(DatasetId dataset, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken);
 }
 
 /// <summary>The kinds of resource of the Knowledge module, by which another module's routes ask for their permission.</summary>
@@ -726,6 +749,12 @@ public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Works
 
     /// <summary>Where the document came from, for one a connector brought in (FR-CON-009); its records carry it.</summary>
     public Uri? SourceUrl { get; init; }
+
+    /// <summary>
+    /// The platform principals that may read the document, with the restricted marker, which its records carry in
+    /// <c>acl_principals</c> (FR-CON-011); null for a document open to every reader of its dataset.
+    /// </summary>
+    public IReadOnlyList<string>? AclPrincipals { get; init; }
 }
 
 /// <summary>
@@ -768,6 +797,9 @@ public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, stri
 
     /// <summary>The dataset's metadata fields, generated and built in, which metadata filters name (FR-RET-013).</summary>
     public IReadOnlyList<MetadataFieldDefinition> MetadataFields { get; init; } = [];
+
+    /// <summary>The dataset's owner, who reads every document of it whatever the documents' access lists say (FR-CON-011).</summary>
+    public UserId? Owner { get; init; }
 }
 
 /// <summary>

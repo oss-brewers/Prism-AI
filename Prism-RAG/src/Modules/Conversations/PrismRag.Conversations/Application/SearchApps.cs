@@ -77,7 +77,12 @@ internal sealed class SearchApps(ConversationsDbContext context, IWorkspaceConte
 
     public async Task<Result<IReadOnlyList<SearchAppDto>>> ListAsync(CancellationToken cancellationToken)
     {
-        var apps = await permissions.FilterReadable(context.SearchApps.AsNoTracking()).OrderBy(app => app.Name).ThenBy(app => app.Id).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var readable = await permissions.FilterReadableAsync(context.SearchApps.AsNoTracking(), SearchAppResources.SearchApp, ids =>
+        {
+            var granted = ids.Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+            return app => granted.Contains(app.Id);
+        }, cancellationToken).ConfigureAwait(false);
+        var apps = await readable.OrderBy(app => app.Name).ThenBy(app => app.Id).Take(500).ToListAsync(cancellationToken).ConfigureAwait(false);
         return apps.Select(app => app.ToDto()).ToList();
     }
 
