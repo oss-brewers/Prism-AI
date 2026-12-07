@@ -434,6 +434,16 @@ function ModelList({ instance }: { readonly instance: ProviderInstance }) {
     return <ErrorState title={t('models.error')} error={models.error} />;
   }
 
+  // The source is a code (FR-MOD-005…007); an unknown one is shown as it is.
+  const sourceLabel = (source: string) =>
+    source === 'discovered'
+      ? t('models.sources.discovered')
+      : source === 'preset'
+        ? t('models.sources.preset')
+        : source === 'manual'
+          ? t('models.sources.manual')
+          : source;
+
   return (
     <section className={styles.section} aria-label={t('models.title', { name: instance.name })}>
       {models.data?.length === 0 ? <EmptyState title={t('models.none')} /> : null}
@@ -452,7 +462,10 @@ function ModelList({ instance }: { readonly instance: ProviderInstance }) {
             {
               key: 'source',
               header: t('models.source'),
-              render: (model) => (model.stale ? t('models.stale', { source: model.source }) : model.source),
+              render: (model) => {
+                const source = sourceLabel(model.source);
+                return model.stale ? t('models.stale', { source }) : source;
+              },
             },
             {
               key: 'enabled',

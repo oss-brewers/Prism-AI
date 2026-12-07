@@ -45,6 +45,11 @@
     "enabled": "Aktiviert",
     "enable": "{{name}} aktivieren",
     "stale": "{{source}} (nicht mehr aufgeführt)",
+    "sources": {
+      "discovered": "erkannt",
+      "preset": "voreingestellt",
+      "manual": "von Hand hinzugefügt"
+    },
     "try": "Ausprobieren",
     "remove": "Entfernen",
     "add": "Modell manuell hinzufügen",

@@ -45,6 +45,11 @@
     "enabled": "Habilitado",
     "enable": "Habilitar {{name}}",
     "stale": "{{source}} (ya no aparece en la lista)",
+    "sources": {
+      "discovered": "detectado",
+      "preset": "predefinido",
+      "manual": "añadido a mano"
+    },
     "try": "Probar",
     "remove": "Quitar",
     "add": "Añadir un modelo manualmente",

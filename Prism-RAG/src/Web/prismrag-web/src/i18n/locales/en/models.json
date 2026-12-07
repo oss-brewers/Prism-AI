@@ -45,6 +45,11 @@
     "enabled": "Enabled",
     "enable": "Enable {{name}}",
     "stale": "{{source}} (no longer listed)",
+    "sources": {
+      "discovered": "discovered",
+      "preset": "preset",
+      "manual": "added by hand"
+    },
     "try": "Try",
     "remove": "Remove",
     "add": "Add a model by hand",
