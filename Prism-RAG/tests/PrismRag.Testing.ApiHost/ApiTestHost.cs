@@ -153,7 +153,7 @@ public sealed class ApiTestHost : IAsyncDisposable
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
 
         var settings = app.Services.GetRequiredService<ISettings>();
-        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute, ApiSettings.InferencePerMinute })
+        foreach (var limit in new[] { ApiSettings.AuthenticationPerMinute, ApiSettings.ManagementPerMinute, ApiSettings.InferencePerMinute, ApiSettings.InferenceConcurrencyPerWorkspace, ApiSettings.UploadConcurrencyPerWorkspace })
         {
             var raised = await settings.SetAsync(limit, 1_000_000, null, cancellationToken).ConfigureAwait(false);
             if (raised.IsFailure)

@@ -37,6 +37,8 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         Directory.CreateDirectory(Path.Combine(_webRoot, "assets"));
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), $"<!doctype html><html><head><meta name=\"csp-nonce\" content=\"{StaticClient.NoncePlaceholder}\" /></head><body></body></html>", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, Asset), "console.log('client');", TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(Path.Combine(_webRoot, "embed"));
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "embed", "v1.js"), "(function () { /* the widget */ })();", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\" />", TestContext.Current.CancellationToken);
         _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
         {
@@ -110,6 +112,24 @@ public sealed class SecurityHeadersTests(PostgresFixture server) : IAsyncLifetim
         framed.Headers.Contains("X-Frame-Options").Should().BeFalse("the policy names who may frame the page, which the header would contradict");
         Header(forged, "Content-Security-Policy").Should().Contain("frame-ancestors 'none'");
         Header(forged, "X-Frame-Options").Should().Be("DENY");
+    }
+
+    [Fact]
+    public async Task The_embed_script__may_be_loaded_by_another_origin__and_the_widget_page_it_frames_names_who_may_frame_it()
+    {
+        var token = await EmbedTokenAsync();
+
+        using var script = await SendAsync(HttpMethod.Get, "/embed/v1.js", origin: Shop);
+        using var widget = await GetAsync($"/public/chat/ast_headers?token={Uri.EscapeDataString(token)}");
+
+        // The shop's page loads the script from another origin: a same-origin resource policy would block it.
+        script.StatusCode.Should().Be(HttpStatusCode.OK);
+        Header(script, "Cross-Origin-Resource-Policy").Should().Be("cross-origin");
+        Header(script, "X-Content-Type-Options").Should().Be("nosniff");
+        script.Headers.Contains("Content-Security-Policy").Should().BeFalse();
+        Header(widget, "Content-Security-Policy").Should().Contain($"frame-ancestors 'self' {Shop}");
+        widget.Headers.Contains("X-Frame-Options").Should().BeFalse("the frame-ancestors of the page decide, which the header would contradict");
+        Header(widget, "Cross-Origin-Resource-Policy").Should().Be("same-origin", "only the embed scripts are for other origins");
     }
 
     [Fact]

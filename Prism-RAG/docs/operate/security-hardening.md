@@ -85,7 +85,8 @@ Every response, whatever answered it (an endpoint, the static files, an error), 
 |---|---|
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `no-referrer` |
-| `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `Cross-Origin-Resource-Policy` | `same-origin`, but `cross-origin` on the embed scripts under `/embed/`, which other sites' pages load for the chat widget |
 | `Permissions-Policy` | Every powerful feature off but the microphone, for dictation in chat |
 | `X-Frame-Options` | `DENY`, except on a public page, whose policy names who may frame it |
 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` on everything that is not a page of the web client or a script |

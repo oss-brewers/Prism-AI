@@ -87,6 +87,12 @@ public sealed class SecurityHeadersMiddleware(IOptions<SecurityHeadersOptions> o
     /// <summary>The browser features a page of the platform may use: the microphone, for dictation in chat, and nothing else.</summary>
     public const string PermissionsPolicy = "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(self), midi=(), payment=(), serial=(), usb=(), xr-spatial-tracking=()";
 
+    /// <summary>
+    /// The address of the scripts other sites load to embed the platform, such as the chat widget's <c>/embed/v1.js</c>
+    /// (FR-CHAT-019): another origin's page loads them, so they are the one resource another origin may embed.
+    /// </summary>
+    public const string EmbedScripts = "/embed";
+
     /// <summary>Where no response may be cached by the browser or a proxy: the API and its compatible surfaces, whose answers hold a workspace's data.</summary>
     private static readonly string[] _uncachedPrefixes = ["/api", "/openai", "/mcp"];
 
@@ -112,7 +118,8 @@ public sealed class SecurityHeadersMiddleware(IOptions<SecurityHeadersOptions> o
         headers.XContentTypeOptions = "nosniff";
         SetIfAbsent(headers, "Referrer-Policy", "no-referrer");
         SetIfAbsent(headers, "Cross-Origin-Opener-Policy", "same-origin");
-        SetIfAbsent(headers, "Cross-Origin-Resource-Policy", "same-origin");
+        // Everything is for this origin alone, but for the embed scripts, which other sites' pages load.
+        SetIfAbsent(headers, "Cross-Origin-Resource-Policy", context.Request.Path.StartsWithSegments(EmbedScripts, StringComparison.OrdinalIgnoreCase) ? "cross-origin" : "same-origin");
         SetIfAbsent(headers, "Permissions-Policy", PermissionsPolicy);
 
         // A script is not a page: its policy would bind a worker that runs it (the PDF viewer's), which the page's policy governs.

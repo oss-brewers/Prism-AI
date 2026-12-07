@@ -4,7 +4,7 @@
 
 ## In short
 
-Design document 07, section 5, names fifteen threats (T1 to T15) and the mitigations the design gives each. This review went through the code module by module, from the routes and jobs each one exposes to the stores and services it reaches, and asked of every threat that applies: is the mitigation there, does a test prove it, and what is left. Twelve findings were fixed in this work package; five stay open, each with its reason, and one needed no action. The security test suites that guard the result are listed at the end.
+Design document 07, section 5, names fifteen threats (T1 to T15) and the mitigations the design gives each. This review went through the code module by module, from the routes and jobs each one exposes to the stores and services it reaches, and asked of every threat that applies: is the mitigation there, does a test prove it, and what is left. Thirteen findings were fixed in this work package; five stay open, each with its reason, and one needed no action. The security test suites that guard the result are listed at the end.
 
 ## How the review was done
 
@@ -40,6 +40,7 @@ Severity follows the usual scale: **high** (one workspace's data or a credential
 | F16 | All | All | No independent penetration test has been run (NFR-SEC-017) | — | **Open**: the scope, the test tenant and the fix-and-retest cycle are in [Penetration test](../operate/penetration-test.md) |
 | F17 | Outbound HTTP | T4 | The SSRF guard judged an IPv6 address by its own ranges only: the IPv4-compatible form (`::a.b.c.d`) and the NAT64 prefixes, which carry an IPv4 address a gateway reaches (the metadata address among them), passed; and an allowed IPv4-mapped address could not be connected to | Medium | **Fixed**: `SsrfGuard.IsPrivate` judges the embedded address; an allowed mapped address is reached over IPv4 |
 | F18 | Retrieval | T10 | A retrieval over datasets whose embedding dimension has never been indexed answers 500: the search store's collection does not exist yet | Low (no data exposed; a server error for a valid request) | **Open**: belongs to the retrieval pipeline (answer an empty result when the collection is missing); not a security control |
+| F19 | API host, web client | — | Found by the browser tier on the merge with WP-9.11: the new `Cross-Origin-Resource-Policy: same-origin` blocked the widget's script `/embed/v1.js`, which another site's page loads, so the widget never mounted | High (a feature broken) | **Fixed**: the embed scripts are `cross-origin`; `SecurityHeadersTests` covers the script and the widget page |
 
 ## Module by module
 
