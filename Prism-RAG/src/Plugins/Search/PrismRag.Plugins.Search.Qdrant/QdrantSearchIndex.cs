@@ -290,7 +290,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
             var response = await QdrantSearchIndexProvider.CallAsync(
                 () => provider.Client.FacetAsync(Collection, request.Field, conditions, (ulong)request.MaximumBuckets + 64, exact: true, cancellationToken: cancellationToken),
                 cancellationToken).ConfigureAwait(false);
-            counted = response.Hits.Select(hit => (Value(hit.Value), (long)hit.Count)).Where(bucket => bucket.Item1 is not null).Select(bucket => (bucket.Item1!.Value, bucket.Item2));
+            counted = response.Hits.Select(hit => (Value(request.Field, hit.Value), (long)hit.Count)).Where(bucket => bucket.Item1 is not null).Select(bucket => (bucket.Item1!.Value, bucket.Item2));
         }
         else
         {
@@ -368,8 +368,10 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         _ => 0,
     };
 
-    private static FilterValue? Value(FacetValue value) => value.VariantCase switch
+    // A bucket's value; a scope id in the platform's spelling, as the records read back give it.
+    private static FilterValue? Value(string field, FacetValue value) => value.VariantCase switch
     {
+        FacetValue.VariantOneofCase.StringValue when PayloadCodec.IsScopeId(field) && Guid.TryParse(value.StringValue, out var id) => PayloadCodec.PlatformId(field, id),
         FacetValue.VariantOneofCase.StringValue => value.StringValue,
         FacetValue.VariantOneofCase.IntegerValue => value.IntegerValue,
         FacetValue.VariantOneofCase.BoolValue => value.BoolValue,

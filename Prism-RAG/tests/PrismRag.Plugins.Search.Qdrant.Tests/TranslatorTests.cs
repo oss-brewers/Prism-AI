@@ -57,6 +57,29 @@ public sealed class QdrantFilterTranslatorTests
     }
 
     [Fact]
+    public void A_scope_id_written_as_the_platform_writes_it__is_compared_in_the_spelling_it_is_stored_in()
+    {
+        // Found by the chaos suite of WP-9.9: retrieval restricted to documents passes DocumentId.ToString(), doc_ and 32
+        // hexadecimal digits, which was compared as it was and matched no point.
+        var id = Guid.CreateVersion7();
+
+        Only(PortFilter.Eq(IndexFields.DocumentId, DocumentId.FromGuid(id).ToString())).Field.Match.Keyword.Should().Be(id.ToString("D"));
+        Only(PortFilter.In(IndexFields.DocumentId, DocumentId.FromGuid(id).ToString())).Filter.Should.Single().Field.Match.Keywords.Strings.Should().Equal(id.ToString("D"));
+        Only(PortFilter.In(IndexFields.DatasetId, DatasetId.FromGuid(id).ToString())).Filter.Should.Single().Field.Match.Keywords.Strings.Should().Equal(id.ToString("D"));
+        Only(PortFilter.Eq(IndexFields.DocumentId, DatasetId.FromGuid(id).ToString())).Field.Match.Keyword.Should().Be(DatasetId.FromGuid(id).ToString(), "the id of another kind names no document");
+    }
+
+    [Fact]
+    public void A_text_test_on_a_scope_id__is_widened_and_tested_on_the_records_read_back()
+    {
+        var translated = QdrantFilterTranslator.Translate(PortFilter.StartsWith(IndexFields.DocumentId, "doc_"));
+        var negated = QdrantFilterTranslator.Translate(PortFilter.Not(PortFilter.Contains(IndexFields.DatasetId, "ds_")));
+
+        translated.IsExact.Should().BeFalse("the store keeps the id in another spelling than the one the test is written against");
+        negated.IsExact.Should().BeFalse();
+    }
+
+    [Fact]
     public void Membership__is_one_condition_for_the_texts_and_one_per_other_value__and_none_matches_nothing()
     {
         var mixed = Only(PortFilter.In(IndexFields.Ordinal, "a", "b", 3, true)).Filter.Should;
@@ -167,6 +190,10 @@ public sealed class RecordFilterTests
             { "eq id", PortFilter.Eq(IndexFields.Id, "r1"), true },
             { "eq generation", PortFilter.Eq(IndexFields.Generation, 3), true },
             { "eq document", PortFilter.Eq(IndexFields.DocumentId, _record.Document!.Value.Value.ToString()), true },
+            { "eq document as the platform writes it", PortFilter.Eq(IndexFields.DocumentId, _record.Document!.Value.ToString()), true },
+            { "in dataset as the platform writes it", PortFilter.In(IndexFields.DatasetId, "ds_x", _record.Dataset.ToString()), true },
+            { "starts document", PortFilter.StartsWith(IndexFields.DocumentId, "doc_"), true },
+            { "eq document of another", PortFilter.Eq(IndexFields.DocumentId, DocumentId.New().ToString()), false },
             { "eq dataset", PortFilter.Eq(IndexFields.DatasetId, _record.Dataset.Value.ToString()), true },
             { "eq workspace", PortFilter.Eq(IndexFields.WorkspaceId, "x"), false },
             { "eq bool", PortFilter.Eq(IndexFields.Available, true), true },

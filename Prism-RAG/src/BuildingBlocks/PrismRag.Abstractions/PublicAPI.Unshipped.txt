@@ -3363,6 +3363,8 @@ PrismRag.Abstractions.Messaging.DeadLetter.Id.get -> string!
 PrismRag.Abstractions.Messaging.DeadLetter.Id.init -> void
 PrismRag.Abstractions.Messaging.DeadLetter.Job.get -> PrismRag.Abstractions.Messaging.JobEnvelope!
 PrismRag.Abstractions.Messaging.DeadLetter.Job.init -> void
+PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.get -> bool
+PrismRag.Abstractions.Messaging.DeadLetter.PayloadUnreadable.init -> void
 PrismRag.Abstractions.Messaging.DeadLetter.Reason.get -> string!
 PrismRag.Abstractions.Messaging.DeadLetter.Reason.init -> void
 PrismRag.Abstractions.Messaging.IDeadLetterQueue

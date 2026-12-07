@@ -20,9 +20,9 @@ internal sealed class RecordFilter(IndexRecord record) : IFilterVisitor<bool>
 
     public bool VisitEquals(EqualsFilter filter) => filter.Value.Kind == FilterValueKind.Null
         ? !Values(filter.Field).Any()
-        : Values(filter.Field).Any(value => Compare(value, filter.Value.Value) == 0);
+        : Values(filter.Field).Any(value => Compare(value, Candidate(filter.Field, filter.Value.Value)) == 0);
 
-    public bool VisitIn(InFilter filter) => Values(filter.Field).Any(value => filter.Values.Any(candidate => Compare(value, candidate.Value) == 0));
+    public bool VisitIn(InFilter filter) => Values(filter.Field).Any(value => filter.Values.Any(candidate => Compare(value, Candidate(filter.Field, candidate.Value)) == 0));
 
     public bool VisitRange(RangeFilter filter) => Values(filter.Field).Any(value =>
         Within(value, filter.From, filter.IncludeFrom, lower: true) && Within(value, filter.To, filter.IncludeTo, lower: false));
@@ -42,9 +42,9 @@ internal sealed class RecordFilter(IndexRecord record) : IFilterVisitor<bool>
         object? value = field switch
         {
             IndexFields.Id => record.Id,
-            IndexFields.WorkspaceId => PayloadCodec.Uuid(record.Workspace.Value),
-            IndexFields.DatasetId => PayloadCodec.Uuid(record.Dataset.Value),
-            IndexFields.DocumentId => record.Document is { } document ? PayloadCodec.Uuid(document.Value) : null,
+            IndexFields.WorkspaceId => record.Workspace.ToString(),
+            IndexFields.DatasetId => record.Dataset.ToString(),
+            IndexFields.DocumentId => record.Document?.ToString(),
             IndexFields.Generation => (long)record.Generation,
             _ => Path(record.Fields, field),
         };
@@ -117,4 +117,8 @@ internal sealed class RecordFilter(IndexRecord record) : IFilterVisitor<bool>
     };
 
     private IEnumerable<object> Values(string field) => Values(record, field);
+
+    // A scope id is equal to the record's whether it is written as the platform writes it or as a plain uuid.
+    private static object? Candidate(string field, object? value) =>
+        PayloadCodec.IsScopeId(field) && value is string text && PayloadCodec.ScopeId(field, text) is { } id ? PayloadCodec.PlatformId(field, id) : value;
 }

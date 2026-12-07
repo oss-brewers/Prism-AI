@@ -121,7 +121,8 @@ public sealed class PlatformChaosTests(ChaosComposeFixture fixture)
             took = clock.Elapsed;
             during = response?.StatusCode;
             using var ready = await fixture.SendAsync(replica => new HttpRequestMessage(HttpMethod.Get, new Uri(replica, "health/ready")), [fixture.ApiAddresses[0]], TimeSpan.FromSeconds(30));
-            ready?.StatusCode.Should().NotBe(HttpStatusCode.OK, "readiness reflects the database (NFR-AVAIL-008)");
+            ready.Should().NotBeNull("readiness answers while the database is away: its check is bounded");
+            ready!.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, "readiness reflects the database (NFR-AVAIL-008)");
         }
         finally
         {

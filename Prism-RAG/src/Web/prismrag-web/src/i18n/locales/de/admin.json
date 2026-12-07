@@ -175,6 +175,7 @@
     "attempts": "Versuche",
     "failure": "Fehler",
     "payload": "Betreff",
+    "unreadable": "Nicht lesbar: Der gespeicherte Inhalt ist kein Auftrag; erneut eingereiht würde er nur wieder zurückgestellt.",
     "deadAt": "Aufgegeben",
     "redrive": "Erneut einreihen",
     "discard": "Verwerfen",

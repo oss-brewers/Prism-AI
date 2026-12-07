@@ -462,7 +462,19 @@ public sealed class DeadLetterSummaryTests
 
         var response = Endpoints.AdministrationEndpoints.Response(letter);
 
-        response.Should().BeEquivalentTo(new { Id = "42", Queue = "ingestion", JobType = "ingestion.run", JobId = "job-1", Workspace = job.Workspace.ToString(), Attempts = 5, PayloadSummary = "document=d1, run=r1" });
+        response.Should().BeEquivalentTo(new { Id = "42", Queue = "ingestion", JobType = "ingestion.run", JobId = "job-1", Workspace = job.Workspace.ToString(), Attempts = 5, PayloadSummary = "document=d1, run=r1", PayloadUnreadable = false });
         response.Error.Should().HaveLength(Endpoints.AdministrationEndpoints.SummaryLength).And.EndWith("…");
+    }
+
+    [Fact]
+    public void Summary__of_a_letter_whose_payload_is_not_a_job_envelope__says_so()
+    {
+        // Found by the chaos suite of WP-9.9: one such letter made the whole list answer 500.
+        var job = new JobEnvelope { JobId = "job-2", Queue = "ingestion", JobType = "ingestion.run" };
+        var letter = new DeadLetter("43", job, 1, "The job's payload is not a job envelope.", new DateTimeOffset(2026, 12, 6, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero)) { PayloadUnreadable = true };
+
+        var response = Endpoints.AdministrationEndpoints.Response(letter);
+
+        response.Should().BeEquivalentTo(new { Id = "43", Queue = "ingestion", JobType = "ingestion.run", JobId = "job-2", Workspace = (string?)null, PayloadSummary = Endpoints.AdministrationEndpoints.UnreadableSummary, PayloadUnreadable = true });
     }
 }

@@ -25,10 +25,11 @@ internal sealed record DeadLetterPage(bool Supported, IReadOnlyList<DeadLetterRe
 /// <param name="Workspace">The workspace it belongs to, when it belongs to one.</param>
 /// <param name="Attempts">How many times it was tried.</param>
 /// <param name="Error">Why it was set aside.</param>
-/// <param name="PayloadSummary">What it was about: its routing values, the trace context left out, shortened.</param>
+/// <param name="PayloadSummary">What it was about: its routing values, the trace context left out, shortened; for an unreadable payload, <see cref="AdministrationEndpoints.UnreadableSummary"/>.</param>
 /// <param name="EnqueuedAt">When it was first enqueued.</param>
 /// <param name="DeadAt">When it was set aside.</param>
-internal sealed record DeadLetterResponse(string Id, string Queue, string JobType, string JobId, string? Workspace, int Attempts, string Error, string PayloadSummary, DateTimeOffset EnqueuedAt, DateTimeOffset DeadAt);
+/// <param name="PayloadUnreadable">True when its stored payload is not a job envelope: the queue, job type, job id and workspace come from what the queue keeps beside it, and a re-drive would only set it aside again.</param>
+internal sealed record DeadLetterResponse(string Id, string Queue, string JobType, string JobId, string? Workspace, int Attempts, string Error, string PayloadSummary, DateTimeOffset EnqueuedAt, DateTimeOffset DeadAt, bool PayloadUnreadable);
 
 /// <summary>
 /// The platform administration routes of the Platform module (FR-ADM-002, 003, 005, NFR-AVAIL-009): the system status,
@@ -38,6 +39,9 @@ internal static class AdministrationEndpoints
 {
     /// <summary>The longest error and payload summary a dead letter shows.</summary>
     public const int SummaryLength = 500;
+
+    /// <summary>The payload summary of a dead letter whose payload is not a job envelope.</summary>
+    public const string UnreadableSummary = "unreadable payload";
 
     public static IEndpointRouteBuilder MapAdministration(this IEndpointRouteBuilder endpoints)
     {
@@ -118,9 +122,10 @@ internal static class AdministrationEndpoints
             letter.Job.Workspace?.ToString(),
             letter.Attempts,
             Shorten(letter.Reason),
-            Shorten(string.Join(", ", routing)),
+            letter.PayloadUnreadable ? UnreadableSummary : Shorten(string.Join(", ", routing)),
             letter.EnqueuedAt,
-            letter.DeadAt);
+            letter.DeadAt,
+            letter.PayloadUnreadable);
     }
 
     private static string Shorten(string text) => text.Length <= SummaryLength ? text : string.Concat(text.AsSpan(0, SummaryLength - 1), "…");

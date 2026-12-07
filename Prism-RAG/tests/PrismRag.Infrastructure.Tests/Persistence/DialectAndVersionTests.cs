@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using PrismRag.Infrastructure.Persistence;
 
 namespace PrismRag.Infrastructure.Tests.Persistence;
@@ -161,6 +163,7 @@ public sealed class PersistenceRegistrationTests
         provider.GetRequiredService<IRelationalDialect>().Should().BeSameAs(PostgresDialect.Instance);
         provider.GetRequiredService<ICurrentActor>().Id.Should().Be(SystemActor.Identifier);
         provider.GetServices<IHostedService>().Should().ContainSingle(service => service is SchemaVersionGuard);
+        provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Should().ContainSingle(check => check.Name == RelationalStoreHealthCheck.Name, "readiness reflects the database");
         using var scope = provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<InfrastructureDbContext>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<UnitOfWork<InfrastructureDbContext>>().Should().NotBeNull();

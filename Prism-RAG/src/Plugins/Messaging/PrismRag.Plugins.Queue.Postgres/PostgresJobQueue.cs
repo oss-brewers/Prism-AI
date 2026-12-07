@@ -3,6 +3,7 @@ using System.Text.Json;
 using Npgsql;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Queue.Postgres;
 
@@ -109,7 +110,7 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
         """;
 
     private const string DeadLetters = """
-        SELECT id, payload::text, attempt, reason, enqueued_at, dead_at
+        SELECT id, payload::text, attempt, reason, enqueued_at, dead_at, queue, job_id, job_type, workspace_id
         FROM job_dead_letters
         WHERE (@queue::varchar IS NULL OR queue = @queue) AND (@after::bigint IS NULL OR id < @after)
         ORDER BY id DESC
@@ -125,8 +126,8 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
         inserted AS (
             INSERT INTO jobs (queue, job_id, job_type, payload, workspace_id, fair_key, priority, status, available_at, max_attempts, enqueued_at)
             SELECT queue, job_id, job_type, payload, workspace_id, fair_key, priority, 'ready', @now, @max_attempts, @now FROM revived
-            RETURNING queue, payload)
-        SELECT payload::text, pg_notify('{QueueDatabase.JobsChannel}', queue)::text FROM inserted
+            RETURNING queue, payload, job_id, job_type, workspace_id)
+        SELECT payload::text, pg_notify('{QueueDatabase.JobsChannel}', queue)::text, queue, job_id, job_type, workspace_id FROM inserted
         """;
 
     private const string Discard = "DELETE FROM job_dead_letters WHERE id = @id";
@@ -184,15 +185,31 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
                 await using (reader.ConfigureAwait(false))
                 {
                     var leased = new List<(LeasedJob Job, long Turn, long LastTurn, int Priority, long Id)>();
+                    var unreadable = new List<(LeaseToken Token, string Problem)>();
                     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
-                        var envelope = JsonSerializer.Deserialize<JobEnvelope>(reader.GetString(0), _json)!;
+                        var token = new LeaseToken(reader.GetGuid(1).ToString("N"));
+                        if (Envelope(reader.GetString(0), out var problem) is not { } envelope)
+                        {
+                            unreadable.Add((token, problem!));
+                            continue;
+                        }
+
                         var job = new LeasedJob(
                             envelope,
-                            new LeaseToken(reader.GetGuid(1).ToString("N")),
+                            token,
                             reader.GetInt32(2),
                             await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken).ConfigureAwait(false));
                         leased.Add((job, reader.GetInt64(4), reader.GetInt64(5), reader.GetInt32(6), reader.GetInt64(7)));
+                    }
+
+                    await reader.DisposeAsync().ConfigureAwait(false);
+
+                    // A job whose payload is not an envelope can never run: it is set aside at once, so that it neither
+                    // fails every lease of its queue nor waits for its attempts to run out.
+                    foreach (var (token, problem) in unreadable)
+                    {
+                        await database.ExecuteAsync(DeadLetter, cancellationToken, ("token", Guid(token)), ("now", now), ("reason", $"{UnreadableReason} {problem}")).ConfigureAwait(false);
                     }
 
                     // An update returns its rows in no particular order; the caller gets them in the order they were chosen.
@@ -320,13 +337,16 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
                     var letters = new List<DeadLetter>();
                     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
+                        // A letter whose payload is not an envelope is listed from its columns, never failing the list.
+                        var envelope = Envelope(reader.GetString(1), out _);
                         letters.Add(new DeadLetter(
                             reader.GetInt64(0).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                            JsonSerializer.Deserialize<JobEnvelope>(reader.GetString(1), _json)!,
+                            envelope ?? FromColumns(reader, 6),
                             reader.GetInt32(2),
                             reader.GetString(3),
                             await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken).ConfigureAwait(false),
-                            await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken).ConfigureAwait(false)));
+                            await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken).ConfigureAwait(false))
+                        { PayloadUnreadable = envelope is null });
                     }
 
                     return letters;
@@ -354,7 +374,7 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
                 await using (reader.ConfigureAwait(false))
                 {
                     return await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
-                        ? JsonSerializer.Deserialize<JobEnvelope>(reader.GetString(0), _json)
+                        ? Envelope(reader.GetString(0), out _) ?? FromColumns(reader, 2)
                         : null;
                 }
             }
@@ -364,6 +384,33 @@ internal sealed class PostgresJobQueue(QueueDatabase database, TimeProvider time
     /// <inheritdoc />
     public async Task<bool> DiscardAsync(string id, CancellationToken cancellationToken) =>
         IdOf(id) is { } key && await database.ExecuteAsync(Discard, cancellationToken, ("id", key)).ConfigureAwait(false) > 0;
+
+    /// <summary>The start of the reason a job whose payload is not a job envelope is set aside with.</summary>
+    internal const string UnreadableReason = "The job's payload is not a job envelope, so no worker can run it:";
+
+    // The envelope a payload holds, or null with the problem when it holds none.
+    private static JobEnvelope? Envelope(string payload, out string? problem)
+    {
+        try
+        {
+            problem = null;
+            return JsonSerializer.Deserialize<JobEnvelope>(payload, _json) ?? throw new JsonException("The payload is null.");
+        }
+        catch (JsonException exception)
+        {
+            problem = exception.Message;
+            return null;
+        }
+    }
+
+    // What the queue keeps of a job beside its payload, from four columns: queue, job id, job type, workspace.
+    private static JobEnvelope FromColumns(NpgsqlDataReader reader, int first) => new()
+    {
+        Queue = reader.GetString(first),
+        JobId = reader.GetString(first + 1),
+        JobType = reader.GetString(first + 2),
+        Workspace = reader.IsDBNull(first + 3) ? null : new WorkspaceId(reader.GetGuid(first + 3)),
+    };
 
     // A dead letter's id is the number of its job's row; anything else names none.
     private static long? IdOf(string? id) =>

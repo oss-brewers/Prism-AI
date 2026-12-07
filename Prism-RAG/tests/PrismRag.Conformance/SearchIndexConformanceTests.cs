@@ -131,6 +131,48 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
     }
 
     [Fact]
+    public async Task Filter__on_the_document_id_written_as_the_platform_writes_it__selects_the_documents_records()
+    {
+        // Found by the chaos suite of WP-9.9: retrieval restricted to documents found nothing on one store, which compared
+        // the id given (doc_ and 32 hexadecimal digits, as DocumentId writes it) with the spelling it stored.
+        await Provider.EnsureCollectionAsync(SearchKit.Spec, Cancellation);
+        var scope = Own();
+        var first = DocumentId.New();
+        var second = DocumentId.New();
+        await Index.UpsertAsync(
+            [
+                Record(scope, "a", "solar one", vector: [1, 0, 0, 0], document: first),
+                Record(scope, "b", "solar two", vector: [0, 1, 0, 0], document: first),
+                Record(scope, "c", "solar three", vector: [0, 0, 1, 0], document: second),
+            ],
+            Cancellation);
+
+        var equal = await ScanIdsAsync(new ScanRequest(scope) { Filter = Filter.Eq(IndexFields.DocumentId, first.ToString()) });
+        var member = await ScanIdsAsync(new ScanRequest(scope) { Filter = Filter.In(IndexFields.DocumentId, second.ToString(), DocumentId.New().ToString()) });
+        var prefixed = await ScanIdsAsync(new ScanRequest(scope) { Filter = Filter.StartsWith(IndexFields.DocumentId, $"{DocumentId.Prefix}_") });
+        var none = await ScanIdsAsync(new ScanRequest(scope) { Filter = Filter.Eq(IndexFields.DocumentId, DocumentId.New().ToString()) });
+
+        equal.Should().BeEquivalentTo(["a", "b"]);
+        member.Should().Equal("c");
+        prefixed.Should().BeEquivalentTo(["a", "b", "c"], "a text test reads the id as the platform writes it");
+        none.Should().BeEmpty();
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.Dense))
+        {
+            var searched = await Index.SearchAsync(new SearchRequest(scope) { Dense = new DenseQuery(new float[] { 1, 0, 0, 0 }, K: 10), Filter = Filter.In(IndexFields.DocumentId, first.ToString()) }, Cancellation);
+            Ids(searched).Should().BeEquivalentTo(["a", "b"], "a search restricted to a document finds its records");
+        }
+
+        if (Provider.Capabilities.HasFlag(SearchCapabilities.Facets))
+        {
+            var buckets = await Index.FacetAsync(new FacetRequest(scope, IndexFields.DocumentId), Cancellation);
+            buckets.Should().Equal(new FacetBucket(first.ToString(), 2), new FacetBucket(second.ToString(), 1));
+        }
+
+        (await Index.DeleteAsync(scope, Filter.Eq(IndexFields.DocumentId, first.ToString()), Cancellation)).Should().Be(2);
+        (await ScanIdsAsync(new ScanRequest(scope))).Should().Equal("c");
+    }
+
+    [Fact]
     [RequiresCapability(SearchCapabilities.PartialUpdate)]
     public async Task Patch__sets_and_removes_fields_of_the_records_the_filter_selects()
     {
@@ -553,11 +595,12 @@ public abstract class SearchIndexConformanceTests<TFixture>(TFixture fixture) : 
 
     private static IndexScope Own() => new(WorkspaceId.New(), DatasetId.New());
 
-    private static IndexRecord Record(IndexScope scope, string id, string text, string kind = "chunk", float[]? vector = null) => new()
+    private static IndexRecord Record(IndexScope scope, string id, string text, string kind = "chunk", float[]? vector = null, DocumentId? document = null) => new()
     {
         Id = id,
         Workspace = scope.Workspace,
         Dataset = scope.Datasets[0],
+        Document = document,
         Generation = 1,
         Fields = new Dictionary<string, object?>(StringComparer.Ordinal)
         {

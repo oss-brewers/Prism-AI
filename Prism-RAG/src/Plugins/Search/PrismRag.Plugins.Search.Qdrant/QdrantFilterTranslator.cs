@@ -168,18 +168,24 @@ internal sealed class QdrantFilterTranslator : IFilterVisitor<Condition>
     public Condition VisitContains(ContainsFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        return MatchSubstring(Key(filter.Field), filter.Text);
+
+        // A scope id is stored in another spelling than the platform's, which a text test is written against.
+        return PayloadCodec.IsScopeId(filter.Field) ? Widened() : MatchSubstring(Key(filter.Field), filter.Text);
     }
 
     public Condition VisitStartsWith(StartsWithFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        return MatchPrefix(Key(filter.Field), filter.Text);
+        return PayloadCodec.IsScopeId(filter.Field) ? Widened() : MatchPrefix(Key(filter.Field), filter.Text);
     }
 
     public Condition VisitEndsWith(EndsWithFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
+        if (PayloadCodec.IsScopeId(filter.Field))
+        {
+            return Widened();
+        }
 
         // A text that ends with the suffix contains it: the substring selects a superset, and the records read back are tested again.
         IsExact = false;
@@ -205,9 +211,10 @@ internal sealed class QdrantFilterTranslator : IFilterVisitor<Condition>
         _ => null,
     };
 
-    // The scope ids are stored in one spelling; a filter on one is compared in that spelling.
+    // The scope ids are stored in one spelling; a filter on one, written as the platform writes the id (doc_ and 32
+    // hexadecimal digits) or as a plain uuid, is compared in that spelling.
     private static string Text(string field, string text) =>
-        field is IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId && Guid.TryParse(text, out var id) ? PayloadCodec.Uuid(id) : text;
+        PayloadCodec.IsScopeId(field) && PayloadCodec.ScopeId(field, text) is { } id ? PayloadCodec.Uuid(id) : text;
 
     private static double Number(FilterValue value) => Convert.ToDouble(value.Value, System.Globalization.CultureInfo.InvariantCulture);
 

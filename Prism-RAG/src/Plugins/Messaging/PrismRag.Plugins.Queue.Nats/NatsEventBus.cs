@@ -13,8 +13,10 @@ namespace PrismRag.Plugins.Queue.Nats;
 /// The event bus on NATS JetStream. An event is published once to the events stream, which keeps it until every
 /// subscription has it. A subscription is a durable consumer of its own name, which every host that subscribes under
 /// that name pulls from, so they share its events; a handler that fails gets the event again after a delay that
-/// doubles, up to a number of deliveries. A subscription survives restarts, and the server removes one that no host
-/// has read from for a day.
+/// doubles, up to a number of deliveries. A host pulls a few events at a time and, while a handler runs, tells the
+/// server at a third of the visibility timeout that it is still at work, so that an event held by a host that stopped
+/// answering (a crash, a network partition) goes to another host within that timeout, and a slow handler keeps its
+/// event. A subscription survives restarts, and the server removes one that no host has read from for a day.
 /// </summary>
 internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventBus> logger) : IEventBus
 {
@@ -23,6 +25,12 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
     private NatsBroker Broker => broker;
 
     private ILogger Logger => logger;
+
+    /// <summary>
+    /// How many events a host pulls at a time for a subscription. Few, because an event pulled and not yet handled is
+    /// held by the host without being reported as in progress, so it waits on the host's earlier events.
+    /// </summary>
+    internal const int Prefetch = 8;
 
     public async Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
@@ -56,6 +64,9 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "The subscription {Subscription} received a message that is not an event; it is set aside.")]
     private static partial void LogUnreadable(ILogger logger, string subscription, Exception exception);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Debug, Message = "The subscription {Subscription} could not tell the server that an event is still being handled.")]
+    private static partial void LogProgressFailed(ILogger logger, string subscription, Exception exception);
 
     private sealed class Subscription : IAsyncDisposable
     {
@@ -126,13 +137,15 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
                         },
                         cancellationToken).ConfigureAwait(false);
                     _ready.TrySetResult();
-                    await foreach (var message in consumer.ConsumeAsync<byte[]>(cancellationToken: cancellationToken).ConfigureAwait(false))
+                    await foreach (var message in consumer.ConsumeAsync<byte[]>(opts: new NatsJSConsumeOpts { MaxMsgs = Prefetch }, cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         await HandleAsync(message, cancellationToken).ConfigureAwait(false);
                     }
                 }
-                catch (Exception exception) when (!cancellationToken.IsCancellationRequested && exception is NatsException or NatsJSException or TimeoutException)
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
+                    // Whatever failed, the subscription reads again: a loop that ended here would leave its share of the
+                    // events to the other hosts, and to nobody on a host of its own.
                     _ready.TrySetResult();
                     LogConsumeFailed(_bus.Logger, _name, exception);
                     await Task.Delay(options.EventRetryDelay, cancellationToken).ConfigureAwait(false);
@@ -154,14 +167,30 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
                 return;
             }
 
-            try
+            Exception? failure = null;
+            using (var working = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                await _handler(integrationEvent, cancellationToken).ConfigureAwait(false);
+                var progress = InProgressAsync(message, working.Token);
+                try
+                {
+                    await _handler(integrationEvent, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    failure = exception;
+                }
+                finally
+                {
+                    // The reports of progress end before the outcome is told.
+                    await working.CancelAsync().ConfigureAwait(false);
+                    await progress.ConfigureAwait(false);
+                }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+
+            if (failure is not null)
             {
                 var delivery = message.Metadata?.NumDelivered ?? 1;
-                LogHandlerFailed(_bus.Logger, _name, integrationEvent.Id, delivery, exception);
+                LogHandlerFailed(_bus.Logger, _name, integrationEvent.Id, delivery, failure);
                 var options = _bus.Broker.Options;
                 var delay = BrokerNames.Backoff((int)Math.Min(delivery, int.MaxValue), options.EventRetryDelay, options.EventMaximumRetryDelay);
                 await message.NakAsync(new AckOpts { NakDelay = delay }, cancellationToken).ConfigureAwait(false);
@@ -170,5 +199,30 @@ internal sealed partial class NatsEventBus(NatsBroker broker, ILogger<NatsEventB
 
             await message.AckAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+
+        // While the handler runs, tells the server at a third of the visibility timeout that the event is still being
+        // handled, so that only a host that stopped answering loses it to another.
+        private async Task InProgressAsync(INatsJSMsg<byte[]> message, CancellationToken cancellationToken)
+        {
+            var interval = _bus.Broker.Options.EventVisibilityTimeout / 3;
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(interval, cancellationToken).ConfigureAwait(false);
+                    await message.AckProgressAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception) when (exception is NatsException or NatsJSException or TimeoutException)
+                {
+                    // The next one may reach the server; if none does, the event goes to another host, as it should.
+                    LogProgressFailed(_bus.Logger, _name, exception);
+                }
+            }
+        }
+
     }
 }

@@ -312,7 +312,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 
 ### WP-9.9 — Performance, load and soak
 
-**Requirements:** NFR-PERF, NFR-SCALE, NFR-AVAIL-001…006, 009 · **Size:** L
+**Requirements:** NFR-PERF, NFR-SCALE, NFR-AVAIL-001…006, 008, 009 · **Size:** L
 
 **Code** — `tests/PrismRag.LoadTests`, `tests/PrismRag.E2E.Tests/Chaos`; the build targets `test-load`, `test-soak` and `bench`; the workflow `.github/workflows/performance.yml`
 
@@ -326,6 +326,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 | Soak | `SoakScenario`: mixed workload for the profile's soak time with memory (the settled heap in process, the container's use otherwise) and handle samples; `Trend` fits a least-squares line after the warm-up |
 | Chaos scenarios | `ChaosComposeFixture`: the Standard profile with PostgreSQL, Qdrant, the object store and NATS in containers of their own, two API replicas and two workers, every container labelled `prismrag.test=chaos`; only containers of the run's own Compose project are touched. Kill API, worker, parser host; pause database, search store, blob store, broker; network partition of a worker; worker stopped with its grace; poison job |
 | Performance fixes | As found, each with a benchmark or a test that reproduces it (see the record of WP-9.9) |
+| Fixes of the defects the chaos suite found | Readiness reports a database that does not answer within two seconds (`RelationalStoreHealthCheck`); a dead letter or a job whose payload is not a job envelope is listed as unreadable, or set aside at its lease, instead of failing the list or the lease (`DeadLetter.PayloadUnreadable`, `payloadUnreadable` in the API); the NATS event bus pulls eight events at a time and reports a running handler's progress, so that an event held by a host that stopped answering goes to another within `EventVisibilityTimeout`, now 30 s; the Qdrant store reads a scope id written as the platform writes it in filters, and shows it so in facets and in the tests on the records read back |
 
 **Tests**
 
@@ -340,6 +341,7 @@ Quota defaults join the settings catalogue with the quotas (WP-9.3); feature fla
 | Burst | `BurstScenario` (Perf) | NFR-SCALE-009 |
 | Streams | `ConcurrentStreamsScenario` (Perf) | NFR-SCALE-006 |
 | Chaos | `PlatformChaosTests` (`PrismRag.E2E.Tests`, Chaos), with `DurableRunChaosTests` of WP-6.17 | NFR-AVAIL-002, 003, 005, 006, 009 |
+| The defects the chaos suite found | `RelationalReadinessTests` (`PrismRag.Infrastructure.Tests`, Component); `DeadLetterTests` (`PrismRag.Plugins.Queue.Postgres.Tests`, Component), `DeadLetterSummaryTests` (`PrismRag.Platform.Tests`, Unit), `JobsPageTests` (web); `NatsQueueTests` (`PrismRag.Plugins.Messaging.Tests`, Integration: a host cut off the network, a handler slower than the visibility timeout); `TCK-SEARCH` on the document id as the platform writes it, for every store, and `QdrantFilterTranslatorTests`, `RecordFilterTests` (Unit) | NFR-AVAIL-002, 006, 008, 009 |
 | Rolling upgrade under load | `RollingUpgradeUnderLoadTests` (Chaos): each API replica replaced in turn under load, the same image; the version change is WP-9.12's `UpgradeTests` | NFR-AVAIL-004 |
 | Soak | `SoakScenario` (Soak) | No upward memory or handle trend (≤ 10 % of the median after the warm-up); error rate ≤ 0.1 % |
 | The harness itself | `LatencyHistogramTests`, `ReferenceCorpusTests`, `GateTests`, `TrendTests`, `LoadProfileTests`, `LoadDriverTests` (Unit), `SimulatedModelEndpointTests` (Component) | — |

@@ -58,6 +58,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string PayloadSummary { get; set; }
 #endif
+        /// <summary>The payloadUnreadable property</summary>
+        public bool? PayloadUnreadable { get; set; }
         /// <summary>The queue property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -100,6 +102,7 @@ namespace PrismRag.Client.Generated.Models
                 { "jobId", n => { JobId = n.GetStringValue(); } },
                 { "jobType", n => { JobType = n.GetStringValue(); } },
                 { "payloadSummary", n => { PayloadSummary = n.GetStringValue(); } },
+                { "payloadUnreadable", n => { PayloadUnreadable = n.GetBoolValue(); } },
                 { "queue", n => { Queue = n.GetStringValue(); } },
                 { "workspace", n => { Workspace = n.GetStringValue(); } },
             };
@@ -119,6 +122,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("jobId", JobId);
             writer.WriteStringValue("jobType", JobType);
             writer.WriteStringValue("payloadSummary", PayloadSummary);
+            writer.WriteBoolValue("payloadUnreadable", PayloadUnreadable);
             writer.WriteStringValue("queue", Queue);
             writer.WriteStringValue("workspace", Workspace);
         }

@@ -85,6 +85,53 @@ public sealed class DeadLetterTests : IAsyncLifetime
         (await _queue.GetStatsAsync("ingestion", Cancellation)).Should().BeEquivalentTo(new { Ready = 0, DeadLettered = 1 });
     }
 
+    [Fact]
+    public async Task List__a_letter_whose_payload_is_not_a_job_envelope__is_listed_as_unreadable__and_the_others_as_before()
+    {
+        // Found by the chaos suite of WP-9.9: one such letter made the administration list answer 500.
+        var workspace = WorkspaceId.New();
+        await DeadAsync(Job("ingestion", "readable", workspace), "Gave up");
+        await _database.ExecuteAsync(
+            """
+            INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
+            VALUES (1000000, 'ingestion', 'odd', 'ingestion.run', '{"run": "not-a-run"}'::jsonb, @workspace, NULL, 0, 2, 'Gave up', @now, @now),
+                   (1000001, 'ingestion', 'odder', 'ingestion.run', '"just text"'::jsonb, NULL, NULL, 0, 1, 'Gave up', @now, @now)
+            """,
+            Cancellation,
+            ("workspace", workspace.Value),
+            ("now", _time.GetUtcNow()));
+
+        var letters = await _queue.ListDeadLettersAsync("ingestion", null, 10, Cancellation);
+        var redriven = await _queue.RedriveAsync("1000001", Cancellation);
+
+        letters.Select(letter => (letter.Job.JobId, letter.PayloadUnreadable)).Should().Equal(("odder", true), ("odd", true), ("readable", false));
+        letters[1].Job.Should().BeEquivalentTo(new { Queue = "ingestion", JobType = "ingestion.run", Workspace = (WorkspaceId?)workspace });
+        letters[1].Attempts.Should().Be(2);
+        redriven.Should().BeEquivalentTo(new { JobId = "odder", Queue = "ingestion", JobType = "ingestion.run" }, "a re-drive does not fail on the payload either");
+    }
+
+    [Fact]
+    public async Task Lease__a_job_whose_payload_is_not_a_job_envelope__is_set_aside_at_once__and_the_others_are_leased()
+    {
+        await _queue.EnqueueAsync(Job("ingestion", "good", null), null, Cancellation);
+        await _database.ExecuteAsync(
+            """
+            INSERT INTO jobs (queue, job_id, job_type, payload, status, available_at, max_attempts, enqueued_at)
+            VALUES ('ingestion', 'bad', 'ingestion.run', '{"run": "not-a-run"}'::jsonb, 'ready', @now, 5, @now)
+            """,
+            Cancellation,
+            ("now", _time.GetUtcNow()));
+
+        var leased = await _queue.LeaseAsync(new LeaseRequest("ingestion", 5, TimeSpan.FromMinutes(1)), Cancellation);
+        var letters = await _queue.ListDeadLettersAsync("ingestion", null, 10, Cancellation);
+
+        leased.Should().ContainSingle().Which.Job.JobId.Should().Be("good");
+        letters.Should().ContainSingle().Which.Should().BeEquivalentTo(new { PayloadUnreadable = true, Attempts = 1 });
+        letters[0].Reason.Should().StartWith(PostgresJobQueue.UnreadableReason);
+        letters[0].Job.JobId.Should().Be("bad");
+        (await _queue.GetStatsAsync("ingestion", Cancellation)).Should().BeEquivalentTo(new { Ready = 0, Leased = 1, DeadLettered = 1 });
+    }
+
     private static JobEnvelope Job(string queue, string id, WorkspaceId? workspace) => new()
     {
         JobId = id,

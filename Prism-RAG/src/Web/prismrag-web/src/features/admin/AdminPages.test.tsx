@@ -311,6 +311,7 @@ describe('JobsPageTests', () => {
     payloadSummary: 'document=doc-1',
     enqueuedAt: '2026-12-06T08:00:00Z',
     deadAt: '2026-12-06T09:00:00Z',
+    payloadUnreadable: false,
   };
 
   it('shows the error and payload summary, and re-drives a job after a confirmation', async () => {
@@ -327,6 +328,23 @@ describe('JobsPageTests', () => {
     await waitFor(() => {
       expect(redrives).toHaveLength(1);
     });
+  });
+
+  it('shows a letter whose payload is not a job envelope as unreadable, which can only be discarded', async () => {
+    signedIn(profile({ isPlatformAdmin: true }));
+    const odd = { ...letter, id: '43', jobId: 'job-2', payloadSummary: 'unreadable payload', payloadUnreadable: true };
+    answer('get', '/api/v1/admin/jobs/dead-letters', { supported: true, items: [letter, odd], nextCursor: null });
+
+    renderAt('/admin/jobs');
+
+    expect(
+      await screen.findByText(
+        'Unreadable: the stored payload is not a job envelope, so a re-drive would only set it aside again.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Discard job-2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Re-drive job-2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Re-drive job-1' })).toBeInTheDocument();
   });
 
   it('says when nothing was given up on, and when the queue keeps no dead letters', async () => {

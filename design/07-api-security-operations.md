@@ -229,7 +229,7 @@ The routes are `GET`, `PUT`, `DELETE /api/v1/workspaces/{workspaceId}/trace-expo
 
 ### 7.4 Health
 
-`/health/live` reports process liveness only. `/health/ready` aggregates required dependencies for the host's roles (database, search store, blob store, queue) and plugin health checks. A degraded optional dependency (for example a model provider) is reported but does not fail readiness. `host_heartbeats` feeds the system-status page (`GET /api/v1/admin/status`): the dependencies' health checked when asked, the hosts (missing after 30 seconds without a heartbeat), the queues served, the work in flight and the providers' circuits.
+`/health/live` reports process liveness only. `/health/ready` aggregates required dependencies for the host's roles (database, search store, blob store, queue) and plugin health checks. The database is checked with a query bounded to two seconds (`RelationalStoreHealthCheck`), shorter than the four seconds the container's health check waits, so that a database that accepts connections and does not answer, as a paused or overloaded server does, makes the host not ready instead of leaving the probe without an answer. A degraded optional dependency (for example a model provider) is reported but does not fail readiness. `host_heartbeats` feeds the system-status page (`GET /api/v1/admin/status`): the dependencies' health checked when asked, the hosts (missing after 30 seconds without a heartbeat), the queues served, the work in flight and the providers' circuits.
 
 ## 8. Configuration
 

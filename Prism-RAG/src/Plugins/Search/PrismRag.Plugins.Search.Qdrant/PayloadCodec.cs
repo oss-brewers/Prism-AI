@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
+using PrismRag.SharedKernel.Ids;
 using QdrantValue = Qdrant.Client.Grpc.Value;
 
 namespace PrismRag.Plugins.Search.Qdrant;
@@ -33,6 +34,40 @@ internal static class PayloadCodec
 
     /// <summary>The text a scope id is stored and compared as.</summary>
     public static string Uuid(Guid value) => value.ToString("D", CultureInfo.InvariantCulture);
+
+    /// <summary>True for the fields that hold a scope id: the workspace, the dataset and the document.</summary>
+    public static bool IsScopeId(string field) => field is IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId;
+
+    /// <summary>
+    /// The uuid a scope id names, written as the platform writes it (<c>doc_</c> and 32 hexadecimal digits, as
+    /// <see cref="DocumentId.ToString"/> gives it) or as a plain uuid; null for anything else.
+    /// </summary>
+    public static Guid? ScopeId(string field, string text)
+    {
+        if (Guid.TryParse(text, out var plain))
+        {
+            return plain;
+        }
+
+        return field switch
+        {
+            IndexFields.WorkspaceId => WorkspaceId.TryParse(text, out var workspace) ? workspace.Value : null,
+            IndexFields.DatasetId => DatasetId.TryParse(text, out var dataset) ? dataset.Value : null,
+            IndexFields.DocumentId => DocumentId.TryParse(text, out var document) ? document.Value : null,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// A scope id as the store shows it outside its payload: in facets, in sorting and in the tests run on the records
+    /// read back, the platform's spelling, as every other store shows it.
+    /// </summary>
+    public static string PlatformId(string field, Guid value) => field switch
+    {
+        IndexFields.WorkspaceId => new WorkspaceId(value).ToString(),
+        IndexFields.DatasetId => new DatasetId(value).ToString(),
+        _ => new DocumentId(value).ToString(),
+    };
 
     /// <summary>One value as a payload value.</summary>
     /// <exception cref="PermanentPortException">The value is a number JSON cannot hold.</exception>

@@ -175,6 +175,7 @@
     "attempts": "Tentatives",
     "failure": "Erreur",
     "payload": "Objet",
+    "unreadable": "Illisible : le contenu enregistré n'est pas une tâche ; relancé, il serait simplement remis de côté.",
     "deadAt": "Abandonnée le",
     "redrive": "Relancer",
     "discard": "Ignorer",

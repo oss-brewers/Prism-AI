@@ -175,6 +175,7 @@
     "attempts": "Intentos",
     "failure": "Error",
     "payload": "Asunto",
+    "unreadable": "Ilegible: el contenido guardado no es un trabajo; reencolado, solo se volvería a apartar.",
     "deadAt": "Abandonado",
     "redrive": "Reencolar",
     "discard": "Descartar",

@@ -38843,7 +38843,8 @@
           "error",
           "payloadSummary",
           "enqueuedAt",
-          "deadAt"
+          "deadAt",
+          "payloadUnreadable"
         ],
         "type": "object",
         "properties": {
@@ -38886,6 +38887,9 @@
           "deadAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "payloadUnreadable": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

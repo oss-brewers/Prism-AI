@@ -217,11 +217,11 @@ Every requirement in `../product/` is traced to the work package that delivers i
 | NFR-SCALE-003, 005 | 10.4 | `ScaleSearchScenario`, `ScaleTenancyScenario` |
 | NFR-SCALE-007 | 6.2 | `SuspendedRunScaleTests` |
 | NFR-AVAIL-001 | 9.9 | `SoakScenario` at the release profile: the 72-hour soak report |
-| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 6.17, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, `DurableRunChaosTests`, `PlatformChaosTests` (the chaos tier, `test-chaos`) |
+| NFR-AVAIL-002, 003 | 1.4, 3.6, 6.2, 6.17, 9.9 | `WorkerKillTests`, `RunRecoveryTests`, `RecoveryIdempotencyTests`, `DurableRunChaosTests`, `PlatformChaosTests` (the chaos tier, `test-chaos`), `NatsQueueTests` (an event held by a host cut off the network goes to another host) |
 | NFR-AVAIL-004, 007 | 9.9, 9.12 | `UpgradeTests`, `RestoreDrillTests`, `RollingUpgradeUnderLoadTests` (004) |
 | NFR-AVAIL-005 | 0.10, 9.9 | `GracefulShutdownTests`, `PlatformChaosTests` (a worker stopped) |
-| NFR-AVAIL-006, 009 | 2.8, 1.4, 9.2, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, `DeadLetterTests`, `PlatformChaosTests` |
-| NFR-AVAIL-008 | 0.10 | `SkeletonTests` |
+| NFR-AVAIL-006, 009 | 2.8, 1.4, 9.2, 9.9 | `ProviderHealthTrackerTests`, `LeaseReaperTests`, `DeadLetterTests` (with a payload that is not a job envelope), `DeadLetterSummaryTests`, `PlatformChaosTests` |
+| NFR-AVAIL-008 | 0.10, 9.9 | `SkeletonTests`, `RelationalReadinessTests` (a database that does not answer makes the host not ready within two seconds), `PlatformChaosTests` (the database paused) |
 | NFR-SEC-001 | 1.2, 1.10 | `RowLevelSecurityTests`, `RlsCoverageTests`, `WorkspaceFilterTests`, `WorkspaceScopeTests`, `SeededViolationTests` (system scope in the request path), `IsolationSuiteTests`, `ScopeEnforcementTests` |
 | NFR-SEC-002 | 1.7, 1.9, 9.1 | `AuthEndpointsTests`, `ApiKeyAuthenticationTests`, `ExternalLoginTests` |
 | NFR-SEC-003 | 1.10 | `AuthorizationMatrixTests`, `IsolationSuiteTests`, `EndpointSecurityTests`, `SkeletonHostTests` |

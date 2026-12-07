@@ -175,6 +175,7 @@
     "attempts": "Attempts",
     "failure": "Error",
     "payload": "About",
+    "unreadable": "Unreadable: the stored payload is not a job envelope, so a re-drive would only set it aside again.",
     "deadAt": "Given up",
     "redrive": "Re-drive",
     "discard": "Discard",

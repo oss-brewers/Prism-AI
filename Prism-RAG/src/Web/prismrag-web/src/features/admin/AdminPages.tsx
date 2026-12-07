@@ -813,7 +813,10 @@ export function SandboxPage() {
   );
 }
 
-/** The jobs the queue gave up on (NFR-AVAIL-009): their error and payload summary, re-driven once or discarded. */
+/**
+ * The jobs the queue gave up on (NFR-AVAIL-009): their error and payload summary, re-driven once or discarded. A letter
+ * whose payload is not a job envelope is shown as unreadable and can only be discarded.
+ */
 export function JobsPage() {
   const { t } = useTranslation('admin');
   const styles = useAdminStyles();
@@ -856,7 +859,12 @@ export function JobsPage() {
             {
               key: 'payload',
               header: t('jobs.payload'),
-              render: (letter) => <Text className={styles.code}>{letter.payloadSummary}</Text>,
+              render: (letter) =>
+                letter.payloadUnreadable ? (
+                  <Text>{t('jobs.unreadable')}</Text>
+                ) : (
+                  <Text className={styles.code}>{letter.payloadSummary}</Text>
+                ),
             },
             { key: 'dead', header: t('jobs.deadAt'), render: (letter) => when(letter.deadAt, '') },
             {
@@ -864,18 +872,21 @@ export function JobsPage() {
               header: t('users.actions'),
               render: (letter) => (
                 <div className={styles.actions}>
-                  {(['redrive', 'discard'] as const).map((action) => (
-                    <Button
-                      key={action}
-                      size="small"
-                      aria-label={`${t(`jobs.${action}`)} ${letter.jobId}`}
-                      onClick={() => {
-                        setConfirming({ letter, action });
-                      }}
-                    >
-                      {t(`jobs.${action}`)}
-                    </Button>
-                  ))}
+                  {/* A letter whose payload is not a job envelope can only be discarded: a re-drive would set it aside again. */}
+                  {(letter.payloadUnreadable ? (['discard'] as const) : (['redrive', 'discard'] as const)).map(
+                    (action) => (
+                      <Button
+                        key={action}
+                        size="small"
+                        aria-label={`${t(`jobs.${action}`)} ${letter.jobId}`}
+                        onClick={() => {
+                          setConfirming({ letter, action });
+                        }}
+                      >
+                        {t(`jobs.${action}`)}
+                      </Button>
+                    ),
+                  )}
                 </div>
               ),
             },

@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Channels;
 using DotNet.Testcontainers.Builders;
@@ -274,7 +276,110 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
         failed.Status.Should().Be(Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy);
     }
 
+    [Fact]
+    public async Task An_event_held_by_a_host_cut_off_the_network__is_handled_by_another_host_of_its_subscription_within_the_visibility_timeout()
+    {
+        // Found by the chaos suite of WP-9.9: with a worker cut off the network, the documents whose upload events it had
+        // pulled stayed queued for five minutes, the visibility timeout, before another host had the events.
+        var options = server.Options();
+        await using var partition = new PartitionProxy(options.Url);
+        await using var reachable = new NatsBroker(options);
+        await using var partitioned = new NatsBroker(Through(options, partition.Address));
+        var bus = new NatsEventBus(reachable, NullLogger<NatsEventBus>.Instance);
+        var cutOff = new NatsEventBus(partitioned, NullLogger<NatsEventBus>.Instance);
+        var heldByTheCutOffHost = new ConcurrentBag<string>();
+        var handled = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+        string[] events = ["e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10", "e11"];
+
+        // The host that is cut off is the only one listening while the events arrive: the network goes when it has the first.
+        await using var first = cutOff.Subscribe("shared", (received, _) =>
+        {
+            heldByTheCutOffHost.Add(received.Id);
+            if (received.Id.StartsWith('e'))
+            {
+                partition.Cut();
+            }
+
+            return Task.CompletedTask;
+        });
+        await cutOff.PublishAsync(Event("warm-up"), Cancellation);
+        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Contains("warm-up")));
+        foreach (var id in events)
+        {
+            await bus.PublishAsync(Event(id), Cancellation);
+        }
+
+        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Any(id => id.StartsWith('e'))));
+        var started = TimeProvider.System.GetTimestamp();
+        await using var second = bus.Subscribe("shared", (received, _) =>
+        {
+            handled[received.Id] = true;
+            return Task.CompletedTask;
+        });
+
+        await Eventually(() => Task.FromResult(events.All(handled.ContainsKey)), TimeSpan.FromSeconds(90));
+        TimeProvider.System.GetElapsedTime(started).Should().BeLessThan(options.EventVisibilityTimeout + TimeSpan.FromSeconds(30), "an event waits on a host that stopped answering for the visibility timeout at most");
+        heldByTheCutOffHost.Should().Contain(id => id.StartsWith('e'), "the cut-off host had pulled events when the network went");
+
+        // The cut-off host's connection ends with the proxy, so that it closes without waiting on the server.
+        await partition.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_handler_that_takes_longer_than_the_visibility_timeout__keeps_its_event()
+    {
+        var options = server.Options();
+        options.EventVisibilityTimeout = TimeSpan.FromSeconds(3);
+        await using var firstBroker = new NatsBroker(options);
+        await using var secondBroker = new NatsBroker(options);
+        var firstBus = new NatsEventBus(firstBroker, NullLogger<NatsEventBus>.Instance);
+        var secondBus = new NatsEventBus(secondBroker, NullLogger<NatsEventBus>.Instance);
+        var deliveries = new ConcurrentQueue<string>();
+        async Task HandleAsync(IntegrationEvent received, CancellationToken cancellationToken)
+        {
+            deliveries.Enqueue(received.Id);
+            if (received.Id == "slow")
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+            }
+        }
+
+        await using var first = firstBus.Subscribe("slow-shared", HandleAsync);
+        await using var second = secondBus.Subscribe("slow-shared", HandleAsync);
+        await secondBus.PublishAsync(Event("warm-up"), Cancellation);
+        await firstBus.PublishAsync(Event("slow"), Cancellation);
+        await Eventually(() => Task.FromResult(deliveries.Contains("slow")));
+        await Task.Delay(TimeSpan.FromSeconds(14), Cancellation);
+
+        deliveries.Count(id => id == "slow").Should().Be(1, "a host still at work on an event says so, and keeps it");
+    }
+
+    private static NatsQueueOptions Through(NatsQueueOptions options, Uri address) => new()
+    {
+        Url = address,
+        Prefix = options.Prefix,
+        PollInterval = options.PollInterval,
+        EventRetryDelay = options.EventRetryDelay,
+        EventVisibilityTimeout = options.EventVisibilityTimeout,
+    };
+
+    private static IntegrationEvent Event(string id) => new() { Id = id, Type = "t", OccurredAt = DateTimeOffset.UnixEpoch, Payload = "{}" };
+
     private static JobEnvelope Job(string id, string queue) => new() { JobId = id, Queue = queue, JobType = "test.job", FairShareKey = "ws-a" };
+
+    private static async Task Eventually(Func<Task<bool>> condition, TimeSpan within)
+    {
+        var started = TimeProvider.System.GetTimestamp();
+        while (!await condition())
+        {
+            if (TimeProvider.System.GetElapsedTime(started) > within)
+            {
+                throw new TimeoutException($"The condition did not hold within {within}.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(200), Cancellation);
+        }
+    }
 
     private static async Task Eventually(Func<Task<bool>> condition)
     {
@@ -334,5 +439,99 @@ public sealed class BrokerSharedTests
         var delays = Enumerable.Range(1, 6).Select(failed => BrokerNames.Backoff(failed, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10))).ToList();
 
         delays.Should().Equal(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+}
+
+/// <summary>
+/// A TCP proxy in front of the NATS server that can be cut, as a network partition cuts a host off: once cut, it reads
+/// and drops what either side sends, without closing a connection, so that neither side notices at once.
+/// </summary>
+internal sealed class PartitionProxy : IAsyncDisposable
+{
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly Uri _upstream;
+    private readonly CancellationTokenSource _stop = new();
+    private readonly ConcurrentBag<TcpClient> _sockets = [];
+    private readonly Task _accepting;
+    private volatile bool _cut;
+    private int _disposed;
+
+    public PartitionProxy(Uri upstream)
+    {
+        _upstream = upstream;
+        _listener.Start();
+        _accepting = AcceptAsync();
+    }
+
+    /// <summary>The address a client connects to instead of the server's.</summary>
+    public Uri Address => new($"nats://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}");
+
+    /// <summary>Cuts every connection through the proxy, now and later.</summary>
+    public void Cut() => _cut = true;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
+        await _stop.CancelAsync();
+        _listener.Stop();
+        foreach (var socket in _sockets)
+        {
+            socket.Dispose();
+        }
+
+        try
+        {
+            await _accepting;
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException)
+        {
+            // The proxy stopped while it was accepting.
+        }
+
+        _listener.Dispose();
+        _stop.Dispose();
+    }
+
+    private async Task AcceptAsync()
+    {
+        while (!_stop.IsCancellationRequested)
+        {
+            var client = await _listener.AcceptTcpClientAsync(_stop.Token);
+            _sockets.Add(client);
+            var server = new TcpClient();
+            _sockets.Add(server);
+            await server.ConnectAsync(_upstream.Host, _upstream.Port, _stop.Token);
+            _ = PumpAsync(client.GetStream(), server.GetStream());
+            _ = PumpAsync(server.GetStream(), client.GetStream());
+        }
+    }
+
+    private async Task PumpAsync(NetworkStream from, NetworkStream to)
+    {
+        var buffer = new byte[16 * 1024];
+        try
+        {
+            while (true)
+            {
+                var read = await from.ReadAsync(buffer, _stop.Token);
+                if (read == 0)
+                {
+                    return;
+                }
+
+                if (!_cut)
+                {
+                    await to.WriteAsync(buffer.AsMemory(0, read), _stop.Token);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or OperationCanceledException or ObjectDisposedException or SocketException)
+        {
+            // The connection or the proxy ended.
+        }
     }
 }

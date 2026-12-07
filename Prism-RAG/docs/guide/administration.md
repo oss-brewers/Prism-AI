@@ -165,11 +165,13 @@ This is the summary of the host that answered.
 
 | Task | API |
 |---|---|
-| List, newest first | `GET /api/v1/admin/jobs/dead-letters?queue=&after=&limit=`: `{ supported, items, nextCursor }`; each item has its `queue`, `jobType`, `jobId`, `workspace`, `attempts`, `error` and `payloadSummary` (its routing values without the trace context, shortened to 500 characters) |
+| List, newest first | `GET /api/v1/admin/jobs/dead-letters?queue=&after=&limit=`: `{ supported, items, nextCursor }`; each item has its `queue`, `jobType`, `jobId`, `workspace`, `attempts`, `error`, `payloadSummary` (its routing values without the trace context, shortened to 500 characters) and `payloadUnreadable` |
 | Re-drive | `POST /api/v1/admin/jobs/dead-letters/{deadLetterId}/redrive`; `204`. The job goes back on its queue with its attempts reset and leaves the dead letters in one step, so a second re-drive answers `job.dead_letter_not_found` (404) |
 | Discard | `DELETE /api/v1/admin/jobs/dead-letters/{deadLetterId}`; `204` |
 
 `supported` is false for a queue provider that keeps no dead letters the console can reach; `queue.postgres` and the broker plugins, which keep their jobs in its tables, keep them. Fix the cause before re-driving: a job that fails again is set aside again.
+
+A job whose stored payload is not a job envelope (written by hand, or by a release that wrote another form) can never run. The queue sets it aside the first time a worker leases it, with an error that starts "The job's payload is not a job envelope", and the list shows it with `payloadUnreadable: true`, `payloadSummary` `unreadable payload` and the queue, job type, job id and workspace kept beside the payload; the console offers only to discard it. One such letter never fails the list.
 
 ## Health
 

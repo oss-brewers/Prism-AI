@@ -25,9 +25,9 @@ A trace follows work across process boundaries: a scheduled job carries the trac
 | Endpoint | Checks | Use it for |
 |---|---|---|
 | `/health/live` | Only the checks tagged `live`: today the check `self`, which always passes while the process runs | A liveness probe: restart the process when it stops answering |
-| `/health/ready` | Every registered check, including `plugins` (the health of every enabled plugin) and `model-providers` (the circuits of the model provider instances) | A readiness probe: send traffic or work only when it passes |
+| `/health/ready` | Every registered check, including `database` (a query to the platform database, which must answer within two seconds), `plugins` (the health of every enabled plugin) and `model-providers` (the circuits of the model provider instances) | A readiness probe: send traffic or work only when it passes |
 
-Both endpoints use the framework's health-check responses: the body is `Healthy`, `Degraded` or `Unhealthy`; `Unhealthy` is answered with status 503, the other two with 200. The `model-providers` check is `Degraded` while any instance's circuit is open or half-open, and names them; it is never `Unhealthy`, since one provider being down does not stop a host from taking work. Platform administrators see each instance at `GET /api/v1/system/providers`. The `plugins` check reports:
+Both endpoints use the framework's health-check responses: the body is `Healthy`, `Degraded` or `Unhealthy`; `Unhealthy` is answered with status 503, the other two with 200. The `database` check is `Unhealthy` when the database refuses the connection, fails the query or does not answer within two seconds, as a paused or overloaded server does; the bound is shorter than the four seconds a container's health check waits for the answer, so the probe says "not ready" rather than nothing. It is not part of liveness: a lost database takes a host out of service, it does not restart it. The `model-providers` check is `Degraded` while any instance's circuit is open or half-open, and names them; it is never `Unhealthy`, since one provider being down does not stop a host from taking work. Platform administrators see each instance at `GET /api/v1/system/providers`. The `plugins` check reports:
 
 - **Unhealthy** when a plugin that serves a selected infrastructure port (the queue, the blob store, the secret store and so on) is unhealthy;
 - **Degraded** when some other plugin has trouble: this is reported but does not take the host out of service;
@@ -35,7 +35,7 @@ Both endpoints use the framework's health-check responses: the body is `Healthy`
 
 Both the API host and the worker serve these endpoints; the worker's web server exists for them alone.
 
-**Designed:** readiness that also checks the database, search store and blob store according to the host's roles (design document 07, section 7.4). Today the database is checked at start-up by the schema version guard, and the stores through their plugins' health checks.
+The database is checked by readiness and, at start-up, by the schema version guard; the search store, the blob store and the queue through their plugins' health checks (design document 07, section 7.4).
 
 ## Tasks
 

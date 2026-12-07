@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
 
@@ -38,14 +39,14 @@ public interface IModuleInterceptor<TContext> : IInterceptor
 public static class PersistenceServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the database: the options, the interceptors, the dialect, the infrastructure context and, for
-    /// a host, the schema version guard. Does nothing and returns false when no connection string named
+    /// Registers the database: the options, the interceptors, the dialect, the infrastructure context and, for a host,
+    /// the schema version guard and the database's readiness check (<see cref="RelationalStoreHealthCheck"/>). Does nothing and returns false when no connection string named
     /// <see cref="PersistenceOptions.ConnectionStringName"/> is configured, so that a host can still start
     /// without a database while no module needs one.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The configuration that may hold the connection string.</param>
-    /// <param name="checkSchemaVersion">Whether the host refuses to start against a schema it cannot run against. The migrator says no.</param>
+    /// <param name="checkSchemaVersion">Whether this is a host, which refuses to start against a schema it cannot run against and reports the database in its readiness. The migrator says no.</param>
     public static bool AddPrismRagPersistence(this IServiceCollection services, IConfiguration configuration, bool checkSchemaVersion = true)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -73,6 +74,13 @@ public static class PersistenceServiceCollectionExtensions
         {
             services.TryAddSingleton<SchemaVersionGuard>();
             services.AddHostedService(provider => provider.GetRequiredService<SchemaVersionGuard>());
+
+            // A host's readiness reflects the relational store, its required dependency (NFR-AVAIL-008); liveness does not.
+            if (!services.Any(descriptor => descriptor.ServiceType == typeof(RelationalStoreHealthCheck)))
+            {
+                services.AddSingleton<RelationalStoreHealthCheck>();
+                services.AddHealthChecks().AddCheck<RelationalStoreHealthCheck>(RelationalStoreHealthCheck.Name, HealthStatus.Unhealthy);
+            }
         }
 
         return true;

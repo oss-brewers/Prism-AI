@@ -36,8 +36,12 @@ public sealed class NatsQueueOptions
     /// <summary>How long a connection to the server may take to open; a busy host's first connection can take seconds.</summary>
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
-    /// <summary>How long a subscription's handler holds an event before the server gives it to another handler.</summary>
-    public TimeSpan EventVisibilityTimeout { get; set; } = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// How long the server waits to hear from the host that holds an event before it gives the event to another host. A
+    /// host whose handler is still at work says so at a third of this, so this bounds only how long an event waits on a
+    /// host that stopped answering (a crash, a network partition), not how long a handler may run.
+    /// </summary>
+    public TimeSpan EventVisibilityTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>The wait after an event's first failed delivery; it doubles with every further one.</summary>
     public TimeSpan EventRetryDelay { get; set; } = TimeSpan.FromSeconds(1);

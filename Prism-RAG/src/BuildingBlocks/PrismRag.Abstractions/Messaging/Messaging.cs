@@ -169,7 +169,14 @@ public interface IJobQueue
 /// <param name="EnqueuedAt">When it was first enqueued.</param>
 /// <param name="DeadAt">When it was set aside.</param>
 [ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record DeadLetter(string Id, JobEnvelope Job, int Attempts, string Reason, DateTimeOffset EnqueuedAt, DateTimeOffset DeadAt);
+public sealed record DeadLetter(string Id, JobEnvelope Job, int Attempts, string Reason, DateTimeOffset EnqueuedAt, DateTimeOffset DeadAt)
+{
+    /// <summary>
+    /// True when the stored payload is not a job envelope. <see cref="Job"/> then holds only what the queue keeps beside
+    /// the payload (its queue, job id, job type and workspace), so that the letter can still be listed and discarded.
+    /// </summary>
+    public bool PayloadUnreadable { get; init; }
+}
 
 /// <summary>
 /// The dead letters of a job queue, for the administration console (FR-ADM-002, NFR-AVAIL-009): a queue that keeps

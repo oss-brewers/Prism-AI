@@ -6412,6 +6412,7 @@ export interface components {
             enqueuedAt: string;
             /** Format: date-time */
             deadAt: string;
+            payloadUnreadable: boolean;
         };
         /** @description A node of the draft run alone (FR-AGT-042), with the values its references read. */
         DebugNodeRequest: {
