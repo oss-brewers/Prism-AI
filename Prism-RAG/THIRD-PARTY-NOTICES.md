@@ -606,7 +606,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 
 ## Used only to build and test
 
-### NuGet packages (148)
+### NuGet packages (149)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -695,6 +695,7 @@ The dictionary is the jieba file without its parts of speech. The table is the O
 | Microsoft.Extensions.Configuration.FileExtensions | 10.0.12 | MIT |
 | Microsoft.Extensions.Configuration.Json | 10.0.12 | MIT |
 | Microsoft.Extensions.Configuration.UserSecrets | 10.0.12 | MIT |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.0 | MIT |
 | Microsoft.Extensions.DependencyModel | 10.0.10 | MIT |
 | Microsoft.Extensions.FileProviders.Physical | 10.0.12 | MIT |
 | Microsoft.Extensions.Hosting | 10.0.12 | MIT |
