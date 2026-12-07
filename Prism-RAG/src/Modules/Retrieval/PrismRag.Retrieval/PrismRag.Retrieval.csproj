@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
   </ItemGroup>
 
   <ItemGroup>

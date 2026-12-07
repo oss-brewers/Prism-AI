@@ -15,8 +15,14 @@ public sealed class PersistenceOptions
     /// <summary>The name of the connection string, under <c>ConnectionStrings</c>. The application model gives it this name.</summary>
     public const string ConnectionStringName = "prismrag";
 
+    /// <summary>The setting that chooses the relational provider: <c>Postgres</c>, the default, or <c>MySql</c> (tier 2).</summary>
+    public const string ProviderSetting = "PrismRag:Database:Provider";
+
     /// <summary>The connection string of the database.</summary>
     public required string ConnectionString { get; init; }
+
+    /// <summary>The database the connection string points at (design document 02, section 10). PostgreSQL unless a deployment chooses MySQL.</summary>
+    public RelationalProvider Provider { get; init; } = RelationalProvider.Postgres;
 
     /// <summary>
     /// The role a host takes on every connection, so that the row-level security policies apply to it
@@ -58,10 +64,21 @@ public static class PersistenceServiceCollectionExtensions
             return false;
         }
 
-        services.TryAddSingleton(new PersistenceOptions { ConnectionString = connectionString });
+        var provider = ProviderOf(configuration);
+        if (provider != RelationalProvider.Postgres && checkSchemaVersion)
+        {
+            // The schema, the migrator and the tenancy enforcement exist for MySQL; the services that write SQL by hand
+            // (the queue, the outbox's notifications, partitions, retention and others) speak PostgreSQL only, so a host
+            // refuses to start rather than fail on its first such statement (WP-10.3, design document 02, section 10).
+            throw new InvalidOperationException(
+                $"{PersistenceOptions.ProviderSetting} is {provider}: this release migrates a {provider} database (the migrator), but the API host and the worker run against PostgreSQL only. "
+                + "Set it to Postgres, or leave it unset.");
+        }
+
+        services.TryAddSingleton(new PersistenceOptions { ConnectionString = connectionString, Provider = provider });
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICurrentActor, SystemActor>();
-        services.TryAddSingleton<IRelationalDialect>(PostgresDialect.Instance);
+        services.TryAddSingleton(RelationalDialects.For(provider));
         services.TryAddSingleton<AuditingInterceptor>();
         services.TryAddSingleton<WorkspaceStampInterceptor>();
         services.TryAddSingleton<RlsConnectionInterceptor>();
@@ -84,6 +101,21 @@ public static class PersistenceServiceCollectionExtensions
         }
 
         return true;
+    }
+
+    /// <summary>The provider the configuration chooses with <see cref="PersistenceOptions.ProviderSetting"/>; PostgreSQL when it says none.</summary>
+    /// <exception cref="InvalidOperationException">The setting names no provider.</exception>
+    public static RelationalProvider ProviderOf(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        try
+        {
+            return RelationalDialects.Parse(configuration[PersistenceOptions.ProviderSetting]);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidOperationException($"{PersistenceOptions.ProviderSetting}: {exception.Message}", exception);
+        }
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using PrismRag.Abstractions.Search;
@@ -27,17 +28,20 @@ internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISee
     public int Order => 100;
 
     /// <inheritdoc />
-    public async Task ApplyAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    public async Task ApplyAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        if (!string.Equals(configuration[ProviderSetting], SearchPostgresPlugin.ProviderKey, StringComparison.Ordinal))
+        // The PostgreSQL search store keeps its collections in the platform's database, so a MySQL database has none:
+        // the hosts create a collection when its first dataset needs it.
+        if (connection is not NpgsqlConnection postgres
+            || !string.Equals(configuration[ProviderSetting], SearchPostgresPlugin.ProviderKey, StringComparison.Ordinal))
         {
             return;
         }
 
         var options = configuration.GetSection(OptionsSection).Get<PostgresSearchOptions>() ?? new PostgresSearchOptions();
         var dimensions = new List<int>();
-        var command = new NpgsqlCommand("SELECT DISTINCT embedding_dimensions FROM datasets WHERE deleted_at IS NULL ORDER BY 1", connection);
+        var command = new NpgsqlCommand("SELECT DISTINCT embedding_dimensions FROM datasets WHERE deleted_at IS NULL ORDER BY 1", postgres);
         await using (command.ConfigureAwait(false))
         {
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -52,7 +56,7 @@ internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISee
 
         foreach (var dimension in dimensions)
         {
-            await PostgresSearchCollections.EnsureAsync(connection, ChunkCollection.Spec(dimension), options, cancellationToken).ConfigureAwait(false);
+            await PostgresSearchCollections.EnsureAsync(postgres, ChunkCollection.Spec(dimension), options, cancellationToken).ConfigureAwait(false);
         }
     }
 }

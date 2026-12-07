@@ -115,7 +115,8 @@ public sealed class WorkspaceStampInterceptor : SaveChangesInterceptor
 /// Puts every connection a host opens under the database's row-level security: it takes the application
 /// role, which owns no table and so cannot get past the policies, and sets the session's workspace and scope
 /// from the ambient <see cref="WorkspaceScope"/>. EF Core opens a connection for each operation, so each
-/// operation runs with the scope current when it starts.
+/// operation runs with the scope current when it starts. On MySQL, which has no row-level security, the same
+/// settings are the user variables the workspace guard triggers compare written rows with (<see cref="MySqlDialect"/>).
 /// </summary>
 /// <param name="options">Which role to take; none when <see cref="PersistenceOptions.ApplicationRole"/> is empty.</param>
 public sealed class RlsConnectionInterceptor(PersistenceOptions options) : DbConnectionInterceptor
@@ -142,7 +143,7 @@ public sealed class RlsConnectionInterceptor(PersistenceOptions options) : DbCon
     private DbCommand SessionCommand(DbConnection connection)
     {
         var command = connection.CreateCommand();
-        command.CommandText = PostgresDialect.Instance.SessionScope(options.ApplicationRole, "workspace", "scope");
+        command.CommandText = RelationalDialects.For(options.Provider).SessionScope(options.ApplicationRole, "workspace", "scope");
         AddParameter(command, "workspace", WorkspaceScope.CurrentWorkspace?.Value.ToString() ?? string.Empty);
         AddParameter(command, "scope", WorkspaceScope.IsSystem ? PostgresDialect.SystemScopeValue : string.Empty);
         return command;

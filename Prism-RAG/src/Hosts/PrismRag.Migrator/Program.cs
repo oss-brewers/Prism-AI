@@ -28,11 +28,23 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return MigratorExitCodes.NoDatabase;
 }
 
+// PostgreSQL, or MySQL for the relational tier 2 (WP-10.3).
+RelationalProvider provider;
+try
+{
+    provider = PersistenceServiceCollectionExtensions.ProviderOf(builder.Configuration);
+}
+catch (InvalidOperationException exception)
+{
+    await Console.Error.WriteLineAsync(exception.Message);
+    return MigratorExitCodes.Usage;
+}
+
 // --wait: change nothing, and wait for the schema a migrator run elsewhere records (a host's init container on Kubernetes).
 if (arguments.Wait is { } wait)
 {
     var guard = new SchemaVersionGuard(
-        new PostgresSchemaInfoReader(new PersistenceOptions { ConnectionString = connectionString }),
+        SchemaReaders.For(provider, connectionString),
         Microsoft.Extensions.Logging.Abstractions.NullLogger<SchemaVersionGuard>.Instance);
     var reason = await SchemaWait.WaitAsync(guard, wait, SchemaWait.Interval, TimeProvider.System, CancellationToken.None);
     if (reason is not null)
@@ -47,13 +59,14 @@ if (arguments.Wait is { } wait)
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
-builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString));
-builder.Services.AddSingleton(provider => new MigrationRunner(
+builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString, provider));
+builder.Services.AddSingleton(services => new MigrationRunner(
     connectionString,
-    MigrationTargets.All(connectionString),
-    provider.GetServices<ISeed>(),
-    provider.GetRequiredService<TimeProvider>(),
-    provider.GetRequiredService<ILogger<MigrationRunner>>()));
+    MigrationTargets.For(provider, connectionString),
+    services.GetServices<ISeed>(),
+    services.GetRequiredService<TimeProvider>(),
+    services.GetRequiredService<ILogger<MigrationRunner>>(),
+    provider));
 
 using var host = builder.Build();
 try

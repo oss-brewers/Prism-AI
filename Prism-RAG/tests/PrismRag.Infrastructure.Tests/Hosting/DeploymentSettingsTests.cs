@@ -47,6 +47,26 @@ public sealed class DeploymentSettingsTests : IDisposable
     }
 
     [Fact]
+    public void The_database_as_parts_on_mysql__becomes_a_mysql_connection_string__and_no_postgresql_plugin_gets_it()
+    {
+        var derived = DeploymentSettings.Derive(Configuration(new()
+        {
+            ["PrismRag:Database:Provider"] = "MySql",
+            ["PrismRag:Database:Host"] = "mysql",
+            ["PrismRag:Database:OwnerUser"] = "prismrag_owner",
+            ["PrismRag:Database:PasswordFile"] = Secret("mysql_password", "s3cret pass\n"),
+        }));
+
+        var connection = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = derived["ConnectionStrings:prismrag"] };
+        connection["Server"].Should().Be("mysql");
+        connection["Port"].Should().Be("3306");
+        connection["Database"].Should().Be("prismrag");
+        connection["User ID"].Should().Be("prismrag_owner");
+        connection["Password"].Should().Be("s3cret pass");
+        derived.Keys.Should().NotContain(key => key.StartsWith("PrismRag:Plugins:", StringComparison.Ordinal), "a MySQL database is no PostgreSQL plugin's");
+    }
+
+    [Fact]
     public void A_connection_string_given_directly__wins__and_the_plugins_keep_their_own_settings()
     {
         var derived = DeploymentSettings.Derive(Configuration(new()

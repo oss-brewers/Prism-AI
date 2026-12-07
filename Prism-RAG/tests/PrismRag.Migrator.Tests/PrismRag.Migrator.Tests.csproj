@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Covers PrismRag.Migrator and the helpers of the migrations assembly, against PostgreSQL in a container. -->
+  <!-- Covers PrismRag.Migrator and the helpers of the migrations assemblies, against PostgreSQL and MySQL in containers. -->
 
   <PropertyGroup>
     <!-- Two tiers: the runner's tests need a database (Integration); the command line's do not (Unit). Each class says which. -->
@@ -10,6 +10,11 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj" />
     <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The relational tier 2 (WP-10.3): the migrator, isolation and integration suites against MySQL 8.4 in a container. -->
+    <PackageReference Include="Testcontainers.MySql" />
   </ItemGroup>
 
 </Project>

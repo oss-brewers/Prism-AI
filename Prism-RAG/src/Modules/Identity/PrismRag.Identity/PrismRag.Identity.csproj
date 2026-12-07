@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- The migrations assembly maps the module's context; the tests reach the internals. -->
     <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
     <!-- The test host issues embed tokens for the tests of the routes they open, before the routes that issue them exist. -->
     <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
   </ItemGroup>

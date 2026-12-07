@@ -1,6 +1,6 @@
 # Database and migrations
 
-**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security, `prismrag admin migrate` and the search store's migration to Qdrant exist; and, with WP-9.12 (release R3), the upgrade test, the migrator's refusal of a newer schema, the backup scripts and the restore drill
+**Level:** Beginner → Advanced · **Status:** Partly available — PostgreSQL, the migrator, the schema version guard, row-level security, `prismrag admin migrate` and the search store's migration to Qdrant exist; and, with WP-9.12 (release R3), the upgrade test, the migrator's refusal of a newer schema, the backup scripts and the restore drill; and, with WP-10.3, MySQL as the relational tier 2 for the migrator only (the hosts run on PostgreSQL)
 
 ## In short
 
@@ -34,6 +34,22 @@ The initial migration creates a role **`prismrag_app`** (`NOLOGIN`) with the rig
 ### Row-level security
 
 Every table with a `workspace_id` column has a row-level security policy, and a test fails the build if one does not. On each connection the host sets the workspace of the current request. A connection that has not set a workspace sees no rows; one that has sees only that workspace's rows and cannot write another's. Application code applies the same rule a second time with an EF Core query filter, so either layer alone keeps workspaces apart. See [Architecture: security model](../architecture/security-model.md).
+
+### MySQL: the relational tier 2
+
+PostgreSQL is the default and the only database the API host and the worker run against. MySQL 8.4 is the **relational tier 2** (WP-10.3), and in this release it goes as far as the schema:
+
+| What | On MySQL |
+|---|---|
+| Schema | Every module's migrations, generated from the same model as PostgreSQL's (`PrismRag.Infrastructure.Migrations.MySql`), with the model adapted: JSON documents in `json` columns, arrays as JSON, the case-insensitive e-mail columns in the collation `utf8mb4_0900_as_ci`, every other string compared byte for byte (`utf8mb4_bin`), PostgreSQL's identity columns and sequences as `AUTO_INCREMENT`, and the row version, which MySQL does not keep, in a column `row_version` the application raises on every save |
+| Migrator | `PrismRag:Database:Provider` = `MySql`: the same steps, versions and refusals as on PostgreSQL; the agent templates are seeded |
+| Workspace isolation | MySQL has no row-level security. Reads are kept to the workspace by the query filters, writes by the save-time guard, and, in the database, by three triggers on every workspace-owned table that refuse to insert, change or delete a row of a workspace other than the session's (`SQLSTATE 45000`). The triggers read the session's user variables `@prismrag_workspace_id` and `@prismrag_scope`; a session that set neither writes nothing. They do not hide rows from a read: on MySQL, keeping reads to a workspace rests on the application |
+| Application role | The migration creates the role `prismrag_app` with `SELECT, INSERT, UPDATE, DELETE` on the database and nothing more, so a login that holds only this role cannot drop a trigger or change a table. Grant it to the hosts' login and make it the login's default, so that it holds on connecting: `GRANT prismrag_app TO 'prismrag_app_login'@'%'; SET DEFAULT ROLE prismrag_app TO 'prismrag_app_login'@'%'` |
+| Indexes MySQL cannot say | PostgreSQL's filtered unique indexes and its `NULLS NOT DISTINCT` become unique indexes over expressions with the same effect; a filtered index that is not unique becomes a whole one; an index on a JSON document is left out; a string longer than a key allows is indexed by its first characters |
+| Not on MySQL | Notifications (`NOTIFY`: listeners poll), monthly partitions (tables stay whole), and the plugins' schemas: the job queue, the event bus and the leases, the PostgreSQL secret store and the PostgreSQL search store keep their tables in PostgreSQL |
+| Hosts | Refuse `MySql` at start-up: the services that write SQL by hand (the queue, the outbox's notifications, partitions, retention, usage and others) speak PostgreSQL only. The message names the setting |
+
+So a MySQL database cannot yet carry a deployment on its own. The supported combinations, once the hosts run on it, are MySQL for the relational store with a search store that keeps its own data (Qdrant, Elasticsearch, OpenSearch, Azure AI Search, or the `Microsoft.Extensions.VectorData` bridge), a secret store of its own (Vault, Azure Key Vault or AWS), and a PostgreSQL database for the job queue, which every queue plugin keeps its rows in. SQL Server is not offered: its driver depends on a native network library under Microsoft's own licence terms, which the platform does not ship (see design document 01, section 10.3).
 
 ### Schema versions
 
@@ -82,6 +98,18 @@ prismrag admin migrate --connection-string "Host=…"
 The CLI runs the migrator named by `--migrator`, else by `PRISMRAG_MIGRATOR`, else the one published beside the CLI (`PrismRag.Migrator` or `PrismRag.Migrator.exe`), and returns its exit code. `--connection-string` is passed to the migrator as `ConnectionStrings__prismrag`.
 
 **In the Aspire application model** the migrator is a resource that runs first; the API host and the worker wait for it to complete.
+
+### Migrate a MySQL database
+
+Create the database (`CREATE DATABASE prismrag CHARACTER SET utf8mb4`), then run the migrator as the database's owner with the provider set:
+
+```powershell
+$env:PrismRag__Database__Provider = 'MySql'
+$env:ConnectionStrings__prismrag = 'Server=mysql;Port=3306;Database=prismrag;User ID=prismrag_owner;Password=<from your secret store>'
+dotnet run --project src/Hosts/PrismRag.Migrator
+```
+
+With the database given as parts (`PrismRag:Database:Host` and the rest), `Provider` `MySql` makes a MySQL connection string, on port 3306 unless `Port` says otherwise, and gives none of the PostgreSQL plugins the platform's database. The owner's login creates triggers: with binary logging on, MySQL's default, a login without `SUPER` is refused (`ERROR 1419`) unless the server runs with `log_bin_trust_function_creators=1`; managed services usually set it through their parameter groups. A second run applies nothing; `--dry-run` lists the pending migrations of each module.
 
 ### Move one module to a chosen migration (development only)
 
@@ -149,6 +177,7 @@ The restore drill (FR-ADM-010: restore to a point in time, rebuild the index, co
 | Exit code 2 | The command line was wrong, or help was asked for (`--help`, `-h`, `-?`) |
 | Exit code 3 | No database is configured: `No database is configured. Set the connection string ConnectionStrings:prismrag.` |
 | Concurrency | Plugin scripts are applied under a PostgreSQL advisory lock, one transaction per script |
+| Provider | `PrismRag:Database:Provider`: `Postgres` (the default) or `MySql` (the relational tier 2); another value is refused with exit code 2 |
 
 ### `prismrag admin migrate`
 
@@ -176,4 +205,4 @@ Quoted from [`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructur
 - [Configuration](configuration.md) · [Troubleshooting](troubleshooting.md) · [Security hardening](security-hardening.md)
 - [Architecture: domain and data](../architecture/domain-and-data.md) · [Architecture: security model](../architecture/security-model.md)
 - Design document 07, [sections 10.4 and 10.5](../../../design/07-api-security-operations.md); [design document 02, domain and data design](../../../design/02-domain-and-data-design.md)
-- [Phase 1, WP-1.1 and WP-1.2](../../../implementation/02-phase-1-platform-core.md); [Phase 9, WP-9.12](../../../implementation/10-phase-9-general-availability.md)
+- [Phase 1, WP-1.1 and WP-1.2](../../../implementation/02-phase-1-platform-core.md); [Phase 9, WP-9.12](../../../implementation/10-phase-9-general-availability.md); [Phase 10, WP-10.3](../../../implementation/11-phase-10-enterprise-hardening.md) (the relational tier 2)

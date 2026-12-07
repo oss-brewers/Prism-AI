@@ -76,6 +76,7 @@ All .NET projects target `net10.0`. "Exists" means the project is in `PrismRag.s
 | `PrismRag.Abstractions.Agents` | Tool provider, node factory and context-provider factory contracts | Yes |
 | `PrismRag.Infrastructure` | EF Core base context and interceptors, tenancy, dispatcher, outbox and inbox, job framework, plugin loader, API conventions, secret redaction, host setup | Yes |
 | `PrismRag.Infrastructure.Migrations.Postgres` | EF Core migrations of every module and the row-level-security helpers | Yes |
+| `PrismRag.Infrastructure.Migrations.MySql` | The relational tier 2: EF Core migrations of every module for MySQL, the model's adaptation and the workspace guard triggers (WP-10.3) | Yes |
 | `PrismRag.AI` | Agent factory, canvas compiler, workflow run service, checkpoints, context providers | Empty project; content from WP-3.5 and Phase 4 |
 | `PrismRag.Plugins.Sdk` | Base class, registration helpers, telemetry names and the project template for plugin authors | Yes |
 | `PrismRag.ServiceDefaults` | OpenTelemetry, health checks, service discovery, default HTTP resilience | Yes |

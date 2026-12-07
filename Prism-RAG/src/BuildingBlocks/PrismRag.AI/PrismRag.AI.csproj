@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
     <!-- The chaos tier kills a replica of the built-in workflow host as a dying process would (WP-6.17). -->
     <InternalsVisibleTo Include="PrismRag.E2E.Tests" />
   </ItemGroup>

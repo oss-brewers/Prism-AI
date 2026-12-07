@@ -710,7 +710,7 @@ public sealed class PostgresSearchIndexConformance(PostgresFixture fx)
 
 | Port | Default (in every build) | First-party alternatives | Release |
 |---|---|---|---|
-| Relational database | PostgreSQL | SQL Server, MySQL (tier 2) | R1 / R5 |
+| Relational database | PostgreSQL | MySQL (tier 2; the migrator in R5, the hosts later); SQL Server not offered (licence of its driver's native library) | R1 / R5 |
 | Search index | `search.postgres` | `search.qdrant`, `search.elasticsearch`, `search.opensearch`, `search.azure-ai-search`, `search.vectordata` (generic bridge), `search.memory` (tests) | R1 / R2–R5 |
 | Blob store | `storage.filesystem` | `storage.s3`, `storage.azure-blob`, `storage.gcs`, `storage.memory` (tests) | R1 / R3 |
 | Job queue, event bus | `queue.postgres` | `queue.nats`, `queue.rabbitmq`, `queue.azure-service-bus` (each keeping the jobs' rows in `queue.postgres`), `queue.memory` (tests) | R1 / R3 |

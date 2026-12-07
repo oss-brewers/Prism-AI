@@ -6,7 +6,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 
 ## Shipped with the product
 
-### NuGet packages (326)
+### NuGet packages (328)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -232,6 +232,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | Microsoft.VisualStudio.Threading.Only | 17.14.15 | MIT |
 | Microsoft.VisualStudio.Validation | 17.13.22 | MIT |
 | Microsoft.Win32.SystemEvents | 6.0.0 | MIT |
+| Microting.EntityFrameworkCore.MySql | 10.0.14 | MIT |
 | MimeKit | 5.0.0 | MIT |
 | MimeKit.Core | 5.0.0 | MIT |
 | MimeKit.Cryptography | 5.0.0 | MIT |
@@ -241,6 +242,7 @@ This file is generated from the lock files by `./build.ps1 notices`. Do not edit
 | ModelContextProtocol.Core | 1.2.0 | Apache-2.0 |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 |
 | Mono.TextTemplating | 3.0.0 | MIT |
+| MySqlConnector | 2.6.2 | MIT |
 | MySqlConnector | 3.0.0 | MIT |
 | NATS.Client.Abstractions | 3.4.1 | Apache-2.0 |
 | NATS.Client.Core | 3.4.1 | Apache-2.0 |

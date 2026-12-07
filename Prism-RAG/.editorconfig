@@ -164,6 +164,9 @@ dotnet_diagnostic.CA1720.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure.Migrations.Postgres/Migrations/**.cs]
 generated_code = true
 
+[src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql/Migrations/**.cs]
+generated_code = true
+
 # CA2100: the only text put into SQL here is a history table name, which MigrationsHistory.TableFor allows to be a plain identifier only.
 [src/Hosts/PrismRag.Migrator/MigrationRunner.cs]
 dotnet_diagnostic.CA2100.severity = none

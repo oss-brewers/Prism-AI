@@ -36,6 +36,15 @@
           "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
+      "Testcontainers.MySql": {
+        "type": "Direct",
+        "requested": "[4.17.0, )",
+        "resolved": "4.17.0",
+        "contentHash": "qe6eGsuop3X1B3IKV/Dq7QLhXI0vlFDYVw+K3bE7j4jQqmz6fD9rjVIsOhLlkdTBrhJLX9QBSdGuZ8GzZg2dzg==",
+        "dependencies": {
+          "Testcontainers": "4.17.0"
+        }
+      },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
         "requested": "[4.0.3, )",
@@ -712,6 +721,26 @@
           "PrismRag.Platform.Contracts": "[0.1.0, )"
         }
       },
+      "prismrag.infrastructure.migrations.mysql": {
+        "type": "Project",
+        "dependencies": {
+          "Microting.EntityFrameworkCore.MySql": "[10.0.14, )",
+          "PrismRag.AI": "[0.1.0, )",
+          "PrismRag.Agents": "[0.1.0, )",
+          "PrismRag.Channels": "[0.1.0, )",
+          "PrismRag.Compilation": "[0.1.0, )",
+          "PrismRag.Connectors": "[0.1.0, )",
+          "PrismRag.Conversations": "[0.1.0, )",
+          "PrismRag.Identity": "[0.1.0, )",
+          "PrismRag.Infrastructure": "[0.1.0, )",
+          "PrismRag.Ingestion": "[0.1.0, )",
+          "PrismRag.Knowledge": "[0.1.0, )",
+          "PrismRag.Memory": "[0.1.0, )",
+          "PrismRag.Models": "[0.1.0, )",
+          "PrismRag.Platform": "[0.1.0, )",
+          "PrismRag.Retrieval": "[0.1.0, )"
+        }
+      },
       "prismrag.infrastructure.migrations.postgres": {
         "type": "Project",
         "dependencies": {
@@ -782,6 +811,7 @@
       "prismrag.migrator": {
         "type": "Project",
         "dependencies": {
+          "PrismRag.Infrastructure.Migrations.MySql": "[0.1.0, )",
           "PrismRag.Infrastructure.Migrations.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Queue.Postgres": "[0.1.0, )",
           "PrismRag.Plugins.Search.Postgres": "[0.1.0, )",
@@ -1187,6 +1217,26 @@
         "contentHash": "x2+bw8YPxh81GvJnxsr+ctmENqL56o07foOWtspn8JUyhayVRf/D38YLXJcMTBVaUFSWrgydbY7I6o5Op7cmzw==",
         "dependencies": {
           "Microsoft.ML.Tokenizers": "3.0.0"
+        }
+      },
+      "Microting.EntityFrameworkCore.MySql": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "o1TXuewTu3cJNaJAzPtTZctJDgyrx1QnV8oHiGfWeYcGDyV0zx/AOEujQ8226Him6qcYsy2X3fFy13IgaFPI0Q==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.0.999]",
+          "MySqlConnector": "2.6.2"
+        }
+      },
+      "MySqlConnector": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.0, )",
+        "resolved": "2.6.2",
+        "contentHash": "dlTc/tsBa42szdvpj4nrHvQVUb0gsMwR9HT6J0Zz2OSqfP0CdYlGw+qQPqCpbnO97idfvclSjKYtM6y5QaBQaQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "8.0.2",
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.2"
         }
       },
       "Npgsql": {

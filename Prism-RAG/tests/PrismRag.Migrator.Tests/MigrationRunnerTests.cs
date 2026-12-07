@@ -253,9 +253,9 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         public int Order => 1;
 
-        public async Task ApplyAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+        public async Task ApplyAsync(System.Data.Common.DbConnection connection, CancellationToken cancellationToken)
         {
-            await using var command = new NpgsqlCommand($"CREATE TABLE IF NOT EXISTS {Table} (id int PRIMARY KEY); INSERT INTO {Table} VALUES (1) ON CONFLICT DO NOTHING", connection);
+            await using var command = new NpgsqlCommand($"CREATE TABLE IF NOT EXISTS {Table} (id int PRIMARY KEY); INSERT INTO {Table} VALUES (1) ON CONFLICT DO NOTHING", (NpgsqlConnection)connection);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
@@ -268,7 +268,7 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         public int Order => 2;
 
-        public Task ApplyAsync(NpgsqlConnection connection, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ApplyAsync(System.Data.Common.DbConnection connection, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }
 

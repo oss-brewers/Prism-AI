@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- The migrations assembly maps the module's context. -->
     <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.MySql" />
     <InternalsVisibleTo Include="PrismRag.Agents.Tests" />
   </ItemGroup>
 

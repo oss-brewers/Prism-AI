@@ -51,7 +51,7 @@ It stays in your deployment: your database, your blob store and your search stor
 
 ### Which databases are supported?
 
-**PostgreSQL** is the only mandatory dependency (version 16 or later; development uses 17 with `pgvector`). It serves as the relational store, the default search store and the default queue. SQL Server and MySQL are designed as second-tier relational stores with their own migrations, planned for R5.
+**PostgreSQL** is the only mandatory dependency (version 16 or later; development uses 17 with `pgvector`). It serves as the relational store, the default search store and the default queue. MySQL 8.4 is the second-tier relational store (WP-10.3): its migrations, the migrator and the workspace isolation exist, and the API host and the worker do not run on it yet (see [Database and migrations](../operate/database-and-migrations.md#mysql-the-relational-tier-2)). SQL Server is not offered, because its driver depends on a native library under Microsoft's own licence terms.
 
 ### Which search stores are supported?
 
