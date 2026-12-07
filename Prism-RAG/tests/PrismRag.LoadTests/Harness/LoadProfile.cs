@@ -116,6 +116,12 @@ public sealed record LoadProfile
     /// <summary>The simulated model's time between tokens.</summary>
     public TimeSpan ModelTokenInterval { get; init; } = TimeSpan.FromMilliseconds(20);
 
+    /// <summary>
+    /// The simulated model's time for an embedding request: none by default, as NFR-PERF-010 excludes embedding latency;
+    /// the scale run's sustained ingestion gives it a provider's, which bounds what one worker ingests (WP-10.4).
+    /// </summary>
+    public TimeSpan ModelEmbeddingLatency { get; init; } = TimeSpan.Zero;
+
     /// <summary>The tokens of each simulated answer.</summary>
     public int ModelTokens { get; init; } = 40;
 
@@ -155,6 +161,20 @@ public sealed record LoadProfile
 
     /// <summary>The profile with another soak duration.</summary>
     public LoadProfile WithSoak(TimeSpan duration) => this with { SoakDuration = duration };
+
+    /// <summary>The profile under another name, whose reports go to a folder of that name.</summary>
+    public LoadProfile Renamed(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return this with { Name = name };
+    }
+
+    /// <summary>The profile with the gates given reported, not enforced, and every other gate enforced.</summary>
+    public LoadProfile Reporting(params NfrGate[] gates)
+    {
+        ArgumentNullException.ThrowIfNull(gates);
+        return this with { _reported = gates.ToHashSet() };
+    }
 
     /// <summary>Whether a gate this profile fails fails the run, or is only reported.</summary>
     public bool Enforces(NfrGate gate) => !_reported.Contains(gate);

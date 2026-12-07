@@ -5,8 +5,11 @@
     from IHttpClientFactory, channels, System.Diagnostics.Metrics), the reference corpus generator, an OpenAI-compatible
     model endpoint with fixed latency, and the scenarios, each gated on its NFR target. A scenario runs against the API
     host started here with PostgreSQL in a container, or against a deployment PRISMRAG_LOAD_TARGET names; its size is the
-    profile PRISMRAG_LOAD_PROFILE names (smoke, weekly or release). The project holds three tiers: the harness's own
-    tests (Unit and Component), the load scenarios and benchmarks (Perf) and the soak (Soak), so each class names its tier.
+    profile PRISMRAG_LOAD_PROFILE names (smoke, weekly or release). The large-scale validation (WP-10.4) adds the scale
+    corpus and tenant generators and the scale scenarios, sized by PRISMRAG_SCALE_PROFILE (smoke, local or full), which
+    write their corpora to the search stores in containers of their own. The project holds four tiers: the harness's own
+    tests (Unit and Component), the load scenarios and benchmarks (Perf), the soak (Soak) and the scale scenarios (Scale),
+    so each class names its tier.
   -->
 
   <PropertyGroup>
@@ -37,6 +40,12 @@
     <ProjectReference Include="../../src/Plugins/Messaging/PrismRag.Plugins.Queue.Postgres/PrismRag.Plugins.Queue.Postgres.csproj" />
     <ProjectReference Include="../../src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/PrismRag.Plugins.Storage.FileSystem.csproj" />
     <ProjectReference Include="../../src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/PrismRag.Plugins.Secrets.DataProtection.csproj" />
+    <!-- The scale scenarios (WP-10.4) write the scale corpus to each search store through its plugin, as a host loads it. -->
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Postgres/PrismRag.Plugins.Search.Postgres.csproj" />
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Elasticsearch/PrismRag.Plugins.Search.Elasticsearch.csproj" />
+    <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.OpenSearch/PrismRag.Plugins.Search.OpenSearch.csproj" />
   </ItemGroup>
 
 </Project>

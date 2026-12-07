@@ -132,6 +132,7 @@ The repository's variables (`PRISMRAG_LOAD_TARGET`, `PRISMRAG_LOAD_MODEL_URL`, `
 
 ## See also
 
+- [Large-scale validation](scale-validation.md) — the scale suite (`test-scale`, WP-10.4): 100 million chunks, 10,000 workspaces, autoscaled ingestion
 - [Scaling and resilience](scaling-and-resilience.md) — what the tests exercise
 - [Sizing](../deploy/sizing.md) — the starting figures the measured ones refine
 - [Building and testing](../contributing/building-and-testing.md) — every build target

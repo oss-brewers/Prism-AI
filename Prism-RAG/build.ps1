@@ -66,6 +66,7 @@ $targets = [ordered]@{
     'test-chaos'       = @{ Does = 'Hosts and dependencies killed, paused and cut off during work: no work lost or done twice'; From = 'WP-6.17' }
     'test-load'        = @{ Does = 'Load scenarios and benchmarks gated on the NFR targets (PRISMRAG_LOAD_PROFILE)'; From = 'WP-9.9' }
     'test-soak'        = @{ Does = 'Mixed workload for the soak time: no memory or handle trend, errors within budget'; From = 'WP-9.9' }
+    'test-scale'       = @{ Does = 'Large-scale validation: the scale corpus on each search store, 10,000 workspaces, autoscaled ingestion (PRISMRAG_SCALE_PROFILE)'; From = 'WP-10.4' }
     'test-ui'          = @{ Does = 'Browser journeys against the API host serving the built web client'; From = 'WP-1.12' }
     'test-eval'        = @{ Does = 'Evaluation run compared with the baseline (-Project layout: the layout page set)'; From = 'WP-4.11' }
     'test-release'     = @{ Does = 'The upgrade test and the restore drill on Compose deployments of the built images'; From = 'WP-9.12' }

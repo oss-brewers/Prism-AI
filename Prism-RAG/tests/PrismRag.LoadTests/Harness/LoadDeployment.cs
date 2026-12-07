@@ -75,6 +75,7 @@ public static class LoadDeployments
             TokenInterval = profile.ModelTokenInterval,
             Tokens = profile.ModelTokens,
             Dimensions = profile.Corpus.Dimensions,
+            EmbeddingLatency = profile.ModelEmbeddingLatency,
             Port = int.TryParse(Environment.GetEnvironmentVariable("PRISMRAG_LOAD_MODEL_PORT"), CultureInfo.InvariantCulture, out var port) ? port : 0,
         };
         return Environment.GetEnvironmentVariable(TargetVariable) is { Length: > 0 } target
@@ -126,6 +127,9 @@ public sealed class InProcessDeployment : ILoadDeployment
 
     /// <inheritdoc />
     public bool CanScale => true;
+
+    /// <summary>The connection string of the deployment's database, as its owner: for a scale run's reads of the catalogue and the queue.</summary>
+    public string Database => _database;
 
     /// <summary>
     /// Starts PostgreSQL, migrates a database, and starts one API replica and one worker. The statements PostgreSQL logs

@@ -376,6 +376,7 @@ dotnet add "tests/PrismRag.$m.Tests" reference "src/Modules/$m/PrismRag.$m" test
 | `test-chaos` | … `Category=Chaos`: hosts killed and restarted during runs (WP-6.17); hosts and dependencies of the Standard profile killed, paused and cut off, and replicas replaced under load (WP-9.9); part of the nightly and weekly pipelines |
 | `test-load` | … `Category=Perf` without coverage, the profile `PRISMRAG_LOAD_PROFILE` names (`smoke`, `weekly`, `release`): load scenarios and benchmarks gated on their NFR targets, reports in `artifacts/perf` (WP-9.9) |
 | `test-soak` | … `Category=Soak` without coverage: the soak for the profile's time (WP-9.9) |
+| `test-scale` | … `Category=Scale` without coverage, the profile `PRISMRAG_SCALE_PROFILE` names (`smoke`, `local`, `full`): the scale scenarios of WP-10.4 against the search stores `PRISMRAG_SCALE_STORES` names, reports in `artifacts/perf/scale-<profile>` (WP-10.4) |
 | `test-ui` | Builds the web client, installs Chromium, runs `Category=UI` (Playwright for .NET against the API host serving the build); part of the nightly pipeline |
 | `test-eval` | Runs the evaluation runner and compares with the baseline |
 | `test-release` | … `Category=Release`: the upgrade test and the restore drill on Compose deployments of the images of `PRISMRAG_VERSION`, upgrading from `PRISMRAG_UPGRADE_FROM` (WP-9.12); part of the release pipeline |

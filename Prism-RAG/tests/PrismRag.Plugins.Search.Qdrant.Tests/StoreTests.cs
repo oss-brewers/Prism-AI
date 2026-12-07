@@ -50,6 +50,51 @@ public sealed class QdrantStoreTests : IAsyncLifetime
         (await index.GetAsync(scope, "r1", FieldSelection.Default, Cancellation)).Should().BeNull();
     }
 
+    // The recall step's request (every field with the vectors, 1,024 candidates a leg, a share of the terms to match) over
+    // 2,500 records of 1,024 dimensions. WP-10.4's scale run had Qdrant refuse such searches in its largest workspaces
+    // (30,000 chunks) as larger than the gRPC client's message limit; this size does not reproduce it (WP-10.4, Open).
+    [Fact]
+    public async Task A_search_of_1024_candidates_a_leg_with_the_vectors__returns_the_page_with_its_vectors()
+    {
+        var name = new CollectionName($"qt_{Guid.CreateVersion7():N}"[..30]);
+        await _store.EnsureCollectionAsync(new CollectionSpec(name, [FieldSpec.Text(IndexFields.Text), FieldSpec.Keyword(IndexFields.Language), FieldSpec.DenseVector(IndexFields.Vector, 1_024)]), Cancellation);
+        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var index = _store.GetIndex(name);
+        float[] Vector(int number)
+        {
+            var vector = Enumerable.Range(0, 1_024).Select(position => MathF.Sin((number * 31) + position)).ToArray();
+            var norm = MathF.Sqrt(vector.Sum(value => value * value));
+            return [.. vector.Select(value => value / norm)];
+        }
+
+        foreach (var batch in Enumerable.Range(0, 2_500).Chunk(500))
+        {
+            await index.UpsertAsync([.. batch.Select(number => new IndexRecord
+            {
+                Id = $"v{number:D4}",
+                Workspace = scope.Workspace,
+                Dataset = scope.Datasets[0],
+                Fields = new Dictionary<string, object?> { [IndexFields.Text] = $"solar panel report {number} " + string.Join(' ', Enumerable.Repeat("grid tariff inverter", 40)), [IndexFields.Language] = "en" },
+                Vector = Vector(number),
+            })], Cancellation);
+        }
+
+        var response = await index.SearchAsync(
+            new SearchRequest(scope)
+            {
+                Lexical = new LexicalQuery { Terms = [new("solar"), new("panel"), new("wind")], MinimumShouldMatch = 0.3, K = 1_024 },
+                Dense = new DenseQuery(Vector(7), K: 1_024),
+                Fields = FieldSelection.All,
+                Limit = 64,
+            },
+            Cancellation);
+
+        response.Hits.Should().HaveCount(64);
+        response.Hits.Should().OnlyContain(hit => hit.Record.Vector.Length == 1_024 && hit.Record.Fields.ContainsKey(IndexFields.Text));
+        var first = response.Hits[0].Record;
+        first.Vector.ToArray().Should().BeEquivalentTo(Vector(int.Parse(first.Id[1..], System.Globalization.CultureInfo.InvariantCulture)), options => options.WithStrictOrdering().Using<float>(context => context.Subject.Should().BeApproximately(context.Expectation, 1e-5f)).WhenTypeIs<float>(), "a record comes back with its own vector");
+    }
+
     [Fact]
     public async Task A_patch_of_other_fields__changes_the_payload_in_place__and_one_that_selects_nothing_changes_nothing()
     {

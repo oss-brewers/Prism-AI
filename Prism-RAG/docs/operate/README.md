@@ -34,6 +34,8 @@ The authoritative record is [`implementation/STATUS.md`](../../../implementation
 | [Penetration test](penetration-test.md) | The scope, test tenant, rules and fix-and-retest cycle of the independent penetration test | Planned: the test is not yet run |
 | [Scaling and resilience](scaling-and-resilience.md) | Scaling API and workers, queues and concurrency, leases, outbox, graceful shutdown, retries | Partly available |
 | [Performance, load, soak and chaos](performance.md) | The load scenarios, benchmarks, soak and chaos suites: their profiles, gates, variables and pipelines | Available (WP-9.9) |
+| [Large-scale validation](scale-validation.md) | The scale suite (100 million chunks, 10,000 workspaces, autoscaled ingestion): how to run it on a workstation and on a dedicated environment, and the results measured so far | Available (WP-10.4); the full-scale run is open |
+| [Search store tuning](search-tuning.md) | Shards, replicas, index parameters and tenant placement for PostgreSQL, Qdrant, Elasticsearch, OpenSearch and Azure AI Search, from the scale results | Available (WP-10.4) |
 | [Troubleshooting](troubleshooting.md) | Start-up failures with their exact messages, and how to diagnose | Available now |
 | [Migrating a deployment of the reference implementation](migration.md) | The migration toolkit: exporting the source, planning, importing through the API, running again after a failure, and what is left to do | Available (WP-10.5) |
 
@@ -49,7 +51,7 @@ From installing to recovering, in the order an operator meets each task:
 | Configure | [Configuration](configuration.md), and every key with its default and values in [Configuration options](../reference/options.md) |
 | Upgrade | [Upgrade](../deploy/upgrade.md): the procedure, what happens to work in flight, and the compatibility policy |
 | Back up and restore | [Backup and restore](backup-and-restore.md) |
-| Scale | [Scaling and resilience](scaling-and-resilience.md), [Sizing](../deploy/sizing.md) |
+| Scale | [Scaling and resilience](scaling-and-resilience.md), [Sizing](../deploy/sizing.md), [Search store tuning](search-tuning.md) |
 | Troubleshoot | [Troubleshooting](troubleshooting.md), [Monitoring and health](monitoring-and-health.md) |
 
 ## Where to start

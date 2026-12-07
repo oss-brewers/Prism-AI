@@ -197,6 +197,32 @@ public static class ReferenceCorpus
     /// <summary>The code word of a document.</summary>
     public static string Code(int seed, int number) => string.Create(CultureInfo.InvariantCulture, $"ref{(seed % 1000):D3}x{number:D6}");
 
+    /// <summary>
+    /// A passage of about 90 words naming the code given, drawn as a section of a corpus document is: the text of a chunk
+    /// of the scale corpus (WP-10.4), which is written straight to a search store and so needs no document around it.
+    /// </summary>
+    public static string Passage(Random random, string code)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        return Section(random, code);
+    }
+
+    /// <summary>A document title naming the code given, drawn as a corpus document's is.</summary>
+    public static string DocumentTitle(Random random, string code)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        return Title(random, code);
+    }
+
+    /// <summary>The distinct words of a text rare enough for a question to name: each in under one chunk in a hundred.</summary>
+    public static IReadOnlyList<string> RareWords(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return [.. text.Split([' ', '.'], StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => _ranks.TryGetValue(word, out var rank) && rank >= QuestionRank)
+            .Distinct(StringComparer.Ordinal)];
+    }
+
     private static CorpusDocument Document(int seed, int workspace, int number, string format, int sections)
     {
         var random = DocumentRandom(seed, number);

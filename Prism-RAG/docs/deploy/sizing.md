@@ -24,8 +24,13 @@ Parsing is the heavy work: the worker and its parser processes need the memory, 
 
 Give the worker at least the parser processes' memory plus 2 GiB.
 
+## The search store
+
+At 1,024 dimensions a chunk took 16 to 29 KB on disk in the scale run of WP-10.4 (PostgreSQL 20.6 KB with its WAL, Qdrant 16.6, Elasticsearch 22.8, OpenSearch 28.7, measured at 500,000 chunks), and its vector alone is 4 KiB, which the store must keep in memory for the workspaces being searched. [Search store tuning](../operate/search-tuning.md) has the figures, the extrapolation to 100 million chunks, and each store's shards, replicas and index settings.
+
 ## Related
 
+- [Search store tuning](../operate/search-tuning.md) and [Large-scale validation](../operate/scale-validation.md)
 - [Scaling and resilience](../operate/scaling-and-resilience.md)
 - [Monitoring and health](../operate/monitoring-and-health.md)
 - Design document 01, [section 9](../../../design/01-architecture-overview.md)

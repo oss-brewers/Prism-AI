@@ -91,12 +91,41 @@ public static class Gates
     /// <summary>The error budget of a soak: failed requests against all.</summary>
     public static NfrGate SoakErrorRate { get; } = new("Soak", "error rate", GateComparison.AtMost, 0.001, "of requests");
 
+    /// <summary>Hybrid retrieval on a specialised store at 100 million chunks: the median, within 2x NFR-PERF-001's (WP-10.4).</summary>
+    public static NfrGate ScaleRetrievalP50 { get; } = new("NFR-SCALE-003", "scale retrieval p50", GateComparison.AtMost, 2 * 150, "ms");
+
+    /// <summary>Hybrid retrieval at scale: 95th percentile, within 2x NFR-PERF-001's.</summary>
+    public static NfrGate ScaleRetrievalP95 { get; } = new("NFR-SCALE-003", "scale retrieval p95", GateComparison.AtMost, 2 * 400, "ms");
+
+    /// <summary>Hybrid retrieval at scale: 99th percentile, within 2x NFR-PERF-001's.</summary>
+    public static NfrGate ScaleRetrievalP99 { get; } = new("NFR-SCALE-003", "scale retrieval p99", GateComparison.AtMost, 2 * 800, "ms");
+
+    /// <summary>The store's infrastructure objects (tables, indexes, collections, shards) added by every workspace after the first.</summary>
+    public static NfrGate TenancyObjectGrowth { get; } = new("NFR-SCALE-005", "objects added by workspaces", GateComparison.AtMost, 0, "objects");
+
+    /// <summary>The share of the isolation sample's attempts that returned or read another workspace's record.</summary>
+    public static NfrGate TenancyIsolationLeaks { get; } = new("NFR-SEC-001", "records of another workspace", GateComparison.AtMost, 0, "records");
+
+    /// <summary>Under saturation with every workspace of the deployment active, the smallest share against 1/(2N).</summary>
+    public static NfrGate TenancyFairShare { get; } = new("NFR-SCALE-008", "smallest share at full tenancy against 1/(2N)", GateComparison.AtLeast, 1, "×");
+
+    /// <summary>The oldest ready ingestion job's age, once the autoscaler has had its time to act, under sustained ingestion.</summary>
+    public static NfrGate IngestionQueueAge { get; } = new("NFR-SCALE-002", "oldest ingestion job under sustained load", GateComparison.AtMost, 120, "s");
+
+    /// <summary>The most ingestion workers the autoscaler ran, which must be more than one for the scenario to show anything.</summary>
+    public static NfrGate IngestionScaledOut { get; } = new("NFR-SCALE-002", "ingestion workers scaled out to", GateComparison.AtLeast, 2, "workers");
+
+    /// <summary>The documents of a sustained ingestion that failed or were not ingested by the end.</summary>
+    public static NfrGate IngestionLost { get; } = new("NFR-AVAIL-003", "documents not ingested", GateComparison.AtMost, 0, "documents");
+
     /// <summary>Every gate.</summary>
     public static IReadOnlyList<NfrGate> All { get; } =
     [
         RetrievalP50, RetrievalP95, RetrievalP99, ChatOverheadP95, TimeToFirstTokenP95, RelayOverheadP95, ManagementP95,
         IngestionTextPagesPerMinute, ApiScaleEfficiency, WorkerScaleEfficiency, StreamsPerHost, StreamsHeld, FairShare,
         BurstServerErrors, BurstRetryAfter, BurstMemory, SoakMemoryGrowth, SoakHandleGrowth, SoakErrorRate,
+        ScaleRetrievalP50, ScaleRetrievalP95, ScaleRetrievalP99, TenancyObjectGrowth, TenancyIsolationLeaks, TenancyFairShare,
+        IngestionQueueAge, IngestionScaledOut, IngestionLost,
     ];
 }
 
