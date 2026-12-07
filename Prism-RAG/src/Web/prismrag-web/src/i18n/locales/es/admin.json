@@ -9,7 +9,8 @@
     "sandbox": "Entorno aislado",
     "jobs": "Trabajos abandonados",
     "audit": "Registro de auditoría",
-    "quotas": "Cuotas"
+    "quotas": "Cuotas",
+    "provisioning": "Aprovisionamiento"
   },
   "loading": "Cargando…",
   "more": "Mostrar más",
@@ -53,9 +54,11 @@
       "revoke": "¿Quitar la administración de la plataforma a {{email}}? Sus sesiones finalizan ahora.",
       "grant": "¿Hacer a {{email}} administrador de la plataforma? Se aplica a partir de su próximo inicio de sesión.",
       "delete": "¿Eliminar la cuenta de {{email}}? Sus datos personales se eliminan y no se pueden recuperar.",
-      "activate": "¿Permitir que {{email}} vuelva a iniciar sesión?"
+      "activate": "¿Permitir que {{email}} vuelva a iniciar sesión?",
+      "resetMfa": "¿Quitar todos los segundos factores de {{email}}? Sus sesiones finalizan, e iniciará sesión solo con su contraseña hasta que vuelva a configurar uno."
     },
-    "save": "Guardar"
+    "save": "Guardar",
+    "resetMfa": "Restablecer la verificación en dos pasos"
   },
   "workspaces": {
     "title": "Espacios de trabajo",
@@ -196,5 +199,38 @@
     "actor": "Actor",
     "target": "Destino",
     "source": "Dirección"
+  },
+  "provisioning": {
+    "title": "Aprovisionamiento de usuarios (SCIM)",
+    "explain": "Un proveedor de identidad como Microsoft Entra ID u Okta crea, actualiza y desactiva aquí cuentas mediante SCIM 2.0, y mantiene grupos cuyos miembros usted asigna a roles en los espacios de trabajo.",
+    "tokens": "Tokens de aprovisionamiento",
+    "tokenName": "Nombre",
+    "tokenNameHint": "Por ejemplo, el proveedor de identidad que lo usa.",
+    "createToken": "Crear un token",
+    "tokenOnce": "Copie ahora el token y la dirección SCIM en el proveedor de identidad: el token no se volverá a mostrar.",
+    "secret": "Token",
+    "baseUrl": "Dirección SCIM (URL del inquilino)",
+    "tokensError": "No se pudieron cargar ni cambiar los tokens de aprovisionamiento.",
+    "noTokens": "Aún no hay tokens de aprovisionamiento.",
+    "prefix": "Prefijo",
+    "createdAt": "Creado",
+    "lastUsed": "Último uso",
+    "revoked": "Revocado",
+    "active": "Activo",
+    "revoke": "Revocar",
+    "revokeOf": "Revocar el token {{name}}",
+    "revokeMessage": "¿Revocar el token {{name}}? El proveedor de identidad ya no podrá aprovisionar con él.",
+    "groups": "Grupos",
+    "groupsExplain": "Los miembros de un grupo tienen, en cada espacio de trabajo, el rol que usted le asigna. Un miembro añadido a mano conserva el rol que se le dio allí.",
+    "groupsError": "No se pudieron cargar ni cambiar los grupos.",
+    "noGroups": "Ningún proveedor de identidad ha aprovisionado aún un grupo.",
+    "groupOf": "{{name}} (miembros: {{members}})",
+    "saved": "Los roles se guardaron, y las membresías los siguen.",
+    "roleIn": "Rol en {{name}}",
+    "unmap": "Quitar",
+    "unmapOf": "Quitar el rol en {{name}}",
+    "addWorkspace": "Espacio de trabajo",
+    "map": "Añadir un rol",
+    "save": "Guardar roles"
   }
 }

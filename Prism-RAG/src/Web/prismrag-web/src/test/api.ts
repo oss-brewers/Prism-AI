@@ -34,6 +34,7 @@ export function workspace(change: Partial<Schemas['WorkspaceResponse']> = {}): S
     role: 'owner',
     ownerUserId: 'usr_01',
     createdAt: '2026-11-26T09:00:00Z',
+    requireMfa: false,
     ...change,
   };
 }
@@ -75,6 +76,9 @@ export function signedIn(
     ),
     http.get(`${origin}/api/v1/workspaces`, () => HttpResponse.json(workspaces)),
     http.get(`${origin}/api/v1/auth/external`, () => HttpResponse.json([])),
+    http.get(`${origin}/api/v1/me/mfa`, () =>
+      HttpResponse.json({ hasSecondFactor: false, totpEnabled: false, recoveryCodesLeft: 0, passkeys: [] }),
+    ),
   );
 }
 

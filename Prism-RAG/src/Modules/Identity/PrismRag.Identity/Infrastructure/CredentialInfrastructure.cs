@@ -94,16 +94,29 @@ internal static class CredentialSchemes
 
     public const string EmbedToken = "EmbedToken";
 
+    public const string ScimToken = "ScimToken";
+
     /// <summary>The path under which only embed tokens are accepted (design document 07, section 2).</summary>
     public static readonly PathString PublicPath = new("/api/v1/public");
 
-    /// <summary>Public embed paths take embed tokens only; a bearer key of the platform's form goes to the API key scheme; the rest to the session cookie.</summary>
+    /// <summary>The path under which only provisioning tokens are accepted (FR-ID-007).</summary>
+    public static readonly PathString ScimPath = new(ScimSchemas.BasePath);
+
+    /// <summary>
+    /// Public embed paths take embed tokens only, and the SCIM paths provisioning tokens only; a bearer key of the
+    /// platform's form goes to the API key scheme; the rest to the session cookie.
+    /// </summary>
     public static string Select(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Request.Path.StartsWithSegments(PublicPath, StringComparison.OrdinalIgnoreCase))
         {
             return EmbedToken;
+        }
+
+        if (context.Request.Path.StartsWithSegments(ScimPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return ScimToken;
         }
 
         return BearerOf(context)?.StartsWith(ApiKeySecret.Scheme + "_", StringComparison.Ordinal) == true ? ApiKey : SessionCookie.Scheme;
@@ -250,4 +263,53 @@ internal sealed class EmbedTokenAuthenticationHandler(IOptionsMonitor<Authentica
     }
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties) => CredentialSchemes.ChallengeAsync(Context, "Send the embed token as Authorization: Bearer.", Context.RequestAborted);
+}
+
+/// <summary>
+/// <c>Authorization: Bearer prismrag_scim_…</c> on the SCIM paths (FR-ID-007): authenticates an identity provider's
+/// provisioning client, without a user or a workspace. The token's form, the row its prefix finds, its secret against
+/// the stored hash in constant time, revocation and expiry are checked; the use is written down at most once a minute.
+/// A refusal is a SCIM error (RFC 7644, section 3.12).
+/// </summary>
+internal sealed class ScimTokenAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, IdentityDbContext context, TimeProvider timeProvider) :
+    AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Path.StartsWithSegments(CredentialSchemes.ScimPath, StringComparison.OrdinalIgnoreCase) || CredentialSchemes.BearerOf(Context) is not { } presented)
+        {
+            return AuthenticateResult.NoResult();
+        }
+
+        var secret = ScimTokenSecret.Parse(presented);
+        var token = secret is null ? null : await context.ScimTokens.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Prefix == secret.Prefix, Context.RequestAborted).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        if (token is null || !secret!.Matches(token.TokenHash) || !token.IsUsable(now))
+        {
+            return AuthenticateResult.Fail("The provisioning token is not valid.");
+        }
+
+        if (token.IsUseToRecord(now))
+        {
+            await context.ScimTokens.Where(candidate => candidate.Id == token.Id).ExecuteUpdateAsync(set => set.SetProperty(candidate => candidate.LastUsedAt, now), Context.RequestAborted).ConfigureAwait(false);
+        }
+
+        List<Claim> claims = [new(PrismRagClaimTypes.Credential, CredentialKinds.ScimToken), new(PrismRagClaimTypes.CredentialId, token.Id.ToString())];
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, CredentialSchemes.ScimToken)), Scheme.Name));
+    }
+
+    protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status401Unauthorized;
+        Response.Headers.WWWAuthenticate = "Bearer";
+        Response.ContentType = ScimSchemas.MediaType;
+        await Response.WriteAsync(new ScimError(401, null, "Send a provisioning token as Authorization: Bearer.").ToJson().ToJsonString(), Context.RequestAborted).ConfigureAwait(false);
+    }
+
+    protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        Response.ContentType = ScimSchemas.MediaType;
+        await Response.WriteAsync(new ScimError(403, null, "The provisioning token does not open this.").ToJson().ToJsonString(), Context.RequestAborted).ConfigureAwait(false);
+    }
 }

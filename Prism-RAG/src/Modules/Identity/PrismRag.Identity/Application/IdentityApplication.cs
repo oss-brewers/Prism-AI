@@ -198,8 +198,17 @@ internal static class IdentityErrors
     public static Error EmailUnconfirmed { get; } = Error.Forbidden(IdentityErrorCodes.EmailUnconfirmed, "Confirm your email address first: use the link of the confirmation email, or ask for a new one.");
 }
 
-/// <summary>The user a sign-in succeeded for.</summary>
-internal sealed record SignedInUser(UserId Id, string Email, string DisplayName, bool IsPlatformAdmin);
+/// <summary>
+/// The user whose first factor was right. With <paramref name="SecondFactors"/>, the sign-in waits for one of them
+/// (FR-ID-005); without, it succeeded.
+/// </summary>
+internal sealed record SignedInUser(UserId Id, string Email, string DisplayName, bool IsPlatformAdmin, IReadOnlyList<string> SecondFactors)
+{
+    public SignedInUser(UserId id, string email, string displayName, bool isPlatformAdmin)
+        : this(id, email, displayName, isPlatformAdmin, [])
+    {
+    }
+}
 
 /// <summary>What a registration did. The user is null when the address was taken: the caller learns nothing of it.</summary>
 internal sealed record RegistrationOutcome(UserId? Created);
@@ -383,8 +392,15 @@ internal sealed class SignInHandler(IdentityDbContext users, UnitOfWork<Identity
             user.SetPasswordHash(hasher.Hash(command.Password!));
         }
 
-        user.RecordSignIn(now);
-        return new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin);
+        // With a second factor the sign-in is not done: the failures stay counted until the second factor is given too,
+        // so that the right password cannot reset the count of wrong codes.
+        var secondFactors = await MfaService.MethodsAsync(users, user, cancellationToken).ConfigureAwait(false);
+        if (secondFactors.Count == 0)
+        {
+            user.RecordSignIn(now);
+        }
+
+        return new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin, secondFactors);
     }
 }
 

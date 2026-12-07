@@ -87,8 +87,9 @@ internal sealed class PrincipalStatus(IdentityDbContext context) : IPrincipalSta
 /// The permission service of design document 07, section 3.1, in its order: an active principal; a member of the
 /// resource's workspace (the one a key belongs to, for a key); the key's scope and resource scope; the role matrix
 /// with the resource's sharing scope and owner. An endpoint that names no key scope admits keys with <c>admin</c> only.
+/// A workspace that asks more of its members, such as a second factor (FR-ID-005), refuses a member who lacks it.
 /// </summary>
-internal sealed class PermissionService(IWorkspaceContext workspace, IMembershipLookup memberships, IPrincipalStatus status, IHttpContextAccessor http) : IPermissionService
+internal sealed class PermissionService(IWorkspaceContext workspace, IMembershipLookup memberships, IPrincipalStatus status, IHttpContextAccessor http, IWorkspaceAccessPolicy access) : IPermissionService
 {
     public async ValueTask<PermissionDecision> DecideAsync(Permission permission, ResourceRef resource, string? scope, CancellationToken cancellationToken)
     {
@@ -111,12 +112,20 @@ internal sealed class PermissionService(IWorkspaceContext workspace, IMembership
             return PermissionDecision.DenyNotFound;
         }
 
-        var role = workspace.Current == resource.Workspace && workspace.Role is { } current
-            ? current
+        var acting = workspace.Current == resource.Workspace && workspace.Role is not null;
+        var role = acting
+            ? workspace.Role
             : await memberships.RoleOfAsync(user, resource.Workspace, cancellationToken).ConfigureAwait(false);
         if (role is not { } held)
         {
             return PermissionDecision.DenyNotFound;
+        }
+
+        // Workspace resolution checked what the workspace of the request asks beyond membership; another workspace a
+        // route names, such as /workspaces/{workspaceId}, is checked here (FR-ID-005).
+        if (!acting && principal is not null && await access.CheckAsync(principal, user, resource.Workspace, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            return PermissionDecision.DenyForbidden;
         }
 
         if (key)

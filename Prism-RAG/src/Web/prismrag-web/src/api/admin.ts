@@ -69,7 +69,7 @@ export function useCreateUser() {
 }
 
 /** The changes an administrator makes to a user. */
-export type UserAction = 'activate' | 'deactivate' | 'grant' | 'revoke' | 'delete';
+export type UserAction = 'activate' | 'deactivate' | 'grant' | 'revoke' | 'delete' | 'resetMfa';
 
 export function useUserAction() {
   return useApiMutation(
@@ -90,6 +90,9 @@ export function useUserAction() {
           break;
         case 'delete':
           await api.DELETE('/api/v1/admin/users/{userId}', path);
+          break;
+        case 'resetMfa':
+          await api.DELETE('/api/v1/admin/users/{userId}/mfa', path);
           break;
       }
     },

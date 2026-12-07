@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Domain;
@@ -99,7 +101,7 @@ internal sealed record AccountDeletionJob(UserId User) : IJobPayload<AccountDele
 /// <summary>
 /// Removes a deleted account's personal data (FR-ID-042), in steps that can each run again: the personal workspace is
 /// deleted, as any workspace is; the user leaves every other workspace; their keys, sessions, emailed tokens, external
-/// logins and the invitations sent to their address go; the row keeps only the id and an address in no one's use, so
+/// logins, second factors, provisioning link, group memberships and the invitations sent to their address go; the row keeps only the id and an address in no one's use, so
 /// that the real address can register again; the dispatched registration event, which carried the address, is removed;
 /// and <see cref="UserDeleted"/> tells the other modules to remove or anonymise what they keep of the user.
 /// </summary>
@@ -151,6 +153,21 @@ internal sealed class AccountDeletionJobHandler(IdentityDbContext context, IJobS
         await context.Sessions.Where(session => session.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await context.Tokens.Where(token => token.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await context.Logins.Where(login => login.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
+        // The second factors (FR-ID-005), the provisioning link and the group memberships (FR-ID-007) go too; the
+        // authenticator app's secret leaves the secret store.
+        await context.Passkeys.Where(passkey => passkey.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await context.ProvisionedUsers.Where(link => link.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await context.GroupMembers.Where(member => member.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        var secrets = services.GetService<ISecretStore>();
+        foreach (var reference in user.ClearMfa())
+        {
+            if (secrets is not null)
+            {
+                await secrets.DeleteAsync(new SecretRef(reference), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         if (user.Email != User.ErasedEmail(user.Id))
         {
             var address = user.Email;

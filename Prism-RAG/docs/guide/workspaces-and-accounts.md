@@ -1,6 +1,6 @@
 # Workspaces and accounts
 
-**Level:** Beginner → Advanced · **Status:** Partly available — local accounts, bootstrap, workspaces, members, invitations, roles and API keys are available now (Phase 1, awaiting review); embed tokens exist in the platform but have no API route until publishing arrives with WP-6.11 (release R3); external sign-in, account deletion and the uploader rule arrive with WP-9.1 (R3); multi-factor authentication with WP-10.1 (R5)
+**Level:** Beginner → Advanced · **Status:** Partly available — local accounts, bootstrap, workspaces, members, invitations, roles and API keys are available now (Phase 1, awaiting review); embed tokens exist in the platform but have no API route until publishing arrives with WP-6.11 (release R3); external sign-in, account deletion and the uploader rule arrive with WP-9.1 (R3); two-step verification (authenticator apps, passkeys, recovery codes, workspaces that require it) and provisioning over SCIM with WP-10.1 (R5, in review)
 
 ## In short
 
@@ -71,7 +71,7 @@ Registration answers `202 Accepted` whether the address is new or already taken,
 ### Signing in and out
 
 - **Browser**: the `/sign-in` page. A session lasts **8 hours** from your last request and at most **7 days** in total.
-- **CLI**: `prismrag auth login --server https://rag.example.com --email you@example.com` (the password is asked for, or read with `--password-stdin`). `prismrag auth status` shows who you are; `prismrag auth logout` ends the session.
+- **CLI**: `prismrag auth login --server https://rag.example.com --email you@example.com` (the password is asked for, or read with `--password-stdin`; an account with a second factor is then asked for the authenticator app's code or a recovery code, or takes it from `--code`). `prismrag auth status` shows who you are; `prismrag auth logout` ends the session.
 - **API**: see [Signing in from a script](#signing-in-from-a-script) below.
 
 A failed sign-in always answers the same error, `auth.invalid_credentials`, whatever the reason.
@@ -81,6 +81,27 @@ A failed sign-in always answers the same error, `auth.invalid_credentials`, what
 An operator can offer sign-in through Microsoft Entra ID, Google, GitHub or any OpenID Connect provider ([configuration](../operate/configuration.md#identity-prismragidentity)). The sign-in page then shows a **Continue with …** button for each; the provider signs you in and sends you back where you were going. The first time, Prism-RAG opens an account for the address the provider vouches for, or links the provider to the account that already has that address; after that, the provider's own id for you signs you in, even if your address there changes. An address the provider does not say it verified opens and links nothing (`auth.external_email_unverified`). An account opened this way has no password; its address counts as confirmed. After **5** failed attempts the account is locked for **15 minutes**. The authentication routes also allow at most **10 requests a minute** from one client address.
 
 Outside a development environment every credential must travel over HTTPS; a request over plain HTTP is refused with `auth.https_required`.
+
+### Two-step verification
+
+A **second factor** keeps an account safe when its password is guessed or stolen (FR-ID-005). Set one up on your **Profile** page, under *Two-step verification*:
+
+- **Authenticator app** (TOTP, RFC 6238): *Set up an authenticator app* shows a secret and an `otpauth://` setup link. Type the secret into the app (Microsoft Authenticator, Google Authenticator, 1Password, Bitwarden and the like), or open the link on the device that has it, then type the six-digit code the app shows. A code works for about 90 seconds (the current 30-second step and one either side, for clocks that drift) and only once. The profile shows the secret as text; a QR code is not drawn yet.
+- **Passkey** (WebAuthn): *Add a passkey* asks the browser to make one on this device or a security key. Passkeys are registered and checked by ASP.NET Core Identity's passkey support; only the public key is kept. A passkey is a second factor after the password here; signing in with a passkey alone is not offered.
+- **Recovery codes**: setting up your first second factor shows **ten recovery codes**, once. Each signs you in once if you lose your second factor; keep them somewhere safe. *Make new recovery codes* replaces them all.
+
+Setting up your **first** second factor ends every other session of yours; the session you set it up in carries on with the second factor recorded. From then on, signing in takes two steps: the password (or an external provider), then the code, a recovery code or the passkey on the same page. Removing your last second factor removes the recovery codes too, and signing in takes the password alone again. A wrong code counts as a failed sign-in towards the lockout (**5** failures lock the account for **15 minutes**). If you lose every second factor and every recovery code, a platform administrator can reset them (the admin console's **Users** page, *Reset two-step verification*).
+
+The authenticator app's secret is kept in the platform's secret store; the account's row keeps only the store's reference, the hashes of the unused recovery codes and the last code's time step.
+
+### Workspaces that require a second factor
+
+A workspace's **owner** can require a second factor of its members (the **Members** page, *Require two-step verification*; `PUT /api/v1/workspaces/{workspaceId}/mfa-policy`). The owner needs a second factor first (`workspace.mfa_enrol_first`), and a personal workspace cannot require one (`workspace.personal_fixed`). Once required:
+
+- A member **without a second factor is blocked**: every request in the workspace — named in `X-Workspace-Id` or in the route — is answered **403 `workspace.mfa_required`**. The member stays a member and still sees the workspace in their list (with `requireMfa: true`), and the web client says why it is closed and links to the profile. Their own profile, signing out and other workspaces are not affected.
+- A session opened **without** the second factor (before the member set one up) is blocked the same way until the member signs in again with it.
+- An **API key** is blocked while its owner has no second factor; once they set one up, the key works again.
+- Setting up a second factor lets the member in at once, on every host (the decision is cached for at most a minute and evicted on every change).
 
 ### Passwords
 
@@ -259,6 +280,13 @@ curl -s -c jar -b jar -H "X-CSRF-TOKEN: $TOKEN" -H "Content-Type: application/js
      -d '{"name":"Research"}' $BASE/api/v1/workspaces
 ```
 
+An account with a second factor answers the sign-in with `401 auth.second_factor_required` and a short-lived cookie; finish with the code (same jar, a fresh anti-forgery token is not needed until after it):
+
+```bash
+curl -s -c jar -b jar -H "X-CSRF-TOKEN: $TOKEN" -H "Content-Type: application/json" \
+     -d '{"method":"totp","code":"123456"}' $BASE/api/v1/auth/second-factor
+```
+
 For programs, prefer an API key: no cookies, no anti-forgery token. The [client libraries](apis-sdks-and-cli.md#client-libraries) handle both for you.
 
 ## Designed, not yet built
@@ -266,7 +294,6 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 | Feature | Behaviour as designed | Arrives with |
 |---|---|---|
 | Private assistants and conversations | Assistants and their conversations are private to their creator unless shared (FR-ID-023) | WP-4.6, WP-4.7 (R1) |
-| Multi-factor authentication | TOTP and passkeys per user; workspace owners can require a second factor (FR-ID-005) | WP-10.1 (R5) |
 | OAuth access tokens for programs | JWT bearer tokens from a configured authority, mapped to a user by subject, workspace from `X-Workspace-Id` | Design 07 §2; not assigned to a work package in the traceability matrix |
 
 ## Reference
@@ -289,6 +316,13 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 | `GET`, `PATCH /api/v1/me` | Signed in | Profile |
 | `POST /api/v1/me/password` | Signed in | Change password; `204` |
 | `DELETE /api/v1/me` | Signed in | Delete the account; `202` |
+| `GET /api/v1/me/mfa` | Signed in | Your second factors |
+| `POST /api/v1/me/mfa/totp`, `POST …/totp/confirm`, `DELETE …/totp` | Signed in | Set up an authenticator app (secret and `otpauth://` link), confirm it with a code (the recovery codes the first time), remove it |
+| `POST /api/v1/me/mfa/recovery-codes` | Signed in, with a second factor | New recovery codes |
+| `POST /api/v1/me/mfa/passkeys/options`, `POST /api/v1/me/mfa/passkeys`, `DELETE /api/v1/me/mfa/passkeys/{passkeyId}` | Signed in | WebAuthn creation options, register the browser's credential, remove a passkey |
+| `GET`, `POST /api/v1/auth/second-factor` | A sign-in waiting for its second factor | The methods it can be finished with; finish with `{"method":"totp"\|"recovery_code","code":…}`; `204` and the session cookie |
+| `POST /api/v1/auth/second-factor/passkey/options`, `POST /api/v1/auth/second-factor/passkey` | A sign-in waiting for its second factor | WebAuthn request options; finish with the browser's assertion |
+| `PUT /api/v1/workspaces/{workspaceId}/mfa-policy` | Owner, with a second factor | Require a second factor of the members, or no longer |
 | `GET`, `PATCH`, `DELETE /api/v1/documents/{documentId}` | A member who may read or edit the dataset, or the document's uploader | One document by its id |
 | `GET`, `POST /api/v1/workspaces` | Signed in | List, create |
 | `GET /api/v1/workspaces/{workspaceId}` | Member | Read |
@@ -307,7 +341,7 @@ For programs, prefer an API key: no cookies, no anti-forgery token. The [client 
 
 ### Audited actions
 
-Each of these writes one record to the [audit log](administration.md#audit-log), with its actor, target and outcome: `auth.sign_in`, `auth.external_sign_in` (a refused one with the reason's code), `auth.sign_out`, `auth.password_reset`, `auth.password_change`, `auth.bootstrap`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.member_remove`, `workspace.member_invite`, `workspace.invitation_revoke`, `workspace.invitation_accept`, `workspace.invitation_decline`, `api_key.create`, `api_key.revoke`, `account.delete`, and a change of a resource's sharing scope as `<kind>.sharing_change` (for example `dataset.sharing_change`). The deletion jobs record `workspace.deletion_completed` and `account.deletion_completed` when they finish.
+Each of these writes one record to the [audit log](administration.md#audit-log), with its actor, target and outcome: `auth.sign_in`, `auth.external_sign_in` (a refused one with the reason's code), `auth.sign_out`, `auth.password_reset`, `auth.password_change`, `auth.bootstrap`, `workspace.create`, `workspace.rename`, `workspace.delete`, `workspace.transfer`, `workspace.member_leave`, `workspace.member_role_change`, `workspace.member_remove`, `workspace.member_invite`, `workspace.invitation_revoke`, `workspace.invitation_accept`, `workspace.invitation_decline`, `api_key.create`, `api_key.revoke`, `account.delete`, `auth.second_factor`, `mfa.totp_enable`, `mfa.totp_disable`, `mfa.passkey_register`, `mfa.passkey_remove`, `mfa.recovery_codes_regenerate`, `workspace.mfa_policy_change`, and a change of a resource's sharing scope as `<kind>.sharing_change` (for example `dataset.sharing_change`). The deletion jobs record `workspace.deletion_completed` and `account.deletion_completed` when they finish.
 
 ### Error codes
 
@@ -337,6 +371,13 @@ Each of these writes one record to the [audit log](administration.md#audit-log),
 | `api_key.not_found` | 404 | No such key of yours |
 | `auth.embed_token_invalid` | 401 | Embed token refused |
 | `permission.forbidden`, `resource.not_found` | 403, 404 | The authorization service's two refusals |
+| `auth.second_factor_required` | 401 | The password was right; finish at `/api/v1/auth/second-factor` |
+| `auth.second_factor_expired` | 401 | No sign-in waits for a second factor in this browser, or it waited more than 5 minutes |
+| `auth.second_factor_invalid` | 401 | The code or passkey is wrong, used already, or the account cannot sign in now |
+| `mfa.code_invalid`, `mfa.not_started`, `mfa.not_enrolled` | 400, 409, 409 | Setting up an authenticator app: wrong code; nothing being set up; new recovery codes need a second factor |
+| `mfa.passkey_invalid`, `mfa.passkey_not_found` | 400, 404 | The browser's passkey did not check out (origin, relying party, challenge); no such passkey of yours |
+| `workspace.mfa_required` | 403 | The workspace requires a second factor you do not have, or that this session was not opened with |
+| `workspace.mfa_enrol_first` | 409 | Set up your own second factor before requiring one |
 
 The status of each code comes from its error kind (design 07 §1.3); where this table and [`openapi/v1.json`](../../openapi/v1.json) differ, the description is right.
 

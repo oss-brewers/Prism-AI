@@ -32,6 +32,8 @@ internal sealed record LeaveWorkspaceCommand(UserId User, WorkspaceId Workspace)
 
 internal sealed record ChangeMemberRoleCommand(UserId User, WorkspaceId Workspace, UserId Member, string Role) : ICommand<bool>;
 
+internal sealed record SetWorkspaceMfaPolicyCommand(UserId User, WorkspaceId Workspace, bool RequireMfa) : ICommand<WorkspaceResponse>;
+
 internal sealed record ListMyWorkspacesQuery(UserId User) : IQuery<IReadOnlyList<WorkspaceResponse>>;
 
 internal sealed record GetWorkspaceQuery(UserId User, WorkspaceId Workspace) : IQuery<WorkspaceResponse>;
@@ -84,7 +86,7 @@ internal static class WorkspaceAccess
     }
 
     public static WorkspaceResponse Response(Workspace workspace, WorkspaceRole role) =>
-        new(workspace.Id, workspace.Name, workspace.IsPersonal, role.ToWireName(), workspace.OwnerUserId, workspace.CreatedAt);
+        new(workspace.Id, workspace.Name, workspace.IsPersonal, role.ToWireName(), workspace.OwnerUserId, workspace.CreatedAt, workspace.Settings.RequireMfa);
 }
 
 /// <summary>Creates a workspace owned by the caller (FR-ID-013: a user may belong to many).</summary>
@@ -371,6 +373,34 @@ internal sealed class ListMyWorkspacesHandler(IdentityDbContext context) : IQuer
             .OrderByDescending(row => row.workspace.IsPersonal).ThenBy(row => row.workspace.Name).ThenBy(row => row.workspace.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return rows.Select(row => WorkspaceAccess.Response(row.workspace, row.Role)).ToList();
+    }
+}
+
+/// <summary>
+/// Requires a second factor of a workspace's members, or no longer (FR-ID-005); only its owner may, and only with a
+/// second factor of their own, so that the owner is not shut out by their own setting. A personal workspace cannot.
+/// </summary>
+internal sealed class SetWorkspaceMfaPolicyHandler(IdentityDbContext context, TimeProvider timeProvider) : ICommandHandler<SetWorkspaceMfaPolicyCommand, WorkspaceResponse>
+{
+    public async Task<Result<WorkspaceResponse>> HandleAsync(SetWorkspaceMfaPolicyCommand command, CancellationToken cancellationToken)
+    {
+        var workspace = await WorkspaceAccess.LoadAsync(context, command.Workspace, command.User, WorkspaceRole.Owner, "change its security", cancellationToken).ConfigureAwait(false);
+        if (workspace.IsFailure)
+        {
+            return workspace.Error;
+        }
+
+        if (command.RequireMfa && !workspace.Value.IsPersonal)
+        {
+            var owner = await context.Users.SingleAsync(user => user.Id == command.User, cancellationToken).ConfigureAwait(false);
+            if ((await MfaService.MethodsAsync(context, owner, cancellationToken).ConfigureAwait(false)).Count == 0)
+            {
+                return Error.Conflict(WorkspaceErrorCodes.MfaEnrolFirst, "Set up a second factor of your own first, so that the requirement does not shut you out.");
+            }
+        }
+
+        var set = workspace.Value.SetRequireMfa(command.RequireMfa, timeProvider.GetUtcNow());
+        return set.IsFailure ? set.Error : WorkspaceAccess.Response(workspace.Value, WorkspaceRole.Owner);
     }
 }
 

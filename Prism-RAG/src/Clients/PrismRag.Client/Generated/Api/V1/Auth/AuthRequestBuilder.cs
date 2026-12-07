@@ -8,6 +8,7 @@ using PrismRag.Client.Generated.Api.V1.Auth.Email;
 using PrismRag.Client.Generated.Api.V1.Auth.External;
 using PrismRag.Client.Generated.Api.V1.Auth.Password;
 using PrismRag.Client.Generated.Api.V1.Auth.Register;
+using PrismRag.Client.Generated.Api.V1.Auth.SecondFactor;
 using PrismRag.Client.Generated.Api.V1.Auth.SignIn;
 using PrismRag.Client.Generated.Api.V1.Auth.SignOut;
 using System.Collections.Generic;
@@ -51,6 +52,11 @@ namespace PrismRag.Client.Generated.Api.V1.Auth
         public global::PrismRag.Client.Generated.Api.V1.Auth.Register.RegisterRequestBuilder Register
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Auth.Register.RegisterRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The secondFactor property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Auth.SecondFactor.SecondFactorRequestBuilder SecondFactor
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Auth.SecondFactor.SecondFactorRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The signIn property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Auth.SignIn.SignInRequestBuilder SignIn

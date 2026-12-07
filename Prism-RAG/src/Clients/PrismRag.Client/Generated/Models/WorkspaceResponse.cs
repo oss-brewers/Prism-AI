@@ -41,6 +41,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string OwnerUserId { get; set; }
 #endif
+        /// <summary>Whether its members need a second factor to act in it (FR-ID-005).</summary>
+        public bool? RequireMfa { get; set; }
         /// <summary>The caller&apos;s role in it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -49,6 +51,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Role { get; set; }
 #endif
+        /// <summary>
+        /// Instantiates a new <see cref="global::PrismRag.Client.Generated.Models.WorkspaceResponse"/> and sets the default values.
+        /// </summary>
+        public WorkspaceResponse()
+        {
+            RequireMfa = false;
+        }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -72,6 +81,7 @@ namespace PrismRag.Client.Generated.Models
                 { "isPersonal", n => { IsPersonal = n.GetBoolValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
+                { "requireMfa", n => { RequireMfa = n.GetBoolValue(); } },
                 { "role", n => { Role = n.GetStringValue(); } },
             };
         }
@@ -87,6 +97,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("isPersonal", IsPersonal);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("ownerUserId", OwnerUserId);
+            writer.WriteBoolValue("requireMfa", RequireMfa);
             writer.WriteStringValue("role", Role);
         }
     }

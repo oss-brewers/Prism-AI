@@ -9,7 +9,8 @@
     "sandbox": "Bac à sable",
     "jobs": "Tâches abandonnées",
     "audit": "Journal d'audit",
-    "quotas": "Quotas"
+    "quotas": "Quotas",
+    "provisioning": "Approvisionnement"
   },
   "loading": "Chargement…",
   "more": "Afficher plus",
@@ -53,9 +54,11 @@
       "revoke": "Retirer l'administration de la plateforme à {{email}} ? Ses sessions sont fermées immédiatement.",
       "grant": "Nommer {{email}} administrateur de la plateforme ? Cela prend effet à sa prochaine connexion.",
       "delete": "Supprimer le compte de {{email}} ? Ses données personnelles sont effacées et ne pourront pas être récupérées.",
-      "activate": "Autoriser de nouveau {{email}} à se connecter ?"
+      "activate": "Autoriser de nouveau {{email}} à se connecter ?",
+      "resetMfa": "Retirer tous les seconds facteurs de {{email}} ? Ses sessions sont fermées, et cet utilisateur se connecte avec son seul mot de passe jusqu’à ce qu’il en configure un nouveau."
     },
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "resetMfa": "Réinitialiser la vérification en deux étapes"
   },
   "workspaces": {
     "title": "Espaces de travail",
@@ -196,5 +199,38 @@
     "actor": "Acteur",
     "target": "Cible",
     "source": "Adresse"
+  },
+  "provisioning": {
+    "title": "Approvisionnement des utilisateurs (SCIM)",
+    "explain": "Un fournisseur d’identité comme Microsoft Entra ID ou Okta crée, met à jour et désactive ici des comptes par SCIM 2.0, et tient des groupes dont vous associez les membres à des rôles dans les espaces de travail.",
+    "tokens": "Jetons d’approvisionnement",
+    "tokenName": "Nom",
+    "tokenNameHint": "Par exemple le fournisseur d’identité qui l’utilise.",
+    "createToken": "Créer un jeton",
+    "tokenOnce": "Copiez maintenant le jeton et l’adresse SCIM dans le fournisseur d’identité : le jeton ne sera plus affiché.",
+    "secret": "Jeton",
+    "baseUrl": "Adresse SCIM (URL du locataire)",
+    "tokensError": "Les jetons d’approvisionnement n’ont pas pu être chargés ou modifiés.",
+    "noTokens": "Aucun jeton d’approvisionnement pour l’instant.",
+    "prefix": "Préfixe",
+    "createdAt": "Créé",
+    "lastUsed": "Dernière utilisation",
+    "revoked": "Révoqué",
+    "active": "Actif",
+    "revoke": "Révoquer",
+    "revokeOf": "Révoquer le jeton {{name}}",
+    "revokeMessage": "Révoquer le jeton {{name}} ? Le fournisseur d’identité ne pourra plus approvisionner avec.",
+    "groups": "Groupes",
+    "groupsExplain": "Les membres d’un groupe ont, dans chaque espace de travail, le rôle que vous lui associez. Un membre ajouté à la main garde le rôle qui lui a été donné.",
+    "groupsError": "Les groupes n’ont pas pu être chargés ou modifiés.",
+    "noGroups": "Aucun fournisseur d’identité n’a encore approvisionné de groupe.",
+    "groupOf": "{{name}} (membres : {{members}})",
+    "saved": "Les rôles ont été enregistrés, et les adhésions les suivent.",
+    "roleIn": "Rôle dans {{name}}",
+    "unmap": "Retirer",
+    "unmapOf": "Retirer le rôle dans {{name}}",
+    "addWorkspace": "Espace de travail",
+    "map": "Ajouter un rôle",
+    "save": "Enregistrer les rôles"
   }
 }

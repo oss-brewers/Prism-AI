@@ -4,6 +4,7 @@ import {
   Input,
   MessageBar,
   MessageBarBody,
+  Text,
   Title2,
   makeStyles,
   tokens,
@@ -30,6 +31,8 @@ import {
   useSession,
   useSignIn,
 } from '@/api/hooks';
+import { usePasskeySecondFactor, useSecondFactorMethods, useVerifySecondFactor } from '@/api/mfa';
+import { passkeysSupported } from '@/lib/webauthn';
 
 const useStyles = makeStyles({
   page: {
@@ -121,6 +124,22 @@ export function SignInPage() {
   const externalError = search.get('error');
   const unconfirmed = signIn.error instanceof ApiError && signIn.error.code === 'auth.email_unconfirmed';
 
+  // A right password for an account with a second factor, or a provider's sign-in of one, waits for the second factor.
+  const secondFactor =
+    (signIn.error instanceof ApiError && signIn.error.code === 'auth.second_factor_required') ||
+    search.get('step') === 'second-factor';
+  if (secondFactor) {
+    return (
+      <SecondFactorStep
+        onDone={() => void navigate(returnTo ?? '/')}
+        onRestart={() => {
+          signIn.reset();
+          void navigate('/sign-in');
+        }}
+      />
+    );
+  }
+
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     signIn.mutate(values, { onSuccess: () => void navigate(returnTo ?? '/') });
@@ -168,6 +187,87 @@ export function SignInPage() {
       ) : null}
       <RouterLink to="/forgot-password">{t('signIn.forgot')}</RouterLink>
       <RouterLink to="/register">{t('signIn.register')}</RouterLink>
+    </AuthFrame>
+  );
+}
+
+/**
+ * The second step of signing in to an account with a second factor (FR-ID-005): the authenticator app's code, a
+ * recovery code, or a passkey, as the account has them. A sign-in that waited too long starts again.
+ */
+function SecondFactorStep({ onDone, onRestart }: { readonly onDone: () => void; readonly onRestart: () => void }) {
+  const { t } = useTranslation('auth');
+  const styles = useStyles();
+  const methods = useSecondFactorMethods(true);
+  const verify = useVerifySecondFactor();
+  const passkey = usePasskeySecondFactor();
+  const [recovery, setRecovery] = useState(false);
+  const [code, setCode] = useState('');
+  const available = methods.data ?? [];
+  const expired =
+    (methods.error instanceof ApiError && methods.error.code === 'auth.second_factor_expired') ||
+    (verify.error instanceof ApiError && verify.error.code === 'auth.second_factor_expired');
+  const failure = verify.error ?? passkey.error;
+  const error = expired ? t('secondFactor.expired') : failure ? t('secondFactor.invalid') : undefined;
+  const byCode = available.includes('totp') && !recovery;
+
+  return (
+    <AuthFrame title={t('secondFactor.title')} error={error}>
+      {expired ? (
+        <Button appearance="primary" onClick={onRestart}>
+          {t('secondFactor.restart')}
+        </Button>
+      ) : (
+        <>
+          <Text as="p">{t('secondFactor.explain')}</Text>
+          {available.includes('passkey') && passkeysSupported() ? (
+            <Button
+              appearance={byCode || recovery ? 'secondary' : 'primary'}
+              disabled={passkey.isPending}
+              onClick={() => {
+                passkey.mutate(undefined, { onSuccess: onDone });
+              }}
+            >
+              {t('secondFactor.passkey')}
+            </Button>
+          ) : null}
+          {byCode || recovery || !available.includes('passkey') ? (
+            <form
+              className={styles.form}
+              noValidate
+              onSubmit={(event: SubmitEvent) => {
+                event.preventDefault();
+                verify.mutate({ method: byCode ? 'totp' : 'recovery_code', code }, { onSuccess: onDone });
+              }}
+            >
+              <Field label={byCode ? t('secondFactor.code') : t('secondFactor.recoveryCode')} required>
+                <Input
+                  autoComplete="one-time-code"
+                  inputMode={byCode ? 'numeric' : 'text'}
+                  value={code}
+                  onChange={(_, data) => {
+                    setCode(data.value);
+                  }}
+                />
+              </Field>
+              <Button type="submit" appearance="primary" disabled={code.trim().length === 0 || verify.isPending}>
+                {t('secondFactor.submit')}
+              </Button>
+            </form>
+          ) : null}
+          {available.includes('recovery_code') ? (
+            <Button
+              appearance="subtle"
+              onClick={() => {
+                setRecovery(!recovery);
+                setCode('');
+              }}
+            >
+              {recovery ? t('secondFactor.useApp') : t('secondFactor.useRecovery')}
+            </Button>
+          ) : null}
+        </>
+      )}
     </AuthFrame>
   );
 }

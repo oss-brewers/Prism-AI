@@ -9,7 +9,8 @@
     "sandbox": "Sandbox",
     "jobs": "Aufgegebene Jobs",
     "audit": "Audit-Protokoll",
-    "quotas": "Kontingente"
+    "quotas": "Kontingente",
+    "provisioning": "Bereitstellung"
   },
   "loading": "Wird geladen…",
   "more": "Mehr anzeigen",
@@ -53,9 +54,11 @@
       "revoke": "{{email}} die Plattformadministration entziehen? Die Sitzungen der Person enden sofort.",
       "grant": "{{email}} zum Plattformadministrator machen? Dies gilt ab der nächsten Anmeldung.",
       "delete": "Das Konto von {{email}} löschen? Die persönlichen Daten werden entfernt und können nicht wiederhergestellt werden.",
-      "activate": "{{email}} wieder die Anmeldung erlauben?"
+      "activate": "{{email}} wieder die Anmeldung erlauben?",
+      "resetMfa": "Alle zweiten Faktoren von {{email}} entfernen? Die Sitzungen enden, und die Person meldet sich nur mit dem Passwort an, bis sie wieder einen einrichtet."
     },
-    "save": "Speichern"
+    "save": "Speichern",
+    "resetMfa": "Bestätigung in zwei Schritten zurücksetzen"
   },
   "workspaces": {
     "title": "Arbeitsbereiche",
@@ -196,5 +199,38 @@
     "actor": "Akteur",
     "target": "Ziel",
     "source": "Adresse"
+  },
+  "provisioning": {
+    "title": "Benutzerbereitstellung (SCIM)",
+    "explain": "Ein Identitätsanbieter wie Microsoft Entra ID oder Okta legt hier Konten über SCIM 2.0 an, ändert und deaktiviert sie und pflegt Gruppen, deren Mitglieder Sie Rollen in Arbeitsbereichen zuordnen.",
+    "tokens": "Bereitstellungstoken",
+    "tokenName": "Name",
+    "tokenNameHint": "Zum Beispiel der Identitätsanbieter, der es verwendet.",
+    "createToken": "Token erstellen",
+    "tokenOnce": "Kopieren Sie das Token und die SCIM-Adresse jetzt in den Identitätsanbieter: Das Token wird nicht noch einmal angezeigt.",
+    "secret": "Token",
+    "baseUrl": "SCIM-Adresse (Mandanten-URL)",
+    "tokensError": "Die Bereitstellungstoken konnten nicht geladen oder geändert werden.",
+    "noTokens": "Noch kein Bereitstellungstoken.",
+    "prefix": "Präfix",
+    "createdAt": "Erstellt",
+    "lastUsed": "Zuletzt verwendet",
+    "revoked": "Widerrufen",
+    "active": "Aktiv",
+    "revoke": "Widerrufen",
+    "revokeOf": "Das Token {{name}} widerrufen",
+    "revokeMessage": "Das Token {{name}} widerrufen? Der Identitätsanbieter kann damit nicht mehr bereitstellen.",
+    "groups": "Gruppen",
+    "groupsExplain": "Die Mitglieder einer Gruppe haben in jedem Arbeitsbereich die Rolle, die Sie ihr zuordnen. Ein von Hand hinzugefügtes Mitglied behält die dort vergebene Rolle.",
+    "groupsError": "Die Gruppen konnten nicht geladen oder geändert werden.",
+    "noGroups": "Noch kein Identitätsanbieter hat eine Gruppe bereitgestellt.",
+    "groupOf": "{{name}} (Mitglieder: {{members}})",
+    "saved": "Die Rollen wurden gespeichert, und die Mitgliedschaften folgen ihnen.",
+    "roleIn": "Rolle in {{name}}",
+    "unmap": "Entfernen",
+    "unmapOf": "Die Rolle in {{name}} entfernen",
+    "addWorkspace": "Arbeitsbereich",
+    "map": "Rolle hinzufügen",
+    "save": "Rollen speichern"
   }
 }

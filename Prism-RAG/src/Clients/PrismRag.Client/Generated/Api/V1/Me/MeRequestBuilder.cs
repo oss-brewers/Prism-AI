@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using PrismRag.Client.Generated.Api.V1.Me.Mfa;
 using PrismRag.Client.Generated.Api.V1.Me.Password;
 using PrismRag.Client.Generated.Models;
 using System.Collections.Generic;
@@ -18,6 +19,11 @@ namespace PrismRag.Client.Generated.Api.V1.Me
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class MeRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The mfa property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Me.Mfa.MfaRequestBuilder Mfa
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Me.Mfa.MfaRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The password property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Me.Password.PasswordRequestBuilder Password
         {

@@ -116,8 +116,16 @@ internal sealed class IdentityHarness : IAsyncDisposable
     public static async Task<IdentityHarness> CreateAsync(PostgresFixture server, params (string Key, string? Value)[] settings) =>
         await ForDatabaseAsync(await MigratedDatabaseAsync(server), settings);
 
+    /// <summary>A host with a secret store in memory, for the second factors (WP-10.1).</summary>
+    public static async Task<IdentityHarness> WithSecretsAsync(PostgresFixture server, params (string Key, string? Value)[] settings) =>
+        await ForDatabaseAsync(await MigratedDatabaseAsync(server), services => services.AddSingleton<PrismRag.Abstractions.Security.ISecretStore>(new PrismRag.Testing.Plugins.InMemorySecretStore()), settings);
+
     /// <summary>Another host on a database that is migrated already, with services of its own.</summary>
-    public static Task<IdentityHarness> ForDatabaseAsync(string database, params (string Key, string? Value)[] settings)
+    public static Task<IdentityHarness> ForDatabaseAsync(string database, params (string Key, string? Value)[] settings) =>
+        ForDatabaseAsync(database, null, settings);
+
+    /// <summary>Another host on a database that is migrated already, with services of its own and those the test adds.</summary>
+    public static Task<IdentityHarness> ForDatabaseAsync(string database, Action<IServiceCollection>? configure, params (string Key, string? Value)[] settings)
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 9, 0, 0, TimeSpan.Zero));
         var email = new RecordingEmailSender();
@@ -137,6 +145,7 @@ internal sealed class IdentityHarness : IAsyncDisposable
         services.AddIdentityModule(configuration, new TestEnvironment());
         services.Replace(ServiceDescriptor.Singleton<IEmailSender>(email));
         services.Replace(ServiceDescriptor.Singleton<IPasswordHasher>(hasher));
+        configure?.Invoke(services);
         return Task.FromResult(new IdentityHarness(database, services.BuildServiceProvider(), time, email, hasher));
     }
 

@@ -167,6 +167,9 @@ internal sealed class User : AggregateRoot<UserId>
     /// <summary>When the user last signed in.</summary>
     public DateTimeOffset? LastSignInAt { get; private set; }
 
+    /// <summary>The second factors other than passkeys (FR-ID-005): the authenticator app and the recovery codes.</summary>
+    public MfaState Mfa { get; private set; } = MfaState.None;
+
     /// <summary>Creates a user with a password hash. The email must be normalised already.</summary>
     public static Result<User> Create(UserId id, string normalisedEmail, string displayName, string passwordHash, bool isPlatformAdmin, DateTimeOffset now)
     {
@@ -254,7 +257,86 @@ internal sealed class User : AggregateRoot<UserId>
         FailedSignIns = 0;
         LockedUntil = null;
         LastSignInAt = null;
+        Mfa = MfaState.None;
         AddDomainEvent(new UserErased(Id, now));
+    }
+
+    /// <summary>Starts setting up an authenticator app with a secret, by its reference; the reference of one started before is returned, to delete.</summary>
+    public string? BeginTotp(string secretReference, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(secretReference);
+        var previous = Mfa.PendingTotpSecret;
+        Mfa = Mfa with { PendingTotpSecret = secretReference, PendingTotpStartedAt = now };
+        return previous;
+    }
+
+    /// <summary>
+    /// Turns the secret being set up into the authenticator app, its first code accepted in the step given; the reference
+    /// of an app set up before is returned, to delete.
+    /// </summary>
+    public string? EnableTotp(long step, DateTimeOffset now)
+    {
+        var pending = Mfa.PendingTotpSecret ?? throw new InvalidOperationException("No authenticator app is being set up.");
+        var previous = Mfa.TotpSecret;
+        Mfa = Mfa with { TotpSecret = pending, TotpEnabledAt = now, TotpLastStep = step, PendingTotpSecret = null, PendingTotpStartedAt = null };
+        return previous;
+    }
+
+    /// <summary>Records the step of an accepted code, so that the code is not accepted again.</summary>
+    public void UseTotpStep(long step) => Mfa = Mfa with { TotpLastStep = step };
+
+    /// <summary>Removes the authenticator app; the references of its secret and of one being set up are returned, to delete.</summary>
+    public IReadOnlyList<string> DisableTotp()
+    {
+        string?[] references = [Mfa.TotpSecret, Mfa.PendingTotpSecret];
+        Mfa = Mfa with { TotpSecret = null, TotpEnabledAt = null, TotpLastStep = null, PendingTotpSecret = null, PendingTotpStartedAt = null };
+        return [.. references.OfType<string>()];
+    }
+
+    /// <summary>Replaces the recovery codes with new ones, by their hashes.</summary>
+    public void IssueRecoveryCodes(IReadOnlyList<string> hashes, DateTimeOffset now) => Mfa = Mfa with { RecoveryCodes = [.. hashes], RecoveryCodesIssuedAt = now };
+
+    /// <summary>Uses up the recovery code of the hash: true when it was one not used yet.</summary>
+    public bool UseRecoveryCode(string hash)
+    {
+        if (!Mfa.RecoveryCodes.Contains(hash, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        Mfa = Mfa with { RecoveryCodes = [.. Mfa.RecoveryCodes.Where(code => !string.Equals(code, hash, StringComparison.Ordinal))] };
+        return true;
+    }
+
+    /// <summary>Removes every second factor but passkeys, which are rows of their own; the secret references are returned, to delete.</summary>
+    public IReadOnlyList<string> ClearMfa()
+    {
+        var references = DisableTotp();
+        Mfa = MfaState.None;
+        return references;
+    }
+
+    /// <summary>Records a second factor that failed, as a failed sign-in, which counts towards the lockout.</summary>
+    public void RecordFailedSecondFactor(DateTimeOffset now, int limit, TimeSpan lockout) => RecordFailedSignIn(now, limit, lockout);
+
+    /// <summary>Changes the address, which the caller has normalised and found free (an identity provider's provisioning, FR-ID-007).</summary>
+    public void ChangeEmail(string normalisedEmail)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(normalisedEmail);
+        Email = normalisedEmail;
+    }
+
+    /// <summary>Changes the display name, from an identity provider's provisioning (FR-ID-007).</summary>
+    public Result ChangeDisplayName(string displayName)
+    {
+        var name = displayName?.Trim() ?? string.Empty;
+        if (name.Length is 0 or > MaximumDisplayNameLength)
+        {
+            return new ValidationError("displayName", $"Enter a name of 1 to {MaximumDisplayNameLength} characters.");
+        }
+
+        DisplayName = name;
+        return Result.Success();
     }
 
     /// <summary>Lets the user sign in again.</summary>

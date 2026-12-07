@@ -336,6 +336,7 @@ export function UsersPage() {
                       [
                         user.status === 'active' ? 'deactivate' : 'activate',
                         user.isPlatformAdmin ? 'revoke' : 'grant',
+                        'resetMfa',
                         'delete',
                       ] as const
                     ).map((action) => (

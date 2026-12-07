@@ -31,7 +31,12 @@ public sealed record ChangeMemberRoleRequest(string Role);
 /// <param name="Role">The caller's role in it.</param>
 /// <param name="OwnerUserId">The owner.</param>
 /// <param name="CreatedAt">When it was created.</param>
-public sealed record WorkspaceResponse(WorkspaceId Id, string Name, bool IsPersonal, string Role, UserId OwnerUserId, DateTimeOffset CreatedAt);
+/// <param name="RequireMfa">Whether its members need a second factor to act in it (FR-ID-005).</param>
+public sealed record WorkspaceResponse(WorkspaceId Id, string Name, bool IsPersonal, string Role, UserId OwnerUserId, DateTimeOffset CreatedAt, bool RequireMfa = false);
+
+/// <summary>A request to require a second factor of a workspace's members, or no longer (FR-ID-005).</summary>
+/// <param name="RequireMfa">Whether members need a second factor to act in the workspace.</param>
+public sealed record WorkspaceMfaPolicyRequest(bool RequireMfa);
 
 /// <summary>A member of a workspace.</summary>
 /// <param name="UserId">The member.</param>
@@ -182,4 +187,13 @@ public static class WorkspaceErrorCodes
 
     /// <summary>The invitation was sent to another address than the signed-in user's.</summary>
     public const string InvitationForAnother = "invitation.other_address";
+
+    /// <summary>
+    /// The workspace requires a second factor (FR-ID-005), and the caller has none, or signed in without it: set one up
+    /// in the profile, or sign in again with it.
+    /// </summary>
+    public const string MfaRequired = "workspace.mfa_required";
+
+    /// <summary>Requiring a second factor of the members needs one of your own first, so that you are not shut out.</summary>
+    public const string MfaEnrolFirst = "workspace.mfa_enrol_first";
 }

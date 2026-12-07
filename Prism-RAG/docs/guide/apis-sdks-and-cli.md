@@ -255,7 +255,7 @@ Every command takes `--output json` (`-o json`) and then writes one JSON documen
 
 | Area | Commands |
 |---|---|
-| `auth` | `login --server <url> [--email <e>] [--password-stdin \| --api-key-stdin]`, `logout`, `status` |
+| `auth` | `login --server <url> [--email <e>] [--password-stdin \| --api-key-stdin] [--code <c>]`, `logout`, `status` (an account with a second factor is asked for its code, or a recovery code, unless `--code` gives it) |
 | `workspace` | `list`, `use <id-or-name \| personal>`, `members list`, `members invite --email <e> [--role <r>]`, `members remove <user-or-email> [--yes]` |
 | `key` | `list`, `create --name <n> --scope <s>… [--expires <date>]` (its secret is shown once; needs a session), `revoke <id> [--yes]` |
 | `provider` | `catalog`, `instance list\|add\|check\|remove`, `models list\|enable\|disable\|add\|remove`, `default get\|set\|reset`; see [Model providers](model-providers.md#the-cli-available-wp-29) |

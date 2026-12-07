@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -59,6 +60,38 @@ public static class PrismRagClaimTypes
 
     /// <summary>The resource an embed token opens, as <c>kind:id</c>.</summary>
     public const string EmbedResource = "prismrag:embed_resource";
+
+    /// <summary>
+    /// How a session's user proved who they are (RFC 8176), one claim per method: <c>pwd</c> for a password,
+    /// <c>ext</c> for an external provider, and <c>mfa</c> once a second factor was given too (FR-ID-005).
+    /// </summary>
+    public const string AuthenticationMethod = "amr";
+}
+
+/// <summary>The values of <see cref="PrismRagClaimTypes.AuthenticationMethod"/>.</summary>
+public static class AuthenticationMethods
+{
+    /// <summary>A password.</summary>
+    public const string Password = "pwd";
+
+    /// <summary>An external identity provider.</summary>
+    public const string External = "ext";
+
+    /// <summary>A second factor: an authenticator app's code, a recovery code or a passkey.</summary>
+    public const string MultiFactor = "mfa";
+}
+
+/// <summary>
+/// What a workspace asks of a member beyond the membership, before the member acts in it, such as a second factor
+/// (FR-ID-005). The Identity module implements it; workspace resolution and the permission service ask it.
+/// </summary>
+public interface IWorkspaceAccessPolicy
+{
+    /// <summary>
+    /// Null when the principal, a member, may act in the workspace; otherwise the error that refuses it, such as
+    /// <see cref="WorkspaceErrorCodes.MfaRequired"/>.
+    /// </summary>
+    ValueTask<Error?> CheckAsync(ClaimsPrincipal principal, UserId user, WorkspaceId workspace, CancellationToken cancellationToken);
 }
 
 /// <summary>The request header in which a caller names the workspace it acts in.</summary>

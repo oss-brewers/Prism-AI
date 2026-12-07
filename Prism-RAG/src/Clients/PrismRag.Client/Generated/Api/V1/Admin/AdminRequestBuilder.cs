@@ -4,11 +4,13 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin.Audit;
 using PrismRag.Client.Generated.Api.V1.Admin.DeletionCheck;
+using PrismRag.Client.Generated.Api.V1.Admin.Groups;
 using PrismRag.Client.Generated.Api.V1.Admin.Jobs;
 using PrismRag.Client.Generated.Api.V1.Admin.Plugins;
 using PrismRag.Client.Generated.Api.V1.Admin.Quotas;
 using PrismRag.Client.Generated.Api.V1.Admin.Sandbox;
 using PrismRag.Client.Generated.Api.V1.Admin.SandboxTest;
+using PrismRag.Client.Generated.Api.V1.Admin.Scim;
 using PrismRag.Client.Generated.Api.V1.Admin.Search;
 using PrismRag.Client.Generated.Api.V1.Admin.Secrets;
 using PrismRag.Client.Generated.Api.V1.Admin.Settings;
@@ -38,6 +40,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.DeletionCheck.DeletionCheckRequestBuilder(PathParameters, RequestAdapter);
         }
+        /// <summary>The groups property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Groups.GroupsRequestBuilder Groups
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Groups.GroupsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The jobs property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Jobs.JobsRequestBuilder Jobs
         {
@@ -62,6 +69,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin
         public global::PrismRag.Client.Generated.Api.V1.Admin.SandboxTest.SandboxTestRequestBuilder SandboxTest
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.SandboxTest.SandboxTestRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The scim property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder Scim
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The search property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Search.SearchRequestBuilder Search

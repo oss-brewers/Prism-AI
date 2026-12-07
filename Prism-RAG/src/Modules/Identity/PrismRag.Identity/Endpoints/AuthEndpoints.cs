@@ -11,6 +11,7 @@ using PrismRag.Identity.Contracts;
 using PrismRag.Identity.Infrastructure;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -29,7 +30,7 @@ internal static class AuthEndpoints
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected()
+        var auth = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication").Protected().ActsOutsideWorkspaces()
             .AllowAnonymousBecause("Signing in and out, registering, recovering an account and bootstrap happen without a session.");
         auth.MapGet("/antiforgery", Antiforgery).WithName("GetAntiforgeryToken").Produces<AntiforgeryResponse>();
         auth.MapPost("/sign-in", SignInAsync).WithName("SignIn").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_in", "user");
@@ -48,7 +49,7 @@ internal static class AuthEndpoints
             .Audited("auth.external_sign_in", "provider", "provider");
         auth.MapPost("/bootstrap", BootstrapAsync).WithName("Bootstrap").Produces(StatusCodes.Status201Created).Audited("auth.bootstrap");
 
-        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").Protected()
+        var me = endpoints.MapGroup("/api/v1/me").WithTags("Profile").Protected().ActsOutsideWorkspaces()
             .RequireSignedIn("The signed-in user's own profile and password.");
         me.MapGet("/", GetProfileAsync).WithName("GetProfile").Produces<ProfileResponse>();
         me.MapPatch("/", UpdateProfileAsync).WithName("UpdateProfile").Produces<ProfileResponse>();
@@ -78,29 +79,47 @@ internal static class AuthEndpoints
             return result.Error.ToProblem();
         }
 
-        await StartSessionAsync(context, result.Value).ConfigureAwait(false);
+        // An account with a second factor waits for it (FR-ID-005): no session yet, and the browser is told so.
+        if (result.Value.SecondFactors.Count > 0)
+        {
+            context.SetAuditTarget(result.Value.Id.ToString());
+            MfaEndpoints.HoldForSecondFactor(context, result.Value, AuthenticationMethods.Password);
+            return MfaErrors.SecondFactorRequired.ToProblem();
+        }
+
+        await StartSessionAsync(context, result.Value, [AuthenticationMethods.Password], context.RequestAborted).ConfigureAwait(false);
         return Results.NoContent();
     }
 
     /// <summary>
-    /// Opens the session of a user who signed in, and names them as the actor of the call's audit record, and as its
-    /// target for a local sign-in; a sign-in through a provider keeps the provider as its target.
+    /// Opens the session of a user who signed in, with how they proved who they are, and names them as the actor of the
+    /// call's audit record, and as its target for a local sign-in; a sign-in through a provider keeps the provider as its target.
     /// </summary>
-    private static async Task StartSessionAsync(HttpContext context, SignedInUser user, bool userIsTarget = true)
+    public static Task StartSessionAsync(HttpContext context, SignedInUser user, IReadOnlyList<string> methods, CancellationToken cancellationToken, bool userIsTarget = true)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         List<Claim> claims = [new(PrismRagClaimTypes.UserId, user.Id.ToString()), new(PrismRagClaimTypes.Credential, CredentialKinds.Session), new(ClaimTypes.Name, user.DisplayName), new(ClaimTypes.Email, user.Email)];
         if (user.IsPlatformAdmin)
         {
             claims.Add(new Claim(PrismRagClaimTypes.PlatformAdmin, "true"));
         }
 
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SessionCookie.Scheme, ClaimTypes.Name, ClaimTypes.Role));
-        await context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = true, AllowRefresh = true }).ConfigureAwait(false);
+        claims.AddRange(methods.Distinct(StringComparer.Ordinal).Select(method => new Claim(PrismRagClaimTypes.AuthenticationMethod, method)));
         context.SetAuditActor(user.Id);
         if (userIsTarget)
         {
             context.SetAuditTarget(user.Id.ToString());
         }
+
+        return SignInPrincipalAsync(context, claims, cancellationToken);
+    }
+
+    /// <summary>Opens a session with the claims given.</summary>
+    public static Task SignInPrincipalAsync(HttpContext context, IEnumerable<Claim> claims, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SessionCookie.Scheme, ClaimTypes.Name, ClaimTypes.Role));
+        return context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = true, AllowRefresh = true });
     }
 
     private static async Task<IResult> SignOutAsync(HttpContext context)
@@ -137,7 +156,14 @@ internal static class AuthEndpoints
             return Results.Redirect($"/sign-in?error={Uri.EscapeDataString(signedIn.Error.Code)}");
         }
 
-        await StartSessionAsync(context, signedIn.Value, userIsTarget: false).ConfigureAwait(false);
+        // An account with a second factor finishes on the sign-in page, which asks for it and then goes where it was going.
+        if (signedIn.Value.SecondFactors.Count > 0)
+        {
+            MfaEndpoints.HoldForSecondFactor(context, signedIn.Value, AuthenticationMethods.External);
+            return Results.Redirect($"/sign-in?step=second-factor&returnTo={Uri.EscapeDataString(completed.Value.ReturnUrl)}");
+        }
+
+        await StartSessionAsync(context, signedIn.Value, [AuthenticationMethods.External], context.RequestAborted, userIsTarget: false).ConfigureAwait(false);
         return Results.Redirect(completed.Value.ReturnUrl);
     }
 

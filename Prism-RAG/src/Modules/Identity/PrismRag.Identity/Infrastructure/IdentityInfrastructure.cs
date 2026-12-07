@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,7 +31,9 @@ internal sealed class IdentityPersistence : IPersistenceModule
 
 /// <summary>
 /// The identity module's tables: <c>users</c>, <c>user_logins</c>, <c>user_tokens</c>, <c>user_sessions</c>,
-/// <c>workspaces</c>, <c>workspace_members</c>, <c>invitations</c>, <c>api_keys</c> and <c>embed_tokens</c>.
+/// <c>workspaces</c>, <c>workspace_members</c>, <c>invitations</c>, <c>api_keys</c> and <c>embed_tokens</c>; and
+/// <c>user_passkeys</c>, <c>scim_tokens</c>, <c>scim_users</c>, <c>groups</c>, <c>group_members</c> and
+/// <c>group_workspace_roles</c> (WP-10.1).
 /// </summary>
 internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext<IdentityPersistence>(options)
 {
@@ -51,6 +54,18 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
     public DbSet<EmbedToken> EmbedTokens => Set<EmbedToken>();
+
+    public DbSet<UserPasskey> Passkeys => Set<UserPasskey>();
+
+    public DbSet<ScimToken> ScimTokens => Set<ScimToken>();
+
+    public DbSet<ProvisionedUser> ProvisionedUsers => Set<ProvisionedUser>();
+
+    public DbSet<Group> Groups => Set<Group>();
+
+    public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
+
+    public DbSet<GroupWorkspaceRole> GroupRoles => Set<GroupWorkspaceRole>();
 
     // The citext extension the email column needs is created by the infrastructure module's migration, which runs first.
 }
@@ -75,6 +90,44 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             preferences.Property(value => value.TimeZone).HasColumnName("time_zone").HasMaxLength(64);
             preferences.Property(value => value.Theme).HasColumnName("theme").HasMaxLength(10);
         });
+
+        // The second factors (FR-ID-005) as one JSON document: secret references and hashes only.
+        builder.Property(user => user.Mfa).HasColumnName("mfa_state").HasColumnType("jsonb").HasConversion(JsonColumn.Converter<MfaState>(), JsonColumn.Comparer<MfaState>());
+    }
+}
+
+/// <summary>A value kept as a JSON document, compared by its JSON.</summary>
+internal static class JsonColumn
+{
+    private static readonly System.Text.Json.JsonSerializerOptions _json = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    public static Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<T, string> Converter<T>()
+        where T : class =>
+        new(value => System.Text.Json.JsonSerializer.Serialize(value, _json), text => System.Text.Json.JsonSerializer.Deserialize<T>(text, _json)!);
+
+    public static Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<T> Comparer<T>()
+        where T : class =>
+        new(
+            (left, right) => System.Text.Json.JsonSerializer.Serialize(left, _json) == System.Text.Json.JsonSerializer.Serialize(right, _json),
+            value => System.Text.Json.JsonSerializer.Serialize(value, _json).GetHashCode(StringComparison.Ordinal),
+            value => System.Text.Json.JsonSerializer.Deserialize<T>(System.Text.Json.JsonSerializer.Serialize(value, _json), _json)!);
+}
+
+[EntityConfigurationFor(typeof(IdentityDbContext))]
+internal sealed class UserPasskeyConfiguration : IEntityTypeConfiguration<UserPasskey>
+{
+    public void Configure(EntityTypeBuilder<UserPasskey> builder)
+    {
+        builder.ToTable("user_passkeys");
+        builder.HasKey(passkey => passkey.Id);
+        builder.Property(passkey => passkey.Id).ValueGeneratedNever();
+
+        // A credential id is at most 1023 bytes (WebAuthn level 3, section 5.1).
+        builder.Property(passkey => passkey.CredentialId).HasMaxLength(1024);
+        builder.HasIndex(passkey => passkey.CredentialId).IsUnique();
+        builder.HasIndex(passkey => passkey.UserId);
+        builder.Property(passkey => passkey.Name).HasMaxLength(UserPasskey.MaximumNameLength);
+        builder.HasOne<User>().WithMany().HasForeignKey(passkey => passkey.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -326,4 +379,21 @@ internal static class SessionCookie
     public const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
 
     public const string Name = "prismrag_session";
+}
+
+/// <summary>Finds the server-side session a request's cookie names.</summary>
+internal static class SessionCookies
+{
+    // The claim in which the cookie handler keeps the session store's key (CookieAuthenticationHandler.SessionIdClaim).
+    private const string SessionIdClaim = "Microsoft.AspNetCore.Authentication.Cookies-SessionId";
+
+    /// <summary>The id of the session the request's cookie names (the hash of its key), or null without one.</summary>
+    public static string? CurrentSessionId(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var options = context.RequestServices.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(SessionCookie.Scheme);
+        var cookie = options.CookieManager.GetRequestCookie(context, options.Cookie.Name ?? SessionCookie.Name);
+        var key = cookie is null ? null : options.TicketDataFormat.Unprotect(cookie)?.Principal.FindFirst(SessionIdClaim)?.Value;
+        return key is null ? null : Tokens.Hash(key);
+    }
 }

@@ -9,7 +9,8 @@
     "sandbox": "Sandbox",
     "jobs": "Dead-lettered jobs",
     "audit": "Audit log",
-    "quotas": "Quotas"
+    "quotas": "Quotas",
+    "provisioning": "Provisioning"
   },
   "loading": "Loading…",
   "more": "Show more",
@@ -53,9 +54,11 @@
       "revoke": "Remove platform administration from {{email}}? Their sessions end now.",
       "grant": "Make {{email}} a platform administrator? It applies from their next sign-in.",
       "delete": "Delete the account of {{email}}? Their personal data is removed and cannot be recovered.",
-      "activate": "Let {{email}} sign in again?"
+      "activate": "Let {{email}} sign in again?",
+      "resetMfa": "Remove every second factor of {{email}}? Their sessions end, and they sign in with their password alone until they set one up again."
     },
-    "save": "Save"
+    "save": "Save",
+    "resetMfa": "Reset two-step verification"
   },
   "workspaces": {
     "title": "Workspaces",
@@ -196,5 +199,38 @@
     "actor": "Actor",
     "target": "Target",
     "source": "Address"
+  },
+  "provisioning": {
+    "title": "User provisioning (SCIM)",
+    "explain": "An identity provider such as Microsoft Entra ID or Okta creates, updates and deactivates accounts here over SCIM 2.0, and keeps groups whose members you map to workspace roles.",
+    "tokens": "Provisioning tokens",
+    "tokenName": "Name",
+    "tokenNameHint": "Such as the identity provider that uses it.",
+    "createToken": "Make a token",
+    "tokenOnce": "Copy the token and the SCIM address into the identity provider now: the token is not shown again.",
+    "secret": "Token",
+    "baseUrl": "SCIM address (tenant URL)",
+    "tokensError": "The provisioning tokens could not be loaded or changed.",
+    "noTokens": "No provisioning token yet.",
+    "prefix": "Prefix",
+    "createdAt": "Made",
+    "lastUsed": "Last used",
+    "revoked": "Revoked",
+    "active": "Active",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke the token {{name}}",
+    "revokeMessage": "Revoke the token {{name}}? The identity provider can no longer provision with it.",
+    "groups": "Groups",
+    "groupsExplain": "The members of a group hold the role you map it to in each workspace. A member added to a workspace by hand keeps the role given there.",
+    "groupsError": "The groups could not be loaded or changed.",
+    "noGroups": "No identity provider has provisioned a group yet.",
+    "groupOf": "{{name}} (members: {{members}})",
+    "saved": "The roles were saved, and the memberships follow them.",
+    "roleIn": "Role in {{name}}",
+    "unmap": "Remove",
+    "unmapOf": "Remove the role in {{name}}",
+    "addWorkspace": "Workspace",
+    "map": "Add a role",
+    "save": "Save roles"
   }
 }

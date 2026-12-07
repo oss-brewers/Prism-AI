@@ -35,6 +35,8 @@ internal static class UserAdministrationEndpoints
             .RequirePlatformAdmin("Makes a user a platform administrator.").Audited("admin.platform_admin_grant", "user", "userId");
         users.MapDelete("/{userId}/platform-admin", RevokeAdminAsync).WithName("RevokePlatformAdmin").Produces<AdminUserResponse>()
             .RequirePlatformAdmin("Makes a user no longer a platform administrator and ends their sessions.").Audited("admin.platform_admin_revoke", "user", "userId");
+        users.MapDelete("/{userId}/mfa", ResetMfaAsync).WithName("ResetUserMfa").Produces(StatusCodes.Status204NoContent)
+            .RequirePlatformAdmin("Removes the second factors of a user who lost them, and ends their sessions.").Audited("admin.user_mfa_reset", "user", "userId");
         users.MapDelete("/{userId}", DeleteUserAsync).WithName("AdminDeleteUser").Produces(StatusCodes.Status202Accepted)
             .RequirePlatformAdmin("Deletes a user's account and, by a job, their personal data.").Audited("admin.user_delete", "user", "userId");
 
@@ -43,6 +45,17 @@ internal static class UserAdministrationEndpoints
             .RequirePlatformAdmin("Every workspace of the platform.");
         workspaces.MapDelete("/{workspaceId}", DeleteWorkspaceAsync).WithName("AdminDeleteWorkspace").Produces(StatusCodes.Status202Accepted)
             .RequirePlatformAdmin("Deletes a workspace and, by a job, its data.").Audited("admin.workspace_delete", "workspace", "workspaceId");
+    }
+
+    private static async Task<IResult> ResetMfaAsync(string userId, HttpContext context, IDispatcher dispatcher)
+    {
+        if (!UserId.TryParse(userId, out var user))
+        {
+            return Error.NotFound(IdentityErrorCodes.UserNotFound, "The user does not exist.").ToProblem();
+        }
+
+        var result = await dispatcher.SendAsync(new ResetUserMfaCommand(user), context.RequestAborted).ConfigureAwait(false);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task<IResult> ListUsersAsync(HttpContext context, IDispatcher dispatcher, string? search = null, string? status = null, string? cursor = null, int limit = 50) =>

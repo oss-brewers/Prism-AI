@@ -7,6 +7,7 @@ using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Exports;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Invitations;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Leave;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members;
+using PrismRag.Client.Generated.Api.V1.Workspaces.Item.MfaPolicy;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.Retention;
 using PrismRag.Client.Generated.Api.V1.Workspaces.Item.TraceExport;
@@ -45,6 +46,11 @@ namespace PrismRag.Client.Generated.Api.V1.Workspaces.Item
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members.MembersRequestBuilder Members
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Members.MembersRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The mfaPolicy property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.MfaPolicy.MfaPolicyRequestBuilder MfaPolicy
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.MfaPolicy.MfaPolicyRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The quotas property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Workspaces.Item.Quotas.QuotasRequestBuilder Quotas

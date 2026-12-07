@@ -15,6 +15,7 @@ public sealed class CommandTreeTests
 
     [Theory]
     [InlineData("auth login --server https://rag.example.com --email priya@example.com --password-stdin")]
+    [InlineData("auth login --server https://rag.example.com --email priya@example.com --password-stdin --code 123456")]
     [InlineData("auth login --server https://rag.example.com --api-key-stdin")]
     [InlineData("auth logout")]
     [InlineData("auth status --output json")]

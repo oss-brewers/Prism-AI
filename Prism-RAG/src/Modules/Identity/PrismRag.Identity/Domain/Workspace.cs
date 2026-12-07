@@ -29,16 +29,41 @@ internal enum InvitationStatus
     Revoked,
 }
 
+/// <summary>How a member came to be one.</summary>
+internal enum MembershipSource
+{
+    /// <summary>By creating the workspace, accepting an invitation or being added by hand.</summary>
+    Manual,
+
+    /// <summary>
+    /// By being in a directory group that an administrator mapped to a role in the workspace (FR-ID-007). The groups
+    /// keep such a membership up to date, and remove it when no mapped group has the user any more.
+    /// </summary>
+    Group,
+}
+
+/// <summary>A workspace's settings, as the <c>settings</c> column keeps them (design document 02).</summary>
+/// <param name="RequireMfa">Whether its members need a second factor to act in it (FR-ID-005).</param>
+internal sealed record WorkspaceSettings(bool RequireMfa = false)
+{
+    /// <summary>What a new workspace starts with.</summary>
+    public static WorkspaceSettings Default { get; } = new();
+}
+
+/// <summary>A workspace's requirement of a second factor changed.</summary>
+internal sealed record WorkspaceMfaPolicyChanged(WorkspaceId WorkspaceId, bool RequireMfa, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>A user's membership of a workspace, with a role.</summary>
 internal sealed class Membership
 {
-    public Membership(Guid id, WorkspaceId workspaceId, UserId userId, WorkspaceRole role, DateTimeOffset joinedAt)
+    public Membership(Guid id, WorkspaceId workspaceId, UserId userId, WorkspaceRole role, DateTimeOffset joinedAt, MembershipSource source = MembershipSource.Manual)
     {
         Id = id;
         WorkspaceId = workspaceId;
         UserId = userId;
         Role = role;
         JoinedAt = joinedAt;
+        Source = source;
     }
 
     public Guid Id { get; private set; }
@@ -50,6 +75,9 @@ internal sealed class Membership
     public WorkspaceRole Role { get; internal set; }
 
     public DateTimeOffset JoinedAt { get; private set; }
+
+    /// <summary>How the member came to be one; directory groups manage only the memberships they made.</summary>
+    public MembershipSource Source { get; internal set; }
 }
 
 /// <summary>An invitation by email. It grants nothing until the account with that address accepts it. Only the token's hash is kept.</summary>
@@ -148,6 +176,9 @@ internal sealed class Workspace : AggregateRoot<WorkspaceId>
 
     /// <summary>When it was deleted; a deleted workspace has no members any more and nobody enters it.</summary>
     public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>Its settings, such as whether it requires a second factor.</summary>
+    public WorkspaceSettings Settings { get; private set; } = WorkspaceSettings.Default;
 
     public IReadOnlyList<Membership> Members => _members;
 
@@ -251,8 +282,28 @@ internal sealed class Workspace : AggregateRoot<WorkspaceId>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Requires a second factor of its members, or no longer (FR-ID-005). A personal workspace has one member, who
+    /// decides for themselves by setting one up, so it cannot require it.
+    /// </summary>
+    public Result SetRequireMfa(bool require, DateTimeOffset now)
+    {
+        if (IsPersonal && require)
+        {
+            return Error.Conflict(WorkspaceErrorCodes.PersonalFixed, "A personal workspace cannot require a second factor; set one up in your profile instead.");
+        }
+
+        if (Settings.RequireMfa != require)
+        {
+            Settings = Settings with { RequireMfa = require };
+            AddDomainEvent(new WorkspaceMfaPolicyChanged(Id, require, now));
+        }
+
+        return Result.Success();
+    }
+
     /// <summary>Adds a member with a role other than owner. A member cannot be added twice.</summary>
-    public Result<Membership> Add(Guid membershipId, UserId user, WorkspaceRole role, DateTimeOffset now)
+    public Result<Membership> Add(Guid membershipId, UserId user, WorkspaceRole role, DateTimeOffset now, MembershipSource source = MembershipSource.Manual)
     {
         if (role == WorkspaceRole.Owner)
         {
@@ -264,7 +315,7 @@ internal sealed class Workspace : AggregateRoot<WorkspaceId>
             return Error.Conflict(WorkspaceErrorCodes.AlreadyMember, "The user is a member already.");
         }
 
-        var membership = new Membership(membershipId, Id, user, role, now);
+        var membership = new Membership(membershipId, Id, user, role, now, source);
         _members.Add(membership);
         AddDomainEvent(new MemberAdded(Id, user, role, now));
         return membership;
@@ -289,8 +340,11 @@ internal sealed class Workspace : AggregateRoot<WorkspaceId>
         return Result.Success();
     }
 
-    /// <summary>Changes a member's role. The owner's role is not changed this way, nor is anyone made owner.</summary>
-    public Result ChangeRole(UserId user, WorkspaceRole role, DateTimeOffset now)
+    /// <summary>
+    /// Changes a member's role. The owner's role is not changed this way, nor is anyone made owner. A change by hand of
+    /// a membership a directory group made takes it over: the groups leave it alone from then on.
+    /// </summary>
+    public Result ChangeRole(UserId user, WorkspaceRole role, DateTimeOffset now, bool byGroup = false)
     {
         var member = _members.Find(candidate => candidate.UserId == user);
         if (member is null)
@@ -301,6 +355,11 @@ internal sealed class Workspace : AggregateRoot<WorkspaceId>
         if (member.Role == WorkspaceRole.Owner || role == WorkspaceRole.Owner)
         {
             return Error.Conflict(WorkspaceErrorCodes.OwnerFixed, "Ownership changes only by a transfer to another member.");
+        }
+
+        if (!byGroup)
+        {
+            member.Source = MembershipSource.Manual;
         }
 
         if (member.Role != role)

@@ -31,6 +31,7 @@ internal sealed class WorkspaceConfiguration : IEntityTypeConfiguration<Workspac
         builder.HasKey(workspace => workspace.Id);
         builder.Ignore(workspace => workspace.DomainEvents);
         builder.Property(workspace => workspace.Name).HasMaxLength(Workspace.MaximumNameLength);
+        builder.Property(workspace => workspace.Settings).HasColumnType("jsonb").HasConversion(JsonColumn.Converter<WorkspaceSettings>(), JsonColumn.Comparer<WorkspaceSettings>());
         builder.HasOne<User>().WithMany().HasForeignKey(workspace => workspace.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
 
         // One personal workspace per user (FR-ID-010), among those not deleted.
@@ -53,6 +54,7 @@ internal sealed class MembershipConfiguration : IEntityTypeConfiguration<Members
         // The id is made in the application; a membership reached through its workspace with an id is a new row.
         builder.Property(member => member.Id).ValueGeneratedNever();
         builder.Property(member => member.Role).HasConversion(role => role.ToWireName(), name => RoleColumn.Parse(name)).HasMaxLength(10);
+        builder.Property(member => member.Source).HasConversion<string>().HasMaxLength(10);
         builder.HasIndex(member => new { member.WorkspaceId, member.UserId }).IsUnique();
         builder.HasIndex(member => member.UserId);
         builder.HasOne<User>().WithMany().HasForeignKey(member => member.UserId).OnDelete(DeleteBehavior.Cascade);
@@ -92,6 +94,7 @@ internal sealed class MembershipLookup(IServiceScopeFactory scopes, TimeProvider
 
     private readonly ConcurrentDictionary<(UserId User, WorkspaceId Workspace), (WorkspaceRole? Role, DateTimeOffset Until)> _roles = new();
     private readonly ConcurrentDictionary<UserId, (WorkspaceId? Workspace, DateTimeOffset Until)> _personal = new();
+    private readonly ConcurrentDictionary<(UserId User, WorkspaceId Workspace), (bool Required, bool Enrolled, DateTimeOffset Until)> _mfa = new();
     private long _generation;
 
     /// <summary>How many lookups went to the database, for tests.</summary>
@@ -147,6 +150,37 @@ internal sealed class MembershipLookup(IServiceScopeFactory scopes, TimeProvider
         return personal;
     }
 
+    /// <summary>
+    /// Whether the workspace requires a second factor (FR-ID-005) and, when it does, whether the user has one: an
+    /// authenticator app or a passkey. Cached as roles are, and evicted with the user.
+    /// </summary>
+    public async Task<(bool Required, bool Enrolled)> MfaOfAsync(UserId user, WorkspaceId workspace, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        if (_mfa.TryGetValue((user, workspace), out var cached) && cached.Until > now)
+        {
+            return (cached.Required, cached.Enrolled);
+        }
+
+        var generation = Interlocked.Read(ref _generation);
+        Interlocked.Increment(ref _reads);
+        bool required, enrolled = false;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            var settings = await context.Workspaces.AsNoTracking().Where(candidate => candidate.Id == workspace).Select(candidate => candidate.Settings).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            required = settings?.RequireMfa == true;
+            if (required)
+            {
+                var state = await context.Users.AsNoTracking().Where(candidate => candidate.Id == user).Select(candidate => candidate.Mfa).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+                enrolled = state?.TotpEnabled == true || await context.Passkeys.AnyAsync(passkey => passkey.UserId == user, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        Keep(generation, () => _mfa[(user, workspace)] = (required, enrolled, now + Lifetime));
+        return (required, enrolled);
+    }
+
     /// <summary>Forgets what is cached of a user.</summary>
     public void Evict(UserId user)
     {
@@ -156,6 +190,11 @@ internal sealed class MembershipLookup(IServiceScopeFactory scopes, TimeProvider
         {
             _roles.TryRemove(key, out _);
         }
+
+        foreach (var key in _mfa.Keys.Where(key => key.User == user))
+        {
+            _mfa.TryRemove(key, out _);
+        }
     }
 
     /// <summary>Forgets everything, as after a lost notification connection, when evictions may have been missed.</summary>
@@ -164,11 +203,12 @@ internal sealed class MembershipLookup(IServiceScopeFactory scopes, TimeProvider
         Interlocked.Increment(ref _generation);
         _roles.Clear();
         _personal.Clear();
+        _mfa.Clear();
     }
 
     private void Keep(long generation, Action store)
     {
-        if (_roles.Count + _personal.Count >= MaximumEntries)
+        if (_roles.Count + _personal.Count + _mfa.Count >= MaximumEntries)
         {
             Clear();
             return;
@@ -183,7 +223,8 @@ internal sealed class MembershipLookup(IServiceScopeFactory scopes, TimeProvider
 }
 
 /// <summary>
-/// After a save of the identity context that changed memberships or personal workspaces, evicts the users
+/// After a save of the identity context that changed memberships, personal workspaces, a workspace's second-factor
+/// requirement or a user's second factors, evicts the users
 /// concerned from this host's <see cref="MembershipLookup"/> and notifies <see cref="MembershipChannel.Name"/>,
 /// so that every host evicts them too. The notification is sent in the save's transaction, so it arrives when
 /// the change is committed and not before.
@@ -272,6 +313,22 @@ internal sealed class MembershipChangeInterceptor(MembershipLookup lookup) : Sav
         foreach (var entry in context.ChangeTracker.Entries<Workspace>().Where(entry => entry.Entity.IsPersonal && entry.State is EntityState.Added or EntityState.Modified))
         {
             users.Add(entry.Entity.OwnerUserId);
+        }
+
+        // A workspace's second-factor requirement concerns all its members; a user's second factors concern the user (FR-ID-005).
+        foreach (var entry in context.ChangeTracker.Entries<Workspace>().Where(entry => entry.State == EntityState.Modified && entry.Property(workspace => workspace.Settings).IsModified))
+        {
+            users.UnionWith(entry.Entity.Members.Select(member => member.UserId));
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries<User>().Where(entry => entry.State == EntityState.Modified && entry.Property(user => user.Mfa).IsModified))
+        {
+            users.Add(entry.Entity.Id);
+        }
+
+        foreach (var entry in context.ChangeTracker.Entries<UserPasskey>().Where(entry => entry.State is EntityState.Added or EntityState.Deleted))
+        {
+            users.Add(entry.Entity.UserId);
         }
 
         if (users.Count > 0)

@@ -25,7 +25,8 @@ namespace PrismRag.Identity;
 /// email confirmation and bootstrap (WP-1.7); workspaces, their members and invitations, and the membership lookup
 /// that workspace resolution uses (WP-1.8); API keys and embed tokens (WP-1.9); external sign-in, and the deletion of
 /// accounts and workspaces (WP-9.1); the administration of users and workspaces, and the registration mode as a runtime
-/// setting (WP-9.2). The API host registers it and maps its endpoints.
+/// setting (WP-9.2); second factors, workspaces that require one, and provisioning over SCIM (WP-10.1). The API host
+/// registers it and maps its endpoints.
 /// </summary>
 public static class IdentityModule
 {
@@ -76,6 +77,16 @@ public static class IdentityModule
         services.AddJobHandler<AccountDeletionJob, AccountDeletionJobHandler>();
         services.AddJobHandler<WorkspaceDeletionJob, WorkspaceDeletionJobHandler>();
 
+        // Second factors and the workspaces that require one (FR-ID-005), with the framework's passkey handler; provisioning
+        // over SCIM with directory groups mapped to workspace roles (FR-ID-007).
+        services.AddScoped<MfaService>();
+        services.AddSingleton<WorkspaceMfaPolicy>();
+        services.AddSingleton<IWorkspaceAccessPolicy>(provider => provider.GetRequiredService<WorkspaceMfaPolicy>());
+        services.AddModulePasskeys();
+        services.AddScoped<GroupRoleReconciler>();
+        services.AddScoped<ScimUserService>();
+        services.AddScoped<ScimGroupService>();
+
         // Authorization (WP-1.10): the permission service behind every route that declares a permission.
         services.AddHttpContextAccessor();
         services.AddScoped<IPrincipalStatus, PrincipalStatus>();
@@ -95,7 +106,8 @@ public static class IdentityModule
             .AddCookie(SessionCookie.Scheme)
             .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(CredentialSchemes.ApiKey, null)
             .AddScheme<AuthenticationSchemeOptions, EmbedTokenAuthenticationHandler>(CredentialSchemes.EmbedToken, null)
-            .AddPolicyScheme(CredentialSchemes.Default, "Session, API key or embed token", policy => policy.ForwardDefaultSelector = CredentialSchemes.Select);
+            .AddScheme<AuthenticationSchemeOptions, ScimTokenAuthenticationHandler>(CredentialSchemes.ScimToken, null)
+            .AddPolicyScheme(CredentialSchemes.Default, "Session, API key, embed token or provisioning token", policy => policy.ForwardDefaultSelector = CredentialSchemes.Select);
         services.AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme).Configure<SessionStore>((cookie, store) =>
         {
             cookie.SessionStore = store;
@@ -139,5 +151,7 @@ internal sealed class IdentityEndpointModule : IEndpointModule
         WorkspaceEndpoints.Map(endpoints);
         ApiKeyEndpoints.Map(endpoints);
         UserAdministrationEndpoints.Map(endpoints);
+        MfaEndpoints.Map(endpoints);
+        ScimEndpoints.Map(endpoints);
     }
 }

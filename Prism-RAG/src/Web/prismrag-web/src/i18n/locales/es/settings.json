@@ -4,7 +4,9 @@
   "actions": "Acciones",
   "workspace": {
     "label": "Espacio de trabajo",
-    "personal": "{{name}} (personal)"
+    "personal": "{{name}} (personal)",
+    "mfaRequired": "Este espacio de trabajo exige la verificación en dos pasos, que su cuenta aún no tiene.",
+    "mfaSetUp": "Configurarla en su perfil"
   },
   "profile": {
     "title": "Perfil",
@@ -30,7 +32,13 @@
     "roleOf": "Rol de {{name}}",
     "remove": "Quitar",
     "removeTitle": "Quitar miembro",
-    "removeMessage": "{{name}} pierde el acceso al espacio de trabajo de inmediato."
+    "removeMessage": "{{name}} pierde el acceso al espacio de trabajo de inmediato.",
+    "mfa": {
+      "title": "Seguridad",
+      "require": "Exigir la verificación en dos pasos",
+      "explain": "Los miembros sin segundo factor quedan bloqueados en este espacio de trabajo hasta que configuren uno. Primero necesita uno usted.",
+      "failed": "No se pudo cambiar el ajuste."
+    }
   },
   "invitations": {
     "title": "Invitaciones",
@@ -286,6 +294,52 @@
       "succeeded": "Lista",
       "failed": "Fallida",
       "expired": "Caducada"
+    }
+  },
+  "security": {
+    "title": "Verificación en dos pasos",
+    "explain": "Un segundo factor protege su cuenta si alguien adivina o roba su contraseña: un código de una aplicación de autenticación o una llave de acceso en su dispositivo.",
+    "error": "No se pudieron cargar ni cambiar sus segundos factores.",
+    "on": "La verificación en dos pasos está activada.",
+    "off": "La verificación en dos pasos está desactivada.",
+    "cancel": "Cancelar",
+    "totp": {
+      "title": "Aplicación de autenticación",
+      "enabled": "Hay una aplicación de autenticación configurada.",
+      "setUp": "Configurar una aplicación de autenticación",
+      "scan": "Añada la cuenta a su aplicación de autenticación: escriba en ella el secreto o abra el enlace en el dispositivo que la tiene. Después escriba el código que muestra.",
+      "secret": "Secreto",
+      "uri": "Enlace de configuración",
+      "code": "Código de la aplicación",
+      "codeHint": "Seis dígitos; aparece uno nuevo cada 30 segundos.",
+      "confirm": "Activar",
+      "remove": "Quitar la aplicación de autenticación",
+      "removeMessage": "¿Quitar la aplicación de autenticación? Sin otro segundo factor, sus códigos de recuperación también dejan de funcionar."
+    },
+    "passkeys": {
+      "title": "Llaves de acceso",
+      "name": "Nombre",
+      "nameHint": "Por ejemplo, el dispositivo en el que está.",
+      "created": "Añadida",
+      "lastUsed": "Último uso",
+      "never": "Nunca",
+      "none": "Aún no hay llaves de acceso.",
+      "add": "Añadir una llave de acceso",
+      "unsupported": "Este navegador no puede crear llaves de acceso.",
+      "failed": "No se añadió la llave de acceso.",
+      "remove": "Quitar",
+      "removeOf": "Quitar la llave de acceso {{name}}",
+      "removeMessage": "¿Quitar la llave de acceso {{name}}? Ya no le permitirá iniciar sesión."
+    },
+    "recovery": {
+      "title": "Códigos de recuperación",
+      "left": "Códigos de recuperación sin usar: {{left}}",
+      "regenerate": "Crear nuevos códigos de recuperación",
+      "shownTitle": "Sus códigos de recuperación",
+      "shownExplain": "Cada código le permite iniciar sesión una vez si pierde su segundo factor. Guárdelos en un lugar seguro: no se volverán a mostrar.",
+      "list": "Códigos de recuperación",
+      "copy": "Todos los códigos",
+      "saved": "Los he guardado"
     }
   }
 }

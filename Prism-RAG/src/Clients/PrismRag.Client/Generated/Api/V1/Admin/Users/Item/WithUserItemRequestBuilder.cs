@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Activate;
 using PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Deactivate;
+using PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Mfa;
 using PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Password;
 using PrismRag.Client.Generated.Api.V1.Admin.Users.Item.PlatformAdmin;
 using PrismRag.Client.Generated.Models;
@@ -30,6 +31,11 @@ namespace PrismRag.Client.Generated.Api.V1.Admin.Users.Item
         public global::PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Deactivate.DeactivateRequestBuilder Deactivate
         {
             get => new global::PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Deactivate.DeactivateRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The mfa property</summary>
+        public global::PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Mfa.MfaRequestBuilder Mfa
+        {
+            get => new global::PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Mfa.MfaRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The password property</summary>
         public global::PrismRag.Client.Generated.Api.V1.Admin.Users.Item.Password.PasswordRequestBuilder Password

@@ -50,7 +50,8 @@ type AdminPageName =
   | 'SandboxPage'
   | 'JobsPage'
   | 'AuditPage'
-  | 'QuotasPage';
+  | 'QuotasPage'
+  | 'ProvisioningPage';
 
 /** The administration console's pages (FR-ADM-001…005, 007, 008), each behind the platform-admin guard. */
 const adminPages: readonly (readonly [string, AdminPageName])[] = [
@@ -64,6 +65,7 @@ const adminPages: readonly (readonly [string, AdminPageName])[] = [
   ['admin/jobs', 'JobsPage'],
   ['admin/audit', 'AuditPage'],
   ['admin/quotas', 'QuotasPage'],
+  ['admin/provisioning', 'ProvisioningPage'],
 ];
 
 /**
@@ -103,6 +105,10 @@ export function createRoutes(queryClient: QueryClient, flags: FeatureFlags = def
     if (page === 'QuotasPage') {
       const { QuotasPage } = await import('@/features/admin/QuotasPage');
       return { Component: QuotasPage };
+    }
+    if (page === 'ProvisioningPage') {
+      const { ProvisioningPage } = await import('@/features/admin/ProvisioningPage');
+      return { Component: ProvisioningPage };
     }
 
     const pages = await import('@/features/admin/AdminPages');

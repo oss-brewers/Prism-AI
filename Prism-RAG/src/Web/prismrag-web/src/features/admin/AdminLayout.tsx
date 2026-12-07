@@ -42,6 +42,7 @@ const pages = [
   ['/admin/jobs', 'jobs'],
   ['/admin/audit', 'audit'],
   ['/admin/quotas', 'quotas'],
+  ['/admin/provisioning', 'provisioning'],
 ] as const;
 
 /** An administration page: its heading, and the links to the other administration pages. */

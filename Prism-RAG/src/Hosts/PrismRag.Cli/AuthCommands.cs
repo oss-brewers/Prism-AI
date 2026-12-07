@@ -6,6 +6,9 @@ namespace PrismRag.Cli;
 /// <summary><c>auth login</c>, <c>auth logout</c> and <c>auth status</c>.</summary>
 internal static class AuthCommands
 {
+    /// <summary>The code with which the API says the password was right and a second factor is wanted.</summary>
+    private const string SecondFactorRequired = "auth.second_factor_required";
+
     public static readonly Option<Uri?> ServerOption = new("--server")
     {
         Description = "The deployment's address, such as https://rag.example.com; the profile's when not given.",
@@ -36,9 +39,10 @@ internal static class AuthCommands
         var email = new Option<string?>("--email") { Description = "The address to sign in with; asked for when not given." };
         var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
         var keyFromInput = new Option<bool>("--api-key-stdin") { Description = "Sign in with an API key read from standard input, instead of a password." };
+        var code = new Option<string?>("--code") { Description = "For an account with a second factor: the authenticator app's code, or a recovery code; asked for when not given." };
         var command = new Command("login", "Sign in to a deployment with a password, or with an API key, and keep the credential in the profile.")
         {
-            ServerOption, email, passwordFromInput, keyFromInput,
+            ServerOption, email, passwordFromInput, keyFromInput, code,
         };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
@@ -58,7 +62,18 @@ internal static class AuthCommands
                 var address = context.Require(context.Parsed.GetValue(email), "Email", "--email");
                 var password = context.ReadSecret(context.Parsed.GetValue(passwordFromInput), "Password", "password", "--password-stdin");
                 using var session = context.Connect(profile, anonymous: true);
-                await session.Client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = address, Password = password }, cancellationToken: cancellationToken);
+                try
+                {
+                    await session.Client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = address, Password = password }, cancellationToken: cancellationToken);
+                }
+                catch (Problem problem) when (problem.Code == SecondFactorRequired)
+                {
+                    // An account with a second factor (FR-ID-005): the app's six digits, or a recovery code.
+                    var given = context.Require(context.Parsed.GetValue(code), "Code from your authenticator app, or a recovery code", "--code").Trim();
+                    var method = given.Length == 6 && given.All(char.IsAsciiDigit) ? "totp" : "recovery_code";
+                    await session.Client.V1.Auth.SecondFactor.PostAsync(new SecondFactorRequest { Method = method, Code = given }, cancellationToken: cancellationToken);
+                }
+
                 me = await session.Client.V1.Me.GetAsync(cancellationToken: cancellationToken);
                 profile.KeepCookies(session.Cookies);
             }

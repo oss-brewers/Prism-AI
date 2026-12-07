@@ -1,6 +1,6 @@
 # Security model
 
-**Level:** Intermediate → Advanced · **Status:** Available — local accounts, bootstrap, server-side cookie sessions, workspaces and invitations, hashed API keys and embed tokens, external sign-in, the authorization service with its matrix tests, two-layer tenancy enforcement, the Data Protection secret store, secret redaction in logs, problem details, rate-limit classes, the SSRF guard and the sandbox exist; the hardening review (WP-9.10) added security headers and the content security policy on every response, the cross-origin policy, upload limits and content scanning, the plugin allow-list for every file and the redaction hook ([threat-model review](threat-model-review.md)). Multi-factor authentication (WP-10.1) is designed
+**Level:** Intermediate → Advanced · **Status:** Available — local accounts, bootstrap, server-side cookie sessions, workspaces and invitations, hashed API keys and embed tokens, external sign-in, the authorization service with its matrix tests, two-layer tenancy enforcement, the Data Protection secret store, secret redaction in logs, problem details, rate-limit classes, the SSRF guard and the sandbox exist; the hardening review (WP-9.10) added security headers and the content security policy on every response, the cross-origin policy, upload limits and content scanning, the plugin allow-list for every file and the redaction hook ([threat-model review](threat-model-review.md)). Two-step verification (authenticator apps, passkeys, recovery codes, workspaces that require it) and provisioning over SCIM arrive with WP-10.1 (R5, in review)
 
 ## In short
 
@@ -17,8 +17,11 @@ Prism-RAG assumes that the most damaging mistake is one workspace seeing another
 | Agent webhooks | Per webhook: none, static header token, basic, HMAC signature with timestamp, or JWT; optional IP allow-list | Designed — WP-6.11 (R3) |
 | Channel webhooks | The platform's signature, verified by the channel plugin | Designed — WP-8.6 (R4) |
 | MCP server | API key, as programs | Designed — WP-8.8 (R4) |
+| Identity providers | **Provisioning token** `Bearer prismrag_scim_<prefix>_<secret>`, made by a platform administrator, hashed like an API key; accepted only under `/api/v1/scim/v2`, which accepts nothing else | WP-10.1 (R5, in review) |
 
 **Local accounts.** Passwords are hashed with ASP.NET Core Identity's hasher (PBKDF2 with HMAC-SHA512, a salt per password, 210,000 iterations) behind an adapter whose rehash path upgrades a weaker hash at the next sign-in. Repeated failures lock an account, and every failed sign-in gets the same answer. Registration is closed by default (or open, or invitation-only). Reset and confirmation tokens are single-use, and only their SHA-256 is stored. PBKDF2 is not memory-hard as FR-ID-002 asks; moving to Argon2id is an open decision for the product owner.
+
+**Second factors.** An account may have an authenticator app (TOTP, RFC 6238; the secret in the secret store, a code accepted once within one step of clock skew), passkeys (ASP.NET Core Identity's passkey handler, which checks origin, relying party, challenge, signature and counter) and ten single-use recovery codes kept as hashes. Signing in to such an account is the password (or provider), then the second factor at `/api/v1/auth/second-factor`; a wrong second factor counts towards the lockout. The session records the methods in `amr` claims. See [Two-step verification](../guide/workspaces-and-accounts.md#two-step-verification).
 
 **Bootstrap.** No account exists on an empty database. The host exposes `POST /api/v1/auth/bootstrap` once, guarded by a code printed to the host log (or set by configuration for automated installs), or the operator runs `prismrag admin bootstrap` (FR-ID-006).
 
@@ -26,7 +29,7 @@ Prism-RAG assumes that the most damaging mistake is one workspace seeing another
 
 ## Workspace resolution
 
-After authentication and before authorization, the request's workspace is resolved into `IWorkspaceContext`: the credential's own workspace (an API key belongs to one, and a header naming another is refused); otherwise the `X-Workspace-Id` header, with the caller's membership checked (a non-member gets 404); otherwise the signed-in user's personal workspace. A background job takes its workspace from the job envelope.
+After authentication and before authorization, the request's workspace is resolved into `IWorkspaceContext`: the credential's own workspace (an API key belongs to one, and a header naming another is refused); otherwise the `X-Workspace-Id` header, with the caller's membership checked (a non-member gets 404); otherwise the signed-in user's personal workspace. A background job takes its workspace from the job envelope. A workspace that requires a second factor then refuses, with `403 workspace.mfa_required`, a member without one, a session opened without it and a key whose owner has none (`IWorkspaceAccessPolicy`); routes on the caller's own account are not refused.
 
 ## Authorization
 
@@ -98,7 +101,7 @@ The baseline from [design 07 §5](../../../design/07-api-security-operations.md#
 | T6 | Malicious upload | Content sniffing, size, page and bomb limits, optional scanning hook (`IContentScanner`), native parsing in a child process | Designed (Phases 3, 5, WP-9.10) |
 | T7 | Cross-site scripting from model output or documents | Sanitising Markdown pipeline, no raw HTML, strict content security policy, `nosniff` | Partly (web shell); with the chat UI |
 | T8 | Cross-site request forgery and session theft | Same-site HTTP-only cookies, anti-forgery tokens, CORS deny-by-default, origin-checked embed tokens | Cookies, anti-forgery and embed-token origin checks available now |
-| T9 | Credential stuffing and enumeration | Rate limits, lockout, uniform answers, optional MFA | Available now except MFA (WP-10.1) |
+| T9 | Credential stuffing and enumeration | Rate limits, lockout, uniform answers, optional second factors, workspaces that require one | Available now; second factors with WP-10.1 (in review) |
 | T10 | Denial of service by expensive requests | Rate limits and quotas, bounded queues, request, token and step limits | Partly |
 | T11 | Malicious or vulnerable plugin | Compiled-in by default; dynamic loading off unless enabled and allow-listed by SHA-256; dependency scanning; declared licences and native dependencies | Available now ([Configuration and loading](../extending/configuration-and-loading.md#dynamic-loading)) |
 | T12 | Webhook spoofing and replay | Timestamped signatures, constant-time comparison, IP allow-list via trusted proxies | Designed (WP-6.11) |

@@ -4,7 +4,9 @@
   "actions": "Aktionen",
   "workspace": {
     "label": "Arbeitsbereich",
-    "personal": "{{name}} (persönlich)"
+    "personal": "{{name}} (persönlich)",
+    "mfaRequired": "Dieser Arbeitsbereich verlangt die Bestätigung in zwei Schritten, die Ihr Konto noch nicht hat.",
+    "mfaSetUp": "In Ihrem Profil einrichten"
   },
   "profile": {
     "title": "Profil",
@@ -30,7 +32,13 @@
     "roleOf": "Rolle von {{name}}",
     "remove": "Entfernen",
     "removeTitle": "Mitglied entfernen",
-    "removeMessage": "{{name}} verliert sofort den Zugriff auf den Arbeitsbereich."
+    "removeMessage": "{{name}} verliert sofort den Zugriff auf den Arbeitsbereich.",
+    "mfa": {
+      "title": "Sicherheit",
+      "require": "Bestätigung in zwei Schritten verlangen",
+      "explain": "Mitglieder ohne zweiten Faktor sind von diesem Arbeitsbereich ausgeschlossen, bis sie einen einrichten. Sie brauchen zuerst selbst einen.",
+      "failed": "Die Einstellung konnte nicht geändert werden."
+    }
   },
   "invitations": {
     "title": "Einladungen",
@@ -286,6 +294,52 @@
       "succeeded": "Bereit",
       "failed": "Fehlgeschlagen",
       "expired": "Abgelaufen"
+    }
+  },
+  "security": {
+    "title": "Bestätigung in zwei Schritten",
+    "explain": "Ein zweiter Faktor schützt Ihr Konto, wenn Ihr Passwort erraten oder gestohlen wird: ein Code aus einer Authenticator-App oder ein Passkey auf Ihrem Gerät.",
+    "error": "Ihre zweiten Faktoren konnten nicht geladen oder geändert werden.",
+    "on": "Die Bestätigung in zwei Schritten ist eingeschaltet.",
+    "off": "Die Bestätigung in zwei Schritten ist ausgeschaltet.",
+    "cancel": "Abbrechen",
+    "totp": {
+      "title": "Authenticator-App",
+      "enabled": "Eine Authenticator-App ist eingerichtet.",
+      "setUp": "Authenticator-App einrichten",
+      "scan": "Fügen Sie das Konto Ihrer Authenticator-App hinzu: Geben Sie das Geheimnis dort ein oder öffnen Sie den Link auf dem Gerät mit der App. Geben Sie dann den angezeigten Code ein.",
+      "secret": "Geheimnis",
+      "uri": "Einrichtungslink",
+      "code": "Code aus der App",
+      "codeHint": "Sechs Ziffern; alle 30 Sekunden erscheint ein neuer.",
+      "confirm": "Einschalten",
+      "remove": "Authenticator-App entfernen",
+      "removeMessage": "Die Authenticator-App entfernen? Ohne einen anderen zweiten Faktor funktionieren auch Ihre Wiederherstellungscodes nicht mehr."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "name": "Name",
+      "nameHint": "Zum Beispiel das Gerät, auf dem er liegt.",
+      "created": "Hinzugefügt",
+      "lastUsed": "Zuletzt verwendet",
+      "never": "Nie",
+      "none": "Noch kein Passkey.",
+      "add": "Passkey hinzufügen",
+      "unsupported": "Dieser Browser kann keine Passkeys erstellen.",
+      "failed": "Der Passkey wurde nicht hinzugefügt.",
+      "remove": "Entfernen",
+      "removeOf": "Den Passkey {{name}} entfernen",
+      "removeMessage": "Den Passkey {{name}} entfernen? Er meldet Sie dann nicht mehr an."
+    },
+    "recovery": {
+      "title": "Wiederherstellungscodes",
+      "left": "Unbenutzte Wiederherstellungscodes: {{left}}",
+      "regenerate": "Neue Wiederherstellungscodes erstellen",
+      "shownTitle": "Ihre Wiederherstellungscodes",
+      "shownExplain": "Jeder Code meldet Sie einmal an, wenn Sie Ihren zweiten Faktor verlieren. Bewahren Sie sie sicher auf: Sie werden nicht noch einmal angezeigt.",
+      "list": "Wiederherstellungscodes",
+      "copy": "Alle Codes",
+      "saved": "Ich habe sie aufbewahrt"
     }
   }
 }

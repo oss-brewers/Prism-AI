@@ -518,7 +518,7 @@ internal sealed class ExternalSignInHandler(IdentityDbContext users, TimeProvide
         if (!linked.IsEmpty)
         {
             var known = await users.Users.SingleAsync(user => user.Id == linked, cancellationToken).ConfigureAwait(false);
-            return SignIn(known, now);
+            return await SignInAsync(known, now, cancellationToken).ConfigureAwait(false);
         }
 
         if (!identity.EmailVerified || EmailAddress.Normalise(identity.Email) is not { IsSuccess: true } address)
@@ -554,17 +554,23 @@ internal sealed class ExternalSignInHandler(IdentityDbContext users, TimeProvide
         }
 
         users.Logins.Add(new UserLogin(new IdFactory(timeProvider).NewGuid(), user.Id, identity.Provider, identity.Subject));
-        return SignIn(user, now);
+        return await SignInAsync(user, now, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Result<SignedInUser> SignIn(User user, DateTimeOffset now)
+    // An account with a second factor waits for it after the provider too (FR-ID-005).
+    private async Task<Result<SignedInUser>> SignInAsync(User user, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!user.CanSignIn(now))
         {
             return Refused;
         }
 
-        user.RecordSignIn(now);
-        return new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin);
+        var secondFactors = await MfaService.MethodsAsync(users, user, cancellationToken).ConfigureAwait(false);
+        if (secondFactors.Count == 0)
+        {
+            user.RecordSignIn(now);
+        }
+
+        return new SignedInUser(user.Id, user.Email, user.DisplayName, user.IsPlatformAdmin, secondFactors);
     }
 }

@@ -135,4 +135,7 @@ public static class CredentialKinds
 
     /// <summary>An embed token.</summary>
     public const string EmbedToken = "embed_token";
+
+    /// <summary>An identity provider's provisioning token, which opens the SCIM endpoints only (FR-ID-007).</summary>
+    public const string ScimToken = "scim_token";
 }

@@ -1,6 +1,6 @@
 # Administration
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (awaiting review, [below](#per-workspace-trace-export)); the remaining `admin` CLI commands and the rotation of the secret store's keys with WP-9.4 (awaiting review, [below](#the-cli))
+**Level:** Intermediate → Advanced · **Status:** Partly available — the admin console (users, workspaces, runtime settings, system status, plugins, the code sandbox, dead-lettered jobs and the audit log viewer) is available (WP-9.2, awaiting review), with the runtime settings, the audit log and the `admin` CLI commands of WP-1.11 and WP-1.12; usage, quotas, retention, workspace export and the deletion check are available with WP-2.7 and WP-9.3 (awaiting review); per-workspace trace export with WP-9.8 (awaiting review, [below](#per-workspace-trace-export)); the remaining `admin` CLI commands and the rotation of the secret store's keys with WP-9.4 (awaiting review, [below](#the-cli)); requiring two-step verification, resetting a user's second factors and provisioning users and groups over SCIM with WP-10.1 (R5, in review, [below](#provisioning-users-and-groups-with-scim))
 
 ## In short
 
@@ -35,6 +35,7 @@ This page is about administering a *running* installation from inside the produc
 | Sandbox | `/admin/sandbox` | The code sandbox provider and its settings, and a test with a trivial script (FR-ADM-004) |
 | Dead-lettered jobs | `/admin/jobs` | Jobs given up on, with their error and payload summary; re-drive or discard |
 | Audit log | `/admin/audit` | Records filtered by action, workspace and time, and the export of the range as JSON lines |
+| Provisioning | `/admin/provisioning` | The identity providers' provisioning tokens (make, shown once, revoke), and the groups they provisioned with the workspace roles each grants ([SCIM](#provisioning-users-and-groups-with-scim)) |
 
 ## Users and workspaces
 
@@ -47,11 +48,62 @@ This page is about administering a *running* installation from inside the produc
 | Deactivate, activate | `POST /api/v1/admin/users/{userId}/deactivate`, `…/activate` | A deactivated user cannot sign in, and their sessions end at once |
 | Set a password | `POST /api/v1/admin/users/{userId}/password` with `{ newPassword }`; `204` | Every session of the user ends |
 | Make or remove a platform administrator | `PUT`, `DELETE /api/v1/admin/users/{userId}/platform-admin` | A grant applies from the user's next sign-in; a removal ends their sessions at once |
+| Reset two-step verification | `DELETE /api/v1/admin/users/{userId}/mfa`; `204` | For a user who lost every second factor and recovery code: removes the authenticator app, the passkeys and the recovery codes, and ends their sessions; they sign in with the password (or their provider) alone until they set one up again |
 | Delete | `DELETE /api/v1/admin/users/{userId}`; `202` | As the user's own deletion: workspaces they own must be transferred or deleted first (`account.owns_workspaces`); a job removes their personal data |
 | List workspaces | `GET /api/v1/admin/workspaces?search=&cursor=&limit=` | Searches names and owners' addresses |
 | Delete a workspace | `DELETE /api/v1/admin/workspaces/{workspaceId}`; `202` | Not a personal one (`workspace.personal_fixed`), which goes with its account; a job removes its data |
 
 The platform always keeps an active platform administrator: removing the role from, deactivating or deleting the last one is refused with `user.last_platform_admin` (409). Make another administrator first.
+
+### Requiring two-step verification
+
+*Available (WP-10.1).* Two-step verification is chosen per **workspace**, by its owner (the **Members** page; [Workspaces that require a second factor](workspaces-and-accounts.md#workspaces-that-require-a-second-factor)): once required, a member without a second factor is blocked from that workspace with `403 workspace.mfa_required` until they set one up, and so is an API key whose owner has none. Platform administration has no switch of its own: an administrator who wants every account to have a second factor requires it in the shared workspaces. A platform administrator's own account is protected the same way as any other, by setting up a second factor in the profile.
+
+## Provisioning users and groups with SCIM
+
+*Available (WP-10.1).* An identity provider — Microsoft Entra ID, Okta, OneLogin, JumpCloud, or any SCIM 2.0 client — can create, update, deactivate and delete accounts, and keep groups whose members hold workspace roles (FR-ID-007). Accounts it provisions have no password: people sign in through the same provider's single sign-on ([Signing in through another provider](workspaces-and-accounts.md#signing-in-through-another-provider)), which links to the account by its verified address.
+
+### Setting it up
+
+1. Configure the provider for single sign-on (`PrismRag:Identity:ExternalProviders:{id}`, see [configuration](../operate/configuration.md#identity-prismragidentity)), so that provisioned people can sign in.
+2. In the admin console's **Provisioning** page, **Make a token**, named after the provider. Copy the **token** and the **SCIM address** at once: the token is shown this once, and only its hash is kept. (`POST /api/v1/admin/scim/tokens` with `{ name, expiresAt? }` answers both.)
+3. In the provider, add an application with automatic provisioning (Entra ID: *Enterprise applications* → *New application* → *Provisioning*, mode *Automatic*; Okta: a SCIM 2.0 app integration with *HTTP Header* authentication):
+   - **Tenant URL / SCIM base URL**: `https://<your address>/api/v1/scim/v2`
+   - **Secret token / bearer token**: the token from step 2.
+   - **Attribute mapping**: `userName` and `emails[type eq "work"].value` to the person's email address (the platform keys an account by its address: the primary or work address of `emails`, else `userName`), `displayName` (or `name.givenName` and `name.familyName`), `active`, `externalId`. Other attributes are accepted and ignored.
+   - Test the connection, assign users and groups, and start provisioning.
+4. Back in **Provisioning**, under **Groups**, map each provisioned group to a role (**viewer**, **editor** or **admin**) in one or more shared workspaces, and **Save roles** (`PUT /api/v1/admin/groups/{groupId}/roles` with `{ roles: [{ workspaceId, role }] }`).
+
+A token can be revoked at any time (`DELETE /api/v1/admin/scim/tokens/{tokenId}`): the provider's next call with it is refused. Give a token an expiry with `expiresAt` when the provider's policy asks for rotation, and make the next one before it lapses.
+
+### What the provider's changes do
+
+| Provider's call | Effect |
+|---|---|
+| `POST /Users` | A new account without a password, its address counted as confirmed, with a personal workspace. An address another account has is `409 uniqueness`: the provider should find that account (`GET /Users?filter=userName eq "…"`) and update it instead, which takes it over |
+| `PUT`, `PATCH /Users/{id}` | Changes the address (refused with `409 uniqueness` when another account has it), the name, the `externalId` and `userName` the provider keeps |
+| `active: false` | Deactivates the account: it cannot sign in, and its sessions end at once. `active: true` activates it again. The last active platform administrator is not deactivated (`400 mutability`) |
+| `DELETE /Users/{id}` | Deletes the account as an administrator would (the personal data is removed by a job); refused while the user owns shared workspaces (`409`) |
+| `POST`, `PUT`, `PATCH /Groups`, `DELETE /Groups/{id}` | Creates, renames and changes the members of a group, or deletes it. Members are users by their SCIM `id` |
+| A group's members or mapping change | Its members hold the mapped role in each mapped workspace at once: a user who was not a member becomes one with that role; a membership a group made follows the highest role among the user's groups and goes when no mapped group has the user any more. A member **added by hand** (by invitation, or the owner) is left as they are; changing a group-made member's role by hand takes the membership over from the groups |
+
+### What is supported (RFC 7643, RFC 7644)
+
+| Feature | Support |
+|---|---|
+| Resources | `/Users` (core User schema: `userName`, `name`, `displayName`, `emails`, `active`, `externalId`; `groups` read-only), `/Groups` (`displayName`, `externalId`, `members`) |
+| Discovery | `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` |
+| Operations | `GET` (one, or a list), `POST`, `PUT`, `PATCH` (`add`, `replace`, `remove`, with or without a `path`, operation names in any case, Booleans also as strings, as Entra ID sends them), `DELETE` |
+| Filtering | Comparisons joined by `and`: `eq`, `ne`, `co`, `sw`, `ew`, `pr`; strings compared without regard to case. Users by `id`, `userName`, `externalId`, `displayName`, `active`, `emails.value`; groups by `id`, `displayName`, `externalId`, `members.value`. Value filters `members[value eq "…"]` and `emails[type eq "work"].value`. `or`, `not`, parentheses and `gt`/`ge`/`lt`/`le` answer `400 invalidFilter` |
+| Paging | `startIndex` (1-based) and `count` (default 100, at most 200); `totalResults`, `itemsPerPage` |
+| Attributes | `excludedAttributes=members` on groups; other `attributes` and `excludedAttributes` are not applied |
+| Not supported | Bulk, sorting, entity tags (`meta.version`), password changes, the enterprise user extension (accepted and ignored), `/Me` |
+| Errors | SCIM error messages (`urn:ietf:params:scim:api:messages:2.0:Error`) with `status`, `scimType` and `detail`; media type `application/scim+json` |
+| Authentication | `Authorization: Bearer <token>` with a provisioning token only; the token opens nothing else, and a session or an API key opens no SCIM route |
+
+Every change is audited: `scim.user_create`, `scim.user_update`, `scim.user_delete`, `scim.group_create`, `scim.group_update`, `scim.group_delete`, and the console's `admin.scim_token_create`, `admin.scim_token_revoke`, `admin.group_roles_change`, `admin.user_mfa_reset`.
+
+Groups belong to the platform, not to a workspace. They are the groups that the fine-grained permissions of WP-10.2 will also be able to grant roles on resources to.
 
 ## Runtime settings
 

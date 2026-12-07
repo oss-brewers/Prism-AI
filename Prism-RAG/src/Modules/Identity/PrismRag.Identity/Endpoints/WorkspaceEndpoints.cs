@@ -6,6 +6,7 @@ using PrismRag.Identity.Application;
 using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -21,11 +22,12 @@ internal static class WorkspaceEndpoints
     public static void Map(IEndpointRouteBuilder endpoints)
     {
         var workspaces = endpoints.MapGroup("/api/v1/workspaces").WithTags("Workspaces").RequireAuthorization().Protected();
-        workspaces.MapGet("/", ListAsync).WithName("ListWorkspaces").Produces<IReadOnlyList<WorkspaceResponse>>().RequireSignedIn("The workspaces the caller is a member of.");
+        workspaces.MapGet("/", ListAsync).WithName("ListWorkspaces").Produces<IReadOnlyList<WorkspaceResponse>>().RequireSignedIn("The workspaces the caller is a member of.").ActsOutsideWorkspaces();
         workspaces.MapPost("/", CreateAsync).WithName("CreateWorkspace").Produces<WorkspaceResponse>(StatusCodes.Status201Created).Audited("workspace.create", "workspace").WithIdempotency().RequireSignedIn("Any user may create a workspace, which they own.");
         workspaces.MapGet("/{workspaceId}", GetAsync).WithName("GetWorkspace").Produces<WorkspaceResponse>().RequirePermission(Permission.Read);
         workspaces.MapPatch("/{workspaceId}", RenameAsync).WithName("RenameWorkspace").Produces<WorkspaceResponse>().Audited("workspace.rename", "workspace", "workspaceId").RequirePermission(Permission.ManageMembers);
         workspaces.MapDelete("/{workspaceId}", DeleteAsync).WithName("DeleteWorkspace").Produces(StatusCodes.Status202Accepted).Audited("workspace.delete", "workspace", "workspaceId").RequirePermission(Permission.ManageWorkspace);
+        workspaces.MapPut("/{workspaceId}/mfa-policy", SetMfaPolicyAsync).WithName("SetWorkspaceMfaPolicy").Produces<WorkspaceResponse>().Audited("workspace.mfa_policy_change", "workspace", "workspaceId").RequirePermission(Permission.ManageWorkspace);
         workspaces.MapPost("/{workspaceId}/transfer", TransferAsync).WithName("TransferWorkspaceOwnership").Produces(StatusCodes.Status204NoContent).Audited("workspace.transfer", "workspace", "workspaceId").RequirePermission(Permission.ManageWorkspace);
         workspaces.MapPost("/{workspaceId}/leave", LeaveAsync).WithName("LeaveWorkspace").Produces(StatusCodes.Status204NoContent).Audited("workspace.member_leave", "workspace", "workspaceId").RequirePermission(Permission.Read);
         workspaces.MapGet("/{workspaceId}/members", ListMembersAsync).WithName("ListWorkspaceMembers").Produces<IReadOnlyList<MemberResponse>>().RequirePermission(Permission.Read);
@@ -35,7 +37,7 @@ internal static class WorkspaceEndpoints
         workspaces.MapPost("/{workspaceId}/invitations", InviteAsync).WithName("InviteWorkspaceMember").Produces<InvitationResponse>(StatusCodes.Status201Created).Audited("workspace.member_invite", "workspace", "workspaceId").RequirePermission(Permission.ManageMembers);
         workspaces.MapDelete("/{workspaceId}/invitations/{invitationId:guid}", RevokeAsync).WithName("RevokeWorkspaceInvitation").Produces(StatusCodes.Status204NoContent).Audited("workspace.invitation_revoke", "invitation", "invitationId").RequirePermission(Permission.ManageMembers);
 
-        var invitations = endpoints.MapGroup("/api/v1/invitations").WithTags("Workspaces").Protected()
+        var invitations = endpoints.MapGroup("/api/v1/invitations").WithTags("Workspaces").Protected().ActsOutsideWorkspaces()
             .RequireSignedIn("The invitee acts on an invitation sent to their own address.");
         invitations.MapPost("/{token}/accept", AcceptAsync).WithName("AcceptInvitation").Produces<WorkspaceResponse>().Audited("workspace.invitation_accept");
         invitations.MapPost("/{token}/decline", DeclineAsync).WithName("DeclineInvitation").Produces(StatusCodes.Status204NoContent).Audited("workspace.invitation_decline");
@@ -65,6 +67,11 @@ internal static class WorkspaceEndpoints
     private static async Task<IResult> RenameAsync(string workspaceId, RenameWorkspaceRequest request, HttpContext context, IDispatcher dispatcher) =>
         Caller(context, workspaceId) is ({ } user, { } workspace)
             ? (await dispatcher.SendAsync(new RenameWorkspaceCommand(user, workspace, request.Name), context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Refused(context);
+
+    private static async Task<IResult> SetMfaPolicyAsync(string workspaceId, WorkspaceMfaPolicyRequest request, HttpContext context, IDispatcher dispatcher) =>
+        Caller(context, workspaceId) is ({ } user, { } workspace)
+            ? (await dispatcher.SendAsync(new SetWorkspaceMfaPolicyCommand(user, workspace, request.RequireMfa), context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
             : Refused(context);
 
     private static async Task<IResult> DeleteAsync(string workspaceId, HttpContext context, IDispatcher dispatcher) =>

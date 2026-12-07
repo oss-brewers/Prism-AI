@@ -165,4 +165,37 @@ public static class IdentityErrorCodes
 
     /// <summary>The change would leave the platform without an active platform administrator (FR-ADM-001).</summary>
     public const string LastPlatformAdmin = "user.last_platform_admin";
+
+    /// <summary>The password is right and the account has a second factor: give it at <c>/api/v1/auth/second-factor</c> (FR-ID-005).</summary>
+    public const string SecondFactorRequired = "auth.second_factor_required";
+
+    /// <summary>No sign-in is waiting for a second factor in this browser, or it waited too long: sign in again.</summary>
+    public const string SecondFactorExpired = "auth.second_factor_expired";
+
+    /// <summary>The code or the passkey given as a second factor is wrong, used already or of another account.</summary>
+    public const string SecondFactorInvalid = "auth.second_factor_invalid";
+
+    /// <summary>The code of the authenticator app being set up is wrong.</summary>
+    public const string MfaCodeInvalid = "mfa.code_invalid";
+
+    /// <summary>No authenticator app is being set up: start again.</summary>
+    public const string MfaNotStarted = "mfa.not_started";
+
+    /// <summary>The action needs a second factor the user does not have.</summary>
+    public const string MfaNotEnrolled = "mfa.not_enrolled";
+
+    /// <summary>The passkey could not be registered: the browser's answer did not check out.</summary>
+    public const string PasskeyInvalid = "mfa.passkey_invalid";
+
+    /// <summary>The user has no passkey with this id.</summary>
+    public const string PasskeyNotFound = "mfa.passkey_not_found";
+
+    /// <summary>There is no group with this id (FR-ID-007).</summary>
+    public const string GroupNotFound = "group.not_found";
+
+    /// <summary>There is no provisioning token with this id.</summary>
+    public const string ScimTokenNotFound = "scim_token.not_found";
+
+    /// <summary>The provisioning token is unknown, revoked or expired.</summary>
+    public const string ScimTokenInvalid = "scim_token.invalid";
 }

@@ -219,3 +219,57 @@ describe('AuthPagesTests', () => {
     expect(accepted).toHaveLength(1);
   });
 });
+
+describe('SecondFactorStepTests', () => {
+  it('asks for the code of an account with a second factor, and then goes where the user was going', async () => {
+    signedIn(null);
+    answer('post', '/api/v1/auth/sign-in', () =>
+      problem(401, 'auth.second_factor_required', 'Finish signing in with your second factor.'),
+    );
+    answer('get', '/api/v1/auth/second-factor', { methods: ['totp', 'recovery_code'] });
+    const verified = answer('post', '/api/v1/auth/second-factor', null, 204);
+
+    const { container } = renderRoutes(routes, '/sign-in?returnTo=%2Felsewhere');
+    await userEvent.type(screen.getByLabelText(/Email address/), 'priya@example.com');
+    await userEvent.type(screen.getByLabelText(/Password/), 'a long enough passphrase');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
+    expect(await findAccessibilityViolations(container)).toEqual([]);
+    await userEvent.type(await screen.findByLabelText(/Code from your authenticator app/), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(await screen.findByText('Where I was going')).toBeInTheDocument();
+    expect(await verified[0]?.json()).toEqual({ method: 'totp', code: '123456' });
+    expect(verified[0]?.headers.get('X-CSRF-TOKEN')).toBe('csrf-token');
+  });
+
+  it('takes a recovery code instead, and says when a code is wrong', async () => {
+    signedIn(null);
+    answer('get', '/api/v1/auth/second-factor', { methods: ['totp', 'recovery_code'] });
+    const verified = answer('post', '/api/v1/auth/second-factor', () =>
+      problem(401, 'auth.second_factor_invalid', 'The second factor is not right.'),
+    );
+
+    renderRoutes(routes, '/sign-in?step=second-factor');
+    await userEvent.click(await screen.findByRole('button', { name: 'Use a recovery code instead' }));
+    await userEvent.type(screen.getByLabelText(/Recovery code/), 'abcde-fghjk');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(await screen.findByText('That did not work. Check the code and try again.')).toBeInTheDocument();
+    expect(await verified[0]?.json()).toEqual({ method: 'recovery_code', code: 'abcde-fghjk' });
+  });
+
+  it('starts again when the sign-in waited too long for its second step', async () => {
+    signedIn(null);
+    answer('get', '/api/v1/auth/second-factor', () =>
+      problem(401, 'auth.second_factor_expired', 'No sign-in is waiting for a second factor.'),
+    );
+
+    renderRoutes(routes, '/sign-in?step=second-factor');
+
+    expect(await screen.findByText('The sign-in waited too long for its second step.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+});

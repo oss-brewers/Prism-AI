@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,11 +27,32 @@ public static class WorkspaceResolutionCodes
 
 
 /// <summary>
+/// Marks a route that acts outside any workspace, on the caller's own account, such as the profile or signing out: a
+/// workspace that refuses the caller (<see cref="IWorkspaceAccessPolicy"/>) does not refuse it, so that a member blocked
+/// for want of a second factor can still set one up while the client names the workspace.
+/// </summary>
+public sealed class OutsideWorkspaceEndpoint
+{
+    /// <summary>The one instance.</summary>
+    public static OutsideWorkspaceEndpoint Instance { get; } = new();
+}
+
+/// <summary>Declares a route that acts outside any workspace.</summary>
+public static class OutsideWorkspaceExtensions
+{
+    /// <summary>The route acts on the caller's own account, outside any workspace.</summary>
+    public static TBuilder ActsOutsideWorkspaces<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(OutsideWorkspaceEndpoint.Instance);
+}
+
+/// <summary>
 /// Opens the workspace scope of a request (design document 07, step 7 of the pipeline). The workspace comes
 /// from the credential when it is bound to one, such as an API key, and otherwise from the
 /// <c>X-Workspace-Id</c> header, in which case the user's membership is checked and a non-member is answered 404.
 /// A signed-in user who names no workspace acts in the personal one; any other request that names none runs
-/// without a scope and sees no workspace's data.
+/// without a scope and sees no workspace's data. A member the workspace asks more of, such as a second factor
+/// (<see cref="IWorkspaceAccessPolicy"/>), is answered 403 with the policy's code; a personal workspace asks nothing more.
 /// </summary>
 public sealed class WorkspaceResolutionMiddleware : IMiddleware
 {
@@ -98,6 +120,21 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
                 await RefuseAsync(context, StatusCodes.Status404NotFound, WorkspaceResolutionCodes.NotMember, "The workspace does not exist, or you are not a member of it.").ConfigureAwait(false);
                 return;
             }
+        }
+
+        // A workspace may ask more of a member than the membership, such as a second factor (FR-ID-005). A route that
+        // acts outside any workspace, such as the profile where the second factor is set up, runs without the scope.
+        if (user is { } acting && context.RequestServices.GetService<IWorkspaceAccessPolicy>() is { } policy
+            && await policy.CheckAsync(context.User, acting, workspace, context.RequestAborted).ConfigureAwait(false) is { } refused)
+        {
+            if (context.GetEndpoint()?.Metadata.GetMetadata<OutsideWorkspaceEndpoint>() is not null)
+            {
+                await next(context).ConfigureAwait(false);
+                return;
+            }
+
+            await RefuseAsync(context, StatusCodes.Status403Forbidden, refused.Code, refused.Message).ConfigureAwait(false);
+            return;
         }
 
         using (WorkspaceScope.Begin(workspace, user, role))

@@ -6,6 +6,7 @@ import {
   Input,
   Option,
   Spinner,
+  Switch,
   Text,
   Title2,
   makeStyles,
@@ -35,10 +36,12 @@ import {
   type Invitation,
   type Member,
 } from '@/api/hooks';
+import { useSetWorkspaceMfaPolicy } from '@/api/mfa';
 import { ConfirmDialog, CopyField, DataGrid, EmptyState, ErrorState, validation } from '@/components';
 import { SchemaForm, type FormSchema } from '@/components/SchemaForm';
 import { nativeNameOf, profileLocales } from '@/i18n/languages';
 
+import { SecuritySection } from './SecuritySection';
 import { useCurrentWorkspace } from './WorkspaceSwitcher';
 
 const useStyles = makeStyles({
@@ -111,6 +114,7 @@ export function ProfilePage() {
           update.mutate(model);
         }}
       />
+      <SecuritySection />
       <DeleteAccountSection email={session.data.email} />
     </main>
   );
@@ -211,9 +215,38 @@ export function MembersPage() {
   return (
     <main className={styles.page}>
       <Title2 as="h1">{t('members.title', { name: current.name })}</Title2>
+      {current.role === 'owner' && !current.isPersonal ? (
+        <MfaPolicy workspace={current.id} required={current.requireMfa} />
+      ) : null}
       <MemberList workspace={current.id} canManage={current.role === 'owner' || current.role === 'admin'} />
       {current.role === 'owner' || current.role === 'admin' ? <InvitationList workspace={current.id} /> : null}
     </main>
+  );
+}
+
+/**
+ * The owner's choice to require a second factor of the members (FR-ID-005): a member without one is blocked from the
+ * workspace until they set one up. The owner needs one first, so that the setting does not shut them out.
+ */
+function MfaPolicy({ workspace, required }: { readonly workspace: string; readonly required: boolean }) {
+  const { t } = useTranslation('settings');
+  const set = useSetWorkspaceMfaPolicy(workspace);
+  return (
+    <section aria-labelledby="workspace-mfa">
+      <Title2 as="h2" id="workspace-mfa">
+        {t('members.mfa.title')}
+      </Title2>
+      <Switch
+        label={t('members.mfa.require')}
+        checked={required}
+        disabled={set.isPending}
+        onChange={(_, data) => {
+          set.mutate(data.checked);
+        }}
+      />
+      <Text as="p">{t('members.mfa.explain')}</Text>
+      {set.error ? <ErrorState title={t('members.mfa.failed')} error={set.error} /> : null}
+    </section>
   );
 }
 

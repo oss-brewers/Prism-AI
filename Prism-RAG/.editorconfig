@@ -256,6 +256,18 @@ dotnet_diagnostic.CA2000.severity = none
 [src/Modules/Identity/PrismRag.Identity/Domain/User.cs]
 dotnet_diagnostic.CA1308.severity = none
 
+# CA5350: TOTP is HMAC-SHA1 (RFC 6238 over RFC 4226), the one algorithm every authenticator app reads; HMAC-SHA1 is not broken as a MAC.
+[src/Modules/Identity/PrismRag.Identity/Domain/Mfa.cs]
+dotnet_diagnostic.CA5350.severity = none
+
+# CA1308: SCIM attribute names, operators and user names are compared in lower case, as RFC 7643 writes them, and as the citext email column compares.
+[src/Modules/Identity/PrismRag.Identity/Application/{Scim,ScimProvisioning}.cs]
+dotnet_diagnostic.CA1308.severity = none
+
+# CA5350: the suite computes authenticator-app codes as an app does, with HMAC-SHA1 (RFC 6238).
+[tests/PrismRag.Security.Tests/MfaAndProvisioningSecurityTests.cs]
+dotnet_diagnostic.CA5350.severity = none
+
 [src/Hosts/PrismRag.SandboxExecutor/Program.cs]
 # The executor's entry point is public for its tests' WebApplicationFactory<Program>.
 dotnet_diagnostic.CA1515.severity = none

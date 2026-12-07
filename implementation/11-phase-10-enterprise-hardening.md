@@ -26,11 +26,14 @@
 
 ### WP-10.1 — Multi-factor authentication and user provisioning
 
-**Requirements:** FR-ID-005 · **Size:** L
+**Requirements:** FR-ID-005, FR-ID-007 · **Size:** L
 
 | Code | Tests |
 |---|---|
 | `MfaService` (TOTP enrolment, recovery codes, passkeys through the identity framework), `WorkspaceMfaPolicy` (require a second factor), SCIM 2.0 endpoints for users and groups mapped to workspace roles (`ScimUsersEndpoint`, `ScimGroupsEndpoint`, bearer-token provisioning credential) | `MfaServiceTests` (enrol, verify, recovery code single use, clock-skew window) · `WorkspaceMfaPolicyTests` (member without a second factor blocked) · `PasskeyFlowTests` (registration and assertion with a virtual authenticator) · `ScimConformanceTests` (create, update, deactivate, group membership → role mapping, pagination, filtering) |
+| The second-factor step of sign-in (`/api/v1/auth/second-factor`), the profile's two-step verification section, the workspace setting, the administration of provisioning tokens and group roles (`/api/v1/admin/scim/tokens`, `/api/v1/admin/groups`) and of a user's second factors; the CLI's `auth login` asks for the second factor | `TotpTests` (RFC 6238 vectors, window, replay; the SCIM filter subset and PATCH forms) · the authorization matrix and the isolation suite over the new routes (`AuthorizationMatrixTests`, `IsolationSuiteTests`) · the web client's tests of the sign-in step, the profile section and the provisioning page |
+
+`PasskeyFlowTests` uses a software authenticator (an ECDSA P-256 key pair with a `none` attestation) in the component tier, against the framework's passkey handler through the routes; the browser tier's virtual authenticator is not used.
 
 **Coverage:** core thresholds · **Verify:** `test-component`, `test-security`
 

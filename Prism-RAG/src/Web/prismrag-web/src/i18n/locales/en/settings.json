@@ -4,7 +4,9 @@
   "actions": "Actions",
   "workspace": {
     "label": "Workspace",
-    "personal": "{{name}} (personal)"
+    "personal": "{{name}} (personal)",
+    "mfaRequired": "This workspace requires two-step verification, which your account does not have yet.",
+    "mfaSetUp": "Set it up in your profile"
   },
   "profile": {
     "title": "Profile",
@@ -30,7 +32,13 @@
     "roleOf": "Role of {{name}}",
     "remove": "Remove",
     "removeTitle": "Remove member",
-    "removeMessage": "{{name}} loses access to the workspace at once."
+    "removeMessage": "{{name}} loses access to the workspace at once.",
+    "mfa": {
+      "title": "Security",
+      "require": "Require two-step verification",
+      "explain": "Members without a second factor are blocked from this workspace until they set one up. You need one yourself first.",
+      "failed": "The setting could not be changed."
+    }
   },
   "invitations": {
     "title": "Invitations",
@@ -286,6 +294,52 @@
       "succeeded": "Ready",
       "failed": "Failed",
       "expired": "Expired"
+    }
+  },
+  "security": {
+    "title": "Two-step verification",
+    "explain": "A second factor keeps your account safe if your password is guessed or stolen: a code from an authenticator app, or a passkey on your device.",
+    "error": "Your second factors could not be loaded or changed.",
+    "on": "Two-step verification is on.",
+    "off": "Two-step verification is off.",
+    "cancel": "Cancel",
+    "totp": {
+      "title": "Authenticator app",
+      "enabled": "An authenticator app is set up.",
+      "setUp": "Set up an authenticator app",
+      "scan": "Add the account to your authenticator app: type the secret into it, or open the link on the device that has it. Then type the code it shows.",
+      "secret": "Secret",
+      "uri": "Setup link",
+      "code": "Code from the app",
+      "codeHint": "Six digits; a new one appears every 30 seconds.",
+      "confirm": "Turn on",
+      "remove": "Remove the authenticator app",
+      "removeMessage": "Remove the authenticator app? Without another second factor, your recovery codes stop working too."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "name": "Name",
+      "nameHint": "Such as the device it is on.",
+      "created": "Added",
+      "lastUsed": "Last used",
+      "never": "Never",
+      "none": "No passkey yet.",
+      "add": "Add a passkey",
+      "unsupported": "This browser cannot make passkeys.",
+      "failed": "The passkey was not added.",
+      "remove": "Remove",
+      "removeOf": "Remove the passkey {{name}}",
+      "removeMessage": "Remove the passkey {{name}}? It no longer signs you in."
+    },
+    "recovery": {
+      "title": "Recovery codes",
+      "left": "Unused recovery codes: {{left}}",
+      "regenerate": "Make new recovery codes",
+      "shownTitle": "Your recovery codes",
+      "shownExplain": "Each code signs you in once if you lose your second factor. Keep them somewhere safe: they are not shown again.",
+      "list": "Recovery codes",
+      "copy": "All codes",
+      "saved": "I have kept them"
     }
   }
 }

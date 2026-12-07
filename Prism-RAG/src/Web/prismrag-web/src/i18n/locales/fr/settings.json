@@ -4,7 +4,9 @@
   "actions": "Actions",
   "workspace": {
     "label": "Espace de travail",
-    "personal": "{{name}} (personnel)"
+    "personal": "{{name}} (personnel)",
+    "mfaRequired": "Cet espace de travail exige la vérification en deux étapes, que votre compte n’a pas encore.",
+    "mfaSetUp": "La configurer dans votre profil"
   },
   "profile": {
     "title": "Profil",
@@ -30,7 +32,13 @@
     "roleOf": "Rôle de {{name}}",
     "remove": "Retirer",
     "removeTitle": "Retirer le membre",
-    "removeMessage": "{{name}} perd immédiatement l'accès à l'espace de travail."
+    "removeMessage": "{{name}} perd immédiatement l'accès à l'espace de travail.",
+    "mfa": {
+      "title": "Sécurité",
+      "require": "Exiger la vérification en deux étapes",
+      "explain": "Les membres sans second facteur sont bloqués dans cet espace de travail jusqu’à ce qu’ils en configurent un. Il vous en faut d’abord un vous-même.",
+      "failed": "Le réglage n’a pas pu être modifié."
+    }
   },
   "invitations": {
     "title": "Invitations",
@@ -286,6 +294,52 @@
       "succeeded": "Prêt",
       "failed": "Échoué",
       "expired": "Expiré"
+    }
+  },
+  "security": {
+    "title": "Vérification en deux étapes",
+    "explain": "Un second facteur protège votre compte si votre mot de passe est deviné ou volé : un code d’une application d’authentification, ou une clé d’accès sur votre appareil.",
+    "error": "Vos seconds facteurs n’ont pas pu être chargés ou modifiés.",
+    "on": "La vérification en deux étapes est activée.",
+    "off": "La vérification en deux étapes est désactivée.",
+    "cancel": "Annuler",
+    "totp": {
+      "title": "Application d’authentification",
+      "enabled": "Une application d’authentification est configurée.",
+      "setUp": "Configurer une application d’authentification",
+      "scan": "Ajoutez le compte à votre application d’authentification : saisissez-y le secret, ou ouvrez le lien sur l’appareil qui l’a. Saisissez ensuite le code affiché.",
+      "secret": "Secret",
+      "uri": "Lien de configuration",
+      "code": "Code de l’application",
+      "codeHint": "Six chiffres ; un nouveau code apparaît toutes les 30 secondes.",
+      "confirm": "Activer",
+      "remove": "Retirer l’application d’authentification",
+      "removeMessage": "Retirer l’application d’authentification ? Sans autre second facteur, vos codes de récupération cessent aussi de fonctionner."
+    },
+    "passkeys": {
+      "title": "Clés d’accès",
+      "name": "Nom",
+      "nameHint": "Par exemple l’appareil qui la porte.",
+      "created": "Ajoutée",
+      "lastUsed": "Dernière utilisation",
+      "never": "Jamais",
+      "none": "Aucune clé d’accès pour l’instant.",
+      "add": "Ajouter une clé d’accès",
+      "unsupported": "Ce navigateur ne peut pas créer de clés d’accès.",
+      "failed": "La clé d’accès n’a pas été ajoutée.",
+      "remove": "Retirer",
+      "removeOf": "Retirer la clé d’accès {{name}}",
+      "removeMessage": "Retirer la clé d’accès {{name}} ? Elle ne vous connectera plus."
+    },
+    "recovery": {
+      "title": "Codes de récupération",
+      "left": "Codes de récupération inutilisés : {{left}}",
+      "regenerate": "Créer de nouveaux codes de récupération",
+      "shownTitle": "Vos codes de récupération",
+      "shownExplain": "Chaque code vous connecte une fois si vous perdez votre second facteur. Conservez-les en lieu sûr : ils ne seront plus affichés.",
+      "list": "Codes de récupération",
+      "copy": "Tous les codes",
+      "saved": "Je les ai conservés"
     }
   }
 }
